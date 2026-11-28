@@ -1420,3 +1420,12 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
   kế). Cổng 0.2 như vậy đã được kiểm chứng trên CI. Cảnh báo Node 20 deprecated
   trên các action là nhiễu, không ảnh hưởng kết quả.
 - S2-04a: CI re-trigger qua web UI (synchronize) sau Hướng B — chờ CI xanh để Claude merge chồng #59/#60/#61.
+
+## 2026-11-29 — S2-04a: khơi lại CI lần 2 từ Chat điều phối (James)
+
+- Paul chỉ đạo James ở Chat điều phối xử lý dứt điểm vụ CI của PR #61.
+  Đã thử đóng/mở lại PR #61 (sự kiện reopened) và chuyển PR sang
+  ready-for-review: vẫn 0 check run cho head `801f256`, trong khi
+  PR #59/#60 có run bình thường (gần nhất 18:38Z).
+- Commit này chỉ thêm mục ghi này vào progress.md để khơi lại sự kiện
+  synchronize trên nhánh feat. Nội dung code/test của chồng không đổi.
