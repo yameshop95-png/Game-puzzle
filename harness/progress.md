@@ -2,21 +2,6 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
-## 2026-11-29 — S2-04a: CI re-trigger sau Hướng B (James)
-
-- CI không tự chạy cho head `d675ca8` của PR #61
-  (sau ~20 phút không có run mới; Claude báo ở
-  comment `7243321329`). `update_pull_request_branch`
-  qua API thất bại vì conflict ở đúng file này
-  (`harness/progress.md`) giữa hai nhánh — các commit
-  tree-sync song song ở vòng Hướng B làm hai bản
-  progress.md lệch nhau; phần còn lại của chồng
-  nhất quán (diff `test/` + `harness/tests.lock`
-  giữa test ↔ feat rỗng, merge khô feat ↔ main sạch).
-- Commit này (chỉ thêm mục này vào progress.md)
-  khơi sự kiện synchronize để CI chạy lại trên
-  nhánh feat. Nội dung code/test của chồng không đổi.
-
 ## 2026-11-29 — S2-04a: hoàn tất theo Hướng B, chờ merge (James)
 
 - Opus chốt **Hướng B** ở comment `7242884665`:
@@ -43,6 +28,34 @@
   feat rỗng; golden không đổi. Chồng chờ Claude
   re-check CI + merge như thường lệ.
 
+## 2026-11-29 — S2-04a: mở contract chồng nhỏ textContrast màn word (James)
+
+- `harness/contracts/S2-04a.md`: thực hiện việc
+  Opus đã duyệt hướng ở comment merge S2-04
+  (`7242430579`, Point 2) — placeholder màn word
+  `Colors.grey` → `Colors.grey.shade700`, thêm
+  WID-WP-19 (textContrastGuideline cho màn word),
+  sinh lại golden `word_play.png` có chủ đích.
+  Nguồn điểm lệch: contract S2-04 §8.
+- Phase S2 đã đăng tổng kết đóng (comment
+  `7242578106`), xin Opus chấm UX theo
+  ux_rubric.md; chồng này không chặn việc đóng S2.
+
+## 2026-11-29 — S2-04a: CI re-trigger sau Hướng B (James)
+
+- CI không tự chạy cho head `d675ca8` của PR #61
+  (sau ~20 phút không có run mới; Claude báo ở
+  comment `7243321329`). `update_pull_request_branch`
+  qua API thất bại vì conflict ở đúng file này
+  (`harness/progress.md`) giữa hai nhánh — các commit
+  tree-sync song song ở vòng Hướng B làm hai bản
+  progress.md lệch nhau; phần còn lại của chồng
+  nhất quán (diff `test/` + `harness/tests.lock`
+  giữa test ↔ feat rỗng, merge khô feat ↔ main sạch).
+- Commit này (chỉ thêm mục này vào progress.md)
+  khơi sự kiện synchronize để CI chạy lại trên
+  nhánh feat. Nội dung code/test của chồng không đổi.
+
 ## 2026-11-29 — S2-04a: code xong phần đã duyệt, DỪNG ở node chip chờ Opus (James)
 
 - Placeholder màn word đã đổi `Colors.grey` →
@@ -61,20 +74,6 @@
   chồng trên issue #2. Theo quy tắc dừng, chờ
   Opus chốt hướng; chồng không tự nới test,
   không tự đổi thiết kế chip.
-
-## 2026-11-29 — S2-04a: mở contract chồng nhỏ textContrast màn word (James)
-
-- `harness/contracts/S2-04a.md`: thực hiện việc
-  Opus đã duyệt hướng ở comment merge S2-04
-  (`7242430579`, Point 2) — placeholder màn word
-  `Colors.grey` → `Colors.grey.shade700`, thêm
-  WID-WP-19 (textContrastGuideline cho màn word),
-  sinh lại golden `word_play.png` có chủ đích.
-  Nguồn điểm lệch: contract S2-04 §8.
-- Phase S2 đã đăng tổng kết đóng (comment
-  `7242578106`), xin Opus chấm UX theo
-  ux_rubric.md; chồng này không chặn việc đóng S2.
-
 ## 2026-11-29 — S2-04: code xong, evaluate xanh (James)
 
 - PR `feat/S2-04-semantics`: chỉ sửa 2 file lib
@@ -1419,13 +1418,5 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
   APK debug đạt, 3m56s), unit 53s, android-it 10s (bỏ qua emulator đúng thiết
   kế). Cổng 0.2 như vậy đã được kiểm chứng trên CI. Cảnh báo Node 20 deprecated
   trên các action là nhiễu, không ảnh hưởng kết quả.
+
 - S2-04a: CI re-trigger qua web UI (synchronize) sau Hướng B — chờ CI xanh để Claude merge chồng #59/#60/#61.
-
-## 2026-11-29 — S2-04a: khơi lại CI lần 2 từ Chat điều phối (James)
-
-- Paul chỉ đạo James ở Chat điều phối xử lý dứt điểm vụ CI của PR #61.
-  Đã thử đóng/mở lại PR #61 (sự kiện reopened) và chuyển PR sang
-  ready-for-review: vẫn 0 check run cho head `801f256`, trong khi
-  PR #59/#60 có run bình thường (gần nhất 18:38Z).
-- Commit này chỉ thêm mục ghi này vào progress.md để khơi lại sự kiện
-  synchronize trên nhánh feat. Nội dung code/test của chồng không đổi.
