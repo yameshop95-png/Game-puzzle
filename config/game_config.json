@@ -7,5 +7,8 @@
   "snapToleranceRatio": 0.2,
   "gateThreshold": 0.75,
   "randomNoRepeatWindow": 10,
-  "freePuzzlesPerTheme": 2
+  "freePuzzlesPerTheme": 2,
+  "revenueCatApiKeyAndroid": "",
+  "basePackProductId": "level1_pack",
+  "basePackEntitlementId": "level1"
 }
