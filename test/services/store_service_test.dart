@@ -139,7 +139,7 @@ void main() {
   });
 
   group('RevenueCatStoreService.purchase', () {
-    OfferingsProvider withPackage = () async => Offerings({
+    Future<Offerings> withPackage() async => Offerings({
       'default': _offering([_package(_productId, 'A\$6.49')]),
     }, current: _offering([_package(_productId, 'A\$6.49')]));
 
