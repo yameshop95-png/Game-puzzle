@@ -741,6 +741,67 @@ if [ "$STEP" = "S2-04" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-01 branch (contract S3-01 §7, SA-ENT-6): same
+# shape as the S1-01 block, for the entitlement
+# service layer. Checks:
+#   - both lib files, the test file and the Fake
+#     helper exist;
+#   - no skipped tests under test/services or
+#     test/helpers;
+#   - every UNIT-ENT ID in the contract is declared
+#     as test('<ID>...' in the step's test file.
+if [ "$STEP" = "S3-01" ]; then
+  s_test="test/services/entitlement_service_test.dart"
+  s_fake="test/helpers/fake_entitlement.dart"
+  s_libs="lib/services/entitlement_service.dart lib/services/accessible_puzzles.dart"
+  if [ ! -f "$s_test" ]; then
+    echo "FAIL: $s_test does not exist"
+    exit 1
+  fi
+  if [ ! -f "$s_fake" ]; then
+    echo "FAIL: $s_fake does not exist"
+    exit 1
+  fi
+  for s_lib in $s_libs; do
+    if [ ! -f "$s_lib" ]; then
+      echo "FAIL: $s_lib does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/services test/helpers | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/services test/helpers || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/services or test/helpers:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  s_ids=$(grep -oE "UNIT-ENT-[0-9]+" "$contract" | sort -u)
+  if [ -z "$s_ids" ]; then
+    echo "FAIL: no UNIT-ENT test IDs found in $contract"
+    exit 1
+  fi
+  # dart format wraps long test names: a line ending in test( is
+  # joined onto the next line before matching, mirroring the
+  # S1-02 block.
+  s_joined=$(mktemp)
+  awk '
+    {
+      if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print
+    }
+    END { if (hold != "") print hold }' "$s_test" > "$s_joined"
+  for id in $s_ids; do
+    if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${id}([^0-9]|$)" "$s_joined"; then
+      echo "FAIL: contract test ID $id has no test() declaration in $s_test"
+      rm -f "$s_joined"
+      exit 1
+    fi
+  done
+  rm -f "$s_joined"
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

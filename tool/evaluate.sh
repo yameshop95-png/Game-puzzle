@@ -46,10 +46,14 @@ precheck_s2() {
   bash tool/check_e_step.sh S2-03
   bash tool/check_e_step.sh S2-04
 }
+precheck_s3() {
+  bash tool/check_e_step.sh S3-01
+}
 case "$SPRINT" in
   E*) gate "E-step pre-checks" precheck_e ;;
   S1) gate "S-step pre-checks" precheck_s1 ;;
   S2) gate "S-step pre-checks" precheck_s2 ;;
+  S3) gate "S-step pre-checks" precheck_s3 ;;
 esac
 if [ -f content/manifest.json ]; then
   gate "content validator" python3 content_pipeline/validate_manifest.py content/manifest.json

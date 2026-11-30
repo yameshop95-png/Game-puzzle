@@ -2,6 +2,78 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S3-01: EntitlementService xong ở mức hàm/service, chờ Opus soát (James)
+
+- Nguồn chốt: cổng thiết kế `7248463212`, bản
+  soát `7289735351`, James xác nhận `7289764037`,
+  **verdict chính thức của Opus `7289957091`**
+  (Đ1–Đ7, cả 7 điểm chốt). Contract:
+  `harness/contracts/S3-01.md` (SA-ENT-1..8),
+  PR #63 (nhánh contract/S3-01, head `f5b0e4b`).
+- Test viết trước (PR #64, nhánh test/S3-01,
+  head `dd63a7a`): `test/services/
+  entitlement_service_test.dart` — UNIT-ENT-01..15
+  (Fake trả true/false/lỗi; RevenueCat qua
+  provider giả: chưa configure → false, active →
+  true, không có → false, provider lỗi → false;
+  `accessiblePuzzleIds` đủ các biên: owns/
+  không owns, freeCount 0, freeCount âm →
+  ArgumentError, chủ đề ít hình hơn freeCount,
+  chủ đề rỗng, hình level 2 xen kẽ không chiếm
+  suất và không bao giờ xuất hiện kể cả khi đã
+  mua, thứ tự manifest) + `test/helpers/
+  fake_entitlement.dart`; hash cả hai file đã
+  khóa vào `harness/tests.lock`.
+- Code (nhánh feat/S3-01-entitlement):
+  `lib/services/entitlement_service.dart` —
+  interface `EntitlementService`
+  (`Future<bool> hasEntitlement(String id)`,
+  không bao giờ ném lỗi, fail-closed) +
+  `RevenueCatEntitlementService` (entitlement ID
+  qua constructor, provider tiêm được
+  `CustomerInfoProvider`; provider mặc định
+  kiểm `Purchases.isConfigured` trước, chưa
+  cấu hình trả null → false; không tự cache;
+  KHÔNG nối vào app.dart ở bước này) và
+  `lib/services/accessible_puzzles.dart` — hàm
+  thuần `accessiblePuzzleIds` nhận bool
+  `ownsBasePack` đã giải sẵn + `freeCount` từ
+  tầng gọi (không viết cứng số 2 trong lib,
+  không key config mới). API purchases_flutter
+  11.0.6 đã đối chiếu từ source package:
+  `isConfigured` là `Future<bool>` getter,
+  `getCustomerInfo()` → `CustomerInfo`,
+  `entitlements.active` là Map theo ID.
+- Kiểm chứng tại máy: `evaluate.sh S3` xanh mọi
+  cổng local (precheck S3-01, validator, engine
+  purity, tests lock, analyze, unit test +
+  coverage, engine coverage 92,4% — 367/397,
+  giữ nguyên mốc đóng S2); tổng **265/265 test
+  pass** (250 cũ + 15 UNIT-ENT); `evaluate.sh
+  S2` không regress, precheck E1–E6 OK; cổng
+  integration là cổng CI (máy local không có
+  device — như các bước trước). Coverage của
+  hai file mới: `accessible_puzzles.dart` 9/9
+  dòng; `entitlement_service.dart` 4/8 — 4 dòng
+  chưa phủ là provider mặc định (3 dòng, không
+  gọi SDK thật trong unit test — verdict Đ3 đã
+  liệu trước, giữ thật ít dòng) và getter
+  `entitlementId`. Diff `test/` +
+  `harness/tests.lock` giữa nhánh test và feat
+  RỖNG; feat chỉ thêm đúng 2 file lib.
+- Còn treo: chờ Opus soát/Claude merge chồng
+  #63/#64/PR feat. Việc bắt buộc của S3-04 đã
+  ghi ở contract S3-01 §9 (nối
+  `accessiblePuzzleIds` vào `_openPuzzle`, đổi
+  `totalOwned` — người chưa mua không chạy cổng
+  75% trên tập free, chuyển `threshold` sang
+  đọc `gateThreshold` từ config). Trước
+  contract S3-02 phải chốt cách đưa bản giả vào
+  build debug cho Maestro (contract §10). S3-02
+  và S3-05 chờ entitlement ID, product ID và
+  public SDK key của Paul (Đ7 — không chặn
+  S3-01).
+
 ## 2026-11-29 — S2-04a: hoàn tất theo Hướng B, chờ merge (James)
 
 - Opus chốt **Hướng B** ở comment `7242884665`:
