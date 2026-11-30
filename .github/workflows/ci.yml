@@ -74,6 +74,10 @@ jobs:
           else
             echo "harness/tests.lock not present yet (locks start at Phase E) - skipping"
           fi
+      - name: S3 pre-checks (entitlement and store contracts)
+        run: |
+          bash tool/check_e_step.sh S3-01
+          bash tool/check_e_step.sh S3-02
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |
