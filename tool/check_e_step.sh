@@ -871,7 +871,7 @@ if [ "$STEP" = "S3-02" ]; then
     ""|goog_*) ;;
     *) echo "FAIL: revenueCatApiKeyAndroid must be empty or start with goog_"; exit 1 ;;
   esac
-  if grep -rn '"sk_' lib/ config/; then
+  if grep -rn "[\"']sk_" lib/ config/; then
     echo "FAIL: secret key marker found in lib/ or config/"
     exit 1
   fi
