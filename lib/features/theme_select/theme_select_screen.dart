@@ -58,9 +58,10 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
           ? null
           : AppBar(
               actions: [
-                TextButton(
+                TextButton.icon(
                   onPressed: widget.onStoreSelected,
-                  child: const Text('Store'),
+                  icon: const Icon(Icons.storefront),
+                  label: const Text('Store'),
                 ),
               ],
             ),
