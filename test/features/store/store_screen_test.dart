@@ -303,4 +303,114 @@ void main() {
       },
     );
   });
+
+  group('accessibility guidelines and 200% text (verdict 7293024766)', () {
+    Future<void> expectGuidelines(WidgetTester tester) async {
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    }
+
+    Future<void> pumpThemeSelectWithStore(WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ThemeSelectScreen(
+            provider: _FakeThemeProvider(),
+            onThemeSelected: (_) {},
+            onStoreSelected: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with a Store button meet the accessibility guidelines',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await _pumpStore(
+          tester,
+          store: FakeStoreService(item: _item),
+          entitlement: FakeEntitlementService({}),
+        );
+        await expectGuidelines(tester);
+        await _pumpStore(
+          tester,
+          store: FakeStoreService(item: _item),
+          entitlement: FakeEntitlementService({_entitlementId}),
+        );
+        await expectGuidelines(tester);
+        await _pumpStore(
+          tester,
+          store: FakeStoreService(),
+          entitlement: FakeEntitlementService({}),
+        );
+        await expectGuidelines(tester);
+        await pumpThemeSelectWithStore(tester);
+        await expectGuidelines(tester);
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'WID-ST-14 at 200% text on a 320x568 surface the store and theme select screens throw no layout exception',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        Widget scaledApp(Widget home) {
+          return MaterialApp(
+            home: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: const TextScaler.linear(2.0)),
+                child: home,
+              ),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(
+          scaledApp(
+            StoreScreen(
+              storeService: FakeStoreService(item: _item),
+              entitlementService: FakeEntitlementService({}),
+              productId: _productId,
+              entitlementId: _entitlementId,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          scaledApp(
+            StoreScreen(
+              storeService: FakeStoreService(),
+              entitlementService: FakeEntitlementService({}),
+              productId: _productId,
+              entitlementId: _entitlementId,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(
+          scaledApp(
+            ThemeSelectScreen(
+              provider: _FakeThemeProvider(),
+              onThemeSelected: (_) {},
+              onStoreSelected: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }
