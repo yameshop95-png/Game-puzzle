@@ -2,6 +2,55 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S3-02 vòng sửa theo verdict Opus `7293024766`: SỬA, chưa merge (James)
+
+- Contract (PR #66, nhánh contract/S3-02):
+  thêm WID-ST-13 (3 guideline truy cập —
+  textContrast, labeledTapTarget,
+  androidTapTarget — cho StoreScreen ở 3
+  trạng thái có gói / Owned / unavailable và
+  ThemeSelectScreen khi có onStoreSelected)
+  và WID-ST-14 (cỡ chữ 200% trên viewport
+  320×568, takeException null) vào §13; §5
+  chốt nút Store là `TextButton.icon` với
+  `Icons.storefront` + nhãn Store; §13 sửa
+  UNIT-DFS-04 "(đóng DB)" → "DAO ném lỗi";
+  §12 mở rộng cổng cấm secret key thành mẫu
+  `["']sk_` (sửa cả block S3-02 trong
+  `tool/check_e_step.sh`); sửa câu điều kiện
+  merge ở §1/§14 (diff ci.yml chỉ thêm bước
+  S3 pre-checks vào job Static gates, KHÔNG
+  có job Maestro; job Maestro chỉ chặn đóng
+  Phase S3); bỏ câu nhắc "flow Restore thứ
+  hai" ở §11 và §14.
+- Test (PR #67, nhánh test/S3-02): viết
+  WID-ST-13/14 vào
+  `test/features/store/store_screen_test.dart`,
+  khóa lại hash trong `harness/tests.lock`
+  (verify OK, 37 file). Chạy riêng file này
+  trên cây chưa có icon: 14/14 XANH — hai ca
+  mới không đỏ vì guideline đạt ngay cả với
+  TextButton trơn; icon vẫn được thêm ở feat
+  vì contract §5/verdict chốt TextButton.icon.
+- Feat (PR #68, nhánh feat/S3-02-store): nút
+  Store → `TextButton.icon(Icons.storefront)`;
+  đồng bộ contract/test/lock/check_e_step từ
+  hai nhánh dưới để diff PR #68 so với nhánh
+  test chỉ còn `lib/` + `harness/progress.md`.
+- Kiểm chứng tại máy: evaluate S3 XANH mọi
+  cổng local (precheck S3-01 + S3-02 OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **296/296 test** — 294 cũ + 2
+  mới, engine coverage **92,4%**); evaluate
+  S2 cùng kết quả, không regress; precheck
+  E1–E6 + S1-01..06 OK. Cổng integration là
+  cổng CI (VM không có device). Chưa merge:
+  chờ Paul áp diff ci.yml (comment
+  `7293092547`) lên nhánh feat qua web UI →
+  CI head feat xanh 4/4 + 1 lượt duyệt code
+  owner → Claude merge theo thứ tự verdict
+  đã chốt.
+
 ## 2026-12-01 — S3-02: Màn store xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus S3-02
