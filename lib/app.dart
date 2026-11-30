@@ -9,10 +9,15 @@ import 'data/progress_dao.dart';
 import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
 import 'features/mode_select/mode_select_screen.dart';
+import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
 import 'services/asset_loader.dart';
+import 'services/entitlement_service.dart';
+import 'services/revenuecat_store_service.dart';
+import 'services/store_config.dart';
+import 'services/store_service.dart';
 
 /// Deterministic tray seed for device flows (contract
 /// S1-05 §3, SA-S5-2): set with
@@ -46,7 +51,24 @@ class MyApp extends StatefulWidget {
   final AssetLoader? assetLoader;
   final ProgressDao? dao;
 
-  const MyApp({super.key, this.themeProvider, this.assetLoader, this.dao});
+  /// Store overrides (contract S3-02, SA-ST-8):
+  /// tests and the debug fake entry point inject
+  /// their services/config; production builds the
+  /// RevenueCat services from [storeConfig] (or
+  /// the config defaults when it is null too).
+  final EntitlementService? entitlementService;
+  final StoreService? storeService;
+  final StoreConfig? storeConfig;
+
+  const MyApp({
+    super.key,
+    this.themeProvider,
+    this.assetLoader,
+    this.dao,
+    this.entitlementService,
+    this.storeService,
+    this.storeConfig,
+  });
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -57,6 +79,28 @@ class _MyAppState extends State<MyApp> {
   /// tests, production drift database otherwise.
   late final ProgressDao _dao =
       widget.dao ?? ProgressDao(AppDatabase.production());
+
+  /// The store wiring (contract S3-02, SA-ST-8):
+  /// held as late finals, built once, no listener.
+  /// Building them calls no SDK — the RevenueCat
+  /// services only touch the SDK when the store
+  /// screen actually asks, so the shell stays
+  /// lazy until the user opens the store.
+  late final StoreConfig _storeConfig =
+      widget.storeConfig ?? const StoreConfig();
+
+  late final EntitlementService _entitlementService =
+      widget.entitlementService ??
+      RevenueCatEntitlementService(
+        entitlementId: _storeConfig.basePackEntitlementId,
+      );
+
+  late final StoreService _storeService =
+      widget.storeService ??
+      RevenueCatStoreService(
+        productId: _storeConfig.basePackProductId,
+        entitlementId: _storeConfig.basePackEntitlementId,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -75,8 +119,28 @@ class _MyAppState extends State<MyApp> {
             provider: provider,
             onThemeSelected: (themeId) =>
                 _openPuzzle(context, loader, _dao, themeId),
+            // S3-02 (SA-ST-4/SA-ST-8): the shell
+            // always wires the store entry point.
+            onStoreSelected: () => _openStore(context),
           );
         },
+      ),
+    );
+  }
+
+  /// Opens the store screen with the shell's shared
+  /// services (contract S3-02, SA-ST-8). This is the
+  /// first moment any store/entitlement call can
+  /// happen — the shell never touches them earlier.
+  void _openStore(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StoreScreen(
+          storeService: _storeService,
+          entitlementService: _entitlementService,
+          productId: _storeConfig.basePackProductId,
+          entitlementId: _storeConfig.basePackEntitlementId,
+        ),
       ),
     );
   }

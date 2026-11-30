@@ -18,6 +18,25 @@ import 'package:game_puzzle/services/store_service.dart';
 const String _productId = 'level1_pack';
 const String _entitlementId = 'level1';
 
+/// A DAO whose every settings call fails, to prove
+/// the fake store fails closed (UNIT-DFS-04). A
+/// closed drift database is NOT a reliable failure
+/// injection — drift reopens it lazily on the next
+/// query — so the failure is injected here instead.
+class _ThrowingDao extends ProgressDao {
+  _ThrowingDao(super.db);
+
+  @override
+  Future<String?> getSetting(String key) async {
+    throw StateError('database unavailable');
+  }
+
+  @override
+  Future<void> setSetting(String key, String value) async {
+    throw StateError('database unavailable');
+  }
+}
+
 void main() {
   late Directory dir;
   late File dbFile;
@@ -80,8 +99,12 @@ void main() {
 
   test('UNIT-DFS-04 DAO errors fail closed on every call', () async {
     final db = openDb();
-    final store = storeFor(db);
-    await db.close();
+    addTearDown(db.close);
+    final store = DebugFakeStore(
+      dao: _ThrowingDao(db),
+      entitlementId: _entitlementId,
+      productId: _productId,
+    );
     expect(await store.hasEntitlement(_entitlementId), isFalse);
     expect(await store.purchase(_productId), PurchaseOutcome.failed);
     expect(await store.restore(), RestoreOutcome.failed);
