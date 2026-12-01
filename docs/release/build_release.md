@@ -27,7 +27,14 @@ giờ** được upload lên Play.
   dùng **Git Bash** (có sẵn khi cài
   Git for Windows) hoặc **WSL**; python3
   cài từ python.org hoặc Microsoft
-  Store. Mở Git Bash/WSL tại thư mục
+  Store. Lưu ý: bản cài python.org trên
+  Windows thường chỉ có lệnh `python`
+  và `py`, không có `python3` — bản
+  Microsoft Store có `python3`, hoặc
+  tạo alias `python3` trỏ vào `python`.
+  Script gọi đúng tên `python3` nên
+  cần lệnh đó chạy được trong Git
+  Bash/WSL. Mở Git Bash/WSL tại thư mục
   repo rồi chạy lệnh ở bước 5 y như
   trong tài liệu.
 
@@ -96,7 +103,7 @@ trong `pubspec.yaml` trước khi build.
 ## 5. Kiểm chứng bản build (bắt buộc trước upload)
 
 ```
-BUNDLETOOL=<đường dẫn bundletool-all-1.18.3.jar> bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
+BUNDLETOOL=C:/tools/bundletool-all-1.18.3.jar bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
 ```
 
 Script kiểm (contract S4-03 SA-RL-5/6/7):
