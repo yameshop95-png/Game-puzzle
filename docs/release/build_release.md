@@ -1,0 +1,147 @@
+# Build phát hành (.aab) — hướng dẫn cho Paul
+
+Tài liệu của contract S4-03 (SA-RL-9). Bản
+phát hành thật ký bằng **upload keystore
+của Paul**; CI chỉ build thử bằng keystore
+tạm (SA-RL-1) và bản thử đó **không bao
+giờ** được upload lên Play.
+
+## 1. Điều kiện tiên quyết
+
+- Máy có **Flutter 3.50.1** và **JDK 21**
+  (đúng bộ công cụ CI đang dùng).
+- Mã nguồn ở **đúng SHA của main** đã được
+  duyệt (build từ commit lạ = bản không
+  truy vết được).
+- **bundletool**: tải file
+  `bundletool-all-1.18.3.jar` từ trang
+  phát hành chính thức của Google
+  (github.com/google/bundletool, bản
+  1.18.3) và đặt đường dẫn vào biến môi
+  trường `BUNDLETOOL` khi chạy script
+  kiểm ở bước 5.
+- **bash và python3** (chỉ để chạy
+  script kiểm ở bước 5 trên Windows):
+  script là bash và có đoạn python3
+  nhúng đọc file ELF. Trên Windows
+  dùng **Git Bash** (có sẵn khi cài
+  Git for Windows) hoặc **WSL**; python3
+  cài từ python.org hoặc Microsoft
+  Store. Lưu ý: bản cài python.org trên
+  Windows thường chỉ có lệnh `python`
+  và `py`, không có `python3` — bản
+  Microsoft Store có `python3`, hoặc
+  tạo alias `python3` trỏ vào `python`.
+  Script gọi đúng tên `python3` nên
+  cần lệnh đó chạy được trong Git
+  Bash/WSL. Mở Git Bash/WSL tại thư mục
+  repo rồi chạy lệnh ở bước 5 y như
+  trong tài liệu.
+
+## 2. Tạo upload keystore (làm MỘT lần, ngoài repo)
+
+Chạy `keytool` (có sẵn trong JDK 21),
+lưu keystore **ngoài thư mục repo** —
+ví dụ `C:\keys\paperfox-upload.jks`:
+
+```
+keytool -genkeypair -v ^
+  -keystore C:\keys\paperfox-upload.jks ^
+  -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+- Mật khẩu: đặt mạnh, lưu trong **trình
+  quản lý mật khẩu**. Không dán mật khẩu
+  hay file keystore vào issue, PR, chat
+  hay bất kỳ đâu trong repo.
+- **Sao lưu 2 nơi, trong đó 1 bản
+  offline** (USB/ổ cứng rời cất riêng).
+- Nhớ kỹ vai trò của file này (§6): đây
+  là **upload key** — mất vẫn xin Play
+  reset được, nhưng sao lưu tốt thì
+  không phải dùng tới thủ tục đó.
+
+## 3. Tạo android/key.properties (ngoài git)
+
+File `android/key.properties` đã được
+gitignore; tạo với nội dung (đường
+`storeFile` phải là đường **tuyệt đối**,
+dùng dấu `/` kể cả trên Windows):
+
+```
+storePassword=<mật khẩu kho>
+keyPassword=<mật khẩu khóa>
+keyAlias=upload
+storeFile=C:/keys/paperfox-upload.jks
+```
+
+Không có file này, build debug vẫn chạy
+bình thường, nhưng mọi lệnh build
+release sẽ **fail ngay** với thông báo
+trỏ về tài liệu này — đó là cổng an
+toàn SA-RL-2, không phải lỗi.
+
+## 4. Build
+
+```
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+```
+
+Kết quả: `build/app/outputs/bundle/release/app-release.aab`.
+
+**Cất symbols:** sao chép cả thư mục
+`build/symbols` vào một thư mục **ngoài
+repo** đặt tên theo versionCode của bản
+đó (ví dụ `paperfox-symbols/1/` cho
+versionCode 1). Mỗi versionCode một bộ
+symbols riêng — giải mã crash Dart sau
+này cần đúng bộ của bản người dùng đang
+chạy. versionCode **không bao giờ dùng
+lại**: bản upload sau tăng số `+N`
+trong `pubspec.yaml` trước khi build.
+
+## 5. Kiểm chứng bản build (bắt buộc trước upload)
+
+```
+BUNDLETOOL=C:/tools/bundletool-all-1.18.3.jar bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
+```
+
+Script kiểm (contract S4-03 SA-RL-5/6/7):
+đúng 6 quyền trong manifest và 3 quyền
+đã gỡ phải vắng; 3 meta-data analytics
+= false; package + versionCode khớp
+pubspec; minSdk 24; targetSdk ≥ 36; mọi
+`.so` 64-bit căn lề PT_LOAD ≥ 16 KB;
+kích thước tải ≤ 150 MB; `libapp.so` cả
+3 ABI có "No puzzles yet" và không có
+"FAKE STORE"; có proguard.map (R8 đã
+chạy). Chỉ upload khi script in
+`check_release_aab: OK`.
+
+Kiểm thêm chứng thư ký (phải là cert của
+upload keystore, không phải khóa debug):
+
+```
+keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+```
+
+## 6. Play App Signing — ai giữ khóa nào
+
+- App mới trên Play Console mặc định
+  dùng **Play App Signing**: Google giữ
+  **khóa ký phát hành cuối** (app
+  signing key); keystore ở bước 2 chỉ
+  là **upload key** để Play nhận diện
+  bản upload là của mình.
+- Mất upload key **không** mất app:
+  liên hệ Play support, xác minh danh
+  tính nhà phát triển và đăng ký upload
+  key mới. Mất app signing key mới là
+  không cứu được — và khóa đó do Google
+  giữ.
+- Chỉ upload bản `.aab` đã ký bằng key
+  thật ở bước 4 và qua bước 5. Bản CI
+  build thử (ký bằng keystore tạm) chỉ
+  để kiểm cổng — upload nhầm bản đó sẽ
+  đăng ký sai upload key ở lần upload
+  đầu.

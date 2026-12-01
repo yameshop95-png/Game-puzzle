@@ -2,6 +2,104 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-03: Build phát hành .aab xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S4-03
+  `7309358934`** (CHỈNH) trên bản cổng
+  `7309029373`; **Paul duyệt lệch Đ1
+  `7309426719`** — S4-03 làm dây ký +
+  cổng kiểm + CI build thử bằng keystore
+  tạm; ký thật bằng keystore của Paul
+  dời sang publish (S4-04). Contract
+  `harness/contracts/S4-03.md`
+  (SA-RL-1..10).
+- Nhánh contract: chỉ contract. Nhánh
+  test: block `S4-03` trong
+  `tool/check_e_step.sh` (SA-RL-10) +
+  `tool/check_release_aab.sh` MỚI (kiểm
+  `.aab` bằng bundletool: đúng 6 quyền +
+  3 meta-data false + package/
+  versionCode/minSdk 24/targetSdk ≥ 36;
+  căn lề PT_LOAD ≥ 16 KB cho `.so`
+  64-bit bằng python nhúng; get-size
+  total ≤ 150 MB; chuỗi `libapp.so` cả
+  3 ABI + proguard.map) +
+  `tool/evaluate.sh` gọi thêm S4-03
+  trong `precheck_s4`. **tests.lock
+  KHÔNG đổi** (bước này không đổi file
+  test Dart nào).
+- Nhánh feat: `build.gradle.kts` — đọc
+  `key.properties` chỉ khi file tồn tại
+  (build debug không gãy), tạo signing
+  config release có điều kiện, xóa hẳn
+  dòng ký debug của template, guard
+  `taskGraph` ném lỗi khi
+  `bundleRelease`/`assembleRelease`
+  chạy mà thiếu key.properties;
+  `.gitignore` gốc thêm `*.keystore`
+  (`*.jks` đã có sẵn);
+  `docs/release/build_release.md` —
+  hướng dẫn Paul tạo upload keystore
+  (keytool RSA 2048, validity 10000,
+  ngoài repo, sao lưu 2 nơi 1 offline),
+  mẫu key.properties đường tuyệt đối,
+  build + cất symbols theo versionCode
+  + chạy lại check_release_aab.sh, ghi
+  chú Play App Signing (keystore của
+  Paul là upload key, reset được).
+- Kiểm chứng tại máy: evaluate S4 trên
+  cây feat — pre-check **OK cho S4-01,
+  S4-02, S4-03**; **334/334 test**;
+  coverage engine **92,4%**; cổng
+  integration fail tại máy chỉ vì VM
+  không có thiết bị (cổng CI). Tự kiểm
+  đột biến cổng S4-03 trên bản sao tạm:
+  thêm lại `getByName("debug")` → đỏ
+  đúng điểm; bỏ `*.keystore` khỏi
+  `.gitignore` gốc → đỏ; thêm
+  `allowBackup="false"` → đỏ; cây đúng
+  → xanh. Logic của
+  `check_release_aab.sh` kiểm bằng
+  `.aab` tổng hợp tự tạo: bản đạt →
+  exit 0; p_align 4096 → đỏ; lẫn
+  "FAKE STORE" → đỏ; thiếu proguard.map
+  → đỏ (phần manifest cần bundletool +
+  `.aab` thật — CI kiểm). Diff
+  test↔feat cho `test/` + `config/` +
+  `harness/tests.lock` **RỖNG**; diff
+  đầy đủ chỉ 4 đường contract cho phép.
+- versionCode–SHA (SA-RL-8): bản thử CI
+  của bước này là **versionCode 1**
+  (1.0.0+1); SHA của head feat và kích
+  thước `.aab` bản thử ghi bổ sung sau
+  khi CI chạy (số đo hiện tại chưa đại
+  diện — main mới có 1 hình puzzle).
+- Điều kiện merge còn lại (của Paul):
+  áp ci.yml đã soạn sẵn (thêm job
+  `release-aab`, CI thành **5/5**; bản
+  soạn ở ngoài repo, James gửi link +
+  file kèm tổng kết) lên feat qua web
+  UI; duyệt code owner. Lệch nhỏ so với
+  phác thảo job: ca âm dùng
+  `flutter build appbundle` thay
+  `./gradlew :app:bundleRelease` vì
+  gradlew + gradle-wrapper.jar **không
+  được track** trong repo này
+  (gitignored — kiểm chứng: cây sạch +
+  `flutter pub get` vẫn không sinh
+  gradlew); lệnh qua flutter vẫn chạy
+  đúng task `:app:bundleRelease` và ca
+  âm kiểm thêm thông điệp guard
+  "key.properties is missing" trong log.
+- Ngoài chồng — chặn bản THẬT, không
+  chặn S4-03: Firebase thật chưa cấu
+  hình (analytics NoOp), store chưa có
+  key RevenueCat, S3-04/S3-05 chưa xong,
+  nội dung soft launch chưa duyệt; icon
+  launcher còn mặc định Flutter + nhãn
+  app "Game Puzzle" lệch tên listing —
+  tất cả vào checklist publish (S4-04).
+
 ## 2026-12-01 — S4-02 ĐIỀN GIÁ TRỊ §8 (vòng cuối): điền placeholder + 3 điểm tùy chọn của Opus (James)
 
 - Đã điền đủ giá trị Paul chốt vào
@@ -2100,3 +2198,7 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
   trên các action là nhiễu, không ảnh hưởng kết quả.
 
 - S2-04a: CI re-trigger qua web UI (synchronize) sau Hướng B — chờ CI xanh để Claude merge chồng #59/#60/#61.
+
+- Vòng sửa 1 (sau CI run 46637667145, head b066d8a): job release-aab đỏ ở bước build release thử — task :firebase_core:lintVitalAnalyzeRelease, Android Lint sập với NoSuchMethodError List.removeLast() (API Java 21) trên JDK 17; ca âm SA-RL-2 đạt, keystore tạm đúng, không liên quan dây ký. Sửa: job release-aab + bản build thật dùng JDK 21 (contract S4-03 §15); chờ Paul áp lại ci.yml và CI chạy lại.
+
+- CI bản ci.yml v3 (run 46666846944, head feat 3393271): 5/5 xanh; log Static gates có đủ "check_e_step: OK for S4-01", "OK for S4-02", "OK for S4-03"; job release-aab kết thúc bằng "check_release_aab: OK". Số đo bản thử theo SA-RL-8: versionCode 1 (version 1.0.0+1) — build thử từ feat head 3393271 (trước merge); kích thước tải về get-size total MAX = 10.385.725 byte (9,9 MB), trần 150 MB. Cặp versionCode–SHA của bản THẬT sẽ ghi tại đây lúc publish (build từ SHA của main sau merge).

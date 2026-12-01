@@ -93,6 +93,7 @@ jobs:
         run: |
           bash tool/check_e_step.sh S4-01
           bash tool/check_e_step.sh S4-02
+          bash tool/check_e_step.sh S4-03
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |
@@ -184,6 +185,77 @@ jobs:
           name: perf-timeline-summary
           path: build/*timeline_summary.json
           if-no-files-found: ignore
+
+  release-aab:
+    name: Release AAB trial build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # JDK 21 for this job only: AGP lint crashes on JDK 17 (contract S4-03 section 15).
+          java-version: "21"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.50.1"
+      - name: Pub get
+        run: flutter pub get
+      - name: Negative case - release build without key.properties must fail (SA-RL-2)
+        run: |
+          if [ -f android/key.properties ]; then
+            echo "FAIL: android/key.properties must not exist in a clean checkout"
+            exit 1
+          fi
+          # Drives :app:bundleRelease through the Flutter tool: the
+          # gradle wrapper scripts are gitignored and untracked in
+          # this repo, so ./gradlew does not exist in a clean
+          # checkout until a flutter command generates it.
+          if flutter build appbundle --release --obfuscate --split-debug-info=build/symbols > neg-build.log 2>&1; then
+            echo "FAIL: release build succeeded without key.properties (contract S4-03, SA-RL-2)"
+            exit 1
+          fi
+          if ! grep -q "key.properties is missing" neg-build.log; then
+            echo "FAIL: release build failed, but not with the key.properties guard message:"
+            tail -50 neg-build.log
+            exit 1
+          fi
+          echo "OK: release build refused without key.properties, with the guard message"
+      - name: Generate ephemeral trial keystore (RUNNER_TEMP only, never uploaded)
+        run: |
+          TRIAL_PASS="$(openssl rand -hex 24)"
+          echo "::add-mask::$TRIAL_PASS"
+          echo "TRIAL_PASS=$TRIAL_PASS" >> "$GITHUB_ENV"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/trial-upload.jks" \
+            -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$TRIAL_PASS" -keypass "$TRIAL_PASS" \
+            -dname "CN=PaperFox Trial, OU=CI, O=PaperFoxtail, C=AU"
+          cat > android/key.properties <<EOF
+          storePassword=$TRIAL_PASS
+          keyPassword=$TRIAL_PASS
+          keyAlias=upload
+          storeFile=$RUNNER_TEMP/trial-upload.jks
+          EOF
+      - name: Build release AAB (trial signing)
+        run: flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
+      - name: Trial certificate check (must not be the debug cert)
+        run: |
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab > cert.txt
+          cat cert.txt
+          if grep -q "CN=Android Debug" cert.txt; then
+            echo "FAIL: the trial AAB is signed with the Android debug certificate"
+            exit 1
+          fi
+          echo "OK: trial AAB signed with the ephemeral keystore"
+      - name: Download bundletool 1.18.3
+        run: curl -sSL -o "$RUNNER_TEMP/bundletool.jar" https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+      - name: Verify release AAB (contract S4-03 gates SA-RL-5/6/7)
+        run: BUNDLETOOL="$RUNNER_TEMP/bundletool.jar" bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
+      - name: Remove trial keystore and key.properties
+        if: always()
+        run: rm -f "$RUNNER_TEMP/trial-upload.jks" "$RUNNER_TEMP/bundletool.jar" android/key.properties
 
 # Maestro E2E flows run locally / on a schedule (see harness/MUSE_STEPS.md 0.5);
 # they are not part of the per-PR CI until a device farm is chosen.
