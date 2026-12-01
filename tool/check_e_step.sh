@@ -900,6 +900,60 @@ if [ "$STEP" = "S3-02" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-03 branch (contract S3-03 §10, SA-SR-8): restore
+# button on the store screen. Checks:
+#   - the store screen, the step's test file and
+#     both store goldens exist;
+#   - no skipped tests under test/features/store;
+#   - every WID-RS / GLD-RS ID in the contract is
+#     declared in store_restore_test.dart;
+#   - no hardcoded price in lib (S3 done criteria).
+if [ "$STEP" = "S3-03" ]; then
+  sr_files="lib/features/store/store_screen.dart test/features/store/store_restore_test.dart test/goldens/store.png test/goldens/store_owned.png"
+  for sr_f in $sr_files; do
+    if [ ! -f "$sr_f" ]; then
+      echo "FAIL: $sr_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/features/store | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/features/store || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/features/store:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  sr_joined=$(mktemp)
+  awk '
+    {
+      if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print
+    }
+    END { if (hold != "") print hold }' "test/features/store/store_restore_test.dart" > "$sr_joined"
+  for sr_prefix in WID-RS GLD-RS; do
+    sr_ids=$(grep -oE "${sr_prefix}-[0-9]+" "$contract" | sort -u)
+    if [ -z "$sr_ids" ]; then
+      echo "FAIL: no ${sr_prefix} test IDs found in $contract"
+      rm -f "$sr_joined"
+      exit 1
+    fi
+    for sr_id in $sr_ids; do
+      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${sr_id}([^0-9]|$)" "$sr_joined"; then
+        echo "FAIL: contract test ID $sr_id has no test() declaration in test/features/store/store_restore_test.dart"
+        rm -f "$sr_joined"
+        exit 1
+      fi
+    done
+  done
+  rm -f "$sr_joined"
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

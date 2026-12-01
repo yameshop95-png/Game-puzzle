@@ -17,8 +17,22 @@ import '../../services/store_service.dart';
 /// on this screen — the card flips to Owned with
 /// a confirmation; a cancellation is silent; a
 /// failure and a pending payment each get their
-/// pinned message. There is deliberately no
-/// Restore button yet — that is S3-03 (SA-ST-7).
+/// pinned message.
+///
+/// Restore (contract S3-03, SA-SR-1/2/3): a
+/// TextButton labelled exactly "Restore" sits
+/// below the card in every state once loading
+/// finishes (the Maestro flow taps that label).
+/// A restored outcome flips the card to Owned
+/// directly — no product reload, no second
+/// entitlement query — and confirms; the other
+/// two outcomes only show their pinned message
+/// and never change the card. One shared busy
+/// flag locks Buy, Restore and Retry while a
+/// purchase or a restore is in flight. The
+/// column scrolls: at 200% text on a short
+/// screen the card plus both buttons can exceed
+/// the viewport.
 class StoreScreen extends StatefulWidget {
   final StoreService storeService;
   final EntitlementService entitlementService;
@@ -40,7 +54,7 @@ class StoreScreen extends StatefulWidget {
 class _StoreScreenState extends State<StoreScreen> {
   bool _loading = true;
   bool _owned = false;
-  bool _buying = false;
+  bool _busy = false;
   StoreItem? _item;
 
   @override
@@ -69,14 +83,14 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Future<void> _buy() async {
-    if (_buying || _item == null) return;
+    if (_busy || _item == null) return;
     setState(() {
-      _buying = true;
+      _busy = true;
     });
     final outcome = await widget.storeService.purchase(widget.productId);
     if (!mounted) return;
     setState(() {
-      _buying = false;
+      _busy = false;
       if (outcome == PurchaseOutcome.purchased) {
         _owned = true;
       }
@@ -96,6 +110,29 @@ class _StoreScreenState extends State<StoreScreen> {
     }
   }
 
+  Future<void> _restore() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+    });
+    final outcome = await widget.storeService.restore();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      if (outcome == RestoreOutcome.restored) {
+        _owned = true;
+      }
+    });
+    switch (outcome) {
+      case RestoreOutcome.restored:
+        _showMessage('Purchase restored.');
+      case RestoreOutcome.nothingToRestore:
+        _showMessage('No purchases to restore.');
+      case RestoreOutcome.failed:
+        _showMessage('Restore failed. Check your connection and try again.');
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
@@ -109,10 +146,29 @@ class _StoreScreenState extends State<StoreScreen> {
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
-            : Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: _packCard(context),
+            : LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _packCard(context),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _busy ? null : _restore,
+                              child: const Text('Restore'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
       ),
@@ -135,13 +191,16 @@ class _StoreScreenState extends State<StoreScreen> {
               const Text('Owned')
             else if (item != null)
               ElevatedButton(
-                onPressed: _buying ? null : _buy,
+                onPressed: _busy ? null : _buy,
                 child: Text('Buy for ${item.priceString}'),
               )
             else ...[
               const Text('Store is unavailable right now.'),
               const SizedBox(height: 8),
-              ElevatedButton(onPressed: _load, child: const Text('Retry')),
+              ElevatedButton(
+                onPressed: _busy ? null : _load,
+                child: const Text('Retry'),
+              ),
             ],
           ],
         ),
