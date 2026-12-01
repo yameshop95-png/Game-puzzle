@@ -2200,3 +2200,5 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
 - S2-04a: CI re-trigger qua web UI (synchronize) sau Hướng B — chờ CI xanh để Claude merge chồng #59/#60/#61.
 
 - Vòng sửa 1 (sau CI run 46637667145, head b066d8a): job release-aab đỏ ở bước build release thử — task :firebase_core:lintVitalAnalyzeRelease, Android Lint sập với NoSuchMethodError List.removeLast() (API Java 21) trên JDK 17; ca âm SA-RL-2 đạt, keystore tạm đúng, không liên quan dây ký. Sửa: job release-aab + bản build thật dùng JDK 21 (contract S4-03 §15); chờ Paul áp lại ci.yml và CI chạy lại.
+
+- CI bản ci.yml v3 (run 46666846944, head feat 3393271): 5/5 xanh; log Static gates có đủ "check_e_step: OK for S4-01", "OK for S4-02", "OK for S4-03"; job release-aab kết thúc bằng "check_release_aab: OK". Số đo bản thử theo SA-RL-8: versionCode 1 (version 1.0.0+1) — build thử từ feat head 3393271 (trước merge); kích thước tải về get-size total MAX = 10.385.725 byte (9,9 MB), trần 150 MB. Cặp versionCode–SHA của bản THẬT sẽ ghi tại đây lúc publish (build từ SHA của main sau merge).
