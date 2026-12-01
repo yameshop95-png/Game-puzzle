@@ -194,6 +194,17 @@ Future<void> _pumpReal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Unmounts the current app (INT-WP-03 pattern):
+/// pumping a fresh MyApp over a live one would
+/// REUSE the shell's State — its late-final
+/// services and its route stack — so a re-pump
+/// inside one case must unmount first to get a
+/// genuinely fresh shell.
+Future<void> _unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+  await tester.pump();
+}
+
 Future<void> _pumpApp(
   WidgetTester tester, {
   required ProgressDao dao,
@@ -496,6 +507,7 @@ void main() {
         PurchaseOutcome.pending,
       ]) {
         final sink = FakeAnalyticsSink();
+        await _unmount(tester);
         await _pumpApp(
           tester,
           dao: _RecordingDao(openDb()),
@@ -517,6 +529,7 @@ void main() {
         RestoreOutcome.failed,
       ]) {
         final sink = FakeAnalyticsSink();
+        await _unmount(tester);
         await _pumpApp(
           tester,
           dao: _RecordingDao(openDb()),
@@ -534,6 +547,7 @@ void main() {
       }
 
       final sink = FakeAnalyticsSink();
+      await _unmount(tester);
       await _pumpApp(
         tester,
         dao: _RecordingDao(openDb()),
@@ -575,6 +589,7 @@ void main() {
       expect(find.byType(CompletionScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
 
+      await _unmount(tester);
       await _pumpApp(
         tester,
         dao: _RecordingDao(openDb()),
