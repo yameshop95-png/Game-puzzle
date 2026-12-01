@@ -1227,6 +1227,78 @@ if [ "$STEP" = "S4-02" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S4-03 branch (contract S4-03 §11, SA-RL-10): the release
+# signing wiring and repo hygiene. The .aab content checks
+# themselves live in tool/check_release_aab.sh and run on
+# CI (job release-aab); this branch gates the static side:
+#   - build.gradle.kts reads key.properties, has the
+#     taskGraph release guard, and no longer signs the
+#     release build type with the debug key;
+#   - root .gitignore covers *.keystore, android/.gitignore
+#     covers key.properties;
+#   - no secret or signing file is tracked (git ls-files);
+#   - allowBackup stays at the Android default (SA-RL-4):
+#     the manifest must not set it to false and the
+#     published policy still describes Auto Backup;
+#   - tool/check_release_aab.sh exists and parses, and
+#     docs/release/build_release.md exists;
+#   - no hardcoded price in lib (S3 done criteria,
+#     kept for S4).
+if [ "$STEP" = "S4-03" ]; then
+  rl_gradle="android/app/build.gradle.kts"
+  if ! grep -q "key.properties" "$rl_gradle"; then
+    echo "FAIL: $rl_gradle must read android/key.properties for release signing (SA-RL-2)"
+    exit 1
+  fi
+  if ! grep -q "taskGraph" "$rl_gradle" || ! grep -q "bundleRelease" "$rl_gradle"; then
+    echo "FAIL: $rl_gradle must guard release tasks (taskGraph + bundleRelease) when key.properties is missing (SA-RL-2)"
+    exit 1
+  fi
+  if grep -q 'getByName("debug")' "$rl_gradle"; then
+    echo "FAIL: $rl_gradle must not sign any build type with the debug key (SA-RL-2)"
+    exit 1
+  fi
+  if ! grep -qF "*.keystore" .gitignore; then
+    echo "FAIL: root .gitignore must cover *.keystore (SA-RL-3)"
+    exit 1
+  fi
+  if ! grep -qF "key.properties" android/.gitignore; then
+    echo "FAIL: android/.gitignore must cover key.properties (SA-RL-3)"
+    exit 1
+  fi
+  rl_tracked=$(git ls-files | grep -E "(^|/)key\.properties$|\.jks$|\.keystore$|\.p12$|(^|/)google-services\.json$" || true)
+  if [ -n "$rl_tracked" ]; then
+    echo "FAIL: secret/signing files must not be tracked by git (SA-RL-3):"
+    echo "$rl_tracked"
+    exit 1
+  fi
+  if grep -q 'allowBackup="false"' android/app/src/main/AndroidManifest.xml; then
+    echo "FAIL: the manifest must not set allowBackup to false (SA-RL-4 keeps the Android default)"
+    exit 1
+  fi
+  if ! grep -qF "Auto Backup" docs/privacy/privacy_policy.md; then
+    echo "FAIL: docs/privacy/privacy_policy.md must still describe Auto Backup (SA-RL-4)"
+    exit 1
+  fi
+  if [ ! -f tool/check_release_aab.sh ]; then
+    echo "FAIL: tool/check_release_aab.sh does not exist (SA-RL-1)"
+    exit 1
+  fi
+  if ! bash -n tool/check_release_aab.sh; then
+    echo "FAIL: tool/check_release_aab.sh has a bash syntax error"
+    exit 1
+  fi
+  if [ ! -f docs/release/build_release.md ]; then
+    echo "FAIL: docs/release/build_release.md does not exist (SA-RL-9)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;
