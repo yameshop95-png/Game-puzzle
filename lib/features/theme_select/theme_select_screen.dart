@@ -20,8 +20,9 @@ class ThemeSelectScreen extends StatefulWidget {
   /// Opens the store (contract S3-02, SA-ST-4).
   /// Optional: the screen grows an AppBar (no
   /// title) when this or [onPrivacySelected] is
-  /// non-null, holding a Store button for each
-  /// non-null callback — with both null the
+  /// non-null, holding one button per non-null
+  /// callback (Store for this one, Privacy
+  /// Policy for the other) — with both null the
   /// screen renders exactly as before, so the
   /// theme_select golden is unchanged.
   final VoidCallback? onStoreSelected;
