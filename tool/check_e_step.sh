@@ -968,8 +968,11 @@ fi
 #   - minSdk = 24 in the app Gradle file;
 #   - the five static gates of verdict D7:
 #     (1) no google-services in the Gradle files;
-#     (2) the four privacy lines in the manifest
-#         (AD_ID remove + 3 meta-data false);
+#     (2) the six privacy lines in the manifest
+#         (3 permission removes: gms AD_ID +
+#         ACCESS_ADSERVICES_AD_ID +
+#         ACCESS_ADSERVICES_ATTRIBUTION;
+#         3 meta-data false);
 #     (3) no setUserId / setUserProperty in lib/;
 #     (4) event-name string literals only in
 #         lib/services/analytics_events.dart;
@@ -1035,10 +1038,12 @@ if [ "$STEP" = "S4-01" ]; then
     exit 1
   fi
   an_manifest="android/app/src/main/AndroidManifest.xml"
-  if ! grep -qE 'uses-permission[^>]*com\.google\.android\.gms\.permission\.AD_ID[^>]*tools:node="remove"' "$an_manifest"; then
-    echo "FAIL: manifest must remove the com.google.android.gms.permission.AD_ID permission (SA-AN-7)"
-    exit 1
-  fi
+  for an_perm in com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+    if ! grep -qE "uses-permission[^>]*${an_perm}[^>]*tools:node=\"remove\"" "$an_manifest"; then
+      echo "FAIL: manifest must remove the $an_perm permission (SA-AN-7)"
+      exit 1
+    fi
+  done
   for an_meta in google_analytics_adid_collection_enabled google_analytics_default_allow_ad_personalization_signals firebase_analytics_collection_enabled; do
     if ! grep -A2 "android:name=\"$an_meta\"" "$an_manifest" | grep -q 'android:value="false"'; then
       echo "FAIL: manifest meta-data $an_meta must be present with android:value=\"false\" (SA-AN-7)"
