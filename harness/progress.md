@@ -2198,3 +2198,5 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
   trên các action là nhiễu, không ảnh hưởng kết quả.
 
 - S2-04a: CI re-trigger qua web UI (synchronize) sau Hướng B — chờ CI xanh để Claude merge chồng #59/#60/#61.
+
+- Vòng sửa 1 (sau CI run 46637667145, head b066d8a): job release-aab đỏ ở bước build release thử — task :firebase_core:lintVitalAnalyzeRelease, Android Lint sập với NoSuchMethodError List.removeLast() (API Java 21) trên JDK 17; ca âm SA-RL-2 đạt, keystore tạm đúng, không liên quan dây ký. Sửa: job release-aab + bản build thật dùng JDK 21 (contract S4-03 §15); chờ Paul áp lại ci.yml và CI chạy lại.

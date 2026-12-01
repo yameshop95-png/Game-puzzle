@@ -8,7 +8,7 @@ giờ** được upload lên Play.
 
 ## 1. Điều kiện tiên quyết
 
-- Máy có **Flutter 3.50.1** và **JDK 17**
+- Máy có **Flutter 3.50.1** và **JDK 21**
   (đúng bộ công cụ CI đang dùng).
 - Mã nguồn ở **đúng SHA của main** đã được
   duyệt (build từ commit lạ = bản không
@@ -23,7 +23,7 @@ giờ** được upload lên Play.
 
 ## 2. Tạo upload keystore (làm MỘT lần, ngoài repo)
 
-Chạy `keytool` (có sẵn trong JDK 17),
+Chạy `keytool` (có sẵn trong JDK 21),
 lưu keystore **ngoài thư mục repo** —
 ví dụ `C:\keys\paperfox-upload.jks`:
 
