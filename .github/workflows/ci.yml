@@ -193,7 +193,8 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          # JDK 21 for this job only: AGP lint crashes on JDK 17 (contract S4-03 section 15).
+          java-version: "21"
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
