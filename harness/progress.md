@@ -2,6 +2,189 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-02 ĐIỀN GIÁ TRỊ §8 (vòng cuối): điền placeholder + 3 điểm tùy chọn của Opus (James)
+
+- Đã điền đủ giá trị Paul chốt vào
+  `docs/privacy/privacy_policy.md` +
+  `docs/privacy/data_safety.md`
+  (grep "PAUL" = 0 ở cả 3 file docs):
+  ngày hiệu lực **1 December 2026**;
+  thời hạn lưu giữ GA **14 tháng**;
+  Target audience **13+** (mục
+  Children: app hướng tới người dùng
+  từ 13 tuổi trở lên, không hướng tới
+  trẻ dưới 13); email liên hệ
+  **paperfoxtail.support@gmail.com**;
+  URL policy
+  **https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy**.
+- Cài đặt GA phía Paul đã kiểm chứng
+  bằng ảnh chụp màn hình (01/12/2026):
+  retention dữ liệu sự kiện + người
+  dùng đều **14 tháng** và đã lưu;
+  Google signals **tắt**; cả 4 ô chia
+  sẻ dữ liệu **bỏ chọn hết**; liên kết
+  Google Ads **trống (0)**. Dự án
+  Firebase `paperfox-jigsaw-puzzles-67b64`,
+  app Android `com.paperfox.game_puzzle`
+  đã đăng ký; google-services.json đã
+  nhận, cất ngoài repo chờ bước cấu
+  hình analytics.
+- Áp luôn 3 điểm nhỏ TÙY CHỌN của
+  verdict `7304636613`: (1) câu
+  "private storage" ở mục Security bổ
+  sung nhắc bản sao do dịch vụ sao lưu
+  của thiết bị tạo — hết mâu thuẫn với
+  đoạn sao lưu phía trên; (2) câu "it
+  cannot be traced back to you
+  personally" → "we do not use it to
+  identify you personally"; (3)
+  data_safety, mục xóa dữ liệu: ghi rõ
+  người dùng gửi email kèm **mã đơn
+  Google Play (GPA.…)** để định vị hồ
+  sơ mua, và đổi giọng "your identity"
+  → "the user's identity".
+- Bản `assets/privacy/privacy_policy.md`
+  trên feat đồng bộ từng byte với bản
+  docs (cổng cmp giữ). progress.md từ
+  vòng này giống hệt nhau trên cả hai
+  nhánh contract và feat (bản feat là
+  bản đầy đủ hơn, nay áp cho cả hai).
+- Còn lại để merge: Paul duyệt code
+  owner trên issue #2 → Claude đổi
+  base #77 sang main, squash-merge,
+  đóng #75/#76 → James bước 9.
+
+## 2026-12-01 — S4-02 VÒNG SỬA theo verdict Opus `7304111819`: sửa văn bản policy (James)
+
+- Verdict: code/test/cổng đạt, policy còn 3
+  khẳng định sai — đã sửa cả 3 (chỉ văn
+  bản): (1) vị trí GA4 "country and
+  region" → **"city, region and
+  country"** ở `privacy_policy.md` +
+  `data_safety.md` (Paul chưa tắt
+  Granular location); (2) "never
+  transmitted anywhere" → **"not sent
+  to us or any third party"** + thêm
+  câu nhắc sao lưu thiết bị
+  (allowBackup mặc định true); (3) mục
+  xóa dữ liệu: policy yêu cầu người
+  dùng **gửi mã đơn Google Play
+  (GPA.…)** khi yêu cầu xóa, vì app
+  không hiển thị ID RevenueCat — câu
+  "Yes" ở data_safety mới thực hiện
+  được.
+- Sửa cùng lượt theo verdict:
+  "anonymous" → "not linked to your
+  identity" (policy 4 chỗ + data_safety
+  2 chỗ cùng khẳng định); bỏ nhắc
+  `setUserId` khỏi policy (diễn đạt
+  lại, không liệt kê API nội bộ); đoạn
+  liệt kê sự kiện sửa đúng: `restore`
+  KHÔNG mang product ID; sửa comment
+  sai ở `theme_select_screen.dart`
+  (AppBar mang một nút cho mỗi
+  callback, không phải toàn nút Store);
+  cổng S4-02 kiểm thêm **7 tên sự
+  kiện** (đối chiếu cả
+  `analytics_events.dart`) + chuỗi
+  **"Advertising ID"** trong
+  data_safety — tự kiểm đột biến: bỏ
+  `restore` / bỏ "Advertising ID" /
+  đổi tên `app_open` → cổng đỏ đúng
+  điểm, cây đúng → xanh.
+- **Golden GLD-PP-01 đã upload qua
+  GitHub web UI** (ghi lại theo
+  verdict): commit `f08347e` trên
+  test/S4-02 và `8a3f176` trên
+  feat/S4-02, sha256 `e0674af1…` —
+  mục "chờ upload" ở entry S4-02 dưới
+  đây đã hết hiệu lực. Vòng sửa này đã
+  kiểm lại: golden **KHÔNG đổi** sau
+  khi sửa văn bản (GLD-PP-01 dựng bằng
+  văn bản mẫu trong test, không phải
+  policy đóng gói), sha256 vẫn
+  `e0674af1…`, tests.lock không đổi,
+  nhánh test không đổi nội dung.
+- Điều kiện merge còn lại (của Paul,
+  không đổi): điền giá trị §8 (Target
+  audience — khuyến nghị 13+, email,
+  ngày hiệu lực, thời hạn lưu giữ GA,
+  URL host policy; tắt Google signals
+  + data sharing, không liên kết Ads),
+  áp dòng ci.yml `check_e_step.sh
+  S4-02` lên feat, duyệt code owner.
+
+## 2026-12-01 — S4-02: Quyền riêng tư + Data Safety xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S4-02
+  `7303244669`** (CHỈNH — bản cổng của
+  James `7303035756` là cơ sở). Contract
+  `harness/contracts/S4-02.md`
+  (SA-PP-1..8), PR #75 (contract/S4-02),
+  PR #76 (test/S4-02), PR feat/S4-02.
+- Đ1 chốt tại contract (SA-PP-1): hiển
+  thị **VĂN BẢN ĐÓNG GÓI** trong app —
+  `assets/privacy/privacy_policy.md`
+  giống hệt từng byte với file chuẩn
+  `docs/privacy/privacy_policy.md` (cổng
+  `cmp`), vì URL host là việc của Paul
+  chưa làm; văn bản chạy offline và
+  thỏa yêu cầu "link hoặc văn bản".
+- Code: `ThemeSelectScreen` thêm
+  `onPrivacySelected` (AppBar hiện khi
+  một trong hai callback khác null;
+  golden theme_select không đổi);
+  màn mới `lib/features/privacy/privacy_policy_screen.dart`
+  (loader tiêm được, 3 trạng thái,
+  chuẩn hóa hiển thị bỏ ký hiệu
+  markdown); `app.dart` nối qua
+  `_openPrivacyPolicy`, không sự kiện
+  analytics mới.
+- Tài liệu `docs/privacy/`: policy đủ
+  mục Đ8 (có **Approximate location**
+  suy từ IP — bỏ câu "không thu vị
+  trí"); bảng Data Safety đủ 6 khóa
+  tham số + 4 loại dữ liệu + 5 sự kiện
+  SDK tự thu + bảng 9 quyền merged;
+  **kết luận FID: có mặt ở runtime**
+  (SDK firebase-analytics Android phụ
+  thuộc firebase-installations; khai
+  cả App Instance ID + FID); dự thảo
+  iOS xcprivacy (Coarse Location,
+  Purchase History 2 mục đích, không
+  tracking).
+- Test: WID-PP-01..06 + GLD-PP-01
+  trong `test/features/privacy/privacy_policy_test.dart`,
+  khóa hash vào tests.lock. Một sửa cơ
+  học sau khóa lần đầu: WID-PP-04 bơm
+  màn thứ hai phải có `UniqueKey` (màn
+  không key giữ State cũ — đúng tồn
+  đọng đã ghi ở contract S3-03 §8);
+  ý nghĩa ca không đổi, khóa lại hash.
+- **Golden `test/goldens/privacy_policy.png`
+  đã sinh tại máy** (18.712 byte,
+  sha256 `e0674af1…`) — file nhị phân
+  KHÔNG đi qua connector được; chờ
+  upload qua GitHub web UI lên cả hai
+  nhánh test/S4-02 và feat/S4-02 (bản
+  copy ở `~/workspace/puzze-game/golden-upload/privacy_policy.png`).
+  Trước khi upload, cổng tests-lock
+  trên CI của hai PR sẽ đỏ ở đúng file
+  này — đã biết trước, không phải lỗi
+  code.
+- **Placeholder của Paul còn nguyên**
+  trong policy/bảng khai (điều kiện
+  merge, không phải điều kiện của
+  chồng): Target audience, email liên
+  hệ, thời hạn lưu giữ GA, URL host
+  policy, ngày hiệu lực — dạng
+  `[PAUL: ...]`, liệt kê ở §8 contract.
+- Điều kiện merge còn lại (của Paul):
+  áp diff ci.yml (thêm dòng S4-02 vào
+  bước S4 pre-checks) lên feat; cấp đủ
+  giá trị §8 để policy hết placeholder;
+  duyệt code owner trên issue #2.
+
 ## 2026-12-01 — S4-01 VÒNG SỬA NHỎ: gỡ 2 quyền ACCESS_ADSERVICES_* (James)
 
 - Căn cứ: merged manifest THẬT từ CI
