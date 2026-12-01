@@ -37,6 +37,15 @@ dependencies:
   drift: ^2.35.4
   drift_flutter: ^0.3.1
   purchases_flutter: ^11.0.6
+  # Exact pins, no caret (contract S4-01,
+  # SA-AN-4): firebase_core 5.2.0 is the
+  # settled milestone (it requires Dart
+  # ^3.12 / Flutter >=3.44 and minSdk 24 on
+  # Android); firebase_analytics 13.1.0 is
+  # its paired release (depends on
+  # firebase_core ^5.1.0).
+  firebase_core: 5.2.0
+  firebase_analytics: 13.1.0
 
 dev_dependencies:
   flutter_test:
