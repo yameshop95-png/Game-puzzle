@@ -1089,7 +1089,10 @@ fi
 #     references the same asset path;
 #   - the entry point is wired: onPrivacySelected in the
 #     theme select screen and in app.dart;
-#   - data_safety.md carries the full declaration: the 6
+#   - data_safety.md carries the full declaration: the 7
+#     app event names (each also checked against
+#     lib/services/analytics_events.dart) and the
+#     "Advertising ID" answer, the 6
 #     event parameter keys, the 4 Play data types, the 5
 #     SDK automatic events, App Instance ID, Firebase
 #     Installation ID, and the 9 merged-manifest
@@ -1159,6 +1162,20 @@ if [ "$STEP" = "S4-02" ]; then
     exit 1
   fi
   pp_ds="docs/privacy/data_safety.md"
+  for pp_event in app_open theme_selected puzzle_start puzzle_complete paywall_view purchase restore; do
+    if ! grep -qF "\`$pp_event\`" "$pp_ds"; then
+      echo "FAIL: data_safety.md must list the app analytics event $pp_event (SA-PP-6)"
+      exit 1
+    fi
+    if ! grep -qF "'$pp_event'" lib/services/analytics_events.dart; then
+      echo "FAIL: lib/services/analytics_events.dart must define the event $pp_event (contract S4-01 §3)"
+      exit 1
+    fi
+  done
+  if ! grep -qF "Advertising ID" "$pp_ds"; then
+    echo "FAIL: data_safety.md must carry the Advertising ID declaration (SA-PP-6)"
+    exit 1
+  fi
   for pp_key in theme_id image_id mode grid_size duration_seconds product_id; do
     if ! grep -qF "$pp_key" "$pp_ds"; then
       echo "FAIL: data_safety.md must list the event parameter key $pp_key (SA-PP-6)"
