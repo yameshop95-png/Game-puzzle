@@ -802,6 +802,104 @@ if [ "$STEP" = "S3-01" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-02 branch (contract S3-02 §12, SA-ST-11): store
+# screen stack. Checks:
+#   - every lib/test/helper/flow file in the
+#     contract tree exists;
+#   - no skipped tests under the step's test dirs;
+#   - every WID-ST / UNIT-ST / UNIT-DFS ID in the
+#     contract is declared in its own test file;
+#   - no hardcoded price in lib, no deprecated
+#     purchase call in lib;
+#   - config API key empty or goog_-prefixed, no
+#     secret-key marker in lib or config;
+#   - the four D6 static gates for the debug fake
+#     store entry point.
+if [ "$STEP" = "S3-02" ]; then
+  st_files="lib/services/store_service.dart lib/services/revenuecat_store_service.dart lib/services/store_config.dart lib/services/debug_fake_store.dart lib/main_fake_store.dart lib/features/store/store_screen.dart test/features/store/store_screen_test.dart test/services/store_service_test.dart test/services/debug_fake_store_test.dart test/helpers/fake_store.dart .maestro/store_fake_purchase.yaml"
+  for st_f in $st_files; do
+    if [ ! -f "$st_f" ]; then
+      echo "FAIL: $st_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/features/store test/services test/helpers | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/features/store test/services test/helpers || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/features/store, test/services or test/helpers:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  check_ids_in() {
+    st_prefix="$1"
+    st_file="$2"
+    st_ids=$(grep -oE "${st_prefix}-[0-9]+" "$contract" | sort -u)
+    if [ -z "$st_ids" ]; then
+      echo "FAIL: no ${st_prefix} test IDs found in $contract"
+      exit 1
+    fi
+    st_joined=$(mktemp)
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$st_file" > "$st_joined"
+    for st_id in $st_ids; do
+      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${st_id}([^0-9]|$)" "$st_joined"; then
+        echo "FAIL: contract test ID $st_id has no test() declaration in $st_file"
+        rm -f "$st_joined"
+        exit 1
+      fi
+    done
+    rm -f "$st_joined"
+  }
+  check_ids_in "WID-ST" "test/features/store/store_screen_test.dart"
+  check_ids_in "UNIT-ST" "test/services/store_service_test.dart"
+  check_ids_in "UNIT-DFS" "test/services/debug_fake_store_test.dart"
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  if grep -rn 'purchasePackage(' lib/; then
+    echo "FAIL: deprecated purchasePackage call found in lib/"
+    exit 1
+  fi
+  st_key=$(python3 -c "import json; print(json.load(open('config/game_config.json')).get('revenueCatApiKeyAndroid',''))")
+  case "$st_key" in
+    ""|goog_*) ;;
+    *) echo "FAIL: revenueCatApiKeyAndroid must be empty or start with goog_"; exit 1 ;;
+  esac
+  if grep -rn "[\"']sk_" lib/ config/; then
+    echo "FAIL: secret key marker found in lib/ or config/"
+    exit 1
+  fi
+  st_refs=$(grep -rln "debug_fake_store" lib/ | grep -v -e "lib/main_fake_store.dart" -e "lib/services/debug_fake_store.dart" || true)
+  if [ -n "$st_refs" ]; then
+    echo "FAIL: debug_fake_store referenced outside its entry point:"
+    echo "$st_refs"
+    exit 1
+  fi
+  st_refs=$(grep -rln "main_fake_store" lib/ | grep -v "lib/main_fake_store.dart" || true)
+  if [ -n "$st_refs" ]; then
+    echo "FAIL: main_fake_store mentioned outside its own file:"
+    echo "$st_refs"
+    exit 1
+  fi
+  st_refs=$(grep -rln "FAKE STORE" lib/ | grep -v "lib/services/debug_fake_store.dart" || true)
+  if [ -n "$st_refs" ]; then
+    echo "FAIL: FAKE STORE sentinel found outside debug_fake_store.dart:"
+    echo "$st_refs"
+    exit 1
+  fi
+  if ! grep -q "if (!kDebugMode)" lib/main_fake_store.dart || ! grep -q "throw StateError" lib/main_fake_store.dart; then
+    echo "FAIL: lib/main_fake_store.dart lacks the kDebugMode guard"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

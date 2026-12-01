@@ -2,6 +2,128 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S3-02 vòng sửa theo verdict Opus `7293024766`: SỬA, chưa merge (James)
+
+- Contract (PR #66, nhánh contract/S3-02):
+  thêm WID-ST-13 (3 guideline truy cập —
+  textContrast, labeledTapTarget,
+  androidTapTarget — cho StoreScreen ở 3
+  trạng thái có gói / Owned / unavailable và
+  ThemeSelectScreen khi có onStoreSelected)
+  và WID-ST-14 (cỡ chữ 200% trên viewport
+  320×568, takeException null) vào §13; §5
+  chốt nút Store là `TextButton.icon` với
+  `Icons.storefront` + nhãn Store; §13 sửa
+  UNIT-DFS-04 "(đóng DB)" → "DAO ném lỗi";
+  §12 mở rộng cổng cấm secret key thành mẫu
+  `["']sk_` (sửa cả block S3-02 trong
+  `tool/check_e_step.sh`); sửa câu điều kiện
+  merge ở §1/§14 (diff ci.yml chỉ thêm bước
+  S3 pre-checks vào job Static gates, KHÔNG
+  có job Maestro; job Maestro chỉ chặn đóng
+  Phase S3); bỏ câu nhắc "flow Restore thứ
+  hai" ở §11 và §14.
+- Test (PR #67, nhánh test/S3-02): viết
+  WID-ST-13/14 vào
+  `test/features/store/store_screen_test.dart`,
+  khóa lại hash trong `harness/tests.lock`
+  (verify OK, 37 file). Chạy riêng file này
+  trên cây chưa có icon: 14/14 XANH — hai ca
+  mới không đỏ vì guideline đạt ngay cả với
+  TextButton trơn; icon vẫn được thêm ở feat
+  vì contract §5/verdict chốt TextButton.icon.
+- Feat (PR #68, nhánh feat/S3-02-store): nút
+  Store → `TextButton.icon(Icons.storefront)`;
+  đồng bộ contract/test/lock/check_e_step từ
+  hai nhánh dưới để diff PR #68 so với nhánh
+  test chỉ còn `lib/` + `harness/progress.md`.
+- Kiểm chứng tại máy: evaluate S3 XANH mọi
+  cổng local (precheck S3-01 + S3-02 OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **296/296 test** — 294 cũ + 2
+  mới, engine coverage **92,4%**); evaluate
+  S2 cùng kết quả, không regress; precheck
+  E1–E6 + S1-01..06 OK. Cổng integration là
+  cổng CI (VM không có device). Chưa merge:
+  chờ Paul áp diff ci.yml (comment
+  `7293092547`) lên nhánh feat qua web UI →
+  CI head feat xanh 4/4 + 1 lượt duyệt code
+  owner → Claude merge theo thứ tự verdict
+  đã chốt.
+
+## 2026-12-01 — S3-02: Màn store xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus S3-02
+  `7291581694`** (Đ-API, Đ-entry, Đ-price,
+  Đ-state, Đ-restore, Đ-scope, Phụ 1–4) +
+  **verdict Đ6 `7291228133`**. Contract:
+  `harness/contracts/S3-02.md` (SA-ST-1..11),
+  PR #66 (nhánh contract/S3-02).
+- Test viết trước (PR #67, nhánh test/S3-02):
+  WID-ST-01..12 (entry Store có/không callback
+  — golden theme_select không đổi; shell mở
+  store; shell lazy; 4 kết quả mua theo chữ
+  ghim), UNIT-ST-01..11 (RevenueCat qua
+  provider/executor giả: chỉ current, khớp
+  storeProduct.identifier, purchased chỉ khi
+  entitlement active, cancelled/pending theo
+  mã lỗi; StoreConfig.load), UNIT-DFS-01..06
+  (DebugFakeStore trên DB file thật) +
+  `test/helpers/fake_store.dart`; config thêm
+  3 key (key rỗng, level1_pack, level1) trên
+  nhánh test; flow `.maestro/
+  store_fake_purchase.yaml` khóa hash cùng
+  nhánh test (tiền lệ persistence_restart).
+  Hai sửa cơ học có kiểm soát trên nhánh test
+  sau khi khóa: UNIT-ST đổi biến closure thành
+  khai báo hàm (lint analyze, khóa lại hash);
+  UNIT-DFS-04 đổi cơ chế tiêm lỗi từ đóng DB
+  sang DAO ném lỗi (drift tự mở lại DB khi có
+  query mới — cơ chế cũ không tin cậy, đã ghi
+  lý do trong file test).
+- Code (nhánh feat/S3-02-store):
+  `lib/services/store_service.dart` (interface
+  + kiểu app, không import SDK, không ném lỗi),
+  `lib/services/revenuecat_store_service.dart`
+  (provider/executor tiêm được theo SA-ENT-3;
+  mua bằng Purchases.purchase — bản deprecated
+  bị cấm và có cổng tĩnh chặn),
+  `lib/services/store_config.dart` (nơi duy
+  nhất đọc 3 key), `lib/features/store/
+  store_screen.dart` (chữ ghim nguyên văn;
+  unavailable + Retry; mua xong ở lại màn,
+  thẻ → Owned + "Purchase complete."; hủy →
+  im lặng; nút khóa khi đang mua),
+  `lib/services/debug_fake_store.dart` +
+  `lib/main_fake_store.dart` (Đ6: guard
+  kDebugMode, sentinel FAKE STORE, trạng thái
+  qua settings tiền tố debug_fake_store.),
+  wiring app.dart (late final, lazy — WID-ST-12)
+  + main.dart (chỉ configure khi key khác
+  rỗng, bọc try/catch) + ThemeSelectScreen
+  thêm onStoreSelected (AppBar chỉ khi có
+  callback).
+- Kiểm chứng tại máy: evaluate S3 XANH mọi
+  cổng local (precheck S3-01 + S3-02, validator,
+  engine purity, tests lock, analyze sạch,
+  **294/294 test**, engine coverage **92,4%**);
+  evaluate S2 cùng kết quả (không regress);
+  precheck E1–E6 OK. Cổng integration là cổng
+  CI (máy này không có device). Diff `test/` +
+  `config/` + `harness/tests.lock` giữa nhánh
+  test và feat: RỖNG.
+- CHƯA chạy: flow Maestro
+  store_fake_purchase.yaml (không có
+  emulator/Maestro trên VM; nút Restore là
+  S3-03 nên flow chạy trọn sau S3-03) — KHÔNG
+  ghi IAP đã kiểm chứng. Điều kiện merge ngoài
+  chồng: job CI Maestro cần sửa
+  `.github/workflows/**` (Paul/Claude qua web
+  UI). Restore UI + WID Restore + golden store
+  → S3-03; gắn cổng vào UI → S3-04 (contract
+  S3-01 §9). Không tự merge — chờ Opus
+  soát/Claude merge.
+
 ## 2026-12-01 — S3-01: EntitlementService xong ở mức hàm/service, chờ Opus soát (James)
 
 - Nguồn chốt: cổng thiết kế `7248463212`, bản

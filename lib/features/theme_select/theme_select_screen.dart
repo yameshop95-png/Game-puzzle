@@ -17,10 +17,19 @@ class ThemeSelectScreen extends StatefulWidget {
   final ThemeProgressProvider provider;
   final void Function(String themeId) onThemeSelected;
 
+  /// Opens the store (contract S3-02, SA-ST-4).
+  /// Optional: only when it is non-null does the
+  /// screen grow an AppBar (no title) holding the
+  /// Store button — with null the screen renders
+  /// exactly as before, so the theme_select
+  /// golden is unchanged.
+  final VoidCallback? onStoreSelected;
+
   const ThemeSelectScreen({
     super.key,
     required this.provider,
     required this.onThemeSelected,
+    this.onStoreSelected,
   });
 
   @override
@@ -45,6 +54,17 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: widget.onStoreSelected == null
+          ? null
+          : AppBar(
+              actions: [
+                TextButton.icon(
+                  onPressed: widget.onStoreSelected,
+                  icon: const Icon(Icons.storefront),
+                  label: const Text('Store'),
+                ),
+              ],
+            ),
       body: SafeArea(
         child: FutureBuilder<List<ThemeViewModel>>(
           future: _themes,

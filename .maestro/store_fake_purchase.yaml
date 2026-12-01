@@ -1,0 +1,43 @@
+# store_fake_purchase.yaml — S3-02 (contract harness/contracts/S3-02.md §11, SA-ST-10)
+#
+# Fake purchase then restore against the debug-only
+# fake store (verdict D6): buy the Level 1 Pack with
+# fake money, wipe the app data, restore the
+# purchase, restart, and check the pack is still
+# owned.
+#
+# Build the app with the fake entry point first:
+#   flutter build apk --debug -t lib/main_fake_store.dart --dart-define=GAME_SEED=42 --dart-define=FAKE_STORE_OWNED=true
+# and install it on the emulator before running
+# this flow. FAKE_STORE_OWNED=true seeds the
+# store-side record the Restore step reads after
+# the data wipe.
+#
+# NOTE: this flow is handed over as written; it has
+# NOT been run (no emulator/Maestro on James's VM).
+# The Restore step also lands one step ahead of its
+# UI — the Restore button is S3-03 — so the first
+# full run happens once S3-03 is in. Do NOT read
+# this file as proof IAP was verified.
+appId: com.paperfox.game_puzzle
+---
+- launchApp:
+    clearState: true
+- tapOn: "Store"
+- assertVisible: "Level 1 Pack"
+- assertVisible: "Buy for FAKE STORE"
+- tapOn: "Buy for FAKE STORE"
+- assertVisible: "Owned"
+
+# --- Wipe: ownership must come back via Restore
+- launchApp:
+    clearState: true
+- tapOn: "Store"
+- tapOn: "Restore"
+- assertVisible: "Owned"
+
+# --- Plain restart: ownership persists in the DB
+- stopApp
+- launchApp
+- tapOn: "Store"
+- assertVisible: "Owned"
