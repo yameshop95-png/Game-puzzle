@@ -1035,13 +1035,13 @@ if [ "$STEP" = "S4-01" ]; then
     exit 1
   fi
   an_manifest="android/app/src/main/AndroidManifest.xml"
-  if ! grep -q 'android.permission.AD_ID' "$an_manifest" || ! grep -q 'tools:node="remove"' "$an_manifest"; then
-    echo "FAIL: manifest must remove the AD_ID permission (SA-AN-7)"
+  if ! grep -qE 'uses-permission[^>]*com\.google\.android\.gms\.permission\.AD_ID[^>]*tools:node="remove"' "$an_manifest"; then
+    echo "FAIL: manifest must remove the com.google.android.gms.permission.AD_ID permission (SA-AN-7)"
     exit 1
   fi
   for an_meta in google_analytics_adid_collection_enabled google_analytics_default_allow_ad_personalization_signals firebase_analytics_collection_enabled; do
-    if ! grep -q "$an_meta" "$an_manifest"; then
-      echo "FAIL: manifest is missing meta-data $an_meta (SA-AN-7)"
+    if ! grep -A2 "android:name=\"$an_meta\"" "$an_manifest" | grep -q 'android:value="false"'; then
+      echo "FAIL: manifest meta-data $an_meta must be present with android:value=\"false\" (SA-AN-7)"
       exit 1
     fi
   done
