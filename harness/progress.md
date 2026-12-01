@@ -2,6 +2,58 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-02 ĐIỀN GIÁ TRỊ §8 (vòng cuối): điền placeholder + 3 điểm tùy chọn của Opus (James)
+
+- Đã điền đủ giá trị Paul chốt vào
+  `docs/privacy/privacy_policy.md` +
+  `docs/privacy/data_safety.md`
+  (grep "PAUL" = 0 ở cả 3 file docs):
+  ngày hiệu lực **1 December 2026**;
+  thời hạn lưu giữ GA **14 tháng**;
+  Target audience **13+** (mục
+  Children: app hướng tới người dùng
+  từ 13 tuổi trở lên, không hướng tới
+  trẻ dưới 13); email liên hệ
+  **paperfoxtail.support@gmail.com**;
+  URL policy
+  **https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy**.
+- Cài đặt GA phía Paul đã kiểm chứng
+  bằng ảnh chụp màn hình (01/12/2026):
+  retention dữ liệu sự kiện + người
+  dùng đều **14 tháng** và đã lưu;
+  Google signals **tắt**; cả 4 ô chia
+  sẻ dữ liệu **bỏ chọn hết**; liên kết
+  Google Ads **trống (0)**. Dự án
+  Firebase `paperfox-jigsaw-puzzles-67b64`,
+  app Android `com.paperfox.game_puzzle`
+  đã đăng ký; google-services.json đã
+  nhận, cất ngoài repo chờ bước cấu
+  hình analytics.
+- Áp luôn 3 điểm nhỏ TÙY CHỌN của
+  verdict `7304636613`: (1) câu
+  "private storage" ở mục Security bổ
+  sung nhắc bản sao do dịch vụ sao lưu
+  của thiết bị tạo — hết mâu thuẫn với
+  đoạn sao lưu phía trên; (2) câu "it
+  cannot be traced back to you
+  personally" → "we do not use it to
+  identify you personally"; (3)
+  data_safety, mục xóa dữ liệu: ghi rõ
+  người dùng gửi email kèm **mã đơn
+  Google Play (GPA.…)** để định vị hồ
+  sơ mua, và đổi giọng "your identity"
+  → "the user's identity".
+- Bản `assets/privacy/privacy_policy.md`
+  trên feat đồng bộ từng byte với bản
+  docs (cổng cmp giữ). progress.md từ
+  vòng này giống hệt nhau trên cả hai
+  nhánh contract và feat (bản feat là
+  bản đầy đủ hơn, nay áp cho cả hai).
+- Còn lại để merge: Paul duyệt code
+  owner trên issue #2 → Claude đổi
+  base #77 sang main, squash-merge,
+  đóng #75/#76 → James bước 9.
+
 ## 2026-12-01 — S4-02 VÒNG SỬA theo verdict Opus `7304111819`: sửa văn bản policy (James)
 
 - Verdict: code/test/cổng đạt, policy còn 3
