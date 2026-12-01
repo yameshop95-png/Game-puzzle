@@ -18,10 +18,10 @@ unless a row says otherwise.
 
 | Play data type | What it is in this app | Purpose(s) |
 |---|---|---|
-| Approximate location | Coarse location (country/region) that Google Analytics derives from the connection IP address. The app requests no location permission and never accesses GPS. | Analytics |
+| Approximate location | Coarse location (city, region and country) that Google Analytics derives from the connection IP address. The app requests no location permission and never accesses GPS. | Analytics |
 | Device or other IDs | **App Instance ID** (Firebase Analytics installation identifier) and **Firebase Installation ID** (FID — see the FID finding below) | Analytics |
 | App interactions | The app's analytics events and the events the Firebase SDK collects automatically (full inventory below) | Analytics |
-| Purchase history | Pack purchases and restores processed by Google Play Billing and RevenueCat (product ID, transaction state, anonymous RevenueCat app user ID). The app never sees payment card or Google account details. | App functionality, Analytics |
+| Purchase history | Pack purchases and restores processed by Google Play Billing and RevenueCat (product ID, transaction state, RevenueCat app user ID not linked to the user's identity). The app never sees payment card or Google account details. | App functionality, Analytics |
 
 No other Play data types are collected: no personal info (no
 accounts, names, or email addresses), no financial info beyond
@@ -84,8 +84,9 @@ Shared = No is only accurate while all of the following hold
 - Data is encrypted in transit: **Yes** (TLS for all SDK traffic).
 - Users can request data deletion: **Yes** — purchase data held by
   RevenueCat can be deleted on request (dashboard/API); analytics
-  data is held against anonymous installation identifiers and
-  cannot be traced back to an individual user. See
+  data is held against installation identifiers that are not
+  linked to your identity and cannot be traced back to an
+  individual user. See
   `privacy_policy.md`, "Data retention and deletion".
 - Account creation: the app offers **no account creation**, so no
   account-deletion URL is required.
