@@ -20,6 +20,16 @@ giờ** được upload lên Play.
   1.18.3) và đặt đường dẫn vào biến môi
   trường `BUNDLETOOL` khi chạy script
   kiểm ở bước 5.
+- **bash và python3** (chỉ để chạy
+  script kiểm ở bước 5 trên Windows):
+  script là bash và có đoạn python3
+  nhúng đọc file ELF. Trên Windows
+  dùng **Git Bash** (có sẵn khi cài
+  Git for Windows) hoặc **WSL**; python3
+  cài từ python.org hoặc Microsoft
+  Store. Mở Git Bash/WSL tại thư mục
+  repo rồi chạy lệnh ở bước 5 y như
+  trong tài liệu.
 
 ## 2. Tạo upload keystore (làm MỘT lần, ngoài repo)
 
