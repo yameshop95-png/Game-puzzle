@@ -22,3 +22,4 @@ GoogleService-Info.plist
 .DS_Store
 key.properties
 *.jks
+*.keystore
