@@ -2,6 +2,79 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S3-03: Khôi phục giao dịch xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S3-03
+  `7297272608`** (CHỈNH — bản cổng của James
+  `7297117840` là cơ sở). Contract:
+  `harness/contracts/S3-03.md` (SA-SR-1..8),
+  PR #69 (nhánh contract/S3-03): nút Restore
+  nhãn đúng "Restore" dưới thẻ, cột cuộn
+  được; chữ ghim 3 outcome; cờ bận chung;
+  tồn đọng lỗ hổng WID-ST-13/14 ghi nhận
+  không sửa; mục BẮT BUỘC cho contract
+  S3-04 (test "Restore hoặc mua → quay về →
+  thẻ chủ đề mở"); block `S3-03` trong
+  `tool/check_e_step.sh` + thêm vào
+  `precheck_s3` của `tool/evaluate.sh`.
+- Test (PR #70, nhánh test/S3-03): file MỚI
+  `test/features/store/store_restore_test.dart`
+  — WID-RS-01..13 (3 outcome + chữ/SnackBar,
+  đã-Owned, vắng mặt khi loading, hiện ở 3
+  trạng thái, cờ bận khóa Buy/Restore/Retry,
+  bấm hai lần gọi restore một lần,
+  loadCalls không tăng sau restored, restart
+  bằng DebugFakeStore trên DB file thật,
+  guideline + 200%/320×568 đủ 3 trạng thái
+  bằng UniqueKey) + GLD-RS-01/02; helper
+  `test/helpers/fake_store.dart` chỉ thêm
+  `restoreGate` (SA-SR-4, khóa lại hash).
+  Một sửa cơ học trong lúc làm: WID-RS-05
+  ẩn SnackBar đầu trước lần bấm thứ hai
+  (SnackBar phủ nút Restore, nuốt cú bấm —
+  chỉ cơ học test, ý nghĩa ca giữ nguyên).
+  Khóa lại `harness/tests.lock`: 40 file,
+  verify OK.
+- Feat (PR #71, nhánh feat/S3-03-restore):
+  chỉ sửa `lib/features/store/store_screen.dart`
+  — thêm nút Restore + cột cuộn
+  (SingleChildScrollView + ConstrainedBox
+  giữ căn giữa) + cờ bận chung `_busy` thay
+  `_buying` + `_restore()` theo SA-SR-2/3.
+  Verify diff `test/` + `config/` +
+  `harness/tests.lock` giữa nhánh test và
+  feat: RỖNG; toàn bộ diff test→feat chỉ
+  gồm file lib trên + progress.md này.
+- Golden: `store.png` (17.038 byte, sha256
+  58d37786…) + `store_owned.png` (14.553
+  byte, sha256 236239c4…) đã sinh tại máy
+  bằng `--update-goldens`, bản sao ở
+  `~/workspace/puzze-game/golden-upload/`,
+  hash đã khóa vào tests.lock — **đang chờ
+  James upload qua GitHub web UI** lên
+  nhánh test + feat (connector không đẩy
+  được file nhị phân; tiền lệ S2-04a). CI
+  golden của chồng sẽ đỏ cho tới khi
+  upload xong.
+- Kiểm chứng tại máy: evaluate S3 XANH mọi
+  cổng local (precheck S3-01 + S3-02 +
+  S3-03 OK, validator, engine purity, tests
+  lock, analyze sạch, **311/311 test** —
+  296 cũ + 15 mới, engine coverage
+  **92,4%**); evaluate S2 cùng kết quả,
+  không regress; precheck E1–E6 +
+  S1-01..06 + S2-01..04 OK. Cổng
+  integration là cổng CI (VM không có
+  device).
+- Còn treo: Opus soát chồng; Paul áp diff
+  ci.yml (thêm 1 dòng
+  `bash tool/check_e_step.sh S3-03` vào
+  bước S3 pre-checks) lên nhánh feat qua
+  web UI + xác nhận duyệt code owner —
+  điều kiện merge như S3-02. Flow Maestro
+  giữ nguyên, CHƯA chạy (chờ Paul chốt
+  máy/người chạy) — Phase S3 chưa đóng.
+
 ## 2026-12-01 — S3-02 vòng sửa theo verdict Opus `7293024766`: SỬA, chưa merge (James)
 
 - Contract (PR #66, nhánh contract/S3-02):
