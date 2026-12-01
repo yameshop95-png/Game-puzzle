@@ -2,6 +2,70 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-01 VÒNG SỬA theo verdict Opus `7301123172` (SỬA — chưa merge) (James)
+
+- **Thừa nhận sai ở tổng kết cũ
+  (`7300884016`):** câu "diff RỖNG" là
+  SAI. Nhánh feat dựng trên `a5695f5`,
+  chậm 1 commit so với nhánh test
+  `525eb00` (commit sửa cơ học
+  WID-AN-08/09 + khóa lại hash):
+  `test/features/app_shell/analytics_flow_test.dart`
+  ở feat là bản cũ và dòng 43 của
+  `harness/tests.lock` khác nhánh test.
+- Sửa 1 — restack: git local KHÔNG có
+  quyền push (connector không
+  force-push được) nên dùng tree-sync:
+  cây của feat nay chứa đúng bản test +
+  lock của nhánh test — diff CÂY của
+  `test/` + `config/` + `tests.lock`
+  giữa test và feat RỖNG (sha256:
+  analytics_flow_test.dart `f721142b…`,
+  tests.lock `0c530505…`, khớp cả hai
+  nhánh). Behind_by theo ĐỒ THỊ commit
+  chưa về 0 (feat vẫn dựa trên
+  `a5695f5`) — chờ Opus xác nhận chấp
+  nhận theo tiền lệ S3-02.
+- Sửa 2 — tên quyền AD_ID: quyền Firebase
+  gộp vào là
+  `com.google.android.gms.permission.AD_ID`.
+  Đã sửa cả 3 chỗ: AndroidManifest.xml
+  (dòng uses-permission remove),
+  contract §9, và cổng trong
+  check_e_step.sh — cổng nay kiểm đúng
+  dòng remove với tên quyền mới VÀ giá
+  trị `false` của cả 3 meta-data. Tự
+  kiểm cổng: đổi ngược về tên quyền cũ
+  trong bản sao tạm → cổng ĐỎ (đúng kỳ
+  vọng); cây đúng → cổng xanh.
+- Sửa 3 — bật lại collection ở release:
+  `FirebaseAnalyticsSink.enableCollection()`
+  gọi `setAnalyticsCollectionEnabled(true)`
+  — không await, có catchError + try/catch
+  nuốt lỗi; provider gọi khi chọn bản
+  Firebase (release + đã init). Contract
+  §9 đã sửa câu ghi sai cũ ("SDK tự bật
+  lại") thành cơ chế tường minh này.
+- Kiểm chứng tại máy: evaluate S4 trên
+  cây feat sau sửa XANH mọi cổng local
+  (precheck S4-01 với cổng mới OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **327/327 test**, engine
+  coverage **92,4%**); cổng integration
+  fail tại máy chỉ vì VM không có
+  device — đúng bản chất cổng CI.
+  Merged manifest thật: VM không build
+  được APK bằng Gradle (giới hạn đã
+  biết) — merged manifest phải lấy từ
+  artifact CI của PR #74, nhờ Claude
+  trích để Paul duyệt; KHÔNG có số liệu
+  manifest nào được chế tại máy này.
+- Còn treo: Opus soát vòng sửa; điều
+  kiện merge phía Paul giữ nguyên
+  (ci.yml sau khi push xong, CI 4/4 có
+  OK for S4-01, duyệt manifest + minSdk
+  24 + code owner).
+
 ## 2026-12-01 — S4-01: AnalyticsService (Firebase Analytics) xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S4-01
