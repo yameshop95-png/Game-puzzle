@@ -11,34 +11,40 @@ any other direct identifier.
 
 ## Data we collect
 
-The app collects only anonymous usage and purchase data:
+The app collects only usage and purchase data that is not linked
+to your identity:
 
 - **App identifiers.** Firebase Analytics assigns each installation
   an App Instance ID, and the Firebase SDK also maintains a Firebase
   Installation ID. These identify the app installation, not you:
   they are not linked to your name, account, or device identity, and
-  the app never calls `setUserId` or any equivalent.
-- **App activity.** Anonymous events describing how the app is used:
-  opening the app, selecting a theme, starting and completing a
-  puzzle (with the puzzle's theme, image, mode, grid size, and
-  completion time), viewing the store, and completing a purchase or
-  restore (with the product ID). Firebase Analytics also
+  we do not attach any account or user identifier to them.
+- **App activity.** Events describing how the app is used, not
+  linked to your identity: opening the app, selecting a theme,
+  starting and completing a puzzle (with the puzzle's theme, image,
+  mode, grid size, and completion time), viewing the store,
+  completing a purchase (with the product ID), and restoring a
+  purchase (the restore event carries no product ID or other
+  parameters). Firebase Analytics also
   automatically collects a small set of standard events such as
   first open, session start, user engagement, screen views, and
   in-app purchases.
 - **Approximate location.** Google Analytics derives a coarse,
-  approximate location (country and region level) from the IP
+  approximate location (city, region and country level) from the IP
   address of the connection. The app does not access GPS or precise
   location, and no location permission is requested.
 - **Purchase history.** When you buy a content pack, Google Play
   processes the payment and our purchases provider, RevenueCat,
-  records the transaction and an anonymous app user ID so the app
-  can unlock and restore your content. The app never sees or stores
+  records the transaction under an app user ID that is not linked
+  to your identity, so the app can unlock and restore your content. The app never sees or stores
   your payment card or Google account details.
 
 Your game progress (solved puzzles, best times, settings) is stored
-only on your device in the app's local database. It is never
-transmitted anywhere.
+only on your device in the app's local database. It is not sent to
+us or any third party. It may, however, be included in your
+device's own backups (for example Android Auto Backup) if you have
+backups turned on; those backups are stored by your backup
+provider under its own policies, not by us.
 
 ## How we use data
 
@@ -55,8 +61,8 @@ individual users.
 
 Data described above is processed on our behalf by:
 
-- **Google Firebase Analytics** (Google LLC) — anonymous usage
-  analytics.
+- **Google Firebase Analytics** (Google LLC) — usage analytics
+  not linked to your identity.
 - **RevenueCat, Inc.** — purchase validation, entitlement
   management, and restore.
 - **Google Play** (Google LLC) — payment processing and app
@@ -87,12 +93,17 @@ On-device data stays in the app's private storage on your device.
   or clear the app's data.
 - Analytics data is retained for [PAUL: GA data retention period]
   as configured in our Google Analytics settings, and is stored
-  against the anonymous installation identifiers described above —
-  it cannot be traced back to you personally.
-- Purchase records held by RevenueCat can be deleted on request;
-  contact us at the address below and we will delete the purchase
-  data associated with your installation. Google Play keeps its own
-  transaction records under Google's policies.
+  against the installation identifiers described above, which are
+  not linked to your identity — it cannot be traced back to you
+  personally.
+- Purchase records held by RevenueCat can be deleted on request.
+  The app has no accounts and does not display any purchase ID, so
+  to find your records we need your Google Play order ID — the code
+  beginning with "GPA." shown on your Google Play receipt and in
+  your Play order history. Contact us at the address below, include
+  that order ID, and we will delete the purchase data associated
+  with it. Google Play keeps its own transaction records under
+  Google's policies.
 - Because the app has no accounts, there is no account to delete.
 
 ## Children
