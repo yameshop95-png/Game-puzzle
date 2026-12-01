@@ -2,6 +2,63 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-01 VÒNG SỬA NHỎ: gỡ 2 quyền ACCESS_ADSERVICES_* (James)
+
+- Căn cứ: merged manifest THẬT từ CI
+  run 46585300000 (báo cáo comment
+  `7302261053`) — quyền gms AD_ID đã
+  sạch, nhưng SDK vẫn kéo vào
+  `ACCESS_ADSERVICES_AD_ID` và
+  `ACCESS_ADSERVICES_ATTRIBUTION`.
+  Verdict Opus `7301554651` để Paul
+  quyết; **Paul chốt 01/12/2026: GỠ
+  cả hai** (giữ stance
+  không-Advertising-ID sạch cho lời
+  khai Play; game không quảng cáo
+  nên không cần attribution).
+- Đổi đúng 3 file (xếp trên head
+  `55d36de`, KHÔNG đụng ci.yml,
+  không rebase):
+  1. `android/app/src/main/AndroidManifest.xml`:
+     thêm 2 dòng `uses-permission`
+     với `tools:node="remove"` cho 2
+     quyền AdServices, ngay dưới dòng
+     remove gms AD_ID — manifest nay
+     có 3 dòng remove + 3 meta-data
+     false.
+  2. `harness/contracts/S4-01.md`
+     (§9 + §12, sửa trên nhánh
+     contract head `5208ef4` rồi đồng
+     bộ sang feat): ghi 2 quyền bị
+     remove + căn cứ quyết định của
+     Paul; số dòng manifest khớp
+     thực tế mới (6 dòng).
+  3. `tool/check_e_step.sh` (cổng
+     S4-01): kiểm đủ cả 3 dòng remove
+     đúng tên quyền kèm
+     `tools:node="remove"`, giữ
+     nguyên kiểm 3 meta-data
+     `android:value="false"`. Tự kiểm
+     đột biến: bỏ 1 dòng remove
+     trong bản sao tạm → cổng ĐỎ;
+     cây đúng → cổng XANH.
+- Không đổi test: diff `test/` +
+  `config/` + `harness/tests.lock`
+  giữa test và feat vẫn RỖNG.
+- Kiểm chứng tại máy: evaluate S4
+  trên cây feat sau sửa XANH mọi
+  cổng local (327/327 test, engine
+  coverage 92,4%); cổng integration
+  là cổng CI như thường lệ.
+- Còn treo: CI trên head feat mới
+  phải xanh 4/4 và log bước "Print
+  merged manifest" KHÔNG còn 2 dòng
+  ACCESS_ADSERVICES_* (James phòng
+  chính kiểm khi CI xong) → Paul
+  duyệt manifest + minSdk 24 + code
+  owner → Claude squash-merge #74,
+  đóng #72/#73.
+
 ## 2026-12-01 — S4-01 VÒNG SỬA theo verdict Opus `7301123172` (SỬA — chưa merge) (James)
 
 - **Thừa nhận sai ở tổng kết cũ
