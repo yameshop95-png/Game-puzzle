@@ -151,8 +151,15 @@ void main() {
         return samplePolicy;
       }
 
+      // A fresh key, so the new screen gets a new
+      // State and actually runs the flaky loader
+      // (same gotcha as contract S3-03 §8: an
+      // unkeyed screen keeps its old State when a
+      // test pumps a second instance).
       await tester.pumpWidget(
-        MaterialApp(home: PrivacyPolicyScreen(policyLoader: flaky)),
+        MaterialApp(
+          home: PrivacyPolicyScreen(key: UniqueKey(), policyLoader: flaky),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Failed to load the privacy policy.'), findsOneWidget);
