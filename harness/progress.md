@@ -2,6 +2,66 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-02 VÒNG SỬA theo verdict Opus `7304111819`: sửa văn bản policy (James)
+
+- Verdict: code/test/cổng đạt, policy còn 3
+  khẳng định sai — đã sửa cả 3 (chỉ văn
+  bản): (1) vị trí GA4 "country and
+  region" → **"city, region and
+  country"** ở `privacy_policy.md` +
+  `data_safety.md` (Paul chưa tắt
+  Granular location); (2) "never
+  transmitted anywhere" → **"not sent
+  to us or any third party"** + thêm
+  câu nhắc sao lưu thiết bị
+  (allowBackup mặc định true); (3) mục
+  xóa dữ liệu: policy yêu cầu người
+  dùng **gửi mã đơn Google Play
+  (GPA.…)** khi yêu cầu xóa, vì app
+  không hiển thị ID RevenueCat — câu
+  "Yes" ở data_safety mới thực hiện
+  được.
+- Sửa cùng lượt theo verdict:
+  "anonymous" → "not linked to your
+  identity" (policy 4 chỗ + data_safety
+  2 chỗ cùng khẳng định); bỏ nhắc
+  `setUserId` khỏi policy (diễn đạt
+  lại, không liệt kê API nội bộ); đoạn
+  liệt kê sự kiện sửa đúng: `restore`
+  KHÔNG mang product ID; sửa comment
+  sai ở `theme_select_screen.dart`
+  (AppBar mang một nút cho mỗi
+  callback, không phải toàn nút Store);
+  cổng S4-02 kiểm thêm **7 tên sự
+  kiện** (đối chiếu cả
+  `analytics_events.dart`) + chuỗi
+  **"Advertising ID"** trong
+  data_safety — tự kiểm đột biến: bỏ
+  `restore` / bỏ "Advertising ID" /
+  đổi tên `app_open` → cổng đỏ đúng
+  điểm, cây đúng → xanh.
+- **Golden GLD-PP-01 đã upload qua
+  GitHub web UI** (ghi lại theo
+  verdict): commit `f08347e` trên
+  test/S4-02 và `8a3f176` trên
+  feat/S4-02, sha256 `e0674af1…` —
+  mục "chờ upload" ở entry S4-02 dưới
+  đây đã hết hiệu lực. Vòng sửa này đã
+  kiểm lại: golden **KHÔNG đổi** sau
+  khi sửa văn bản (GLD-PP-01 dựng bằng
+  văn bản mẫu trong test, không phải
+  policy đóng gói), sha256 vẫn
+  `e0674af1…`, tests.lock không đổi,
+  nhánh test không đổi nội dung.
+- Điều kiện merge còn lại (của Paul,
+  không đổi): điền giá trị §8 (Target
+  audience — khuyến nghị 13+, email,
+  ngày hiệu lực, thời hạn lưu giữ GA,
+  URL host policy; tắt Google signals
+  + data sharing, không liên kết Ads),
+  áp dòng ci.yml `check_e_step.sh
+  S4-02` lên feat, duyệt code owner.
+
 ## 2026-12-01 — S4-02: Quyền riêng tư + Data Safety xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S4-02
