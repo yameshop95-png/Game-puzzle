@@ -2,6 +2,106 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-01: AnalyticsService (Firebase Analytics) xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S4-01
+  `7300259656`** (CHỈNH — bản cổng của James
+  `7300005114` là cơ sở). Contract:
+  `harness/contracts/S4-01.md` (SA-AN-1..9),
+  PR #72 (nhánh contract/S4-01): bảng sự
+  kiện/tham số ghim (7 sự kiện); interface
+  typed + sink; fire-and-forget, lỗi sink
+  nuốt trong service; decorator bọc
+  StoreService cho purchase/restore; pin
+  firebase_core 5.2.0 + firebase_analytics
+  13.1.0; minSdk 24; 4 dòng manifest riêng
+  tư; mục ghi cho S4-02 (App Instance ID
+  vẫn bị SDK thu thập — khai Data safety)
+  và cho S3-04 (điểm vào store mới phải
+  qua `_openStore`); block `S4-01` trong
+  `tool/check_e_step.sh` + `precheck_s4`
+  trong `tool/evaluate.sh`.
+- Test (PR #73, nhánh test/S4-01):
+  `test/services/analytics_service_test.dart`
+  (UNIT-AN-01..07 — ánh xạ từng sự kiện →
+  tên + đúng tập tham số, word bỏ hẳn
+  grid_size, sink ném lỗi không lan, NoOp
+  im lặng) + `test/features/app_shell/analytics_flow_test.dart`
+  (WID-AN-01..09 — chuỗi nối dây qua shell
+  thật: app_open đúng 1 lần khi cold start,
+  theme_selected, puzzle_start/complete
+  đúng tham số với duration_seconds đối
+  chiếu timeSeconds trong DAO, Play again
+  bắn start mới, paywall_view chỉ qua
+  _openStore, purchase/restore qua
+  decorator chỉ khi outcome thành công,
+  sink lỗi vẫn chơi + mua bình thường) +
+  helper `test/helpers/fake_analytics.dart`.
+  Khóa lại `harness/tests.lock`: 43 file,
+  verify OK. Một sửa cơ học SAU khi khóa
+  lần đầu (đã khai): WID-AN-08/09 bơm lại
+  MyApp nhiều lần trong một ca — State của
+  shell được Flutter dùng lại (late final +
+  stack điều hướng giữ nguyên) nên phải
+  unmount trước mỗi lần bơm lại theo mẫu
+  INT-WP-03; ý nghĩa các ca giữ nguyên,
+  khóa lại hash của đúng file đó.
+- Feat (PR #74, nhánh feat/S4-01-analytics):
+  4 file lib mới ở `lib/services/`
+  (analytics_events — file DUY NHẤT chứa
+  literal tên sự kiện/khóa tham số;
+  analytics_service — interface + bản cài
+  theo sink + NoOp; firebase_analytics_service
+  — sink FlutterFire + provider mặc định
+  chỉ release + đã init mới dùng bản
+  Firebase; analytics_store_decorator) +
+  nối dây `lib/app.dart` (mọi điểm bắn ở
+  shell, không màn nào nhận analytics) +
+  `lib/main.dart` init Firebase bọc
+  try/catch và truyền `analytics:` +
+  pubspec pin (pub get resolve sạch:
+  firebase_core 5.2.0, firebase_analytics
+  13.1.0) + `minSdk = 24` +
+  AndroidManifest thêm xmlns:tools, gỡ
+  AD_ID bằng tools:node="remove" và 3
+  meta-data false. KHÔNG thêm
+  google-services.json / plugin Gradle —
+  cấu hình Firebase thật là bước riêng
+  chờ Paul tạo dự án Firebase; trước bước
+  đó bản Firebase không được chọn ở bản
+  build nào (init lỗi → NoOp).
+  Verify diff `test/` + `config/` +
+  `harness/tests.lock` giữa nhánh test và
+  feat: RỖNG; toàn bộ diff test→feat chỉ
+  gồm lib/ + pubspec + android +
+  progress.md này.
+- Kiểm chứng tại máy: evaluate S4 XANH
+  mọi cổng local (precheck S4-01 OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **327/327 test** — 311 cũ
+  + 16 mới, engine coverage **92,4%**);
+  precheck E1–E6 + S1-01..06 + S2-01..04 +
+  S3-01..03 đều OK, không regress. Cổng
+  integration là cổng CI (VM không có
+  device). Ghi nhận: ở lần chạy evaluate
+  đầu tiên, 2 golden GLD-RS của S3-03 đỏ
+  lẻ tẻ trong khi chạy riêng và chạy lại
+  toàn bộ đều đạt — dao động render khi
+  máy tải nặng, không liên quan chồng này
+  (ca golden bơm StoreScreen độc lập).
+- Còn treo (ĐIỀU KIỆN MERGE — cả 3 của
+  Paul, contract §12): (1) áp bước ci.yml
+  "S4 pre-checks" gọi
+  `bash tool/check_e_step.sh S4-01` lên
+  nhánh feat qua web UI; (2) duyệt thay
+  đổi nền Android — quyền merged manifest
+  dự kiến ACCESS_NETWORK_STATE +
+  WAKE_LOCK (KHÔNG có AD_ID) và minSdk
+  24; (3) xác nhận duyệt code owner trên
+  issue #2. Sau merge: bước cấu hình
+  Firebase thật riêng (dự án Firebase +
+  google-services.json của Paul).
+
 ## 2026-12-01 — S3-03: Khôi phục giao dịch xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S3-03
