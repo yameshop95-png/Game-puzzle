@@ -53,6 +53,7 @@ precheck_s3() {
 }
 precheck_s4() {
   bash tool/check_e_step.sh S4-01
+  bash tool/check_e_step.sh S4-02
 }
 case "$SPRINT" in
   E*) gate "E-step pre-checks" precheck_e ;;
