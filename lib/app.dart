@@ -9,6 +9,7 @@ import 'data/progress_dao.dart';
 import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
 import 'features/mode_select/mode_select_screen.dart';
+import 'features/privacy/privacy_policy_screen.dart';
 import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
@@ -160,6 +161,9 @@ class _MyAppState extends State<MyApp> {
             // S3-02 (SA-ST-4/SA-ST-8): the shell
             // always wires the store entry point.
             onStoreSelected: () => _openStore(context),
+            // S4-02 (SA-PP-4): the shell always
+            // wires the privacy policy entry point.
+            onPrivacySelected: () => _openPrivacyPolicy(context),
           );
         },
       ),
@@ -185,6 +189,16 @@ class _MyAppState extends State<MyApp> {
           entitlementId: _storeConfig.basePackEntitlementId,
         ),
       ),
+    );
+  }
+
+  /// Opens the privacy policy screen with the
+  /// bundled policy text (contract S4-02, SA-PP-4).
+  /// No analytics event fires here — the S4-01
+  /// event table is locked and has no policy event.
+  void _openPrivacyPolicy(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()),
     );
   }
 }

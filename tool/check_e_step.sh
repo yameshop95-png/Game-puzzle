@@ -1074,6 +1074,159 @@ if [ "$STEP" = "S4-01" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S4-02 branch (contract S4-02 §10, SA-PP-8): the privacy
+# documents plus the in-app bundled Privacy Policy.
+# Checks:
+#   - the 3 docs/privacy files, the privacy screen, the
+#     theme select screen, app.dart, the bundled asset
+#     copy and the step's test file all exist;
+#   - no skipped tests under test/features/privacy;
+#   - every WID-PP / GLD-PP ID in the contract is declared
+#     in the step's test file;
+#   - one source of truth: the bundled asset is
+#     byte-identical to docs/privacy/privacy_policy.md,
+#     pubspec.yaml declares the asset, and the screen
+#     references the same asset path;
+#   - the entry point is wired: onPrivacySelected in the
+#     theme select screen and in app.dart;
+#   - data_safety.md carries the full declaration: the 7
+#     app event names (each also checked against
+#     lib/services/analytics_events.dart) and the
+#     "Advertising ID" answer, the 6
+#     event parameter keys, the 4 Play data types, the 5
+#     SDK automatic events, App Instance ID, Firebase
+#     Installation ID, and the 9 merged-manifest
+#     permission names (6 present + 3 removed in S4-01);
+#   - privacy_policy.md carries the pinned sections of
+#     SA-PP-5 and names the app and the developer;
+#   - the iOS draft carries NSPrivacyTracking, Coarse
+#     Location and Purchase History;
+#   - no hardcoded price in lib (S3 done criteria, kept
+#     for S4).
+if [ "$STEP" = "S4-02" ]; then
+  pp_files="docs/privacy/privacy_policy.md docs/privacy/data_safety.md docs/privacy/ios_privacy_manifest.md lib/features/privacy/privacy_policy_screen.dart lib/features/theme_select/theme_select_screen.dart lib/app.dart assets/privacy/privacy_policy.md test/features/privacy/privacy_policy_test.dart"
+  for pp_f in $pp_files; do
+    if [ ! -f "$pp_f" ]; then
+      echo "FAIL: $pp_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/features/privacy | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/features/privacy || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/features/privacy:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  pp_test="test/features/privacy/privacy_policy_test.dart"
+  pp_joined=$(mktemp)
+  awk '
+    {
+      if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print
+    }
+    END { if (hold != "") print hold }' "$pp_test" > "$pp_joined"
+  pp_ids=$(grep -oE "(WID-PP|GLD-PP)-[0-9]+" "$contract" | sort -u)
+  if [ -z "$pp_ids" ]; then
+    echo "FAIL: no WID-PP/GLD-PP test IDs found in $contract"
+    rm -f "$pp_joined"
+    exit 1
+  fi
+  for pp_id in $pp_ids; do
+    if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${pp_id}([^0-9]|$)" "$pp_joined"; then
+      echo "FAIL: contract test ID $pp_id has no test() declaration in $pp_test"
+      rm -f "$pp_joined"
+      exit 1
+    fi
+  done
+  rm -f "$pp_joined"
+  if ! cmp -s assets/privacy/privacy_policy.md docs/privacy/privacy_policy.md; then
+    echo "FAIL: assets/privacy/privacy_policy.md must be byte-identical to docs/privacy/privacy_policy.md (SA-PP-1)"
+    exit 1
+  fi
+  if ! grep -qF "assets/privacy/privacy_policy.md" pubspec.yaml; then
+    echo "FAIL: pubspec.yaml must declare the assets/privacy/privacy_policy.md asset (SA-PP-1)"
+    exit 1
+  fi
+  if ! grep -qF "assets/privacy/privacy_policy.md" lib/features/privacy/privacy_policy_screen.dart; then
+    echo "FAIL: the privacy screen must load the bundled assets/privacy/privacy_policy.md asset (SA-PP-3)"
+    exit 1
+  fi
+  if ! grep -q "onPrivacySelected" lib/features/theme_select/theme_select_screen.dart; then
+    echo "FAIL: ThemeSelectScreen must expose onPrivacySelected (SA-PP-2)"
+    exit 1
+  fi
+  if ! grep -q "onPrivacySelected" lib/app.dart; then
+    echo "FAIL: lib/app.dart must pass onPrivacySelected into ThemeSelectScreen (SA-PP-4)"
+    exit 1
+  fi
+  pp_ds="docs/privacy/data_safety.md"
+  for pp_event in app_open theme_selected puzzle_start puzzle_complete paywall_view purchase restore; do
+    if ! grep -qF "\`$pp_event\`" "$pp_ds"; then
+      echo "FAIL: data_safety.md must list the app analytics event $pp_event (SA-PP-6)"
+      exit 1
+    fi
+    if ! grep -qF "'$pp_event'" lib/services/analytics_events.dart; then
+      echo "FAIL: lib/services/analytics_events.dart must define the event $pp_event (contract S4-01 §3)"
+      exit 1
+    fi
+  done
+  if ! grep -qF "Advertising ID" "$pp_ds"; then
+    echo "FAIL: data_safety.md must carry the Advertising ID declaration (SA-PP-6)"
+    exit 1
+  fi
+  for pp_key in theme_id image_id mode grid_size duration_seconds product_id; do
+    if ! grep -qF "$pp_key" "$pp_ds"; then
+      echo "FAIL: data_safety.md must list the event parameter key $pp_key (SA-PP-6)"
+      exit 1
+    fi
+  done
+  for pp_type in "Approximate location" "Device or other IDs" "App interactions" "Purchase history"; do
+    if ! grep -qF "$pp_type" "$pp_ds"; then
+      echo "FAIL: data_safety.md must declare the data type: $pp_type (SA-PP-6)"
+      exit 1
+    fi
+  done
+  for pp_ev in first_open session_start user_engagement screen_view in_app_purchase; do
+    if ! grep -qF "$pp_ev" "$pp_ds"; then
+      echo "FAIL: data_safety.md must list the SDK automatic event $pp_ev (SA-PP-6)"
+      exit 1
+    fi
+  done
+  for pp_id_name in "App Instance ID" "Firebase Installation ID"; do
+    if ! grep -qF "$pp_id_name" "$pp_ds"; then
+      echo "FAIL: data_safety.md must name $pp_id_name under Device or other IDs (SA-PP-6)"
+      exit 1
+    fi
+  done
+  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+    if ! grep -qF "$pp_perm" "$pp_ds"; then
+      echo "FAIL: data_safety.md permission table must list $pp_perm (SA-PP-6)"
+      exit 1
+    fi
+  done
+  pp_pol="docs/privacy/privacy_policy.md"
+  for pp_sec in "Privacy Policy" "PaperFoxtail" "PaperFox Jigsaw Puzzles" "## Data we collect" "## How we use data" "## Third parties" "## Advertising" "## Security" "## Data retention and deletion" "## Children" "## Changes to this policy" "## Contact"; do
+    if ! grep -qF "$pp_sec" "$pp_pol"; then
+      echo "FAIL: privacy_policy.md is missing the pinned content: $pp_sec (SA-PP-5)"
+      exit 1
+    fi
+  done
+  pp_ios="docs/privacy/ios_privacy_manifest.md"
+  for pp_ios_key in "NSPrivacyTracking" "Coarse Location" "Purchase History"; do
+    if ! grep -qF "$pp_ios_key" "$pp_ios"; then
+      echo "FAIL: ios_privacy_manifest.md must carry $pp_ios_key (SA-PP-7)"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

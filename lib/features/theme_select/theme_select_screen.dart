@@ -18,18 +18,27 @@ class ThemeSelectScreen extends StatefulWidget {
   final void Function(String themeId) onThemeSelected;
 
   /// Opens the store (contract S3-02, SA-ST-4).
-  /// Optional: only when it is non-null does the
-  /// screen grow an AppBar (no title) holding the
-  /// Store button — with null the screen renders
-  /// exactly as before, so the theme_select
-  /// golden is unchanged.
+  /// Optional: the screen grows an AppBar (no
+  /// title) when this or [onPrivacySelected] is
+  /// non-null, holding one button per non-null
+  /// callback (Store for this one, Privacy
+  /// Policy for the other) — with both null the
+  /// screen renders exactly as before, so the
+  /// theme_select golden is unchanged.
   final VoidCallback? onStoreSelected;
+
+  /// Opens the privacy policy (contract S4-02,
+  /// SA-PP-2). Optional: only when it is non-null
+  /// does the AppBar hold a "Privacy Policy"
+  /// button, after the Store button.
+  final VoidCallback? onPrivacySelected;
 
   const ThemeSelectScreen({
     super.key,
     required this.provider,
     required this.onThemeSelected,
     this.onStoreSelected,
+    this.onPrivacySelected,
   });
 
   @override
@@ -54,15 +63,21 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.onStoreSelected == null
+      appBar: widget.onStoreSelected == null && widget.onPrivacySelected == null
           ? null
           : AppBar(
               actions: [
-                TextButton.icon(
-                  onPressed: widget.onStoreSelected,
-                  icon: const Icon(Icons.storefront),
-                  label: const Text('Store'),
-                ),
+                if (widget.onStoreSelected != null)
+                  TextButton.icon(
+                    onPressed: widget.onStoreSelected,
+                    icon: const Icon(Icons.storefront),
+                    label: const Text('Store'),
+                  ),
+                if (widget.onPrivacySelected != null)
+                  TextButton(
+                    onPressed: widget.onPrivacySelected,
+                    child: const Text('Privacy Policy'),
+                  ),
               ],
             ),
       body: SafeArea(
