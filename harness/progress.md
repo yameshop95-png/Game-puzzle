@@ -2,6 +2,227 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-01 — S4-01 VÒNG SỬA NHỎ: gỡ 2 quyền ACCESS_ADSERVICES_* (James)
+
+- Căn cứ: merged manifest THẬT từ CI
+  run 46585300000 (báo cáo comment
+  `7302261053`) — quyền gms AD_ID đã
+  sạch, nhưng SDK vẫn kéo vào
+  `ACCESS_ADSERVICES_AD_ID` và
+  `ACCESS_ADSERVICES_ATTRIBUTION`.
+  Verdict Opus `7301554651` để Paul
+  quyết; **Paul chốt 01/12/2026: GỠ
+  cả hai** (giữ stance
+  không-Advertising-ID sạch cho lời
+  khai Play; game không quảng cáo
+  nên không cần attribution).
+- Đổi đúng 3 file (xếp trên head
+  `55d36de`, KHÔNG đụng ci.yml,
+  không rebase):
+  1. `android/app/src/main/AndroidManifest.xml`:
+     thêm 2 dòng `uses-permission`
+     với `tools:node="remove"` cho 2
+     quyền AdServices, ngay dưới dòng
+     remove gms AD_ID — manifest nay
+     có 3 dòng remove + 3 meta-data
+     false.
+  2. `harness/contracts/S4-01.md`
+     (§9 + §12, sửa trên nhánh
+     contract head `5208ef4` rồi đồng
+     bộ sang feat): ghi 2 quyền bị
+     remove + căn cứ quyết định của
+     Paul; số dòng manifest khớp
+     thực tế mới (6 dòng).
+  3. `tool/check_e_step.sh` (cổng
+     S4-01): kiểm đủ cả 3 dòng remove
+     đúng tên quyền kèm
+     `tools:node="remove"`, giữ
+     nguyên kiểm 3 meta-data
+     `android:value="false"`. Tự kiểm
+     đột biến: bỏ 1 dòng remove
+     trong bản sao tạm → cổng ĐỎ;
+     cây đúng → cổng XANH.
+- Không đổi test: diff `test/` +
+  `config/` + `harness/tests.lock`
+  giữa test và feat vẫn RỖNG.
+- Kiểm chứng tại máy: evaluate S4
+  trên cây feat sau sửa XANH mọi
+  cổng local (327/327 test, engine
+  coverage 92,4%); cổng integration
+  là cổng CI như thường lệ.
+- Còn treo: CI trên head feat mới
+  phải xanh 4/4 và log bước "Print
+  merged manifest" KHÔNG còn 2 dòng
+  ACCESS_ADSERVICES_* (James phòng
+  chính kiểm khi CI xong) → Paul
+  duyệt manifest + minSdk 24 + code
+  owner → Claude squash-merge #74,
+  đóng #72/#73.
+
+## 2026-12-01 — S4-01 VÒNG SỬA theo verdict Opus `7301123172` (SỬA — chưa merge) (James)
+
+- **Thừa nhận sai ở tổng kết cũ
+  (`7300884016`):** câu "diff RỖNG" là
+  SAI. Nhánh feat dựng trên `a5695f5`,
+  chậm 1 commit so với nhánh test
+  `525eb00` (commit sửa cơ học
+  WID-AN-08/09 + khóa lại hash):
+  `test/features/app_shell/analytics_flow_test.dart`
+  ở feat là bản cũ và dòng 43 của
+  `harness/tests.lock` khác nhánh test.
+- Sửa 1 — restack: git local KHÔNG có
+  quyền push (connector không
+  force-push được) nên dùng tree-sync:
+  cây của feat nay chứa đúng bản test +
+  lock của nhánh test — diff CÂY của
+  `test/` + `config/` + `tests.lock`
+  giữa test và feat RỖNG (sha256:
+  analytics_flow_test.dart `f721142b…`,
+  tests.lock `0c530505…`, khớp cả hai
+  nhánh). Behind_by theo ĐỒ THỊ commit
+  chưa về 0 (feat vẫn dựa trên
+  `a5695f5`) — chờ Opus xác nhận chấp
+  nhận theo tiền lệ S3-02.
+- Sửa 2 — tên quyền AD_ID: quyền Firebase
+  gộp vào là
+  `com.google.android.gms.permission.AD_ID`.
+  Đã sửa cả 3 chỗ: AndroidManifest.xml
+  (dòng uses-permission remove),
+  contract §9, và cổng trong
+  check_e_step.sh — cổng nay kiểm đúng
+  dòng remove với tên quyền mới VÀ giá
+  trị `false` của cả 3 meta-data. Tự
+  kiểm cổng: đổi ngược về tên quyền cũ
+  trong bản sao tạm → cổng ĐỎ (đúng kỳ
+  vọng); cây đúng → cổng xanh.
+- Sửa 3 — bật lại collection ở release:
+  `FirebaseAnalyticsSink.enableCollection()`
+  gọi `setAnalyticsCollectionEnabled(true)`
+  — không await, có catchError + try/catch
+  nuốt lỗi; provider gọi khi chọn bản
+  Firebase (release + đã init). Contract
+  §9 đã sửa câu ghi sai cũ ("SDK tự bật
+  lại") thành cơ chế tường minh này.
+- Kiểm chứng tại máy: evaluate S4 trên
+  cây feat sau sửa XANH mọi cổng local
+  (precheck S4-01 với cổng mới OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **327/327 test**, engine
+  coverage **92,4%**); cổng integration
+  fail tại máy chỉ vì VM không có
+  device — đúng bản chất cổng CI.
+  Merged manifest thật: VM không build
+  được APK bằng Gradle (giới hạn đã
+  biết) — merged manifest phải lấy từ
+  artifact CI của PR #74, nhờ Claude
+  trích để Paul duyệt; KHÔNG có số liệu
+  manifest nào được chế tại máy này.
+- Còn treo: Opus soát vòng sửa; điều
+  kiện merge phía Paul giữ nguyên
+  (ci.yml sau khi push xong, CI 4/4 có
+  OK for S4-01, duyệt manifest + minSdk
+  24 + code owner).
+
+## 2026-12-01 — S4-01: AnalyticsService (Firebase Analytics) xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S4-01
+  `7300259656`** (CHỈNH — bản cổng của James
+  `7300005114` là cơ sở). Contract:
+  `harness/contracts/S4-01.md` (SA-AN-1..9),
+  PR #72 (nhánh contract/S4-01): bảng sự
+  kiện/tham số ghim (7 sự kiện); interface
+  typed + sink; fire-and-forget, lỗi sink
+  nuốt trong service; decorator bọc
+  StoreService cho purchase/restore; pin
+  firebase_core 5.2.0 + firebase_analytics
+  13.1.0; minSdk 24; 4 dòng manifest riêng
+  tư; mục ghi cho S4-02 (App Instance ID
+  vẫn bị SDK thu thập — khai Data safety)
+  và cho S3-04 (điểm vào store mới phải
+  qua `_openStore`); block `S4-01` trong
+  `tool/check_e_step.sh` + `precheck_s4`
+  trong `tool/evaluate.sh`.
+- Test (PR #73, nhánh test/S4-01):
+  `test/services/analytics_service_test.dart`
+  (UNIT-AN-01..07 — ánh xạ từng sự kiện →
+  tên + đúng tập tham số, word bỏ hẳn
+  grid_size, sink ném lỗi không lan, NoOp
+  im lặng) + `test/features/app_shell/analytics_flow_test.dart`
+  (WID-AN-01..09 — chuỗi nối dây qua shell
+  thật: app_open đúng 1 lần khi cold start,
+  theme_selected, puzzle_start/complete
+  đúng tham số với duration_seconds đối
+  chiếu timeSeconds trong DAO, Play again
+  bắn start mới, paywall_view chỉ qua
+  _openStore, purchase/restore qua
+  decorator chỉ khi outcome thành công,
+  sink lỗi vẫn chơi + mua bình thường) +
+  helper `test/helpers/fake_analytics.dart`.
+  Khóa lại `harness/tests.lock`: 43 file,
+  verify OK. Một sửa cơ học SAU khi khóa
+  lần đầu (đã khai): WID-AN-08/09 bơm lại
+  MyApp nhiều lần trong một ca — State của
+  shell được Flutter dùng lại (late final +
+  stack điều hướng giữ nguyên) nên phải
+  unmount trước mỗi lần bơm lại theo mẫu
+  INT-WP-03; ý nghĩa các ca giữ nguyên,
+  khóa lại hash của đúng file đó.
+- Feat (PR #74, nhánh feat/S4-01-analytics):
+  4 file lib mới ở `lib/services/`
+  (analytics_events — file DUY NHẤT chứa
+  literal tên sự kiện/khóa tham số;
+  analytics_service — interface + bản cài
+  theo sink + NoOp; firebase_analytics_service
+  — sink FlutterFire + provider mặc định
+  chỉ release + đã init mới dùng bản
+  Firebase; analytics_store_decorator) +
+  nối dây `lib/app.dart` (mọi điểm bắn ở
+  shell, không màn nào nhận analytics) +
+  `lib/main.dart` init Firebase bọc
+  try/catch và truyền `analytics:` +
+  pubspec pin (pub get resolve sạch:
+  firebase_core 5.2.0, firebase_analytics
+  13.1.0) + `minSdk = 24` +
+  AndroidManifest thêm xmlns:tools, gỡ
+  AD_ID bằng tools:node="remove" và 3
+  meta-data false. KHÔNG thêm
+  google-services.json / plugin Gradle —
+  cấu hình Firebase thật là bước riêng
+  chờ Paul tạo dự án Firebase; trước bước
+  đó bản Firebase không được chọn ở bản
+  build nào (init lỗi → NoOp).
+  Verify diff `test/` + `config/` +
+  `harness/tests.lock` giữa nhánh test và
+  feat: RỖNG; toàn bộ diff test→feat chỉ
+  gồm lib/ + pubspec + android +
+  progress.md này.
+- Kiểm chứng tại máy: evaluate S4 XANH
+  mọi cổng local (precheck S4-01 OK,
+  validator, engine purity, tests lock,
+  analyze sạch, **327/327 test** — 311 cũ
+  + 16 mới, engine coverage **92,4%**);
+  precheck E1–E6 + S1-01..06 + S2-01..04 +
+  S3-01..03 đều OK, không regress. Cổng
+  integration là cổng CI (VM không có
+  device). Ghi nhận: ở lần chạy evaluate
+  đầu tiên, 2 golden GLD-RS của S3-03 đỏ
+  lẻ tẻ trong khi chạy riêng và chạy lại
+  toàn bộ đều đạt — dao động render khi
+  máy tải nặng, không liên quan chồng này
+  (ca golden bơm StoreScreen độc lập).
+- Còn treo (ĐIỀU KIỆN MERGE — cả 3 của
+  Paul, contract §12): (1) áp bước ci.yml
+  "S4 pre-checks" gọi
+  `bash tool/check_e_step.sh S4-01` lên
+  nhánh feat qua web UI; (2) duyệt thay
+  đổi nền Android — quyền merged manifest
+  dự kiến ACCESS_NETWORK_STATE +
+  WAKE_LOCK (KHÔNG có AD_ID) và minSdk
+  24; (3) xác nhận duyệt code owner trên
+  issue #2. Sau merge: bước cấu hình
+  Firebase thật riêng (dự án Firebase +
+  google-services.json của Paul).
+
 ## 2026-12-01 — S3-03: Khôi phục giao dịch xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S3-03

@@ -49,6 +49,16 @@ jobs:
       - name: Build debug APK (Phase 0.2 gate - verified here on CI)
         run: |
           if [ -f pubspec.yaml ]; then flutter build apk --debug; else echo "no pubspec.yaml yet - skipping"; fi
+      - name: Print merged manifest (permissions and analytics meta-data)
+        run: |
+          f=$(find build/app/intermediates -path '*merged_manifest*' -name 'AndroidManifest.xml' | head -1)
+          if [ -n "$f" ]; then
+            echo "Merged manifest: $f"
+            grep 'uses-permission' "$f"
+            grep -E 'google_analytics_adid_collection_enabled|google_analytics_default_allow_ad_personalization_signals|firebase_analytics_collection_enabled' "$f"
+          else
+            echo "no merged manifest found"
+          fi
       - name: Engine purity
         run: bash tool/check_engine_pure.sh
       - name: gateThreshold single source (thresholds.yaml == game_config.json)
@@ -79,6 +89,9 @@ jobs:
           bash tool/check_e_step.sh S3-01
           bash tool/check_e_step.sh S3-02
           bash tool/check_e_step.sh S3-03
+      - name: S4 pre-checks (analytics contract)
+        run: |
+          bash tool/check_e_step.sh S4-01
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |

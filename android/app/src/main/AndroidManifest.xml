@@ -1,4 +1,16 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- Contract S4-01 (SA-AN-7): the analytics SDK's default
+         manifest entries are turned off here. The AD_ID
+         permission the SDK pulls in through manifest merge is
+         removed outright, ad-id collection and ad
+         personalization signals are disabled, and analytics
+         collection starts disabled at the manifest level (the
+         Firebase implementation re-enables collection itself
+         when a configured release build runs). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
     <application
         android:label="Game Puzzle"
         android:name="${applicationName}"
@@ -30,6 +42,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Contract S4-01 (SA-AN-7): privacy switches for the
+             analytics SDK, all off. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

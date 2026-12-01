@@ -954,6 +954,126 @@ if [ "$STEP" = "S3-03" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S4-01 branch (contract S4-01 §12, SA-AN-9): the
+# analytics service layer over a Firebase sink.
+# Checks:
+#   - every lib/test/helper file of the step exists;
+#   - no skipped tests under the step's test dirs;
+#   - every UNIT-AN ID in the contract is declared in
+#     the services test and every WID-AN ID in the
+#     app-shell flow test;
+#   - the Firebase pins in pubspec.yaml are exact
+#     (firebase_core 5.2.0, firebase_analytics
+#     13.1.0, no caret);
+#   - minSdk = 24 in the app Gradle file;
+#   - the five static gates of verdict D7:
+#     (1) no google-services in the Gradle files;
+#     (2) the six privacy lines in the manifest
+#         (3 permission removes: gms AD_ID +
+#         ACCESS_ADSERVICES_AD_ID +
+#         ACCESS_ADSERVICES_ATTRIBUTION;
+#         3 meta-data false);
+#     (3) no setUserId / setUserProperty in lib/;
+#     (4) event-name string literals only in
+#         lib/services/analytics_events.dart;
+#     (5) lib/main.dart passes analytics: to MyApp;
+#   - no hardcoded price in lib (S3 done criteria,
+#     kept for S4).
+if [ "$STEP" = "S4-01" ]; then
+  an_files="lib/services/analytics_events.dart lib/services/analytics_service.dart lib/services/firebase_analytics_service.dart lib/services/analytics_store_decorator.dart lib/app.dart lib/main.dart test/services/analytics_service_test.dart test/features/app_shell/analytics_flow_test.dart test/helpers/fake_analytics.dart"
+  for an_f in $an_files; do
+    if [ ! -f "$an_f" ]; then
+      echo "FAIL: $an_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/services test/features/app_shell test/helpers | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/services test/features/app_shell test/helpers || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/services, test/features/app_shell or test/helpers:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  check_ids_in() {
+    an_prefix="$1"
+    an_file="$2"
+    an_ids=$(grep -oE "${an_prefix}-[0-9]+" "$contract" | sort -u)
+    if [ -z "$an_ids" ]; then
+      echo "FAIL: no ${an_prefix} test IDs found in $contract"
+      exit 1
+    fi
+    an_joined=$(mktemp)
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$an_file" > "$an_joined"
+    for an_id in $an_ids; do
+      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${an_id}([^0-9]|$)" "$an_joined"; then
+        echo "FAIL: contract test ID $an_id has no test() declaration in $an_file"
+        rm -f "$an_joined"
+        exit 1
+      fi
+    done
+    rm -f "$an_joined"
+  }
+  check_ids_in "UNIT-AN" "test/services/analytics_service_test.dart"
+  check_ids_in "WID-AN" "test/features/app_shell/analytics_flow_test.dart"
+  if ! grep -qE "^[[:space:]]+firebase_core: 5\.2\.0[[:space:]]*$" pubspec.yaml; then
+    echo "FAIL: pubspec.yaml must pin firebase_core: 5.2.0 exactly"
+    exit 1
+  fi
+  if ! grep -qE "^[[:space:]]+firebase_analytics: 13\.1\.0[[:space:]]*$" pubspec.yaml; then
+    echo "FAIL: pubspec.yaml must pin firebase_analytics: 13.1.0 exactly"
+    exit 1
+  fi
+  if ! grep -qE "minSdk = 24" android/app/build.gradle.kts; then
+    echo "FAIL: android/app/build.gradle.kts must set minSdk = 24"
+    exit 1
+  fi
+  if grep -rn "google-services" android/ --include="*.kts" --include="*.gradle" --include="*.json"; then
+    echo "FAIL: google-services reference found in the Android build files"
+    exit 1
+  fi
+  an_manifest="android/app/src/main/AndroidManifest.xml"
+  for an_perm in com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+    if ! grep -qE "uses-permission[^>]*${an_perm}[^>]*tools:node=\"remove\"" "$an_manifest"; then
+      echo "FAIL: manifest must remove the $an_perm permission (SA-AN-7)"
+      exit 1
+    fi
+  done
+  for an_meta in google_analytics_adid_collection_enabled google_analytics_default_allow_ad_personalization_signals firebase_analytics_collection_enabled; do
+    if ! grep -A2 "android:name=\"$an_meta\"" "$an_manifest" | grep -q 'android:value="false"'; then
+      echo "FAIL: manifest meta-data $an_meta must be present with android:value=\"false\" (SA-AN-7)"
+      exit 1
+    fi
+  done
+  if grep -rn "setUserId\|setUserProperty" lib/; then
+    echo "FAIL: setUserId/setUserProperty found in lib/ (forbidden, SA-AN-7)"
+    exit 1
+  fi
+  an_names="app_open theme_selected puzzle_start puzzle_complete paywall_view purchase restore"
+  for an_name in $an_names; do
+    an_hits=$(grep -rln "['\"]${an_name}['\"]" lib/ | grep -v "lib/services/analytics_events.dart" || true)
+    if [ -n "$an_hits" ]; then
+      echo "FAIL: event-name literal '${an_name}' found outside lib/services/analytics_events.dart:"
+      echo "$an_hits"
+      exit 1
+    fi
+  done
+  if ! grep -q "analytics:" lib/main.dart; then
+    echo "FAIL: lib/main.dart must pass analytics: into MyApp (SA-AN-4)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

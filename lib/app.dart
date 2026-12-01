@@ -13,6 +13,8 @@ import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
+import 'services/analytics_service.dart';
+import 'services/analytics_store_decorator.dart';
 import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
 import 'services/revenuecat_store_service.dart';
@@ -60,6 +62,15 @@ class MyApp extends StatefulWidget {
   final StoreService? storeService;
   final StoreConfig? storeConfig;
 
+  /// Analytics override (contract S4-01,
+  /// SA-AN-4): the real entry point passes the
+  /// resolved default service; tests inject a
+  /// fake-backed one. When null the shell uses
+  /// the NoOp service, so every pre-S4 test and
+  /// the debug fake entry point run with
+  /// analytics off.
+  final AnalyticsService? analytics;
+
   const MyApp({
     super.key,
     this.themeProvider,
@@ -68,6 +79,7 @@ class MyApp extends StatefulWidget {
     this.entitlementService,
     this.storeService,
     this.storeConfig,
+    this.analytics,
   });
 
   @override
@@ -95,12 +107,36 @@ class _MyAppState extends State<MyApp> {
         entitlementId: _storeConfig.basePackEntitlementId,
       );
 
-  late final StoreService _storeService =
-      widget.storeService ??
-      RevenueCatStoreService(
-        productId: _storeConfig.basePackProductId,
-        entitlementId: _storeConfig.basePackEntitlementId,
-      );
+  /// The analytics wiring (contract S4-01,
+  /// SA-AN-5/SA-AN-6): one resolved service for
+  /// the app's whole life, NoOp unless the
+  /// entry point injected one. The store
+  /// service the shell hands out is wrapped in
+  /// the analytics decorator, so purchase and
+  /// restore conversions are reported without
+  /// the store screen knowing (SA-UI-4).
+  late final AnalyticsService _analytics =
+      widget.analytics ?? const NoOpAnalyticsService();
+
+  late final StoreService _storeService = AnalyticsStoreService(
+    inner:
+        widget.storeService ??
+        RevenueCatStoreService(
+          productId: _storeConfig.basePackProductId,
+          entitlementId: _storeConfig.basePackEntitlementId,
+        ),
+    analytics: _analytics,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // Contract S4-01 (SA-AN-5): the open event
+    // fires here, exactly once per cold start —
+    // State objects are created once per app
+    // run, and nothing re-fires it on resume.
+    _analytics.logAppOpen();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -117,8 +153,10 @@ class _MyAppState extends State<MyApp> {
               );
           return ThemeSelectScreen(
             provider: provider,
-            onThemeSelected: (themeId) =>
-                _openPuzzle(context, loader, _dao, themeId),
+            onThemeSelected: (themeId) {
+              _analytics.logThemeSelected(themeId);
+              _openPuzzle(context, loader, _dao, themeId, _analytics);
+            },
             // S3-02 (SA-ST-4/SA-ST-8): the shell
             // always wires the store entry point.
             onStoreSelected: () => _openStore(context),
@@ -133,6 +171,11 @@ class _MyAppState extends State<MyApp> {
   /// first moment any store/entitlement call can
   /// happen — the shell never touches them earlier.
   void _openStore(BuildContext context) {
+    // Contract S4-01 (SA-AN-5): the paywall
+    // view event fires ONLY here — every store
+    // entry must come through this method or
+    // the view is never counted.
+    _analytics.logPaywallView();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StoreScreen(
@@ -159,6 +202,7 @@ Future<void> _openPuzzle(
   AssetLoader loader,
   ProgressDao dao,
   String themeId,
+  AnalyticsService analytics,
 ) async {
   PuzzleAsset? found;
   try {
@@ -190,11 +234,19 @@ Future<void> _openPuzzle(
         asset: asset,
         image: _thumbImage(asset),
         onJigsawSelected: (gs) =>
-            _startJigsaw(context, dao, asset, tolerance, gs),
+            _startJigsaw(context, dao, asset, tolerance, gs, analytics),
         onWordsSelected: () {
+          // Contract S4-01 (SA-AN-5): the start
+          // event fires at the navigation point,
+          // not in the route builder.
+          analytics.logPuzzleStart(
+            imageId: asset.id,
+            themeId: asset.theme,
+            mode: ProgressModes.word,
+          );
           Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => _wordScreen(context, dao, asset),
+              builder: (_) => _wordScreen(context, dao, asset, analytics),
             ),
           );
         },
@@ -213,11 +265,27 @@ void _startJigsaw(
   PuzzleAsset asset,
   double tolerance,
   int gridSize,
+  AnalyticsService analytics,
 ) {
+  // Contract S4-01 (SA-AN-5): the start event
+  // fires at the navigation point, not in the
+  // route builder.
+  analytics.logPuzzleStart(
+    imageId: asset.id,
+    themeId: asset.theme,
+    mode: ProgressModes.jigsaw,
+    gridSize: gridSize,
+  );
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          _playScreen(context, dao, asset, tolerance, gridSize: gridSize),
+      builder: (_) => _playScreen(
+        context,
+        dao,
+        asset,
+        tolerance,
+        analytics,
+        gridSize: gridSize,
+      ),
     ),
   );
 }
@@ -241,7 +309,8 @@ JigsawPlayScreen _playScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance, {
+  double tolerance,
+  AnalyticsService analytics, {
   int gridSize = 3,
 }) {
   return JigsawPlayScreen(
@@ -256,6 +325,7 @@ JigsawPlayScreen _playScreen(
       asset,
       tolerance,
       elapsed,
+      analytics,
       gridSize: gridSize,
     ),
   );
@@ -272,9 +342,20 @@ Future<void> _onPuzzleCompleted(
   ProgressDao dao,
   PuzzleAsset asset,
   double tolerance,
-  Duration elapsed, {
+  Duration elapsed,
+  AnalyticsService analytics, {
   int gridSize = 3,
 }) async {
+  // Contract S4-01 (SA-AN-5): the completion
+  // event carries the very elapsed value this
+  // handler records as the solve time below.
+  analytics.logPuzzleComplete(
+    imageId: asset.id,
+    themeId: asset.theme,
+    mode: ProgressModes.jigsaw,
+    gridSize: gridSize,
+    durationSeconds: elapsed.inSeconds,
+  );
   try {
     await dao.markSolved(
       asset.id,
@@ -295,6 +376,15 @@ Future<void> _onPuzzleCompleted(
         // querying the real best is left to S1-06+.
         bestSeconds: elapsed.inSeconds,
         onPlayAgain: () {
+          // Contract S4-01 (SA-AN-5): Play again
+          // is a fresh entry — the start event
+          // fires again at this navigation point.
+          analytics.logPuzzleStart(
+            imageId: asset.id,
+            themeId: asset.theme,
+            mode: ProgressModes.jigsaw,
+            gridSize: gridSize,
+          );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
               builder: (_) => _playScreen(
@@ -302,6 +392,7 @@ Future<void> _onPuzzleCompleted(
                 dao,
                 asset,
                 tolerance,
+                analytics,
                 gridSize: gridSize,
               ),
             ),
@@ -318,12 +409,14 @@ WordPlayScreen _wordScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
+  AnalyticsService analytics,
 ) {
   return WordPlayScreen(
     asset: asset,
     image: _thumbImage(asset),
     rng: _seededRng(),
-    onCompleted: (elapsed) => _onWordCompleted(context, dao, asset, elapsed),
+    onCompleted: (elapsed) =>
+        _onWordCompleted(context, dao, asset, elapsed, analytics),
   );
 }
 
@@ -339,7 +432,18 @@ Future<void> _onWordCompleted(
   ProgressDao dao,
   PuzzleAsset asset,
   Duration elapsed,
+  AnalyticsService analytics,
 ) async {
+  // Contract S4-01 (SA-AN-5): the completion
+  // event carries the very elapsed value this
+  // handler records as the solve time below;
+  // word mode never carries a grid size.
+  analytics.logPuzzleComplete(
+    imageId: asset.id,
+    themeId: asset.theme,
+    mode: ProgressModes.word,
+    durationSeconds: elapsed.inSeconds,
+  );
   try {
     await dao.markSolved(
       asset.id,
@@ -358,9 +462,17 @@ Future<void> _onWordCompleted(
         elapsed: elapsed,
         bestSeconds: elapsed.inSeconds,
         onPlayAgain: () {
+          // Contract S4-01 (SA-AN-5): Play again
+          // is a fresh entry — the start event
+          // fires again at this navigation point.
+          analytics.logPuzzleStart(
+            imageId: asset.id,
+            themeId: asset.theme,
+            mode: ProgressModes.word,
+          );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
-              builder: (_) => _wordScreen(context, dao, asset),
+              builder: (_) => _wordScreen(context, dao, asset, analytics),
             ),
           );
         },
