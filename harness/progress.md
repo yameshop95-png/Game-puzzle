@@ -50,12 +50,12 @@
   byte, sha256 236239c4…) đã sinh tại máy
   bằng `--update-goldens`, bản sao ở
   `~/workspace/puzze-game/golden-upload/`,
-  hash đã khóa vào tests.lock — **đang chờ
-  James upload qua GitHub web UI** lên
-  nhánh test + feat (connector không đẩy
-  được file nhị phân; tiền lệ S2-04a). CI
-  golden của chồng sẽ đỏ cho tới khi
-  upload xong.
+  hash đã khóa vào tests.lock — **ĐÃ upload
+  qua GitHub web UI** lên cả hai nhánh
+  (test head `7cd19ed`, feat head
+  `7b6a643`; James đọc trả đối chiếu sha256
+  khớp tests.lock trên cả hai nhánh —
+  comment issue `7297650939`).
 - Kiểm chứng tại máy: evaluate S3 XANH mọi
   cổng local (precheck S3-01 + S3-02 +
   S3-03 OK, validator, engine purity, tests
@@ -66,14 +66,23 @@
   S1-01..06 + S2-01..04 OK. Cổng
   integration là cổng CI (VM không có
   device).
-- Còn treo: Opus soát chồng; Paul áp diff
+- Opus đã soát: **verdict OK, merge CÓ
+  ĐIỀU KIỆN** (comment `7297992133`) —
+  nội dung đạt, CI #71 xanh 4/4 (chưa chạy
+  pre-check S3-03 vì ci.yml chưa áp). Còn
+  treo đúng 3 điều kiện: Paul áp diff
   ci.yml (thêm 1 dòng
   `bash tool/check_e_step.sh S3-03` vào
   bước S3 pre-checks) lên nhánh feat qua
-  web UI + xác nhận duyệt code owner —
-  điều kiện merge như S3-02. Flow Maestro
-  giữ nguyên, CHƯA chạy (chờ Paul chốt
-  máy/người chạy) — Phase S3 chưa đóng.
+  web UI → CI head feat xanh 4/4 có dòng
+  `OK for S3-03` → Paul xác nhận duyệt
+  code owner → Claude merge. Tồn đọng mới
+  Opus ghi nhận: `_showMessage`
+  (store_screen.dart) không ẩn SnackBar cũ
+  trước khi hiện SnackBar mới. Flow
+  Maestro giữ nguyên, CHƯA chạy (chờ Paul
+  chốt máy/người chạy) — Phase S3 chưa
+  đóng.
 
 ## 2026-12-01 — S3-02 vòng sửa theo verdict Opus `7293024766`: SỬA, chưa merge (James)
 
