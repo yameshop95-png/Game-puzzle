@@ -16,6 +16,25 @@ class FirebaseAnalyticsSink implements AnalyticsSink {
 
   final FirebaseAnalytics _analytics;
 
+  /// Turns collection back on for a configured
+  /// release run (contract S4-01, SA-AN-7): the
+  /// manifest starts collection disabled and the
+  /// SDK does NOT re-enable it by itself, so the
+  /// provider calls this explicitly when it picks
+  /// the Firebase implementation. Fire-and-forget
+  /// by design (SA-AN-5): never awaited on a UI
+  /// path, and every failure is swallowed —
+  /// analytics must never break the app.
+  void enableCollection() {
+    try {
+      _analytics.setAnalyticsCollectionEnabled(true).catchError((_) {});
+    } catch (_) {
+      // Swallowed on purpose: a failed analytics
+      // call degrades to no collection, never to
+      // a broken app.
+    }
+  }
+
   @override
   Future<void> logEvent(String name, Map<String, Object>? parameters) =>
       _analytics.logEvent(name: name, parameters: parameters);
@@ -35,7 +54,9 @@ class FirebaseAnalyticsSink implements AnalyticsSink {
 /// analytics.
 AnalyticsService defaultAnalyticsService() {
   if (kReleaseMode && Firebase.apps.isNotEmpty) {
-    return SinkAnalyticsService(FirebaseAnalyticsSink());
+    final sink = FirebaseAnalyticsSink();
+    sink.enableCollection();
+    return SinkAnalyticsService(sink);
   }
   return const NoOpAnalyticsService();
 }
