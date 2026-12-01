@@ -174,6 +174,14 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Owned'), findsOneWidget);
+        // Dismiss the first SnackBar before the second
+        // attempt: it overlays the Restore button and
+        // would swallow the tap (test mechanics only —
+        // the case still runs both outcomes in sequence).
+        ScaffoldMessenger.of(
+          tester.element(find.byType(StoreScreen)),
+        ).hideCurrentSnackBar();
+        await tester.pumpAndSettle();
         store.restoreOutcome = RestoreOutcome.nothingToRestore;
         await tester.tap(find.text('Restore'));
         await tester.pumpAndSettle();
