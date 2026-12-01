@@ -94,6 +94,11 @@ flutter:
     # bundled), so each pack directory is declared too.
     - content/
     - content/packs/animals/1/a1p1/
+    # The bundled Privacy Policy (contract S4-02,
+    # SA-PP-1): a byte-identical copy of the canonical
+    # docs/privacy/privacy_policy.md, kept in sync by
+    # the S4-02 static gate.
+    - assets/privacy/privacy_policy.md
 
   # To add assets to your application, add an assets section, like this:
   # assets:
