@@ -2,7 +2,7 @@
 
 **PaperFox Jigsaw Puzzles** — developed by **PaperFoxtail**.
 
-Effective date: [PAUL: effective date]
+Effective date: 1 December 2026
 
 This policy explains what data the PaperFox Jigsaw Puzzles app
 collects, why, who processes it, and what choices you have. The app
@@ -85,16 +85,18 @@ configuration.
 ## Security
 
 Data transmitted from the app is encrypted in transit using TLS.
-On-device data stays in the app's private storage on your device.
+On-device data stays in the app's private storage on your device,
+apart from any copy your device's own backup service makes of it
+as described above.
 
 ## Data retention and deletion
 
 - Data stored on your device is deleted when you uninstall the app
   or clear the app's data.
-- Analytics data is retained for [PAUL: GA data retention period]
-  as configured in our Google Analytics settings, and is stored
-  against the installation identifiers described above, which are
-  not linked to your identity — it cannot be traced back to you
+- Analytics data is retained for 14 months, as configured in our
+  Google Analytics settings, and is stored against the
+  installation identifiers described above, which are not linked
+  to your identity, and we do not use it to identify you
   personally.
 - Purchase records held by RevenueCat can be deleted on request.
   The app has no accounts and does not display any purchase ID, so
@@ -108,10 +110,9 @@ On-device data stays in the app's private storage on your device.
 
 ## Children
 
-[PAUL: target audience age — Opus recommends 13+; this section
-must match the Target audience declared on the store listing. The
-app is not directed at children below that age, collects no
-personal information, and contains no advertising.]
+This app is intended for users aged 13 and over and is not
+directed at children under 13. It collects no personal
+information and contains no advertising.
 
 ## Changes to this policy
 
@@ -122,4 +123,4 @@ of this policy in a later app update.
 
 ## Contact
 
-PaperFoxtail — [PAUL: contact email]
+PaperFoxtail — paperfoxtail.support@gmail.com
