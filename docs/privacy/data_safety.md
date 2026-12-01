@@ -83,10 +83,13 @@ Shared = No is only accurate while all of the following hold
 
 - Data is encrypted in transit: **Yes** (TLS for all SDK traffic).
 - Users can request data deletion: **Yes** — purchase data held by
-  RevenueCat can be deleted on request (dashboard/API); analytics
-  data is held against installation identifiers that are not
-  linked to your identity and cannot be traced back to an
-  individual user. See
+  RevenueCat can be deleted on request: the user emails the
+  developer (contact in `privacy_policy.md`) quoting the Google
+  Play order ID (the code beginning with "GPA.") so the purchase
+  record can be located, and the associated purchase data is then
+  deleted. Analytics data is held against installation
+  identifiers that are not linked to the user's identity and
+  cannot be traced back to an individual user. See
   `privacy_policy.md`, "Data retention and deletion".
 - Account creation: the app offers **no account creation**, so no
   account-deletion URL is required.
@@ -96,10 +99,8 @@ Shared = No is only accurate while all of the following hold
 - Ads: **No** — the app contains no ads.
 - Advertising ID: **No** — the app does not access the Android
   Advertising ID (see the permission table below).
-- Privacy policy URL: [PAUL: public policy URL — Paul hosts
-  `privacy_policy.md` as HTML at a public URL and enters it here
-  and in the store listing].
-- Target audience: [PAUL: target audience — Opus recommends 13+].
+- Privacy policy URL: https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy
+- Target audience: 13+.
 
 ## Merged-manifest permission table
 
