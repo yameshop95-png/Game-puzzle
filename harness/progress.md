@@ -2,6 +2,94 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-02 — S3-04: Luồng chọn puzzle + gắn cổng 75% xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng S3-04
+  `7336324883`** (SỬA) trên bản cổng
+  `7327961451`; **Paul chốt 2 điểm phụ
+  `7336900698`** (Random không có ở soft
+  launch — bước riêng sau, cờ mặc định
+  tắt; không câu báo trước cấp sau
+  trong app). Contract
+  `harness/contracts/S3-04.md`
+  (SA-PS-1..10).
+- Chồng 3 PR: **#81 contract** (head
+  `bbc8a6c0` — contract + block S3-04
+  trong `tool/check_e_step.sh` +
+  `tool/evaluate.sh` gọi thêm ở
+  `precheck_s3`; amendment: tỉ lệ ô
+  1.0 + phụ lục SA-PS-9), **#82 test**
+  (head `633bbf0` — 4 file test mới:
+  game_config, puzzle_view_model,
+  puzzle_select, unlock_flow; sửa cơ
+  học 6 file khóa + Maestro; 2 golden
+  GLD-PS qua web UI vì connector không
+  đẩy được file nhị phân; tests.lock
+  51 mục), **#83 feat** (head
+  `18b8a5fd`, base = nhánh test; diff
+  `test/` + `harness/tests.lock` giữa
+  nhánh test và feat RỖNG — đã kiểm
+  bằng tree diff + hash từng file).
+- Nhánh feat: `PuzzleSelectScreen` +
+  provider (chỉ hình level 1 theo thứ
+  tự manifest, thẻ khóa hiện thumbnail
+  thật + badge lock, dòng tiến độ
+  `{solved} of {total} solved`, nhãn
+  Semantics theo Đ6); guard duy nhất
+  `_openPuzzle` trong shell (hỏi
+  entitlement tại lúc mở, fail-closed);
+  `GameConfig` loader MỚI đọc
+  `gridSizes`/`gateThreshold`/
+  `freePuzzlesPerTheme` từ config,
+  fail-closed từng khóa; `ModeSelect`
+  nhận `gridSizes` là tham số bắt
+  buộc; `theme_progress` tính
+  `totalOwned` theo cấp + ngưỡng từ
+  config (xóa cả hai literal `0.75`).
+- **Điểm dừng + verdict sửa:** evaluate
+  lộ INT-UL-06/INT-CS-01 timeout —
+  phòng DỪNG đúng luật, báo cáo
+  `7339283606` + đính chính
+  `7339446438` (một dòng báo xanh
+  WID-PS do đọc đầu ra bị cắt là sai;
+  lỗi thật ở file test mới: chờ
+  `_testImage()` trần trong fake zone,
+  đã sửa bằng `tester.runAsync` theo
+  mẫu word_play_test + unmount xen
+  giữa ở WID-PS-03). **Verdict
+  `7339520404` (SỬA):** bác helper chờ
+  vòng lặp; gốc là test chạy
+  RevenueCat THẬT trái SA-ENT-6 — chốt
+  tiêm `FakeEntitlementService(const {})`
+  vào completion_flow/word_completion_
+  flow (_pumpApp) + WID-JP-11, INT-UL-06
+  chuyển sang `pumpFakeApp`/
+  DebugFakeStore. Riêng WID-JP-11 còn
+  phải tiêm DAO trên DB file như mọi
+  shell test khác (không tiêm thì
+  shell rơi về `AppDatabase.production()`
+  qua drift_flutter — kênh path +
+  isolate nền không trả lời được trong
+  fake zone; đã chứng minh bằng test
+  đối chứng) — đã ghi vào phụ lục
+  SA-PS-9 của contract chờ Opus xác
+  nhận khi soát chồng.
+- Kiểm chứng tại máy: **suite 361/361
+  PASS** (334 cũ + 27 test S3-04 mới;
+  đã đọc đầu ra đầy đủ, 0 lỗi);
+  evaluate S3 xanh toàn bộ (pre-checks
+  S3-01..S3-04, validator, engine
+  purity, tests lock, analyze sạch,
+  coverage engine 92,4%) — chỉ trừ
+  cổng integration "No supported
+  devices" là cổng CI như mọi bước.
+- Còn treo: Paul áp dòng
+  `bash tool/check_e_step.sh S3-04`
+  vào ci.yml trên NHÁNH FEAT + duyệt
+  code owner trên issue #2 (điều kiện
+  merge SA-PS-10) → Claude merge
+  #81 → #82 → #83 → bước 9 kiểm main.
+
 ## 2026-12-01 — S4-03: Build phát hành .aab xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S4-03
