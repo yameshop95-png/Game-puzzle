@@ -1029,6 +1029,111 @@ if [ "$STEP" = "S3-04" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-04a branch (contract S3-04a §8, SA-MP-7): the
+# masterpiece flag (manifest + validator), the card
+# pill/border and the ModeSelect largest-grid lock.
+# Checks:
+#   - every file of the step exists;
+#   - no skipped tests under the step's test dirs;
+#   - every UNIT-MP / WID-MP / GLD-MP / INT-MP ID in
+#     the contract is declared in its test file
+#     (WID-MP spans the card and mode-select files);
+#   - ModeSelectScreen( is constructed only in
+#     lib/app.dart (the S3-04 gate, kept);
+#   - the validator and the schema carry the
+#     masterpiece rule;
+#   - no hardcoded price in lib (S3 done criteria).
+if [ "$STEP" = "S3-04a" ]; then
+  mp_files="lib/services/asset_loader.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart content_pipeline/validate_manifest.py content_pipeline/manifest.schema.json content_pipeline/tests/test_validate_manifest.py test/services/masterpiece_asset_test.dart test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart test/features/app_shell/masterpiece_flow_test.dart test/goldens/puzzle_select_masterpiece.png"
+  for mp_f in $mp_files; do
+    if [ ! -f "$mp_f" ]; then
+      echo "FAIL: $mp_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/services test/features/puzzle_select test/features/mode_select test/features/app_shell | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/services test/features/puzzle_select test/features/mode_select test/features/app_shell || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under the S3-04a test dirs:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  check_ids_in() {
+    mp_prefix="$1"
+    mp_file="$2"
+    mp_ids=$(grep -oE "${mp_prefix}-[0-9]+" "$contract" | sort -u)
+    if [ -z "$mp_ids" ]; then
+      echo "FAIL: no ${mp_prefix} test IDs found in $contract"
+      exit 1
+    fi
+    mp_joined=$(mktemp)
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$mp_file" > "$mp_joined"
+    for mp_id in $mp_ids; do
+      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${mp_id}([^0-9]|$)" "$mp_joined"; then
+        echo "FAIL: contract test ID $mp_id has no test() declaration in $mp_file"
+        rm -f "$mp_joined"
+        exit 1
+      fi
+    done
+    rm -f "$mp_joined"
+  }
+  check_ids_in "UNIT-MP" "test/services/masterpiece_asset_test.dart"
+  check_ids_in "GLD-MP" "test/features/puzzle_select/masterpiece_card_test.dart"
+  check_ids_in "INT-MP" "test/features/app_shell/masterpiece_flow_test.dart"
+  # WID-MP spans two files: every WID-MP ID in the
+  # contract must be declared in one of them. The
+  # declarations split across lines, so join them
+  # with the same awk pass check_ids_in uses.
+  mp_wid_ids=$(grep -oE "WID-MP-[0-9]+" "$contract" | sort -u)
+  if [ -z "$mp_wid_ids" ]; then
+    echo "FAIL: no WID-MP test IDs found in $contract"
+    exit 1
+  fi
+  mp_wid_joined=$(mktemp)
+  for mp_wid_file in test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$mp_wid_file" >> "$mp_wid_joined"
+  done
+  for mp_id in $mp_wid_ids; do
+    if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${mp_id}([^0-9]|$)" "$mp_wid_joined"; then
+      echo "FAIL: contract test ID $mp_id has no test() declaration in the masterpiece card/mode-select test files"
+      rm -f "$mp_wid_joined"
+      exit 1
+    fi
+  done
+  rm -f "$mp_wid_joined"
+  mp_modes=$(grep -rln "ModeSelectScreen(" lib/ | grep -v "lib/features/mode_select/mode_select_screen.dart" || true)
+  if [ "$mp_modes" != "lib/app.dart" ]; then
+    echo "FAIL: ModeSelectScreen( must be constructed only in lib/app.dart, found in:"
+    echo "$mp_modes"
+    exit 1
+  fi
+  if ! grep -q "masterpiece" content_pipeline/validate_manifest.py; then
+    echo "FAIL: validate_manifest.py carries no masterpiece rule"
+    exit 1
+  fi
+  if ! grep -q '"masterpiece"' content_pipeline/manifest.schema.json; then
+    echo "FAIL: manifest.schema.json carries no masterpiece property"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:
