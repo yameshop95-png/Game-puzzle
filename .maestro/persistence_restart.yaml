@@ -41,17 +41,18 @@ appId: com.paperfox.game_puzzle
 - launchApp
 - assertVisible: "Animals"
 - tapOn: "Animals"
+# S3-04 (SA-PS-9): the theme tap now lands on the puzzle
+# select screen first — one extra mechanical tap on the
+# puzzle card. The finder is the card's Semantics label:
+# the band text sits inside ExcludeSemantics, so only
+# "Puzzle 1, Weaning the Calves" exists in the tree
+# (verdict 7343293321); drag geometry below unchanged.
+- tapOn: "Puzzle 1, Weaning the Calves"
 # S2-01 (SA-WP-1): the theme tap now lands on the mode
 # select screen (which shows the title), so one extra
 # mechanical tap picks Jigsaw; the drag geometry below
 # is unchanged (contract S2-01 §14).
 - assertVisible: "Weaning the Calves"
-# S3-04 (SA-PS-9): the theme tap now lands on the puzzle
-# select screen first — one extra mechanical tap on the
-# puzzle card (its band shows the title); the mode select
-# screen then shows the same title, drag geometry below
-# unchanged.
-- tapOn: "Weaning the Calves"
 - tapOn: "Jigsaw"
 
 # --- Piece 3 (slot 0, tray scroll 0, visible centre 191) -> home row 1, col 0 (191, 580)
