@@ -38,6 +38,12 @@ class PuzzleAsset {
   /// bản ghi không có field. Luật cùng multiset khóa do
   /// AnswerValidator (engine E4) giữ, không kiểm ở đây.
   final List<String> textEnAlt;
+
+  /// Cờ masterpiece (contract S3-04a, SA-MP-1): field
+  /// tùy chọn `masterpiece` ở cấp bản ghi; vắng thì
+  /// false. Validator giữ luật cờ ↔ vị trí 24; ở đây
+  /// chỉ đọc giá trị.
+  final bool masterpiece;
   final String playPath;
   final String thumbPath;
   final String creator;
@@ -51,6 +57,7 @@ class PuzzleAsset {
     required this.textEn,
     this.textEnWord,
     this.textEnAlt = const [],
+    this.masterpiece = false,
     required this.playPath,
     required this.thumbPath,
     required this.creator,
@@ -157,6 +164,18 @@ class AssetLoader {
       }
       textEnAlt = List<String>.unmodifiable(parsed);
     }
+    // SA-MP-1: masterpiece tùy chọn — có mặt thì phải
+    // là bool; vắng thì false (fail-closed như SA-WP-2).
+    var masterpiece = false;
+    if (raw.containsKey('masterpiece')) {
+      final value = raw['masterpiece'];
+      if (value is! bool) {
+        throw const FormatException(
+          'manifest field "masterpiece" must be a boolean',
+        );
+      }
+      masterpiece = value;
+    }
     final creatorName = _stringField(creator, 'name');
     final institution = _stringField(source, 'institution');
 
@@ -168,6 +187,7 @@ class AssetLoader {
       textEn: textEn,
       textEnWord: textEnWord,
       textEnAlt: textEnAlt,
+      masterpiece: masterpiece,
       playPath: 'packs/$theme/$level/$id/play.webp',
       thumbPath: 'packs/$theme/$level/$id/thumb.webp',
       creator: creatorName,

@@ -354,6 +354,7 @@ class _MyAppState extends State<MyApp> {
           asset: asset,
           image: _thumbImage(asset),
           gridSizes: _gameConfig.gridSizes,
+          isMasterpiece: asset.masterpiece,
           onJigsawSelected: (gs) =>
               _startJigsaw(context, _dao, asset, tolerance, gs, _analytics),
           onWordsSelected: () {

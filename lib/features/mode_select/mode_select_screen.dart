@@ -22,6 +22,13 @@
 /// opens at the first size. Navigation itself
 /// lives in the app shell — this screen only
 /// reports the choice through its callbacks.
+///
+/// Masterpiece (contract S3-04a, SA-MP-4): when
+/// [ModeSelectScreen.isMasterpiece] is set, the
+/// picker locks to the LARGEST size of the list —
+/// it opens selected and every other chip is
+/// disabled, so Jigsaw can only report that size.
+/// Words keeps its own rule above, untouched.
 library;
 
 import 'package:flutter/material.dart';
@@ -35,6 +42,12 @@ class ModeSelectScreen extends StatefulWidget {
   /// The grid sizes the picker offers, in display
   /// order (contract S3-04, SA-PS-7).
   final List<int> gridSizes;
+
+  /// Masterpiece lock (contract S3-04a, SA-MP-4):
+  /// when true, the Jigsaw size is locked to the
+  /// largest entry of [gridSizes]. Defaults to
+  /// false — the SA-PS-7 behaviour.
+  final bool isMasterpiece;
   final void Function(int gridSize) onJigsawSelected;
   final VoidCallback onWordsSelected;
 
@@ -43,6 +56,7 @@ class ModeSelectScreen extends StatefulWidget {
     required this.asset,
     required this.image,
     required this.gridSizes,
+    this.isMasterpiece = false,
     required this.onJigsawSelected,
     required this.onWordsSelected,
   });
@@ -54,13 +68,24 @@ class ModeSelectScreen extends StatefulWidget {
 class _ModeSelectScreenState extends State<ModeSelectScreen> {
   /// The selected grid size; starts at the first
   /// entry of the caller's list (SA-PS-7), or null
-  /// when the list is empty.
+  /// when the list is empty. A masterpiece starts
+  /// at the largest entry instead (SA-MP-4).
   int? _gridSize;
+
+  /// The largest offered size, or null when the
+  /// list is empty: the masterpiece lock target.
+  int? get _largestSize => widget.gridSizes.isEmpty
+      ? null
+      : widget.gridSizes.reduce((a, b) => a > b ? a : b);
 
   @override
   void initState() {
     super.initState();
-    _gridSize = widget.gridSizes.isEmpty ? null : widget.gridSizes.first;
+    _gridSize = widget.isMasterpiece
+        ? _largestSize
+        : widget.gridSizes.isEmpty
+        ? null
+        : widget.gridSizes.first;
   }
 
   @override
@@ -108,7 +133,12 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
                     ChoiceChip(
                       label: Text('$size×$size'),
                       selected: _gridSize == size,
-                      onSelected: (_) => setState(() => _gridSize = size),
+                      // SA-MP-4: under the masterpiece
+                      // lock only the largest chip stays
+                      // tappable; the rest are disabled.
+                      onSelected: widget.isMasterpiece && size != _largestSize
+                          ? null
+                          : (_) => setState(() => _gridSize = size),
                     ),
                 ],
               ),
