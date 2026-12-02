@@ -8,6 +8,8 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
+import '../../helpers/fake_entitlement.dart';
+
 /// One manifest record with the full key set the
 /// S1-01 parser requires; only image_id/theme vary.
 Map<String, dynamic> record(String id, String theme) {
@@ -78,6 +80,8 @@ void main() {
         'animals',
         assetLoader: loader,
         progressDao: dao,
+        ownsBasePack: true,
+        threshold: 0.75,
       );
       expect(animals.themeId, 'animals');
       expect(animals.displayName, 'Animals');
@@ -88,6 +92,8 @@ void main() {
         'space',
         assetLoader: loader,
         progressDao: dao,
+        ownsBasePack: true,
+        threshold: 0.75,
       );
       expect(space.puzzleCount, 1);
       expect(space.solvedCount, 1);
@@ -112,6 +118,8 @@ void main() {
       'maps',
       assetLoader: loader,
       progressDao: dao,
+      ownsBasePack: true,
+      threshold: 0.75,
     );
     expect(maps.solvedCount, 3);
     expect(maps.nextLevelLocked, isTrue);
@@ -121,6 +129,8 @@ void main() {
       'maps',
       assetLoader: loader,
       progressDao: dao,
+      ownsBasePack: true,
+      threshold: 0.75,
     );
     expect(maps.solvedCount, 4);
     expect(maps.nextLevelLocked, isFalse);
@@ -133,6 +143,8 @@ void main() {
         'animals',
         assetLoader: loaderFor(const []),
         progressDao: dao,
+        ownsBasePack: true,
+        threshold: 0.75,
       );
       expect(vmResult.puzzleCount, 0);
       expect(vmResult.solvedCount, 0);
@@ -146,6 +158,8 @@ void main() {
         'ocean',
         assetLoader: loaderFor(const []),
         progressDao: dao,
+        ownsBasePack: true,
+        threshold: 0.75,
       ),
       throwsArgumentError,
     );
@@ -162,6 +176,9 @@ void main() {
       final provider = AssetThemeProgressProvider(
         assetLoader: loader,
         progressDao: dao,
+        entitlementService: FakeEntitlementService(const {'level1'}),
+        entitlementId: 'level1',
+        threshold: 0.75,
       );
 
       final themes = await provider.loadThemes();

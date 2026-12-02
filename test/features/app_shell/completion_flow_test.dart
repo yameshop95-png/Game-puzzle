@@ -25,8 +25,11 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+
+import '../../helpers/fake_entitlement.dart';
 
 /// A [ProgressDao] that records every markSolved call and
 /// then performs it for real.
@@ -195,17 +198,33 @@ Future<void> _pumpReal(WidgetTester tester) async {
 
 Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
   _trayScroll = 0;
-  await tester.pumpWidget(MyApp(dao: dao, assetLoader: _fakeLoader()));
+  await tester.pumpWidget(
+    MyApp(
+      dao: dao,
+      assetLoader: _fakeLoader(),
+      // S3-04 (SA-PS-9 appendix, verdict 7339520404):
+      // shell flow tests inject the Fake entitlement
+      // per SA-ENT-6 — no test talks to the real
+      // RevenueCat SDK. The empty set matches the
+      // real service's fail-closed false in tests.
+      entitlementService: FakeEntitlementService(const {}),
+    ),
+  );
   await _pumpReal(tester);
 }
 
 /// Opens the Animals puzzle from the theme screen and solves
 /// all nine pieces. Since S2-01 (SA-WP-1) the theme tap lands
 /// on the mode select screen first — one extra mechanical
-/// tap on 'Jigsaw' (contract S2-01 §14); the rest of the
-/// flow is unchanged.
+/// tap on 'Jigsaw' (contract S2-01 §14); since S3-04
+/// (SA-PS-9) it lands on the puzzle select screen before
+/// that — one extra mechanical tap on the puzzle card;
+/// the rest of the flow is unchanged.
 Future<void> _solveAnimalsPuzzle(WidgetTester tester) async {
   await tester.tap(find.text('Animals'));
+  await _pumpReal(tester);
+  expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
   await tester.tap(find.text('Jigsaw'));
@@ -303,6 +322,12 @@ void main() {
     await _pumpApp(tester, dao2);
 
     expect(find.text('1 solved'), findsOneWidget);
-    expect(find.bySemanticsLabel('Animals theme, 1 solved'), findsOneWidget);
+    // S3-04 (SA-PS-9, the stack's one semantic change,
+    // verdict 7336324883): unowned, the gate runs on
+    // (0, 0), so the card now also carries the lock.
+    expect(
+      find.bySemanticsLabel('Animals theme, 1 solved, locked'),
+      findsOneWidget,
+    );
   });
 }

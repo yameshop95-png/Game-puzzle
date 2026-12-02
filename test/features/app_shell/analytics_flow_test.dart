@@ -29,6 +29,7 @@ import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
@@ -226,9 +227,15 @@ Future<void> _pumpApp(
 
 /// Theme card -> mode select (the theme tap itself is
 /// WID-AN-02's subject; this helper is the shared road
-/// into a puzzle).
+/// into a puzzle). Since S3-04 (SA-PS-9) the road goes
+/// through the puzzle select screen — one extra
+/// mechanical tap on the puzzle card; the card tap
+/// fires no analytics event (SA-PS-2).
 Future<void> _openModeSelect(WidgetTester tester) async {
   await tester.tap(find.text('Animals'));
+  await _pumpReal(tester);
+  expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
 }
