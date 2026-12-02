@@ -2,6 +2,56 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-02 — S3-04a: Masterpiece (phía app) xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: **verdict Opus cổng Masterpiece
+  `7327625621`** (SỬA, Đ1–Đ6) — phần app là
+  bước S3-04a đi cổng contract riêng; phần nội
+  dung (gắn cờ trên dữ liệu thật, dời Bierstadt
+  tới vị trí 24) thuộc bước tích hợp nội dung.
+  Paul chốt 4 điểm phụ ở `7329738392`.
+- Contract `harness/contracts/S3-04a.md`
+  (SA-MP-1..7) ghim 4 điểm triển khai: P1
+  validator nới (không bắt cấp đủ 25 phải có
+  cờ — luật "mỗi cấp đúng một" thực thi ở
+  tích hợp nội dung); P2 hậu tố Semantics
+  `, masterpiece` trước hậu tố trạng thái; P3
+  pill góc trên-trái + viền 2px màu chính;
+  P4 khóa chip ở ModeSelect (chỉ chip lớn
+  nhất bấm được).
+- Đã làm: schema thêm property `masterpiece`;
+  validator — luật từng bản ghi (cờ → bắt
+  buộc `text.en_word`) + luật xuyên bản ghi
+  `check_masterpiece` (tối đa một cờ mỗi
+  (theme, level), chỉ ở vị trí 24 theo thứ
+  tự manifest); `AssetLoader` đọc cờ
+  fail-closed → `PuzzleAsset.masterpiece`;
+  thẻ PuzzleSelect thêm pill + viền + hậu
+  tố; `ModeSelectScreen.isMasterpiece`
+  (mặc định false) khóa Jigsaw ở cỡ lớn
+  nhất, Words giữ luật cũ; shell truyền
+  `asset.masterpiece` ở điểm dựng duy nhất.
+- Kiểm chứng: test mới tại máy 10/10 PASS
+  (UNIT-MP-01..03, WID-MP-01..05, GLD-MP-01
+  có precache ảnh trước khi chụp, INT-MP-01);
+  test Python validator 31/31 PASS (thêm
+  VAL-MP-01..06); **evaluate S3 tại máy:
+  371/371 test PASS** (361 cũ + 10 mới),
+  coverage engine 92,4%, tests.lock 52 mục
+  — chỉ fail cổng integration (VM không có
+  device, cổng CI như mọi bước). Evaluate
+  lượt 1 dừng ở pre-check vì lỗi grep trong
+  block S3-04a (kiểm WID-MP chưa ghép dòng
+  test() bị ngắt) — đã sửa block, tree-sync
+  cả 3 nhánh, lượt 2 xanh.
+- Chồng: PR #84 contract → PR #85 test →
+  PR feat (base = nhánh test). Golden
+  GLD-MP-01 tải lên qua web UI như lệ.
+  Điều kiện merge: Paul áp dòng
+  `bash tool/check_e_step.sh S3-04a` vào
+  ci.yml trên nhánh feat + CI xanh + Paul
+  xác nhận code owner (SA-MP-7).
+
 ## 2026-12-02 — S3-04: Luồng chọn puzzle + gắn cổng 75% xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng S3-04
