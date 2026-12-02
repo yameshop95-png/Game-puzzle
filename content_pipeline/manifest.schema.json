@@ -25,6 +25,7 @@
     },
     "creation_year": { "type": "integer" },
     "publication_year": { "type": ["integer", "null"] },
+    "masterpiece": { "type": "boolean" },
     "source": {
       "type": "object",
       "required": ["institution", "object_url", "record_id", "license_text", "license_evidence_url", "retrieved_on"],

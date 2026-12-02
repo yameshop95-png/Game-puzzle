@@ -168,6 +168,14 @@ class _PuzzleSelectScreenState extends State<PuzzleSelectScreen> {
 /// (verdict D7). The badge sits top-right over
 /// the image: lock when locked, check when
 /// solved and open.
+///
+/// A masterpiece card (contract S3-04a, SA-MP-3)
+/// adds a `Masterpiece` pill top-LEFT over the
+/// image, a 2px primary border, and a
+/// `, masterpiece` suffix right after the title
+/// in the semantics label — before the state
+/// suffix, so the locked form still wins.
+/// Ordinary cards render exactly as before.
 class _PuzzleCard extends StatelessWidget {
   final PuzzleCardViewModel card;
   final ImageProvider image;
@@ -181,9 +189,10 @@ class _PuzzleCard extends StatelessWidget {
 
   String get _label {
     final base = 'Puzzle ${card.position}, ${card.asset.title}';
-    if (card.locked) return '$base, locked';
-    if (card.solved) return '$base, solved';
-    return base;
+    final named = card.asset.masterpiece ? '$base, masterpiece' : base;
+    if (card.locked) return '$named, locked';
+    if (card.solved) return '$named, solved';
+    return named;
   }
 
   @override
@@ -196,6 +205,18 @@ class _PuzzleCard extends StatelessWidget {
       child: Card(
         key: ValueKey('puzzle-card-${card.asset.id}'),
         clipBehavior: Clip.antiAlias,
+        // SA-MP-3: only a masterpiece card carries
+        // the distinguishing border; a null shape
+        // keeps ordinary cards byte-identical.
+        shape: card.asset.masterpiece
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2,
+                ),
+              )
+            : null,
         child: GestureDetector(
           onTap: onTap,
           excludeFromSemantics: true,
@@ -216,6 +237,31 @@ class _PuzzleCard extends StatelessWidget {
                       // error (the ModeSelect rule).
                       errorBuilder: (_, _, _) => const SizedBox.expand(),
                     ),
+                    if (card.asset.masterpiece)
+                      Positioned(
+                        top: 8,
+                        left: 8,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'Masterpiece',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (card.locked)
                       const Positioned(
                         top: 8,

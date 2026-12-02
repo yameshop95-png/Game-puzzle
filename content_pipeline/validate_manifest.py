@@ -130,6 +130,13 @@ def validate(manifest: dict) -> Result:
             f"text: {words} words, expected {TEXT_MIN_WORDS}-{TEXT_MAX_WORDS}"
         )
 
+    # 9. A masterpiece must carry a word sentence (contract
+    # S3-04a, SA-MP-2): it stays playable in Words mode
+    # like every other image. The flag/position rules are
+    # cross-record and live in check_masterpiece().
+    if manifest.get("masterpiece") and not manifest["text"].get("en_word"):
+        res.errors.append("masterpiece: text.en_word is required for a masterpiece")
+
     return res
 
 
@@ -152,6 +159,39 @@ def check_duplicates(manifests: list[dict]) -> list[str]:
                 errors.append(f"duplicate: {iid} has same sha256 as {seen_sha[sh]}")
             else:
                 seen_sha[sh] = iid
+    return errors
+
+
+def check_masterpiece(manifests: list[dict]) -> list[str]:
+    """Cross-record masterpiece rules (contract S3-04a, SA-MP-2).
+
+    Records are grouped by (theme, level) in manifest order;
+    a record's position is its 1-based index inside its group
+    (the same position PuzzleSelect shows, SA-PS-1). A group
+    may carry AT MOST one masterpiece flag, and a flagged
+    record must sit at position 24 — so a group with fewer
+    than 24 records cannot carry a flag at all. A group with
+    no flag is always valid, even at the full 25: soft launch
+    ships without masterpieces (Paul's decision), and the
+    exactly-one-per-level law is enforced at content
+    integration, where the flag is set.
+    """
+    errors: list[str] = []
+    groups: dict[tuple, list[dict]] = {}
+    for m in manifests:
+        groups.setdefault((m.get("theme"), m.get("level")), []).append(m)
+    for (theme, level), records in groups.items():
+        flagged = [i for i, m in enumerate(records) if m.get("masterpiece")]
+        if len(flagged) > 1:
+            errors.append(
+                f"masterpiece: {theme} level {level} has {len(flagged)} "
+                "masterpieces, expected at most one"
+            )
+        elif flagged and flagged[0] != 23:
+            errors.append(
+                f"masterpiece: {theme} level {level} masterpiece is at "
+                f"position {flagged[0] + 1}, expected position 24"
+            )
     return errors
 
 
@@ -179,6 +219,7 @@ def validate_data(data) -> Result:
             res.errors.extend(f"{iid}: {e}" for e in r.errors)
             res.warnings.extend(r.warnings)
         res.errors.extend(check_duplicates(records))
+        res.errors.extend(check_masterpiece(records))
         return res
     return validate(data)
 
