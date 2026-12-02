@@ -954,6 +954,81 @@ if [ "$STEP" = "S3-03" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-04 branch (contract S3-04 §11, SA-PS-10): puzzle
+# select flow + the 75% gate wired into the UI. Checks:
+#   - every lib/test/golden file of the step exists;
+#   - no skipped tests under the step's test dirs;
+#   - every UNIT-CFG / UNIT-PS / WID-PS / GLD-PS /
+#     INT-UL ID in the contract is declared in its
+#     own test file;
+#   - ModeSelectScreen( is constructed only in
+#     lib/app.dart (the single-guard pre-check of
+#     verdict D2);
+#   - no 0.75 literal remains in theme_progress.dart
+#     (the threshold comes from config);
+#   - no hardcoded price in lib (S3 done criteria).
+if [ "$STEP" = "S3-04" ]; then
+  ps_files="lib/services/game_config.dart lib/features/puzzle_select/puzzle_progress.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart test/services/game_config_test.dart test/features/puzzle_select/puzzle_view_model_test.dart test/features/puzzle_select/puzzle_select_test.dart test/features/app_shell/unlock_flow_test.dart test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_owned.png"
+  for ps_f in $ps_files; do
+    if [ ! -f "$ps_f" ]; then
+      echo "FAIL: $ps_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/services test/features/puzzle_select test/features/app_shell | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/services test/features/puzzle_select test/features/app_shell || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found under test/services, test/features/puzzle_select or test/features/app_shell:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  check_ids_in() {
+    ps_prefix="$1"
+    ps_file="$2"
+    ps_ids=$(grep -oE "${ps_prefix}-[0-9]+" "$contract" | sort -u)
+    if [ -z "$ps_ids" ]; then
+      echo "FAIL: no ${ps_prefix} test IDs found in $contract"
+      exit 1
+    fi
+    ps_joined=$(mktemp)
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$ps_file" > "$ps_joined"
+    for ps_id in $ps_ids; do
+      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${ps_id}([^0-9]|$)" "$ps_joined"; then
+        echo "FAIL: contract test ID $ps_id has no test() declaration in $ps_file"
+        rm -f "$ps_joined"
+        exit 1
+      fi
+    done
+    rm -f "$ps_joined"
+  }
+  check_ids_in "UNIT-CFG" "test/services/game_config_test.dart"
+  check_ids_in "UNIT-PS" "test/features/puzzle_select/puzzle_view_model_test.dart"
+  check_ids_in "WID-PS" "test/features/puzzle_select/puzzle_select_test.dart"
+  check_ids_in "GLD-PS" "test/features/puzzle_select/puzzle_select_test.dart"
+  check_ids_in "INT-UL" "test/features/app_shell/unlock_flow_test.dart"
+  ps_modes=$(grep -rln "ModeSelectScreen(" lib/ | grep -v "lib/features/mode_select/mode_select_screen.dart" || true)
+  if [ "$ps_modes" != "lib/app.dart" ]; then
+    echo "FAIL: ModeSelectScreen( must be constructed only in lib/app.dart, found in:"
+    echo "$ps_modes"
+    exit 1
+  fi
+  if grep -n "0\.75" lib/features/theme_select/theme_progress.dart; then
+    echo "FAIL: 0.75 literal remains in theme_progress.dart (threshold must come from config)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:
