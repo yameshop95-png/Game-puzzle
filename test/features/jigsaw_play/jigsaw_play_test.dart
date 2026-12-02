@@ -22,6 +22,7 @@ import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
@@ -1108,6 +1109,15 @@ void main() {
         // S2-01 §14: the theme tap now lands on the mode
         // select screen first — one extra tap on
         // 'Jigsaw'; the final assertion is unchanged.
+        // S3-04 (SA-PS-9) mechanical update: the theme
+        // tap now lands on the puzzle select screen
+        // before that — one extra tap on the puzzle
+        // card; the final assertion is unchanged.
+        expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+        );
+        await tester.pumpAndSettle();
         expect(find.byType(ModeSelectScreen), findsOneWidget);
         await tester.tap(find.text('Jigsaw'));
         await tester.pumpAndSettle();

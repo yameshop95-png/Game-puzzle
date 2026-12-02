@@ -366,6 +366,7 @@ void main() {
             builder: (context) => ModeSelectScreen(
               asset: _asset,
               image: image,
+              gridSizes: const [3, 4, 6],
               // S2-03 mechanical update (contract
               // S2-03 §9): onJigsawSelected now carries
               // the grid size (SA-J3-1); this case
@@ -411,6 +412,7 @@ void main() {
           home: ModeSelectScreen(
             asset: _noWordAsset,
             image: image,
+            gridSizes: const [3, 4, 6],
             onJigsawSelected: (_) {},
             onWordsSelected: () {},
           ),
@@ -438,6 +440,7 @@ void main() {
           ModeSelectScreen(
             asset: _asset,
             image: image!,
+            gridSizes: const [3, 4, 6],
             onJigsawSelected: (_) {},
             onWordsSelected: () {},
           ),
@@ -458,6 +461,7 @@ void main() {
           home: ModeSelectScreen(
             asset: _asset,
             image: image,
+            gridSizes: const [3, 4, 6],
             onJigsawSelected: (gridSize) => received = gridSize,
             onWordsSelected: () {},
           ),
@@ -616,6 +620,7 @@ void main() {
         home: ModeSelectScreen(
           asset: _asset,
           image: image,
+          gridSizes: const [3, 4, 6],
           onJigsawSelected: (_) {},
           onWordsSelected: () {},
         ),
@@ -637,6 +642,51 @@ void main() {
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
   });
+
+  // Contract S3-04 (SA-PS-7, verdict D5): the grid
+  // sizes come from the caller now, not a hardcoded
+  // list in the screen.
+  testWidgets(
+    'WID-WP-20 mode select with grid sizes 3 and 4 shows two chips, defaults to the first, and reports the chosen size',
+    (tester) async {
+      final image = (await tester.runAsync(_testImage))!;
+      int? received;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ModeSelectScreen(
+            asset: _asset,
+            image: image,
+            gridSizes: const [3, 4],
+            onJigsawSelected: (gridSize) => received = gridSize,
+            onWordsSelected: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('3×3'), findsOneWidget);
+      expect(find.text('4×4'), findsOneWidget);
+      expect(find.text('6×6'), findsNothing);
+      final chip3 = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, '3×3'),
+      );
+      final chip4 = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, '4×4'),
+      );
+      expect(chip3.selected, isTrue);
+      expect(chip4.selected, isFalse);
+
+      await tester.tap(find.text('Jigsaw'));
+      await tester.pump();
+      expect(received, 3);
+
+      await tester.tap(find.text('4×4'));
+      await tester.pump();
+      await tester.tap(find.text('Jigsaw'));
+      await tester.pump();
+      expect(received, 4);
+    },
+  );
 
   // Contract S2-04a: there is deliberately NO
   // textContrastGuideline test for this screen.

@@ -46,6 +46,12 @@ appId: com.paperfox.game_puzzle
 # mechanical tap picks Jigsaw; the drag geometry below
 # is unchanged (contract S2-01 §14).
 - assertVisible: "Weaning the Calves"
+# S3-04 (SA-PS-9): the theme tap now lands on the puzzle
+# select screen first — one extra mechanical tap on the
+# puzzle card (its band shows the title); the mode select
+# screen then shows the same title, drag geometry below
+# unchanged.
+- tapOn: "Weaning the Calves"
 - tapOn: "Jigsaw"
 
 # --- Piece 3 (slot 0, tray scroll 0, visible centre 191) -> home row 1, col 0 (191, 580)
