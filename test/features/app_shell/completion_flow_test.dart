@@ -29,6 +29,8 @@ import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
+import '../../helpers/fake_entitlement.dart';
+
 /// A [ProgressDao] that records every markSolved call and
 /// then performs it for real.
 class _RecordingDao extends ProgressDao {
@@ -196,7 +198,18 @@ Future<void> _pumpReal(WidgetTester tester) async {
 
 Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
   _trayScroll = 0;
-  await tester.pumpWidget(MyApp(dao: dao, assetLoader: _fakeLoader()));
+  await tester.pumpWidget(
+    MyApp(
+      dao: dao,
+      assetLoader: _fakeLoader(),
+      // S3-04 (SA-PS-9 appendix, verdict 7339520404):
+      // shell flow tests inject the Fake entitlement
+      // per SA-ENT-6 — no test talks to the real
+      // RevenueCat SDK. The empty set matches the
+      // real service's fail-closed false in tests.
+      entitlementService: FakeEntitlementService(const {}),
+    ),
+  );
   await _pumpReal(tester);
 }
 

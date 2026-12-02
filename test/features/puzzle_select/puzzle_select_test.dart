@@ -109,7 +109,13 @@ Future<void> _pumpScreen(
   ValueNotifier<int>? refreshSignal,
   MemoryImage? image,
 }) async {
-  final testImage = image ?? await _testImage();
+  // A tall surface so the whole 2x2 fixture grid is
+  // built and visible (the goldens frame all 4 cards).
+  tester.view.physicalSize = const Size(800, 1000);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final testImage = image ?? (await tester.runAsync(_testImage))!;
   await tester.pumpWidget(
     MaterialApp(
       home: PuzzleSelectScreen(
@@ -170,6 +176,9 @@ void main() {
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
       // A card that is both solved and locked shows the lock.
+      // Unmount first: a same-shaped pumpWidget would reuse
+      // the screen state (and its already-loaded cards).
+      await tester.pumpWidget(const SizedBox());
       await _pumpScreen(
         tester,
         _FakeProvider([
@@ -189,7 +198,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final image = await _testImage();
+      final image = (await tester.runAsync(_testImage))!;
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) {

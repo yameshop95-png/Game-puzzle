@@ -344,6 +344,10 @@ void main() {
       // is on screen; the displayed cards do not change,
       // but the guard re-asks at tap time.
       await app.dao.setSetting(DebugFakeStore.ownedKey, 'false');
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('puzzle-card-animals_1_03')),
+      );
+      await _pumpReal(tester);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
       await _pumpReal(tester);
 
@@ -359,14 +363,15 @@ void main() {
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final dao = ProgressDao(openDb());
-      await tester.pumpWidget(
-        MyApp(
-          dao: dao,
-          assetLoader: AssetLoader(loadString: (_) async => _manifestA1p1()),
-        ),
+      // S3-04 (SA-PS-9 appendix, verdict 7339520404):
+      // INT-UL-06 runs on the DebugFakeStore like the
+      // rest of this file (SA-PS-8) — unowned, so the
+      // theme card ends locked; a1p1 is a free puzzle,
+      // so the solve path is unchanged.
+      await pumpFakeApp(
+        tester,
+        loader: AssetLoader(loadString: (_) async => _manifestA1p1()),
       );
-      await _pumpReal(tester);
 
       await openAnimals(tester);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
@@ -461,6 +466,10 @@ void main() {
       );
 
       await openAnimals(tester);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('puzzle-card-animals_1_03')),
+      );
+      await _pumpReal(tester);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
       await _pumpReal(tester);
       expect(find.byType(StoreScreen), findsOneWidget);

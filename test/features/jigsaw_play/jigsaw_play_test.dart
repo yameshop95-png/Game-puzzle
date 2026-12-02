@@ -11,12 +11,16 @@
 // tests read board state through the painter and drag by
 // coordinates.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
+import 'package:game_puzzle/data/app_database.dart';
+import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
@@ -25,6 +29,8 @@ import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+
+import '../../helpers/fake_entitlement.dart';
 
 const PuzzleAsset _asset = PuzzleAsset(
   id: 'animals_1_01',
@@ -1092,12 +1098,34 @@ void main() {
       'WID-JP-11 tapping a theme with an asset pushes the play screen',
       (tester) async {
         _useEmulatorSurface(tester);
+        // S3-04 (SA-PS-9 appendix): WID-JP-11 also
+        // injects a file-DB DAO, like every other
+        // shell test — without it the shell falls
+        // back to AppDatabase.production(), whose
+        // drift_flutter opening (path channel +
+        // background isolate) can never answer
+        // inside the fake zone, so the puzzle
+        // select load starves under pumpAndSettle.
+        final dir = Directory.systemTemp.createTempSync('jp11');
+        final db = AppDatabase(NativeDatabase(File('${dir.path}/test.sqlite')));
+        addTearDown(() async {
+          await db.close();
+          try {
+            dir.deleteSync(recursive: true);
+          } catch (_) {}
+        });
         await tester.pumpWidget(
           MyApp(
+            dao: ProgressDao(db),
             themeProvider: _FakeThemeProvider(),
             assetLoader: AssetLoader(
               loadString: (_) async => _manifestJson('animals', 'animals_1_01'),
             ),
+            // S3-04 (SA-PS-9 appendix, verdict
+            // 7339520404): shell flow tests inject the
+            // Fake entitlement per SA-ENT-6 — no test
+            // talks to the real RevenueCat SDK.
+            entitlementService: FakeEntitlementService(const {}),
           ),
         );
         await tester.pumpAndSettle();
