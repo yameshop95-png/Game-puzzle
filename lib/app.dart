@@ -108,10 +108,14 @@ class _MyAppState extends State<MyApp> {
 
   /// The store wiring (contract S3-02, SA-ST-8):
   /// held as late finals, built once, no listener.
-  /// Building them calls no SDK — the RevenueCat
-  /// services only touch the SDK when the store
-  /// screen actually asks, so the shell stays
-  /// lazy until the user opens the store.
+  /// Building them calls no SDK. The SA-ST-8
+  /// laziness now covers only the StoreService
+  /// operations (loadProduct, purchase, restore),
+  /// which run solely when the store opens
+  /// (contract S3-04, SA-PS-5); entitlement reads
+  /// are asked earlier — at theme load, puzzle
+  /// select load and the _openPuzzle guard —
+  /// and are never cached (SA-ENT-5).
   late final StoreConfig _storeConfig =
       widget.storeConfig ?? const StoreConfig();
 
@@ -215,8 +219,10 @@ class _MyAppState extends State<MyApp> {
 
   /// Opens the store screen with the shell's shared
   /// services (contract S3-02, SA-ST-8). This is the
-  /// first moment any store/entitlement call can
-  /// happen — the shell never touches them earlier.
+  /// first moment any StoreService operation
+  /// (loadProduct, purchase, restore) can happen;
+  /// entitlement reads may already have happened
+  /// (theme load, the _openPuzzle guard — SA-PS-5).
   /// Returns when the store route pops, so callers
   /// can refresh what sits underneath (SA-PS-5).
   Future<void> _openStore(BuildContext context) async {
