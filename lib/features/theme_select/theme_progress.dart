@@ -1,6 +1,7 @@
 import '../../data/progress_dao.dart';
 import '../../engine/progress/gate.dart';
 import '../../services/asset_loader.dart';
+import '../../services/entitlement_service.dart';
 
 /// One theme in the fixed catalog (contract S1-03,
 /// SA-UI-2).
@@ -72,12 +73,23 @@ typedef GateCheck =
 ///   are solved in either play mode — the E5 gate
 ///   counts a solve in any mode, and aggregation is
 ///   the call layer's job (contract E5, decision 5).
-/// - Until the S3 store exists, everything in the
-///   manifest counts as owned, so
-///   `totalOwned = puzzleCount` (SA-UI-3).
+///   Both display counts keep this all-records
+///   meaning (contract S3-04, SA-PS-3).
+/// - The GATE runs per level on owned puzzles
+///   only (contract S3-01 §9, settled by S3-04
+///   SA-PS-3): when the base pack is owned,
+///   `totalOwned` is the theme's level-1 count and
+///   the gate's solved count is the solves inside
+///   that level-1 set. When it is not owned, the
+///   gate is called with (0, 0) — never with the
+///   displayed solved count, which would exceed
+///   the total and throw — so the card stays
+///   locked however many free puzzles are solved.
 /// - [threshold] is passed in, never read from a
-///   file here; 0.75 mirrors `harness/thresholds.yaml`
-///   (the single source) via `config/game_config.json`.
+///   file here; the shell supplies the
+///   `gateThreshold` of `config/game_config.json`
+///   (the single source is `harness/thresholds.yaml`)
+///   via the GameConfig loader (SA-PS-4).
 ///
 /// Throws [ArgumentError] when [themeId] is not in
 /// the catalog — the catalog is the only source of
@@ -87,8 +99,9 @@ Future<ThemeViewModel> computeThemeViewModel(
   String themeId, {
   required AssetLoader assetLoader,
   required ProgressDao progressDao,
+  required bool ownsBasePack,
+  required double threshold,
   GateCheck gate = isUnlocked,
-  double threshold = 0.75,
 }) async {
   ThemeInfo? info;
   for (final entry in themeCatalog) {
@@ -102,7 +115,7 @@ Future<ThemeViewModel> computeThemeViewModel(
   }
 
   final assets = await assetLoader.load();
-  final ownedIds = <String>{
+  final themeIds = <String>{
     for (final asset in assets)
       if (asset.theme == themeId) asset.id,
   };
@@ -110,43 +123,65 @@ Future<ThemeViewModel> computeThemeViewModel(
     ...await progressDao.solvedIds(ProgressModes.jigsaw),
     ...await progressDao.solvedIds(ProgressModes.word),
   };
-  final solvedCount = ownedIds.intersection(solvedIds).length;
-  final totalOwned = ownedIds.length;
+  final solvedCount = themeIds.intersection(solvedIds).length;
+
+  final level1Ids = <String>{
+    for (final asset in assets)
+      if (asset.theme == themeId && asset.level == 1) asset.id,
+  };
+  final int solvedOwned;
+  final int totalOwned;
+  if (ownsBasePack) {
+    totalOwned = level1Ids.length;
+    solvedOwned = level1Ids.intersection(solvedIds).length;
+  } else {
+    solvedOwned = 0;
+    totalOwned = 0;
+  }
 
   return ThemeViewModel(
     themeId: themeId,
     displayName: info.displayName,
-    puzzleCount: totalOwned,
+    puzzleCount: themeIds.length,
     solvedCount: solvedCount,
-    nextLevelLocked: !gate(solvedCount, totalOwned, threshold),
+    nextLevelLocked: !gate(solvedOwned, totalOwned, threshold),
   );
 }
 
 /// The production [ThemeProgressProvider]: computes
-/// every catalog theme, in catalog order.
+/// every catalog theme, in catalog order. The base
+/// pack entitlement is asked ONCE per load (the
+/// SA-ENT-5 no-cache rule), so a purchase, a
+/// restore or a revocation shows on the next load.
 class AssetThemeProgressProvider implements ThemeProgressProvider {
   final AssetLoader assetLoader;
   final ProgressDao progressDao;
-  final GateCheck gate;
+  final EntitlementService entitlementService;
+  final String entitlementId;
   final double threshold;
+  final GateCheck gate;
 
   const AssetThemeProgressProvider({
     required this.assetLoader,
     required this.progressDao,
+    required this.entitlementService,
+    required this.entitlementId,
+    required this.threshold,
     this.gate = isUnlocked,
-    this.threshold = 0.75,
   });
 
   @override
   Future<List<ThemeViewModel>> loadThemes() async {
+    final owns = await entitlementService.hasEntitlement(entitlementId);
     return [
       for (final info in themeCatalog)
         await computeThemeViewModel(
           info.id,
           assetLoader: assetLoader,
           progressDao: progressDao,
-          gate: gate,
+          ownsBasePack: owns,
           threshold: threshold,
+          gate: gate,
         ),
     ];
   }

@@ -10,14 +10,18 @@ import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
 import 'features/mode_select/mode_select_screen.dart';
 import 'features/privacy/privacy_policy_screen.dart';
+import 'features/puzzle_select/puzzle_progress.dart';
+import 'features/puzzle_select/puzzle_select_screen.dart';
 import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
+import 'services/accessible_puzzles.dart';
 import 'services/analytics_service.dart';
 import 'services/analytics_store_decorator.dart';
 import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
+import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
@@ -34,11 +38,11 @@ Random? _seededRng() => _gameSeed == null ? null : Random(_gameSeed);
 
 /// The app shell (contract S1-04 §5): a [MaterialApp]
 /// whose home is the theme select screen, wired so
-/// tapping a theme opens the mode select screen for
-/// that theme's first level-1 puzzle (S2-01,
-/// SA-WP-1) — or an empty screen when the theme has
-/// no content yet. Wiring lives here, not in the
-/// screens (contract S1-03 SA-UI-4).
+/// tapping a theme opens that theme's puzzle select
+/// screen (contract S3-04, SA-PS-1) — or an empty
+/// screen when the theme has no level-1 content
+/// yet. Wiring lives here, not in the screens
+/// (contract S1-03 SA-UI-4).
 ///
 /// S1-05 (SA-S5-5): the shell owns ONE [ProgressDao]
 /// for the app's whole life — the theme provider reads
@@ -72,6 +76,14 @@ class MyApp extends StatefulWidget {
   /// analytics off.
   final AnalyticsService? analytics;
 
+  /// Game config override (contract S3-04,
+  /// SA-PS-4): the entry points pass the loaded
+  /// config; tests inject a custom one to drive
+  /// the shell with non-default values. When
+  /// null the shell uses the const defaults,
+  /// which mirror the shipped file.
+  final GameConfig? gameConfig;
+
   const MyApp({
     super.key,
     this.themeProvider,
@@ -81,6 +93,7 @@ class MyApp extends StatefulWidget {
     this.storeService,
     this.storeConfig,
     this.analytics,
+    this.gameConfig,
   });
 
   @override
@@ -139,6 +152,25 @@ class _MyAppState extends State<MyApp> {
     _analytics.logAppOpen();
   }
 
+  /// The game tuning values (contract S3-04,
+  /// SA-PS-4): the injected config, or the const
+  /// defaults that mirror the shipped file.
+  late final GameConfig _gameConfig = widget.gameConfig ?? const GameConfig();
+
+  /// Bumped to rebuild the theme select screen so
+  /// it reloads its data (contract S3-04,
+  /// SA-PS-5): the screen keeps its future in its
+  /// own state, so a fresh key is how the shell
+  /// asks for a reload without the screen file
+  /// changing at all.
+  int _themeListVersion = 0;
+
+  void _reloadThemes() {
+    if (mounted) {
+      setState(() => _themeListVersion++);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -151,16 +183,27 @@ class _MyAppState extends State<MyApp> {
               AssetThemeProgressProvider(
                 assetLoader: loader,
                 progressDao: _dao,
+                entitlementService: _entitlementService,
+                entitlementId: _storeConfig.basePackEntitlementId,
+                threshold: _gameConfig.gateThreshold,
               );
           return ThemeSelectScreen(
+            key: ValueKey(_themeListVersion),
             provider: provider,
             onThemeSelected: (themeId) {
               _analytics.logThemeSelected(themeId);
-              _openPuzzle(context, loader, _dao, themeId, _analytics);
+              _openTheme(context, loader, themeId);
             },
             // S3-02 (SA-ST-4/SA-ST-8): the shell
             // always wires the store entry point.
-            onStoreSelected: () => _openStore(context),
+            // S3-04 (SA-PS-5): when the store
+            // closes, the theme list reloads — a
+            // purchase or restore may have changed
+            // a card's lock (contract S3-03 §12).
+            onStoreSelected: () async {
+              await _openStore(context);
+              _reloadThemes();
+            },
             // S4-02 (SA-PP-4): the shell always
             // wires the privacy policy entry point.
             onPrivacySelected: () => _openPrivacyPolicy(context),
@@ -174,13 +217,15 @@ class _MyAppState extends State<MyApp> {
   /// services (contract S3-02, SA-ST-8). This is the
   /// first moment any store/entitlement call can
   /// happen — the shell never touches them earlier.
-  void _openStore(BuildContext context) {
+  /// Returns when the store route pops, so callers
+  /// can refresh what sits underneath (SA-PS-5).
+  Future<void> _openStore(BuildContext context) async {
     // Contract S4-01 (SA-AN-5): the paywall
     // view event fires ONLY here — every store
     // entry must come through this method or
     // the view is never counted.
     _analytics.logPaywallView();
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StoreScreen(
           storeService: _storeService,
@@ -192,6 +237,140 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
+  /// Opens one theme (contract S3-04, SA-PS-1):
+  /// its puzzle select screen, or the empty screen
+  /// when the theme has no level-1 puzzle in the
+  /// manifest (the pre-S3-04 behaviour for a theme
+  /// without content). A manifest that fails to
+  /// load is treated as "no content" — the empty
+  /// screen, never a crash. When the puzzle select
+  /// route pops, the theme list reloads (SA-PS-5):
+  /// solves and purchases inside may have changed
+  /// a card.
+  Future<void> _openTheme(
+    BuildContext context,
+    AssetLoader loader,
+    String themeId,
+  ) async {
+    var hasLevel1 = false;
+    try {
+      final assets = await loader.load();
+      hasLevel1 = assets.any(
+        (asset) => asset.theme == themeId && asset.level == 1,
+      );
+    } catch (_) {
+      hasLevel1 = false;
+    }
+    if (!context.mounted) return;
+    if (!hasLevel1) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const JigsawEmptyScreen()),
+      );
+      return;
+    }
+    var displayName = themeId;
+    for (final info in themeCatalog) {
+      if (info.id == themeId) {
+        displayName = info.displayName;
+        break;
+      }
+    }
+    final refresh = ValueNotifier<int>(0);
+    final provider = AssetPuzzleProgressProvider(
+      assetLoader: loader,
+      progressDao: _dao,
+      entitlementService: _entitlementService,
+      entitlementId: _storeConfig.basePackEntitlementId,
+      freeCount: _gameConfig.freePuzzlesPerTheme,
+    );
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PuzzleSelectScreen(
+          themeId: themeId,
+          displayName: displayName,
+          provider: provider,
+          refreshSignal: refresh,
+          onPuzzleSelected: (asset) =>
+              _openPuzzle(context, loader, asset, refresh),
+        ),
+      ),
+    );
+    refresh.dispose();
+    _reloadThemes();
+  }
+
+  /// The single guard (contract S3-04, SA-PS-2):
+  /// every puzzle card tap in the app comes
+  /// through here, and the entitlement is asked
+  /// at tap time — never trusted from what the
+  /// list happens to display. An accessible asset
+  /// opens the mode select screen; anything else
+  /// opens the store (through [_openStore], so
+  /// the paywall view fires exactly once). When
+  /// the pushed route pops, the puzzle list
+  /// underneath reloads via its refresh signal
+  /// (SA-PS-5).
+  Future<void> _openPuzzle(
+    BuildContext context,
+    AssetLoader loader,
+    PuzzleAsset asset,
+    ValueNotifier<int> refresh,
+  ) async {
+    var accessible = false;
+    try {
+      final assets = await loader.load();
+      final themeAssets = [
+        for (final candidate in assets)
+          if (candidate.theme == asset.theme) candidate,
+      ];
+      final owns = await _entitlementService.hasEntitlement(
+        _storeConfig.basePackEntitlementId,
+      );
+      accessible = accessiblePuzzleIds(
+        themeAssets: themeAssets,
+        ownsBasePack: owns,
+        freeCount: _gameConfig.freePuzzlesPerTheme,
+      ).contains(asset.id);
+    } catch (_) {
+      accessible = false;
+    }
+    if (!context.mounted) return;
+    if (!accessible) {
+      await _openStore(context);
+      refresh.value++;
+      return;
+    }
+    final tolerance = await _snapToleranceRatio();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ModeSelectScreen(
+          asset: asset,
+          image: _thumbImage(asset),
+          gridSizes: _gameConfig.gridSizes,
+          onJigsawSelected: (gs) =>
+              _startJigsaw(context, _dao, asset, tolerance, gs, _analytics),
+          onWordsSelected: () {
+            // Contract S4-01 (SA-AN-5): the start
+            // event fires at the navigation point,
+            // not in the route builder.
+            _analytics.logPuzzleStart(
+              imageId: asset.id,
+              themeId: asset.theme,
+              mode: ProgressModes.word,
+            );
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => _wordScreen(context, _dao, asset, _analytics),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    refresh.value++;
+  }
+
   /// Opens the privacy policy screen with the
   /// bundled policy text (contract S4-02, SA-PP-4).
   /// No analytics event fires here — the S4-01
@@ -201,72 +380,6 @@ class _MyAppState extends State<MyApp> {
       MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()),
     );
   }
-}
-
-/// Opens the first (theme, level 1) asset, or the empty
-/// screen when there is none. Contract §5 words this as
-/// `AssetLoader.firstAsset(themeId, level: 1)`; the
-/// S1-01 loader has no such helper, so the selection
-/// happens here over `load()` (flagged in the contract
-/// for Opus to confirm). A manifest that fails to load
-/// is treated as "no content" — the empty screen, never
-/// a crash.
-Future<void> _openPuzzle(
-  BuildContext context,
-  AssetLoader loader,
-  ProgressDao dao,
-  String themeId,
-  AnalyticsService analytics,
-) async {
-  PuzzleAsset? found;
-  try {
-    final assets = await loader.load();
-    for (final asset in assets) {
-      if (asset.theme == themeId && asset.level == 1) {
-        found = asset;
-        break;
-      }
-    }
-  } catch (_) {
-    found = null;
-  }
-  final tolerance = await _snapToleranceRatio();
-  if (!context.mounted) return;
-  final asset = found;
-  if (asset == null) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const JigsawEmptyScreen()));
-    return;
-  }
-  // S2-01 (SA-WP-1): a theme tap now lands on the mode
-  // select screen; the chosen mode pushes its play
-  // screen on top of it.
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ModeSelectScreen(
-        asset: asset,
-        image: _thumbImage(asset),
-        onJigsawSelected: (gs) =>
-            _startJigsaw(context, dao, asset, tolerance, gs, analytics),
-        onWordsSelected: () {
-          // Contract S4-01 (SA-AN-5): the start
-          // event fires at the navigation point,
-          // not in the route builder.
-          analytics.logPuzzleStart(
-            imageId: asset.id,
-            themeId: asset.theme,
-            mode: ProgressModes.word,
-          );
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => _wordScreen(context, dao, asset, analytics),
-            ),
-          );
-        },
-      ),
-    ),
-  );
 }
 
 /// Starts a jigsaw game at the grid size chosen on

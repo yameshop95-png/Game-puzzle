@@ -5,6 +5,7 @@ import 'app.dart';
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'services/debug_fake_store.dart';
+import 'services/game_config.dart';
 import 'services/store_config.dart';
 
 /// Whether the fake store starts with a store-side
@@ -32,6 +33,7 @@ Future<void> main() async {
   }
   WidgetsFlutterBinding.ensureInitialized();
   final config = await StoreConfig.load();
+  final gameConfig = await GameConfig.load();
   final dao = ProgressDao(AppDatabase.production());
   final fake = DebugFakeStore(
     dao: dao,
@@ -43,6 +45,7 @@ Future<void> main() async {
     MyApp(
       dao: dao,
       storeConfig: config,
+      gameConfig: gameConfig,
       entitlementService: fake,
       storeService: fake,
     ),

@@ -4,6 +4,7 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'app.dart';
 import 'services/firebase_analytics_service.dart';
+import 'services/game_config.dart';
 import 'services/store_config.dart';
 
 /// Entry point: runs the shell in app.dart.
@@ -34,6 +35,7 @@ Future<void> main() async {
     // analytics resolves to NoOp downstream.
   }
   final config = await StoreConfig.load();
+  final gameConfig = await GameConfig.load();
   if (config.revenueCatApiKeyAndroid.isNotEmpty) {
     try {
       await Purchases.configure(
@@ -44,5 +46,11 @@ Future<void> main() async {
       // fail closed (contract S3-01, SA-ENT-5).
     }
   }
-  runApp(MyApp(storeConfig: config, analytics: defaultAnalyticsService()));
+  runApp(
+    MyApp(
+      storeConfig: config,
+      gameConfig: gameConfig,
+      analytics: defaultAnalyticsService(),
+    ),
+  );
 }

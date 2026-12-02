@@ -1,20 +1,27 @@
 /// ModeSelectScreen — the mode picker shown after a
-/// theme tap (contract S2-01 §2, SA-WP-1).
+/// puzzle card tap (contract S2-01 §2, SA-WP-1).
 ///
 /// Shows the asset's thumb + title, the grid-size
-/// chip row (contract S2-03 §2, SA-J3-1: "3×3 /
-/// 4×4 / 6×6" under a "Grid size" label, default
-/// 3×3) and two large buttons, Jigsaw and Words.
-/// The grid size applies to Jigsaw only — Words
-/// ignores it. Words is disabled when the asset
-/// has no word sentence
+/// chip row (contract S2-03 §2, SA-J3-1: one chip
+/// per size under a "Grid size" label) and two
+/// large buttons, Jigsaw and Words. The sizes come
+/// from the caller (contract S3-04, SA-PS-7): the
+/// shell passes the `gridSizes` of
+/// config/game_config.json, read by the GameConfig
+/// loader. The selected size starts at the FIRST
+/// entry of that list — with the shipped config
+/// that is the 3×3 of SA-J3-1. An empty list (a
+/// fail-closed config) shows no chips and disables
+/// Jigsaw. The grid size applies to Jigsaw only —
+/// Words ignores it. Words is disabled when the
+/// asset has no word sentence
 /// (`PuzzleAsset.textEnWord == null`, SA-WP-2): an
 /// asset without an edited word sentence simply
 /// does not offer word mode. The chosen size is
 /// NOT persisted (SA-J3-3): this screen always
-/// opens at 3×3. Navigation itself lives in the
-/// app shell — this screen only reports the
-/// choice through its callbacks.
+/// opens at the first size. Navigation itself
+/// lives in the app shell — this screen only
+/// reports the choice through its callbacks.
 library;
 
 import 'package:flutter/material.dart';
@@ -24,6 +31,10 @@ import '../../services/asset_loader.dart';
 class ModeSelectScreen extends StatefulWidget {
   final PuzzleAsset asset;
   final ImageProvider image;
+
+  /// The grid sizes the picker offers, in display
+  /// order (contract S3-04, SA-PS-7).
+  final List<int> gridSizes;
   final void Function(int gridSize) onJigsawSelected;
   final VoidCallback onWordsSelected;
 
@@ -31,6 +42,7 @@ class ModeSelectScreen extends StatefulWidget {
     super.key,
     required this.asset,
     required this.image,
+    required this.gridSizes,
     required this.onJigsawSelected,
     required this.onWordsSelected,
   });
@@ -40,14 +52,16 @@ class ModeSelectScreen extends StatefulWidget {
 }
 
 class _ModeSelectScreenState extends State<ModeSelectScreen> {
-  /// The grid sizes the picker offers, in display
-  /// order (the `gridSizes` of
-  /// config/game_config.json, contract S2-03 §2).
-  static const List<int> _gridSizes = [3, 4, 6];
+  /// The selected grid size; starts at the first
+  /// entry of the caller's list (SA-PS-7), or null
+  /// when the list is empty.
+  int? _gridSize;
 
-  /// The selected grid size; always starts at the
-  /// 3×3 default (SA-J3-1/J3-3).
-  int _gridSize = 3;
+  @override
+  void initState() {
+    super.initState();
+    _gridSize = widget.gridSizes.isEmpty ? null : widget.gridSizes.first;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,7 +104,7 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final size in _gridSizes)
+                  for (final size in widget.gridSizes)
                     ChoiceChip(
                       label: Text('$size×$size'),
                       selected: _gridSize == size,
@@ -103,7 +117,9 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size.fromHeight(56),
                 ),
-                onPressed: () => widget.onJigsawSelected(_gridSize),
+                onPressed: _gridSize == null
+                    ? null
+                    : () => widget.onJigsawSelected(_gridSize!),
                 child: const Text('Jigsaw'),
               ),
               const SizedBox(height: 12),
