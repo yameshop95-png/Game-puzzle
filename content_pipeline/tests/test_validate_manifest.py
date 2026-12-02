@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from validate_manifest import check_duplicates, validate  # noqa: E402
+from validate_manifest import check_duplicates, validate, validate_data  # noqa: E402
 
 TEXT_60_WORDS = " ".join(
     ["Van Gogh painted this field in the summer of 1889, while he was staying at the asylum in Saint-Remy."]
@@ -186,6 +186,62 @@ class DuplicateTests(unittest.TestCase):
         a = make(image_id="lan-001")
         b = make(image_id="lan-002", image__sha256="1" * 64, image__phash="f" * 16)
         self.assertEqual(check_duplicates([a, b]), [])
+
+
+def make_group(n, flag_at=None):
+    """n valid records of one (theme, level) group, in order.
+
+    flag_at is the 0-based index of the record carrying the
+    masterpiece flag (with an en_word sentence), or None.
+    """
+    records = []
+    for i in range(n):
+        m = make(
+            image_id=f"lan-{i + 1:03d}",
+            image__sha256=f"{i + 1:064x}",
+            image__phash=f"{i + 1:016x}",
+        )
+        if flag_at is not None and i == flag_at:
+            m["masterpiece"] = True
+            m["text"]["en_word"] = "Every calf in the picture has its own mood."
+        records.append(m)
+    return records
+
+
+class MasterpieceTests(unittest.TestCase):
+    """Contract S3-04a, SA-MP-2: the flag/position rules."""
+
+    def test_val_mp_01_flag_at_position_24_with_en_word_passes(self):
+        res = validate_data(make_group(25, flag_at=23))
+        self.assertTrue(res.ok, res.errors)
+
+    def test_val_mp_02_flag_at_wrong_position_fails(self):
+        res = validate_data(make_group(25, flag_at=0))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("position 24" in e for e in res.errors), res.errors)
+
+    def test_val_mp_03_two_flags_in_one_level_fail(self):
+        records = make_group(25, flag_at=23)
+        records[5]["masterpiece"] = True
+        records[5]["text"]["en_word"] = "Every calf in the picture has its own mood."
+        res = validate_data(records)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("at most one" in e for e in res.errors), res.errors)
+
+    def test_val_mp_04_flag_without_en_word_fails(self):
+        m = make(masterpiece=True)
+        res = validate(m)
+        self.assertFalse(res.ok)
+        self.assertTrue(any("en_word" in e for e in res.errors), res.errors)
+
+    def test_val_mp_05_flag_in_short_group_fails(self):
+        res = validate_data(make_group(10, flag_at=3))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("position 24" in e for e in res.errors), res.errors)
+
+    def test_val_mp_06_full_level_without_flag_passes(self):
+        res = validate_data(make_group(25))
+        self.assertTrue(res.ok, res.errors)
 
 
 if __name__ == "__main__":
