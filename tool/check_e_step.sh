@@ -1087,18 +1087,32 @@ if [ "$STEP" = "S3-04a" ]; then
   check_ids_in "GLD-MP" "test/features/puzzle_select/masterpiece_card_test.dart"
   check_ids_in "INT-MP" "test/features/app_shell/masterpiece_flow_test.dart"
   # WID-MP spans two files: every WID-MP ID in the
-  # contract must be declared in one of them.
+  # contract must be declared in one of them. The
+  # declarations split across lines, so join them
+  # with the same awk pass check_ids_in uses.
   mp_wid_ids=$(grep -oE "WID-MP-[0-9]+" "$contract" | sort -u)
   if [ -z "$mp_wid_ids" ]; then
     echo "FAIL: no WID-MP test IDs found in $contract"
     exit 1
   fi
+  mp_wid_joined=$(mktemp)
+  for mp_wid_file in test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$mp_wid_file" >> "$mp_wid_joined"
+  done
   for mp_id in $mp_wid_ids; do
-    if ! grep -qE "(test|testWidgets)\([[:space:]]*['\"]${mp_id}([^0-9]|$)" test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart; then
+    if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${mp_id}([^0-9]|$)" "$mp_wid_joined"; then
       echo "FAIL: contract test ID $mp_id has no test() declaration in the masterpiece card/mode-select test files"
+      rm -f "$mp_wid_joined"
       exit 1
     fi
   done
+  rm -f "$mp_wid_joined"
   mp_modes=$(grep -rln "ModeSelectScreen(" lib/ | grep -v "lib/features/mode_select/mode_select_screen.dart" || true)
   if [ "$mp_modes" != "lib/app.dart" ]; then
     echo "FAIL: ModeSelectScreen( must be constructed only in lib/app.dart, found in:"
