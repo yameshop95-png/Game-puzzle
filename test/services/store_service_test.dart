@@ -234,7 +234,7 @@ void main() {
       () async {
         TestWidgetsFlutterBinding.ensureInitialized();
         final config = await StoreConfig.load();
-        expect(config.revenueCatApiKeyAndroid, '');
+        expect(config.revenueCatApiKeyAndroid, startsWith('goog_'));
         expect(config.basePackProductId, 'level1_pack');
         expect(config.basePackEntitlementId, 'level1');
       },
