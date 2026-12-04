@@ -24,7 +24,7 @@ void main() {
       expect(result.outcome, PlaceOutcome.placed);
       expect(result.isCorrect, isTrue);
       expect(result.justCompleted, isFalse);
-      expect(result.occupantId, isNull);
+      expect(result.displacedId, isNull);
       expect(board.positionOf(4), const CellPos(1, 1));
       expect(board.placedCount, 1);
       // Placing on a wrong cell is still 'placed', just not correct.
@@ -34,18 +34,19 @@ void main() {
       expect(board.positionOf(0), const CellPos(2, 2));
     });
 
-    test('ENG-J-31 E3-P02 occupied cell is rejected and the board '
-        'is unchanged', () {
+    test('ENG-J-31 E3-P02 dropping on an occupied cell swaps: the '
+        'occupant returns to the tray', () {
       final board = Board.square(3);
       board.place(4, const CellPos(1, 1));
-      final before = board.toMap();
       // Must return a result: a StateError escaping apply() fails here.
       final result = const PlacePiece(0, CellPos(1, 1)).apply(board);
-      expect(result.outcome, PlaceOutcome.rejectedOccupied);
-      expect(result.occupantId, 4);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
+      expect(result.isCorrect, isFalse);
       expect(result.justCompleted, isFalse);
-      expect(board.toMap(), before);
-      expect(board.isPlaced(0), isFalse);
+      expect(board.positionOf(0), const CellPos(1, 1));
+      expect(board.positionOf(4), isNull);
+      expect(board.placedCount, 1);
     });
 
     test('ENG-J-32 E3-P03 placed piece moves to an empty cell', () {
@@ -53,23 +54,24 @@ void main() {
       board.place(0, const CellPos(2, 2));
       final result = const PlacePiece(0, CellPos(0, 1)).apply(board);
       expect(result.outcome, PlaceOutcome.moved);
-      expect(result.occupantId, isNull);
+      expect(result.displacedId, isNull);
       expect(board.positionOf(0), const CellPos(0, 1));
       expect(board.pieceAt(const CellPos(2, 2)), isNull);
       expect(board.placedCount, 1);
     });
 
-    test('ENG-J-33 E3-P04 rejected move leaves the piece where it was', () {
+    test('ENG-J-33 E3-P04 dropping a placed piece on an occupied '
+        'cell swaps the two pieces', () {
       final board = Board.square(3);
       board.place(0, const CellPos(2, 2));
       board.place(4, const CellPos(1, 1));
-      final before = board.toMap();
       final result = const PlacePiece(0, CellPos(1, 1)).apply(board);
-      expect(result.outcome, PlaceOutcome.rejectedOccupied);
-      expect(result.occupantId, 4);
-      // Not half-moved: the piece is still on its old cell.
-      expect(board.positionOf(0), const CellPos(2, 2));
-      expect(board.toMap(), before);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
+      // The two pieces exchange cells; neither is lost.
+      expect(board.positionOf(0), const CellPos(1, 1));
+      expect(board.positionOf(4), const CellPos(2, 2));
+      expect(board.placedCount, 2);
     });
 
     test('ENG-J-34 E3-P05 dropping on its own cell is a noop', () {
@@ -78,7 +80,7 @@ void main() {
       final before = board.toMap();
       final result = const PlacePiece(4, CellPos(1, 1)).apply(board);
       expect(result.outcome, PlaceOutcome.noop);
-      expect(result.occupantId, isNull);
+      expect(result.displacedId, isNull);
       expect(result.isCorrect, isTrue);
       expect(result.justCompleted, isFalse);
       expect(board.toMap(), before);
@@ -223,16 +225,104 @@ void main() {
       expect(board.isComplete, isFalse);
     });
 
-    test('ENG-J-53 risk a rejection on a completed board does not '
-        'fire completion', () {
+    test('ENG-J-53 risk a swap on a completed board un-completes '
+        'it and does not fire completion', () {
       final board = completedBoard();
-      final before = board.toMap();
       final result = const PlacePiece(0, CellPos(1, 1)).apply(board);
-      expect(result.outcome, PlaceOutcome.rejectedOccupied);
-      expect(result.occupantId, 4);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
       expect(result.justCompleted, isFalse);
-      expect(board.toMap(), before);
+      // The swap really happened: the two pieces exchanged cells
+      // and the board is no longer complete.
+      expect(board.positionOf(0), const CellPos(1, 1));
+      expect(board.positionOf(4), const CellPos(0, 0));
+      expect(board.isComplete, isFalse);
+    });
+  });
+
+  group('PlacePiece swap S3-07', () {
+    test('ENG-J-55 swap from the tray sends the displaced piece '
+        'back to the tray, placedCount unchanged', () {
+      final board = Board.square(3);
+      board.place(4, const CellPos(1, 1));
+      expect(board.placedCount, 1);
+      final result = const PlacePiece(0, CellPos(1, 1)).apply(board);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
+      expect(board.positionOf(4), isNull);
+      expect(board.isPlaced(4), isFalse);
+      expect(board.positionOf(0), const CellPos(1, 1));
+      expect(board.placedCount, 1);
+    });
+
+    test('ENG-J-56 swap from the board sends the displaced piece '
+        'to the dragged piece origin cell', () {
+      final board = Board.square(3);
+      board.place(0, const CellPos(2, 0));
+      board.place(4, const CellPos(1, 1));
+      final result = const PlacePiece(0, CellPos(1, 1)).apply(board);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
+      expect(board.positionOf(4), const CellPos(2, 0));
+      expect(board.positionOf(0), const CellPos(1, 1));
+    });
+
+    test('ENG-J-57 swap that lands the dragged piece home reports '
+        'isCorrect', () {
+      final board = Board.square(3);
+      // Piece 0 sits on piece 4's home cell; piece 4 is in the tray.
+      board.place(0, const CellPos(1, 1));
+      final result = const PlacePiece(4, CellPos(1, 1)).apply(board);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 0);
+      expect(result.isCorrect, isTrue);
+      expect(board.isHome(4), isTrue);
+      expect(board.positionOf(0), isNull);
+    });
+
+    test('ENG-J-58 swapping the last two exchanged pieces '
+        'completes the board', () {
+      final board = Board.square(3);
+      for (var id = 0; id < 9; id++) {
+        if (id == 0 || id == 4) continue;
+        board.place(id, board.homeOf(id));
+      }
+      board.place(0, const CellPos(1, 1)); // piece 4's home
+      board.place(4, const CellPos(0, 0)); // piece 0's home
+      expect(board.isComplete, isFalse);
+      final result = const PlacePiece(0, CellPos(0, 0)).apply(board);
+      expect(result.outcome, PlaceOutcome.swapped);
+      expect(result.displacedId, 4);
+      expect(result.isCorrect, isTrue);
+      expect(result.justCompleted, isTrue);
       expect(board.isComplete, isTrue);
+    });
+
+    test('ENG-J-59 swap keeps the board a bijection in both swap '
+        'directions', () {
+      void expectBijection(Board board, int placed) {
+        expect(board.placedCount, placed);
+        final seen = <int>{};
+        for (var id = 0; id < board.totalPieces; id++) {
+          final pos = board.positionOf(id);
+          if (pos == null) continue;
+          expect(board.pieceAt(pos), id, reason: 'piece $id');
+          expect(seen.add(id), isTrue, reason: 'piece $id twice');
+        }
+        expect(seen.length, placed);
+      }
+
+      // Tray -> board swap.
+      final a = Board.square(3);
+      a.place(4, const CellPos(1, 1));
+      a.place(8, const CellPos(2, 2));
+      const PlacePiece(0, CellPos(1, 1)).apply(a);
+      expectBijection(a, 2);
+      // Board -> board swap on the result.
+      const PlacePiece(8, CellPos(1, 1)).apply(a);
+      expectBijection(a, 2);
+      expect(a.positionOf(8), const CellPos(1, 1));
+      expect(a.positionOf(0), const CellPos(2, 2));
     });
   });
 }
