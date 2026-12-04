@@ -1190,6 +1190,7 @@ void main() {
 
     testWidgets('WID-JP-37 dragging a board piece to the tray '
         'unplaces it', (tester) async {
+      final handle = tester.ensureSemantics();
       _useEmulatorSurface(tester);
       await _pumpPlay(tester);
       final order = _seededOrder();
@@ -1207,6 +1208,13 @@ void main() {
       final board = _painter(tester).board;
       expect(board.isPlaced(piece), isFalse);
       expect(board.placedCount, 0);
+      // The piece is back in the tray at its own slot
+      // (slot 0 -> spoken label "Piece 1").
+      expect(
+        find.bySemanticsLabel('Piece 1, in tray, not placed'),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
 
     testWidgets('WID-JP-38 swap announces only when the dragged '
@@ -1354,6 +1362,12 @@ void main() {
         find.bySemanticsLabel('Piece 1, in tray, not placed'),
         findsOneWidget,
       );
+      // The label alone does not prove WHICH tray slot the
+      // piece occupies: drag from slot 0 (its own TrayOrder
+      // slot) to its home cell — only the displaced piece
+      // itself can land home from there.
+      await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
+      expect(_painter(tester).board.isHome(first), isTrue);
       handle.dispose();
     });
   });
