@@ -350,6 +350,14 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     var justCompleted = false;
     if (target != null) {
       justCompleted = _resolvePlacement(pieceId, target);
+    } else if (_board.isPlaced(pieceId) && _inTray(centre)) {
+      // Contract S3-07 §4: a board piece dropped on the tray
+      // returns to the tray (UnplacePiece) — the safety net
+      // that frees a cell on a full board. A tray piece
+      // dropped back on the tray stays a cancelled drag
+      // (contract S1-04 Đ6): no command is applied.
+      UnplacePiece(pieceId).apply(_board);
+      _boardVersion++;
     }
     setState(() {
       _dragPieceId = null;
@@ -381,12 +389,22 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
   /// SA-J4-3): this point covers the drag path and
   /// the tap path alike. Only a correct placement
   /// and the completion are announced — never a
-  /// selection, a wrong placement or a rejection.
+  /// selection or a wrong placement. Contract S3-07
+  /// §6 adds one case: when a swap drops the
+  /// displaced piece on its own home cell, that
+  /// piece is announced too, after the dragged
+  /// piece's own announcement.
   bool _resolvePlacement(int pieceId, CellPos target) {
     final result = PlacePiece(pieceId, target).apply(_board);
     _boardVersion++;
     if (result.isCorrect) {
       _announce('Piece ${_trayOrder.indexOf(pieceId) + 1} placed correctly');
+    }
+    final displaced = result.displacedId;
+    if (result.outcome == PlaceOutcome.swapped &&
+        displaced != null &&
+        _board.isHome(displaced)) {
+      _announce('Piece ${_trayOrder.indexOf(displaced) + 1} placed correctly');
     }
     if (result.justCompleted) {
       _announce('Puzzle completed');
@@ -441,8 +459,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     );
     // The target cell is empty (the hit test above
     // found no piece there), so the outcome is placed
-    // or moved — never rejectedOccupied, which stays
-    // exclusive to the drop path (SA-J2-4).
+    // or moved — the tap path never issues a placement
+    // onto an occupied cell (SA-J2-4).
     final justCompleted = _resolvePlacement(selected, target);
     setState(() {
       // A successful tap placement clears the
