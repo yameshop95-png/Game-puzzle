@@ -1134,6 +1134,127 @@ if [ "$STEP" = "S3-04a" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-06 branch (contract S3-06 §7, SA-CI-6): the Level-1
+# content integration — 4 themes x 25 records, 200 webp
+# files pinned by content/packs/SHA256SUMS.
+# Checks:
+#   - every file of the step exists (incl.
+#     CONTENT_PIPELINE.md — verdict 7402591140 item 2);
+#   - no skipped tests in the step's test files (Dart
+#     asset_loader_test.dart, Python
+#     test_validate_manifest.py);
+#   - SHA256SUMS matches the disk TWO WAYS: exactly 200
+#     lines, path set == webp set under content/packs,
+#     every path in the pinned shape, sha256sum -c clean
+#     (sha256sum -c alone catches neither a missing nor
+#     an extra line);
+#   - manifest <-> disk <-> pubspec two ways: every
+#     record has play+thumb, no extra webp or pack dir,
+#     every image dir declared in pubspec.yaml;
+#   - each in-scope theme has exactly 25 level-1 records
+#     and exactly one masterpiece flag at position 24;
+#     the first manifest record is a1p1;
+#   - the validator passes on the real manifest;
+#   - the step's test IDs exist in the pinned forms
+#     (def test_val_ss_0N / def test_val_mp_07 in the
+#     Python suite, UNIT-AL-12 in the Dart suite);
+#   - no hardcoded price in lib (S3 done criteria).
+if [ "$STEP" = "S3-06" ]; then
+  ci_files="harness/contracts/S3-06.md content/manifest.json content/packs/SHA256SUMS content_pipeline/validate_manifest.py content_pipeline/CONTENT_PIPELINE.md content_pipeline/tests/test_validate_manifest.py test/data/asset_loader_test.dart"
+  for ci_f in $ci_files; do
+    if [ ! -f "$ci_f" ]; then
+      echo "FAIL: $ci_f does not exist"
+      exit 1
+    fi
+  done
+  ci_skip=$( { grep -nE "skip[[:space:]]*:" test/data/asset_loader_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+               grep -nE "@Skip\(|markTestSkipped\(" test/data/asset_loader_test.dart || true
+               grep -n "skip" content_pipeline/tests/test_validate_manifest.py || true; } )
+  if [ -n "$ci_skip" ]; then
+    echo "FAIL: skipped tests found in the S3-06 test files:"
+    echo "$ci_skip"
+    exit 1
+  fi
+  for ci_id in test_val_ss_01 test_val_ss_02 test_val_ss_03 test_val_ss_04 test_val_ss_05 test_val_mp_07; do
+    if ! grep -qE "^[[:space:]]*def ${ci_id}([^0-9]|$)" content_pipeline/tests/test_validate_manifest.py; then
+      echo "FAIL: Python test def $ci_id missing in content_pipeline/tests/test_validate_manifest.py"
+      exit 1
+    fi
+  done
+  if ! grep -q "UNIT-AL-12" test/data/asset_loader_test.dart; then
+    echo "FAIL: UNIT-AL-12 missing in test/data/asset_loader_test.dart"
+    exit 1
+  fi
+  if ! sha256sum -c content/packs/SHA256SUMS > /dev/null 2>&1; then
+    echo "FAIL: sha256sum -c content/packs/SHA256SUMS does not verify"
+    exit 1
+  fi
+  if ! python3 - <<'PYEOF'
+import json, re, sys
+from pathlib import Path
+
+fail = []
+lines = [l for l in Path("content/packs/SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
+if len(lines) != 200:
+    fail.append(f"SHA256SUMS has {len(lines)} lines, expected 200")
+sums_paths = []
+shape = re.compile(r"^content/packs/[a-z]+/1/[^/]+/(play|thumb)\.webp$")
+for l in lines:
+    parts = l.split("  ", 1)
+    if len(parts) != 2:
+        fail.append(f"SHA256SUMS line not in sha256sum format: {l[:60]}")
+        continue
+    p = parts[1].strip()
+    sums_paths.append(p)
+    if not shape.match(p):
+        fail.append(f"SHA256SUMS path has wrong shape: {p}")
+disk = sorted(str(p) for p in Path("content/packs").rglob("*.webp"))
+if sorted(sums_paths) != disk:
+    fail.append("SHA256SUMS path set != webp set on disk")
+
+records = json.loads(Path("content/manifest.json").read_text(encoding="utf-8"))
+if not records or records[0].get("image_id") != "a1p1":
+    fail.append("first manifest record is not a1p1")
+pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+for theme in ("animals", "landscapes", "space", "maps"):
+    group = [r for r in records if r.get("theme") == theme and r.get("level") == 1]
+    if len(group) != 25:
+        fail.append(f"{theme} level 1 has {len(group)} records, expected 25")
+        continue
+    flagged = [i for i, r in enumerate(group) if r.get("masterpiece")]
+    if flagged != [23]:
+        fail.append(f"{theme} level 1 masterpiece flag not exactly at position 24: {flagged}")
+for r in records:
+    d = Path("content/packs") / r["theme"] / str(r["level"]) / r["image_id"]
+    for kind in ("play.webp", "thumb.webp"):
+        if not (d / kind).is_file():
+            fail.append(f"missing {d}/{kind}")
+    if f"content/packs/{r['theme']}/{r['level']}/{r['image_id']}/" not in pubspec:
+        fail.append(f"pubspec.yaml does not declare {d}/")
+manifest_dirs = {f"content/packs/{r['theme']}/{r['level']}/{r['image_id']}" for r in records}
+disk_dirs = {str(p.parent) for p in Path("content/packs").rglob("*.webp")}
+if disk_dirs != manifest_dirs:
+    fail.append("pack dirs on disk != manifest records")
+for f in fail:
+    print("FAIL:", f)
+sys.exit(1 if fail else 0)
+PYEOF
+  then
+    echo "FAIL: S3-06 data cross-checks failed (see above)"
+    exit 1
+  fi
+  ci_val=$(python3 content_pipeline/validate_manifest.py content/manifest.json 2>&1) || {
+    echo "FAIL: validator does not pass on content/manifest.json:"
+    echo "$ci_val"
+    exit 1
+  }
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:

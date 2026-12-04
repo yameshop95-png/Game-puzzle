@@ -2,6 +2,56 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-04 — S3-06: Tích hợp nội dung L1 (4 theme × 25) ở mức chồng PR, chờ Opus soát + mốc SHA256SUMS (James)
+
+- Nguồn chốt: cổng thiết kế `7361954915`,
+  verdict SỬA `7363290297`, cách tải "cách 4"
+  `7364794356`, chốt của chủ repo `7377706353`,
+  verdict contract SỬA `7400334346`, bản sửa
+  `7402450819`, **verdict OK `7402591140`**
+  (5 việc sửa trực tiếp đã áp vào contract).
+- Chồng PR: **#88 contract** (base main) →
+  **#89 test** (base contract/s3-06) → **feat**
+  (base test/s3-06). Contract:
+  `harness/contracts/S3-06.md` (SA-CI-1..7).
+- Tầng test (#89): Python VAL-SS-01..05 +
+  VAL-MP-07 (37 test: trên validator cũ 33
+  pass + 4 đỏ đúng thiết kế; trên validator
+  mới 37/37 PASS); UNIT-AL-12 viết lại theo
+  bất biến SA-CI-4, tests.lock khóa lại
+  (56 mục, verify OK), asset_loader 12/12.
+- Feat commit 1 (validator + harness đi
+  TRƯỚC dữ liệu, theo verdict 7402591140
+  mục 1): `SHORT_SIDE_EXCEPTIONS` 4 mục
+  ghim cứng + `check_masterpiece_complete`
+  gọi trong `main()` + hằng số
+  `MASTERPIECE_POSITION`; CONTENT_PIPELINE.md
+  thêm dòng ngoại lệ đích danh; block S3-06
+  trong check_e_step.sh; evaluate.sh sửa lỗi
+  mã thoát tích lũy ở precheck_s1/s2/s3/s4 +
+  gọi S3-06 — kiểm đủ 18 block cũ: tất cả
+  xanh, KHÔNG lộ block đỏ bị che (luật DỪNG
+  không kích hoạt).
+- Dữ liệu đã chuẩn bị + kiểm chứng tại máy:
+  manifest hợp nhất 100 bản ghi (Landscapes
+  hoán đổi 1_06 ↔ 1_24, cờ ở 1_06; thứ tự
+  thêm vào cuối Landscapes → Space → Maps →
+  Animals), 198 file webp chép từ staging,
+  pubspec +99 dòng; validator PASS kèm đúng
+  4 cảnh báo EXCEPTION; block S3-06 tại máy:
+  OK toàn bộ.
+- Còn treo: (1) mốc SHA256SUMS nguyên văn
+  của phòng Hình ảnh đăng issue #2 — tiền
+  điều kiện đẩy các commit dữ liệu; file
+  trong repo phải khớp mốc (diff trước khi
+  chốt); (2) tải webp qua web UI theo theme
+  (Paul thao tác, 4 lượt); (3) Paul áp dòng
+  ci.yml S3-06 trên nhánh feat SAU commit
+  Animals; (4) comment của chính Paul khẳng
+  định duyệt contact sheet Space 03/12/2026
+  (§8); (5) Opus soát head cuối → Claude
+  merge.
+
 ## 2026-12-02 — S3-04a: Masterpiece (phía app) xong ở mức chồng 3 PR, chờ Opus soát (James)
 
 - Nguồn chốt: **verdict Opus cổng Masterpiece

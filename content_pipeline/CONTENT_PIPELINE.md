@@ -13,6 +13,7 @@ Step 1 of the puzzle game build (issue #93). Defines the rules for an image to e
 | No identifiable real people | `rights.contains_identifiable_person` = false |
 | No trademarks or logos | `rights.trademark_or_logo` = false |
 | Resolution | short side ≥ 2048 px |
+| Resolution exception (named) | Records pinned in `SHORT_SIDE_EXCEPTIONS` (`validate_manifest.py`) may pass below 2048 px only when image_id + sha256 + short_side_px all match the pinned entry; the list is closed — a new exception needs a new design gate and Paul's approval |
 | Maps | `map.sovereignty_checked` = true (disputed-border maps are excluded) |
 | Text | 40–150 words of English |
 | Duplicates | no repeated sha256 or perceptual hash across the set (`check_duplicates`) |

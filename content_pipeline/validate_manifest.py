@@ -39,6 +39,60 @@ CC0_SOURCES = {
 # Sources allowed to use a documented public-domain exception.
 EXCEPTION_SOURCES = {"biodiversity_heritage_library"}
 
+# The one legal masterpiece position inside a level (contract
+# S3-06, SA-CI-3); used by the completeness law below.
+MASTERPIECE_POSITION = 24
+
+# Named short-side exceptions (contract S3-06, SA-CI-3; gate
+# verdict 7358536138 chose option B — the 2048 law stays, only
+# these pinned records pass below it). A record under
+# MIN_SHORT_SIDE_PX passes ONLY when its image_id is listed
+# here AND its sha256 AND short_side_px match the pinned
+# entry; any mismatch is the ordinary error. The list is
+# CLOSED: a new exception needs a new gate + Paul's approval.
+SHORT_SIDE_EXCEPTIONS = {
+    "a1p2": {
+        "sha256": "c905acf8e02c24c5b30f90ad040a8afe43b7b8d2c65faf75b81ac3c53b535be2",
+        "short_side_px": 2043,
+        "long_side_px": 4000,
+        "reason": "The Horse Fair — 5px under the threshold; flat_color_ratio 0.082",
+        "approved_by": "Paul",
+        "approved_on": "2026-12-03",
+        "approval_comment": 7359702211,
+        "verdict_comment": 7363290297,
+    },
+    "a1p21": {
+        "sha256": "63688bf5ef524db0387c2ac60790ac49ea4a832250d099be606443c90d1c1b6b",
+        "short_side_px": 1847,
+        "long_side_px": 2000,
+        "reason": "museum original is 2000x1847; flat_color_ratio 0.082",
+        "approved_by": "Paul",
+        "approved_on": "2026-12-03",
+        "approval_comment": 7359702211,
+        "verdict_comment": 7363290297,
+    },
+    "a1p22": {
+        "sha256": "2f7ceaaf7ffb4a053e08e3bafbdc79379ca0c5cc2bd5f219bc292226ebfdf585",
+        "short_side_px": 1573,
+        "long_side_px": 1955,
+        "reason": "museum original is 1955x1573; flat_color_ratio 0.076",
+        "approved_by": "Paul",
+        "approved_on": "2026-12-03",
+        "approval_comment": 7359702211,
+        "verdict_comment": 7363290297,
+    },
+    "landscapes_1_25": {
+        "sha256": "e96c237ce0074919c78fb9373713baff42b6a4363572a9f2426c17f31ae1c49d",
+        "short_side_px": 1590,
+        "long_side_px": 2509,
+        "reason": "level closing image; museum original is 2509x1590; flat_color_ratio 0.096",
+        "approved_by": "Paul",
+        "approved_on": "2026-12-03",
+        "approval_comment": 7359702211,
+        "verdict_comment": 7363290297,
+    },
+}
+
 
 @dataclass
 class Result:
@@ -114,11 +168,28 @@ def validate(manifest: dict) -> Result:
     if rights["trademark_or_logo"]:
         res.errors.append("rights: trademark or logo in image")
 
-    # 6. Image quality.
+    # 6. Image quality. A record under the threshold passes
+    # only through a pinned SHORT_SIDE_EXCEPTIONS entry whose
+    # sha256 and short_side_px both match (contract S3-06,
+    # SA-CI-3); the pass is reported as a warning so the
+    # exception stays visible in review.
     if img["short_side_px"] < MIN_SHORT_SIDE_PX:
-        res.errors.append(
-            f"image: short side {img['short_side_px']}px is below {MIN_SHORT_SIDE_PX}px"
-        )
+        exc = SHORT_SIDE_EXCEPTIONS.get(manifest["image_id"])
+        if (
+            exc is not None
+            and exc["sha256"] == img["sha256"]
+            and exc["short_side_px"] == img["short_side_px"]
+        ):
+            res.warnings.append(
+                f"EXCEPTION short_side: {manifest['image_id']} "
+                f"{img['short_side_px']}px < {MIN_SHORT_SIDE_PX} — "
+                f"{exc['reason']} (approved by {exc['approved_by']} "
+                f"{exc['approved_on']})"
+            )
+        else:
+            res.errors.append(
+                f"image: short side {img['short_side_px']}px is below {MIN_SHORT_SIDE_PX}px"
+            )
 
     # 7. Maps need a sovereignty check.
     if manifest["theme"] == "maps" and not manifest["map"]["sovereignty_checked"]:
@@ -195,6 +266,39 @@ def check_masterpiece(manifests: list[dict]) -> list[str]:
     return errors
 
 
+def check_masterpiece_complete(manifests: list[dict]) -> list[str]:
+    """Completeness law (contract S3-06, SA-CI-3).
+
+    A (theme, level) group with EXACTLY 25 records must carry
+    exactly one masterpiece flag, at MASTERPIECE_POSITION; a
+    group with MORE than 25 records is an error. Groups under
+    25 are intermediate states and stay exempt (S3-04a P1).
+
+    Called from main() ONLY — never from validate_data:
+    VAL-MP-06 pins that a full flagless level passes the
+    validate_data path (verdict 7400334346 item 1(i)).
+    """
+    errors: list[str] = []
+    groups: dict[tuple, list[dict]] = {}
+    for m in manifests:
+        groups.setdefault((m.get("theme"), m.get("level")), []).append(m)
+    for (theme, level), records in groups.items():
+        if len(records) > 25:
+            errors.append(
+                f"masterpiece: {theme} level {level} has {len(records)} "
+                "records, expected at most 25"
+            )
+        elif len(records) == 25:
+            flagged = [i for i, m in enumerate(records) if m.get("masterpiece")]
+            if len(flagged) != 1 or flagged[0] != MASTERPIECE_POSITION - 1:
+                errors.append(
+                    f"masterpiece: {theme} level {level} is complete "
+                    f"(25 records) but has no masterpiece at position "
+                    f"{MASTERPIECE_POSITION}"
+                )
+    return errors
+
+
 def validate_data(data) -> Result:
     """Validate parsed manifest JSON.
 
@@ -229,6 +333,10 @@ def main(paths: list[str]) -> int:
     for p in paths:
         manifest = json.loads(Path(p).read_text(encoding="utf-8"))
         res = validate_data(manifest)
+        if isinstance(manifest, list):
+            # Completeness law lives on the main() path only
+            # (contract S3-06, SA-CI-3).
+            res.errors.extend(check_masterpiece_complete(manifest))
         status = "PASS" if res.ok else "FAIL"
         print(f"{status} {p}")
         for e in res.errors:

@@ -33,30 +33,39 @@ precheck_e() {
   bash tool/check_e_step.sh "$SPRINT"
 }
 precheck_s1() {
-  bash tool/check_e_step.sh S1-01
-  bash tool/check_e_step.sh S1-02
-  bash tool/check_e_step.sh S1-03
-  bash tool/check_e_step.sh S1-04
-  bash tool/check_e_step.sh S1-05
-  bash tool/check_e_step.sh S1-06
+  local rc=0
+  bash tool/check_e_step.sh S1-01 || rc=1
+  bash tool/check_e_step.sh S1-02 || rc=1
+  bash tool/check_e_step.sh S1-03 || rc=1
+  bash tool/check_e_step.sh S1-04 || rc=1
+  bash tool/check_e_step.sh S1-05 || rc=1
+  bash tool/check_e_step.sh S1-06 || rc=1
+  return $rc
 }
 precheck_s2() {
-  bash tool/check_e_step.sh S2-01
-  bash tool/check_e_step.sh S2-02
-  bash tool/check_e_step.sh S2-03
-  bash tool/check_e_step.sh S2-04
+  local rc=0
+  bash tool/check_e_step.sh S2-01 || rc=1
+  bash tool/check_e_step.sh S2-02 || rc=1
+  bash tool/check_e_step.sh S2-03 || rc=1
+  bash tool/check_e_step.sh S2-04 || rc=1
+  return $rc
 }
 precheck_s3() {
-  bash tool/check_e_step.sh S3-01
-  bash tool/check_e_step.sh S3-02
-  bash tool/check_e_step.sh S3-03
-  bash tool/check_e_step.sh S3-04
-  bash tool/check_e_step.sh S3-04a
+  local rc=0
+  bash tool/check_e_step.sh S3-01 || rc=1
+  bash tool/check_e_step.sh S3-02 || rc=1
+  bash tool/check_e_step.sh S3-03 || rc=1
+  bash tool/check_e_step.sh S3-04 || rc=1
+  bash tool/check_e_step.sh S3-04a || rc=1
+  bash tool/check_e_step.sh S3-06 || rc=1
+  return $rc
 }
 precheck_s4() {
-  bash tool/check_e_step.sh S4-01
-  bash tool/check_e_step.sh S4-02
-  bash tool/check_e_step.sh S4-03
+  local rc=0
+  bash tool/check_e_step.sh S4-01 || rc=1
+  bash tool/check_e_step.sh S4-02 || rc=1
+  bash tool/check_e_step.sh S4-03 || rc=1
+  return $rc
 }
 case "$SPRINT" in
   E*) gate "E-step pre-checks" precheck_e ;;
