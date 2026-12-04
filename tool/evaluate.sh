@@ -52,6 +52,7 @@ precheck_s3() {
   bash tool/check_e_step.sh S3-03
   bash tool/check_e_step.sh S3-04
   bash tool/check_e_step.sh S3-04a
+  bash tool/check_e_step.sh S3-07
 }
 precheck_s4() {
   bash tool/check_e_step.sh S4-01

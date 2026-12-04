@@ -1134,6 +1134,81 @@ if [ "$STEP" = "S3-04a" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-07 branch (contract S3-07 §9, SA-CI): the swap
+# of two placed pieces and the board -> tray
+# unplace (the full-board stuck fix).
+# Checks:
+#   - every file of the step exists;
+#   - no skipped tests in the step's test files;
+#   - every test ID of the contract (§7-§8) is
+#     declared in its test file;
+#   - the engine carries the swap outcome and
+#     the UnplacePiece command;
+#   - the removed rejection API is gone from
+#     lib/ entirely, comments included (Q2);
+#   - no hardcoded price in lib (S3 criteria).
+if [ "$STEP" = "S3-07" ]; then
+  sw_files="harness/contracts/S3-07.md lib/engine/jigsaw/commands.dart lib/features/jigsaw_play/jigsaw_play_screen.dart test/engine/jigsaw/place_piece_test.dart test/engine/jigsaw/unplace_piece_test.dart test/features/jigsaw_play/jigsaw_play_test.dart integration_test/jigsaw_snap_test.dart"
+  for sw_f in $sw_files; do
+    if [ ! -f "$sw_f" ]; then
+      echo "FAIL: $sw_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" test/engine/jigsaw/place_piece_test.dart test/engine/jigsaw/unplace_piece_test.dart test/features/jigsaw_play/jigsaw_play_test.dart integration_test/jigsaw_snap_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" test/engine/jigsaw/place_piece_test.dart test/engine/jigsaw/unplace_piece_test.dart test/features/jigsaw_play/jigsaw_play_test.dart integration_test/jigsaw_snap_test.dart || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the S3-07 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for sw_id in ENG-J-55 ENG-J-56 ENG-J-57 ENG-J-58 ENG-J-59; do
+    if ! grep -q "$sw_id" test/engine/jigsaw/place_piece_test.dart; then
+      echo "FAIL: $sw_id missing from place_piece_test.dart"
+      exit 1
+    fi
+  done
+  for sw_id in ENG-J-60 ENG-J-61 ENG-J-62 ENG-J-63; do
+    if ! grep -q "$sw_id" test/engine/jigsaw/unplace_piece_test.dart; then
+      echo "FAIL: $sw_id missing from unplace_piece_test.dart"
+      exit 1
+    fi
+  done
+  for sw_id in WID-JP-37 WID-JP-38 WID-JP-39 WID-JP-40 WID-JP-41; do
+    if ! grep -q "$sw_id" test/features/jigsaw_play/jigsaw_play_test.dart; then
+      echo "FAIL: $sw_id missing from jigsaw_play_test.dart"
+      exit 1
+    fi
+  done
+  for sw_id in IT-J-09 IT-J-10; do
+    if ! grep -q "$sw_id" integration_test/jigsaw_snap_test.dart; then
+      echo "FAIL: $sw_id missing from jigsaw_snap_test.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "swapped" lib/engine/jigsaw/commands.dart; then
+    echo "FAIL: commands.dart carries no swap outcome"
+    exit 1
+  fi
+  if ! grep -q "UnplacePiece" lib/engine/jigsaw/commands.dart; then
+    echo "FAIL: commands.dart carries no UnplacePiece command"
+    exit 1
+  fi
+  if grep -rn "rejectedOccupied" lib/; then
+    echo "FAIL: rejectedOccupied still present in lib/"
+    exit 1
+  fi
+  if grep -rn "occupantId" lib/; then
+    echo "FAIL: occupantId still present in lib/"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:
