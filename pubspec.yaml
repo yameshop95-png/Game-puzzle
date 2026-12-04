@@ -94,6 +94,31 @@ flutter:
     # bundled), so each pack directory is declared too.
     - content/
     - content/packs/animals/1/a1p1/
+    - content/packs/landscapes/1/landscapes_1_01/
+    - content/packs/landscapes/1/landscapes_1_02/
+    - content/packs/landscapes/1/landscapes_1_03/
+    - content/packs/landscapes/1/landscapes_1_04/
+    - content/packs/landscapes/1/landscapes_1_05/
+    - content/packs/landscapes/1/landscapes_1_24/
+    - content/packs/landscapes/1/landscapes_1_07/
+    - content/packs/landscapes/1/landscapes_1_08/
+    - content/packs/landscapes/1/landscapes_1_09/
+    - content/packs/landscapes/1/landscapes_1_10/
+    - content/packs/landscapes/1/landscapes_1_11/
+    - content/packs/landscapes/1/landscapes_1_12/
+    - content/packs/landscapes/1/landscapes_1_13/
+    - content/packs/landscapes/1/landscapes_1_14/
+    - content/packs/landscapes/1/landscapes_1_15/
+    - content/packs/landscapes/1/landscapes_1_16/
+    - content/packs/landscapes/1/landscapes_1_17/
+    - content/packs/landscapes/1/landscapes_1_18/
+    - content/packs/landscapes/1/landscapes_1_19/
+    - content/packs/landscapes/1/landscapes_1_20/
+    - content/packs/landscapes/1/landscapes_1_21/
+    - content/packs/landscapes/1/landscapes_1_22/
+    - content/packs/landscapes/1/landscapes_1_23/
+    - content/packs/landscapes/1/landscapes_1_06/
+    - content/packs/landscapes/1/landscapes_1_25/
     # The bundled Privacy Policy (contract S4-02,
     # SA-PP-1): a byte-identical copy of the canonical
     # docs/privacy/privacy_policy.md, kept in sync by

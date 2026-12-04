@@ -1,1 +1,1016 @@
-[{"creation_year":1879,"creator":{"anonymous":false,"death_year":1899,"name":"Rosa Bonheur"},"image":{"file":"images/a1p1.jpg","phash":"4d1d169899908684","sha256":"f45fb06387a48b316df517924f0da26754a26565f7b172c0773cca89945e954a","short_side_px":3085},"image_id":"a1p1","level":1,"publication_year":null,"reviewed_by":"James","reviewed_on":"2026-11-28","rights":{"contains_identifiable_person":false,"status":"cc0","trademark_or_logo":false},"source":{"institution":"the_met","license_evidence_url":"https://www.metmuseum.org/about-the-met/policies-and-documents/open-access","license_text":"CC0 1.0 (The Met Open Access policy)","object_url":"https://www.metmuseum.org/art/collection/search/435703","record_id":"435703","retrieved_on":"2026-11-28"},"text":{"en":"Weaning the Calves, painted in 1879 by the French artist Rosa Bonheur, shows a mother cow watching over her young calves in a high mountain pasture in the Pyrenees. The calves gather near a rough wooden fence while the mother looks out at the viewer, calm and protective. Behind them, green slopes climb towards bare rocky peaks under a pale sky. Bonheur was famous for painting animals with great accuracy and sympathy, and she studied real farm animals closely before painting them. Every calf in the picture has its own pose and mood.","en_word":"Every calf in the picture has its own pose and mood."},"theme":"animals","title":"Weaning the Calves"}]
+[
+  {
+    "creation_year": 1879,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1899,
+      "name": "Rosa Bonheur"
+    },
+    "image": {
+      "file": "images/a1p1.jpg",
+      "phash": "4d1d169899908684",
+      "sha256": "f45fb06387a48b316df517924f0da26754a26565f7b172c0773cca89945e954a",
+      "short_side_px": 3085
+    },
+    "image_id": "a1p1",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-28",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/435703",
+      "record_id": "435703",
+      "retrieved_on": "2026-11-28"
+    },
+    "text": {
+      "en": "Weaning the Calves, painted in 1879 by the French artist Rosa Bonheur, shows a mother cow watching over her young calves in a high mountain pasture in the Pyrenees. The calves gather near a rough wooden fence while the mother looks out at the viewer, calm and protective. Behind them, green slopes climb towards bare rocky peaks under a pale sky. Bonheur was famous for painting animals with great accuracy and sympathy, and she studied real farm animals closely before painting them. Every calf in the picture has its own pose and mood.",
+      "en_word": "Every calf in the picture has its own pose and mood."
+    },
+    "theme": "animals",
+    "title": "Weaning the Calves"
+  },
+  {
+    "creation_year": 1836,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1848,
+      "name": "Thomas Cole"
+    },
+    "image": {
+      "file": "images/landscapes_1_01.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "030f03818b872339",
+      "sha256": "40c454b6cf712c6ef70cca067fbe551c069d4b9130d06716db05452d16d515c4",
+      "short_side_px": 2733
+    },
+    "image_id": "landscapes_1_01",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10497",
+      "record_id": "10497",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A river bends below the hill in a giant horseshoe, with a storm growling on one side and sunshine resting on the other. Thomas Cole painted this view from Mount Holyoke in Massachusetts in 1836, and it became the most famous American landscape of its century. Cole set wild nature on the left, a blasted tree and dark rain clouds, against neat farms and calm fields on the right, asking what his young country would become. He even painted himself into the scene, working quietly at his easel. Look for the tiny artist with his easel and umbrella, hidden among the trees in the middle distance.",
+      "en_word": "He even painted himself into the scene, working quietly at his easel."
+    },
+    "theme": "landscapes",
+    "title": "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow"
+  },
+  {
+    "creation_year": 1867,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1903,
+      "name": "Camille Pissarro"
+    },
+    "image": {
+      "file": "images/landscapes_1_02.jpg",
+      "flat_color_ratio": 0.077,
+      "phash": "36039b864f9c0e0b",
+      "sha256": "dd9ddf92c6b15e860bcf5c1f2e0621d9e25c32ffc3e4c8c58cd48b58fbcf6ac2",
+      "short_side_px": 2907
+    },
+    "image_id": "landscapes_1_02",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437299",
+      "record_id": "437299",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Green fields climb a gentle hill in neat patches, and a small village rests among the trees as if it has always been there. Camille Pissarro painted this hill above Pontoise in 1867, when he was still a young painter learning to trust his own eyes. He would become the kind elder of Impressionism, the only artist to show work in all eight Impressionist exhibitions. This quiet slope, with its gardens, fences and red roofs, is the kind of everyday country he loved all his life. Look for the small figure in white walking the path at the right.",
+      "en_word": "This quiet slope, with its gardens, fences and red roofs, is the kind of everyday country he loved all his life."
+    },
+    "theme": "landscapes",
+    "title": "Jalais Hill, Pontoise"
+  },
+  {
+    "creation_year": 1861,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1894,
+      "name": "George Inness"
+    },
+    "image": {
+      "file": "images/landscapes_1_03.jpg",
+      "flat_color_ratio": 0.078,
+      "phash": "0f071313cf9e0626",
+      "sha256": "5ea5dab119b69333f3e4913d1452ea7dd44b0fb880c9ac363d74be17e4f67760",
+      "short_side_px": 2735
+    },
+    "image_id": "landscapes_1_03",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11229",
+      "record_id": "11229",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A rainbow rises over the river after the rain, and cattle wander down to drink in the golden light. George Inness painted this famous gap in 1861, where the Delaware River cuts its way through the mountains between Pennsylvania and New Jersey. Inness was still a young painter then, filling every corner with careful detail; later he would become America's most loved painter of soft, glowing evenings. Travelers of his day rode trains and riverboats just to see this view, which stood for the wild beauty of the young country. Look for the cattle standing in the shallow water at the front, lit by the sun.",
+      "en_word": "Travelers of his day rode trains and riverboats just to see this view, which stood for the wild beauty of the young country."
+    },
+    "theme": "landscapes",
+    "title": "Delaware Water Gap"
+  },
+  {
+    "creation_year": 1857,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1872,
+      "name": "John Frederick Kensett"
+    },
+    "image": {
+      "file": "images/landscapes_1_04.jpg",
+      "flat_color_ratio": 0.076,
+      "phash": "1d2f9f9d4f669313",
+      "sha256": "24e71587f97735d4f66cd757f2167d3794f7ef63e8b36d9dba61db7182cdcccc",
+      "short_side_px": 2549
+    },
+    "image_id": "landscapes_1_04",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11310",
+      "record_id": "11310",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "High green mountains lean over a calm river, and the whole valley seems to be holding its breath. John Frederick Kensett painted Hudson River views like this one in 1857, when Americans were falling in love with their own wild scenery. Kensett belonged to the painters called Luminists, who hid every brushstroke so the light itself could speak. He loved this river so much that he later helped found the Metropolitan Museum in New York, the very museum that keeps this painting today. Look for the tiny white sails of boats resting far down the river.",
+      "en_word": "He loved this river so much that he later helped found the Metropolitan Museum in New York, the very museum that keeps this painting today."
+    },
+    "theme": "landscapes",
+    "title": "Hudson River Scene"
+  },
+  {
+    "creation_year": 1836,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1848,
+      "name": "Thomas Cole"
+    },
+    "image": {
+      "file": "images/landscapes_1_05.jpg",
+      "flat_color_ratio": 0.086,
+      "phash": "0e0e0b932f3a4f2f",
+      "sha256": "2a767a9d02c7899fcc497b1a7d14213354c681947ee4917001d145f4baba88cf",
+      "short_side_px": 2379
+    },
+    "image_id": "landscapes_1_05",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10501",
+      "record_id": "10501",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Autumn light lies softly over a valley where a small lake mirrors the trees, and blue mountains sleep in the distance. Thomas Cole painted this view near Catskill, New York, in 1836, the village he had just made his home. These are the mountains of Washington Irving's tale of Rip Van Winkle, the man who slept for twenty years, and Cole, who walked them with a sketchbook, understood their dreamy spell. He became the founder of America's first school of landscape painting, the Hudson River School. Look for the small figure resting beside the water at the right.",
+      "en_word": "He became the founder of America's first school of landscape painting, the Hudson River School."
+    },
+    "theme": "landscapes",
+    "title": "View on the Catskill—Early Autumn"
+  },
+  {
+    "creation_year": 1665,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1682,
+      "name": "Jacob van Ruisdael"
+    },
+    "image": {
+      "file": "images/landscapes_1_24.jpg",
+      "flat_color_ratio": 0.085,
+      "phash": "1898161692b0a490",
+      "sha256": "2bfc95b0b39160712be721ed004a5dd77148ae30ae4f225d6eaa578b102c742b",
+      "short_side_px": 2951
+    },
+    "image_id": "landscapes_1_24",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437549",
+      "record_id": "437549",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Under an enormous sky, a sandy road crosses golden wheat fields toward a village you can barely see. Jacob van Ruisdael painted this about 1670, in the Netherlands, where the land is flat and the sky does all the talking. His secret was the clouds: he built them like slow architecture, full of light and shadow, so a flat country feels grand. Ruisdael is considered the greatest Dutch landscape painter, and farmers in his day were proud of calm, rich fields like these. Look for the tiny travelers walking the road beneath that huge sky.",
+      "en_word": "Look for the tiny travelers walking the road beneath that huge sky."
+    },
+    "theme": "landscapes",
+    "title": "Wheat Fields"
+  },
+  {
+    "creation_year": 1866,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1902,
+      "name": "Albert Bierstadt"
+    },
+    "image": {
+      "file": "images/landscapes_1_07.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "0f3737270f1f3f1f",
+      "sha256": "9ba270ec64d18edceb7207dc1a2c30923da4974f739d3ef0d7765ad71d5e2409",
+      "short_side_px": 2742
+    },
+    "image_id": "landscapes_1_07",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10150",
+      "record_id": "10150",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Granite giants stand guard over a quiet river, their pale faces doubled in the still water below. Albert Bierstadt painted this view of Yosemite Valley in 1866, when almost no one in the East had ever seen the place. Two years earlier, President Lincoln had signed the law protecting Yosemite, the first time land was set aside simply because it was beautiful. Bierstadt's glowing pictures carried the valley's fame across America and helped people understand why such places were worth saving. Look for the tall pines standing like dark candles against the bright cliff.",
+      "en_word": "Two years earlier, President Lincoln had signed the law protecting Yosemite, the first time land was set aside simply because it was beautiful."
+    },
+    "theme": "landscapes",
+    "title": "Merced River, Yosemite Valley"
+  },
+  {
+    "creation_year": 1859,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1900,
+      "name": "Frederic Edwin Church"
+    },
+    "image": {
+      "file": "images/landscapes_1_08.jpg",
+      "flat_color_ratio": 0.086,
+      "phash": "033976635b42a727",
+      "sha256": "e0be54abb9d69f4f924da4ab4e2ade23464cd134c0a0b534cd58c19187b63c81",
+      "short_side_px": 2099
+    },
+    "image_id": "landscapes_1_08",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10481",
+      "record_id": "10481",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Every leaf, fern and flower in this jungle valley is painted as carefully as in a science book, yet no real place looks exactly like this. Frederic Edwin Church created The Heart of the Andes in 1859 from his travels in Ecuador, following the writings of the great explorer Alexander von Humboldt. He gathered a whole continent into one perfect valley under snowy peaks. When it was shown in New York, thousands paid to see it in a darkened room, some bringing opera glasses to study the tiny plants. Look for the small wooden cross standing beside the path in the foreground.",
+      "en_word": "When it was shown in New York, thousands paid to see it in a darkened room, some bringing opera glasses to study the tiny plants."
+    },
+    "theme": "landscapes",
+    "title": "Heart of the Andes"
+  },
+  {
+    "creation_year": 1846,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1848,
+      "name": "Thomas Cole"
+    },
+    "image": {
+      "file": "images/landscapes_1_09.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "4f27337c6d75aca7",
+      "sha256": "55cfca13f5f45a1c45f87aeec97643c5e606f91788b9fa7637f137aced755be0",
+      "short_side_px": 2695
+    },
+    "image_id": "landscapes_1_09",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10496",
+      "record_id": "10496",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A white horse steps carefully into a mountain stream, carrying its rider toward the woods on the far side. Thomas Cole painted The Mountain Ford in 1846, near the end of his short life. Cole had come to America from England as a boy of seventeen and taught himself to paint. Then he walked the wild mountains with a sketchbook, turning what he saw into grand, dreamlike scenes. He built this one from many journeys, the way memory builds a favorite landscape. Look for the great twisted tree leaning over the water at the right.",
+      "en_word": "He built this one from many journeys, the way memory builds a favorite landscape."
+    },
+    "theme": "landscapes",
+    "title": "The Mountain Ford"
+  },
+  {
+    "creation_year": 1820,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/landscapes_1_10.jpg",
+      "flat_color_ratio": 0.095,
+      "phash": "aa92706cae998b9e",
+      "sha256": "98b1e71653ac11dfb070e0bdece204cca368c0833ccd14ca2a9fe60cf75561ff",
+      "short_side_px": 2710
+    },
+    "image_id": "landscapes_1_10",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/36494",
+      "record_id": "36494",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Everyone draws Mount Fuji from the front; Hokusai went around the back. This print from his series Thirty-six Views of Mount Fuji, made about 1830, shows the mountain's rough back side above the Minobu River. Below, travelers lead their packhorses through the shallow water, as people had done on these roads for centuries. Hokusai was about seventy when he designed the series, and in later years he signed his work 'the old man mad about art.' Look for Mount Fuji itself, a smooth blue shoulder hiding behind the wild, craggy peaks.",
+      "en_word": "Everyone draws Mount Fuji from the front; Hokusai went around the back."
+    },
+    "theme": "landscapes",
+    "title": "View from the Other Side of Fuji from the Minobu River (Minobugawa ura Fuji), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)"
+  },
+  {
+    "creation_year": 1869,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1877,
+      "name": "Gustave Courbet"
+    },
+    "image": {
+      "file": "images/landscapes_1_11.jpg",
+      "flat_color_ratio": 0.093,
+      "phash": "438b851505134d05",
+      "sha256": "796e854b59bbde36d3ece1fd3ba216f6dad116fe86ef313fd4070acd77d6a743",
+      "short_side_px": 3106
+    },
+    "image_id": "landscapes_1_11",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436005",
+      "record_id": "436005",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "After stormy days, the sea lies down to rest under a sky full of slow, bright clouds. Gustave Courbet painted The Calm Sea in 1869 on the Normandy coast, where he spent his summers painting the water in all its moods. Courbet was the leader of the Realists, painters who refused pretty stories and painted the world exactly as it stood before them. He painted dozens of seascapes on this shore, some wild and some, like this one, deeply peaceful. Look for the little boat resting on the sand, waiting for the tide to come back.",
+      "en_word": "He painted dozens of seascapes on this shore, some wild and some, like this one, deeply peaceful."
+    },
+    "theme": "landscapes",
+    "title": "The Calm Sea"
+  },
+  {
+    "creation_year": 1899,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1910,
+      "name": "Winslow Homer"
+    },
+    "image": {
+      "file": "images/landscapes_1_12.jpg",
+      "flat_color_ratio": 0.093,
+      "phash": "a54ae2ce5f21889a",
+      "sha256": "69d88e9b8cfd2d71d2d42ca4ec8a7869e312139e2bf1dbb0813a8ba778ad6008",
+      "short_side_px": 2814
+    },
+    "image_id": "landscapes_1_12",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11138",
+      "record_id": "11138",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Turquoise waves come rolling in and burst white against the black coral rocks. Winslow Homer painted this watercolor in Nassau, in the Bahamas, in 1899, during one of his winter escapes from the cold of Maine. Homer had begun as a magazine illustrator, but in his sixties he painted watercolors of the tropics that many people call the finest ever made in America. He worked quickly, letting the white paper shine through for foam and sunlight, so the picture still feels wet. Look for the small lighthouse standing far away on the left point.",
+      "en_word": "He worked quickly, letting the white paper shine through for foam and sunlight, so the picture still feels wet."
+    },
+    "theme": "landscapes",
+    "title": "Shore and Surf, Nassau"
+  },
+  {
+    "creation_year": 1820,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/landscapes_1_13.jpg",
+      "flat_color_ratio": 0.101,
+      "phash": "1367636b879133b6",
+      "sha256": "b410eeec0473c4e63eef12434a5a7c4613401c6e18670718d7727f36a441495c",
+      "short_side_px": 2644
+    },
+    "image_id": "landscapes_1_13",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/39799",
+      "record_id": "39799",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A wave rises like a claw over three small boats, and the men inside bend low and hold on. This is the most famous Japanese artwork in the world: Hokusai's Great Wave, printed about 1830 as part of his Thirty-six Views of Mount Fuji. Its deep blue came from a new pigment, Prussian blue, lately arrived from Europe, which let printers make a blue as strong as the sea itself. Hokusai was about seventy, and he drew the wave as a living creature, beautiful and not to be argued with. Look for little Mount Fuji, calm and white, framed safely inside the wave's curl.",
+      "en_word": "Look for little Mount Fuji, calm and white, framed safely inside the wave's curl."
+    },
+    "theme": "landscapes",
+    "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), or The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)"
+  },
+  {
+    "creation_year": 1862,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1865,
+      "name": "Fitz Henry Lane (formerly Fitz Hugh Lane)"
+    },
+    "image": {
+      "file": "images/landscapes_1_14.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "01010101007d0e9e",
+      "sha256": "b0762cac630712b83b16b36fd8a8cf7b7219d9d5b9ee54eb911bf3caf86b7cf1",
+      "short_side_px": 2281
+    },
+    "image_id": "landscapes_1_14",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11396",
+      "record_id": "11396",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Evening turns the harbor to gold, and the boats come home across water smooth as glass. Fitz Henry Lane painted his hometown of Gloucester, Massachusetts, all his life; this view across the harbor toward Stage Fort is from 1862. Lane walked with crutches from childhood, yet no painter ever knew a harbor better: every sail, rock and rooftop here is placed with love and exact memory. His calm, clear style is called Luminism, and this golden stillness is its perfect example. Look for the rowboat pulled up on the shore in the foreground, its day's work done.",
+      "en_word": "His calm, clear style is called Luminism, and this golden stillness is its perfect example."
+    },
+    "theme": "landscapes",
+    "title": "Stage Fort across Gloucester Harbor"
+  },
+  {
+    "creation_year": 1899,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1910,
+      "name": "Winslow Homer"
+    },
+    "image": {
+      "file": "images/landscapes_1_15.jpg",
+      "flat_color_ratio": 0.088,
+      "phash": "161a9c8b290a88b9",
+      "sha256": "67fd3b2bb4e07f41dc1991c0e538981ba187ab6e3c08722636f6c347f0611b70",
+      "short_side_px": 2468
+    },
+    "image_id": "landscapes_1_15",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11122",
+      "record_id": "11122",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A lone sailor sits calm and upright in his broken boat while sharks circle and a storm gathers, and far away, a ship is coming. Winslow Homer painted The Gulf Stream in 1899 from his trips to Florida and the Bahamas, where he had watched these warm, dangerous waters. His mast is gone and the sharks are patient, but Homer refused to say whether the ship would reach him in time, and he left the ending to us. On the deck lie stalks of sugar cane, the only food he has. Look for the waterspout twisting down from the clouds behind him.",
+      "en_word": "Homer refused to say whether the ship would reach him in time, and he left the ending to us."
+    },
+    "theme": "landscapes",
+    "title": "The Gulf Stream"
+  },
+  {
+    "creation_year": 1845,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1886,
+      "name": "Asher Brown Durand"
+    },
+    "image": {
+      "file": "images/landscapes_1_16.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "a081864743232730",
+      "sha256": "d7c05eb78ac1e53e2152094d3b7a9ef89c88864e97a54e3a2dd5a1b611570f66",
+      "short_side_px": 2981
+    },
+    "image_id": "landscapes_1_16",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10786",
+      "record_id": "10786",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Sunlight pours down a forest path between tall beech trees, and far away a shepherd walks his flock toward the light. Asher Brown Durand painted The Beeches in 1845, when he was becoming the leader of America's Hudson River School. Durand believed a painter should study nature outdoors, leaf by leaf, instead of copying other paintings indoors, and he wrote famous letters teaching young artists to do exactly that. His woods are quiet rooms made of trees, where a person can think. Look for the tiny shepherd and his sheep, far down the sunlit path.",
+      "en_word": "His woods are quiet rooms made of trees, where a person can think."
+    },
+    "theme": "landscapes",
+    "title": "The Beeches"
+  },
+  {
+    "creation_year": 1878,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1899,
+      "name": "Alfred Sisley"
+    },
+    "image": {
+      "file": "images/landscapes_1_17.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "83219198b4f3b6bc",
+      "sha256": "55bd716678cf09e41bef6e9886dc6601e29c3681f00b2f9e7b1b79ce90b7e317",
+      "short_side_px": 3302
+    },
+    "image_id": "landscapes_1_17",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/459121",
+      "record_id": "459121",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A green avenue of chestnut trees runs beside the river, made for slow walks and long talks. Alfred Sisley painted this allée in 1878, near Paris, where he spent his life painting the rivers and villages of France. Of all the Impressionists, Sisley stayed truest to landscape: he painted almost nothing else, in every season and every kind of light. Fame and money passed him by while he lived, and he stayed poor, but he kept painting these calm, kind places as if they were enough. Look for the horse-drawn carriage passing quietly under the trees.",
+      "en_word": "Of all the Impressionists, Sisley stayed truest to landscape: he painted almost nothing else, in every season and every kind of light."
+    },
+    "theme": "landscapes",
+    "title": "Allée of Chestnut Trees"
+  },
+  {
+    "creation_year": 1888,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1890,
+      "name": "Vincent van Gogh"
+    },
+    "image": {
+      "file": "images/landscapes_1_18.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "a0c9501d0c410480",
+      "sha256": "cc5d568752a390f16ba6ac1c922827e87d298a1defa6573740a99e02b8ee1cf8",
+      "short_side_px": 2985
+    },
+    "image_id": "landscapes_1_18",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436527",
+      "record_id": "436527",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Spring has set the orchard alight: white and pink blossoms crowd the branches above a green field. Vincent van Gogh painted this orchard in Arles, in the south of France, in the spring of 1888, when he was full of hope. He painted orchard after orchard that season, dreaming of selling them as a set to decorate a room, pictures of spring that anyone could live with. In his letters to his brother Theo, he said he had to hurry, because the blossom would soon be gone. Look for the single dark, twisted tree standing among the pale flowers.",
+      "en_word": "In his letters to his brother Theo, he said he had to hurry, because the blossom would soon be gone."
+    },
+    "theme": "landscapes",
+    "title": "The Flowering Orchard"
+  },
+  {
+    "creation_year": 1875,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1905,
+      "name": "William Trost Richards"
+    },
+    "image": {
+      "file": "images/landscapes_1_19.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "791b3b3a3b3b3827",
+      "sha256": "1bed3fe72642de72e6b355aae611aada666543355fb07a7f86a457b8e141e203",
+      "short_side_px": 3111
+    },
+    "image_id": "landscapes_1_19",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11894",
+      "record_id": "11894",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Golden trees stand over still water, holding the last warm days of autumn like a held breath. William Trost Richards painted Indian Summer in 1875. 'Indian summer' is the North American name for this soft, hazy warm spell that arrives after the first frosts, when the year seems to forgive everything before winter comes. Richards was famous for painting nature with almost scientific care, every leaf and reflection in its place, and here that care turns into pure calm. Look for the pond, so still that every golden tree appears twice.",
+      "en_word": "Golden trees stand over still water, holding the last warm days of autumn like a held breath."
+    },
+    "theme": "landscapes",
+    "title": "Indian Summer"
+  },
+  {
+    "creation_year": 1833,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1862,
+      "name": "Barend Cornelis Koekkoek"
+    },
+    "image": {
+      "file": "images/landscapes_1_20.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "f3ffcd9f896b3b1d",
+      "sha256": "c242dc05b3ecb8bc1b9c1812876a0f27a5d983a744dbb223314eeeb58b66afbb",
+      "short_side_px": 3130
+    },
+    "image_id": "landscapes_1_20",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436826",
+      "record_id": "436826",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Snow has covered the village, the canal is frozen hard, and everyone, young and old, is out on the ice. Barend Cornelis Koekkoek painted this Dutch winter in 1833. He came from a whole family of painters and became the most loved landscape painter in the Netherlands, famous for scenes exactly like this: a cottage, bare trees, and people enjoying the cold together. Winters then were colder than now. A frozen canal became a road, a playground and a meeting place all at once. Look for the skaters gliding across the canal in the middle.",
+      "en_word": "A frozen canal became a road, a playground and a meeting place all at once."
+    },
+    "theme": "landscapes",
+    "title": "Winter Landscape, Holland"
+  },
+  {
+    "creation_year": 1889,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1890,
+      "name": "Vincent van Gogh"
+    },
+    "image": {
+      "file": "images/landscapes_1_21.jpg",
+      "flat_color_ratio": 0.091,
+      "phash": "4d3a5216de9e674f",
+      "sha256": "b46d02a42fd3bb13b022cefc5beaa997b1d7a28cd7b53e4413d940aa0dc4014d",
+      "short_side_px": 3184
+    },
+    "image_id": "landscapes_1_21",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436535",
+      "record_id": "436535",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "A summer wind runs through the golden wheat, and the whole sky swirls like a river above it. Vincent van Gogh painted this field at Saint-Rémy in France in June 1889, while he was recovering there during a hard year, a year in which he made some of his most joyful pictures. He loved this design so much that he painted it three times, and he wrote to Theo that he considered it among his best summer canvases. The dark cypress, he said, was as beautiful in line as an Egyptian obelisk. Look for that cypress at the right, rising like a green flame.",
+      "en_word": "Look for that cypress at the right, rising like a green flame."
+    },
+    "theme": "landscapes",
+    "title": "Wheat Field with Cypresses"
+  },
+  {
+    "creation_year": 1881,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1903,
+      "name": "Camille Pissarro"
+    },
+    "image": {
+      "file": "images/landscapes_1_22.jpg",
+      "flat_color_ratio": 0.082,
+      "phash": "2f27b63689743c47",
+      "sha256": "79c2891fd22f860e99412d4acee6e7f5c6433f7575e7843850fa081b4837e30f",
+      "short_side_px": 3326
+    },
+    "image_id": "landscapes_1_22",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/459108",
+      "record_id": "459108",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "On a sunny hillside, farm workers bend over the earth together, filling their sacks with the harvest. Camille Pissarro painted The Harvest at Pontoise in 1881, in the French countryside where he lived among the people he painted. Pissarro believed ordinary workers were the heart of the world. He painted their labor with patience and respect, never rushed and never pitied. He was also the patient teacher of the Impressionists, the only one of them to exhibit in all eight of their shows. Look for the full sacks waiting in the middle of the slope.",
+      "en_word": "He painted their labor with patience and respect, never rushed and never pitied."
+    },
+    "theme": "landscapes",
+    "title": "The Harvest, Pontoise (La Récolte, Pontoise)"
+  },
+  {
+    "creation_year": 1869,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1875,
+      "name": "Jean-François Millet"
+    },
+    "image": {
+      "file": "images/landscapes_1_23.jpg",
+      "flat_color_ratio": 0.089,
+      "phash": "c6d4f47565020b08",
+      "sha256": "e4f69cb4b64dd606bc64bef60b682a967fe597af5eb8e667ad6eb94bd9cad98b",
+      "short_side_px": 3020
+    },
+    "image_id": "landscapes_1_23",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437097",
+      "record_id": "437097",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Three haystacks stand like small houses in the evening field, and a flock of sheep drifts home past them. Jean-François Millet painted this autumn scene about 1874, near the village of Barbizon, where he lived and painted the farmers around him. Millet grew up on a farm himself, and he painted country work as something dignified and eternal. His haystacks were so loved that a generation later, the young Claude Monet borrowed the subject for his own famous series. Look for the shepherd, small and dark, walking with his flock between the stacks.",
+      "en_word": "His haystacks were so loved that a generation later, the young Claude Monet borrowed the subject for his own famous series."
+    },
+    "theme": "landscapes",
+    "title": "Haystacks: Autumn"
+  },
+  {
+    "creation_year": 1863,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1902,
+      "name": "Albert Bierstadt"
+    },
+    "image": {
+      "file": "images/landscapes_1_06.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "01955b0f878587ba",
+      "sha256": "b0159f218c5363e2e6108eb01dde44cf96b10c3e25dc4b431d7d335daf942a2e",
+      "short_side_px": 2284
+    },
+    "image_id": "landscapes_1_06",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/10154",
+      "record_id": "10154",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "Snowy peaks rise over a still lake, and in the meadow below, a whole village of tipis rests in the morning light. Albert Bierstadt painted this Rocky Mountain scene in 1863, after traveling west with a government survey party in 1859. He named the great peak for the party's leader, Colonel Frederick Lander, who had since died in the Civil War. When the huge canvas was shown in New York, crowds came to see a West most of them would never visit, and it sold for a fortune. Look for the slender waterfall slipping down the cliff in the center.",
+      "en_word": "He named the great peak for the party's leader, Colonel Frederick Lander, who had since died in the Civil War."
+    },
+    "theme": "landscapes",
+    "title": "The Rocky Mountains, Lander's Peak",
+    "masterpiece": true
+  },
+  {
+    "creation_year": 1865,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1910,
+      "name": "Winslow Homer"
+    },
+    "image": {
+      "file": "images/landscapes_1_25.jpg",
+      "flat_color_ratio": 0.096,
+      "phash": "0d136d3373072e0e",
+      "sha256": "e96c237ce0074919c78fb9373713baff42b6a4363572a9f2426c17f31ae1c49d",
+      "short_side_px": 1590
+    },
+    "image_id": "landscapes_1_25",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-02",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11145",
+      "record_id": "11145",
+      "retrieved_on": "2026-12-02"
+    },
+    "text": {
+      "en": "The war is over, and the soldier has come home to his wheat field, trading his rifle for a scythe. Winslow Homer painted The Veteran in a New Field in 1865, the year the American Civil War ended. Homer had spent the war years drawing soldiers for Harper's Weekly magazine, so he knew exactly what this man had seen. Now the veteran works alone in the golden grain, under a kind sky: the picture of a life beginning again. Look for his army jacket and canteen, left lying in the grass at the edge of the field.",
+      "en_word": "Now the veteran works alone in the golden grain, under a kind sky: the picture of a life beginning again."
+    },
+    "theme": "landscapes",
+    "title": "The Veteran in a New Field"
+  }
+]
