@@ -144,6 +144,31 @@ flutter:
     - content/packs/space/1/space_1_23/
     - content/packs/space/1/space_1_24/
     - content/packs/space/1/space_1_25/
+    - content/packs/maps/1/maps_1_01/
+    - content/packs/maps/1/maps_1_02/
+    - content/packs/maps/1/maps_1_03/
+    - content/packs/maps/1/maps_1_04/
+    - content/packs/maps/1/maps_1_05/
+    - content/packs/maps/1/maps_1_06/
+    - content/packs/maps/1/maps_1_07/
+    - content/packs/maps/1/maps_1_08/
+    - content/packs/maps/1/maps_1_09/
+    - content/packs/maps/1/maps_1_10/
+    - content/packs/maps/1/maps_1_11/
+    - content/packs/maps/1/maps_1_12/
+    - content/packs/maps/1/maps_1_13/
+    - content/packs/maps/1/maps_1_14/
+    - content/packs/maps/1/maps_1_15/
+    - content/packs/maps/1/maps_1_16/
+    - content/packs/maps/1/maps_1_17/
+    - content/packs/maps/1/maps_1_18/
+    - content/packs/maps/1/maps_1_19/
+    - content/packs/maps/1/maps_1_20/
+    - content/packs/maps/1/maps_1_21/
+    - content/packs/maps/1/maps_1_22/
+    - content/packs/maps/1/maps_1_23/
+    - content/packs/maps/1/maps_1_24/
+    - content/packs/maps/1/maps_1_25/
     # The bundled Privacy Policy (contract S4-02,
     # SA-PP-1): a byte-identical copy of the canonical
     # docs/privacy/privacy_policy.md, kept in sync by

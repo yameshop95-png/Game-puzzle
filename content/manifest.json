@@ -1988,5 +1988,1056 @@
     },
     "theme": "space",
     "title": "Typus Selenographicus Lunae"
+  },
+  {
+    "creation_year": 1670,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1706,
+      "name": "Frederik de Wit"
+    },
+    "image": {
+      "file": "images/maps_1_01.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "eacc3a5a6333ca4c",
+      "sha256": "542042cccfcb850dd0d6fd0f1dfa9b83543f839c2e8dcb7db9cb5e20500e1194",
+      "short_side_px": 4518
+    },
+    "image_id": "maps_1_01",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Wereldkaart_met_een_allegorie_op_de_vier_elementen_Nova_totius_terrarum_orbis_tabula_(titel_op_object),_RP-P-1891-A-16621.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-1891-A-16621",
+      "record_id": "RP-P-1891-A-16621",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Two great discs hold the whole world, exactly as Amsterdam saw it in 1670. Frederik de Wit ran one of the city's busiest map shops, selling charts to the merchants and sailors of the Dutch Golden Age, and the engraver Romeyn de Hooghe crowned this sheet with the four elements — earth, air, fire and water — dressed as classical gods in the corners. Every coastline here was working knowledge, bought with voyages. Look at the top of the western disc. California floats as an island, cut off from the mainland, just as most European maps wrongly drew it for a hundred years.",
+      "en_word": "California floats as an island, cut off from the mainland, just as most European maps wrongly drew it for a hundred years."
+    },
+    "theme": "maps",
+    "title": "Nova Totius Terrarum Orbis — World Map in Two Hemispheres"
+  },
+  {
+    "creation_year": 1618,
+    "creator": {
+      "anonymous": true,
+      "death_year": null,
+      "name": "anonymous"
+    },
+    "image": {
+      "file": "images/maps_1_02.jpg",
+      "flat_color_ratio": 0.07,
+      "phash": "98f0ea6ea0e2c078",
+      "sha256": "b4fcdb005ca99ef886ec2fb020fbe45c8f9d992988c5ad085f37112b740b5726",
+      "short_side_px": 4848
+    },
+    "image_id": "maps_1_02",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_de_wereld_met_de_reizen_van_Joris_van_Spilbergen_en_Jacob_le_Maire_om_de_wereld,_1614-1617_Nova_Totius_Orbis_Terrarum_Descriptio_(titel_op_object),_RP-P-OB-75.472.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-OB-75.472",
+      "record_id": "RP-P-OB-75.472",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Two dotted lines chase each other around the world, and both crews nearly starved making them. This chart follows the two Dutch circumnavigations of 1614 to 1617: Joris van Spilbergen, who fought his way through the Strait of Magellan and across the Pacific, and Jacob Le Maire with Willem Schouten, who slipped around the bottom of South America through a strait nobody had used before. Their tracks were printed together so merchants could compare the routes at a glance. Find the newer route at the foot of South America, squeezing past the tip of the continent through the strait Le Maire found in 1616.",
+      "en_word": "Their tracks were printed together so merchants could compare the routes at a glance."
+    },
+    "theme": "maps",
+    "title": "Chart of the World Voyages of Spilbergen and Le Maire, 1614–1617"
+  },
+  {
+    "creation_year": 1658,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1679,
+      "name": "Nicolaes Visscher (I)"
+    },
+    "image": {
+      "file": "images/maps_1_03.jpg",
+      "flat_color_ratio": 0.1,
+      "phash": "ce8e2b4c6c730fcc",
+      "sha256": "cab65c25484be5090d2f4503c274d07e6ea22f773d5f40a268cd0745f60808b6",
+      "short_side_px": 5406
+    },
+    "image_id": "maps_1_03",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Wereldkaart_Orbis_terrarum_nova_et_accuratissima_tabula_(titel_op_object),_RP-P-OB-70.337.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-OB-70.337",
+      "record_id": "RP-P-OB-70.337",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Fire, air, earth and water stand guard in the four corners of the world. Nicolaes Visscher's Amsterdam workshop issued this double-hemisphere map around 1658, when Dutch ships had touched nearly every coast on it — yet look at the Pacific: the outline of New Holland, today's Australia, is only a few broken strokes, sketched from Abel Tasman's voyages of 1642 and 1644. Nobody in Europe yet knew where that coast ended, or whether it joined the great southern land imagined at the bottom of the map. Find Australia's unfinished edge, where the coastline simply stops and the engraver's knowledge runs out.",
+      "en_word": "Nobody in Europe yet knew where that coast ended, or whether it joined the great southern land imagined at the bottom of the map."
+    },
+    "theme": "maps",
+    "title": "Orbis Terrarum Nova — New and Most Accurate Map of the Whole World"
+  },
+  {
+    "creation_year": 1869,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1878,
+      "name": "August Heinrich Petermann"
+    },
+    "image": {
+      "file": "images/maps_1_04.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "e2e2b29a8e989860",
+      "sha256": "ae512c4a247323c01bc28655fc3fd0849972d0648c908908de9ed64aea9e2788",
+      "short_side_px": 5383
+    },
+    "image_id": "maps_1_04",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Polynesi%C3%AB_en_de_Grote_Oceaan_met_een_deel_van_Noord-Amerika,_RP-P-2018-3765.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-2018-3765",
+      "record_id": "RP-P-2018-3765",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "An ocean that looks empty is actually full of countries. This is the eastern half of the Pacific as August Petermann, the tireless map editor of Gotha, published it in Stieler's Hand-Atlas in 1869. It is one vast sheet of water crossed by the tracks of exploring ships, with the coast of the Americas standing at the right like a wall. Where islands crowd together, the map draws them again bigger in boxes down the side — Hawaii, Tahiti and the Marquesas among them — because at this scale whole archipelagos would shrink to specks. Find Hawaii in the top-right corner, given a page of its own.",
+      "en_word": "It is one vast sheet of water crossed by the tracks of exploring ships, with the coast of the Americas standing at the right like a wall."
+    },
+    "theme": "maps",
+    "title": "Polynesia and the South Pacific"
+  },
+  {
+    "creation_year": 1720,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1726,
+      "name": "Guillaume Delisle"
+    },
+    "image": {
+      "file": "images/maps_1_05.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "90b0f8d8ecb2b0d4",
+      "sha256": "86ad531c2790e7d097734f94dfc376258eefe337ad555f8128a12880f023acd9",
+      "short_side_px": 4592
+    },
+    "image_id": "maps_1_05",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Wereldkaart,_verdeeld_in_kaart_van_het_oostelijk-_en_het_westelijk_halfrond_Mappemonde_a_l%27usage_du_roy_par_Guillaume_Delisle_premier_geographe_de_S.M.,_RP-P-1939-1438.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-1939-1438",
+      "record_id": "RP-P-1939-1438",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is the world map that dared to leave things out. Guillaume Delisle, geographer to the King of France, built his reputation on refusing to guess. Where knowledge ended, his coasts stopped. The great southern continent that other mapmakers invented simply vanishes, leaving empty sea labelled Terres Australes. He also put California back where it belongs, joined to the mainland as a peninsula after a century of maps had floated it as an island. This Amsterdam edition, published by Covens and Mortier, carries the royal arms of France between the two hemispheres. Find California, a peninsula again, on the western disc.",
+      "en_word": "Where knowledge ended, his coasts stopped."
+    },
+    "theme": "maps",
+    "title": "Mappemonde à l'Usage du Roy — World Map in Two Hemispheres"
+  },
+  {
+    "creation_year": 1662,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1675,
+      "name": "Pieter Goos"
+    },
+    "image": {
+      "file": "images/maps_1_06.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "b096d6d0b2f4f4b0",
+      "sha256": "57969c203bea96107f314ac2300599be3b1bdcac3100d5881d8debe9e33282df",
+      "short_side_px": 4982
+    },
+    "image_id": "maps_1_06",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Cartografie_in_Nederland,_zeekaart_van_het_oostelijk_deel_van_de_Middellandse_zee,_NG-501-52.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-52",
+      "record_id": "NG-501-52",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This chart was made to get wet. Pieter Goos of Amsterdam sold sea charts to working captains, and this 1662 sheet covers the western Mediterranean — Spain and the Balearic Islands, the Barbary coast of North Africa, and the narrows at Gibraltar where the ocean squeezes in. It is a tool, not a trophy: the web of straight lines radiating across the water are rhumb lines, the courses a helmsman could steer by compass from one port to the next. Charts like this went to sea in captains' cabins while fine atlases stayed dry at home. Find the strait at the left, where the Mediterranean begins.",
+      "en_word": "Charts like this went to sea in captains' cabins while fine atlases stayed dry at home."
+    },
+    "theme": "maps",
+    "title": "Sea Chart of the Western Mediterranean"
+  },
+  {
+    "creation_year": 1645,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1673,
+      "name": "Joan Blaeu"
+    },
+    "image": {
+      "file": "images/maps_1_07.jpg",
+      "flat_color_ratio": 0.07,
+      "phash": "9296f4e0d0e6bc92",
+      "sha256": "91e1f3250cba2eb7bdb507ed081bfc9b037651cbac13bafa4ee4751815b1e028",
+      "short_side_px": 4408
+    },
+    "image_id": "maps_1_07",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Cyprus_Cyprus_Insula_(titel_op_object),_RP-P-2018-1163.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-2018-1163",
+      "record_id": "RP-P-2018-1163",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "An island shaped like a leaf, fought over by empires. Cyprus stood where the Venetian and Ottoman worlds collided: Venice held it for eighty years until the Ottoman conquest of 1571, and its harbours served every ship sailing between Europe and the Levant. The Blaeu firm, Amsterdam's great atlas house, reissued this portrait in the 1640s, keeping the outline Ortelius had made famous in the 1570s. An island this placed could feed — or starve — a fleet, so every bay on it mattered. Find the island's long tail at the upper right, the Karpas peninsula, pointing like a finger toward Syria.",
+      "en_word": "An island this placed could feed — or starve — a fleet, so every bay on it mattered."
+    },
+    "theme": "maps",
+    "title": "Cyprus"
+  },
+  {
+    "creation_year": 1590,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1598,
+      "name": "Abraham Ortelius"
+    },
+    "image": {
+      "file": "images/maps_1_08.jpg",
+      "flat_color_ratio": 0.11,
+      "phash": "1b1cb929f4e9acae",
+      "sha256": "9143aea88fd26648c03bbe7f5c8a9a207b8a4076c0701836a3a3f743ce1c12d1",
+      "short_side_px": 3580
+    },
+    "image_id": "maps_1_08",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Griekenland_Graecia,_Sophiani_(titel_op_object),_RP-P-2005-214-1.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-2005-214-1",
+      "record_id": "RP-P-2005-214-1",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is Greece remembered, not Greece measured. The Greek scholar Nikolaos Sophianos drew the map in the 1540s from the writings of the ancients, and Abraham Ortelius gave it a second life in his Parergon, the first atlas of the ancient world. Every name on it comes out of Homer, Herodotus and Alexander's campaigns: this is the stage of the Iliad and the Persian Wars, drawn by a man who had read them all his life. The coastlines are Renaissance guesses, but the geography of the stories is exact. Find Crete stretched along the bottom, the long island where the Minotaur's labyrinth was said to lie.",
+      "en_word": "The coastlines are Renaissance guesses, but the geography of the stories is exact."
+    },
+    "theme": "maps",
+    "title": "Graecia Sophiani — Map of Ancient Greece"
+  },
+  {
+    "creation_year": 1675,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1706,
+      "name": "Frederik de Wit"
+    },
+    "image": {
+      "file": "images/maps_1_09.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "d282c0f0f49898d2",
+      "sha256": "2ba84744d74264fbeac533bbb602d342422618e73e702584236d32202a9917b0",
+      "short_side_px": 4596
+    },
+    "image_id": "maps_1_09",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_het_Turkse_Rijk_Tvrcicvm_imperivm_(titel_op_object),_NG-501-63.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-63",
+      "record_id": "NG-501-63",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "One empire, three continents, drawn at its widest reach. In the 1670s the Ottoman Empire stretched from Hungary to Arabia and from Persia to Egypt, and Frederik de Wit's Amsterdam shop sold this portrait of it to merchants and statesmen who needed to know their powerful neighbour. Within a few years of this sheet, Ottoman armies would stand before Vienna — the high-water mark of the empire drawn here. The map's Europe is only a margin; the centre of the world, for once, is Istanbul. Find the capital, lettered Constantinopel, where the land pinches between the Black Sea and the Mediterranean.",
+      "en_word": "The map's Europe is only a margin; the centre of the world, for once, is Istanbul."
+    },
+    "theme": "maps",
+    "title": "Turcicum Imperium — The Turkish Empire"
+  },
+  {
+    "creation_year": 1631,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1651,
+      "name": "Henricus Hondius (II)"
+    },
+    "image": {
+      "file": "images/maps_1_10.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "b0c6e4f0daf892a2",
+      "sha256": "daaebabba2a32d05c1359d00d36ad6f98b5f62ac6a4261aa1627246d8cd04e82",
+      "short_side_px": 4472
+    },
+    "image_id": "maps_1_10",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_de_Nederlanden,_1631_Belgii_sive_Germaniae_inferioris_accuratissima_tabula_(titel_op_object),_RP-P-AO-1-73.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-1-73",
+      "record_id": "RP-P-AO-1-73",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A country drawn in the middle of its own war. When Henricus Hondius published this map of the Seventeen Provinces in 1631, the Dutch had already fought Spain for over sixty years. The provinces on this single sheet were splitting into a free north and a Spanish south, though no line on the map admits it yet. Amsterdam, Hondius's own city, was growing rich on the very trade the war was fought over. Find the great bite of water in the middle: the Zuiderzee, a salt sea then, which the Dutch have since dammed and turned into the freshwater IJsselmeer and new farmland.",
+      "en_word": "The provinces on this single sheet were splitting into a free north and a Spanish south, though no line on the map admits it yet."
+    },
+    "theme": "maps",
+    "title": "The Seventeen Provinces of the Netherlands"
+  },
+  {
+    "creation_year": 1658,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1664,
+      "name": "Johannes Janssonius"
+    },
+    "image": {
+      "file": "images/maps_1_11.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "f0a09c98b2c6d496",
+      "sha256": "aee4ce8a14a38b833091a13fc3340ab5d97e75c81fc401da3de7f1ca72a8618e",
+      "short_side_px": 4900
+    },
+    "image_id": "maps_1_11",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Japan_Nova_et_accurata_Japoniae,_Terrae_Esones,_ac_Insularum_adjacentium_(titel_op_object),_NG-501-86.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-86",
+      "record_id": "NG-501-86",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Japan, drawn from whispers and travellers' tales. Europeans knew the country almost only through Portuguese Jesuits, whose reports reached Amsterdam's mapmakers second-hand. The Jesuit Martino Martini's accounts fed the Japan plate Joan Blaeu published in 1655, and Johannes Janssonius issued his own version soon after — an elegant country of islands that no Dutch ship was allowed to visit freely. Strangest of all is the north: above Japan looms a vast land labelled Yezo, swollen from a sailor's report of 1643 into a continent nobody had surveyed. Find Yezo, the giant shadow-land hanging over Japan's northern tip.",
+      "en_word": "Europeans knew the country almost only through Portuguese Jesuits, whose reports reached Amsterdam's mapmakers second-hand."
+    },
+    "theme": "maps",
+    "title": "Japan and the Land of Yezo"
+  },
+  {
+    "creation_year": 1646,
+    "creator": {
+      "anonymous": true,
+      "death_year": null,
+      "name": "anonymous"
+    },
+    "image": {
+      "file": "images/maps_1_12.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "ccdcd498a6d2d401",
+      "sha256": "231cfcfb0b922ade64e8aa4b66852dc068722847ddb71f5f830680c5d38545fe",
+      "short_side_px": 4508
+    },
+    "image_id": "maps_1_12",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_het_eiland_Java,_1596_Iava_Maior_(titel_op_object),_RP-P-OB-80.244.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-OB-80.244",
+      "record_id": "RP-P-OB-80.244",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This island is drawn as the first Dutch sailors found it — fifty years out of date. The plate was printed in Amsterdam in 1646, in Isaac Commelin's great collection of voyage accounts, but the coastline it shows is the one Cornelis de Houtman's little fleet charted on the first Dutch voyage to the East Indies in 1596. Batavia, the Dutch capital in Asia, does not exist here yet, because on the Java of this map it had not been founded. The museum itself notes the plate never belonged to the original voyage book. Find the Sunda Strait at the left edge, where Houtman's four ships slipped through.",
+      "en_word": "Batavia, the Dutch capital in Asia, does not exist here yet, because on the Java of this map it had not been founded."
+    },
+    "theme": "maps",
+    "title": "Java"
+  },
+  {
+    "creation_year": 1635,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1638,
+      "name": "Willem Jansz. Blaeu"
+    },
+    "image": {
+      "file": "images/maps_1_13.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "90f0a0a2b09acec4",
+      "sha256": "171942d0f1b776ed6bdd9ef3c99378ee7996c65674b025a1902ac5e874753729",
+      "short_side_px": 4726
+    },
+    "image_id": "maps_1_13",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Indonesi%C3%AB_en_een_deel_van_Zuidoost-Azi%C3%AB_India_quae_Orientalis_dicitur_et_Insulae_adiacentes_(titel_op_object),_NG-501-73.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-73",
+      "record_id": "NG-501-73",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The whole East in one sheet — and Vietnam near its heart. Willem Blaeu, official cartographer to the Dutch East India Company, published this map in 1635 and dedicated it to Laurens Reael, a former governor-general of the Indies. It shows the world Dutch ships sailed to: India, the Spice Islands, and between them the kingdoms of mainland Southeast Asia, lettered SIAM, CAMBODIA and TSIOMPA — Champa, the old kingdom along the coast of what is now central Vietnam. Every coastline here was a trade route, and every route was money. Find TSIOMPA written along the coast, facing the South China Sea.",
+      "en_word": "Every coastline here was a trade route, and every route was money."
+    },
+    "theme": "maps",
+    "title": "India quae Orientalis Dicitur — India and the East Indies"
+  },
+  {
+    "creation_year": 1680,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1702,
+      "name": "Nicolaes Visscher (II)"
+    },
+    "image": {
+      "file": "images/maps_1_14.jpg",
+      "flat_color_ratio": 0.1,
+      "phash": "7476e68688f3669c",
+      "sha256": "45e06997e9941a0c4b0d7e77a7a9eda88ba079ef25b407f0b9a53c6a9da0bfc0",
+      "short_side_px": 4524
+    },
+    "image_id": "maps_1_14",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Ceylon_Insula_Ceilon_olim_Taprobana_incolis_Tenarisin_et_Lankawn_(titel_op_object),_NG-501-72.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-72",
+      "record_id": "NG-501-72",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Mind the compass: on this map, north points to the right. Nicolaes Visscher the Younger's Ceylon follows the design Joan Blaeu's firm had published in 1662, when the Dutch were taking the island's coasts from the Portuguese. They came not for the land, but for cinnamon, the bark that made this teardrop island one of the most valuable places on earth. The title cartouche shows the island introducing itself: two Sri Lankan men and a woman, a palm tree, and an elephant. Find the elephant standing in the cartouche, the largest local resident on the whole sheet.",
+      "en_word": "Mind the compass: on this map, north points to the right."
+    },
+    "theme": "maps",
+    "title": "Ceylon"
+  },
+  {
+    "creation_year": 1855,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1856,
+      "name": "Pieter Baron Melvill van Carnbee"
+    },
+    "image": {
+      "file": "images/maps_1_15.jpg",
+      "flat_color_ratio": 0.1,
+      "phash": "d0ace4d0d8c2d0f0",
+      "sha256": "be5ea7bf545264f337f96a868d1b0aa249884a02bf6809b13b0d46d9e26691db",
+      "short_side_px": 5314
+    },
+    "image_id": "maps_1_15",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_de_Molukken,_Celebes,_Timor_en_het_westelijke_deel_van_het_eiland_Nieuw-Guinea,_RP-P-2018-3170.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-2018-3170",
+      "record_id": "RP-P-2018-3170",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "These scattered islands were once worth more than gold. The Moluccas — the original Spice Islands — grew the nutmeg and cloves that Europe craved. Nutmeg and cloves grew almost nowhere else on earth. Empires fought over dots of land most Europeans could not find on a map. By 1855 the fighting was long over, and the Dutch naval officer Pieter Melvill van Carnbee could do quieter work: surveying the archipelago for the colonial Atlas of the Netherlands Indies, with every residency outlined in soft colour. Find Celebes at the left, the island shaped like a letter K — or a small orchid dropped in the sea.",
+      "en_word": "Nutmeg and cloves grew almost nowhere else on earth."
+    },
+    "theme": "maps",
+    "title": "General Map of the Molucca Islands"
+  },
+  {
+    "creation_year": 1690,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1709,
+      "name": "Carel Allard"
+    },
+    "image": {
+      "file": "images/maps_1_16.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "d8c8e4f4345882a2",
+      "sha256": "b575a98e23c1ca7986ab38c6c631c76663da4d390a6f4d2b69a7c9f64145d3a2",
+      "short_side_px": 4846
+    },
+    "image_id": "maps_1_16",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Afrika_Novissima_et_perfectissima_Africae_descriptio_(titel_op_object),_NG-501-54.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-54",
+      "record_id": "NG-501-54",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A continent half known and half imagined, on a single sheet. By 1690, when Carel Allard published this map in Amsterdam, European sailors had charted Africa's coasts for two hundred years — but the interior still came from ancient books and travellers' tales. So the Nile, as Ptolemy had taught fifteen centuries earlier, still rises in two great lakes drawn in the middle of the continent, and kingdoms fill spaces no European had seen. The coasts are business; the middle is storytelling. Find the two lakes at the continent's heart, where mapmakers believed the Nile began its long journey to Egypt.",
+      "en_word": "The coasts are business; the middle is storytelling."
+    },
+    "theme": "maps",
+    "title": "Africa"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1679,
+      "name": "Nicolaes Visscher (I)"
+    },
+    "image": {
+      "file": "images/maps_1_17.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "ba9bba7398a8e0f0",
+      "sha256": "fb13fb6db3a0256d0fdd4e71e2de37393c69b029091974abfe4ece4c33a40591",
+      "short_side_px": 4360
+    },
+    "image_id": "maps_1_17",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Amerika_Novissima_et_accuratissima_totius_Americae_descriptio_(titel_op_object),_NG-501-89.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-89",
+      "record_id": "NG-501-89",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "America, with an island that never was. Nicolaes Visscher's workshop issued this splendid sheet around 1660, when the shape of the New World was nearly settled — except for one famous mistake. California floats off the west coast as an island, an error copied from map to map for a hundred years after a Spanish report of 1622. The cartouche below shows the peoples of America as Amsterdam imagined them, with a great snake coiled beside them. Find California, drifting in the Pacific with open water all around it, where no island has ever been.",
+      "en_word": "California floats off the west coast as an island, an error copied from map to map for a hundred years after a Spanish report of 1622."
+    },
+    "theme": "maps",
+    "title": "Novissima et Accuratissima Totius Americae Descriptio — The Americas"
+  },
+  {
+    "creation_year": 1596,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1644,
+      "name": "Arnold Floris van Langren"
+    },
+    "image": {
+      "file": "images/maps_1_18.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "1d19a44504406261",
+      "sha256": "d577016be215d15d9dd0df32805971876ddc957ea0f0e4e087bac717bcc96c01",
+      "short_side_px": 5300
+    },
+    "image_id": "maps_1_18",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_Zuid-Amerika,_RP-P-1878-A-1222.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-1878-A-1222",
+      "record_id": "RP-P-1878-A-1222",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The map that leaked an empire's secrets. Portugal had guarded its sea routes to America and Asia for a century — until Jan Huyghen van Linschoten, who had worked in Portuguese India, published them in his Itinerario of 1596. Arnold van Langren engraved this South America for that book: the whole continent, its coasts drawn from Portuguese knowledge suddenly made public for every Dutch and English captain to use. Within a generation, the monopoly it broke was gone. Find the great mouth of the Amazon near the top, pouring a river bigger than any in Europe into the Atlantic.",
+      "en_word": "Within a generation, the monopoly it broke was gone."
+    },
+    "theme": "maps",
+    "title": "Delineatio Omnium Orarum — South America"
+  },
+  {
+    "creation_year": 1602,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1611,
+      "name": "Baptista van Doetecum"
+    },
+    "image": {
+      "file": "images/maps_1_19.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "68480b9d32a4ca0a",
+      "sha256": "6dfa7af3b1eb94f3e3bd013cdf9aa950c9f4a4deb3e9806c2cf60320a95a2194",
+      "short_side_px": 4770
+    },
+    "image_id": "maps_1_19",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_de_zuidpunt_van_Zuid-Amerika_met_de_Straat_Magellaan,_1599-1600_Fretum_Magallanicum_(titel_op_object),_RP-P-OB-80.291.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-OB-80.291",
+      "record_id": "RP-P-OB-80.291",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The hardest passage on earth, drawn by the men who survived it. In 1599 the fleet of Sebald de Weert crawled into the Strait of Magellan and spent a freezing winter there, starving in the bays whose names line this chart. Baptista van Doetecum engraved the strait from the survivors' account. Every anchorage is marked. The corners tell the sailors' stories — the giants of Patagonia, who travellers swore were twice the height of a man, and the penguins whose island colony fed the hungry crews. Find the penguins at the lower right, standing in a row on their island.",
+      "en_word": "In 1599 the fleet of Sebald de Weert crawled into the Strait of Magellan and spent a freezing winter there, starving in the bays whose names line this chart."
+    },
+    "theme": "maps",
+    "title": "The Strait of Magellan"
+  },
+  {
+    "creation_year": 1685,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1681,
+      "name": "Johannes Janssonius van Waesberge (I)"
+    },
+    "image": {
+      "file": "images/maps_1_20.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "91b0b0c4d89a9e94",
+      "sha256": "0e2fc6ea1a397eeaf72f9bfb4e26de3b05b3ad01a8fe514e45ed40dafc1fe657",
+      "short_side_px": 4744
+    },
+    "image_id": "maps_1_20",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_West_Afrika_Nigritarum_Regnum_(titel_op_object),_NG-501-58.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/NG-501-58",
+      "record_id": "NG-501-58",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The river nobody could follow. Europeans had traded on West Africa's coast for two centuries, but the great Niger defeated every mapmaker: was it one river or several? Did it flow east or west, into the ocean or into a lake in the sand? Johannes Janssonius van Waesberge's sheet, published in Amsterdam, draws the answer as the age believed it — the river bending strangely across the middle of the map, past kingdoms known only from traders' reports. The truth of the Niger's course waited another hundred years. Follow the river's bends and find where the mapmaker's knowledge quietly gives out.",
+      "en_word": "The truth of the Niger's course waited another hundred years."
+    },
+    "theme": "maps",
+    "title": "Nigritarum Regnum — The Kingdoms of the Niger Region"
+  },
+  {
+    "creation_year": 1575,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1622,
+      "name": "Georg Braun"
+    },
+    "image": {
+      "file": "images/maps_1_21.jpg",
+      "flat_color_ratio": 0.11,
+      "phash": "e8ace0bcfcf0eae2",
+      "sha256": "a709b6ccbc762fd09bf5d02c9c6c1f32d20156161afdaaec85b95eba80ae370a",
+      "short_side_px": 2957
+    },
+    "image_id": "maps_1_21",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/587676",
+      "record_id": "587676",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The city of the great lighthouse, drawn fifteen centuries after its founding. This view comes from Braun and Hogenberg's Civitates, the first great atlas of cities, and shows Alexandria as a walled port at the Nile's edge: temples and churches inside the walls, gardens and ruins beyond them, and the harbour crowded with the ships of three continents. On the little island at the harbour mouth stands a small tower, heir to the Pharos — the lighthouse that was one of the Seven Wonders of the World. Find the camels resting on the green shore at the right, patient as only camels can be.",
+      "en_word": "On the little island at the harbour mouth stands a small tower, heir to the Pharos — the lighthouse that was one of the Seven Wonders of the World."
+    },
+    "theme": "maps",
+    "title": "Alexandria"
+  },
+  {
+    "creation_year": 1681,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1706,
+      "name": "Frederik de Wit"
+    },
+    "image": {
+      "file": "images/maps_1_22.jpg",
+      "flat_color_ratio": 0.07,
+      "phash": "8c8e8a9898b08486",
+      "sha256": "a3de0f29d0ab5be8d3b1bd634fff6a84517c9c07042b0766a90f8f1d158c9649",
+      "short_side_px": 5576
+    },
+    "image_id": "maps_1_22",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Plattegrond_en_gezicht_op_Batavia,_RP-P-1906-2029.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-1906-2029",
+      "record_id": "RP-P-1906-2029",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Amsterdam, rebuilt under a tropical sun. Batavia — today's Jakarta — was founded in 1619 as the Dutch East India Company's headquarters in Asia, and Frederik de Wit's plan of 1681 shows it as its builders wanted it seen: a Dutch town of straight canals, warehouses and a great castle, drawn to a grid at the edge of the Java Sea. Ships crowd the roadstead at the left, and along the bottom runs a tiny view of the city from the water. Find the Dutch lion in the top-right corner, holding his shield over a city ten thousand kilometres from home.",
+      "en_word": "Ships crowd the roadstead at the left, and along the bottom runs a tiny view of the city from the water."
+    },
+    "theme": "maps",
+    "title": "Plan of the Castle and City of Batavia"
+  },
+  {
+    "creation_year": 1650,
+    "creator": {
+      "anonymous": true,
+      "death_year": null,
+      "name": "anonymous"
+    },
+    "image": {
+      "file": "images/maps_1_23.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "f6c8b8f8f0f87b43",
+      "sha256": "185a4baa15c4587e96841756e4b7b17f0f8083400fdbbdc14eac52f30f2ec535",
+      "short_side_px": 4398
+    },
+    "image_id": "maps_1_23",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Plattegrond_van_Antwerpen,_RP-P-OB-70.206.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-OB-70.206",
+      "record_id": "RP-P-OB-70.206",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A city wearing a star. This plan of Antwerp comes from the age of Blaeu's great town atlas, when the Scheldt port was still one of Europe's richest cities — though its greatest years were just behind it. The streets pack tightly inside the walls, the river carries the trade, and at the left edge sits the reason for the title: the citadel, a perfect five-pointed star fortress built in 1567 by the Spanish Duke of Alba. It was meant to defend Antwerp, and also to watch it. Find the star fortress, its five points aimed at the city as much as at any enemy.",
+      "en_word": "It was meant to defend Antwerp, and also to watch it."
+    },
+    "theme": "maps",
+    "title": "Plan of Antwerp and its Citadel"
+  },
+  {
+    "creation_year": 1630,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1638,
+      "name": "Willem Jansz. Blaeu"
+    },
+    "image": {
+      "file": "images/maps_1_24.jpg",
+      "flat_color_ratio": 0.1,
+      "phash": "929ce8a8a28a98f2",
+      "sha256": "67b1540106e8a09e5dbea17b2512a7732435f785fbbafbd9a95efc1df9fe60f7",
+      "short_side_px": 4462
+    },
+    "image_id": "maps_1_24",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "masterpiece": true,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Wereldkaart_met_decoratieve_randen_Nova_totius_terrarum_orbis_geographica_ac_hydrographica_tabula,_RP-P-1958-66.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-1958-66",
+      "record_id": "RP-P-1958-66",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "If one sheet could hold the whole Golden Age, it is this one. Willem Blaeu had studied under Tycho Brahe, the greatest astronomer of the age. He became official cartographer to the Dutch East India Company, and his world map of 1630 is his masterpiece. The borders are a cosmos in themselves: the planets and the sun above, the four elements down the left side, the four seasons down the right, and in the lower corners two small round maps of the North and South Poles. This hand-coloured copy is dedicated to an Amsterdam regent, Cornelis Pietersz. Hooft. Find the two little polar worlds tucked into the bottom corners.",
+      "en_word": "Willem Blaeu had studied under Tycho Brahe, the greatest astronomer of the age."
+    },
+    "theme": "maps",
+    "title": "Nova Totius Terrarum Orbis — New Map of the Whole World"
+  },
+  {
+    "creation_year": 1596,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1601,
+      "name": "Joris Hoefnagel"
+    },
+    "image": {
+      "file": "images/maps_1_25.jpg",
+      "flat_color_ratio": 0.11,
+      "phash": "32a9e8eae0f09694",
+      "sha256": "3d64c331ca0f147ae9af6e18c3e9481dd6652a7f7b44bf0dd8f03f823400c331",
+      "short_side_px": 3920
+    },
+    "image_id": "maps_1_25",
+    "level": 1,
+    "map": {
+      "sovereignty_checked": true
+    },
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Gezicht_op_de_stad_Toledo,_BI-1956-1074-109.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/BI-1956-1074-109",
+      "record_id": "BI-1956-1074-109",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The journey ends above a river gorge, in a city of gold light. Joris Hoefnagel drew Toledo during his travels through Spain in the 1560s: the city piled on its hill, the Alcázar fortress at the top, the cathedral's spire among the red roofs. The Tagus bends around the rock on three sides. Braun and Hogenberg published his view in their atlas of cities, and this hand-coloured copy draws the two great buildings again along the bottom, large enough to admire. Find the cathedral at the lower left, drawn a second time in full.",
+      "en_word": "The Tagus bends around the rock on three sides."
+    },
+    "theme": "maps",
+    "title": "Toledo (Toletum)"
   }
 ]
