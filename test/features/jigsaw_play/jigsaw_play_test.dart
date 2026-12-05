@@ -341,7 +341,7 @@ void main() {
     });
 
     testWidgets(
-      'WID-JP-05 drop on occupied cell is rejected, board unchanged',
+      'WID-JP-05 drop on occupied cell swaps, occupant returns to tray',
       (tester) async {
         _useEmulatorSurface(tester);
         await _pumpPlay(tester);
@@ -354,8 +354,8 @@ void main() {
         await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
 
         final board = _painter(tester).board;
-        expect(board.isHome(first), isTrue);
-        expect(board.isPlaced(second), isFalse);
+        expect(board.positionOf(second), home);
+        expect(board.isPlaced(first), isFalse);
         expect(board.placedCount, 1);
       },
     );
@@ -1175,6 +1175,201 @@ void main() {
         expect(find.bySemanticsLabel('Chưa có câu đố'), findsOneWidget);
       },
     );
+  });
+
+  group('JigsawPlayScreen swap S3-07', () {
+    /// Same drain helper as the S2-04 group (contract
+    /// S2-04 §4: sendAnnouncement is read back through
+    /// the test binding).
+    List<String> announcements(WidgetTester tester) => [
+      for (final a in tester.binding.takeAnnouncements()) a.message,
+    ];
+
+    Offset trayDropPoint(WidgetTester tester) =>
+        Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester));
+
+    testWidgets('WID-JP-37 dragging a board piece to the tray '
+        'unplaces it', (tester) async {
+      final handle = tester.ensureSemantics();
+      _useEmulatorSurface(tester);
+      await _pumpPlay(tester);
+      final order = _seededOrder();
+      final piece = order[0];
+      await _placeHome(tester, piece, order);
+      expect(_painter(tester).board.isPlaced(piece), isTrue);
+      final home = _painter(tester).board.homeOf(piece);
+
+      await _dragOnBoard(
+        tester,
+        _cellCenter(tester, home.row, home.col),
+        trayDropPoint(tester),
+      );
+
+      final board = _painter(tester).board;
+      expect(board.isPlaced(piece), isFalse);
+      expect(board.placedCount, 0);
+      // The piece is back in the tray at its own slot
+      // (slot 0 -> spoken label "Piece 1").
+      expect(
+        find.bySemanticsLabel('Piece 1, in tray, not placed'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('WID-JP-38 swap announces only when the dragged '
+        'piece lands home', (tester) async {
+      final handle = tester.ensureSemantics();
+      _useEmulatorSurface(tester);
+      await _pumpPlay(tester);
+      final order = _seededOrder();
+      final occupant = order[0];
+      final dragged = order[1];
+      final third = order[2];
+      final draggedHome = _painter(tester).board.homeOf(dragged);
+
+      // The occupant sits on the dragged piece's home cell
+      // (a wrong placement for the occupant: no announcement).
+      await _dragFromTray(
+        tester,
+        0,
+        _cellCenter(tester, draggedHome.row, draggedHome.col),
+      );
+      await tester.pump();
+      announcements(tester); // drain
+
+      // Swap the dragged piece home: exactly one announcement.
+      await _dragFromTray(
+        tester,
+        1,
+        _cellCenter(tester, draggedHome.row, draggedHome.col),
+      );
+      await tester.pump();
+      expect(announcements(tester), ['Piece 2 placed correctly']);
+      expect(_painter(tester).board.isHome(dragged), isTrue);
+      expect(_painter(tester).board.isPlaced(occupant), isFalse);
+
+      // A swap that lands the dragged piece on a wrong cell
+      // announces nothing.
+      await _dragFromTray(
+        tester,
+        2,
+        _cellCenter(tester, draggedHome.row, draggedHome.col),
+      );
+      await tester.pump();
+      expect(announcements(tester), isEmpty);
+      expect(_painter(tester).board.positionOf(third), draggedHome);
+      handle.dispose();
+    });
+
+    testWidgets('WID-JP-39 a displaced piece landing home is '
+        'announced too; unplace announces nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      _useEmulatorSurface(tester);
+      await _pumpPlay(tester);
+      final order = _seededOrder();
+      final x = order[0];
+      final y = order[1];
+      final xHome = _painter(tester).board.homeOf(x);
+      final yHome = _painter(tester).board.homeOf(y);
+
+      // Exchange X and Y by two wrong placements.
+      await _dragFromTray(tester, 0, _cellCenter(tester, yHome.row, yHome.col));
+      await _dragFromTray(tester, 1, _cellCenter(tester, xHome.row, xHome.col));
+      await tester.pump();
+      announcements(tester); // drain
+
+      // One board drag swaps them both home: the dragged
+      // piece is announced first, then the displaced piece.
+      await _dragOnBoard(
+        tester,
+        _cellCenter(tester, yHome.row, yHome.col),
+        _cellCenter(tester, xHome.row, xHome.col),
+      );
+      await tester.pump();
+      expect(announcements(tester), [
+        'Piece 1 placed correctly',
+        'Piece 2 placed correctly',
+      ]);
+      expect(_painter(tester).board.isHome(x), isTrue);
+      expect(_painter(tester).board.isHome(y), isTrue);
+
+      // Unplacing a piece announces nothing.
+      await _dragOnBoard(
+        tester,
+        _cellCenter(tester, xHome.row, xHome.col),
+        trayDropPoint(tester),
+      );
+      await tester.pump();
+      expect(announcements(tester), isEmpty);
+      expect(_painter(tester).board.isPlaced(x), isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('WID-JP-40 a swap that finishes the puzzle fires '
+        'onCompleted exactly once', (tester) async {
+      final handle = tester.ensureSemantics();
+      _useEmulatorSurface(tester);
+      var completions = 0;
+      await _pumpPlay(tester, onCompleted: (_) => completions++);
+      final order = _seededOrder();
+      final x = order[0];
+      final y = order[1];
+      final xHome = _painter(tester).board.homeOf(x);
+      final yHome = _painter(tester).board.homeOf(y);
+
+      for (final id in order.skip(2)) {
+        await _placeHome(tester, id, order);
+      }
+      await _dragFromTray(tester, 0, _cellCenter(tester, yHome.row, yHome.col));
+      await _dragFromTray(tester, 1, _cellCenter(tester, xHome.row, xHome.col));
+      await tester.pump();
+      expect(completions, 0);
+      announcements(tester); // drain
+
+      await _dragOnBoard(
+        tester,
+        _cellCenter(tester, yHome.row, yHome.col),
+        _cellCenter(tester, xHome.row, xHome.col),
+      );
+      await tester.pump();
+      expect(completions, 1);
+      expect(_painter(tester).board.isComplete, isTrue);
+      final heard = announcements(tester);
+      expect(heard.where((m) => m == 'Puzzle completed').length, 1);
+      handle.dispose();
+    });
+
+    testWidgets('WID-JP-41 a piece displaced by a tray swap '
+        'reappears at its own tray slot', (tester) async {
+      final handle = tester.ensureSemantics();
+      _useEmulatorSurface(tester);
+      await _pumpPlay(tester);
+      final order = _seededOrder();
+      final first = order[0];
+      final second = order[1];
+      await _placeHome(tester, first, order);
+      final home = _painter(tester).board.homeOf(first);
+
+      await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
+
+      final board = _painter(tester).board;
+      expect(board.isPlaced(first), isFalse);
+      expect(board.positionOf(second), home);
+      // The displaced piece is back in the tray at its own
+      // TrayOrder slot (slot 0 -> spoken label "Piece 1").
+      expect(
+        find.bySemanticsLabel('Piece 1, in tray, not placed'),
+        findsOneWidget,
+      );
+      // The label alone does not prove WHICH tray slot the
+      // piece occupies: drag from slot 0 (its own TrayOrder
+      // slot) to its home cell — only the displaced piece
+      // itself can land home from there.
+      await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
+      expect(_painter(tester).board.isHome(first), isTrue);
+      handle.dispose();
+    });
   });
 }
 

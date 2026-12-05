@@ -145,6 +145,15 @@ Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
   await tester.pump();
 }
 
+/// Direct drag of a piece already on the board (S3-07).
+Future<void> _dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
+  final gesture = await tester.startGesture(from);
+  await gesture.moveTo(to);
+  await tester.pump();
+  await gesture.up();
+  await tester.pump();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -191,7 +200,7 @@ void main() {
     });
 
     testWidgets(
-      'IT-J-04 drop on an occupied cell returns the piece to the tray',
+      'IT-J-04 drop on an occupied cell swaps the two pieces',
       (tester) async {
         await _pumpPlay(tester);
         final order = _seededOrder();
@@ -205,9 +214,81 @@ void main() {
         await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
 
         final board = _painter(tester).board;
-        expect(board.isHome(first), isTrue);
-        expect(board.isPlaced(second), isFalse);
+        expect(board.positionOf(second), home);
+        expect(board.isPlaced(first), isFalse);
         expect(board.placedCount, 1);
+      },
+    );
+
+    testWidgets(
+      'IT-J-09 dragging a board piece down to the tray unplaces it',
+      (tester) async {
+        await _pumpPlay(tester);
+        final order = _seededOrder();
+        final piece = order[0];
+        final home = _painter(tester).board.homeOf(piece);
+
+        await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
+        expect(_painter(tester).board.isHome(piece), isTrue);
+
+        await _dragOnBoard(
+          tester,
+          _cellCenter(tester, home.row, home.col),
+          Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
+        );
+
+        final board = _painter(tester).board;
+        expect(board.isPlaced(piece), isFalse);
+        expect(board.placedCount, 0);
+      },
+    );
+
+    testWidgets(
+      'IT-J-10 a stuck full board is freed by a swap and completes '
+      'exactly once',
+      (tester) async {
+        var completions = 0;
+        await _pumpPlay(tester, onCompleted: (_) => completions++);
+        final order = _seededOrder();
+        final x = order[0];
+        final y = order[1];
+        final board0 = _painter(tester).board;
+        final xHome = board0.homeOf(x);
+        final yHome = board0.homeOf(y);
+
+        // Place every piece: the last two are exchanged, so the
+        // board is full but not complete and no empty cell exists.
+        for (final id in order.skip(2)) {
+          final home = board0.homeOf(id);
+          await _dragFromTray(
+            tester,
+            order.indexOf(id),
+            _cellCenter(tester, home.row, home.col),
+          );
+        }
+        await _dragFromTray(
+          tester,
+          0,
+          _cellCenter(tester, yHome.row, yHome.col),
+        );
+        await _dragFromTray(
+          tester,
+          1,
+          _cellCenter(tester, xHome.row, xHome.col),
+        );
+        expect(_painter(tester).board.placedCount, 9);
+        expect(_painter(tester).board.isComplete, isFalse);
+        expect(completions, 0);
+
+        // One swap of the two exchanged pieces finishes it.
+        await _dragOnBoard(
+          tester,
+          _cellCenter(tester, yHome.row, yHome.col),
+          _cellCenter(tester, xHome.row, xHome.col),
+        );
+
+        expect(_painter(tester).board.isComplete, isTrue);
+        expect(completions, 1);
       },
     );
   });

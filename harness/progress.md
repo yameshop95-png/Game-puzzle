@@ -51,6 +51,46 @@
   định duyệt contact sheet Space 03/12/2026
   (§8); (5) Opus soát head cuối → Claude
   merge.
+## 2026-12-04 — S3-07: Swap hai mảnh đã đặt + đường bàn → khay xong ở mức chồng 3 PR, chờ Opus soát (James)
+
+- Nguồn chốt: Paul phát hiện khi chơi bản
+  Internal 04/12 (bàn đầy + mảnh sai chỗ =
+  kẹt cứng không thắng được); cổng thiết
+  kế `7403000141`; **verdict Opus
+  `7408870900`** (lỗi thiết kế trong
+  contract E3 QĐ1); Paul gật đầu (a)
+  unplace + (b) chỉ Ghép tranh ở
+  `7409239678`; contract OK vòng 2 ở
+  `7410343180`; PR test OK ở `7410828646`.
+- Contract `harness/contracts/S3-07.md`
+  (PR #91): swap trong PlacePiece (outcome
+  `swapped` + `displacedId`, bỏ
+  `rejectedOccupied`/`occupantId`), lệnh
+  mới `UnplacePiece`, đường chạm giữ
+  SA-J2-4, bảng announce bổ sung S2-04 §4.
+- Test (PR #92): sửa có kiểm soát ENG-J-
+  30/31/32/33/34/53, WID-JP-05, IT-J-04;
+  mới ENG-J-55..63, WID-JP-37..41,
+  IT-J-09..10; tests.lock 57 mục. Đỏ đúng
+  thiết kế trước feat (engine thiếu API;
+  widget +35/−6 đúng 6 test S3-07).
+- Feat (PR này): `commands.dart` viết lại
+  theo §3–§4 (trình tự gỡ/đặt ghim cứng,
+  StateError không thoát apply);
+  `jigsaw_play_screen.dart` — thả xuống
+  khay = unplace qua `_inTray`, announce
+  mảnh bị chiếm rơi đúng nhà trong
+  `_resolvePlacement`, `lib/` sạch
+  `rejectedOccupied`/`occupantId` kể cả
+  comment; block `S3-07` trong
+  `tool/check_e_step.sh` + nối
+  `tool/evaluate.sh` precheck_s3.
+- Còn treo: Paul áp dòng
+  `bash tool/check_e_step.sh S3-07` vào
+  ci.yml trên nhánh feat + xác nhận code
+  owner trên issue #2 (điều kiện merge
+  §10); Opus soát head feat; cổng
+  integration chạy ở CI.
 
 ## 2026-12-02 — S3-04a: Masterpiece (phía app) xong ở mức chồng 3 PR, chờ Opus soát (James)
 
