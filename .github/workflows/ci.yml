@@ -91,6 +91,7 @@ jobs:
           bash tool/check_e_step.sh S3-03
           bash tool/check_e_step.sh S3-04
           bash tool/check_e_step.sh S3-04a
+          bash tool/check_e_step.sh S3-06
       - name: S4 pre-checks (analytics contract)
         run: |
           bash tool/check_e_step.sh S4-01
