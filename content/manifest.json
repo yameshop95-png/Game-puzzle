@@ -3039,5 +3039,942 @@
     },
     "theme": "maps",
     "title": "Toledo (Toletum)"
+  },
+  {
+    "creation_year": 1852,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1899,
+      "name": "Rosa Bonheur"
+    },
+    "image": {
+      "file": "images/a1p2.jpg",
+      "flat_color_ratio": 0.082,
+      "phash": "3736ecaba3c3da3b",
+      "sha256": "c905acf8e02c24c5b30f90ad040a8afe43b7b8d2c65faf75b81ac3c53b535be2",
+      "short_side_px": 2043
+    },
+    "image_id": "a1p2",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/435702",
+      "record_id": "435702",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Dozens of great work horses surge through a Paris street, and one white horse rears up in the middle of the crowd. This is the Paris horse market, which Rosa Bonheur visited again and again for about eighteen months to sketch the animals and their handlers. To sketch there unnoticed, she dressed in men's clothes. She later even won official police permission to wear trousers, which women in Paris were not normally allowed to do. The huge painting, finished in 1855, made her famous across Europe and America. Look for the small handlers in blue smocks, almost lost among the horses they are trying to guide.",
+      "en_word": "To sketch there unnoticed, she dressed in men's clothes."
+    },
+    "theme": "animals",
+    "title": "The Horse Fair"
+  },
+  {
+    "creation_year": 1753,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1755,
+      "name": "Jean-Baptiste Oudry"
+    },
+    "image": {
+      "file": "images/a1p3.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "5292432381891f5b",
+      "sha256": "ec19791c5d69563c08054c0862ab64322358b3f3dc031d914bcf5640f71db05e",
+      "short_side_px": 3147
+    },
+    "image_id": "a1p3",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437235",
+      "record_id": "437235",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "One duck throws its wings wide in the sunshine, while the rest of the flock dozes beside the water. Why is this one so excited? Jean-Baptiste Oudry painted this quiet scene in 1753, when he was the most famous animal painter in France. Oudry painted hunting scenes and favourite dogs for King Louis XV of France. He also ran a famous tapestry workshop, so he thought about patterns the way a weaver does. That is why every duck here wears a different coat of white, grey or speckled feathers. Look closely at the resting ducks and find the one that has tucked its head away to sleep.",
+      "en_word": "Oudry painted hunting scenes and favourite dogs for King Louis XV of France."
+    },
+    "theme": "animals",
+    "title": "Ducks Resting in Sunshine"
+  },
+  {
+    "creation_year": 1826,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1873,
+      "name": "Sir Edwin Henry Landseer"
+    },
+    "image": {
+      "file": "images/a1p4.jpg",
+      "flat_color_ratio": 0.092,
+      "phash": "c98d3e1e52516555",
+      "sha256": "b57a9349aa585d24aadd9a955a1f276a4062af6f1eb8e980b13a1a086138acae",
+      "short_side_px": 3027
+    },
+    "image_id": "a1p4",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/782306",
+      "record_id": "782306",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A tall deerhound stands on a Highland rock like a statue, ears up, listening to something we cannot hear. Scottish deerhounds were bred to chase red deer across rough hills, so they are built like greyhounds but bigger, with a rough coat against the cold. Sir Edwin Henry Landseer, who painted this dog in 1826, understood animals so well that Queen Victoria later asked him to paint her own pets. Landseer first showed his animal drawings in London when he was only thirteen years old. Look carefully at the misty slope behind the dog, where tiny deer are grazing in the distance.",
+      "en_word": "Landseer first showed his animal drawings in London when he was only thirteen years old."
+    },
+    "theme": "animals",
+    "title": "A Deerhound"
+  },
+  {
+    "creation_year": 1902,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1910,
+      "name": "Henri Rousseau (le Douanier)"
+    },
+    "image": {
+      "file": "images/a1p5.jpg",
+      "flat_color_ratio": 0.099,
+      "phash": "0b0a4b7a785b1d0d",
+      "sha256": "5b6b198a2528ef81d8e44987835aebd1ce6f9dd96ccd76475a638804a9af3d53",
+      "short_side_px": 2683
+    },
+    "image_id": "a1p5",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/438822",
+      "record_id": "438822",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Deep in a moonlit jungle, a lion is eating its dinner, hidden among giant leaves. Here is the surprise behind this picture: Rousseau never travelled to a jungle in his whole life. Henri Rousseau worked as a toll collector in Paris and painted in his spare time, teaching himself as he went. He built his jungles from visits to the great greenhouse and the zoo in the Jardin des Plantes, copying the strange plants leaf by leaf. He painted this scene near the end of his life. Look for the pale moon shining through the leaves near the top, and then find the lion low down among the plants.",
+      "en_word": "Rousseau never travelled to a jungle in his whole life."
+    },
+    "theme": "animals",
+    "title": "The Repast of the Lion"
+  },
+  {
+    "creation_year": 1856,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1899,
+      "name": "Rosa Bonheur"
+    },
+    "image": {
+      "file": "images/a1p6.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "ee2b0c933382eb74",
+      "sha256": "f250751e2383e8d6c7a36a79485b3e3fa1d19e4a9e88937fb860df350daf69b6",
+      "short_side_px": 3172
+    },
+    "image_id": "a1p6",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/435704",
+      "record_id": "435704",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "This gentle hound stands for its portrait as proudly as any lord or lady, one paw placed carefully in front. The dog is a limier, a special French scent hound. A limier finds game by smell, following a scent that human eyes cannot see. Handlers led limiers on a long strap in the early morning to discover where a deer had spent the night, before the hunt began. Rosa Bonheur, who painted this dog in about 1856, filled her home and studio with animals so she could study each one closely. Look for the hound's long drooping ears, made for sweeping scents up towards its nose.",
+      "en_word": "A limier finds game by smell, following a scent that human eyes cannot see."
+    },
+    "theme": "animals",
+    "title": "A Limier Briquet Hound"
+  },
+  {
+    "creation_year": 1845,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1875,
+      "name": "Antoine-Louis Barye"
+    },
+    "image": {
+      "file": "images/a1p7.jpg",
+      "flat_color_ratio": 0.081,
+      "phash": "4c48964fd09e0c84",
+      "sha256": "766068db4c8353279c551764fd29ce877ff8566f89d9d31de2abee1a6dd51438",
+      "short_side_px": 3067
+    },
+    "image_id": "a1p7",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/678013",
+      "record_id": "678013",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A tiger sleeps in the sun, stretched out on warm rock, but even asleep it looks like a coiled spring. Antoine-Louis Barye was really a sculptor, famous for bronze animals, and he wanted to know exactly how a tiger is built. He went to the zoo in Paris to draw the big cats alive. Barye even studied dead zoo animals to learn exactly how their muscles worked. Then he attended dissections at the natural history museum, so every muscle under this tiger's skin is in its true place. Look at the tiger's front paw, hanging relaxed over the rock, with claws hidden for now.",
+      "en_word": "Barye even studied dead zoo animals to learn exactly how their muscles worked."
+    },
+    "theme": "animals",
+    "title": "Tiger in Repose"
+  },
+  {
+    "creation_year": 1820,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1863,
+      "name": "Horace Vernet"
+    },
+    "image": {
+      "file": "images/a1p8.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "6255591e16b0191f",
+      "sha256": "04975d5f4295e203d16b019c4040f55bd0fe63105b39f0a748a8cf5208ccefac",
+      "short_side_px": 3482
+    },
+    "image_id": "a1p8",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437888",
+      "record_id": "437888",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "The grooms can barely hold them: five horses rear and plunge at the starting line, and in a moment they will race with nobody on their backs at all. In Rome's carnival, horses raced down the street with no riders at all. The riderless race down the long Via del Corso was the wild high point of carnival week, and crowds pressed in from both sides to watch the Berber horses gallop past. Horace Vernet painted the start of the race in 1820, filling it with foam, flying manes and straining arms. Look for the white horse rearing highest, right in the centre of the noise.",
+      "en_word": "In Rome's carnival, horses raced down the street with no riders at all."
+    },
+    "theme": "animals",
+    "title": "The Start of the Race of the Riderless Horses"
+  },
+  {
+    "creation_year": 1655,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1691,
+      "name": "Aelbert Cuyp"
+    },
+    "image": {
+      "file": "images/a1p9.jpg",
+      "flat_color_ratio": 0.093,
+      "phash": "3d7f7f7d190d4f9d",
+      "sha256": "05f46a6f2c27b7e261ff97cc0dece1148d21361487105a2ebdef34d8b81c747c",
+      "short_side_px": 3307
+    },
+    "image_id": "a1p9",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436064",
+      "record_id": "436064",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Nothing in this golden meadow is in a hurry, least of all the cows. Two young herdsmen chat beside their animals while the evening sun turns coats, grass and river to gold. Aelbert Cuyp painted this in about 1655 in his home town of Dordrecht, in the flat, rainy Netherlands. Cuyp never travelled to Italy, yet he painted sunlight as warm as an Italian evening. He learned that golden glow from other Dutch painters who had been south, and made it his own. Look for the small dog trotting at the edge of the herd, the only one who seems busy.",
+      "en_word": "Cuyp never travelled to Italy, yet he painted sunlight as warm as an Italian evening."
+    },
+    "theme": "animals",
+    "title": "Young Herdsmen with Cows"
+  },
+  {
+    "creation_year": 1700,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/a1p10.jpg",
+      "flat_color_ratio": 0.097,
+      "phash": "36dac1c0e2e892bc",
+      "sha256": "f552801f1ed4a5cc6d614c634a902fabfd04e7113f763c3c257142cc06f47766",
+      "short_side_px": 2608
+    },
+    "image_id": "a1p10",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/57278",
+      "record_id": "57278",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Two enemies are frozen face to face on a rocky slope: a splendid pheasant above, and a snake coiled below. Who will move first? The Japanese artist Hokusai loved catching nature at exactly this tense moment, using only ink and colour on paper. Hokusai changed his artist name more than thirty times during his long life. He was still working in his late eighties, always trying to draw animals and waves better than before. The male pheasant's long, banded tail feathers were meant to impress female pheasants, not snakes. Look at how the tail sweeps across the whole picture in bands of green, gold and brown.",
+      "en_word": "Hokusai changed his artist name more than thirty times during his long life."
+    },
+    "theme": "animals",
+    "title": "Pheasant and Snake"
+  },
+  {
+    "creation_year": 1847,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1890,
+      "name": "Emile van Marcke"
+    },
+    "image": {
+      "file": "images/a1p11.jpg",
+      "flat_color_ratio": 0.111,
+      "phash": "3d334dcf47070307",
+      "sha256": "459b1e6b5469976d4ddf1771269f06afa7f45ed6a8b05b71755c8be09ce0a168",
+      "short_side_px": 3018
+    },
+    "image_id": "a1p11",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436971",
+      "record_id": "436971",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A herd of cows has gathered at a wooden flood gate, some drinking, some standing knee-deep in the still water. In the Netherlands, gates like this help control the water in flat fields that lie close to sea level, and cattle graze the rich green polders all summer. Emile van Marcke was a French painter who specialised in cattle. Van Marcke crossed into the Netherlands to study Dutch cattle in their flat green polders. He had learned from Constant Troyon, the most famous cattle painter in France. Look into the water, where the reflections double every cow and make the herd seem twice as big.",
+      "en_word": "Van Marcke crossed into the Netherlands to study Dutch cattle in their flat green polders."
+    },
+    "theme": "animals",
+    "title": "The Flood Gate"
+  },
+  {
+    "creation_year": 1630,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1690,
+      "name": "David Teniers the Younger"
+    },
+    "image": {
+      "file": "images/a1p12.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "410307835a5b397f",
+      "sha256": "14074aaf29e602f4a0523db3f756732f8dfdf3cc7cf67cbef97758b84f6f4209",
+      "short_side_px": 2852
+    },
+    "image_id": "a1p12",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437780",
+      "record_id": "437780",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A river of wool is flowing down a village path, and the shepherds are trying not to let it spill. David Teniers the Younger painted hundreds of scenes like this one, showing everyday country work in Flanders about 1630. Teniers was so trusted that he became court painter in Brussels. Teniers also looked after an archduke's great art collection in Brussels. He even made a printed catalogue of its paintings, the first of its kind. Back on the path, every sheep has its own head, horns and fleece, and no two are alike. Look for the dogs working quietly at the edges of the flock.",
+      "en_word": "Teniers also looked after an archduke's great art collection in Brussels."
+    },
+    "theme": "animals",
+    "title": "Shepherds and Sheep"
+  },
+  {
+    "creation_year": 1875,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1907,
+      "name": "Currier & Ives"
+    },
+    "image": {
+      "file": "images/a1p13.jpg",
+      "flat_color_ratio": 0.079,
+      "phash": "030f3f2639d8acac",
+      "sha256": "b0840a929083929326c995593d2a5c3cb190ee4e5da5b1f12637b258997f7832",
+      "short_side_px": 2759
+    },
+    "image_id": "a1p13",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/849471",
+      "record_id": "849471",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "It looks like the whole animal kingdom has come to a garden party, with an elephant as the guest of honour. This hand-coloured print, published by Currier and Ives in New York in 1875, squeezes the animals of the world into one green landscape. Currier and Ives called themselves printmakers to the people, and sold their pictures for a few cents each. Prints like this hung in ordinary homes and taught children the names of faraway creatures, from the giraffe to the rhinoceros. Look along the back rows and count how many different animals you can name before you finish the puzzle.",
+      "en_word": "Currier and Ives called themselves printmakers to the people, and sold their pictures for a few cents each."
+    },
+    "theme": "animals",
+    "title": "The Animal Creation"
+  },
+  {
+    "creation_year": 1879,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1904,
+      "name": "Jean-Léon Gérôme"
+    },
+    "image": {
+      "file": "images/a1p14.jpg",
+      "flat_color_ratio": 0.105,
+      "phash": "90808388c2c2c5f2",
+      "sha256": "54b8f4d1db7262c58a9acdab2d83a1476b8f351cf0c5169f537871e92686fdba",
+      "short_side_px": 3033
+    },
+    "image_id": "a1p14",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436484",
+      "record_id": "436484",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "In a dark rocky den, a tigress lies awake while her cubs tumble and play around her paws. She is not being lazy. Tiger cubs are born blind, and they hide in a dark den for their first weeks. Their mother leaves them hidden while she hunts, and returns to feed and guard them, which is why this mother watches the darkness so carefully. Jean-Léon Gérôme, who painted the scene in about 1884, was famous across France for painting every detail exactly as it was. Look for the smallest cub, tucked close against the mother's striped body where the light just reaches it.",
+      "en_word": "Tiger cubs are born blind, and they hide in a dark den for their first weeks."
+    },
+    "theme": "animals",
+    "title": "Tiger and Cubs"
+  },
+  {
+    "creation_year": 1611,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1640,
+      "name": "Peter Paul Rubens"
+    },
+    "image": {
+      "file": "images/a1p15.jpg",
+      "flat_color_ratio": 0.086,
+      "phash": "6e4b4b477372731b",
+      "sha256": "de30e3169b7dfaa7ce7c3be6d7bc335ea538dc9ea30bc63280e363c117895256",
+      "short_side_px": 2672
+    },
+    "image_id": "a1p15",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437536",
+      "record_id": "437536",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Wolves, foxes, dogs, horses and hunters are all tangled together in one spinning storm of fur and hooves. Peter Paul Rubens painted this Wolf and Fox Hunt in about 1616, when great lords loved huge hunting pictures for their walls. But hunts were not only sport in his day. In Rubens's time, wolves were a real danger to farms, not just a storybook monster. They killed sheep and calves, so a wolf hunt was serious work as well as a show of courage. Rubens ran a busy workshop in Antwerp to help him fill canvases this big. Look into the middle of the tangle and find a fox.",
+      "en_word": "In Rubens's time, wolves were a real danger to farms, not just a storybook monster."
+    },
+    "theme": "animals",
+    "title": "Wolf and Fox Hunt"
+  },
+  {
+    "creation_year": 1568,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1574,
+      "name": "Joachim Beuckelaer"
+    },
+    "image": {
+      "file": "images/a1p16.jpg",
+      "flat_color_ratio": 0.074,
+      "phash": "d757b193d7ddddb9",
+      "sha256": "cfef1abf8edf78cae22a1417839fe599c2ee0900bedb7ba59bc375031e5fa4ff",
+      "short_side_px": 2912
+    },
+    "image_id": "a1p16",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/679844",
+      "record_id": "679844",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "Every table in this market groans under shining fish, and the sellers have been up since long before dawn. Joachim Beuckelaer painted this Fish Market in 1568 in Antwerp, one of the richest ports in Europe, where boats brought in catches from the cold North Sea. Fish mattered enormously in a Catholic city. On the many church days when meat was forbidden, fish like this fed the whole city. So a good fish market was as important as a bakery. Look closely at the tables and see how many different sea creatures you can count: carp, flat fish, eels and shellfish are all hiding there.",
+      "en_word": "On the many church days when meat was forbidden, fish like this fed the whole city."
+    },
+    "theme": "animals",
+    "title": "Fish Market"
+  },
+  {
+    "creation_year": 1665,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1678,
+      "name": "Otto Marseus van Schrieck"
+    },
+    "image": {
+      "file": "images/a1p17.jpg",
+      "flat_color_ratio": 0.095,
+      "phash": "a6a79b9296ae8484",
+      "sha256": "9fce409db6611c71ea6f6753dc9b7c7184dc9b8d47c8f0c1c6ee8fc3281921ac",
+      "short_side_px": 2916
+    },
+    "image_id": "a1p17",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/436976",
+      "record_id": "436976",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "This dark corner of forest floor is a treasure hunt: the longer you look, the more small creatures you find hiding in the leaves. Otto Marseus van Schrieck painted this kind of picture so often that it became his special invention, a world of poppies, butterflies, lizards and snakes. He kept real insects and reptiles at home so he could paint them from life. An old story claims he pressed real butterfly wings into his wet paint. True or not, the wings in his pictures look ready to flutter away. Look near the bottom of the picture for a tiny hedgehog hiding among the plants.",
+      "en_word": "An old story claims he pressed real butterfly wings into his wet paint."
+    },
+    "theme": "animals",
+    "title": "Still Life with Poppy, Insects, and Reptiles"
+  },
+  {
+    "creation_year": 1822,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/a1p18.jpg",
+      "flat_color_ratio": 0.113,
+      "phash": "a8b8f22227cbce86",
+      "sha256": "28cf0d96b8d115ec119e1cfefb69cc05e4d8838c9a948a31353e47f4812a262e",
+      "short_side_px": 2960
+    },
+    "image_id": "a1p18",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/54305",
+      "record_id": "54305",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A rooster stands over his little family like a king in a crown of sweeping tail feathers, calling out across the farmyard. This is a Japanese woodblock print by Hokusai, made in about 1832, the same years as his famous Great Wave. Each colour in this print was carved on its own wooden block. A designer drew the picture, a craftsman carved the blocks, and a printer rubbed them onto paper by hand, one colour at a time, so a print is the work of a whole team. Look below the proud rooster to find the hen and the tiny chick pecking among the purple spiderwort flowers.",
+      "en_word": "Each colour in this print was carved on its own wooden block."
+    },
+    "theme": "animals",
+    "title": "Rooster, Hen and Chicken with Spiderwort"
+  },
+  {
+    "creation_year": 1877,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1889,
+      "name": "Kawanabe Kyōsai 河鍋暁斎"
+    },
+    "image": {
+      "file": "images/a1p19.jpg",
+      "flat_color_ratio": 0.081,
+      "phash": "901484b9a5665381",
+      "sha256": "5ed4ddb8b45ef052919b33250b83131b61a613e6fb9da3eb5c34a8c5dc119e34",
+      "short_side_px": 2860
+    },
+    "image_id": "a1p19",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/54626",
+      "record_id": "54626",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "One second before the pounce: a tabby cat has frozen mid-step, ears forward, eyes locked on a small frog in the grass. The Japanese artist Kawanabe Kyōsai painted with wild speed and energy, and people loved him for it. People called Kyōsai the demon of painting, because his brush never sat still. He was famous for funny, crazy pictures, and frogs were among his favourite subjects, which makes this frog's danger very typical of him. The painting, from about 1887, is done in ink and colour on silk. Look among the grass stems in front of the cat's paws and find the frog that has not yet jumped.",
+      "en_word": "People called Kyōsai the demon of painting, because his brush never sat still."
+    },
+    "theme": "animals",
+    "title": "Cat Catching a Frog"
+  },
+  {
+    "creation_year": 1828,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1863,
+      "name": "Eugène Delacroix"
+    },
+    "image": {
+      "file": "images/a1p20.jpg",
+      "flat_color_ratio": 0.089,
+      "phash": "be1ec6f3d8dcd8b2",
+      "sha256": "d090fac75ceeccb9b12aa21736fa07c5ee2b35a87ad2fb481b6700728e0b0b0c",
+      "short_side_px": 2193
+    },
+    "image_id": "a1p20",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/336576",
+      "record_id": "336576",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A tiger has dragged a wild horse to the ground, and the whole page shakes with the struggle. Eugène Delacroix made this watercolour in 1828, when he was filling sketchbook after sketchbook with big cats and horses. He had never seen a tiger hunt in the wild, so he studied the animals at the zoo in Paris instead. Delacroix and his friend Barye went to the Paris zoo together to draw the big cats. Back in the studio, loose washes of brown, black and orange turned those quiet drawings into this storm. Look at the tiger's arched, striped back, clamped over the horse like a spring.",
+      "en_word": "Delacroix and his friend Barye went to the Paris zoo together to draw the big cats."
+    },
+    "theme": "animals",
+    "title": "Wild Horse Felled by a Tiger"
+  },
+  {
+    "creation_year": 1795,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1826,
+      "name": "Chokha"
+    },
+    "image": {
+      "file": "images/a1p21.jpg",
+      "flat_color_ratio": 0.082,
+      "phash": "863b13d94949f3b2",
+      "sha256": "63688bf5ef524db0387c2ac60790ac49ea4a832250d099be606443c90d1c1b6b",
+      "short_side_px": 1847
+    },
+    "image_id": "a1p21",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/38042",
+      "record_id": "38042",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A prince rides out to hunt in a blaze of colour, and his whole court comes with him, row after row. This is Maharana Bhim Singh of Mewar, in Rajasthan, painted in about 1805 to 1810 by Chokha, a leading painter at his court. At Indian courts, paintings like this recorded royal hunts in fine detail, because a hunt showed the prince's skill, courage and wealth all at once. The picture is made with ink, watercolour and real gold on paper. The painter used real gold in this picture, fit for a prince. Look at the front of the procession for the spotted hunting dog, trotting ahead of the horses.",
+      "en_word": "The painter used real gold in this picture, fit for a prince."
+    },
+    "theme": "animals",
+    "title": "Maharana Bhim Singh and Retinue Embark on a Hunt"
+  },
+  {
+    "creation_year": 1768,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1806,
+      "name": "George Stubbs"
+    },
+    "image": {
+      "file": "images/a1p22.jpg",
+      "flat_color_ratio": 0.076,
+      "phash": "87a38b978787173f",
+      "sha256": "2f7ceaaf7ffb4a053e08e3bafbdc79379ca0c5cc2bd5f219bc292226ebfdf585",
+      "short_side_px": 1573
+    },
+    "image_id": "a1p22",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/437764",
+      "record_id": "437764",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "This dark hunting horse stands so calm and perfect that it could be a statue, while its groom and a small dog wait beside it. George Stubbs, who painted it in 1768, was the greatest horse painter in Britain, and other artists wondered how he got every muscle right. Here is his secret. Stubbs spent eighteen months studying dead horses before he published his famous book on their bodies. Working in a quiet farmhouse, he drew horse anatomy layer by layer, and his book, The Anatomy of the Horse, appeared in 1766, just before this painting. Look for the little dog gazing up at the horse's face.",
+      "en_word": "Stubbs spent eighteen months studying dead horses before he published his famous book on their bodies."
+    },
+    "theme": "animals",
+    "title": "The Third Duke of Dorset's Hunter with a Groom and a Dog"
+  },
+  {
+    "creation_year": 1868,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1907,
+      "name": "Currier & Ives"
+    },
+    "image": {
+      "file": "images/a1p23.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "80b39981a1d6d83a",
+      "sha256": "b15bf989bba37869f76bc0bbcd638f94c5e7640a6090490d4d1382d3e997c802",
+      "short_side_px": 2963
+    },
+    "image_id": "a1p23",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/371039",
+      "record_id": "371039",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "The animals are marching two by two across a green landscape, and every one of them is heading for the same enormous wooden boat. This hand-coloured print of Noah's Ark was published by Currier and Ives in New York, the famous printmakers to the people. Pictures like this hung in homes and barber shops all over America. Families bought them for a few cents, and children learned the Bible story by searching the long procession for their favourite animals: elephants, camels, horses, lions and many more, each pair drawn simply and clearly. Look for the two tall giraffes and see which animals are walking beside them.",
+      "en_word": "Pictures like this hung in homes and barber shops all over America."
+    },
+    "theme": "animals",
+    "title": "Noah's Ark"
+  },
+  {
+    "creation_year": 1830,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Edward Hicks"
+    },
+    "image": {
+      "file": "images/a1p24.jpg",
+      "flat_color_ratio": 0.076,
+      "phash": "3d3d373737490614",
+      "sha256": "8c879d005d5e26c798f22a46087667f03c4cecae63898bf5206d04fecdb335e5",
+      "short_side_px": 2866
+    },
+    "image_id": "a1p24",
+    "level": 1,
+    "masterpiece": true,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/11081",
+      "record_id": "11081",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A lion stares straight at you, calm as a house cat, while a leopard, a wolf and a lamb rest side by side around a little child. This is the Peaceable Kingdom, painted about 1830 by Edward Hicks, a Quaker preacher and sign painter from Pennsylvania. The scene illustrates an old prophecy from the book of Isaiah: the wolf would live with the lamb, the leopard lie down with the goat, and a little child would lead them all. Hicks loved this promise of peace so much that he painted it more than sixty times in his life. Look along the bottom edge for the words he painted there himself: ISAIAH 11 Chap.",
+      "en_word": "Hicks loved this promise of peace so much that he painted it more than sixty times in his life."
+    },
+    "theme": "animals",
+    "title": "Peaceable Kingdom"
+  },
+  {
+    "creation_year": 1831,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1863,
+      "name": "Eugène Delacroix"
+    },
+    "image": {
+      "file": "images/a1p25.jpg",
+      "flat_color_ratio": 0.083,
+      "phash": "92d2a2929a8e9eb0",
+      "sha256": "e426e1187305ce59a696beb2e3c90ed4e2b0f0527ef960e72f9394623b2573aa",
+      "short_side_px": 2496
+    },
+    "image_id": "a1p25",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-11-29",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/337357",
+      "record_id": "337357",
+      "retrieved_on": "2026-11-29"
+    },
+    "text": {
+      "en": "A young tiger is playing rough-and-tumble with its mother, and she lets it win. Play is practice: tiger cubs learn to hunt by pouncing on their mother. They practise the same grabs and bites they will one day use for real, while she stays calm and watchful. Eugène Delacroix printed this scene as a lithograph in the art magazine L'Artiste in 1831, so that many people could own it. He drew the tigers from animals he studied at the Paris zoo. With no colour at all, the picture is pure pattern: stripes, fur, rock and shadow locked together. Look for the cub's paws gripping its mother's body as it plays.",
+      "en_word": "Play is practice: tiger cubs learn to hunt by pouncing on their mother."
+    },
+    "theme": "animals",
+    "title": "Young Tiger Playing with Its Mother, from \"L'Artiste\""
   }
 ]
