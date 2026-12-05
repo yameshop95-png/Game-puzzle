@@ -6,13 +6,15 @@ The image hashes are placeholders: the image file is not downloaded yet,
 so these tests cover rule logic only, not image processing.
 """
 import copy
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from validate_manifest import check_duplicates, validate, validate_data  # noqa: E402
+from validate_manifest import check_duplicates, main, validate, validate_data  # noqa: E402
 
 TEXT_60_WORDS = " ".join(
     ["Van Gogh painted this field in the summer of 1889, while he was staying at the asylum in Saint-Remy."]
@@ -242,6 +244,85 @@ class MasterpieceTests(unittest.TestCase):
     def test_val_mp_06_full_level_without_flag_passes(self):
         res = validate_data(make_group(25))
         self.assertTrue(res.ok, res.errors)
+
+    def test_val_mp_07_complete_level_needs_flag_via_main(self):
+        # Contract S3-06, SA-CI-3: the completeness law runs
+        # on the main() path (check_masterpiece_complete),
+        # NOT through validate_data — VAL-MP-06 above keeps
+        # passing on the validate_data path by design.
+        def run_main(records):
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".json", delete=False
+            ) as f:
+                json.dump(records, f)
+                path = f.name
+            try:
+                return main([path])
+            finally:
+                Path(path).unlink()
+
+        self.assertEqual(run_main(make_group(25)), 1)
+        self.assertEqual(run_main(make_group(25, flag_at=23)), 0)
+        self.assertEqual(run_main(make_group(10)), 0)
+
+
+class ShortSideExceptionTests(unittest.TestCase):
+    """Contract S3-06, SA-CI-3: named short-side exceptions.
+
+    SHORT_SIDE_EXCEPTIONS is imported lazily so this file
+    still runs against the pre-S3-06 validator: the new
+    tests then fail individually instead of breaking the
+    whole module at import time.
+    """
+
+    A1P2_SHA = "c905acf8e02c24c5b30f90ad040a8afe43b7b8d2c65faf75b81ac3c53b535be2"
+
+    def _exceptions(self):
+        from validate_manifest import SHORT_SIDE_EXCEPTIONS
+
+        return SHORT_SIDE_EXCEPTIONS
+
+    def _record(self, **image_changes):
+        changes = {
+            "image_id": "a1p2",
+            "image__sha256": self.A1P2_SHA,
+            "image__short_side_px": 2043,
+        }
+        changes.update(image_changes)
+        return make(**changes)
+
+    def test_val_ss_01_matching_exception_passes_and_warns(self):
+        res = validate(self._record())
+        self.assertTrue(res.ok, res.errors)
+        self.assertTrue(
+            any(
+                w.startswith("EXCEPTION short_side: a1p2 2043px < 2048")
+                and w.endswith("(approved by Paul 2026-12-03)")
+                for w in res.warnings
+            ),
+            res.warnings,
+        )
+
+    def test_val_ss_02_wrong_sha256_fails(self):
+        res = validate(self._record(image__sha256="f" * 64))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("short side" in e for e in res.errors), res.errors)
+
+    def test_val_ss_03_wrong_short_side_fails(self):
+        res = validate(self._record(image__short_side_px=2042))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("short side" in e for e in res.errors), res.errors)
+
+    def test_val_ss_04_exception_set_is_exactly_the_pinned_four(self):
+        self.assertEqual(
+            set(self._exceptions()),
+            {"a1p2", "a1p21", "a1p22", "landscapes_1_25"},
+        )
+
+    def test_val_ss_05_every_exception_has_long_side_at_least_1600(self):
+        for image_id, entry in self._exceptions().items():
+            self.assertGreaterEqual(entry["long_side_px"], 1600, image_id)
+            self.assertLess(entry["short_side_px"], 2048, image_id)
 
 
 if __name__ == "__main__":

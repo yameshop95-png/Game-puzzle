@@ -176,21 +176,43 @@ void main() {
 
     test('UNIT-AL-12 fake manifest lives only under test/fixtures', () {
       expect(File('test/fixtures/manifest_valid.json').existsSync(), isTrue);
-      // S1-05 update (SA-S5-1): real content shipped — the
-      // app manifest now lives at content/manifest.json and
-      // holds the settled single a1p1 record (animals/1).
-      // The S1-01 form of this test asserted the file did
-      // not exist yet; that premise ended at S1-05.
+      // S3-06 update (SA-CI-4, controlled rewrite approved
+      // at 7364452137): content now grows by appending
+      // (SA-CI-1), so this test asserts INVARIANTS instead
+      // of the S1-05 single-record shape: the first record
+      // stays a1p1 (animals, level 1), and no real record
+      // may reuse a fixture sha256 — fixtures are fake
+      // content and must never leak into the real manifest.
       final real = File('content/manifest.json');
       expect(real.existsSync(), isTrue);
       final decoded = jsonDecode(real.readAsStringSync());
       expect(decoded, isA<List<dynamic>>());
       final records = decoded as List<dynamic>;
-      expect(records, hasLength(1));
-      final record = records.single as Map<String, dynamic>;
-      expect(record['image_id'], 'a1p1');
-      expect(record['theme'], 'animals');
-      expect(record['level'], 1);
+      expect(records, isNotEmpty);
+      final first = records.first as Map<String, dynamic>;
+      expect(first['image_id'], 'a1p1');
+      expect(first['theme'], 'animals');
+      expect(first['level'], 1);
+      final fixtureDecoded = jsonDecode(
+        File('test/fixtures/manifest_valid.json').readAsStringSync(),
+      );
+      final fixtureRecords = fixtureDecoded as List<dynamic>;
+      final fixtureShas = <String>{
+        for (final r in fixtureRecords)
+          ((r as Map<String, dynamic>)['image']
+                  as Map<String, dynamic>)['sha256']
+              as String,
+      };
+      for (final r in records) {
+        final sha = ((r as Map<String, dynamic>)['image']
+                as Map<String, dynamic>)['sha256']
+            as String;
+        expect(
+          fixtureShas.contains(sha),
+          isFalse,
+          reason: 'real record reuses a fixture sha256: $sha',
+        );
+      }
     });
   });
 }
