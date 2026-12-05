@@ -1012,5 +1012,981 @@
     },
     "theme": "landscapes",
     "title": "The Veteran in a New Field"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_01.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "b2e0d4ccc4ccf036",
+      "sha256": "2eb08a4a8a11fe5722993f8117a6330fc322a50ebfa40aeb44c5b29f1d644394",
+      "short_side_px": 4964
+    },
+    "image_id": "space_1_01",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_noordelijke_sterrenbeelden_Haemisphaerium_stellatum_boreale_cum_subiecto_haemisphaerio_terrestri_(titel_op_object),_RP-P-AO-29-1-28.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-28",
+      "record_id": "RP-P-AO-29-1-28",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A giant globe of star-pictures fills the sky, and every figure your grandparents ever pointed at is hiding in it. This is the northern heaven from Cellarius's Harmonia Macrocosmica of 1660, often called the most beautiful star atlas ever made. The schoolmaster Andreas Cellarius drew the whole sky as one crowded, turning ball, with the earthly hemisphere resting quietly beneath it. Around the edges, little angels hold back the clouds so you can see in. Look near the still centre of the disc for the Great Bear, circling the pole and never setting, just as sailors once steered by it.",
+      "en_word": "Around the edges, little angels hold back the clouds so you can see in."
+    },
+    "theme": "space",
+    "title": "Haemisphaerium Stellatum Boreale cum Subiecto Haemisphaerio Terrestri"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_02.jpg",
+      "flat_color_ratio": 0.12,
+      "phash": "e88cac8c94dccce6",
+      "sha256": "04457073d6e2bbde6bccb8cfe806bfbe0e716f47f9057d3f993ecf47f0c25574",
+      "short_side_px": 2928
+    },
+    "image_id": "space_1_02",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Titelprent_voor_Andreas_Cellarius,_Harmonica_Macrocosmica_seu_Atlas_Universalis_et_Novus,_1708_Atlas_Coelestis_seu_Harmonia_Macrocosmica_(titel_op_object),_RP-P-AO-29-1-1.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-1",
+      "record_id": "RP-P-AO-29-1-1",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Before the star charts begin, the astronomers themselves invite you in. This frontispiece opened Cellarius's Harmonia Macrocosmica in 1660: Urania, the muse of astronomy, sits among the great sky-watchers of the past, surrounded by globes, quadrants and telescopes. Above them, cherubs unroll a banner carrying the book's title, Harmony of the Cosmos. Cellarius was not a famous professor but a school rector in the Dutch town of Hoorn, and this golden atlas was his life's work. Look for the two cherubs at the very top, holding the title banner between the Sun and the Moon.",
+      "en_word": "Cellarius was not a famous professor but a school rector in the Dutch town of Hoorn, and this golden atlas was his life's work."
+    },
+    "theme": "space",
+    "title": "Harmonia Macrocosmica — Frontispiece"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_03.jpg",
+      "flat_color_ratio": 0.106,
+      "phash": "90e0d8c8e4c8ecb2",
+      "sha256": "c3af96a374a8cdc0f949e42ac281cef20d4ae9204b669c1836aa4d7bd699d005",
+      "short_side_px": 4982
+    },
+    "image_id": "space_1_03",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_noordelijke_sterrenbeelden_Haemisphaerii_borealis_coeli_et_terrae_sphaerica_scenographia_(titel_op_object),_RP-P-AO-29-1-27.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-27",
+      "record_id": "RP-P-AO-29-1-27",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Here the northern sky is not a flat map but a great glassy globe, standing over a quiet landscape while tiny people below look up at it. Cellarius called this kind of drawing a scenographia, a stage view, as if you could walk around the heavens and see them from the side. The globe carries all the northern constellations in their places, turning above a small earthly horizon. It is the sky of home for everyone in the northern half of the world. Look for the little observers standing at the bottom, no bigger than your thumbnail, gazing up.",
+      "en_word": "It is the sky of home for everyone in the northern half of the world."
+    },
+    "theme": "space",
+    "title": "Haemisphaerii Borealis Coeli et Terrae Sphaerica Scenographia"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_04.jpg",
+      "flat_color_ratio": 0.077,
+      "phash": "c8e0e4c8d8e4dcc0",
+      "sha256": "751e98fa5eafe7b2cf679f56d653edef024e45f5290b6c85508af844ba66cbb6",
+      "short_side_px": 4972
+    },
+    "image_id": "space_1_04",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_Christelijke_sterrenbeelden_Coelistellati_Christiani_haemisphaerium_prius_(titel_op_object),_RP-P-AO-29-1-24.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-24",
+      "record_id": "RP-P-AO-29-1-24",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "What if the sky told a different story? In 1627 the German lawyer Julius Schiller published a Christian star atlas, replacing the old pagan figures: the twelve signs of the zodiac became the twelve apostles, and the Great Bear became Saint Peter's fishing boat. Cellarius copied Schiller's remade heaven into this plate, the first half of the Christian sky. Almost nobody adopted it, and the old gods and heroes kept their places in the stars. But for one strange moment, the sky might have looked like this. Look for a small boat sailing where the Great Bear should be.",
+      "en_word": "Almost nobody adopted it, and the old gods and heroes kept their places in the stars."
+    },
+    "theme": "space",
+    "title": "Coelistellati Christiani Haemisphaerium Prius"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_05.jpg",
+      "flat_color_ratio": 0.091,
+      "phash": "c4ccd8d8c4d4ccc8",
+      "sha256": "ec688f3f7fb9128161a840b9ca55b7e5e034c94f7f71cb260670cdffe40a3b50",
+      "short_side_px": 4986
+    },
+    "image_id": "space_1_05",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_Christelijke_sterrenbeelden_Coelistellati_Christiani_haemisphaerium_posterius_(titel_op_object),_RP-P-AO-29-1-25.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-25",
+      "record_id": "RP-P-AO-29-1-25",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is the second half of Julius Schiller's Christian heaven, the sky that might have been. Here the southern constellations were recast with figures from the Old Testament, and the great ship Argo, which carried Jason and the Argonauts, became Noah's Ark. Cellarius engraved Schiller's whole remade sky with the same care he gave the real one, two plates of a beautiful idea that the world politely declined. The pagan sky survived, but this gentle alternative survived too, on paper. Look for the Ark, with its roof and windows, sailing among the southern stars.",
+      "en_word": "Cellarius engraved Schiller's whole remade sky with the same care he gave the real one, two plates of a beautiful idea that the world politely declined."
+    },
+    "theme": "space",
+    "title": "Coelistellati Christiani Haemisphaerium Posterius"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_06.jpg",
+      "flat_color_ratio": 0.102,
+      "phash": "d2cc8696968ecc80",
+      "sha256": "fcc9fb70ea38323f49b8b6f7b9658328ba678c979a57b7c31a397af77e2ba160",
+      "short_side_px": 4976
+    },
+    "image_id": "space_1_06",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Aratus_Planisphaerium_Arateum_sive_compages_orbium_mundanorum_(..)_(titel_op_object),_RP-P-AO-29-1-10.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-10",
+      "record_id": "RP-P-AO-29-1-10",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Long before telescopes, a Greek poet named Aratus wrote the sky into a poem. His Phaenomena, from about 275 BC, described every constellation then known. For well over a thousand years it was how Europe learned the stars. Cellarius honoured that ancient poem with this plate, building the turning world-machine on Aratus's arrangement, with the planets riding their rings around a small dark Earth. Sailors, farmers and monks all steered their lives by the sky this poem described. Look for the little planet discs riding the outer rings, each with its own small train of moons.",
+      "en_word": "For well over a thousand years it was how Europe learned the stars."
+    },
+    "theme": "space",
+    "title": "Planisphaerium Arateum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_07.jpg",
+      "flat_color_ratio": 0.075,
+      "phash": "b8f8f0c8a296cef2",
+      "sha256": "020ffe1e5f1fc47bac8349bc3a14de30bb5d676ce8e5e31800ff54f67e9f6105",
+      "short_side_px": 4972
+    },
+    "image_id": "space_1_07",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Ptolemaeus_Planisphaerium_Ptolemaicum_sive_machina_orbium_mundi_ex_hypothesi_(..)_(titel_op_object),_RP-P-AO-29-1-3.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-3",
+      "record_id": "RP-P-AO-29-1-3",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "For fourteen centuries, this was the universe: a small Earth at the centre, wrapped in perfect turning spheres, with the band of the zodiac carrying the Sun, Moon and planets around us. The system came from Claudius Ptolemy of Alexandria, whose book the Almagest, written in the 2nd century AD, ruled astronomy until the 1600s. Cellarius drew Ptolemy's machine in full working order, and two quiet scholars in the bottom corners are still studying it. Look for our Earth at the exact centre, no bigger than a coin, holding the whole heaven around it.",
+      "en_word": "Look for our Earth at the exact centre, no bigger than a coin, holding the whole heaven around it."
+    },
+    "theme": "space",
+    "title": "Planisphaerium Ptolemaicum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_08.jpg",
+      "flat_color_ratio": 0.109,
+      "phash": "d0ecae9a9a9ac8b0",
+      "sha256": "b1ec8c7ed3c96e50c50500524c944b9a7f6bbcb97b075d6638109c093b7021b8",
+      "short_side_px": 4994
+    },
+    "image_id": "space_1_08",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_de_aarde_volgens_het_stelsel_van_Ptolemaeus_Situs_terrae_circulis_coelestibus_circundatae_(titel_op_object),_RP-P-AO-29-1-13.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-13",
+      "record_id": "RP-P-AO-29-1-13",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Imagine our Earth held gently inside heaven's own geometry. In this plate Cellarius wrapped the globe in the great circles of the sky: the equator, the tropics, the path of the Sun, and one wide flat ring, the horizon, slicing through the middle like the rings of Saturn. Every circle had a job, marking seasons, solstices and the Sun's turning points, so a reader could hold the whole year in one picture. It is astronomy drawn as a piece of jewellery. Look for the broad flat ring crossing the globe at its middle, the line of the horizon.",
+      "en_word": "It is astronomy drawn as a piece of jewellery."
+    },
+    "theme": "space",
+    "title": "Situs Terrae Circulis Coelestibus Circundatae"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_09.jpg",
+      "flat_color_ratio": 0.097,
+      "phash": "c8f8b2f2b296cc3a",
+      "sha256": "4efcb4b2708f91aeb7dfcdc2afbbc8fc3abf69ea465f2ee220f6d1765b7a8312",
+      "short_side_px": 4980
+    },
+    "image_id": "space_1_09",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Brahe_Planisphaerium_Braheum_sive_structura_mundi_totius_ex_hypothesi_Tychonis_(..)_(titel_op_object),_RP-P-AO-29-1-8.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-8",
+      "record_id": "RP-P-AO-29-1-8",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Tycho Brahe was the greatest sky-watcher of his age, and he lost part of his nose in a duel over mathematics, wearing a metal one for the rest of his life. He could not accept that the Earth moves, so he built a halfway universe: the Earth stays still at the centre, the Sun circles the Earth, and all the other planets circle the Sun. Cellarius drew Tycho's compromise in these turning rings. It was wrong, but it was the work of a man who measured the sky better than anyone alive. Look for the Sun's ring, carrying the little planets around the still Earth.",
+      "en_word": "Tycho Brahe was the greatest sky-watcher of his age, and he lost part of his nose in a duel over mathematics, wearing a metal one for the rest of his life."
+    },
+    "theme": "space",
+    "title": "Planisphaerium Braheum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_10.jpg",
+      "flat_color_ratio": 0.116,
+      "phash": "cccc9eb4f096cce8",
+      "sha256": "18a831ba7913811266ff4c07b9594da9bfa9c07fadf553f068242353a84adbc5",
+      "short_side_px": 5038
+    },
+    "image_id": "space_1_10",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Brahe_Scenographia_compagis_mundanae_Brahea_(titel_op_object),_RP-P-AO-29-1-9.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-9",
+      "record_id": "RP-P-AO-29-1-9",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is Tycho Brahe's universe seen from the side, as if you were standing outside creation looking in. The Earth hangs at the centre of great tilted rings, and the Sun's path loops around it carrying the planets, exactly as Tycho taught from his island observatory in Denmark. Cellarius loved giving each rival system its finest possible portrait, whichever one was true. Within a lifetime, telescopes would settle the argument, but plates like this kept all the possibilities beautifully alive. Look for the Moon's small circle hugging the Earth, the closest of all the rings.",
+      "en_word": "Cellarius loved giving each rival system its finest possible portrait, whichever one was true."
+    },
+    "theme": "space",
+    "title": "Scenographia Compagis Mundanae Brahea"
+  },
+  {
+    "creation_year": 1525,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1545,
+      "name": "Hans Baldung (called Hans Baldung Grien)"
+    },
+    "image": {
+      "file": "images/space_1_11.jpg",
+      "flat_color_ratio": 0.077,
+      "phash": "b6b6b8ac9a54c3a6",
+      "sha256": "6b6f5f7a775d503aff4a432a07d52f60bae2db06ffad9e36c86a119240147069",
+      "short_side_px": 2438
+    },
+    "image_id": "space_1_11",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/416926",
+      "record_id": "416926",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Twelve signs ride this wooden wheel, and every one of them is painted by hand. Hans Baldung, who had been the most gifted pupil in Albrecht Dürer's workshop, cut this zodiac chart in wood in the early 1500s, when printed star pictures were still brand new. At the centre, the Sun and Moon show their faces side by side. Venus and her son Cupid float at the top right, and a bishop saint watches from the left. In a level of grey engravings, this is the one splash of colour. Look for the red scorpion, hand-painted, curling along the wheel's right side.",
+      "en_word": "In a level of grey engravings, this is the one splash of colour."
+    },
+    "theme": "space",
+    "title": "Chart of the Signs of the Zodiac with Venus, Cupid, and a Bishop Saint"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_12.jpg",
+      "flat_color_ratio": 0.081,
+      "phash": "b0e8d49696d49a12",
+      "sha256": "3bd33f610908c94f578ebca4b8114c164419f9a6eb03e959c7cf6b1c1985c0d0",
+      "short_side_px": 5004
+    },
+    "image_id": "space_1_12",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Copernicus_Planisphaerium_Copernicanum_sive_systema_universi_totius_creati_ex_hypothesi_(..)_(titel_op_object),_RP-P-AO-29-1-6.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-6",
+      "record_id": "RP-P-AO-29-1-6",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Here is the moment the universe turned inside out. In 1543 the Polish churchman Nicolaus Copernicus published his book arguing that the Sun, not the Earth, sits at the centre, and it is said he saw the first printed copy on the day he died. Cellarius gave the new system this radiant portrait: the Sun enthroned at the middle, the planets in their true order around it, and the zodiac as a golden rim. Our Earth became just one ring among six. Look for the small Earth on its ring, carrying its single Moon with it.",
+      "en_word": "Our Earth became just one ring among six."
+    },
+    "theme": "space",
+    "title": "Planisphaerium Copernicanum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_13.jpg",
+      "flat_color_ratio": 0.082,
+      "phash": "cadce4cce4f0cc28",
+      "sha256": "ff67a2d6de70c8e55ab83780a70346c629734f85e199907c7dd39b19611fba99",
+      "short_side_px": 4980
+    },
+    "image_id": "space_1_13",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Copernicus_Scenographia_sytematis_Copernicani_(titel_op_object),_RP-P-AO-29-1-7.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-7",
+      "record_id": "RP-P-AO-29-1-7",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The new universe has a face, and it is looking at you. In this perspective view of Copernicus's system, Cellarius set the Sun at the centre of great oval rings, and gave the Sun and the Earth-Moon pair human faces, as if the cosmos were a living creature. Around the rim runs the zodiac, the road the planets travel. It is the same revolution as the chart beside it in this atlas, but drawn warm and strange, the way it must have felt in 1660. Look for the Sun's calm face at the very centre of the rings.",
+      "en_word": "The new universe has a face, and it is looking at you."
+    },
+    "theme": "space",
+    "title": "Scenographia Systematis Copernicani"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_14.jpg",
+      "flat_color_ratio": 0.097,
+      "phash": "e8cc96e6d4c4ccb0",
+      "sha256": "f001fffa7066fad059a45795aea739bcb865b245c8c6f2eee8e15c08b1a45b33",
+      "short_side_px": 4992
+    },
+    "image_id": "space_1_14",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Ptolemaeus_Orbium_planetarum_terram_complectentium_scenographia_(titel_op_object),_RP-P-AO-29-1-5.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-5",
+      "record_id": "RP-P-AO-29-1-5",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The planets do not circle us in this old drawing; they swirl. Cellarius drew the spheres of the planets as great curling ribbons winding around the Earth, and the result looks startlingly like a spiral galaxy photographed from space, three hundred years before anyone knew galaxies existed. It is really Ptolemy's heaven in perspective, each planet carried on its own turning shell of crystal. The engraver could not have known what he was echoing. Sometimes an old picture waits centuries for its second meaning. Look for the tiny dark Earth sitting quietly at the centre of the whirlpool.",
+      "en_word": "Sometimes an old picture waits centuries for its second meaning."
+    },
+    "theme": "space",
+    "title": "Orbium Planetarum Terram Complectentium Scenographia"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_15.jpg",
+      "flat_color_ratio": 0.092,
+      "phash": "c4c8d4cccce8e828",
+      "sha256": "d1a7efea8cf2f05fd6aa4b7fdb1676bfadd7c631730ef3dd92ee3d617ee6ad71",
+      "short_side_px": 4934
+    },
+    "image_id": "space_1_15",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_het_stelsel_van_Ptolemaeus_Hypothetis_Ptolemaica_sive_communis_planetarum_motus_per_eccentricos_(..)_(titel_op_object),_RP-P-AO-29-1-16.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-16",
+      "record_id": "RP-P-AO-29-1-16",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Wheels within wheels saved the ancient universe. Ptolemy's planets refused to move in simple circles, so astronomers gave each one a small circle riding on a great circle, an epicycle, and the planets looped the way they were seen to loop. This dense, dark plate is that machinery drawn in full: ring inside ring, turning in the black. It looks forbidding, but it worked, predicting the planets' places well enough for calendars and voyages for over a thousand years. Look for one small circle riding on the rim of a larger one, like a coin rolling around a plate.",
+      "en_word": "Wheels within wheels saved the ancient universe."
+    },
+    "theme": "space",
+    "title": "Hypothesis Ptolemaica"
+  },
+  {
+    "creation_year": 1515,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1528,
+      "name": "Albrecht Dürer"
+    },
+    "image": {
+      "file": "images/space_1_16.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "2a8e2a5818160c01",
+      "sha256": "f8c4c0dafc33eeb3bb7867794bd40610f3136ede6708e22f6c316c0643b34eb4",
+      "short_side_px": 2845
+    },
+    "image_id": "space_1_16",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/358367",
+      "record_id": "358367",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is half the sky as Europeans first printed it, drawn by Albrecht Dürer in 1515, among the very first star maps ever published in Europe. Dürer never saw the southern stars; he worked from travellers' reports with the astronomers Johannes Stabius and Conrad Heinfogel, and filled the far south with the figures the ancients had placed there: the great ship Argo, the water serpent Hydra, the Centaur. Some of these stars no European had ever seen with their own eyes. They mapped them anyway, on faith and mathematics. Look for the great ship Argo sailing across the lower part of the chart.",
+      "en_word": "Some of these stars no European had ever seen with their own eyes. They mapped them anyway, on faith and mathematics."
+    },
+    "theme": "space",
+    "title": "The Celestial Globe—Southern Hemisphere"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_17.jpg",
+      "flat_color_ratio": 0.11,
+      "phash": "b4e8d8c4d0d8d4e0",
+      "sha256": "a08b46de4284ae677d848535d2fc862c728a86764dded39e6ea8e66c9edb405c",
+      "short_side_px": 5024
+    },
+    "image_id": "space_1_17",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_zuidelijke_sterrenbeelden_Haemisphaerium_stellatum_australe_antiquum_(titel_op_object),_RP-P-AO-29-1-29.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-29",
+      "record_id": "RP-P-AO-29-1-29",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Welcome to the wild southern sky, the half of heaven that hangs over Australia and the southern oceans. Cellarius filled it in the ancient manner, with the great water serpent Hydra winding between the stars, the Scorpion raising its sting, and the ship Argo sailing below. Much of this sky was still half-legend in 1660, copied from old books and sailors' tales rather than from patient watching. It is the most dramatic plate in this atlas, a reminder that half the sky was once somebody else's home sky. Look for the Scorpion's long tail, curving up with its sting raised.",
+      "en_word": "It is the most dramatic plate in this atlas, a reminder that half the sky was once somebody else's home sky."
+    },
+    "theme": "space",
+    "title": "Haemisphaerium Stellatum Australe Antiquum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_18.jpg",
+      "flat_color_ratio": 0.091,
+      "phash": "b0e8ecccccdce4b0",
+      "sha256": "9f1b97290a4da12282c8788ebddffcb5d55df0ee434a5beaf5b5c3e63c7c05ac",
+      "short_side_px": 5000
+    },
+    "image_id": "space_1_18",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_zuidelijke_sterrenbeelden_Haemisphaerium_scenographicum_australe_coeli_stellati_et_terrae_(titel_op_object),_RP-P-AO-29-1-30.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-30",
+      "record_id": "RP-P-AO-29-1-30",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The southern heaven again, but now as a solid globe you could almost touch, standing over a small earthly scene. Cellarius's scenographia plates work like stage sets: the sky is built in the round, lit from one side, and the little people at the bottom are the audience. Everything the southern hemisphere holds, the Centaur, the Ship, the Southern Fish, is gathered on this one turning ball. In 1660 almost no one in Europe had stood under these stars. The globe was as close as they could get. Look for the tiny figures at the bottom edge, standing in the globe's shadow.",
+      "en_word": "In 1660 almost no one in Europe had stood under these stars. The globe was as close as they could get."
+    },
+    "theme": "space",
+    "title": "Haemisphaerium Scenographicum Australe Coeli Stellati et Terrae"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_19.jpg",
+      "flat_color_ratio": 0.087,
+      "phash": "f0e8d4dcd4ccf094",
+      "sha256": "8dbee9d0ca8bd3556ea98c9a9ac3e90872712df30936027b9c5c344c6262b01b",
+      "short_side_px": 4982
+    },
+    "image_id": "space_1_19",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_zuidelijke_sterrenbeelden_Haemisphaerium_stellatum_australe_aequali_sphaerarum_proportione_(titel_op_object),_RP-P-AO-29-1-31.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-31",
+      "record_id": "RP-P-AO-29-1-31",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This dark, rich globe is the southern sky drawn 'in equal proportion', a third way of looking at the same far stars. Cellarius was generous with viewpoints: the same heaven appears again and again in his atlas, flat, in perspective, and here as a deep shaded ball crowded with figures, while ordinary people go about their evening on the rooftops and terraces below. The contrast is the charm of it, eternity turning above, supper cooking below. Look for the small people standing on the rooftops at the bottom, under all that sky.",
+      "en_word": "The contrast is the charm of it, eternity turning above, supper cooking below."
+    },
+    "theme": "space",
+    "title": "Haemisphaerium Stellatum Australe Aequale Sphaerarum Proportione"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_20.jpg",
+      "flat_color_ratio": 0.094,
+      "phash": "c8ccb6b29696cce8",
+      "sha256": "eacbb33f06a510310979d960ee8671a824f60335b1ddf6e10e67853da7e5e53a",
+      "short_side_px": 4992
+    },
+    "image_id": "space_1_20",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Kaart_van_het_oostelijk_halfrond_met_verschillende_klimaatzones_Hemisphaerium_orbis_antiqui_cumzonis_circulis_et_situ_populorum_diverso_(titel_op_object),_RP-P-AO-29-1-15.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-15",
+      "record_id": "RP-P-AO-29-1-15",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "After so much heaven, here is home: the world people actually knew in the old days, Europe, Africa and Asia, drawn inside the bands of climate the Greeks believed in. A frozen band at the top, a burning band across the middle where they thought no one could live, and the kind temperate bands in between where life was possible. Cellarius included this earthly map in his sky atlas because the two belonged together. The zones of Earth were written by the Sun's path in the sky. Look for the hot middle band, the torrid zone, crossing the centre of the map.",
+      "en_word": "The zones of Earth were written by the Sun's path in the sky."
+    },
+    "theme": "space",
+    "title": "Hemisphaerium Orbis Antiqui cum Zonis, Circulis, et Situ Populorum Diverso"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_21.jpg",
+      "flat_color_ratio": 0.08,
+      "phash": "e8e8e8cccce8f812",
+      "sha256": "f498b1e8ab31e86ecaca07cce155fe8ce087057f7e18dfca79f47673de93d29b",
+      "short_side_px": 4942
+    },
+    "image_id": "space_1_21",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_waarop_de_grootte_van_verschillende_sterren_en_planeten_is_te_zien_Corporum_coelestium_magnitudines_(titel_op_object),_RP-P-AO-29-1-12.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-12",
+      "record_id": "RP-P-AO-29-1-12",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "How big is everything up there? This plate is the old astronomy's answer, drawn as a great bowl of nested spheres with the Sun, Moon, planets and stars as discs of different sizes. In Cellarius's world the Sun was enormous, the stars were small suns, and the Earth, holding everything up from the very bottom, was almost the smallest thing of all. The picture is wrong in its details and right in its feeling: we are tiny, and the sky is not. Look for the little Earth globe at the very bottom, carrying the whole shining pile.",
+      "en_word": "The picture is wrong in its details and right in its feeling: we are tiny, and the sky is not."
+    },
+    "theme": "space",
+    "title": "Corporum Coelestium Magnitudines"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_22.jpg",
+      "flat_color_ratio": 0.108,
+      "phash": "ccd892b2b2a4cc70",
+      "sha256": "629e825966d34d4394233e3b6003826bd461c36948ce36d1c1fae0a4618e1831",
+      "short_side_px": 4984
+    },
+    "image_id": "space_1_22",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_de_baan_van_de_zon_rond_de_aarde,_volgens_Ptolemaeus_Solis_circa_orbem_terrarum_spiralis_revolutio_(titel_op_object),_RP-P-AO-29-1-19.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-19",
+      "record_id": "RP-P-AO-29-1-19",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The Sun does not travel in a plain circle in this drawing; it spirals. Following Ptolemy, Cellarius wound the Sun's yearly path around the Earth in great looping bands, so the globe looks wrapped in string, half in light, half in shadow. The spiral explained the seasons: as the Sun's loop climbed and sank, summer and winter traded places between the halves of the world. It is one of the most dramatic images in the atlas, the Earth turning inside the Sun's embrace. Follow one dark band with your eye as it winds around the globe.",
+      "en_word": "It is one of the most dramatic images in the atlas, the Earth turning inside the Sun's embrace."
+    },
+    "theme": "space",
+    "title": "Solis circa Orbem Terrarum Spiralis Revolutio"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_23.jpg",
+      "flat_color_ratio": 0.086,
+      "phash": "e8cc96968686ccb8",
+      "sha256": "e6eebd9c8e242bb9202e2f97122bb50228fb04dadfb0ce1f32d6711e118cc0de",
+      "short_side_px": 4980
+    },
+    "image_id": "space_1_23",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_de_baan_van_de_maan_rond_de_aarde,_volgens_Ptolemaeus_Theoria_Lunae,_eius_motum_per_eccentricum_et_epicyclum_demonstrans_(titel_op_object),_RP-P-AO-29-1-20.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-20",
+      "record_id": "RP-P-AO-29-1-20",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The Moon is the fastest thing in the old sky, and the hardest to predict. It speeds up, it slows down, it wobbles in its path, and this plate is the machinery astronomers built to keep up with it: the Moon riding a small circle on a great off-centre ring, exactly as Ptolemy designed. Cellarius filled the corners with clouds and watchful angels. The true subject is patience, centuries of people noting the Moon's place, night after night, until the pattern gave in. Look for the little moon discs riding at different points around the rings.",
+      "en_word": "The true subject is patience, centuries of people noting the Moon's place, night after night, until the pattern gave in."
+    },
+    "theme": "space",
+    "title": "Theoria Lunae"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_24.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "e4ecd0f0e8c8cc90",
+      "sha256": "2a9f49dd98bc45fcf88369cb2a1455212b3d97287cb4f4b496596d281788381a",
+      "short_side_px": 4956
+    },
+    "image_id": "space_1_24",
+    "level": 1,
+    "masterpiece": true,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_met_de_noordelijke_sterrenbeelden_Haemisphaerium_stellatum_boreale_antiquum_(titel_op_object),_RP-P-AO-29-1-26.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-26",
+      "record_id": "RP-P-AO-29-1-26",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This is the crown of the atlas: the whole northern heaven in a single disc, and nearly every constellation in this level is hiding somewhere in it. Around the still pole at the centre circle the two Bears, with the Dragon winding between them. Further out ride Perseus and Andromeda, the winged horse Pegasus, Hercules kneeling, and the whole zodiac along the rim. Cellarius poured everything he knew into this one plate, and three and a half centuries later it still rewards a long look. Find the Dragon's long body threading its way between the Great Bear and the Little Bear, near the centre.",
+      "en_word": "Cellarius poured everything he knew into this one plate, and three and a half centuries later it still rewards a long look."
+    },
+    "theme": "space",
+    "title": "Haemisphaerium Stellatum Boreale Antiquum"
+  },
+  {
+    "creation_year": 1660,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1665,
+      "name": "Andreas Cellarius"
+    },
+    "image": {
+      "file": "images/space_1_25.jpg",
+      "flat_color_ratio": 0.088,
+      "phash": "d0e8f0f0ecdcc880",
+      "sha256": "b2e262d6d0cd908c037110ebee896178cca28486003081c7790e5e3bcca8bf0d",
+      "short_side_px": 5000
+    },
+    "image_id": "space_1_25",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Hemelkaart_van_de_baan_van_de_maan_rond_de_aarde_en_de_schijngestalten_van_de_maan_Typus_selenographicus_lunae_phases_et_aspectus_varios_ad_umbrans_(titel_op_object),_RP-P-AO-29-1-21.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/RP-P-AO-29-1-21",
+      "record_id": "RP-P-AO-29-1-21",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The level ends, as the day does, with the Moon. Around a dark and clouded Earth, Cellarius arranged the Moon's changing faces in a ring, crescent by crescent, while a calm Sun with a human face shines from the top of the plate. The study of the Moon's surface had just been given a name, selenography, from Hevelius's great moon atlas of 1647, printed a few years before this one. It is the quietest picture in the set, and the right one to rest on. Count the moon faces as they wax and wane around the ring.",
+      "en_word": "It is the quietest picture in the set, and the right one to rest on."
+    },
+    "theme": "space",
+    "title": "Typus Selenographicus Lunae"
   }
 ]

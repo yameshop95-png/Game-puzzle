@@ -119,6 +119,31 @@ flutter:
     - content/packs/landscapes/1/landscapes_1_23/
     - content/packs/landscapes/1/landscapes_1_06/
     - content/packs/landscapes/1/landscapes_1_25/
+    - content/packs/space/1/space_1_01/
+    - content/packs/space/1/space_1_02/
+    - content/packs/space/1/space_1_03/
+    - content/packs/space/1/space_1_04/
+    - content/packs/space/1/space_1_05/
+    - content/packs/space/1/space_1_06/
+    - content/packs/space/1/space_1_07/
+    - content/packs/space/1/space_1_08/
+    - content/packs/space/1/space_1_09/
+    - content/packs/space/1/space_1_10/
+    - content/packs/space/1/space_1_11/
+    - content/packs/space/1/space_1_12/
+    - content/packs/space/1/space_1_13/
+    - content/packs/space/1/space_1_14/
+    - content/packs/space/1/space_1_15/
+    - content/packs/space/1/space_1_16/
+    - content/packs/space/1/space_1_17/
+    - content/packs/space/1/space_1_18/
+    - content/packs/space/1/space_1_19/
+    - content/packs/space/1/space_1_20/
+    - content/packs/space/1/space_1_21/
+    - content/packs/space/1/space_1_22/
+    - content/packs/space/1/space_1_23/
+    - content/packs/space/1/space_1_24/
+    - content/packs/space/1/space_1_25/
     # The bundled Privacy Policy (contract S4-02,
     # SA-PP-1): a byte-identical copy of the canonical
     # docs/privacy/privacy_policy.md, kept in sync by
