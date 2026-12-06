@@ -3976,5 +3976,981 @@
     },
     "theme": "animals",
     "title": "Young Tiger Playing with Its Mother, from \"L'Artiste\""
+  },
+  {
+    "creation_year": 1776,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1778,
+      "name": "Giovanni Battista Piranesi"
+    },
+    "image": {
+      "file": "images/landmarks_1_01.tif",
+      "flat_color_ratio": 0.084,
+      "phash": "e88293cd879ed8f8",
+      "sha256": "766b8507cb494d22ff5631028b62a0e0a99b43cbb5af4c166ac14b4ff2f6b761",
+      "short_side_px": 5548
+    },
+    "image_id": "landmarks_1_01",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1922.225",
+      "record_id": "1922.225",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Seen from above, the Colosseum becomes a perfect stone oval — and in 1776 it was already a ruin older than most countries. The amphitheatre opened in AD 80 and could seat some 50,000 Romans for gladiator contests and wild-beast hunts. The wooden arena floor has vanished, so this print looks straight down into the tunnels where fighters and animals once waited in the dark. Giovanni Battista Piranesi, a Venetian who made Rome his home, etched the view for his famous series of Roman scenes. His prints taught Europe to dream about Rome. Look for the tiny visitors standing in the middle of the arena, small as ants.",
+      "en_word": "His prints taught Europe to dream about Rome."
+    },
+    "theme": "landmarks",
+    "title": "Views of Rome: The Colosseum"
+  },
+  {
+    "creation_year": 1742,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1768,
+      "name": "Canaletto"
+    },
+    "image": {
+      "file": "images/landmarks_1_02.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "21610141e1238bab",
+      "sha256": "d59de72d8bdd9948f94808bb33391aea98c95cdd47837570123fc980827bd30e",
+      "short_side_px": 19150
+    },
+    "image_id": "landmarks_1_02",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.32588.html",
+      "record_id": "32588",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Venice is dressed in its best clothes. Canaletto painted the city's ceremonial front door: the pink, lace-like Doge's Palace, the domed Basilica of St Mark, and crowds drifting across the Piazzetta in morning light. His customers were Grand Tour travellers who wanted Venice in a frame. The palace was the home of the doges, who ruled Venice's trading empire for a thousand years. Inside the basilica rest the relics of St Mark, carried here from Egypt in the year 828. As you piece it together, look for the three tall flag masts standing in a row before the church.",
+      "en_word": "His customers were Grand Tour travellers who wanted Venice in a frame."
+    },
+    "theme": "landmarks",
+    "title": "The Square of Saint Mark's, Venice"
+  },
+  {
+    "creation_year": 1761,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1778,
+      "name": "Giovanni Battista Piranesi"
+    },
+    "image": {
+      "file": "images/landmarks_1_03.tif",
+      "flat_color_ratio": 0.076,
+      "phash": "db79e4dedcde9c0b",
+      "sha256": "6379efd79aba2cc83e9a41ff8dd8def3deeef5d5a3fe2f5554213dddb912da64",
+      "short_side_px": 4584
+    },
+    "image_id": "landmarks_1_03",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1922.5",
+      "record_id": "1922.5",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This temple has a hole in its roof, and Romans have loved it that way for 1,900 years. The Pantheon was rebuilt under the emperor Hadrian around AD 126, and its vast dome is still the largest of its kind in the world. Its only window is a round hole open to the sky. Rain falls in and drains away through hidden holes in the floor. Becoming a church in 609 saved the building from ruin. Piranesi etched this view in 1761, fountain and all. Look for the small Egyptian obelisk riding on the fountain in front of the columns.",
+      "en_word": "Its only window is a round hole open to the sky."
+    },
+    "theme": "landmarks",
+    "title": "Views of Rome: The Pantheon"
+  },
+  {
+    "creation_year": 1730,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1768,
+      "name": "Workshop of Canaletto"
+    },
+    "image": {
+      "file": "images/landmarks_1_04.jpg",
+      "flat_color_ratio": 0.12,
+      "phash": "2342001352755699",
+      "sha256": "df7aeff35121f6e63762891f1ce611fb054e577353588eb22fabd7b82dcdff4a",
+      "short_side_px": 4866
+    },
+    "image_id": "landmarks_1_04",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "rijksmuseum",
+      "license_evidence_url": "https://commons.wikimedia.org/wiki/File:Het_Canal_Grande_met_de_Ponte_Rialto_en_de_Fondaco_dei_Tedeschi,_SK-A-3385.jpg",
+      "license_text": "CC0 1.0 (Rijksmuseum open data — public domain dedication)",
+      "object_url": "https://www.rijksmuseum.nl/en/collection/SK-A-3385",
+      "record_id": "SK-A-3385",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "In Venice the main street is made of water. Canaletto's workshop shows the Grand Canal flowing toward the white stone Rialto Bridge, with gondolas, barges and ferries threading between the palaces. For more than 250 years this was the only bridge across the Grand Canal. On the right bank stands the Fondaco dei Tedeschi, once the warehouse and home of Venice's German merchants, who traded under the watch of the republic. Canaletto painted this shining view again and again for visitors who wanted to carry Venice home. Look for the little black gondolas slipping under the bridge's single arch.",
+      "en_word": "For more than 250 years this was the only bridge across the Grand Canal."
+    },
+    "theme": "landmarks",
+    "title": "The Grand Canal with the Rialto Bridge and the Fondaco dei Tedeschi, Venice"
+  },
+  {
+    "creation_year": 1780,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1797,
+      "name": "John Robert Cozens"
+    },
+    "image": {
+      "file": "images/landmarks_1_05.jpg",
+      "flat_color_ratio": 0.077,
+      "phash": "451d61654dcc9204",
+      "sha256": "f3a251e812b65395977897463ea54aa7e3999494f554af534f037a9d53bbd70c",
+      "short_side_px": 8886
+    },
+    "image_id": "landmarks_1_05",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.136741.html",
+      "record_id": "136741",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Rome's greatest dome is dissolving into the morning. From across the River Tiber, John Robert Cozens painted St Peter's Basilica as a pale ghost behind summer trees, its vast dome — designed by Michelangelo — softening into mist. The basilica, finished in 1626, is the largest church in the world, yet here it weighs almost nothing. Cozens travelled through Italy in the 1770s and became a master of this silvery, half-dreamed landscape. Constable called him the greatest genius who ever touched landscape. While you work, look for the tiny boat drifting on the river in the lower right corner.",
+      "en_word": "Constable called him the greatest genius who ever touched landscape."
+    },
+    "theme": "landmarks",
+    "title": "Saint Peter's from the Tiber"
+  },
+  {
+    "creation_year": 1890,
+    "creator": {
+      "anonymous": true,
+      "death_year": null,
+      "name": "anonymous"
+    },
+    "image": {
+      "file": "images/landmarks_1_06.jpg",
+      "flat_color_ratio": 0.09,
+      "phash": "cbc2e5b392135232",
+      "sha256": "c569ebb39fda2d1eb9190c024d6046b5bdf2954738eedaba081af227915b1696",
+      "short_side_px": 2527
+    },
+    "image_id": "landmarks_1_06",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/271707",
+      "record_id": "271707",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The tower still smells of new iron. This photograph was taken in the 1890s, within a few years of the Eiffel Tower's opening at the great Paris exhibition of 1889, held to celebrate a century since the French Revolution. For forty years it would remain the tallest structure on Earth. Many famous artists signed a protest begging Paris to stop it. They lost; the crowds below the arch clearly adore it. The fair's domed palace sits framed exactly inside the tower's curve, and a fountain plays in front. Look for the visitors in their long coats and tall hats, out for a day in the future.",
+      "en_word": "Many famous artists signed a protest begging Paris to stop it."
+    },
+    "theme": "landmarks",
+    "title": "Eiffel Tower"
+  },
+  {
+    "creation_year": 1884,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1898,
+      "name": "Félix-Hilaire Buhot"
+    },
+    "image": {
+      "file": "images/landmarks_1_07.jpg",
+      "flat_color_ratio": 0.078,
+      "phash": "36b496d4c4358acc",
+      "sha256": "bcd2fd3faebb039a988d680df2f56ce9275abc39de392bf0ce593e514a57e4e2",
+      "short_side_px": 2670
+    },
+    "image_id": "landmarks_1_07",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/386085",
+      "record_id": "386085",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A Frenchman fell in love with foggy London. Félix Buhot crossed the Channel in the 1880s and etched the city he adored: Westminster Bridge crowded with omnibuses, the Thames glittering, and the great clock tower rising through the murk. The tower had been finished in 1859; Big Ben is really the name of the bell inside it. Buhot printed his plates by hand and treated each one as weather — wiping the ink so every impression has its own mist. He could not resist doodling whole extra scenes in the margins. Look along the edges of this print for his tiny ships, birds and street scenes hiding there.",
+      "en_word": "He could not resist doodling whole extra scenes in the margins."
+    },
+    "theme": "landmarks",
+    "title": "Westminster Bridge, or Westminster Clock Tower"
+  },
+  {
+    "creation_year": 1842,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1874,
+      "name": "Thomas Shotter Boys"
+    },
+    "image": {
+      "file": "images/landmarks_1_08.tif",
+      "flat_color_ratio": 0.077,
+      "phash": "5e4f3fbc9e96f3e4",
+      "sha256": "20f8eb6dd38322eb1799cc8fba770400d94e20cb372c641e556bcedd77f54732",
+      "short_side_px": 4709
+    },
+    "image_id": "landmarks_1_08",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1946.10.h",
+      "record_id": "1946.10.h",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "In 1842 the busiest street in London was its river. Thomas Shotter Boys drew the Thames from Waterloo Bridge for his book London As It Is: a floating traffic jam of barges, sailing wherries and early steamboats, with factory chimneys smoking on the Lambeth bank. Across the water stands Westminster. The old palace had burned down eight years earlier, and the new one was still rising. Boys was famous for views so exact that Londoners used them as records of a city changing before their eyes. As the pieces settle, look for a little steamboat threading the crowd, its funnel trailing smoke.",
+      "en_word": "The old palace had burned down eight years earlier, and the new one was still rising."
+    },
+    "theme": "landmarks",
+    "title": "London As It Is: Westminster, from Waterloo Bridge"
+  },
+  {
+    "creation_year": 1876,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1896,
+      "name": "Alfred William Hunt"
+    },
+    "image": {
+      "file": "images/landmarks_1_09.jpg",
+      "flat_color_ratio": 0.1,
+      "phash": "0fc7a5c080a2c4c4",
+      "sha256": "33177820342ee51af90721ebf3fb4471167ddeec5b045f885a26ad32d0952948",
+      "short_side_px": 8921
+    },
+    "image_id": "landmarks_1_09",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.219052.html",
+      "record_id": "219052",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Twice a day, the sea locks this fortress away. Mont Saint-Michel rises from a rocky island off the Normandy coast, crowned by an abbey that pilgrims reached by walking across the sands at low tide. People say the tide returns at the speed of a galloping horse, and the bay's quicksands were feared for centuries. Alfred William Hunt, an English watercolourist devoted to wild coastlines, painted the town's ramparts standing in calm water under a huge sky. The mood is quiet, but every stone here was built to defy the ocean. Look for the squat round tower standing guard where the walls meet the sea.",
+      "en_word": "People say the tide returns at the speed of a galloping horse, and the bay's quicksands were feared for centuries."
+    },
+    "theme": "landmarks",
+    "title": "The Ramparts, Mont St. Michel, France"
+  },
+  {
+    "creation_year": 1884,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1898,
+      "name": "Félix-Hilaire Buhot"
+    },
+    "image": {
+      "file": "images/landmarks_1_10.jpg",
+      "flat_color_ratio": 0.076,
+      "phash": "90b4aca8e898b6f4",
+      "sha256": "6c32cb3a53c52c59331e54e9042adef179d1b3ef1405ed566e59be7d362396ed",
+      "short_side_px": 8818
+    },
+    "image_id": "landmarks_1_10",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.132380.html",
+      "record_id": "132380",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "London's palace floats on its river. After fire destroyed the old palace in a single night in 1834, the new Palace of Westminster rose in golden stone, designed by Charles Barry with the brilliant young Augustus Pugin, and finished around 1870. Félix Buhot etched it in 1884 from across the Thames, where its towers and pinnacles double themselves in the water between the boats. Like his other London plates, this one wears a border of his own sketches, a frame of little scenes around the scene. As you build it, look for the small steamboats puffing across the river in front of the palace.",
+      "en_word": "Like his other London plates, this one wears a border of his own sketches, a frame of little scenes around the scene."
+    },
+    "theme": "landmarks",
+    "title": "Westminster Palace"
+  },
+  {
+    "creation_year": 1831,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/landmarks_1_11.tif",
+      "flat_color_ratio": 0.088,
+      "phash": "809c3c1c38cc80a0",
+      "sha256": "342776b8cc414c2c894cb67d5c09cd5f377026d58afd1d984e7b9f61a44b7d63",
+      "short_side_px": 8433
+    },
+    "image_id": "landmarks_1_11",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1930.189",
+      "record_id": "1930.189",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "On a clear autumn morning, Mount Fuji blushes. A warm south wind has swept the sky clean, and the rising sun turns the great mountain's bare slopes red, while snow still crowns the top and thin clouds streak past below. Katsushika Hokusai was about seventy years old when he designed it. This print, nicknamed Red Fuji, belongs to his Thirty-six Views of Mount Fuji, the series that carried the mountain's image around the world. Everything here is calm: no storm, no boats, just the mountain breathing in first light. Look near the lower slopes for tiny travellers walking a path through the dark green trees.",
+      "en_word": "Katsushika Hokusai was about seventy years old when he designed it."
+    },
+    "theme": "landmarks",
+    "title": "South Wind, Clear Sky (Red Fuji), from Thirty-six Views of Mount Fuji"
+  },
+  {
+    "creation_year": 1865,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1912,
+      "name": "Samuel Bourne"
+    },
+    "image": {
+      "file": "images/landmarks_1_12.tif",
+      "flat_color_ratio": 0.074,
+      "phash": "8b0b9f4d4fcc1e3f",
+      "sha256": "a07057292dfa23397aad51243037c1366310167af0d85d49488fed7430e616e2",
+      "short_side_px": 5381
+    },
+    "image_id": "landmarks_1_12",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/2024.5.40",
+      "record_id": "2024.5.40",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The most famous tomb on Earth is playing hide-and-seek. Samuel Bourne photographed the Taj Mahal from its garden in the 1860s, letting trees and shadow frame the white dome until it glows through the leaves. Bourne had crossed India with cameras, chemicals and tents. His glass negatives were carried across India by a train of porters. The Taj itself was already two centuries old: the Mughal emperor Shah Jahan built it between 1632 and 1653 for his beloved wife Mumtaz Mahal. Two gardeners rest in the shade, used to the view. Look in the lower left corner for Bourne's own signature and plate number, scratched into the negative.",
+      "en_word": "His glass negatives were carried across India by a train of porters."
+    },
+    "theme": "landmarks",
+    "title": "Agra. View of the Taj from the Garden"
+  },
+  {
+    "creation_year": 1880,
+    "creator": {
+      "anonymous": true,
+      "death_year": null,
+      "name": "anonymous"
+    },
+    "image": {
+      "file": "images/landmarks_1_13.tif",
+      "flat_color_ratio": 0.073,
+      "phash": "55159bd1db5b5927",
+      "sha256": "2c788f3081201235020bd5225f32d47edbbca365cdc1210abf6d4fd40b55e2be",
+      "short_side_px": 4352
+    },
+    "image_id": "landmarks_1_13",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/2015.35",
+      "record_id": "2015.35",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The jungle kept this doorway secret for centuries. Angkor Wat, in Cambodia, is the largest religious monument on Earth, built in the early 1100s for King Suryavarman II as a temple to the Hindu god Vishnu. Its towers were raised to mirror the home of the gods. When the capital moved away, the forest swallowed the surrounding city, though Buddhist monks never entirely left the temple. A French naturalist's account, published in 1864, made its wonders famous in Europe. This photograph, from about 1880, shows a single carved doorway inside the walls. Look closely above the door: the stone lintel is alive with carved figures.",
+      "en_word": "Its towers were raised to mirror the home of the gods."
+    },
+    "theme": "landmarks",
+    "title": "Doorway Through an Inner Enclosure, Angkor Wat, Cambodia"
+  },
+  {
+    "creation_year": 1871,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1921,
+      "name": "John Thomson"
+    },
+    "image": {
+      "file": "images/landmarks_1_14.tif",
+      "flat_color_ratio": 0.074,
+      "phash": "3f3f7fff0fa93013",
+      "sha256": "f9150a38cc3d009c5a2220c72922809321b402a5926a3f6abda349c7da5f5f71",
+      "short_side_px": 4508
+    },
+    "image_id": "landmarks_1_14",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1996.248",
+      "record_id": "1996.248",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A grey stone ribbon follows the mountain ridge — and it was built to stop armies. John Thomson, a Scottish photographer who spent four years travelling through China, hauled his camera up these hills around 1871. Photography then meant glass plates and a tent of chemicals. Every plate had to be coated, exposed and developed on the spot, in a portable darkroom. His pictures, published in Illustrations of China and Its People, gave most Europeans their first true sight of China. The wall here is the Ming dynasty's mountain frontier, climbing and dipping with the land. Look along the skyline for the square watchtower keeping its lonely lookout.",
+      "en_word": "Every plate had to be coated, exposed and developed on the spot, in a portable darkroom."
+    },
+    "theme": "landmarks",
+    "title": "View of the Great Wall, China"
+  },
+  {
+    "creation_year": 1831,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1849,
+      "name": "Katsushika Hokusai"
+    },
+    "image": {
+      "file": "images/landmarks_1_15.tif",
+      "flat_color_ratio": 0.12,
+      "phash": "920dbcde9cf8828a",
+      "sha256": "c71564d2e5502a540ed92c85888cbbfdb92c73f2742840f6082ace333febbcd9",
+      "short_side_px": 4126
+    },
+    "image_id": "landmarks_1_15",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1940.1002",
+      "record_id": "1940.1002",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Yesterday this mountain blushed in sunshine; today it is standing through a storm. In Hokusai's Rain Below the Mountain, a summer tempest breaks across Fuji's lower slopes while the peak rises black and unmoved above the weather. Rain slashes the foothills in grey strokes, and the fields below flash white and dark. Above the storm, the summit does not move. The print is the moody twin of Red Fuji, from the same beloved series: Hokusai loved showing that a mountain has as many faces as the sky gives it. Your detail to hunt for is the jagged bolt of lightning cracking open the dark at the mountain's foot.",
+      "en_word": "Above the storm, the summit does not move."
+    },
+    "theme": "landmarks",
+    "title": "Rain Below the Mountain, from Thirty-six Views of Mount Fuji"
+  },
+  {
+    "creation_year": 1846,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1864,
+      "name": "David Roberts"
+    },
+    "image": {
+      "file": "images/landmarks_1_16.tif",
+      "flat_color_ratio": 0.08,
+      "phash": "929ecab2b232b298",
+      "sha256": "7791b4f0224de48de281b04159a38048cf4a5668dba19749b35f930a5e41e8fb",
+      "short_side_px": 4644
+    },
+    "image_id": "landmarks_1_16",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/2012.181",
+      "record_id": "2012.181",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A lion with a king's face is sinking into the sand. The Great Sphinx of Giza was carved from one ridge of living rock about 4,500 years ago, and for most of its life the desert has tried to bury it. When this picture was drawn, desert sand buried the Sphinx to its chest. David Roberts, a Scottish scene-painter, reached Egypt in 1838 and drew its monuments with a surveyor's care; Louis Haghe then turned his drawings into these glowing lithographs. Full clearance of the sand only came in the 1920s. Look for the two great pyramids standing guard behind the Sphinx, one over each shoulder.",
+      "en_word": "When this picture was drawn, desert sand buried the Sphinx to its chest."
+    },
+    "theme": "landmarks",
+    "title": "Egypt and Nubia, Volume I: The Great Sphinx, Pyramids of Gezeeh"
+  },
+  {
+    "creation_year": 1848,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1864,
+      "name": "David Roberts"
+    },
+    "image": {
+      "file": "images/landmarks_1_17.tif",
+      "flat_color_ratio": 0.096,
+      "phash": "060606d69e0232a0",
+      "sha256": "b9dbadc9a02f094ce67eeac3555adfd68a37a265471ccc3d0436c9c019ebb530",
+      "short_side_px": 4813
+    },
+    "image_id": "landmarks_1_17",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/2012.155",
+      "record_id": "2012.155",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "These were the oldest things on Earth that still had a shape. David Roberts looked across the Nile's floodwater in the 1840s toward the pyramids of Giza, already some 4,300 years old when he drew them. For more than 3,800 years, the Great Pyramid was the tallest thing human hands had ever built. Nothing in Roberts' Britain — not its cathedrals, not its castles — came within two thousand years of their age. He gives them a quiet, silvery light, with farmland, palms and travellers small in the foreground. Look for the tiny camel caravan crossing the plain, each animal no bigger than your thumbnail.",
+      "en_word": "For more than 3,800 years, the Great Pyramid was the tallest thing human hands had ever built."
+    },
+    "theme": "landmarks",
+    "title": "Egypt and Nubia, Volume II: Pyramids of Geezeh"
+  },
+  {
+    "creation_year": 1839,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1864,
+      "name": "David Roberts"
+    },
+    "image": {
+      "file": "images/landmarks_1_18.tif",
+      "flat_color_ratio": 0.093,
+      "phash": "0800c1b28c93d2cc",
+      "sha256": "97348e058528f0601a6a416f96ea1b91dbc647d211ff496e8be3a49eabb99bd7",
+      "short_side_px": 4068
+    },
+    "image_id": "landmarks_1_18",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1927.118",
+      "record_id": "1927.118",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Three faiths hold this small hill city sacred, and all of them are in this view. David Roberts reached Jerusalem at Easter 1839 and climbed the Mount of Olives to draw the city across the Kidron valley: domes, minarets and church towers packed inside golden walls. The city walls you see were built by Sultan Suleiman in the 1530s. At the centre stands the great domed shrine on the ancient temple platform, a landmark for thirteen centuries. Roberts' Holy Land drawings, published in London, shaped how the West imagined this city for generations. In the foreground, look for the pale gravestones scattered down the Mount of Olives.",
+      "en_word": "The city walls you see were built by Sultan Suleiman in the 1530s."
+    },
+    "theme": "landmarks",
+    "title": "Jerusalem from the Mount of Olives"
+  },
+  {
+    "creation_year": 1839,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1864,
+      "name": "David Roberts"
+    },
+    "image": {
+      "file": "images/landmarks_1_19.tif",
+      "flat_color_ratio": 0.1,
+      "phash": "e89a86473216c0f0",
+      "sha256": "6194c9f773c5301d579f0c81462a77aeb2f2eb6b7275e6d2da433d0637018c89",
+      "short_side_px": 4496
+    },
+    "image_id": "landmarks_1_19",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/1927.141",
+      "record_id": "1927.141",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "At the top of eight hundred rock-cut steps, a temple appears inside a mountain. This is El Deir, the Monastery, the largest monument of Petra, the rose-red city the Nabataean Arabs carved into Jordan's cliffs and grew rich on the incense trade. Its doorway alone could swallow a house. The city stayed hidden from Western eyes until a Swiss explorer reached it in disguise in 1812. David Roberts made the climb in 1839 and set his tiny figures where they belong — at the cliff's feet, to prove the scale. Look into the great doorway's shadow: it is one single opening in a facade nearly fifty metres wide.",
+      "en_word": "The city stayed hidden from Western eyes until a Swiss explorer reached it in disguise in 1812."
+    },
+    "theme": "landmarks",
+    "title": "El Deir, Petra"
+  },
+  {
+    "creation_year": 1880,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1880,
+      "name": "Sanford Robinson Gifford"
+    },
+    "image": {
+      "file": "images/landmarks_1_20.jpg",
+      "flat_color_ratio": 0.106,
+      "phash": "5776d6d0d6561407",
+      "sha256": "9101b1b5b63ebe1dead93e6eed22785df35109d20eaab14e753f1243e99ba3fa",
+      "short_side_px": 12019
+    },
+    "image_id": "landmarks_1_20",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.121547.html",
+      "record_id": "121547",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "The most imitated building in history is resting in evening gold. The Parthenon was raised above Athens between 447 and 432 BC as the temple of Athena, and its columns have been copied on banks, courts and museums ever since. For two thousand years it survived almost whole. A single shell in 1687 blew its roof to the sky. Venetian gunners hit the gunpowder the Ottoman defenders had stored inside, and the explosion split the temple open. Sanford Robinson Gifford, an American landscape painter, sketched the ruins on a journey in 1869 and gave them this honeyed sunset. Look for the fallen column drums lying like coins in the grass.",
+      "en_word": "A single shell in 1687 blew its roof to the sky."
+    },
+    "theme": "landmarks",
+    "title": "Ruins of the Parthenon"
+  },
+  {
+    "creation_year": 1885,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1918,
+      "name": "Auguste Louis Lepère"
+    },
+    "image": {
+      "file": "images/landmarks_1_21.tif",
+      "flat_color_ratio": 0.089,
+      "phash": "d84c6e6cb298eee6",
+      "sha256": "3b9c1376fc9b3a0c32ab02f6984f086937237b6a2812d9c4dec962cc78773027",
+      "short_side_px": 4165
+    },
+    "image_id": "landmarks_1_21",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "cleveland_museum_of_art",
+      "license_evidence_url": "https://www.clevelandart.org/open-access",
+      "license_text": "CC0 1.0 (Cleveland Museum of Art Open Access)",
+      "object_url": "https://www.clevelandart.org/art/2007.293",
+      "record_id": "2007.293",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Lady Liberty — but look twice at the city. This is Paris, not New York. While the full-size statue was being finished in a Paris workshop, packed into crates and shipped across the Atlantic, the Americans living in Paris decided their city deserved one too. Paris keeps a quarter-size Liberty of its own. Auguste Lepère engraved the presentation for the magazine Le Monde Illustré in 1885, crowds in their best clothes packed beneath the statue. The smaller sister still stands today on an island in the Seine, close enough to wave at the Eiffel Tower. Look among the crowd for the flags and banners of the celebration.",
+      "en_word": "Paris keeps a quarter-size Liberty of its own."
+    },
+    "theme": "landmarks",
+    "title": "Liberty Enlightening the World, Offered to the City of Paris by the Americans"
+  },
+  {
+    "creation_year": 1885,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1895,
+      "name": "Currier & Ives"
+    },
+    "image": {
+      "file": "images/landmarks_1_22.jpg",
+      "flat_color_ratio": 0.091,
+      "phash": "c0b4f0f0f0d4d870",
+      "sha256": "9beb06ecfaac65c2a4e8000026708d67105d76f5049410a3e2afdae57e5dc3d1",
+      "short_side_px": 2939
+    },
+    "image_id": "landmarks_1_22",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "the_met",
+      "license_evidence_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+      "license_text": "CC0 1.0 (The Met Open Access policy)",
+      "object_url": "https://www.metmuseum.org/art/collection/search/380847",
+      "record_id": "380847",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "This picture shows the future — and it was printed to pay for it. When Currier and Ives sold this hand-coloured lithograph in 1885, the Statue of Liberty had just arrived from France in 350 pieces, but New York had run out of money to build her pedestal. She stood in crates while a newspaper campaign begged ordinary readers for pennies. More than 120,000 people, most giving less than a dollar, paid for the pedestal. The print imagines the finished harbour, crowded with ships and flags, exactly as the fundraisers promised. A year later, in October 1886, the real unveiling matched it. Look for her torch, lifted high above the harbour.",
+      "en_word": "More than 120,000 people, most giving less than a dollar, paid for the pedestal."
+    },
+    "theme": "landmarks",
+    "title": "The Great Bartholdi Statue – Liberty Enlightening the World"
+  },
+  {
+    "creation_year": 1916,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1919,
+      "name": "Rachael Robinson Elmer"
+    },
+    "image": {
+      "file": "images/landmarks_1_23.jpg",
+      "flat_color_ratio": 0.092,
+      "phash": "3e07a61e8f83939e",
+      "sha256": "81fa6c331646a915ac0516b0e163f8f861bfaed6c16f1d4cf9220bbc54c48659",
+      "short_side_px": 3354
+    },
+    "image_id": "landmarks_1_23",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.147753.html",
+      "record_id": "147753",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "A bridge, rebuilt as a patchwork of pure colour. Rachael Robinson Elmer, a Vermont artist beloved for her hand-printed postcards, carved this linocut in 1916, breaking the Brooklyn Bridge into bold patches of teal, gold and rose. The real bridge, opened in 1883, was the longest suspension bridge on Earth. Its designer, John Roebling, died after an accident at the site before building began. His son Washington took over, then fell ill and directed the work by telescope from his Brooklyn window. His wife Emily carried his words to the builders. Look at the bottom edge: Elmer has carved the picture's own title into the design.",
+      "en_word": "His wife Emily carried his words to the builders."
+    },
+    "theme": "landmarks",
+    "title": "Brooklyn Bridge Late Afternoon"
+  },
+  {
+    "creation_year": 1857,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1900,
+      "name": "Frederic Edwin Church"
+    },
+    "image": {
+      "file": "images/landmarks_1_24.jpg",
+      "flat_color_ratio": 0.087,
+      "phash": "e3cf833c3d66d33d",
+      "sha256": "bbcd27b22fb20460592b152ec1d8e9484a58adeba752dac69cf0220c168b95db",
+      "short_side_px": 12955
+    },
+    "image_id": "landmarks_1_24",
+    "level": 1,
+    "masterpiece": true,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "national_gallery_of_art",
+      "license_evidence_url": "https://www.nga.gov/about/open-access-images.html",
+      "license_text": "CC0 1.0 (National Gallery of Art Open Access — public domain dedication)",
+      "object_url": "https://www.nga.gov/collection/art-object-page.166436.html",
+      "record_id": "166436",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Stand at the very lip of the Horseshoe Falls, where the whole river bends and pours itself into the mist. Frederic Edwin Church painted this in 1857 after sketching on the Canadian shore, and when the canvas was shown in New York it caused a sensation. Visitors paid twenty-five cents each and peered at it through opera glasses. At thirty-one, Church became America's most famous landscape painter on the strength of this one view. There are no people and no buildings — just water, light and weather, arranged like a cathedral. Somewhere in the spray a rainbow is always forming and dissolving. Find it: a pale arc of colour hanging in the mist at the falls' heart.",
+      "en_word": "Visitors paid twenty-five cents each and peered at it through opera glasses."
+    },
+    "theme": "landmarks",
+    "title": "Niagara"
+  },
+  {
+    "creation_year": 1820,
+    "creator": {
+      "anonymous": false,
+      "death_year": 1863,
+      "name": "Alvan Fisher"
+    },
+    "image": {
+      "file": "images/landmarks_1_25.jpg",
+      "flat_color_ratio": 0.092,
+      "phash": "1f1b5f2727878d66",
+      "sha256": "165be1d1ddb7bf0980a5c10e4e06cc26bc2c5be397daf50a12ab7da9f47acb58",
+      "short_side_px": 2151
+    },
+    "image_id": "landmarks_1_25",
+    "level": 1,
+    "publication_year": null,
+    "reviewed_by": "James",
+    "reviewed_on": "2026-12-03",
+    "rights": {
+      "contains_identifiable_person": false,
+      "status": "cc0",
+      "trademark_or_logo": false
+    },
+    "source": {
+      "institution": "smithsonian",
+      "license_evidence_url": "https://www.si.edu/openaccess",
+      "license_text": "CC0 1.0 (Smithsonian Open Access)",
+      "object_url": "https://americanart.si.edu/artwork/general-view-falls-niagara-8340",
+      "record_id": "saam_1967.85",
+      "retrieved_on": "2026-12-03"
+    },
+    "text": {
+      "en": "Before the hotels, the railways and the honeymoon suites, there was this: two white curtains of water in an endless green forest. Alvan Fisher painted the falls in 1820, when he was among the very first American artists to make the journey. In 1820 the falls were still a wilderness wonder at the end of a stagecoach road. From the Canadian cliff he shows both cataracts at once — the straight American Fall and the curving Horseshoe — with the river running calm below and the spray cloud rising over the trees. Look for the tiny onlookers at the cliff's edge, one of them pointing, doing exactly what visitors still do.",
+      "en_word": "In 1820 the falls were still a wilderness wonder at the end of a stagecoach road."
+    },
+    "theme": "landmarks",
+    "title": "A General View of the Falls of Niagara"
   }
 ]

@@ -193,6 +193,31 @@ flutter:
     - content/packs/maps/1/maps_1_23/
     - content/packs/maps/1/maps_1_24/
     - content/packs/maps/1/maps_1_25/
+    - content/packs/landmarks/1/landmarks_1_01/
+    - content/packs/landmarks/1/landmarks_1_02/
+    - content/packs/landmarks/1/landmarks_1_03/
+    - content/packs/landmarks/1/landmarks_1_04/
+    - content/packs/landmarks/1/landmarks_1_05/
+    - content/packs/landmarks/1/landmarks_1_06/
+    - content/packs/landmarks/1/landmarks_1_07/
+    - content/packs/landmarks/1/landmarks_1_08/
+    - content/packs/landmarks/1/landmarks_1_09/
+    - content/packs/landmarks/1/landmarks_1_10/
+    - content/packs/landmarks/1/landmarks_1_11/
+    - content/packs/landmarks/1/landmarks_1_12/
+    - content/packs/landmarks/1/landmarks_1_13/
+    - content/packs/landmarks/1/landmarks_1_14/
+    - content/packs/landmarks/1/landmarks_1_15/
+    - content/packs/landmarks/1/landmarks_1_16/
+    - content/packs/landmarks/1/landmarks_1_17/
+    - content/packs/landmarks/1/landmarks_1_18/
+    - content/packs/landmarks/1/landmarks_1_19/
+    - content/packs/landmarks/1/landmarks_1_20/
+    - content/packs/landmarks/1/landmarks_1_21/
+    - content/packs/landmarks/1/landmarks_1_22/
+    - content/packs/landmarks/1/landmarks_1_23/
+    - content/packs/landmarks/1/landmarks_1_24/
+    - content/packs/landmarks/1/landmarks_1_25/
     # The bundled Privacy Policy (contract S4-02,
     # SA-PP-1): a byte-identical copy of the canonical
     # docs/privacy/privacy_policy.md, kept in sync by
