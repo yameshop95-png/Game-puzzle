@@ -265,6 +265,44 @@ class MasterpieceTests(unittest.TestCase):
         self.assertEqual(run_main(make_group(25, flag_at=23)), 0)
         self.assertEqual(run_main(make_group(10)), 0)
 
+    def test_val_mp_08_landmarks_group_via_main(self):
+        # Contract S3-06b, SA-CI-5: SYNTHETIC data only — a
+        # synthetic landmarks group of 25 with the flag at
+        # position 24 passes the main() path; the same group
+        # without the flag fails it. Checks on the REAL
+        # landmarks records live in the S3-06b harness block
+        # (contract S3-06b §7), not in this test.
+        def make_landmarks_group(flag_at=None):
+            records = []
+            for i in range(25):
+                m = make(
+                    image_id=f"landmarks_1_{i + 1:02d}",
+                    theme="landmarks",
+                    image__sha256=f"{i + 101:064x}",
+                    image__phash=f"{i + 101:016x}",
+                )
+                if flag_at is not None and i == flag_at:
+                    m["masterpiece"] = True
+                    m["text"]["en_word"] = (
+                        "The falls pour over the cliff in one white curtain."
+                    )
+                records.append(m)
+            return records
+
+        def run_main(records):
+            with tempfile.NamedTemporaryFile(
+                "w", suffix=".json", delete=False
+            ) as f:
+                json.dump(records, f)
+                path = f.name
+            try:
+                return main([path])
+            finally:
+                Path(path).unlink()
+
+        self.assertEqual(run_main(make_landmarks_group(flag_at=23)), 0)
+        self.assertEqual(run_main(make_landmarks_group()), 1)
+
 
 class ShortSideExceptionTests(unittest.TestCase):
     """Contract S3-06, SA-CI-3: named short-side exceptions.
