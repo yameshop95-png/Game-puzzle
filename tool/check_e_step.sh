@@ -1137,17 +1137,24 @@ fi
 # S3-06 branch (contract S3-06 §7, SA-CI-6): the Level-1
 # content integration — 4 themes x 25 records, 200 webp
 # files pinned by content/packs/SHA256SUMS.
+# Scope note (contract S3-06b §7): this block is pinned
+# to the 4 themes of THIS step (animals, landscapes,
+# space, maps). Landmarks is integrated by S3-06b and
+# checked globally by the S3-06b block; the SHA256SUMS
+# and manifest<->disk<->pubspec checks below only look
+# at the 4 in-scope themes.
 # Checks:
 #   - every file of the step exists (incl.
 #     CONTENT_PIPELINE.md — verdict 7402591140 item 2);
 #   - no skipped tests in the step's test files (Dart
 #     asset_loader_test.dart, Python
 #     test_validate_manifest.py);
-#   - SHA256SUMS matches the disk TWO WAYS: exactly 200
-#     lines, path set == webp set under content/packs,
-#     every path in the pinned shape, sha256sum -c clean
-#     (sha256sum -c alone catches neither a missing nor
-#     an extra line);
+#   - SHA256SUMS matches the disk TWO WAYS within the
+#     4 in-scope themes: exactly 200 in-scope lines, path
+#     set == webp set under the 4 theme dirs, every path
+#     in the pinned shape, sha256sum -c clean on the
+#     in-scope lines (sha256sum -c alone catches neither
+#     a missing nor an extra line);
 #   - manifest <-> disk <-> pubspec two ways: every
 #     record has play+thumb, no extra webp or pack dir,
 #     every image dir declared in pubspec.yaml;
@@ -1185,6 +1192,126 @@ if [ "$STEP" = "S3-06" ]; then
     echo "FAIL: UNIT-AL-12 missing in test/data/asset_loader_test.dart"
     exit 1
   fi
+  ci_sums_tmp=$(mktemp)
+  grep -E "^[0-9a-f]{64}  content/packs/(animals|landscapes|space|maps)/" content/packs/SHA256SUMS > "$ci_sums_tmp" || true
+  if ! sha256sum -c "$ci_sums_tmp" > /dev/null 2>&1; then
+    rm -f "$ci_sums_tmp"
+    echo "FAIL: sha256sum -c on the S3-06-scoped SHA256SUMS lines does not verify"
+    exit 1
+  fi
+  rm -f "$ci_sums_tmp"
+  if ! python3 - <<'PYEOF'
+import json, re, sys
+from pathlib import Path
+
+SCOPE = ("animals", "landscapes", "space", "maps")
+
+def in_scope(path_str):
+    parts = path_str.split("/")
+    return len(parts) > 2 and parts[2] in SCOPE
+
+fail = []
+lines = [l for l in Path("content/packs/SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
+sums_paths = []
+shape = re.compile(r"^content/packs/[a-z]+/1/[^/]+/(play|thumb)\.webp$")
+for l in lines:
+    parts = l.split("  ", 1)
+    if len(parts) != 2:
+        fail.append(f"SHA256SUMS line not in sha256sum format: {l[:60]}")
+        continue
+    p = parts[1].strip()
+    sums_paths.append(p)
+    if not shape.match(p):
+        fail.append(f"SHA256SUMS path has wrong shape: {p}")
+scoped_paths = [p for p in sums_paths if in_scope(p)]
+if len(scoped_paths) != 200:
+    fail.append(f"SHA256SUMS has {len(scoped_paths)} in-scope lines, expected 200")
+disk = sorted(str(p) for p in Path("content/packs").rglob("*.webp") if in_scope(str(p)))
+if sorted(scoped_paths) != disk:
+    fail.append("SHA256SUMS in-scope path set != in-scope webp set on disk")
+
+records = json.loads(Path("content/manifest.json").read_text(encoding="utf-8"))
+if not records or records[0].get("image_id") != "a1p1":
+    fail.append("first manifest record is not a1p1")
+pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+for theme in SCOPE:
+    group = [r for r in records if r.get("theme") == theme and r.get("level") == 1]
+    if len(group) != 25:
+        fail.append(f"{theme} level 1 has {len(group)} records, expected 25")
+        continue
+    flagged = [i for i, r in enumerate(group) if r.get("masterpiece")]
+    if flagged != [23]:
+        fail.append(f"{theme} level 1 masterpiece flag not exactly at position 24: {flagged}")
+for r in [r for r in records if r.get("theme") in SCOPE]:
+    d = Path("content/packs") / r["theme"] / str(r["level"]) / r["image_id"]
+    for kind in ("play.webp", "thumb.webp"):
+        if not (d / kind).is_file():
+            fail.append(f"missing {d}/{kind}")
+    if f"content/packs/{r['theme']}/{r['level']}/{r['image_id']}/" not in pubspec:
+        fail.append(f"pubspec.yaml does not declare {d}/")
+manifest_dirs = {f"content/packs/{r['theme']}/{r['level']}/{r['image_id']}" for r in records if r.get("theme") in SCOPE}
+disk_dirs = {str(p.parent) for p in Path("content/packs").rglob("*.webp") if in_scope(str(p))}
+if disk_dirs != manifest_dirs:
+    fail.append("in-scope pack dirs on disk != in-scope manifest records")
+for f in fail:
+    print("FAIL:", f)
+sys.exit(1 if fail else 0)
+PYEOF
+  then
+    echo "FAIL: S3-06 data cross-checks failed (see above)"
+    exit 1
+  fi
+  ci_val=$(python3 content_pipeline/validate_manifest.py content/manifest.json 2>&1) || {
+    echo "FAIL: validator does not pass on content/manifest.json:"
+    echo "$ci_val"
+    exit 1
+  }
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# S3-06b branch (contract S3-06b §7, SA-CI-6): the
+# Landmarks Level-1 integration — the fifth and last
+# Level-1 theme. Global checks over all 5 themes:
+#   - every file of the step exists;
+#   - no skipped tests in the step's test file;
+#   - SHA256SUMS matches the disk TWO WAYS globally:
+#     exactly 250 lines, path set == webp set under
+#     content/packs, pinned path shape, sha256sum -c
+#     clean;
+#   - manifest <-> disk <-> pubspec two ways over all
+#     5 themes; each theme has exactly 25 level-1
+#     records and exactly one masterpiece flag at
+#     position 24; 125 records in total; the first
+#     manifest record is a1p1;
+#   - REAL landmarks data: every landmarks record has
+#     short_side_px >= 2048 (no exceptions) and a
+#     text.en_word (contract §7(d); the synthetic side
+#     is VAL-MP-08);
+#   - the validator passes on the real manifest;
+#   - the step's test ID exists (def test_val_mp_08);
+#   - no hardcoded price in lib (S3 done criteria).
+if [ "$STEP" = "S3-06b" ]; then
+  ci_files="harness/contracts/S3-06b.md content/manifest.json content/packs/SHA256SUMS content_pipeline/tests/test_validate_manifest.py"
+  for ci_f in $ci_files; do
+    if [ ! -f "$ci_f" ]; then
+      echo "FAIL: $ci_f does not exist"
+      exit 1
+    fi
+  done
+  ci_skip=$(grep -n "skip" content_pipeline/tests/test_validate_manifest.py || true)
+  if [ -n "$ci_skip" ]; then
+    echo "FAIL: skipped tests found in the S3-06b test file:"
+    echo "$ci_skip"
+    exit 1
+  fi
+  if ! grep -qE "^[[:space:]]*def test_val_mp_08([^0-9]|$)" content_pipeline/tests/test_validate_manifest.py; then
+    echo "FAIL: Python test def test_val_mp_08 missing in content_pipeline/tests/test_validate_manifest.py"
+    exit 1
+  fi
   if ! sha256sum -c content/packs/SHA256SUMS > /dev/null 2>&1; then
     echo "FAIL: sha256sum -c content/packs/SHA256SUMS does not verify"
     exit 1
@@ -1195,8 +1322,8 @@ from pathlib import Path
 
 fail = []
 lines = [l for l in Path("content/packs/SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
-if len(lines) != 200:
-    fail.append(f"SHA256SUMS has {len(lines)} lines, expected 200")
+if len(lines) != 250:
+    fail.append(f"SHA256SUMS has {len(lines)} lines, expected 250")
 sums_paths = []
 shape = re.compile(r"^content/packs/[a-z]+/1/[^/]+/(play|thumb)\.webp$")
 for l in lines:
@@ -1213,10 +1340,12 @@ if sorted(sums_paths) != disk:
     fail.append("SHA256SUMS path set != webp set on disk")
 
 records = json.loads(Path("content/manifest.json").read_text(encoding="utf-8"))
+if len(records) != 125:
+    fail.append(f"manifest has {len(records)} records, expected 125")
 if not records or records[0].get("image_id") != "a1p1":
     fail.append("first manifest record is not a1p1")
 pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
-for theme in ("animals", "landscapes", "space", "maps"):
+for theme in ("animals", "landscapes", "space", "maps", "landmarks"):
     group = [r for r in records if r.get("theme") == theme and r.get("level") == 1]
     if len(group) != 25:
         fail.append(f"{theme} level 1 has {len(group)} records, expected 25")
@@ -1235,12 +1364,17 @@ manifest_dirs = {f"content/packs/{r['theme']}/{r['level']}/{r['image_id']}" for 
 disk_dirs = {str(p.parent) for p in Path("content/packs").rglob("*.webp")}
 if disk_dirs != manifest_dirs:
     fail.append("pack dirs on disk != manifest records")
+for r in [r for r in records if r.get("theme") == "landmarks"]:
+    if (r.get("image") or {}).get("short_side_px", 0) < 2048:
+        fail.append(f"landmarks record {r.get('image_id')} short_side_px below 2048 (no exceptions allowed)")
+    if not ((r.get("text") or {}).get("en_word") or "").strip():
+        fail.append(f"landmarks record {r.get('image_id')} has no text.en_word")
 for f in fail:
     print("FAIL:", f)
 sys.exit(1 if fail else 0)
 PYEOF
   then
-    echo "FAIL: S3-06 data cross-checks failed (see above)"
+    echo "FAIL: S3-06b data cross-checks failed (see above)"
     exit 1
   fi
   ci_val=$(python3 content_pipeline/validate_manifest.py content/manifest.json 2>&1) || {
