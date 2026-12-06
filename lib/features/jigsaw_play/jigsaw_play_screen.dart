@@ -11,6 +11,8 @@ import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
 import 'jigsaw_board_painter.dart';
+import 'piece_path.dart';
+import 'piece_shape.dart';
 
 /// The 3x3 jigsaw play screen (contract S1-04).
 ///
@@ -74,6 +76,15 @@ class JigsawPlayScreen extends StatefulWidget {
 class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
   late final Board _board;
   late final TrayOrder _trayOrder;
+
+  /// Piece silhouettes for this puzzle (contract S3-08
+  /// §3/§5.6): derived once from the asset id and grid
+  /// size — never from widget.rng, so the tray shuffle
+  /// is untouched — and the path cache that lives as
+  /// long as this State (contract S3-08 §5.7).
+  late final PieceShapeMap _pieceShapes;
+  final PiecePathCache _pathCache = PiecePathCache();
+
   int _boardVersion = 0;
 
   /// Solve timer (S1-05, SA-S5-4): starts when the
@@ -132,6 +143,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
       pieceCount: _board.totalPieces,
       rng: widget.rng ?? Random(),
     );
+    _pieceShapes = PieceShapeMap.forPuzzle(widget.asset.id, widget.gridSize);
   }
 
   @override
@@ -598,6 +610,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
                 image: _uiImage,
                 board: _board,
                 trayOrder: _trayOrder,
+                pieceShapes: _pieceShapes,
+                pathCache: _pathCache,
                 dragPieceId: _dragPieceId,
                 dragCenter: _dragCenter,
                 hintCell: _hintCell,

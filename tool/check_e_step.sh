@@ -1464,6 +1464,109 @@ if [ "$STEP" = "S3-07" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-08 branch (contract S3-08 §9): the jigsaw piece
+# silhouettes. Checks:
+#   - every file of the step exists;
+#   - no skipped tests in the step's three new test files;
+#   - every UNIT-JS ID of the contract is declared in its
+#     test file and every WID-JP ID in the new paint test;
+#   - the seed derivation pins: piece_shape.dart carries
+#     the FNV-1a offset basis and the xorshift step, and
+#     contains neither "Random(" nor a ".hashCode" member
+#     access (contract §9 — PieceShape's own hashCode is
+#     declared via Object.hash and does not trip this);
+#   - piece_path.dart declares the four pinned constants
+#     and PiecePathCache;
+#   - the painter clips to the silhouette, exposes the
+#     §5.6 test window, uses kTrayShapeScale (never the
+#     literal 1.4) and never uses saveLayer (§5.1);
+#   - no hardcoded price in lib (standing S3 gate).
+if [ "$STEP" = "S3-08" ]; then
+  js_files="harness/contracts/S3-08.md lib/features/jigsaw_play/piece_shape.dart lib/features/jigsaw_play/piece_path.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/features/jigsaw_play/jigsaw_play_screen.dart test/features/jigsaw_play/piece_shape_test.dart test/features/jigsaw_play/piece_path_test.dart test/features/jigsaw_play/jigsaw_shape_paint_test.dart"
+  for js_f in $js_files; do
+    if [ ! -f "$js_f" ]; then
+      echo "FAIL: $js_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" test/features/jigsaw_play/piece_shape_test.dart test/features/jigsaw_play/piece_path_test.dart test/features/jigsaw_play/jigsaw_shape_paint_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" test/features/jigsaw_play/piece_shape_test.dart test/features/jigsaw_play/piece_path_test.dart test/features/jigsaw_play/jigsaw_shape_paint_test.dart || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the S3-08 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for js_id in UNIT-JS-01 UNIT-JS-02 UNIT-JS-03 UNIT-JS-04 UNIT-JS-05 UNIT-JS-06 UNIT-JS-13; do
+    if ! grep -q "$js_id" test/features/jigsaw_play/piece_shape_test.dart; then
+      echo "FAIL: $js_id missing from piece_shape_test.dart"
+      exit 1
+    fi
+  done
+  for js_id in UNIT-JS-07 UNIT-JS-08 UNIT-JS-09 UNIT-JS-10 UNIT-JS-11 UNIT-JS-12; do
+    if ! grep -q "$js_id" test/features/jigsaw_play/piece_path_test.dart; then
+      echo "FAIL: $js_id missing from piece_path_test.dart"
+      exit 1
+    fi
+  done
+  for js_id in WID-JP-42 WID-JP-43 WID-JP-44; do
+    if ! grep -q "$js_id" test/features/jigsaw_play/jigsaw_shape_paint_test.dart; then
+      echo "FAIL: $js_id missing from jigsaw_shape_paint_test.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "0x811C9DC5" lib/features/jigsaw_play/piece_shape.dart; then
+    echo "FAIL: FNV-1a offset basis missing from piece_shape.dart"
+    exit 1
+  fi
+  if ! grep -q "xorshift32" lib/features/jigsaw_play/piece_shape.dart; then
+    echo "FAIL: xorshift32 missing from piece_shape.dart"
+    exit 1
+  fi
+  if grep -q "Random(" lib/features/jigsaw_play/piece_shape.dart; then
+    echo "FAIL: Random( used in piece_shape.dart (contract S3-08 §3.1)"
+    exit 1
+  fi
+  if grep -q "\.hashCode" lib/features/jigsaw_play/piece_shape.dart; then
+    echo "FAIL: .hashCode member access in piece_shape.dart (contract S3-08 §9)"
+    exit 1
+  fi
+  for js_const in kTabDepth kTabHeadDiameter kTabNeckWidth kTrayShapeScale PiecePathCache; do
+    if ! grep -q "$js_const" lib/features/jigsaw_play/piece_path.dart; then
+      echo "FAIL: $js_const missing from piece_path.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "clipPath" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: painter does not clip to the silhouette"
+    exit 1
+  fi
+  if ! grep -q "pieceShapes" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: painter window field pieceShapes missing (contract S3-08 §5.6)"
+    exit 1
+  fi
+  if ! grep -q "shapeSeed" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: painter window field shapeSeed missing (contract S3-08 §5.6)"
+    exit 1
+  fi
+  if ! grep -q "kTrayShapeScale" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: painter does not use kTrayShapeScale (contract S3-08 §9)"
+    exit 1
+  fi
+  if grep -q "1\.4" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: literal 1.4 in the painter — use kTrayShapeScale (contract S3-08 §9)"
+    exit 1
+  fi
+  if grep -q "saveLayer" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
+    echo "FAIL: saveLayer used in the painter (contract S3-08 §5.1)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:

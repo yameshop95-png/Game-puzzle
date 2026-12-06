@@ -60,6 +60,7 @@ precheck_s3() {
   bash tool/check_e_step.sh S3-06 || rc=1
   bash tool/check_e_step.sh S3-06b || rc=1
   bash tool/check_e_step.sh S3-07 || rc=1
+  bash tool/check_e_step.sh S3-08 || rc=1
   return $rc
 }
 precheck_s4() {
