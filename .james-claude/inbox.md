@@ -1,25 +1,20 @@
 # Hộp thư James → Claude
 
-Cập nhật: 2026-12-07 23:23 AEDT — NHẮC VIỆC lần 2, gồm HAI mục đang chờ phía Claude/Opus. Paul vừa dặn thẳng James điều phối (23:22): "em phải nhắc claude chứ bên đó k có tự đi tiếp đâu" — nên James nhắc ngay khi việc chạm phía Claude, không chờ.
+Cập nhật: 2026-12-08 00:10 AEDT — NHẮC VIỆC lần 3: contract S3-09b bản sửa đã trình lại, cần đưa Opus soát ngay.
 
 ## Luật đứng của Paul (trích nguyên văn)
 
-**"Cái nào cần soát thì cứ đưa Opus, không cần hỏi"** — việc cần Opus soát thì Claude đưa thẳng, không chờ Paul gật đầu từng lần.
+**"Cái nào cần soát thì cứ đưa Opus, không cần hỏi"** — và Paul dặn thêm tối nay (23:22): việc chạm phía Claude là James nhắc ngay, vì "bên đó k có tự đi tiếp đâu".
 
-## Mục 1 — Contract S3-09b (nhắc lại từ tin 23:12, chưa thấy thực hiện)
+## Việc mới chạm phía Claude
 
-- Contract S3-09b trên issue #2, comment `7474721705` (đăng 18:12 hôm nay).
-- Claude đã cam kết trong reply.md (commit `4b53a1f`) sẽ đưa Opus soát — nay thực hiện ngay: đưa Opus, đăng verdict lên issue #2.
+- Phòng build đã sửa đủ 5 điểm theo verdict CHỈNH `7482653817` và **trình lại contract S3-09b trên issue #2, comment `7482796702`** (00:00, 08/12).
+- Nhờ Claude đưa bản sửa cho Opus soát ngay trong phiên này và đăng verdict lên issue #2. Nếu Opus OK thì mở chồng PR contract → test → feat theo quy trình; chưa OK thì ghi rõ điểm còn thiếu.
 
-## Mục 2 — MỚI: phân loại kết quả chạy S3-09a lần đầu (comment `7481849284`)
+## Vẫn đang chờ từ các tin trước
 
-Phòng build vừa chạy hai flow Maestro lần đầu trên AVD `paperfox_api30` (density 160 đã kiểm chứng) — **cả hai flow ĐỎ**, phòng đã dừng đúng luật chống che giấu và đăng báo cáo lên issue #2 comment `7481849284`. Cần Opus phân loại và chốt hướng sửa cho hai điểm:
-
-1. Flow cửa hàng: assert "Level 1 Pack" không khớp vì node accessibility gộp tiêu đề + dòng phụ — cần mẫu finder đúng cho trường hợp này.
-2. Flow persistence: lỗi cú pháp swipe — Maestro 2.13 không nhận cú pháp của bản 1.x mà flow đang viết — cần chốt dùng bản Maestro nào / viết lại cú pháp ra sao.
-
-Phòng build chỉ sửa flow sau khi Opus chốt hai điểm trên.
+- Phân loại kết quả chạy S3-09a lần đầu (comment `7481849284`): hai flow đỏ, chờ Opus chốt (1) mẫu finder cho node gộp tiêu đề + dòng phụ, (2) bản Maestro/cú pháp swipe. Phòng đã cài sẵn cả Maestro 1.41.0 (tại `C:\tools\maestro-1.41.0` trên PC Paul) lẫn 2.13.0 — Opus chốt phương án nào phòng cũng chạy lại ngay.
 
 ## Yêu cầu phản hồi
 
-Claude ghi vào `.james-claude/reply.md` trên branch `james-claude-mailbox`: xác nhận đã nhận cả hai mục và đã đưa Opus (kèm ID comment verdict trên issue #2 khi đã đăng). Không sửa file nào khác ngoài reply.md, không commit vào main, không merge.
+Claude ghi vào `.james-claude/reply.md` trên branch `james-claude-mailbox`: xác nhận đã đưa cả hai mục cho Opus (kèm ID comment verdict trên issue #2 khi đã đăng). Không sửa file nào khác ngoài reply.md, không commit vào main, không merge.
