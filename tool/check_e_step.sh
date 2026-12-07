@@ -1567,6 +1567,59 @@ if [ "$STEP" = "S3-08" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S3-09 branch (contract S3-09 §7): the shell
+# navigation in-flight guard (S3-09b). Checks:
+#   - the contract and the step's test file exist;
+#   - every INT-NG ID of the contract is declared in
+#     the test file;
+#   - no skipped tests in the test file (the two-part
+#     gate of verdict 7482653817 point 5a: "skip:"
+#     allowing only "skip: false", plus "@Skip(" and
+#     "markTestSkipped(");
+#   - lib/app.dart carries the pinned _navInFlight
+#     flag and the _PuzzleSelectSession class;
+#   - harness/tests.lock carries the test file's line;
+#   - no hardcoded price in lib (standing S3 gate).
+if [ "$STEP" = "S3-09" ]; then
+  ng_files="harness/contracts/S3-09.md test/features/app_shell/nav_guard_test.dart"
+  for ng_f in $ng_files; do
+    if [ ! -f "$ng_f" ]; then
+      echo "FAIL: $ng_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" test/features/app_shell/nav_guard_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" test/features/app_shell/nav_guard_test.dart || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the S3-09 test file:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for ng_id in INT-NG-01 INT-NG-02 INT-NG-03 INT-NG-04 INT-NG-05 INT-NG-06; do
+    if ! grep -q "$ng_id" test/features/app_shell/nav_guard_test.dart; then
+      echo "FAIL: $ng_id missing from nav_guard_test.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "_navInFlight" lib/app.dart; then
+    echo "FAIL: _navInFlight missing from lib/app.dart (contract S3-09 §3.1)"
+    exit 1
+  fi
+  if ! grep -q "_PuzzleSelectSession" lib/app.dart; then
+    echo "FAIL: _PuzzleSelectSession missing from lib/app.dart (contract S3-09 §3.2)"
+    exit 1
+  fi
+  if ! grep -q "test/features/app_shell/nav_guard_test.dart" harness/tests.lock; then
+    echo "FAIL: nav_guard_test.dart missing from harness/tests.lock"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # S4-01 branch (contract S4-01 §12, SA-AN-9): the
 # analytics service layer over a Firebase sink.
 # Checks:
