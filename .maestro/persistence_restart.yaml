@@ -38,9 +38,10 @@
 # the emulator profile differs.
 appId: com.paperfox.game_puzzle
 ---
-- launchApp
-- assertVisible: "Animals theme"
-- tapOn: "Animals theme"
+- launchApp:
+    clearState: true
+- assertVisible: "Animals theme, locked"
+- tapOn: "Animals theme, locked"
 # S3-04 (SA-PS-9): the theme tap now lands on the puzzle
 # select screen first — one extra mechanical tap on the
 # puzzle card. The finder is the card's Semantics label:
@@ -224,4 +225,4 @@ appId: com.paperfox.game_puzzle
 # --- Restart: the solve must survive in the database
 - stopApp
 - launchApp
-- assertVisible: "Animals theme, 1 solved"
+- assertVisible: "Animals theme, 1 solved, locked"

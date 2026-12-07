@@ -24,20 +24,20 @@ appId: com.paperfox.game_puzzle
 - launchApp:
     clearState: true
 - tapOn: "Store"
-- assertVisible: "Level 1 Pack"
+- assertVisible: "(?s)Level 1 Pack.*"
 - assertVisible: "Buy for FAKE STORE"
 - tapOn: "Buy for FAKE STORE"
-- assertVisible: "Owned"
+- assertVisible: "(?s)Level 1 Pack.*Owned"
 
 # --- Wipe: ownership must come back via Restore
 - launchApp:
     clearState: true
 - tapOn: "Store"
 - tapOn: "Restore"
-- assertVisible: "Owned"
+- assertVisible: "(?s)Level 1 Pack.*Owned"
 
 # --- Plain restart: ownership persists in the DB
 - stopApp
 - launchApp
 - tapOn: "Store"
-- assertVisible: "Owned"
+- assertVisible: "(?s)Level 1 Pack.*Owned"
