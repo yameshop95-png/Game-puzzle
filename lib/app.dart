@@ -36,6 +36,20 @@ final int? _gameSeed = _seedEnv.isEmpty ? null : int.tryParse(_seedEnv);
 
 Random? _seededRng() => _gameSeed == null ? null : Random(_gameSeed);
 
+/// One puzzle-select route's lifetime, as seen
+/// by the navigation guard (contract S3-09,
+/// S3-09b): _openTheme creates one session per
+/// select route and flips [alive] to false the
+/// moment that route pops, before disposing the
+/// route's refresh signal. _openPuzzle checks
+/// the session after every await — the theme
+/// screen's context stays mounted after the
+/// select route pops, so context.mounted alone
+/// cannot stand a late guard down.
+class _PuzzleSelectSession {
+  bool alive = true;
+}
+
 /// The app shell (contract S1-04 §5): a [MaterialApp]
 /// whose home is the theme select screen, wired so
 /// tapping a theme opens that theme's puzzle select
@@ -169,6 +183,20 @@ class _MyAppState extends State<MyApp> {
   /// changing at all.
   int _themeListVersion = 0;
 
+  /// The shell navigation guard (contract S3-09,
+  /// S3-09b): true while _openTheme or
+  /// _openPuzzle is in its guard phase (the
+  /// awaits before its route is pushed). A tap
+  /// landing in that window is dropped, never
+  /// queued — without it, a fast second tap
+  /// re-enters the guard and pushes a second
+  /// route. The flag covers only the guard
+  /// phase: it is released before the pushed
+  /// route is awaited, or _openPuzzle, called
+  /// from inside the route _openTheme pushed,
+  /// would be blocked by its own parent.
+  bool _navInFlight = false;
+
   void _reloadThemes() {
     if (mounted) {
       setState(() => _themeListVersion++);
@@ -258,6 +286,8 @@ class _MyAppState extends State<MyApp> {
     AssetLoader loader,
     String themeId,
   ) async {
+    if (_navInFlight) return;
+    _navInFlight = true;
     var hasLevel1 = false;
     try {
       final assets = await loader.load();
@@ -267,8 +297,12 @@ class _MyAppState extends State<MyApp> {
     } catch (_) {
       hasLevel1 = false;
     }
-    if (!context.mounted) return;
+    if (!context.mounted) {
+      _navInFlight = false;
+      return;
+    }
     if (!hasLevel1) {
+      _navInFlight = false;
       await Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const JigsawEmptyScreen()),
       );
@@ -282,6 +316,7 @@ class _MyAppState extends State<MyApp> {
       }
     }
     final refresh = ValueNotifier<int>(0);
+    final session = _PuzzleSelectSession();
     final provider = AssetPuzzleProgressProvider(
       assetLoader: loader,
       progressDao: _dao,
@@ -289,7 +324,7 @@ class _MyAppState extends State<MyApp> {
       entitlementId: _storeConfig.basePackEntitlementId,
       freeCount: _gameConfig.freePuzzlesPerTheme,
     );
-    await Navigator.of(context).push(
+    final route = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => PuzzleSelectScreen(
           themeId: themeId,
@@ -297,10 +332,19 @@ class _MyAppState extends State<MyApp> {
           provider: provider,
           refreshSignal: refresh,
           onPuzzleSelected: (asset) =>
-              _openPuzzle(context, loader, asset, refresh),
+              _openPuzzle(context, loader, asset, refresh, session),
         ),
       ),
     );
+    _navInFlight = false;
+    await route;
+    // Contract S3-09 (S3-09b): the session dies
+    // BEFORE the refresh signal is disposed, so
+    // a guard still awaiting somewhere below
+    // sees the dead session and stands down
+    // instead of pushing onto the theme screen
+    // or bumping a disposed notifier.
+    session.alive = false;
     refresh.dispose();
     _reloadThemes();
   }
@@ -321,7 +365,10 @@ class _MyAppState extends State<MyApp> {
     AssetLoader loader,
     PuzzleAsset asset,
     ValueNotifier<int> refresh,
+    _PuzzleSelectSession session,
   ) async {
+    if (_navInFlight) return;
+    _navInFlight = true;
     var accessible = false;
     try {
       final assets = await loader.load();
@@ -340,15 +387,29 @@ class _MyAppState extends State<MyApp> {
     } catch (_) {
       accessible = false;
     }
-    if (!context.mounted) return;
+    // Contract S3-09 (S3-09b): context.mounted
+    // cannot see a popped puzzle-select route
+    // (the context belongs to the theme screen),
+    // so the session is checked alongside it.
+    // A dead session stands the guard down: no
+    // push, no refresh bump — and the flag is
+    // still released.
+    if (!context.mounted || !session.alive) {
+      _navInFlight = false;
+      return;
+    }
     if (!accessible) {
+      _navInFlight = false;
       await _openStore(context);
-      refresh.value++;
+      if (session.alive) refresh.value++;
       return;
     }
     final tolerance = await _snapToleranceRatio();
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
+    if (!context.mounted || !session.alive) {
+      _navInFlight = false;
+      return;
+    }
+    final route = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ModeSelectScreen(
           asset: asset,
@@ -375,7 +436,9 @@ class _MyAppState extends State<MyApp> {
         ),
       ),
     );
-    refresh.value++;
+    _navInFlight = false;
+    await route;
+    if (session.alive) refresh.value++;
   }
 
   /// Opens the privacy policy screen with the

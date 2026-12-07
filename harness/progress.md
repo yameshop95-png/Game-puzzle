@@ -31,8 +31,9 @@
   cuối **OK `7454405604`** (8/8, CI 5/5, xác
   nhận code owner `7454328920`). Merge:
   #94 squash `84f692d`, #95 squash `3c3002c`,
-  #96 squash `396f592` — main hiện tại.
-  Bước 9 PASS (`7455025048`): trên cây sạch
+  #96 squash `396f592` — main tại thời điểm đó.
+  Bước 9 PASS (`7455025048`; CI main xanh
+  xác nhận thêm tại `7455409703`): trên cây sạch
   main `396f592` — verify_tests_lock OK
   (57 mục, không bị chạm), block S3-06b OK,
   block S3-06 OK, block S3-07 OK, evaluate
@@ -40,7 +41,8 @@
   PASS trên manifest 125 bản ghi. **Level 1
   đủ 125 puzzle (5 theme × 25) trên main.**
   Số get-size AAB của main `396f592` bổ sung
-  vào issue #2 khi Claude đọc log CI main.
+  vào issue #2 khi Claude đọc log CI main
+  (tới 08/12/2026 vẫn chưa có — còn chờ).
 - S3-05 Lượt 2 — kết quả test mua sandbox:
   ca mua ĐẠT. Paul mua trên bản Internal
   ngày 04/12/2026 22:34 (giờ Melbourne) bằng
@@ -2488,3 +2490,4 @@ link cũ tự chuyển hướng). flutter analyze sạch sau khi đổi.
 - S3-05 (03/12/2026, tiếp): điền khóa làm đỏ đúng một test khóa — UNIT-ST-11 (test/services/store_service_test.dart) ghim `revenueCatApiKeyAndroid == ''`. Sửa CÓ KIỂM SOÁT theo tiền lệ UNIT-AL-12 của S3-06: viết lại theo bất biến an toàn của cổng S3-02 (khóa bắt đầu bằng `goog_`), giữ nguyên hai khẳng định ID, khóa lại tests.lock trong cùng PR; Opus đã xác nhận tại comment 7375976446 (verdict soát PR #87).
 - S3-08 (07/12/2026): Dáng mảnh jigsaw (chỉ lớp vẽ, engine không đổi) — contract v3 được Opus duyệt tại comment 7462690935; chồng PR #98 (contract) → #99 (test: UNIT-JS-01..13 + WID-JP-42..44, tests.lock 57 → 60) → feat. Kiểm chứng tại máy trước khi mở chồng: 401/401 test PASS (385 cũ + 16 mới), block check_e_step S3-08 OK. Điều kiện xong: CI 5/5 (gồm PERF-03, không sửa perf_test.dart), Paul áp dòng ci.yml S3-08 sau dòng S3-07, Paul chơi thử bản Internal.
 - Icon launcher chính thức (07/12/2026): thay icon Flutter mặc định bằng cáo giấy Paul chốt 04/12/2026 — verdict Opus 7473384434 (PR đơn, không roundIcon). 5 PNG legacy + foreground adaptive 432 (bản đã chêm lề: đầu + tai cáo trọn trong vòng an toàn 264px, xem 7473473007); nền adaptive `#be8f68`. Kiểm chứng: CI trên head cuối + APK chứa `res/mipmap-anydpi-v26/ic_launcher.xml` + máy thật API 26+.
+- S3-09b (08/12/2026): Cờ điều hướng chống chạm kép / back giữa guard (gói khép Phase S3, nhánh con b; S3-09a là PR riêng) — contract qua các verdict Opus 7474496445, 7474692194, 7482653817 (CHỈNH 5 điểm), 7483149053 (OK kèm điều kiện A/B); chồng PR #102 (contract, Paul duyệt code owner tại 7494260161) → #103 (test: INT-NG-01..06, tests.lock 60 → 61) → feat. Kiểm chứng tại máy trước khi mở chồng: INT-NG 6/6 PASS với bản cài đặt, toàn suite 407/407 PASS, block check_e_step S3-09 OK; trên main chưa sửa INT-NG-01/02/03/05 đỏ vì đúng lỗi guard (bằng chứng đỏ ghi trong PR #103). Điều kiện xong: CI 5/5 trên head feat, Paul áp dòng ci.yml S3-09 sau dòng S3-08, bước 9 trên main sau merge.
