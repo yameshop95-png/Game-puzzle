@@ -4,12 +4,23 @@ import 'package:flutter/material.dart';
 
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
+import 'piece_path.dart';
+import 'piece_shape.dart';
 
 /// Paints the whole play area — board, tray, hint border
 /// and the lifted piece — from ONE decoded [ui.Image]
 /// (contract S1-04 §1/§2, MUSE_STEPS §6: never cut the
 /// picture into per-piece images; each piece is a
 /// `drawImageRect` from its home region of the source).
+///
+/// Contract S3-08: pieces are no longer plain squares —
+/// each is clipped to its jigsaw silhouette ([pieceShapes],
+/// derived deterministically from the asset id and grid
+/// size) and the picture is drawn continuously across the
+/// silhouette, tabs included (contract S3-08 §5.2). The
+/// silhouette paths come from [pathCache], owned by the
+/// screen's State because this painter is rebuilt every
+/// frame (contract S3-08 §5.7).
 ///
 /// The painter is also the tests' window into the screen
 /// (contract §11): pieces have no widgets of their own,
@@ -18,7 +29,8 @@ import '../../engine/jigsaw/tray_order.dart';
 /// `jigsaw-board-painter` CustomPaint. S2-02 adds
 /// [selectedPieceId] to that window (contract S2-02 §8):
 /// the piece chosen by the tap-to-place path, read by
-/// tests exactly like [hintCell].
+/// tests exactly like [hintCell]. S3-08 adds [pieceShapes]
+/// and [shapeSeed] to the window (contract S3-08 §5.6).
 ///
 /// Geometry (contract §8), in body-local coordinates
 /// (the body starts right under the AppBar, so the
@@ -36,6 +48,14 @@ class JigsawBoardPainter extends CustomPainter {
 
   final Board board;
   final TrayOrder trayOrder;
+
+  /// The deterministic silhouette of every piece
+  /// (contract S3-08 §3), keyed by pieceId = home cell.
+  final PieceShapeMap pieceShapes;
+
+  /// Cache of silhouette paths, owned by the screen's
+  /// State (contract S3-08 §5.7).
+  final PiecePathCache pathCache;
 
   /// The piece currently lifted by a drag, drawn at
   /// [dragCenter] instead of its board/tray position.
@@ -71,6 +91,8 @@ class JigsawBoardPainter extends CustomPainter {
     required this.image,
     required this.board,
     required this.trayOrder,
+    required this.pieceShapes,
+    required this.pathCache,
     required this.dragPieceId,
     required this.dragCenter,
     required this.hintCell,
@@ -82,6 +104,10 @@ class JigsawBoardPainter extends CustomPainter {
   static const double boardLeft = 16;
   static const double trayGap = 8;
   static const double trayHeight = 112;
+
+  /// The seed [pieceShapes] was derived from — part of
+  /// the tests' window (contract S3-08 §5.6).
+  int get shapeSeed => pieceShapes.seed;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -121,126 +147,254 @@ class JigsawBoardPainter extends CustomPainter {
       if (id == dragPieceId) continue;
       final pos = board.positionOf(id);
       if (pos != null) {
-        _drawPiece(
+        _drawPieceAt(
           canvas,
           id,
-          Rect.fromLTWH(boardLeft + cell * pos.col, cell * pos.row, cell, cell),
+          Offset(boardLeft + cell * pos.col, cell * pos.row),
+          cell,
         );
       }
     }
 
     // Unplaced pieces at their stable tray slots,
-    // shifted by the tray's scroll offset.
+    // shifted by the tray's scroll offset, silhouettes
+    // scaled down about the slot centre (contract
+    // S3-08 §5.3).
     for (var id = 0; id < board.totalPieces; id++) {
       if (id == dragPieceId || board.isPlaced(id)) continue;
       final slot = trayOrder.indexOf(id);
-      final centre = Offset(
-        boardLeft + cell * slot + cell / 2 - trayScrollOffset,
-        trayTop + trayHeight / 2,
+      final slotOrigin = Offset(
+        boardLeft + cell * slot - trayScrollOffset,
+        trayTop + (trayHeight - cell) / 2,
       );
-      _drawPiece(
-        canvas,
-        id,
-        Rect.fromCenter(center: centre, width: cell, height: cell),
-      );
+      _drawTrayPiece(canvas, id, slotOrigin, cell);
     }
 
-    // Hint border over the lit home cell (contract §3).
+    // Hint border along the silhouette of the piece
+    // whose home cell is lit (contract S3-08 §5.5):
+    // a dark contrast stroke under the yellow one.
     final hint = hintCell;
     if (hint != null) {
-      canvas.drawRect(
-        Rect.fromLTWH(boardLeft + cell * hint.col, cell * hint.row, cell, cell),
-        Paint()
-          ..color = const Color(0xFFFFD600)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3,
+      final hintId = hint.row * gridSize + hint.col;
+      final path = _boardPath(
+        hintId,
+        Offset(boardLeft + cell * hint.col, cell * hint.row),
+        cell,
+      );
+      _strokeTwoLayer(
+        canvas,
+        path,
+        outerColor: const Color(0xFF000000),
+        innerColor: const Color(0xFFFFD600),
       );
     }
 
-    // Selection border over the tap-selected piece
-    // (contract S2-02 §8, SA-J2-7): 3px dark blue,
-    // wherever the piece currently sits — its board
-    // cell or its tray slot (drawn at the visible,
-    // scroll-shifted position like the piece itself).
-    // The dragged piece is skipped: it is drawn at
-    // the pointer below, and a real drag has already
-    // cleared the selection in the screen's state.
+    // Selection border along the selected piece's
+    // silhouette (contract S3-08 §5.5): a white
+    // contrast stroke under the dark-blue one, wherever
+    // the piece currently sits. The dragged piece is
+    // skipped, as before.
     final selected = selectedPieceId;
     if (selected != null && selected != dragPieceId) {
       final pos = board.positionOf(selected);
-      final Rect rect;
+      final Path path;
       if (pos != null) {
-        rect = Rect.fromLTWH(
-          boardLeft + cell * pos.col,
-          cell * pos.row,
-          cell,
+        path = _boardPath(
+          selected,
+          Offset(boardLeft + cell * pos.col, cell * pos.row),
           cell,
         );
       } else {
         final slot = trayOrder.indexOf(selected);
-        final centre = Offset(
-          boardLeft + cell * slot + cell / 2 - trayScrollOffset,
-          trayTop + trayHeight / 2,
+        final slotOrigin = Offset(
+          boardLeft + cell * slot - trayScrollOffset,
+          trayTop + (trayHeight - cell) / 2,
         );
-        rect = Rect.fromCenter(center: centre, width: cell, height: cell);
+        path = _trayPath(selected, slotOrigin, cell);
       }
-      canvas.drawRect(
-        rect,
-        Paint()
-          ..color = const Color(0xFF1565C0)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3,
+      _strokeTwoLayer(
+        canvas,
+        path,
+        outerColor: const Color(0xFFFFFFFF),
+        innerColor: const Color(0xFF1565C0),
       );
     }
 
-    // The lifted piece follows the pointer.
+    // The lifted piece follows the pointer, at full
+    // cell size, with a shadow (contract S3-08 §5.4).
     final dragId = dragPieceId;
     final centre = dragCenter;
     if (dragId != null && centre != null) {
-      _drawPiece(
-        canvas,
-        dragId,
-        Rect.fromCenter(center: centre, width: cell, height: cell),
-      );
+      final origin = Offset(centre.dx - cell / 2, centre.dy - cell / 2);
+      final path = _boardPath(dragId, origin, cell);
+      canvas.drawShadow(path, const Color(0xFF000000), 6, false);
+      _drawShaped(canvas, dragId, path, origin, cell);
     }
   }
 
-  void _drawPiece(Canvas canvas, int pieceId, Rect dst) {
-    final gridSize = board.gridSize;
-    final home = board.homeOf(pieceId);
-    final img = image;
-    if (img != null) {
-      final src = Rect.fromLTWH(
-        home.col * img.width / gridSize,
-        home.row * img.height / gridSize,
-        img.width / gridSize,
-        img.height / gridSize,
-      );
-      canvas.drawImageRect(
-        img,
-        src,
-        dst,
-        Paint()..filterQuality = FilterQuality.medium,
-      );
+  /// The piece's silhouette path placed at board-cell
+  /// origin [origin] (the local path shifted into place).
+  Path _boardPath(int pieceId, Offset origin, double cell) =>
+      pathCache.localPath(pieceShapes, pieceId, cell).shift(origin);
+
+  /// The piece's silhouette in its tray slot: the local
+  /// path at the slot rect, scaled by [kTrayShapeScale]
+  /// about the slot centre (contract S3-08 §5.3).
+  Path _trayPath(int pieceId, Offset slotOrigin, double cell) {
+    final centre = slotOrigin + Offset(cell / 2, cell / 2);
+    return scalePath(
+      pathCache.localPath(pieceShapes, pieceId, cell).shift(slotOrigin),
+      centre,
+      kTrayShapeScale,
+    );
+  }
+
+  /// Draws a placed/board piece: silhouette at cell
+  /// origin [origin], full cell size.
+  void _drawPieceAt(Canvas canvas, int pieceId, Offset origin, double cell) {
+    _drawShaped(canvas, pieceId, _boardPath(pieceId, origin, cell),
+        origin, cell);
+  }
+
+  /// Draws a tray piece: silhouette scaled about the
+  /// slot centre; the picture mapping scales with it.
+  void _drawTrayPiece(
+      Canvas canvas, int pieceId, Offset slotOrigin, double cell) {
+    final centre = slotOrigin + Offset(cell / 2, cell / 2);
+    final path = _trayPath(pieceId, slotOrigin, cell);
+    final mapping = _srcDst(pieceId, slotOrigin, cell);
+    if (mapping != null) {
+      final (src, dst) = mapping;
+      _paintShaped(canvas, path, src, _scaleRect(dst, centre, kTrayShapeScale),
+          pieceId);
     } else {
-      canvas.drawRect(
-        dst,
-        Paint()
-          ..color = HSLColor.fromAHSL(
-            1,
-            (pieceId * 40) % 360,
-            0.6,
-            0.55,
-          ).toColor(),
+      canvas.drawPath(
+        path,
+        Paint()..color = _flatColor(pieceId),
       );
+      _strokeSilhouette(canvas, path);
     }
-    canvas.drawRect(
+  }
+
+  /// Draws the piece's picture (or flat colour) clipped
+  /// to [path], then the 1px silhouette border. [origin]
+  /// is the board-space origin of the piece's cell rect
+  /// at full size.
+  void _drawShaped(
+      Canvas canvas, int pieceId, Path path, Offset origin, double cell) {
+    final mapping = _srcDst(pieceId, origin, cell);
+    if (mapping != null) {
+      final (src, dst) = mapping;
+      _paintShaped(canvas, path, src, dst, pieceId);
+    } else {
+      canvas.drawPath(path, Paint()..color = _flatColor(pieceId));
+      _strokeSilhouette(canvas, path);
+    }
+  }
+
+  void _paintShaped(
+      Canvas canvas, Path path, Rect src, Rect dst, int pieceId) {
+    final img = image!;
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawImageRect(
+      img,
+      src,
       dst,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    canvas.restore();
+    _strokeSilhouette(canvas, path);
+  }
+
+  void _strokeSilhouette(Canvas canvas, Path path) {
+    canvas.drawPath(
+      path,
       Paint()
         ..color = const Color(0x66000000)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
+  }
+
+  /// Two-layer border (contract S3-08 §5.5): a 6px
+  /// contrast stroke under the 3px main stroke, leaving
+  /// ~1.5px of contrast visible on each side.
+  void _strokeTwoLayer(
+    Canvas canvas,
+    Path path, {
+    required Color outerColor,
+    required Color innerColor,
+  }) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = outerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = innerColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3,
+    );
+  }
+
+  Color _flatColor(int pieceId) => HSLColor.fromAHSL(
+        1,
+        (pieceId * 40) % 360,
+        0.6,
+        0.55,
+      ).toColor();
+
+  Rect _scaleRect(Rect rect, Offset centre, double factor) =>
+      Rect.fromCenter(
+        center: centre,
+        width: rect.width * factor,
+        height: rect.height * factor,
+      );
+
+  /// The (src, dst) pair for [pieceId] drawn at cell
+  /// origin [origin] (contract S3-08 §5.2): the source
+  /// is the piece's home region of the picture expanded
+  /// by the tab depth on every side where the piece has
+  /// a tab, clamped to the image bounds; the destination
+  /// is recomputed from the clamped source through the
+  /// same linear mapping, so the picture is never
+  /// stretched and stays continuous across tabs.
+  /// Returns null while there is no decoded image.
+  (Rect, Rect)? _srcDst(int pieceId, Offset origin, double cell) {
+    final img = image;
+    if (img == null) return null;
+    final gridSize = board.gridSize;
+    final home = board.homeOf(pieceId);
+    final shape = pieceShapes.shapeFor(pieceId);
+    final cellW = img.width / gridSize;
+    final cellH = img.height / gridSize;
+    var src = Rect.fromLTRB(
+      (home.col - (shape.left == 1 ? kTabDepth : 0)) * cellW,
+      (home.row - (shape.top == 1 ? kTabDepth : 0)) * cellH,
+      (home.col + 1 + (shape.right == 1 ? kTabDepth : 0)) * cellW,
+      (home.row + 1 + (shape.bottom == 1 ? kTabDepth : 0)) * cellH,
+    );
+    // Clamp into the image bounds (contract §5.2).
+    src = Rect.fromLTRB(
+      src.left.clamp(0, img.width.toDouble()),
+      src.top.clamp(0, img.height.toDouble()),
+      src.right.clamp(0, img.width.toDouble()),
+      src.bottom.clamp(0, img.height.toDouble()),
+    );
+    // Destination from the clamped source, in cell
+    // units relative to the piece's home cell.
+    final dst = Rect.fromLTRB(
+      origin.dx + (src.left / cellW - home.col) * cell,
+      origin.dy + (src.top / cellH - home.row) * cell,
+      origin.dx + (src.right / cellW - home.col) * cell,
+      origin.dy + (src.bottom / cellH - home.row) * cell,
+    );
+    return (src, dst);
   }
 
   @override
@@ -251,5 +405,6 @@ class JigsawBoardPainter extends CustomPainter {
       oldDelegate.dragCenter != dragCenter ||
       oldDelegate.hintCell != hintCell ||
       oldDelegate.selectedPieceId != selectedPieceId ||
-      oldDelegate.trayScrollOffset != trayScrollOffset;
+      oldDelegate.trayScrollOffset != trayScrollOffset ||
+      oldDelegate.pieceShapes != pieceShapes;
 }
