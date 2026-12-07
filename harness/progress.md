@@ -2,6 +2,59 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-06 — S3-06b ĐÓNG + S3-06 đóng hồ sơ + S3-05 kết quả test mua sandbox (James)
+
+- S3-06 (đóng 05/12/2026): chồng #88/#89/#90
+  merge xong — #88 squash `5c5d6d7`, #90 squash
+  pin head `880cdae` → main `c12de37`, #89 đóng
+  không merge (tiền lệ #92). Bước 9 PASS
+  (`7438008166`): 385/385 tại máy trên main
+  sạch, khóa 57 mục. AAB CI main: get-size
+  total MAX 62.720.136 byte (59,8 MB), trong
+  giới hạn 150 MB (`7444173220`, bổ sung hồ sơ
+  ở `7444257668`). Mục "còn treo" trong entry
+  S3-06 ngày 04/12 bên dưới đã xong hết.
+- S3-06b (đóng 06/12/2026): contract
+  `harness/contracts/S3-06b.md` — bản thảo
+  `7446327022`, verdict SỬA `7446594930`, bản
+  sửa `7446802320`, **verdict OK `7446899178`**;
+  mốc SHA256SUMS Landmarks `7446332039`.
+  Chồng PR: **#94 contract** → **#95 test**
+  (VAL-MP-08, chỉ dữ liệu tổng hợp) → **#96
+  feat** (harness đi trước: thu phạm vi block
+  S3-06 về 4 theme + block S3-06b; Paul tải
+  50 webp — commit đầu rơi nhầm nhánh
+  feat/s3-06 ở `54ee1f3`, nội dung khớp mốc
+  50/50, Paul chuyển sang feat bằng git
+  `71204b5`; James commit dữ liệu `96c4c50`;
+  Paul áp ci.yml `bc06a6f`). Verdict head
+  cuối **OK `7454405604`** (8/8, CI 5/5, xác
+  nhận code owner `7454328920`). Merge:
+  #94 squash `84f692d`, #95 squash `3c3002c`,
+  #96 squash `396f592` — main hiện tại.
+  Bước 9 PASS (`7455025048`): trên cây sạch
+  main `396f592` — verify_tests_lock OK
+  (57 mục, không bị chạm), block S3-06b OK,
+  block S3-06 OK, block S3-07 OK, evaluate
+  S3 385/385 PASS, coverage 92,4%, validator
+  PASS trên manifest 125 bản ghi. **Level 1
+  đủ 125 puzzle (5 theme × 25) trên main.**
+  Số get-size AAB của main `396f592` bổ sung
+  vào issue #2 khi Claude đọc log CI main.
+- S3-05 Lượt 2 — kết quả test mua sandbox:
+  ca mua ĐẠT. Paul mua trên bản Internal
+  ngày 04/12/2026 22:34 (giờ Melbourne) bằng
+  license tester: biên lai Google Play số
+  đơn **GPA.3382-1468-8838-30810**, mặt hàng
+  Level 1 Pack, **A$5,99**, thẻ thử nghiệm
+  luôn phê duyệt, không trừ tiền thật. Store
+  hiện **Owned**, nút Restore hiện đúng
+  (báo cáo `7437422874` + `7437428588`).
+  Còn lại: ca mở khóa đủ 125 puzzle + ca
+  Restore + test swap S3-07 trên bản
+  Internal build lại từ main `396f592`
+  (việc PC của Paul).
+
 ## 2026-12-04 — S3-06: Tích hợp nội dung L1 (4 theme × 25) ở mức chồng PR, chờ Opus soát + mốc SHA256SUMS (James)
 
 - Nguồn chốt: cổng thiết kế `7361954915`,
