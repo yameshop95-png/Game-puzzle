@@ -572,6 +572,15 @@ Future<void> _onPuzzleCompleted(
         // S1-05: the just-written time is the best;
         // querying the real best is left to S1-06+.
         bestSeconds: elapsed.inSeconds,
+        // Contract S4-05 §6: the completion reward —
+        // the play image itself (the same 1080-wide
+        // expression the play screen uses) and the
+        // asset's full story.
+        image: ResizeImage(
+          AssetImage('content/${asset.playPath}'),
+          width: 1080,
+        ),
+        story: asset.textEn,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event
@@ -658,6 +667,12 @@ Future<void> _onWordCompleted(
         puzzleName: asset.title.isNotEmpty ? asset.title : asset.theme,
         elapsed: elapsed,
         bestSeconds: elapsed.inSeconds,
+        // Contract S4-05 §6: the completion reward —
+        // on the word path the artwork is the thumb
+        // the word screen itself uses (_thumbImage),
+        // plus the asset's full story.
+        image: _thumbImage(asset),
+        story: asset.textEn,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event

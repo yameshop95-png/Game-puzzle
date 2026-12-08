@@ -218,6 +218,10 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 **S4-04. Checklist Closed Testing**
 - Tài liệu cho Paul. Muse không tự upload.
 
+**S4-05. Truyện hoàn thành + câu hook trước khi chơi**
+- Màn hoàn thành hiện tranh + truyện đầy đủ (`textEn`); màn chọn mode hiện câu hook 1 câu (hàm thuần `storyHook` ở engine, ẩn khi câu đầu trùng `textEnWord`).
+- Kiểm chứng: ENG-H-01..08, WID-CP-08..11, WID-MS-01..04; flow Maestro `persistence_restart.yaml` xanh không sửa; Paul chơi thử bản Internal (build 6).
+
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
 ---
