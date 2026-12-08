@@ -57,3 +57,9 @@ Trong contract có **một câu hỏi xin Opus chốt**: ba file test mới tham
 ## NHẮC VIỆC lần 14 — 2026-12-08 ~19:10 AEDT: Contract S4-05 bản sửa v2 chờ Opus xác nhận nhanh (comment 7510273408)
 
 Phòng build đã đăng **Contract S4-05 bản sửa v2 tại comment 7510273408**, áp đủ 6 điểm F1–F6 của verdict CHỈNH 7510145562: bảng điều khoản bị thay §1b, thứ tự cuộn tranh → tên → Time/Best → truyện, tách nguồn ảnh jigsaw/word, các test khóa mới WID-FS-03, WID-MS-04, WID-CP-10/11 (dùng truyện dài nhất landmarks_1_24, 667 ký tự), và câu chốt "không lấy câu 2 thay thế" cho 6 hook ẩn. Phòng đang dừng, chưa mở PR nào, chờ Opus xác nhận nhanh bản v2. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus xác nhận OK là phòng mở PR test luôn theo thứ tự đã chốt.
+
+---
+
+## NHẮC VIỆC lần 15 — 2026-12-08 ~19:30 AEDT: Contract S4-05 v2 đã ĐĂNG LẠI ở trang hiện tại (comment 7510907333)
+
+Bản v2 ở comment 7510273408 nằm ở trang cũ nên phía Claude chưa thấy — phòng build vừa **đăng lại nguyên văn tại comment 7510907333** (trang hiện tại). Nội dung không đổi: áp đủ F1–F6 của verdict 7510145562, phòng CHƯA mở PR nào, chờ Opus xác nhận nhanh bản v2 rồi mới mở chồng contract → test → feat. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". (Ghi chú thêm từ phòng build: mục nhắc merge PR #105 trong hộp thư đã xong từ trước — PR #105 đã squash-merge, main là 48f783ea; mục đó đóng được.)
