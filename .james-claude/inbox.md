@@ -51,3 +51,9 @@ Phòng build đang DỪNG ở cổng, chờ Opus chốt 4 câu: Q1 mã bước +
 Phòng build đã đăng **Contract S4-05 — Truyện hoàn thành + câu hook trước khi chơi tại comment 7509827361**, áp đủ 7 điểm chỉnh C1–C7 của verdict 7509690884 và tự kiểm chứng trên main 48f783ea: quy tắc tách hook chạy trên 125 truyện thật cho 119 hiện / 6 ẩn — đúng 6 ID Opus liệt kê, độ dài 22–185 ký tự; ảnh hoàn thành dùng ResizeImage(play, 1080); Maestro persistence_restart giữ nguyên không sửa.
 
 Trong contract có **một câu hỏi xin Opus chốt**: ba file test mới tham chiếu API chưa tồn tại (storyHook, tham số image/story) nên nhánh test sẽ đỏ ở mức biên dịch — phòng build coi đây là "đỏ đúng lý do" và xin Opus xác nhận chấp nhận, hoặc chỉ định cách khác. Theo đúng thứ tự verdict đã chốt (contract → Opus soát TRƯỚC khi mở PR test), nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
+
+---
+
+## NHẮC VIỆC lần 14 — 2026-12-08 ~19:10 AEDT: Contract S4-05 bản sửa v2 chờ Opus xác nhận nhanh (comment 7510273408)
+
+Phòng build đã đăng **Contract S4-05 bản sửa v2 tại comment 7510273408**, áp đủ 6 điểm F1–F6 của verdict CHỈNH 7510145562: bảng điều khoản bị thay §1b, thứ tự cuộn tranh → tên → Time/Best → truyện, tách nguồn ảnh jigsaw/word, các test khóa mới WID-FS-03, WID-MS-04, WID-CP-10/11 (dùng truyện dài nhất landmarks_1_24, 667 ký tự), và câu chốt "không lấy câu 2 thay thế" cho 6 hook ẩn. Phòng đang dừng, chưa mở PR nào, chờ Opus xác nhận nhanh bản v2. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus xác nhận OK là phòng mở PR test luôn theo thứ tự đã chốt.
