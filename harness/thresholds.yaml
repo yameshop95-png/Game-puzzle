@@ -8,3 +8,19 @@ frame_p90_ms: 16         # frame budget, low-end reference device (real device, 
 perf_03_p90_ms: 16       # S2-03 (SA-J3-4): PERF-03 6x6 p90 build AND rasterizer budget (ms); emulator numbers stay indicative (SA-S6-1), the gate itself is the real device above
 engine_coverage_min: 80  # percent, lib/engine only
 gate_threshold: 0.75     # level unlock: solved_owned / total_owned must exceed this
+# --- UI/UX design gate (verdict 7516341004, Step 0; numeric values are PROPOSALS - Paul confirms them at code-owner approval of PR #108, per verdict 7517078115 point 4) ---
+contrast_body: 7.0       # WCAG ratio, body text on its surface, both themes
+contrast_large: 4.5      # WCAG ratio, large text (>= 18pt, or 14pt bold)
+contrast_ui: 3.0         # WCAG 1.4.11 ratio, functional UI boundaries (board slots, control outlines)
+touch_target_dp: 56      # controls only (buttons, toggles, list rows) - NOT board cells or pieces; a 48dp floor for secondary controls is a proposal, pending Paul
+spacing_min_dp: 12       # minimum spacing between controls
+viewports_dp: [320, 390, 834, 1112]  # audited widths per UI step: 320 = text-scale stress, 390 phone, 834/1112 iPad portrait/landscape
+text_scale_test: 2.0     # text scale factor every UI step must survive at 320dp
+talkback_labels_required: true  # full semantics labels for pieces, cells, primary actions
+reference_device:        # Paul's low-end Android phone - Paul fills in each field
+  model: pending
+  android: pending
+  ram_gb: pending
+perf_04_p90_ms: 16       # PERF-04: completion ritual frame p90 (ms), profile mode, real reference device, Impeller on and off
+ritual_max_ms: 2500      # total completion-ritual duration cap (proposal, pending Paul's confirmation)
+dark_bg_luminance_max: 0.03  # relative-luminance cap for dark-theme background surfaces (proposal, pending Paul's confirmation)

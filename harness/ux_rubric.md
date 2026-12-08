@@ -43,3 +43,106 @@ Mỗi mục chấm 4 / 6 / 8 / 10 theo mô tả dưới đây. **Đạt = cả 4
   `flutter analyze` sạch với lint strict.
 - **10:** Như 8, cộng code đọc như tài liệu: contract ID truy được từ test,
   không cần comment giải thích lại điều code đã nói rõ.
+
+## 5. Cổng UI/UX (design gate — verdict 7516341004)
+
+Mục này áp cho các bước UI-1..UI-4 của cổng thiết kế UI/UX. Mục 1–4 và
+`pass_score` giữ nguyên. Cách chấm của mục 5: **5.1 và 5.3 là pass/fail**
+(không chấm điểm); **5.2 chấm theo thang 4/6/8/10 như mục 1–4, đạt khi
+mọi mục con ≥ 8** (`pass_score` trong thresholds.yaml). Cổng UI/UX chỉ
+chấm sau khi 5.1 đã pass.
+
+### 5.1 Lớp tất định (pass/fail, không chấm điểm)
+
+- **Token duy nhất:** một `ThemeExtension` chứa mọi màu của cả hai theme;
+  đổi theme chỉ đổi màu. Cổng grep: cấm `Color(0x…)` và `Colors.` trong
+  `lib/features/**` ngoài file token. **Ngoại lệ giữ nguyên văn theo
+  contract:** viền Hint `#FFD600`/đen và viền chọn `#1565C0`/trắng bị
+  S2-02 §8 và S3-08 §5.5 khóa nguyên văn — giữ giá trị cho tới khi Paul
+  quyết khác (xem verdict `7516921097`).
+- **Tương phản tính từ file token** (unit test tất định, ngưỡng trong
+  thresholds.yaml): chữ thân ≥ 7,0; chữ lớn ≥ 4,5; biên thành phần UI
+  chức năng (khe bàn, viền điều khiển) ≥ 3,0. Xô thơm không bao giờ là
+  màu chữ trên nền sáng; chữ đè lên tranh phải có đĩa giấy đục lót sau;
+  trạng thái khóa/mở/đã giải phải có tín hiệu không chỉ bằng màu.
+- **Bất biến giữa hai theme:** cây semantics và layout giống hệt nhau
+  giữa Sáng và Tối (test so sánh tự động).
+- **Cơ học:** vùng chạm và khoảng cách theo thresholds.yaml (56 dp chỉ
+  cho điều khiển, không áp cho ô bàn hay mảnh); kiểm các bề rộng
+  320 / 390 / 834 / 1112 dp; cỡ chữ ở mức `text_scale_test` của
+  thresholds.yaml tại 320 dp với font thật (Fraunces cho tiêu đề; **chữ
+  thân theo quyết định của Paul: Atkinson Hyperlegible theo spec, hoặc
+  Roboto và sửa spec**); nhãn TalkBack đầy đủ cho mảnh, ô, hành động
+  chính (`talkback_labels_required`); các flow Maestro đang khóa phải
+  xanh **không sửa**.
+
+### 5.2 Lớp tâm lý và vòng cung phiên (chấm 4/6/8/10, mọi mục con ≥ 8)
+
+**Bảy nguyên tắc tâm lý (mọi phát hiện ở lớp này phải nêu số nguyên tắc):**
+
+- **P1 — Nơi trú ẩn:** không áp lực địa vị hay thành tích; không điểm số,
+  không streak, không đếm ngược; giọng điệu nhẹ nhàng, tôn trọng.
+- **P2 — Flow bất biến:** không bao giờ kẹt; tiến bộ luôn nhìn thấy được;
+  độ khó khớp khả năng (3×3 / 4×4 / 6×6).
+- **P3 — Danh mục cảm xúc mỗi level:** thư giãn là chính; tối đa 2 điểm
+  hưng phấn cao, không kề nhau, không ở vị trí chốt; ảnh chốt là ảnh
+  nghỉ; masterpiece ở vị trí 24 là khoảnh khắc đỉnh–kết.
+- **P4 — Truyện:** một câu hook trước khi chơi; truyện đầy đủ là phần
+  thưởng sau khi hoàn thành.
+- **P5 — Minh bạch trả phí tuyệt đối:** một lần mua, không coin, không
+  bất ngờ — "sự yên tĩnh vĩnh viễn".
+- **P6 — Khớp kỳ vọng:** icon, listing và màn hình đầu hứa đúng điều
+  game làm được.
+- **P7 — Công thái học người lớn tuổi:** Sáng là mặc định, Tối là tuỳ
+  chọn người chơi tự bật; tương phản và vùng chạm theo lớp cơ học.
+
+**Vòng cung phiên (mọi cửa sổ chơi 5–30 phút phải đủ cả 4 nhịp):**
+
+- **Nhịp 1 (0–30 giây):** vào không ma sát; quay lại puzzle gần nhất
+  tối đa 1 chạm từ màn hình đầu.
+- **Nhịp 2 (phút 0–5):** hạ nhịp — hình ảnh êm, đặt được mảnh đầu tiên
+  trong phút đầu.
+- **Nhịp 3 (phút 5–10):** một đỉnh nhỏ trọn vẹn — ít nhất một lần hoàn
+  thành trong phiên (3×3 phiên ngắn, 4×4 chuẩn, 6×6 dài).
+- **Nhịp 4 (kết phiên trên khoảnh khắc hoàn thành):** tranh trọn vẹn +
+  truyện + dấu mộc trong trần `ritual_max_ms`. Bất biến của nghi thức:
+  chạm để bỏ qua; `disableAnimations` hoặc TalkBack đang bật thì hiện
+  ngay trạng thái cuối; node "Completed" và "Play again" có mặt từ
+  khung đầu; thang hạ cấp: lật trang → cross-fade → chỉ dấu mộc.
+
+**Mục con chấm điểm (mỗi mục con chấm riêng theo thang 4/6/8/10, đạt
+khi ≥ 8):**
+
+- (a) Screenshot test — cắt logo và tên, ảnh chụp vẫn nhận ra PaperFox
+  nhờ chất liệu folio (dấu mộc, mép giấy, bề mặt credit, Kệ), không
+  nhờ bảng màu đơn thuần. 4 = không nhận ra; 6 = nhận ra chỉ khi có
+  thêm màu; 8 = nhận ra nhờ chất liệu ở bề rộng điện thoại; 10 = nhận
+  ra ở mọi bề rộng của cổng.
+- (b) Vòng cung phiên đủ 4 nhịp như trên. 4 = thiếu từ 2 nhịp; 6 =
+  thiếu 1 nhịp; 8 = đủ 4 nhịp trong cửa sổ 5–30 phút; 10 = đủ 4 nhịp
+  và có bằng chứng trên máy thật.
+- (c) Hồ sơ lý do 5 trường (quyết định / lý do / nguyên tắc tâm lý theo
+  số / nhịp phiên / phương án đã loại) có mặt và nhất quán trong
+  contract của bước. 4 = thiếu hồ sơ; 6 = có nhưng thiếu trường; 8 =
+  đủ 5 trường và nhất quán; 10 = đủ, và phương án đã loại có lý do
+  kiểm chứng được.
+- (d) Tuân thủ P1–P7: **4 = vi phạm P1 hoặc P5** (hai nguyên tắc không
+  thương lượng); 6 = vi phạm một nguyên tắc khác (P2/P3/P4/P6/P7);
+  8 = không vi phạm nguyên tắc nào; 10 = không vi phạm và hồ sơ lý do
+  đối chiếu từng nguyên tắc cho các màn chính. Mọi phát hiện ở lớp này
+  phải nêu số nguyên tắc.
+
+### 5.3 Cổng máy thật (pass/fail; chặn khóa hex và phát hành lên track; không chặn merge từng lát)
+
+- Theme Tối: quy trình phòng tối — phòng < 20 lux (đo bằng lux kế hoặc
+  máy thứ hai), thích nghi 5 phút, tắt Night Light và Extra dim; hai
+  mức sáng màn hình (tự động và 30%); kịch bản cố định: khởi động nguội,
+  chơi 6×6 trong 2 phút, giải 3×3 qua nghi thức hoàn thành, mở store,
+  đổi theme, đưa app xuống nền rồi mở lại. Tiền điều kiện CI: nền Tối
+  có L ≤ `dark_bg_luminance_max`, không `#FFFFFF` cho chữ hay mảng
+  lớn, không chớp sáng khi chuyển trang.
+- Theme Sáng: nghiệm thu phòng sáng và ngoài trời.
+- PERF-03 chạy lại; PERF-04 (nghi thức hoàn thành) p90 ≤ `perf_04_p90_ms`
+  ở profile mode, Impeller bật và tắt; TalkBack thủ công; meminfo PSS.
+- **Phán quyết của Paul trên máy thật là cuối cùng** (ghi model máy,
+  bản Android, ngày nghiệm thu khi khóa hex chính thức).
