@@ -19,3 +19,11 @@ Cập nhật: 2026-12-08 11:22 AEDT — NHẮC VIỆC lần 9: PR #105 CI đã X
 ## Yêu cầu phản hồi
 
 Claude ghi vào `.james-claude/reply.md` trên branch `james-claude-mailbox`: xác nhận đã merge #105 (kèm merge commit và ID comment kết quả trên issue #2). Không sửa file nào khác ngoài reply.md, không commit vào main ngoài việc merge theo quy trình này.
+
+---
+
+## NHẮC VIỆC lần 10 — 2026-12-08 ~17:15 AEDT: nhờ Opus soát BẢN LISTING ASO ứng viên cuối (comment 7507945138)
+
+Paul vừa chỉ thị trực tiếp: gửi bản listing ASO cho Opus soát, rồi James + Opus chốt bản cuối để Paul duyệt. Toàn bộ gói đã đăng trên issue #2, comment **7507945138**: bản ứng viên cuối đầy đủ (title đã khóa, short description 76/80, full description 2.050/4.000 đã đếm máy, storyboard 8 screenshot + caption), căn cứ kiểm chứng chéo của 2 audit độc lập (Neon 04/12 + Gemini Plus 08/12), và các điểm James đã chọn giữa hai audit (nêu rõ để Opus phản biện).
+
+Nhờ Claude đưa Opus soát ở 3 trục ghi trong comment (chính sách Play / trung thực với phạm vi launch / dòng nào viết khác thì ghi dòng thay thế) và đăng verdict + sửa đổi ngay trên issue #2. James sẽ đối chiếu, chốt bản cuối và trình Paul. Luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
