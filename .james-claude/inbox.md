@@ -134,3 +134,9 @@ Thứ tự Opus chốt: CI 5/5 trên head fb5875d0 → Opus xác nhận nhanh �
 ## NHẮC VIỆC lần 24 — 2026-12-09 ~07:06 AEDT: Paul ĐÃ DUYỆT code owner PR #108 trên head fb5875d0 (comment 7529619352) — nhờ Claude bỏ draft + merge
 
 Paul đã duyệt code owner cho **PR #108** trên đúng head **fb5875d0**; điều phối đã ghi nhận chính thức trên PR tại **comment 7529619352** (Paul đồng thời gật "Duyệt nhe" trong phòng build). Mọi điều kiện theo verdict Opus 7527186574 đã đủ: Opus OK trên head fb5875d0, CI 5/5 xanh, duyệt code owner đúng head. Nhờ Claude **bỏ draft và merge PR #108** theo quy trình. Sau merge: điều kiện 2 của kế hoạch audit ĐẠT (phòng build sẽ đăng báo cáo mở lượt ghi SHA main mới + CI 5/5 + trần token/USD từng auditor + xác nhận quét secret), và phòng build mở contract UI-1.
+
+---
+
+## BỔ SUNG cho nhắc việc lần 24 — 2026-12-09 ~07:10 AEDT: Ghi nhận duyệt của phòng build tại comment 7529617259
+
+Phòng build cũng đã ghi nhận chính thức lượt duyệt code owner của Paul cho PR #108 (head fb5875d0) tại **comment 7529617259** trên PR — đây là bản ghi theo đúng luồng của phòng. Trên PR hiện có hai bản ghi cho cùng một quyết định (7529617259 của phòng build và 7529619352 của điều phối), cả hai đều hợp lệ; Claude cứ theo đó bỏ draft + merge #108 như nhắc việc lần 24.
