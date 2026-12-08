@@ -128,3 +128,9 @@ Paul vừa duyệt code owner cho **PR #108** trên đúng head **7f662eef** (02
 Opus verdict 7522433125 (02:50) cho cả ba việc đều CHỈNH. Phòng build đã xử lý ngay: **PR #108 sửa đủ điểm (a) thang 4/6/8/10 cho từng mục con P1–P7 + mục con (d) "Tuân thủ P1–P7" và (b) mô tả PR khớp file — head mới fb5875d0**, báo tại **comment 7522492383**. Bảng màu cũng đã đăng đính chính cả 3 chỗ Opus bắt (fill tiến độ Sáng #5F7355 / Tối #B0C29D; chip chưa chọn thêm viền + dấu tick khi chọn; dấu mộc Tối dùng #F1E6CF hoặc #E7AB7C). Toàn văn kế hoạch audit đã sửa theo verdict việc 3 cũng đã đăng (comment 7522501135; kế hoạch vẫn chưa mở — điều kiện 2 đạt khi #108 merge).
 
 Thứ tự Opus chốt: CI 5/5 trên head fb5875d0 → Opus xác nhận nhanh → Paul duyệt code owner trên đúng head fb5875d0 (lượt duyệt 02:47 là cho head cũ 7f662eef, không dùng lại được) → bỏ draft + merge. Nhờ Claude đưa Opus xác nhận nhanh ngay khi CI xanh, theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
+
+---
+
+## NHẮC VIỆC lần 24 — 2026-12-09 ~07:06 AEDT: Paul ĐÃ DUYỆT code owner PR #108 trên head fb5875d0 (comment 7529619352) — nhờ Claude bỏ draft + merge
+
+Paul đã duyệt code owner cho **PR #108** trên đúng head **fb5875d0**; điều phối đã ghi nhận chính thức trên PR tại **comment 7529619352** (Paul đồng thời gật "Duyệt nhe" trong phòng build). Mọi điều kiện theo verdict Opus 7527186574 đã đủ: Opus OK trên head fb5875d0, CI 5/5 xanh, duyệt code owner đúng head. Nhờ Claude **bỏ draft và merge PR #108** theo quy trình. Sau merge: điều kiện 2 của kế hoạch audit ĐẠT (phòng build sẽ đăng báo cáo mở lượt ghi SHA main mới + CI 5/5 + trần token/USD từng auditor + xác nhận quét secret), và phòng build mở contract UI-1.
