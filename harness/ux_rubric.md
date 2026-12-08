@@ -110,12 +110,27 @@ chấm sau khi 5.1 đã pass.
   ngay trạng thái cuối; node "Completed" và "Play again" có mặt từ
   khung đầu; thang hạ cấp: lật trang → cross-fade → chỉ dấu mộc.
 
-**Mục con chấm điểm:** (a) Screenshot test — cắt logo và tên, ảnh chụp
-vẫn nhận ra PaperFox nhờ chất liệu folio (dấu mộc, mép giấy, bề mặt
-credit, Kệ), không nhờ bảng màu đơn thuần; (b) vòng cung phiên đủ 4
-nhịp như trên; (c) hồ sơ lý do 5 trường (quyết định / lý do / nguyên
-tắc tâm lý theo số / nhịp phiên / phương án đã loại) có mặt và nhất
-quán trong contract của bước.
+**Mục con chấm điểm (mỗi mục con chấm riêng theo thang 4/6/8/10, đạt
+khi ≥ 8):**
+
+- (a) Screenshot test — cắt logo và tên, ảnh chụp vẫn nhận ra PaperFox
+  nhờ chất liệu folio (dấu mộc, mép giấy, bề mặt credit, Kệ), không
+  nhờ bảng màu đơn thuần. 4 = không nhận ra; 6 = nhận ra chỉ khi có
+  thêm màu; 8 = nhận ra nhờ chất liệu ở bề rộng điện thoại; 10 = nhận
+  ra ở mọi bề rộng của cổng.
+- (b) Vòng cung phiên đủ 4 nhịp như trên. 4 = thiếu từ 2 nhịp; 6 =
+  thiếu 1 nhịp; 8 = đủ 4 nhịp trong cửa sổ 5–30 phút; 10 = đủ 4 nhịp
+  và có bằng chứng trên máy thật.
+- (c) Hồ sơ lý do 5 trường (quyết định / lý do / nguyên tắc tâm lý theo
+  số / nhịp phiên / phương án đã loại) có mặt và nhất quán trong
+  contract của bước. 4 = thiếu hồ sơ; 6 = có nhưng thiếu trường; 8 =
+  đủ 5 trường và nhất quán; 10 = đủ, và phương án đã loại có lý do
+  kiểm chứng được.
+- (d) Tuân thủ P1–P7: **4 = vi phạm P1 hoặc P5** (hai nguyên tắc không
+  thương lượng); 6 = vi phạm một nguyên tắc khác (P2/P3/P4/P6/P7);
+  8 = không vi phạm nguyên tắc nào; 10 = không vi phạm và hồ sơ lý do
+  đối chiếu từng nguyên tắc cho các màn chính. Mọi phát hiện ở lớp này
+  phải nêu số nguyên tắc.
 
 ### 5.3 Cổng máy thật (pass/fail; chặn khóa hex và phát hành lên track; không chặn merge từng lát)
 
