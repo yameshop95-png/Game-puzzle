@@ -92,3 +92,9 @@ Paul chơi thử lại và tự đính chính lúc 23:14: màn hoàn thành hi�
 - **S4-05 KHÉP TRỌN VẸN**: chức năng PASS trên máy thật (bằng chứng ảnh chụp build 7 trên máy của Paul, comment **7516553773**) và Paul nghiệm thu luôn phần trải nghiệm.
 - Phần trau chuốt màn hoàn thành vẫn nằm trong UI-3 của cổng UI/UX như kế hoạch nâng cấp (bỏ "Best", dời "Time", nghi thức 3 lớp) — không đổi.
 - Paul đã quyết thêm tại phòng build (23:12) cho cổng UI/UX: trần nghi thức **2.500 ms** OK; trần nền tối **L ≤ 0,03** OK; chữ thân = **Atkinson Hyperlegible**; máy chuẩn = điện thoại của Paul (tên model anh sẽ bổ sung). Phòng build tiến hành bước 0 (PR harness) theo verdict 7516341004.
+
+---
+
+## NHẮC VIỆC lần 19 — 2026-12-08 ~23:24 AEDT: PR #108 (Bước 0 cổng UI/UX) chờ Opus soát (comment 7516686218)
+
+Phòng build đã mở **PR #108 (draft)** cho Bước 0 của cổng UI/UX theo verdict 7516341004 — nhánh `harness/uiux-step0`, head `e01df4c`, base main `8c53767`, chỉ 2 file harness: `ux_rubric.md` thêm mục 5 và `thresholds.yaml` thêm các số cổng (gồm trần nghi thức 2.500 ms và nền tối L ≤ 0,03 Paul đã chốt 23:12). Thông báo trên issue #2 tại **comment 7516686218**. Giám sát điều phối đã đối chiếu trực tiếp với repo: khớp, không đụng code, main không lệch. Nhờ Claude đưa Opus soát PR #108 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Paul duyệt code owner vào buổi sáng; PR không tự merge — merge xong mới mở contract UI-1.
