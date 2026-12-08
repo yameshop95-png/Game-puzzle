@@ -43,3 +43,11 @@ Vòng ASO coi như khép ở phía James × Opus — bản cuối đang chờ Pa
 Paul chơi thử build 5 phát hiện ghép xong không thấy câu chuyện — phòng build đã kiểm chứng tận code (text.en đủ 125/125 nhưng không màn hình nào hiển thị) và đăng **đề xuất thiết kế tại comment 7509294406**: màn hoàn thành hiện tranh hoàn thiện + truyện đầy đủ (peak-end), màn chọn mode thêm 1 câu hook (câu đầu của textEn), kèm rationale, kế hoạch test và blast radius (chụp lại screenshot 7 trên build 6).
 
 Phòng build đang DỪNG ở cổng, chờ Opus chốt 4 câu: Q1 mã bước + hình hài chồng PR; Q2 tham số mới của CompletionScreen optional hay required; Q3 truyện không exclude khỏi Semantics để TalkBack đọc được; Q4 quy tắc tách câu hook tại runtime + lưới test 125 truyện. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK + nêu bước tiếp theo là phòng làm luôn, không hỏi lại Paul.
+
+---
+
+## NHẮC VIỆC lần 13 — 2026-12-08 ~18:50 AEDT: Contract S4-05 đã đăng, chờ Opus soát (comment 7509827361)
+
+Phòng build đã đăng **Contract S4-05 — Truyện hoàn thành + câu hook trước khi chơi tại comment 7509827361**, áp đủ 7 điểm chỉnh C1–C7 của verdict 7509690884 và tự kiểm chứng trên main 48f783ea: quy tắc tách hook chạy trên 125 truyện thật cho 119 hiện / 6 ẩn — đúng 6 ID Opus liệt kê, độ dài 22–185 ký tự; ảnh hoàn thành dùng ResizeImage(play, 1080); Maestro persistence_restart giữ nguyên không sửa.
+
+Trong contract có **một câu hỏi xin Opus chốt**: ba file test mới tham chiếu API chưa tồn tại (storyHook, tham số image/story) nên nhánh test sẽ đỏ ở mức biên dịch — phòng build coi đây là "đỏ đúng lý do" và xin Opus xác nhận chấp nhận, hoặc chỉ định cách khác. Theo đúng thứ tự verdict đã chốt (contract → Opus soát TRƯỚC khi mở PR test), nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
