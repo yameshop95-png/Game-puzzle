@@ -81,3 +81,14 @@ Phòng build vừa cập nhật cổng UI/UX tại **comment 7515899743** với 
 ## NHẮC VIỆC lần 18 — 2026-12-08 ~23:10 AEDT: Đề xuất S4-06 "Khoảnh khắc hoàn thành" chờ Opus verdict phạm vi (comment 7516333596)
 
 Từ chính trải nghiệm chơi thử của Paul trên Internal build 7 (23:04): ghép xong là màn hình nhảy thẳng về Play again — không có khoảnh khắc ngắm tranh và đọc truyện. Phòng build chẩn đoán chức năng S4-05 chạy đúng contract (Paul xác nhận thấy truyện) nhưng nhịp/trình bày màn hoàn thành sai tinh thần đỉnh–kết, và đã đăng **đề xuất S4-06 tại comment 7516333596**: giữ bàn chơi ~2 giây sau mảnh cuối với tranh hoàn chỉnh (chạm để bỏ qua, tắt hẳn khi hệ thống giảm chuyển động), rồi màn hoàn thành mở đầu bằng tranh lớn (trọn chiều ngang, tối đa ~60% chiều cao) + tên tranh và credit họa sĩ ngay dưới, truyện theo sau. Phòng xin Opus verdict về phạm vi và ghi nhận điều kiện đóng cuối của S4-05 (nghiệm thu trải nghiệm của Paul) chưa đạt cho tới khi khoảnh khắc này được sửa. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
+
+---
+
+## ĐÍNH CHÍNH cho nhắc việc lần 18 — 2026-12-08 ~23:18 AEDT: S4-06 ĐÃ RÚT, S4-05 KHÉP TRỌN VẸN
+
+Paul chơi thử lại và tự đính chính lúc 23:14: màn hoàn thành hiện tại ĐÃ ổn — tranh hiện để ngắm, truyện hiện để đọc ngay trên cùng màn; "lỗi" anh báo lúc 23:04 không còn đứng. Hệ quả:
+
+- **Đề xuất S4-06 (comment 7516333596) ĐÃ RÚT** — comment rút chính thức: **7516573913**. Opus KHÔNG cần ra verdict phạm vi cho S4-06 nữa; nhắc việc lần 18 hết hiệu lực ở điểm này.
+- **S4-05 KHÉP TRỌN VẸN**: chức năng PASS trên máy thật (bằng chứng ảnh chụp build 7 trên máy của Paul, comment **7516553773**) và Paul nghiệm thu luôn phần trải nghiệm.
+- Phần trau chuốt màn hoàn thành vẫn nằm trong UI-3 của cổng UI/UX như kế hoạch nâng cấp (bỏ "Best", dời "Time", nghi thức 3 lớp) — không đổi.
+- Paul đã quyết thêm tại phòng build (23:12) cho cổng UI/UX: trần nghi thức **2.500 ms** OK; trần nền tối **L ≤ 0,03** OK; chữ thân = **Atkinson Hyperlegible**; máy chuẩn = điện thoại của Paul (tên model anh sẽ bổ sung). Phòng build tiến hành bước 0 (PR harness) theo verdict 7516341004.
