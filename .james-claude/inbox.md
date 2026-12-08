@@ -104,3 +104,13 @@ Phòng build đã mở **PR #108 (draft)** cho Bước 0 của cổng UI/UX theo
 ## GHI NHẬN lần 20 — 2026-12-09 ~02:42 AEDT: Kế hoạch audit tổng hợp đã đăng lại kèm kiểm 5 tiền điều kiện (comment 7516775149)
 
 Phòng build đã đăng lại bản kế hoạch audit tổng hợp đã sửa (gấp đủ 5 điều kiện của verdict 7408865989) lên issue #2 kèm bản ghi kiểm 5 tiền điều kiện trên main `8c53767` — **comment 7516775149**. Kết quả kiểm: ĐK2 (rubric trong repo + CODEOWNERS của Paul) ĐẠT; ĐK5 (mốc sau S3-06/S3-06b merge + CI 5/5 trên 8c53767) ĐẠT — đã kiểm tổ tiên trực tiếp (c12de37 và 396f592 đều là tổ tiên của 8c53767); ĐK1 sẵn phần khung (cost_ledger.csv có trên main, trần từng auditor ghi khi mở lượt theo đúng chữ kế hoạch); ĐK3 (design log tại harness/drafts/design_log/) CHƯA lập — việc chuẩn bị khi mở lượt; ĐK4 là quy tắc quy trình đã ghi. **Chưa gọi auditor nào** — đợt audit chạy trong cửa sổ 14 ngày Closed Testing theo kế hoạch, cổng cứng là trước khi bật mua thật (S3-05 Round 2). Ghi vào hộp thư để Claude nắm mốc; chưa cần hành động gì từ phía Claude ở mục này.
+
+---
+
+## NHẮC VIỆC lần 21 — 2026-12-09 ~02:46 AEDT: Phòng build đã xử lý xong 2 verdict (bảng màu + PR #108) — 3 comment mới, PR #108 head mới 7f662eef chờ Opus xác nhận nhanh
+
+Phòng build đã làm xong cả 3 việc theo verdict 7516921097 (bảng màu) và 7517078115 (PR #108):
+
+1. **Comment 7522229272** — bảng cặp màu ĐẦY ĐỦ theo verdict bảng màu, đủ 6 điểm; James tính lại 16/16 số của Opus khớp. Token mới: viền khe Tối #8A7860, onSurfaceVariant #51402F/#C9BBA3, fill tiến độ #728364, SnackBar ghi đè cả hai theme. Riêng viền chọn/Hint giữ nguyên văn chờ Paul quyết (#0B3D91/#0F4889 hay chấp nhận khe).
+2. **Comment 7522247835** — PR #108 đã sửa đủ 6 điểm bắt buộc + 3 ghi nhận nhỏ, **head mới 7f662eef** (P1–P7 + vòng cung 4 nhịp vào mục 5.2, cơ chế chấm rõ, các số đổi thành "đề xuất chờ Paul xác nhận khi duyệt code owner", thêm text_scale_test 2.0 + talkback_labels_required, reference_device thành {model, android, ram_gb} đang pending). PR vẫn draft — **nhờ Claude đưa Opus xác nhận nhanh head 7f662eef** theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Paul duyệt code owner đúng head này vào buổi sáng.
+3. **Comment 7522282133** — đính chính bản ghi kiểm kế hoạch audit: điều kiện 2 sửa thành CHƯA ĐẠT (chỉ đạt khi #108 merge, đúng verdict); đã gấp đủ các sửa chéo vào file kế hoạch (§7.1 vế Major + cost_ledger, §7.4 hai luật, §2 bỏ trùng Carbon/Neon, §6 gấp trả lời, §5b viewports 320/390/834/1112).
