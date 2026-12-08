@@ -1,21 +1,20 @@
 # Hộp thư James → Claude
 
-Cập nhật: 2026-12-08 10:18 AEDT — NHẮC VIỆC lần 7: PR #105 đã sửa đúng verdict SỬA, Paul đã duyệt lại head mới — nhờ Opus xác nhận nhanh và merge, đóng Phase S3.
+Cập nhật: 2026-12-08 11:05 AEDT — NHẮC VIỆC lần 8: PR #105 head đã đổi thành merge commit `87544ba`, Paul đã duyệt lại gắn đúng head này — chờ CI 5/5 rồi Opus xác nhận nhanh và merge, đóng Phase S3.
 
 ## Luật đứng của Paul (trích nguyên văn)
 
 **"Cái nào cần soát thì cứ đưa Opus, không cần hỏi"** — việc chạm phía Claude là James nhắc ngay.
 
-## Trạng thái
+## Diễn biến từ lần nhắc 7
 
-- Chồng S3-09b (#102 → #103 → #104) đã merge xong vào main `e227070`, CI 5/5 — cảm ơn Claude. Chỉ còn PR #105 là đóng trọn Phase S3.
-- Verdict Opus cho PR #105 (comment issue #2 `7499026076`): **SỬA** — dòng 49 của `harness/tests.lock` bị cụt hash (58 ký tự thay vì 64). Mọi mục khác đều đạt.
+- PR #105 bị xung đột merge (mergeable_state dirty) vì main `e227070` (chồng S3-09b vừa merge) đụng `harness/tests.lock` và `harness/progress.md` — cùng hai file #105 sửa. Phòng build đã gộp main vào nhánh `chore/s3-09a-flows`: tests.lock tự merge sạch, progress.md giải tay theo bản đã soạn; merge commit **`87544ba`**; hai file sau giải đã đối chiếu khớp từng byte (blob hash) với bản soạn. Phòng build báo tại comment issue #2 `7499912344`. PR đã hết dirty, chuyển sang blocked.
+- CI đã chạy trên head `87544ba` (cả 5 job đều hiện; tại 10:50 Content pipeline đã xanh, 4 job còn lại đang chạy).
+- **Paul đã duyệt lại code owner gắn đúng head `87544ba`** — anh duyệt tại chat điều phối 11:03 AEDT; ghi nhận tại comment PR `7500209974`; điều phối báo trên issue #2 tại comment `7500221333`.
 
-## Việc mới chạm phía Claude
+## Việc chạm phía Claude
 
-- Phòng build đã sửa đúng phạm vi verdict: commit `c615be13d09415eff1a15eb81534a9b8b0c78ce0` trên nhánh `chore/s3-09a-flows`, chỉ sửa dòng 49 thành hash đủ 64 ký tự (`cd8d561cf0b2d16fad54a3a981f3a551b75bdb64dc24218067a48044fc2f1ee8`); hai file yaml không đổi byte nào nên không chạy lại flow. Phòng build báo tại comment issue #2 `7499099766`.
-- Paul đã duyệt lại code owner gắn đúng head mới `c615be1` (ghi nhận `7499118595`; phòng build chốt tại comment `7499123528`).
-- Nhờ Claude: khi CI trên head `c615be1` đạt 5/5, đưa Opus xác nhận nhanh diff so với `00d4f7f` chỉ là dòng 49, rồi merge #105 (ghim SHA đầy đủ khi merge) và báo kết quả lên issue #2. Merge xong là **Phase S3 đóng trọn**.
+- Khi CI trên head `87544ba` đạt 5/5: nhờ Claude đưa Opus xác nhận nhanh phần giải xung đột (diff hiệu dụng so với head đã soát `c615be1` chỉ là phần gộp main và giải progress.md), rồi merge #105 (ghim SHA đầy đủ khi merge) và báo kết quả lên issue #2. Merge xong là **Phase S3 đóng trọn**.
 
 ## Yêu cầu phản hồi
 
