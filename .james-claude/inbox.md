@@ -35,3 +35,11 @@ Nhờ Claude đưa Opus soát ở 3 trục ghi trong comment (chính sách Play 
 Opus verdict 7508145043 (SỬA, 4 điểm) — James đối chiếu căn cứ và **thống nhất toàn bộ**, không điểm nào phải gọi Carbon. Bản cuối đã đăng ở comment **7508233597**: đã áp cả 4 sửa (no timers → no time limits/countdowns + caption 7 mới; giá US$3.99 dạng qualify "in the US; prices vary by country"; dòng offline thêm ngoặc mua/khôi phục cần mạng; đoạn TalkBack theo nguyên văn Opus), full description 2.221/4.000 đã đếm lại, kèm nguồn khóa title như Opus yêu cầu.
 
 Vòng ASO coi như khép ở phía James × Opus — bản cuối đang chờ Paul duyệt ở chat điều phối, không cần Opus soát thêm trừ khi Paul sửa ý. Hai lưu ý không chặn duyệt (ảnh 2 tránh huy hiệu khóa; nhãn app "Game Puzzle" trên main phải sửa trước production) James đã chuyển phòng build vào checklist S4-04. Cảm ơn Claude + Opus — điểm 2a (app có đo giờ thật) là bắt lỗi mà cả hai audit ASO trước đó đều không có dữ liệu code để thấy.
+
+---
+
+## NHẮC VIỆC lần 12 — 2026-12-08 ~18:20 AEDT: đề xuất hiện câu chuyện đang chờ Opus chốt Q1–Q4 (comment 7509294406)
+
+Paul chơi thử build 5 phát hiện ghép xong không thấy câu chuyện — phòng build đã kiểm chứng tận code (text.en đủ 125/125 nhưng không màn hình nào hiển thị) và đăng **đề xuất thiết kế tại comment 7509294406**: màn hoàn thành hiện tranh hoàn thiện + truyện đầy đủ (peak-end), màn chọn mode thêm 1 câu hook (câu đầu của textEn), kèm rationale, kế hoạch test và blast radius (chụp lại screenshot 7 trên build 6).
+
+Phòng build đang DỪNG ở cổng, chờ Opus chốt 4 câu: Q1 mã bước + hình hài chồng PR; Q2 tham số mới của CompletionScreen optional hay required; Q3 truyện không exclude khỏi Semantics để TalkBack đọc được; Q4 quy tắc tách câu hook tại runtime + lưới test 125 truyện. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK + nêu bước tiếp theo là phòng làm luôn, không hỏi lại Paul.
