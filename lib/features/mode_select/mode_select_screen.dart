@@ -29,10 +29,19 @@
 /// it opens selected and every other chip is
 /// disabled, so Jigsaw can only report that size.
 /// Words keeps its own rule above, untouched.
+///
+/// Story hook (contract S4-05 §4): under the title,
+/// the first sentence of the asset's story is shown
+/// as a one-sentence hook (the engine's `storyHook`
+/// rule, S4-05 §5) in `bodyLarge`. When the rule
+/// hides the hook — the first sentence is the word
+/// sentence itself — nothing is rendered in its
+/// place.
 library;
 
 import 'package:flutter/material.dart';
 
+import '../../engine/content_mode/story_hook.dart';
 import '../../services/asset_loader.dart';
 
 class ModeSelectScreen extends StatefulWidget {
@@ -113,6 +122,21 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
+              // The story hook (contract S4-05 §4): the
+              // first sentence of the asset's story,
+              // under the title. A null hook (the first
+              // sentence IS the word sentence, or the
+              // story is empty) renders nothing at all —
+              // no widget, no placeholder gap.
+              if (storyHook(widget.asset.textEn, widget.asset.textEnWord)
+                  case final hook?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  hook,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                  textAlign: TextAlign.center,
+                ),
+              ],
               const SizedBox(height: 24),
               Text(
                 'Grid size',

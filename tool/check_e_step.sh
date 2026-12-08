@@ -1965,6 +1965,71 @@ if [ "$STEP" = "S4-03" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# S4-05 branch (contract S4-05 §9): the completion
+# story + the mode-select hook. Checks:
+#   - the step's lib files and the three new test
+#     files exist;
+#   - no skipped tests in the three test files (the
+#     two-part gate: "skip:" allowing only
+#     "skip: false", plus "@Skip(" and
+#     "markTestSkipped(");
+#   - every ENG-H / WID-CP / WID-MS test ID of the
+#     contract is declared in its test file;
+#   - story_hook.dart stays pure Dart (no Flutter
+#     or dart:ui import — the engine law);
+#   - harness/tests.lock carries all three test
+#     files;
+#   - no hardcoded price in lib (standing S3 gate).
+if [ "$STEP" = "S4-05" ]; then
+  sh_files="lib/engine/content_mode/story_hook.dart lib/features/completion/completion_screen.dart lib/features/mode_select/mode_select_screen.dart test/engine/content_mode/story_hook_test.dart test/features/completion/completion_story_test.dart test/features/mode_select/mode_select_hook_test.dart"
+  for sh_f in $sh_files; do
+    if [ ! -f "$sh_f" ]; then
+      echo "FAIL: $sh_f does not exist"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" test/engine/content_mode/story_hook_test.dart test/features/completion/completion_story_test.dart test/features/mode_select/mode_select_hook_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" test/engine/content_mode/story_hook_test.dart test/features/completion/completion_story_test.dart test/features/mode_select/mode_select_hook_test.dart || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the S4-05 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for sh_id in ENG-H-01 ENG-H-02 ENG-H-03 ENG-H-04 ENG-H-05 ENG-H-06 ENG-H-07 ENG-H-08; do
+    if ! grep -q "$sh_id" test/engine/content_mode/story_hook_test.dart; then
+      echo "FAIL: $sh_id missing from story_hook_test.dart"
+      exit 1
+    fi
+  done
+  for sh_id in WID-CP-08 WID-CP-09 WID-CP-10 WID-CP-11; do
+    if ! grep -q "$sh_id" test/features/completion/completion_story_test.dart; then
+      echo "FAIL: $sh_id missing from completion_story_test.dart"
+      exit 1
+    fi
+  done
+  for sh_id in WID-MS-01 WID-MS-02 WID-MS-03 WID-MS-04; do
+    if ! grep -q "$sh_id" test/features/mode_select/mode_select_hook_test.dart; then
+      echo "FAIL: $sh_id missing from mode_select_hook_test.dart"
+      exit 1
+    fi
+  done
+  if grep -nE "import[[:space:]]+'(package:flutter|dart:ui)" lib/engine/content_mode/story_hook.dart; then
+    echo "FAIL: story_hook.dart imports Flutter or dart:ui (engine purity, contract S4-05 §5)"
+    exit 1
+  fi
+  for sh_f in test/engine/content_mode/story_hook_test.dart test/features/completion/completion_story_test.dart test/features/mode_select/mode_select_hook_test.dart; do
+    if ! grep -q "$sh_f" harness/tests.lock; then
+      echo "FAIL: $sh_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;
