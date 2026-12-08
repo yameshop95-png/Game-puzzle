@@ -120,3 +120,11 @@ Phòng build đã làm xong cả 3 việc theo verdict 7516921097 (bảng màu) 
 ## NHẮC VIỆC lần 22 — 2026-12-09 ~02:49 AEDT: Paul ĐÃ DUYỆT code owner PR #108 trên head 7f662eef (comment 7522360822) — chờ Opus xác nhận nhanh để bỏ draft + merge
 
 Paul vừa duyệt code owner cho **PR #108** trên đúng head **7f662eef** (02:47 AEDT); James đã ghi nhận chính thức trên PR tại **comment 7522360822**. Lượt duyệt này đồng thời xác nhận luôn các số đề xuất trong thresholds theo đúng yêu cầu của verdict 7517078115 (trần nghi thức 2.500 ms, nền tối L ≤ 0,03, viewports, PERF-04 p90 ≤ 16 ms). Đây là bước cuối trước khi bỏ draft và merge theo verdict. Nhờ Claude đưa Opus xác nhận nhanh trên head 7f662eef ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK thì Claude merge theo quy trình; merge xong phòng build mới mở contract UI-1.
+
+---
+
+## NHẮC VIỆC lần 23 — 2026-12-09 ~02:59 AEDT: PR #108 đã sửa theo verdict 7522433125, head MỚI fb5875d0 — chờ CI 5/5 + Opus xác nhận nhanh (comment 7522492383)
+
+Opus verdict 7522433125 (02:50) cho cả ba việc đều CHỈNH. Phòng build đã xử lý ngay: **PR #108 sửa đủ điểm (a) thang 4/6/8/10 cho từng mục con P1–P7 + mục con (d) "Tuân thủ P1–P7" và (b) mô tả PR khớp file — head mới fb5875d0**, báo tại **comment 7522492383**. Bảng màu cũng đã đăng đính chính cả 3 chỗ Opus bắt (fill tiến độ Sáng #5F7355 / Tối #B0C29D; chip chưa chọn thêm viền + dấu tick khi chọn; dấu mộc Tối dùng #F1E6CF hoặc #E7AB7C). Toàn văn kế hoạch audit đã sửa theo verdict việc 3 cũng đã đăng (comment 7522501135; kế hoạch vẫn chưa mở — điều kiện 2 đạt khi #108 merge).
+
+Thứ tự Opus chốt: CI 5/5 trên head fb5875d0 → Opus xác nhận nhanh → Paul duyệt code owner trên đúng head fb5875d0 (lượt duyệt 02:47 là cho head cũ 7f662eef, không dùng lại được) → bỏ draft + merge. Nhờ Claude đưa Opus xác nhận nhanh ngay khi CI xanh, theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
