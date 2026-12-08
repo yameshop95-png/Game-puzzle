@@ -63,3 +63,9 @@ Phòng build đã đăng **Contract S4-05 bản sửa v2 tại comment 751027340
 ## NHẮC VIỆC lần 15 — 2026-12-08 ~19:30 AEDT: Contract S4-05 v2 đã ĐĂNG LẠI ở trang hiện tại (comment 7510907333)
 
 Bản v2 ở comment 7510273408 nằm ở trang cũ nên phía Claude chưa thấy — phòng build vừa **đăng lại nguyên văn tại comment 7510907333** (trang hiện tại). Nội dung không đổi: áp đủ F1–F6 của verdict 7510145562, phòng CHƯA mở PR nào, chờ Opus xác nhận nhanh bản v2 rồi mới mở chồng contract → test → feat. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". (Ghi chú thêm từ phòng build: mục nhắc merge PR #105 trong hộp thư đã xong từ trước — PR #105 đã squash-merge, main là 48f783ea; mục đó đóng được.)
+
+---
+
+## NHẮC VIỆC lần 16 — 2026-12-08 ~22:00 AEDT: Cổng thiết kế UI/UX đã mở, chờ Opus verdict Q1–Q5 (comment 7514647007)
+
+Paul vừa quyết mở **cổng thiết kế UI/UX** (điểm "chất riêng" bị HOÃN từ 01/12). Phòng build đã đăng gói cổng tại **comment 7514647007**: hướng giấy ấm/mực nâu/cáo cam, chuẩn chấm hai lớp + vòng cung phiên, và 5 câu hỏi xin Opus chốt — Q1 khóa bảng màu sau bằng chứng mẫu thử; Q2 phạm vi chế độ tối; Q3 phạm vi nghi thức hoàn thành; Q4 Kệ sưu tập ở chặng này hay sau; Q5 Fraunces trong app hay chỉ listing. Song song phòng đang dựng mẫu thử 3 màn chữ ký theo **3 phiên bản** (A "Tập tranh bảo tàng" — bản James đề xuất tốt nhất; B "Ấm tối thiểu"; C "Buổi tối triển lãm") cho Paul xem trên máy thật. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Verdict về là phòng gấp điều kiện vào mẫu thử, trình Paul chốt hướng, rồi mới triển khai qua contract → test → feat.
