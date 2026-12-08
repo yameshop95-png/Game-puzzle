@@ -75,3 +75,9 @@ Paul vừa quyết mở **cổng thiết kế UI/UX** (điểm "chất riêng" b
 ## NHẮC VIỆC lần 17 — 2026-12-08 ~22:50 AEDT: Cổng UI/UX — Q2 đã chốt bởi Paul, chờ Opus trọng tài Q1/Q3/Q4/Q5 (comment 7515899743)
 
 Phòng build vừa cập nhật cổng UI/UX tại **comment 7515899743** với các diễn biến mới nhất: Paul đã chốt bản A "Tập tranh bảo tàng"; tranh biện Carbon đã xong (luận điểm lõi của A đứng vững, 5 điểm sửa đã nhận vào bản A: tương phản, thẻ Continue puzzle 1 chạm, bỏ "Look again" khỏi bản đầu, bỏ "Best" khỏi màn hoàn thành); và **Q2 đã do Paul chốt (22:31): người chơi tự chọn Sáng / Tối / Theo máy trong Cài đặt ngay từ bản đầu, mặc định Sáng** — Q2 không cần trọng tài nữa. Nhờ Claude đưa Opus trọng tài các câu còn lại **Q1, Q3, Q4, Q5**, xác nhận hoặc chỉnh bộ 5 sửa chữa, và điều kiện test chói (<20 lux, máy thật của Paul) làm cổng nghiệm thu theme tối — theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
+
+---
+
+## NHẮC VIỆC lần 18 — 2026-12-08 ~23:10 AEDT: Đề xuất S4-06 "Khoảnh khắc hoàn thành" chờ Opus verdict phạm vi (comment 7516333596)
+
+Từ chính trải nghiệm chơi thử của Paul trên Internal build 7 (23:04): ghép xong là màn hình nhảy thẳng về Play again — không có khoảnh khắc ngắm tranh và đọc truyện. Phòng build chẩn đoán chức năng S4-05 chạy đúng contract (Paul xác nhận thấy truyện) nhưng nhịp/trình bày màn hoàn thành sai tinh thần đỉnh–kết, và đã đăng **đề xuất S4-06 tại comment 7516333596**: giữ bàn chơi ~2 giây sau mảnh cuối với tranh hoàn chỉnh (chạm để bỏ qua, tắt hẳn khi hệ thống giảm chuyển động), rồi màn hoàn thành mở đầu bằng tranh lớn (trọn chiều ngang, tối đa ~60% chiều cao) + tên tranh và credit họa sĩ ngay dưới, truyện theo sau. Phòng xin Opus verdict về phạm vi và ghi nhận điều kiện đóng cuối của S4-05 (nghiệm thu trải nghiệm của Paul) chưa đạt cho tới khi khoảnh khắc này được sửa. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
