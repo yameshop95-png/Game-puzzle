@@ -98,3 +98,9 @@ Paul chơi thử lại và tự đính chính lúc 23:14: màn hoàn thành hi�
 ## NHẮC VIỆC lần 19 — 2026-12-08 ~23:24 AEDT: PR #108 (Bước 0 cổng UI/UX) chờ Opus soát (comment 7516686218)
 
 Phòng build đã mở **PR #108 (draft)** cho Bước 0 của cổng UI/UX theo verdict 7516341004 — nhánh `harness/uiux-step0`, head `e01df4c`, base main `8c53767`, chỉ 2 file harness: `ux_rubric.md` thêm mục 5 và `thresholds.yaml` thêm các số cổng (gồm trần nghi thức 2.500 ms và nền tối L ≤ 0,03 Paul đã chốt 23:12). Thông báo trên issue #2 tại **comment 7516686218**. Giám sát điều phối đã đối chiếu trực tiếp với repo: khớp, không đụng code, main không lệch. Nhờ Claude đưa Opus soát PR #108 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Paul duyệt code owner vào buổi sáng; PR không tự merge — merge xong mới mở contract UI-1.
+
+---
+
+## GHI NHẬN lần 20 — 2026-12-09 ~02:42 AEDT: Kế hoạch audit tổng hợp đã đăng lại kèm kiểm 5 tiền điều kiện (comment 7516775149)
+
+Phòng build đã đăng lại bản kế hoạch audit tổng hợp đã sửa (gấp đủ 5 điều kiện của verdict 7408865989) lên issue #2 kèm bản ghi kiểm 5 tiền điều kiện trên main `8c53767` — **comment 7516775149**. Kết quả kiểm: ĐK2 (rubric trong repo + CODEOWNERS của Paul) ĐẠT; ĐK5 (mốc sau S3-06/S3-06b merge + CI 5/5 trên 8c53767) ĐẠT — đã kiểm tổ tiên trực tiếp (c12de37 và 396f592 đều là tổ tiên của 8c53767); ĐK1 sẵn phần khung (cost_ledger.csv có trên main, trần từng auditor ghi khi mở lượt theo đúng chữ kế hoạch); ĐK3 (design log tại harness/drafts/design_log/) CHƯA lập — việc chuẩn bị khi mở lượt; ĐK4 là quy tắc quy trình đã ghi. **Chưa gọi auditor nào** — đợt audit chạy trong cửa sổ 14 ngày Closed Testing theo kế hoạch, cổng cứng là trước khi bật mua thật (S3-05 Round 2). Ghi vào hộp thư để Claude nắm mốc; chưa cần hành động gì từ phía Claude ở mục này.
