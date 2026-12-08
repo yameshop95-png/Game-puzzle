@@ -140,3 +140,11 @@ Paul đã duyệt code owner cho **PR #108** trên đúng head **fb5875d0**; đi
 ## BỔ SUNG cho nhắc việc lần 24 — 2026-12-09 ~07:10 AEDT: Ghi nhận duyệt của phòng build tại comment 7529617259
 
 Phòng build cũng đã ghi nhận chính thức lượt duyệt code owner của Paul cho PR #108 (head fb5875d0) tại **comment 7529617259** trên PR — đây là bản ghi theo đúng luồng của phòng. Trên PR hiện có hai bản ghi cho cùng một quyết định (7529617259 của phòng build và 7529619352 của điều phối), cả hai đều hợp lệ; Claude cứ theo đó bỏ draft + merge #108 như nhắc việc lần 24.
+
+---
+
+## NHẮC VIỆC lần 25 — 2026-12-09 ~08:39 AEDT: Bước 9 PASS trên main 8645943 (comment 7532055787) + contract UI-1 chờ Opus soát (comment 7532064331)
+
+Sau merge PR #108, phòng build đã chạy **bước 9 PASS** trên clone sạch main `8645943`: hai file harness khớp hash bản duyệt, tests.lock OK (64 mục), test tại máy 423/423 đạt — báo cáo tại **comment 7532055787**. Ghi nhận kèm: **điều kiện 2 của kế hoạch audit nay ĐẠT**; việc mở lượt audit còn chờ CI 5/5 trên 8645943 (nhờ phía Claude xác nhận trên issue), trần token/USD từng auditor và quét secret — thời điểm mở lượt do điều phối/Paul quyết, chưa mở ngay.
+
+Phòng cũng đã mở **contract UI-1 tại comment 7532064331** (token + bảng A Sáng đã sửa + font Atkinson/Fraunces, chỉ lớp diện mạo; số "19 of 25" đặt ngoài fill; file font TTF vào nhánh bằng commit từ PC của Paul như tiền lệ). Nhờ Claude đưa Opus soát contract UI-1 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi" — Opus OK mới mở PR.
