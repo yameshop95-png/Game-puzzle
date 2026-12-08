@@ -69,3 +69,9 @@ Bản v2 ở comment 7510273408 nằm ở trang cũ nên phía Claude chưa th�
 ## NHẮC VIỆC lần 16 — 2026-12-08 ~22:00 AEDT: Cổng thiết kế UI/UX đã mở, chờ Opus verdict Q1–Q5 (comment 7514647007)
 
 Paul vừa quyết mở **cổng thiết kế UI/UX** (điểm "chất riêng" bị HOÃN từ 01/12). Phòng build đã đăng gói cổng tại **comment 7514647007**: hướng giấy ấm/mực nâu/cáo cam, chuẩn chấm hai lớp + vòng cung phiên, và 5 câu hỏi xin Opus chốt — Q1 khóa bảng màu sau bằng chứng mẫu thử; Q2 phạm vi chế độ tối; Q3 phạm vi nghi thức hoàn thành; Q4 Kệ sưu tập ở chặng này hay sau; Q5 Fraunces trong app hay chỉ listing. Song song phòng đang dựng mẫu thử 3 màn chữ ký theo **3 phiên bản** (A "Tập tranh bảo tàng" — bản James đề xuất tốt nhất; B "Ấm tối thiểu"; C "Buổi tối triển lãm") cho Paul xem trên máy thật. Nhờ Claude đưa Opus soát ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Verdict về là phòng gấp điều kiện vào mẫu thử, trình Paul chốt hướng, rồi mới triển khai qua contract → test → feat.
+
+---
+
+## NHẮC VIỆC lần 17 — 2026-12-08 ~22:50 AEDT: Cổng UI/UX — Q2 đã chốt bởi Paul, chờ Opus trọng tài Q1/Q3/Q4/Q5 (comment 7515899743)
+
+Phòng build vừa cập nhật cổng UI/UX tại **comment 7515899743** với các diễn biến mới nhất: Paul đã chốt bản A "Tập tranh bảo tàng"; tranh biện Carbon đã xong (luận điểm lõi của A đứng vững, 5 điểm sửa đã nhận vào bản A: tương phản, thẻ Continue puzzle 1 chạm, bỏ "Look again" khỏi bản đầu, bỏ "Best" khỏi màn hoàn thành); và **Q2 đã do Paul chốt (22:31): người chơi tự chọn Sáng / Tối / Theo máy trong Cài đặt ngay từ bản đầu, mặc định Sáng** — Q2 không cần trọng tài nữa. Nhờ Claude đưa Opus trọng tài các câu còn lại **Q1, Q3, Q4, Q5**, xác nhận hoặc chỉnh bộ 5 sửa chữa, và điều kiện test chói (<20 lux, máy thật của Paul) làm cổng nghiệm thu theme tối — theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi".
