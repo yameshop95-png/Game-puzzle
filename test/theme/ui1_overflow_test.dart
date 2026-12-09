@@ -11,7 +11,10 @@
 // falling back to a substitute font.
 //
 // The pubspec family names are pinned by this
-// test: 'Fraunces' and 'Atkinson Hyperlegible'.
+// test: 'Fraunces' and 'Atkinson Hyperlegible',
+// and UI1-OVF-05 asserts the theme actually
+// assigns them — a theme that silently fell
+// back to Roboto must fail here, not pass.
 //
 // Written and hash-locked BEFORE the
 // implementation exists (stacked-PR process):
@@ -28,6 +31,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -72,6 +77,52 @@ PuzzleAsset _realAsset(String imageId) {
     }
   }
   throw StateError('$imageId not found in the manifest');
+}
+
+PuzzleAsset _namedAsset(String id, String title) => PuzzleAsset(
+  id: id,
+  theme: 'landscapes',
+  level: 1,
+  title: title,
+  textEn: 'A sentence for $id.',
+  playPath: 'packs/landscapes/1/$id/play.webp',
+  thumbPath: 'packs/landscapes/1/$id/thumb.webp',
+  creator: 'A Creator',
+  institution: 'A Museum',
+);
+
+/// Puzzle-select cards carrying the longest
+/// real artwork titles in the catalog — the
+/// narrowest cells with the widest Fraunces
+/// text (verdict 7541306576 point (b)).
+class _FakePuzzleProvider implements PuzzleProgressProvider {
+  @override
+  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => [
+    PuzzleCardViewModel(
+      asset: _namedAsset(
+        'landscapes_1_06',
+        "The Rocky Mountains, Lander's Peak",
+      ),
+      position: 1,
+      solved: true,
+      locked: false,
+    ),
+    PuzzleCardViewModel(
+      asset: _namedAsset(
+        'space_1_24',
+        'Haemisphaerium Stellatum Boreale Antiquum',
+      ),
+      position: 2,
+      solved: false,
+      locked: false,
+    ),
+    PuzzleCardViewModel(
+      asset: _namedAsset('landscapes_1_24', 'Niagara'),
+      position: 3,
+      solved: false,
+      locked: true,
+    ),
+  ];
 }
 
 class _FakeThemeProvider implements ThemeProgressProvider {
@@ -189,6 +240,45 @@ void main() {
             puzzleName: 'Niagara',
             elapsed: Duration(minutes: 2, seconds: 8),
             story: _longestStory,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'UI1-OVF-05 the theme assigns the real font families (no silent '
+    'fallback): body text is Atkinson Hyperlegible, titles are Fraunces',
+    () {
+      final theme = buildPaperFoxTheme(PaperFoxTokens.light);
+      expect(
+        theme.textTheme.bodyMedium?.fontFamily,
+        'Atkinson Hyperlegible',
+        reason: 'body text must run in Atkinson Hyperlegible (contract D3)',
+      );
+      expect(
+        theme.textTheme.titleLarge?.fontFamily,
+        'Fraunces',
+        reason: 'titles must run in Fraunces (contract D3)',
+      );
+    },
+  );
+
+  testWidgets(
+    'UI1-OVF-06 puzzle select with the longest artwork titles at 320dp, '
+    '200% text, real theme and fonts',
+    (tester) async {
+      _useSmallSurface(tester);
+      await tester.pumpWidget(
+        _themedApp(
+          PuzzleSelectScreen(
+            themeId: 'landscapes',
+            displayName: 'Landscapes',
+            provider: _FakePuzzleProvider(),
+            onPuzzleSelected: (_) {},
+            imageFor: (_) => MemoryImage(_onePixelPng),
           ),
         ),
       );
