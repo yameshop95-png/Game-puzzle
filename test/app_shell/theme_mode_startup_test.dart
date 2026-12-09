@@ -13,12 +13,15 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/paper_fox_theme.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 import 'package:game_puzzle/theme/theme_mode_store.dart';
 
 import '../helpers/fake_analytics.dart';
@@ -254,5 +257,64 @@ void main() {
       await _pumpReal(tester);
       expect(await dao.getSetting('theme_mode'), 'system');
     });
+
+    // Contract §2 D4 (verdict 7547552405 point
+    // (a)): BOTH system bars follow the effective
+    // brightness — the AppBar overlay style for
+    // the top bar, an AnnotatedRegion around the
+    // whole app for the navigation bar.
+    test('UI2-T4-11 the AppBar overlay style flips with the token set', () {
+      final light = buildPaperFoxTheme(PaperFoxTokens.light);
+      final lightOverlay = light.appBarTheme.systemOverlayStyle;
+      expect(lightOverlay, isNotNull);
+      expect(lightOverlay!.statusBarIconBrightness, Brightness.dark);
+      expect(lightOverlay.systemNavigationBarIconBrightness, Brightness.dark);
+
+      final dark = buildPaperFoxTheme(PaperFoxTokens.dark);
+      final darkOverlay = dark.appBarTheme.systemOverlayStyle;
+      expect(darkOverlay, isNotNull);
+      expect(darkOverlay!.statusBarIconBrightness, Brightness.light);
+      expect(darkOverlay.systemNavigationBarIconBrightness, Brightness.light);
+    });
+
+    testWidgets(
+      'UI2-T4-12 an AnnotatedRegion wraps the app and follows the mode',
+      (tester) async {
+        Future<SystemUiOverlayStyle> regionValue(ThemeMode mode) async {
+          await tester.pumpWidget(
+            MyApp(
+              dao: ProgressDao(openDb()),
+              assetLoader: _fakeLoader(),
+              analytics: NoOpAnalyticsService(),
+              entitlementService: FakeEntitlementService(const {}),
+              storeService: FakeStoreService(),
+              initialThemeMode: mode,
+            ),
+          );
+          await _pumpReal(tester);
+          final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+            find.byWidgetPredicate(
+              (w) => w is AnnotatedRegion<SystemUiOverlayStyle>,
+            ),
+          );
+          // Unmount before the next pump (the
+          // shell's State is late-final heavy).
+          await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+          await tester.pump();
+          return region.value;
+        }
+
+        final lightValue = await regionValue(ThemeMode.light);
+        expect(
+          lightValue.systemNavigationBarIconBrightness,
+          Brightness.dark,
+        );
+        final darkValue = await regionValue(ThemeMode.dark);
+        expect(
+          darkValue.systemNavigationBarIconBrightness,
+          Brightness.light,
+        );
+      },
+    );
   });
 }

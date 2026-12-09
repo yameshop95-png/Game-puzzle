@@ -265,21 +265,52 @@ void main() {
       final theme = buildPaperFoxTheme(PaperFoxTokens.dark);
       final scheme = theme.colorScheme;
       const white = Color(0xFFFFFFFF);
-      final colours = <Color?>[
-        theme.scaffoldBackgroundColor,
-        scheme.surface,
-        scheme.onSurface,
-        scheme.onSurfaceVariant,
-        scheme.primary,
-        scheme.onPrimary,
-        scheme.secondary,
-        scheme.onSecondary,
-        scheme.error,
-        scheme.onError,
-        theme.snackBarTheme.contentTextStyle?.color,
+      final colours = <(String, Color?)>[
+        ('scaffoldBackgroundColor', theme.scaffoldBackgroundColor),
+        ('appBar foreground', theme.appBarTheme.foregroundColor),
+        ('appBar title', theme.appBarTheme.titleTextStyle?.color),
+        ('surface', scheme.surface),
+        ('onSurface', scheme.onSurface),
+        ('onSurfaceVariant', scheme.onSurfaceVariant),
+        ('primary', scheme.primary),
+        ('onPrimary', scheme.onPrimary),
+        ('onPrimaryContainer', scheme.onPrimaryContainer),
+        ('secondary', scheme.secondary),
+        ('onSecondary', scheme.onSecondary),
+        ('onSecondaryContainer', scheme.onSecondaryContainer),
+        ('tertiary', scheme.tertiary),
+        ('onTertiary', scheme.onTertiary),
+        ('onTertiaryContainer', scheme.onTertiaryContainer),
+        ('error', scheme.error),
+        ('onError', scheme.onError),
+        ('onErrorContainer', scheme.onErrorContainer),
+        ('inverseSurface', scheme.inverseSurface),
+        ('onInverseSurface', scheme.onInverseSurface),
+        ('inversePrimary', scheme.inversePrimary),
+        ('snackBar content', theme.snackBarTheme.contentTextStyle?.color),
+        ('snackBar action', theme.snackBarTheme.actionTextColor),
+        // Every textTheme slot colour of the dark
+        // theme (verdict 7547552405 point (c)).
+        ('displayLarge', theme.textTheme.displayLarge?.color),
+        ('displayMedium', theme.textTheme.displayMedium?.color),
+        ('displaySmall', theme.textTheme.displaySmall?.color),
+        ('headlineLarge', theme.textTheme.headlineLarge?.color),
+        ('headlineMedium', theme.textTheme.headlineMedium?.color),
+        ('headlineSmall', theme.textTheme.headlineSmall?.color),
+        ('titleLarge', theme.textTheme.titleLarge?.color),
+        ('titleMedium', theme.textTheme.titleMedium?.color),
+        ('titleSmall', theme.textTheme.titleSmall?.color),
+        ('bodyLarge', theme.textTheme.bodyLarge?.color),
+        ('bodyMedium', theme.textTheme.bodyMedium?.color),
+        ('bodySmall', theme.textTheme.bodySmall?.color),
+        ('labelLarge', theme.textTheme.labelLarge?.color),
+        ('labelMedium', theme.textTheme.labelMedium?.color),
+        ('labelSmall', theme.textTheme.labelSmall?.color),
       ];
-      for (final colour in colours) {
-        expect(colour, isNot(white));
+      for (final (name, colour) in colours) {
+        if (colour != null) {
+          expect(colour, isNot(white), reason: name);
+        }
       }
     });
 

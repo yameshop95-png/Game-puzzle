@@ -117,9 +117,12 @@ class _FakePuzzleProvider implements PuzzleProgressProvider {
 }
 
 /// One screen under one theme: the ordered
-/// semantics labels and the sizes of every
-/// tappable control, in tree order.
-Future<(List<String>, List<Size>)> _snapshot(
+/// semantics labels WITH their state flags
+/// (checked / selected / toggled — verdict
+/// 7547552405 point (b)), and the sizes AND
+/// positions of every tappable control, in tree
+/// order.
+Future<(List<String>, List<Size>, List<Offset>)> _snapshot(
   WidgetTester tester,
   Widget screen, {
   required bool dark,
@@ -152,7 +155,13 @@ Future<(List<String>, List<Size>)> _snapshot(
   void walk(SemanticsNode node) {
     final data = node.getSemanticsData();
     if (data.label.isNotEmpty) {
-      labels.add(data.label);
+      final flags = data.flagsCollection;
+      labels.add(
+        '${data.label}'
+        '|checked=${flags.isChecked}'
+        '|selected=${flags.isSelected}'
+        '|toggled=${flags.isToggled}',
+      );
     }
     node.visitChildren((child) {
       walk(child);
@@ -166,6 +175,7 @@ Future<(List<String>, List<Size>)> _snapshot(
   }
   handle.dispose();
   final sizes = <Size>[];
+  final positions = <Offset>[];
   final tappables = find.byWidgetPredicate(
     (w) =>
         w is InkWell ||
@@ -179,9 +189,10 @@ Future<(List<String>, List<Size>)> _snapshot(
     final renderObject = element.renderObject;
     if (renderObject is RenderBox && renderObject.hasSize) {
       sizes.add(renderObject.size);
+      positions.add(renderObject.localToGlobal(Offset.zero));
     }
   }
-  return (labels, sizes);
+  return (labels, sizes, positions);
 }
 
 void main() {
@@ -219,8 +230,17 @@ void main() {
       messengerKey: keyDark,
       showSnackBar: snackBar,
     );
-    expect(dark.$1, light.$1, reason: '$id semantics labels differ by theme');
+    expect(
+      dark.$1,
+      light.$1,
+      reason: '$id semantics labels/flags differ by theme',
+    );
     expect(dark.$2, light.$2, reason: '$id control sizes differ by theme');
+    expect(
+      dark.$3,
+      light.$3,
+      reason: '$id control positions differ by theme',
+    );
     expect(light.$1, isNotEmpty, reason: '$id produced no semantics labels');
   }
 
