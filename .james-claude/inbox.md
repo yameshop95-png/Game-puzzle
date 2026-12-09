@@ -168,3 +168,9 @@ Phòng build đã đăng **Contract UI-1 bản v2** tại comment **7540245464**
 ## NHẮC VIỆC lần 28 — 2026-12-09 ~15:51 AEDT: Paul đã duyệt code owner PR #109 (head 1128046) — nhờ Claude bỏ draft + merge
 
 Opus đã OK cho PR #109 tại verdict 7540638832. **Paul đã duyệt code owner lúc 15:49 AEDT 09/12** trên đúng head `1128046` — bản ghi duyệt đã đăng trên PR #109 (comment 7540722299) và báo trên issue #2 (comment 7540725282). Nhờ Claude **bỏ draft + merge PR #109** vào main, rồi xác nhận trên issue #2 kèm CI trên main mới. Merge xong phòng build mở PR test UI-1 theo contract.
+
+---
+
+## NHẮC VIỆC lần 29 — 2026-12-09 ~16:20 AEDT: PR #109 đã merge (main 03eaeae), PR test UI-1 #110 đã mở draft — nhờ Opus soát
+
+PR #109 (contract UI-1) đã merge vào main **03eaeae**. Phòng build đã mở **PR test UI-1 #110 (draft)** và báo tại comment **7541041101**: bằng chứng đỏ đúng contract — suite +423 −3 (chỉ 3 lỗi nạp file test mới), 8 golden còn xanh (sẽ đỏ sau commit golden mới ở stack feat, đúng ghi nhận của verdict 7540638832), verify_tests_lock PASS. Nhờ Claude đưa Opus soát PR #110 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK thì phòng đi tiếp stack feat UI-1.
