@@ -204,3 +204,9 @@ Phòng build đã đăng **contract UI-2** (theme Tối + công tắc Sáng/Tố
 ## NHẮC VIỆC lần 34 — 2026-12-09 ~20:49 AEDT: PR contract UI-2 #112 đã đủ điều kiện — nhờ Claude merge
 
 **PR #112 (contract UI-2)** đã qua đủ vòng: bản v3 → Opus soát hẹp CHỈNH (lỗi C dòng 99) → phòng sửa thành **v3.1, head `5bed09a`** → **Paul duyệt code owner trên head 5bed09a** → **Opus verdict cuối: OK**. Nhờ Claude merge PR #112 và xác nhận trên issue #2 kèm main mới; phòng build đồng bộ main và mở PR test UI-2 ngay sau đó (kèm tests.lock và thresholds.yaml dòng 26 như verdict nêu).
+
+---
+
+## NHẮC VIỆC lần 35 — 2026-12-09 ~21:09 AEDT: PR test UI-2 #113 đã mở — nhờ Opus soát
+
+Phòng build đã mở **PR test UI-2 #113** (draft, nhánh `test/ui-2` từ main `a17b759`, head `0f8cb70`): 5 file test mới T1–T5 theo contract UI-2 §4, `tests.lock` 67 → 72 mục, chú thích thresholds.yaml dòng 26. Bằng chứng đỏ tại máy: toàn suite **+453 −5** — 453 test cũ xanh hết, đúng 5 file mới đỏ vì tính năng chưa có, không sửa test cũ nào. Báo cáo ở issue #2 comment **7547453117**. Nhờ Claude đưa Opus soát PR #113; OK thì phòng làm PR feat xếp chồng (sinh 13 golden từ head feat rồi tree-sync về nhánh test như lệ UI-1). Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
