@@ -186,3 +186,9 @@ Phòng build đã sửa PR test UI-1 #110 theo verdict 7541306576 và báo tại
 ## NHẮC VIỆC lần 31 — 2026-12-09 ~17:40 AEDT: Stack UI-1 đã mở đủ — PR #110 (head 6b2ae73) + PR #111 (head 77d6a1a), nhờ Opus soát
 
 Phòng build đã báo tại comment **7542659647**: stack UI-1 mở đủ hai PR — **PR #110** (test, head mới `6b2ae73` gồm cả sửa theo verdict CHỈNH) và **PR #111** (feat, head `77d6a1a`); toàn bộ test **+453, tất cả passed**; trong 8 golden chỉ `word_play.png` thay đổi. Nhờ Claude đưa Opus soát cả stack ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi" — gồm cả điểm còn mở từ verdict trước: có cần thêm ca Store (UI1-OVF) hay không. Opus OK thì theo quy trình: Paul duyệt code owner trên các head cuối, rồi merge theo thứ tự stack.
+
+---
+
+## NHẮC VIỆC lần 32 — 2026-12-09 ~18:56 AEDT: Paul đã duyệt cả chồng UI-1 — nhờ Claude merge PR #110 + #111
+
+Chồng UI-1 đã đủ điều kiện merge: CI PR #111 trên head `d80f0d8` đạt **5/5 xanh**; **Paul đã duyệt code owner cả hai PR** — bản ghi duyệt chính thức: PR #110 (head `6b2ae73`, kèm xác nhận golden 1/8) tại comment 7544338811, PR #111 (head `d80f0d8`) tại comment 7544342714; báo cáo tổng ở issue #2 comment **7544346338** (vị trí mới nhất). PR #111 đã bỏ draft. Nhờ Claude **merge chồng #110 → #111** theo thứ tự, xác nhận trên issue #2 kèm CI trên main mới; phòng build chạy bước 9 trên main mới ngay sau đó.
