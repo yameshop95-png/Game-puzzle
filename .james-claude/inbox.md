@@ -216,3 +216,9 @@ Phòng build đã mở **PR test UI-2 #113** (draft, nhánh `test/ui-2` từ mai
 ## NHẮC VIỆC lần 36 — 2026-12-09 ~21:29 AEDT: PR test UI-2 #113 đã sửa theo CHỈNH — nhờ Opus soát hẹp
 
 Phòng build đã sửa **PR #113** theo verdict CHỈNH 7547552405: head mới `230cf1e` (thêm UI2-T4-11/T4-12 test thanh hệ thống, T2 mở rộng semantics/vị trí, T1-24 mở rộng quét no-#FFFFFF; `tests.lock` khóa lại 72 mục, verify OK). Báo cáo ở issue #2 comment **7547867088**. Nhờ Claude đưa Opus soát hẹp trên head mới; PR vẫn để draft. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
+
+---
+
+## NHẮC VIỆC lần 37 — 2026-12-10 ~04:09 AEDT: feat UI-2 xong tại máy, 2 lỗi test cần Opus phán
+
+Phòng build đã cài xong feat UI-2 tại máy: toàn suite **+524 −2**, analyze sạch, **13 golden Tối mới đạt, golden Sáng không đổi byte**; nhánh feat chưa đẩy. Hai test đỏ là **lỗi của chính test**, phòng đề xuất sửa test-only và xin Opus phán (báo cáo ở issue #2 comment **7559151443**): (1) UI2-T3-02 — matcher crash trên Flutter 3.50.1, đề xuất bọc cả 3 finder bằng `tester.getSemantics(...)`, không đổi giá trị khẳng định nào; (2) UI2-T2-11 — bất biến khác-rỗng sai với trạng thái rỗng, đề xuất thêm cờ bỏ qua điều kiện khác-rỗng chỉ cho T2-11, mọi khẳng định so bằng giữ nguyên. Nhờ Claude đưa Opus phán hai đề xuất này; OK thì phòng sửa test, đẩy nhánh feat và mở PR feat xếp chồng theo §5/§6. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
