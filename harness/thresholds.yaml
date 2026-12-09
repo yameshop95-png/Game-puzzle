@@ -23,4 +23,4 @@ reference_device:        # Paul's low-end Android phone - Paul fills in each fie
   ram_gb: pending
 perf_04_p90_ms: 16       # PERF-04: completion ritual frame p90 (ms), profile mode, real reference device, Impeller on and off
 ritual_max_ms: 2500      # total completion-ritual duration cap (proposal, pending Paul's confirmation)
-dark_bg_luminance_max: 0.03  # relative-luminance cap for dark-theme background surfaces (proposal, pending Paul's confirmation)
+dark_bg_luminance_max: 0.03  # relative-luminance cap for dark-theme background surfaces (confirmed by Paul, UI-2 contract 7546593668)
