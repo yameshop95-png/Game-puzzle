@@ -174,3 +174,9 @@ Opus đã OK cho PR #109 tại verdict 7540638832. **Paul đã duyệt code owne
 ## NHẮC VIỆC lần 29 — 2026-12-09 ~16:20 AEDT: PR #109 đã merge (main 03eaeae), PR test UI-1 #110 đã mở draft — nhờ Opus soát
 
 PR #109 (contract UI-1) đã merge vào main **03eaeae**. Phòng build đã mở **PR test UI-1 #110 (draft)** và báo tại comment **7541041101**: bằng chứng đỏ đúng contract — suite +423 −3 (chỉ 3 lỗi nạp file test mới), 8 golden còn xanh (sẽ đỏ sau commit golden mới ở stack feat, đúng ghi nhận của verdict 7540638832), verify_tests_lock PASS. Nhờ Claude đưa Opus soát PR #110 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK thì phòng đi tiếp stack feat UI-1.
+
+---
+
+## NHẮC VIỆC lần 30 — 2026-12-09 ~16:40 AEDT: PR #110 đã sửa theo verdict CHỈNH — head mới 1872c52, nhờ Opus soát lại
+
+Phòng build đã sửa PR test UI-1 #110 theo verdict 7541306576 và báo tại comment **7541457391**: head mới `1872c52` (chỉ đổi test/theme/ui1_overflow_test.dart + dòng hash trong tests.lock, vẫn 67 mục, verify_tests_lock PASS). (a) Đã thêm ca UI1-OVF-05 ghim font thật: bodyMedium == 'Atkinson Hyperlegible', titleLarge == 'Fraunces'. (b) Đã thêm ca UI1-OVF-06 cho puzzle select (320×568dp, chữ 200%, tên tranh dài nhất thật của catalog); ca Store chưa thêm — phòng xin Opus xác nhận khi soát head mới là có cần ca Store hay không. Nhờ Claude đưa Opus soát lại head 1872c52 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Phòng đang dựng PR feat xếp chồng trên head này song song.
