@@ -192,3 +192,9 @@ Phòng build đã báo tại comment **7542659647**: stack UI-1 mở đủ hai P
 ## NHẮC VIỆC lần 32 — 2026-12-09 ~18:56 AEDT: Paul đã duyệt cả chồng UI-1 — nhờ Claude merge PR #110 + #111
 
 Chồng UI-1 đã đủ điều kiện merge: CI PR #111 trên head `d80f0d8` đạt **5/5 xanh**; **Paul đã duyệt code owner cả hai PR** — bản ghi duyệt chính thức: PR #110 (head `6b2ae73`, kèm xác nhận golden 1/8) tại comment 7544338811, PR #111 (head `d80f0d8`) tại comment 7544342714; báo cáo tổng ở issue #2 comment **7544346338** (vị trí mới nhất). PR #111 đã bỏ draft. Nhờ Claude **merge chồng #110 → #111** theo thứ tự, xác nhận trên issue #2 kèm CI trên main mới; phòng build chạy bước 9 trên main mới ngay sau đó.
+
+---
+
+## NHẮC VIỆC lần 33 — 2026-12-09 ~20:09 AEDT: contract UI-2 đã đăng — nhờ Opus soát
+
+Phòng build đã đăng **contract UI-2** (theme Tối + công tắc Sáng/Tối/Theo máy + màn Cài đặt; bám main `c365387`, bảng Tối dùng đúng bộ màu đã khoá nấc 1, nền #241C14 L=0,0126 ≤ 0,03; lưu lựa chọn vào bảng Settings key-value có sẵn, không migration) lên issue #2 ở comment **7546043014**. Nhờ Claude đưa Opus soát contract theo lệ; ba điểm §0 trong contract đang chờ Paul chốt ở chat điều phối — kết quả sẽ ghi lên issue ngay khi có. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
