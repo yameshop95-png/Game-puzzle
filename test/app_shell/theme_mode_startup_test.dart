@@ -292,10 +292,23 @@ void main() {
             ),
           );
           await _pumpReal(tester);
-          final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
-            find.byWidgetPredicate(
+          // Only the shell's region counts: the one that
+          // is an ANCESTOR of the Navigator. The AppBar
+          // wraps itself in its own AnnotatedRegion
+          // INSIDE the Navigator, so a bare predicate
+          // search matches two regions once the shell
+          // region exists — and matches only the
+          // AppBar's (proving nothing) while it does
+          // not (verdict 7551483510).
+          final regionFinder = find.ancestor(
+            of: find.byType(Navigator).first,
+            matching: find.byWidgetPredicate(
               (w) => w is AnnotatedRegion<SystemUiOverlayStyle>,
             ),
+          );
+          expect(regionFinder, findsOneWidget);
+          final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+            regionFinder,
           );
           // Unmount before the next pump (the
           // shell's State is late-final heavy).
@@ -305,13 +318,28 @@ void main() {
         }
 
         final lightValue = await regionValue(ThemeMode.light);
+        expect(lightValue.statusBarIconBrightness, Brightness.dark);
         expect(
           lightValue.systemNavigationBarIconBrightness,
           Brightness.dark,
         );
         final darkValue = await regionValue(ThemeMode.dark);
+        expect(darkValue.statusBarIconBrightness, Brightness.light);
         expect(
           darkValue.systemNavigationBarIconBrightness,
+          Brightness.light,
+        );
+        // Default (system) follows the platform: on a
+        // dark platform the region takes the dark value.
+        tester.platformDispatcher.platformBrightnessTestValue =
+            Brightness.dark;
+        addTearDown(
+          tester.platformDispatcher.clearPlatformBrightnessTestValue,
+        );
+        final systemValue = await regionValue(ThemeMode.system);
+        expect(systemValue.statusBarIconBrightness, Brightness.light);
+        expect(
+          systemValue.systemNavigationBarIconBrightness,
           Brightness.light,
         );
       },
