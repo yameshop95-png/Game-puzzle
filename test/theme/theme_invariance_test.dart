@@ -236,11 +236,7 @@ void main() {
       reason: '$id semantics labels/flags differ by theme',
     );
     expect(dark.$2, light.$2, reason: '$id control sizes differ by theme');
-    expect(
-      dark.$3,
-      light.$3,
-      reason: '$id control positions differ by theme',
-    );
+    expect(dark.$3, light.$3, reason: '$id control positions differ by theme');
     expect(light.$1, isNotEmpty, reason: '$id produced no semantics labels');
   }
 
@@ -383,6 +379,9 @@ void main() {
       () => ThemeSelectScreen(
         provider: _EmptyThemeProvider(),
         onThemeSelected: (_) {},
+        onStoreSelected: () {},
+        onPrivacySelected: () {},
+        onSettingsSelected: () {},
       ),
     );
   });

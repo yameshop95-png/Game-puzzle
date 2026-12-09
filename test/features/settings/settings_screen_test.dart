@@ -89,16 +89,16 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Dark mode'),
-      matchesSemantics(hasCheckedState: true, isChecked: true),
+      tester.getSemantics(find.text('Dark mode')),
+      isSemantics(hasCheckedState: true, isChecked: true, hasTapAction: true),
     );
     expect(
-      find.text('Light mode'),
-      matchesSemantics(hasCheckedState: true, isChecked: false),
+      tester.getSemantics(find.text('Light mode')),
+      isSemantics(hasCheckedState: true, isChecked: false, hasTapAction: true),
     );
     expect(
-      find.text('Default'),
-      matchesSemantics(hasCheckedState: true, isChecked: false),
+      tester.getSemantics(find.text('Default')),
+      isSemantics(hasCheckedState: true, isChecked: false, hasTapAction: true),
     );
   });
 
@@ -136,9 +136,7 @@ void main() {
     for (final label in ['Light mode', 'Dark mode', 'Default']) {
       final row = find.ancestor(
         of: find.text(label),
-        matching: find.byWidgetPredicate(
-          (w) => w is ListTile || w is InkWell,
-        ),
+        matching: find.byWidgetPredicate((w) => w is ListTile || w is InkWell),
       );
       expect(row, findsWidgets, reason: label);
       expect(
@@ -162,37 +160,36 @@ void main() {
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   });
 
-  testWidgets(
-    'UI2-T3-06 settings fits 320dp at 200% text in both themes',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 568);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      for (final dark in [false, true]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: buildPaperFoxTheme(
-              dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
-            ),
-            home: Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2.0)),
-                child: SettingsScreen(
-                  themeMode: ThemeMode.light,
-                  onThemeModeChanged: (_) {},
-                ),
+  testWidgets('UI2-T3-06 settings fits 320dp at 200% text in both themes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final dark in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPaperFoxTheme(
+            dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+          ),
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2.0)),
+              child: SettingsScreen(
+                themeMode: ThemeMode.light,
+                onThemeModeChanged: (_) {},
               ),
             ),
           ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'dark=$dark');
-      }
-    },
-  );
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: 'dark=$dark');
+    }
+  });
 
   testWidgets('UI2-T3-07 the gear appears only with its callback', (
     tester,
