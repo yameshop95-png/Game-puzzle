@@ -6,6 +6,7 @@ import 'app.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
 import 'services/store_config.dart';
+import 'theme/font_licenses.dart';
 
 /// Entry point: runs the shell in app.dart.
 /// The purchases SDK is configured here, once,
@@ -28,6 +29,8 @@ import 'services/store_config.dart';
 /// runs without analytics.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Bundled font licenses (contract UI-1 §2 D3).
+  registerFontLicenses();
   try {
     await Firebase.initializeApp();
   } catch (_) {

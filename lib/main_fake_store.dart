@@ -5,6 +5,7 @@ import 'app.dart';
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'services/debug_fake_store.dart';
+import 'theme/font_licenses.dart';
 import 'services/game_config.dart';
 import 'services/store_config.dart';
 
@@ -32,6 +33,8 @@ Future<void> main() async {
     );
   }
   WidgetsFlutterBinding.ensureInitialized();
+  // Bundled font licenses (contract UI-1 §2 D3).
+  registerFontLicenses();
   final config = await StoreConfig.load();
   final gameConfig = await GameConfig.load();
   final dao = ProgressDao(AppDatabase.production());

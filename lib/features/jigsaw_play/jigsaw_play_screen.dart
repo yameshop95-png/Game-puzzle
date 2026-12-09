@@ -10,6 +10,7 @@ import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
+import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_board_painter.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
@@ -618,6 +619,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
                 selectedPieceId: _selectedPieceId,
                 trayScrollOffset: _trayScroll,
                 boardVersion: _boardVersion,
+                tokens: PaperFoxTokens.of(context),
               ),
             ),
           ),

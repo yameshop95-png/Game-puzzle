@@ -36,6 +36,7 @@ import 'package:flutter/semantics.dart';
 import '../../engine/word/sentence.dart';
 import '../../engine/word/validator.dart';
 import '../../services/asset_loader.dart';
+import '../../theme/paper_fox_tokens.dart';
 
 class WordPlayScreen extends StatefulWidget {
   final PuzzleAsset asset;
@@ -180,7 +181,15 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
                   Expanded(
                     child: Text(
                       widget.asset.title,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      // Contract UI-1 D3: picture titles use
+                      // the display family (Fraunces, via the
+                      // titleLarge slot); size stays
+                      // titleMedium.
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontFamily: Theme.of(
+                          context,
+                        ).textTheme.titleLarge?.fontFamily,
+                      ),
                     ),
                   ),
                 ],
@@ -216,11 +225,17 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
                               alignment: Alignment.centerLeft,
                               child: Text(
                                 'Tap the words below to build your sentence',
-                                // grey.shade700, not Colors.grey:
-                                // the placeholder must meet the
-                                // text contrast guideline
-                                // (contract S2-04a).
-                                style: TextStyle(color: Colors.grey.shade700),
+                                // Placeholder in the muted ink
+                                // token: it must meet the text
+                                // contrast guideline at body
+                                // class (contract S2-04a;
+                                // token mapping contract
+                                // UI-1 §2 D2).
+                                style: TextStyle(
+                                  color: PaperFoxTokens.of(
+                                    context,
+                                  ).onSurfaceVariant,
+                                ),
                               ),
                             )
                           : Wrap(

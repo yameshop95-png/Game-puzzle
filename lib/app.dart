@@ -25,6 +25,8 @@ import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
+import 'theme/paper_fox_theme.dart';
+import 'theme/paper_fox_tokens.dart';
 
 /// Deterministic tray seed for device flows (contract
 /// S1-05 §3, SA-S5-2): set with
@@ -207,6 +209,7 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Game Puzzle',
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
       home: Builder(
         builder: (context) {
           final loader = widget.assetLoader ?? AssetLoader();

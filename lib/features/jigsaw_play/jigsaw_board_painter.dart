@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
+import '../../theme/paper_fox_tokens.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 
@@ -87,6 +88,14 @@ class JigsawBoardPainter extends CustomPainter {
   /// drive [shouldRepaint].
   final int boardVersion;
 
+  /// Design tokens for the board bed, grid and
+  /// tray colours (contract UI-1 §2 D2). Defaults
+  /// to the light set so existing constructions
+  /// (and the locked painter tests) render
+  /// unchanged; the six border/shadow constants
+  /// are locked values on the token class itself.
+  final PaperFoxTokens tokens;
+
   const JigsawBoardPainter({
     required this.image,
     required this.board,
@@ -98,6 +107,7 @@ class JigsawBoardPainter extends CustomPainter {
     required this.hintCell,
     required this.selectedPieceId,
     required this.trayScrollOffset,
+    this.tokens = PaperFoxTokens.light,
     required this.boardVersion,
   });
 
@@ -118,9 +128,9 @@ class JigsawBoardPainter extends CustomPainter {
 
     // Board bed + grid.
     final boardRect = Rect.fromLTWH(boardLeft, 0, boardSide, boardSide);
-    canvas.drawRect(boardRect, Paint()..color = const Color(0xFFE0E0E0));
+    canvas.drawRect(boardRect, Paint()..color = tokens.card);
     final gridPaint = Paint()
-      ..color = const Color(0xFF9E9E9E)
+      ..color = tokens.slotBorder
       ..strokeWidth = 1;
     for (var i = 0; i <= gridSize; i++) {
       canvas.drawLine(
@@ -138,7 +148,7 @@ class JigsawBoardPainter extends CustomPainter {
     // Tray bed.
     canvas.drawRect(
       Rect.fromLTWH(0, trayTop, size.width, trayHeight),
-      Paint()..color = const Color(0xFFF5F5F5),
+      Paint()..color = tokens.tray,
     );
 
     // Placed pieces at their cells (the dragged one is
@@ -184,8 +194,8 @@ class JigsawBoardPainter extends CustomPainter {
       _strokeTwoLayer(
         canvas,
         path,
-        outerColor: const Color(0xFF000000),
-        innerColor: const Color(0xFFFFD600),
+        outerColor: PaperFoxTokens.hintOuter,
+        innerColor: PaperFoxTokens.hintInner,
       );
     }
 
@@ -215,8 +225,8 @@ class JigsawBoardPainter extends CustomPainter {
       _strokeTwoLayer(
         canvas,
         path,
-        outerColor: const Color(0xFFFFFFFF),
-        innerColor: const Color(0xFF1565C0),
+        outerColor: PaperFoxTokens.selectOuter,
+        innerColor: PaperFoxTokens.selectInner,
       );
     }
 
@@ -227,7 +237,7 @@ class JigsawBoardPainter extends CustomPainter {
     if (dragId != null && centre != null) {
       final origin = Offset(centre.dx - cell / 2, centre.dy - cell / 2);
       final path = _boardPath(dragId, origin, cell);
-      canvas.drawShadow(path, const Color(0xFF000000), 6, false);
+      canvas.drawShadow(path, PaperFoxTokens.dragShadow, 6, false);
       _drawShaped(canvas, dragId, path, origin, cell);
     }
   }
@@ -252,26 +262,37 @@ class JigsawBoardPainter extends CustomPainter {
   /// Draws a placed/board piece: silhouette at cell
   /// origin [origin], full cell size.
   void _drawPieceAt(Canvas canvas, int pieceId, Offset origin, double cell) {
-    _drawShaped(canvas, pieceId, _boardPath(pieceId, origin, cell),
-        origin, cell);
+    _drawShaped(
+      canvas,
+      pieceId,
+      _boardPath(pieceId, origin, cell),
+      origin,
+      cell,
+    );
   }
 
   /// Draws a tray piece: silhouette scaled about the
   /// slot centre; the picture mapping scales with it.
   void _drawTrayPiece(
-      Canvas canvas, int pieceId, Offset slotOrigin, double cell) {
+    Canvas canvas,
+    int pieceId,
+    Offset slotOrigin,
+    double cell,
+  ) {
     final centre = slotOrigin + Offset(cell / 2, cell / 2);
     final path = _trayPath(pieceId, slotOrigin, cell);
     final mapping = _srcDst(pieceId, slotOrigin, cell);
     if (mapping != null) {
       final (src, dst) = mapping;
-      _paintShaped(canvas, path, src, _scaleRect(dst, centre, kTrayShapeScale),
-          pieceId);
-    } else {
-      canvas.drawPath(
+      _paintShaped(
+        canvas,
         path,
-        Paint()..color = _flatColor(pieceId),
+        src,
+        _scaleRect(dst, centre, kTrayShapeScale),
+        pieceId,
       );
+    } else {
+      canvas.drawPath(path, Paint()..color = _flatColor(pieceId));
       _strokeSilhouette(canvas, path);
     }
   }
@@ -281,7 +302,12 @@ class JigsawBoardPainter extends CustomPainter {
   /// is the board-space origin of the piece's cell rect
   /// at full size.
   void _drawShaped(
-      Canvas canvas, int pieceId, Path path, Offset origin, double cell) {
+    Canvas canvas,
+    int pieceId,
+    Path path,
+    Offset origin,
+    double cell,
+  ) {
     final mapping = _srcDst(pieceId, origin, cell);
     if (mapping != null) {
       final (src, dst) = mapping;
@@ -292,8 +318,7 @@ class JigsawBoardPainter extends CustomPainter {
     }
   }
 
-  void _paintShaped(
-      Canvas canvas, Path path, Rect src, Rect dst, int pieceId) {
+  void _paintShaped(Canvas canvas, Path path, Rect src, Rect dst, int pieceId) {
     final img = image!;
     canvas.save();
     canvas.clipPath(path);
@@ -311,7 +336,7 @@ class JigsawBoardPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = const Color(0x66000000)
+        ..color = PaperFoxTokens.pieceOutline
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
@@ -342,19 +367,14 @@ class JigsawBoardPainter extends CustomPainter {
     );
   }
 
-  Color _flatColor(int pieceId) => HSLColor.fromAHSL(
-        1,
-        (pieceId * 40) % 360,
-        0.6,
-        0.55,
-      ).toColor();
+  Color _flatColor(int pieceId) =>
+      HSLColor.fromAHSL(1, (pieceId * 40) % 360, 0.6, 0.55).toColor();
 
-  Rect _scaleRect(Rect rect, Offset centre, double factor) =>
-      Rect.fromCenter(
-        center: centre,
-        width: rect.width * factor,
-        height: rect.height * factor,
-      );
+  Rect _scaleRect(Rect rect, Offset centre, double factor) => Rect.fromCenter(
+    center: centre,
+    width: rect.width * factor,
+    height: rect.height * factor,
+  );
 
   /// The (src, dst) pair for [pieceId] drawn at cell
   /// origin [origin] (contract S3-08 §5.2): the source
@@ -406,5 +426,6 @@ class JigsawBoardPainter extends CustomPainter {
       oldDelegate.hintCell != hintCell ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.trayScrollOffset != trayScrollOffset ||
-      oldDelegate.pieceShapes != pieceShapes;
+      oldDelegate.pieceShapes != pieceShapes ||
+      oldDelegate.tokens != tokens;
 }

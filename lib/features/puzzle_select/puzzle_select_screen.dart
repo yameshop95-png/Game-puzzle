@@ -286,6 +286,14 @@ class _PuzzleCard extends StatelessWidget {
                     '${card.position}. ${card.asset.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    // Contract UI-1 D3: picture titles use
+                    // the display family (Fraunces, via the
+                    // titleLarge slot); size stays default.
+                    style: TextStyle(
+                      fontFamily: Theme.of(
+                        context,
+                      ).textTheme.titleLarge?.fontFamily,
+                    ),
                   ),
                 ),
               ),
