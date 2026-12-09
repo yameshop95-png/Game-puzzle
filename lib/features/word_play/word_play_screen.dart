@@ -181,7 +181,15 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
                   Expanded(
                     child: Text(
                       widget.asset.title,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      // Contract UI-1 D3: picture titles use
+                      // the display family (Fraunces, via the
+                      // titleLarge slot); size stays
+                      // titleMedium.
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontFamily: Theme.of(
+                          context,
+                        ).textTheme.titleLarge?.fontFamily,
+                      ),
                     ),
                   ),
                 ],
@@ -224,8 +232,9 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
                                 // token mapping contract
                                 // UI-1 §2 D2).
                                 style: TextStyle(
-                                  color: PaperFoxTokens.of(context)
-                                      .onSurfaceVariant,
+                                  color: PaperFoxTokens.of(
+                                    context,
+                                  ).onSurfaceVariant,
                                 ),
                               ),
                             )

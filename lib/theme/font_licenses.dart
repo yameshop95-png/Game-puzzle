@@ -7,9 +7,8 @@ bool _registered = false;
 /// the two bundled font families with the
 /// license registry (contract UI-1 §2 D3), so
 /// they appear on the app's license page. ONE
-/// shared function: both entrypoints
-/// (lib/main.dart and lib/main_fake_store.dart)
-/// call this — no duplicated registration.
+/// shared function: both app entrypoints call
+/// this — no duplicated registration.
 ///
 /// Each entry's text opens with the family name
 /// before the verbatim OFL body: the Atkinson

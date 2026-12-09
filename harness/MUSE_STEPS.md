@@ -224,7 +224,7 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 
 **UI-1. Token + bảng màu Sáng bản A + font (chỉ diện mạo)**
 - Một `ThemeExtension` duy nhất `PaperFoxTokens` (UI-1 chỉ nạp bộ Sáng); `buildPaperFoxTheme` dựng ThemeData; font Fraunces (chỉ tiêu đề) + Atkinson Hyperlegible (thân), OFL vào LicenseRegistry qua một hàm chung `registerFontLicenses()`; cổng grep cấm màu thô trong `lib/features/**`.
-- Kiểm chứng: UI1-T1-01..23, UI1-LIC-01, UI1-OVF-01..06; 8 golden tạo lại theo cách (a) trong PR test; PERF-03 chạy lại; Maestro `persistence_restart.yaml` xanh không sửa; Paul áp dòng ci.yml UI-1.
+- Kiểm chứng: UI1-T1-01..23, UI1-LIC-01, UI1-OVF-01..06; golden tạo lại theo cách (a) trong PR test (thực tế chỉ 1/8 đổi byte: word_play.png); PERF-03 chạy lại; Maestro `persistence_restart.yaml` xanh không sửa; Paul áp dòng ci.yml UI-1.
 
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
