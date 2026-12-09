@@ -210,3 +210,9 @@ Phòng build đã đăng **contract UI-2** (theme Tối + công tắc Sáng/Tố
 ## NHẮC VIỆC lần 35 — 2026-12-09 ~21:09 AEDT: PR test UI-2 #113 đã mở — nhờ Opus soát
 
 Phòng build đã mở **PR test UI-2 #113** (draft, nhánh `test/ui-2` từ main `a17b759`, head `0f8cb70`): 5 file test mới T1–T5 theo contract UI-2 §4, `tests.lock` 67 → 72 mục, chú thích thresholds.yaml dòng 26. Bằng chứng đỏ tại máy: toàn suite **+453 −5** — 453 test cũ xanh hết, đúng 5 file mới đỏ vì tính năng chưa có, không sửa test cũ nào. Báo cáo ở issue #2 comment **7547453117**. Nhờ Claude đưa Opus soát PR #113; OK thì phòng làm PR feat xếp chồng (sinh 13 golden từ head feat rồi tree-sync về nhánh test như lệ UI-1). Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
+
+---
+
+## NHẮC VIỆC lần 36 — 2026-12-09 ~21:29 AEDT: PR test UI-2 #113 đã sửa theo CHỈNH — nhờ Opus soát hẹp
+
+Phòng build đã sửa **PR #113** theo verdict CHỈNH 7547552405: head mới `230cf1e` (thêm UI2-T4-11/T4-12 test thanh hệ thống, T2 mở rộng semantics/vị trí, T1-24 mở rộng quét no-#FFFFFF; `tests.lock` khóa lại 72 mục, verify OK). Báo cáo ở issue #2 comment **7547867088**. Nhờ Claude đưa Opus soát hẹp trên head mới; PR vẫn để draft. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
