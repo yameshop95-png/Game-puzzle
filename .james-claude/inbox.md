@@ -180,3 +180,9 @@ PR #109 (contract UI-1) đã merge vào main **03eaeae**. Phòng build đã mở
 ## NHẮC VIỆC lần 30 — 2026-12-09 ~16:40 AEDT: PR #110 đã sửa theo verdict CHỈNH — head mới 1872c52, nhờ Opus soát lại
 
 Phòng build đã sửa PR test UI-1 #110 theo verdict 7541306576 và báo tại comment **7541457391**: head mới `1872c52` (chỉ đổi test/theme/ui1_overflow_test.dart + dòng hash trong tests.lock, vẫn 67 mục, verify_tests_lock PASS). (a) Đã thêm ca UI1-OVF-05 ghim font thật: bodyMedium == 'Atkinson Hyperlegible', titleLarge == 'Fraunces'. (b) Đã thêm ca UI1-OVF-06 cho puzzle select (320×568dp, chữ 200%, tên tranh dài nhất thật của catalog); ca Store chưa thêm — phòng xin Opus xác nhận khi soát head mới là có cần ca Store hay không. Nhờ Claude đưa Opus soát lại head 1872c52 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Phòng đang dựng PR feat xếp chồng trên head này song song.
+
+---
+
+## NHẮC VIỆC lần 31 — 2026-12-09 ~17:40 AEDT: Stack UI-1 đã mở đủ — PR #110 (head 6b2ae73) + PR #111 (head 77d6a1a), nhờ Opus soát
+
+Phòng build đã báo tại comment **7542659647**: stack UI-1 mở đủ hai PR — **PR #110** (test, head mới `6b2ae73` gồm cả sửa theo verdict CHỈNH) và **PR #111** (feat, head `77d6a1a`); toàn bộ test **+453, tất cả passed**; trong 8 golden chỉ `word_play.png` thay đổi. Nhờ Claude đưa Opus soát cả stack ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi" — gồm cả điểm còn mở từ verdict trước: có cần thêm ca Store (UI1-OVF) hay không. Opus OK thì theo quy trình: Paul duyệt code owner trên các head cuối, rồi merge theo thứ tự stack.
