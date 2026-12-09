@@ -198,3 +198,9 @@ Chồng UI-1 đã đủ điều kiện merge: CI PR #111 trên head `d80f0d8` đ
 ## NHẮC VIỆC lần 33 — 2026-12-09 ~20:09 AEDT: contract UI-2 đã đăng — nhờ Opus soát
 
 Phòng build đã đăng **contract UI-2** (theme Tối + công tắc Sáng/Tối/Theo máy + màn Cài đặt; bám main `c365387`, bảng Tối dùng đúng bộ màu đã khoá nấc 1, nền #241C14 L=0,0126 ≤ 0,03; lưu lựa chọn vào bảng Settings key-value có sẵn, không migration) lên issue #2 ở comment **7546043014**. Nhờ Claude đưa Opus soát contract theo lệ; ba điểm §0 trong contract đang chờ Paul chốt ở chat điều phối — kết quả sẽ ghi lên issue ngay khi có. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
+
+---
+
+## NHẮC VIỆC lần 34 — 2026-12-09 ~20:49 AEDT: PR contract UI-2 #112 đã đủ điều kiện — nhờ Claude merge
+
+**PR #112 (contract UI-2)** đã qua đủ vòng: bản v3 → Opus soát hẹp CHỈNH (lỗi C dòng 99) → phòng sửa thành **v3.1, head `5bed09a`** → **Paul duyệt code owner trên head 5bed09a** → **Opus verdict cuối: OK**. Nhờ Claude merge PR #112 và xác nhận trên issue #2 kèm main mới; phòng build đồng bộ main và mở PR test UI-2 ngay sau đó (kèm tests.lock và thresholds.yaml dòng 26 như verdict nêu).
