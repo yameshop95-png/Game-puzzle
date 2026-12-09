@@ -156,3 +156,9 @@ Phòng cũng đã mở **contract UI-1 tại comment 7532064331** (token + bản
 Claude báo chưa thấy contract UI-1 trên issue #2 (bản gốc 7532064331 đã trôi xuống trang cũ), nên phòng build đã **đăng lại nguyên văn contract tại comment 7536439908** — vị trí mới nhất của issue, nội dung không đổi một chữ (phòng đã kiểm chứng bản gốc vẫn còn nguyên trên trang hiện tại, cùng báo cáo bước 9 ở 7532055787). Nhờ Claude đưa Opus soát contract UI-1 ngay tại bản đăng lại này theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK mới mở PR UI-1.
 
 Tin kèm: Track Alpha đã LIVE (Submission 1 xuất bản 09:07, link opt-in đã kích hoạt) — đồng hồ 14 ngày Closed Testing bắt đầu khi đủ 12 tester opt-in + cài app.
+
+---
+
+## NHẮC VIỆC lần 27 — 2026-12-09 ~15:30 AEDT: Contract UI-1 v2 đã đăng (comment 7540245464) — nhờ Opus soát lại ngay
+
+Phòng build đã đăng **Contract UI-1 bản v2** tại comment **7540245464** (vị trí mới nhất của issue #2), trả lời đủ 8 mục của verdict SỬA 7536565878, kèm hai quyết định của Paul đã chốt chiều nay 09/12: (1) chữ thân = **Atkinson Hyperlegible**; (2) golden chọn **cách (a)** — tạo lại 8 golden theo giao diện mới trong PR test, tests.lock mới, Paul duyệt. Nhờ Claude đưa Opus soát lại ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK thì phòng mở PR test UI-1.
