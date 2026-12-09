@@ -223,6 +223,32 @@ flutter:
     # docs/privacy/privacy_policy.md, kept in sync by
     # the S4-02 static gate.
     - assets/privacy/privacy_policy.md
+    # The font license texts, read at runtime by
+    # lib/theme/font_licenses.dart for the license
+    # registry (contract UI-1 §2 D3).
+    - assets/fonts/OFL-Fraunces.txt
+    - assets/fonts/OFL-AtkinsonHyperlegible.txt
+
+  # Bundled fonts (contract UI-1 §2 D3): static
+  # TTFs, never downloaded at runtime. Fraunces is
+  # display-only; Atkinson Hyperlegible is the
+  # body face. Family names are pinned by the
+  # UI-1 T3 test.
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-400.ttf
+          weight: 400
+        - asset: assets/fonts/Fraunces-600.ttf
+          weight: 600
+        - asset: assets/fonts/Fraunces-900.ttf
+          weight: 900
+    - family: Atkinson Hyperlegible
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegible-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

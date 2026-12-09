@@ -222,6 +222,10 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 - Màn hoàn thành hiện tranh + truyện đầy đủ (`textEn`); màn chọn mode hiện câu hook 1 câu (hàm thuần `storyHook` ở engine, ẩn khi câu đầu trùng `textEnWord`).
 - Kiểm chứng: ENG-H-01..08, WID-CP-08..11, WID-MS-01..04; flow Maestro `persistence_restart.yaml` xanh không sửa; Paul chơi thử bản Internal (build 6).
 
+**UI-1. Token + bảng màu Sáng bản A + font (chỉ diện mạo)**
+- Một `ThemeExtension` duy nhất `PaperFoxTokens` (UI-1 chỉ nạp bộ Sáng); `buildPaperFoxTheme` dựng ThemeData; font Fraunces (chỉ tiêu đề) + Atkinson Hyperlegible (thân), OFL vào LicenseRegistry qua một hàm chung `registerFontLicenses()`; cổng grep cấm màu thô trong `lib/features/**`.
+- Kiểm chứng: UI1-T1-01..23, UI1-LIC-01, UI1-OVF-01..06; 8 golden tạo lại theo cách (a) trong PR test; PERF-03 chạy lại; Maestro `persistence_restart.yaml` xanh không sửa; Paul áp dòng ci.yml UI-1.
+
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
 ---

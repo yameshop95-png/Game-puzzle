@@ -2030,6 +2030,70 @@ if [ "$STEP" = "S4-05" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-1 branch (contract UI-1 §5/§6): tokens +
+# light theme + fonts, appearance only. Checks:
+#   - the step's lib files, font files and the
+#     three new test files exist;
+#   - no skipped tests in the three test files
+#     (the standing two-part gate);
+#   - every UI1-T1 / UI1-LIC / UI1-OVF test ID of
+#     the contract is declared in its test file;
+#   - T2 grep gate: no raw colour literals
+#     (Color(0x...) or Colors.) anywhere under
+#     lib/features/ — comments included; colours
+#     come from lib/theme/ tokens only;
+#   - harness/tests.lock carries all three test
+#     files;
+#   - no hardcoded price in lib (standing S3 gate).
+if [ "$STEP" = "UI-1" ]; then
+  ui_files="lib/theme/paper_fox_tokens.dart lib/theme/paper_fox_theme.dart lib/theme/font_licenses.dart assets/fonts/Fraunces-400.ttf assets/fonts/Fraunces-600.ttf assets/fonts/Fraunces-900.ttf assets/fonts/AtkinsonHyperlegible-Regular.ttf assets/fonts/AtkinsonHyperlegible-Bold.ttf assets/fonts/OFL-Fraunces.txt assets/fonts/OFL-AtkinsonHyperlegible.txt test/theme/paper_fox_tokens_test.dart test/theme/font_license_test.dart test/theme/ui1_overflow_test.dart"
+  for ui_f in $ui_files; do
+    if [ ! -f "$ui_f" ]; then
+      echo "FAIL: $ui_f does not exist"
+      exit 1
+    fi
+  done
+  ui_tests="test/theme/paper_fox_tokens_test.dart test/theme/font_license_test.dart test/theme/ui1_overflow_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $ui_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $ui_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-1 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for ui_id in UI1-T1-01 UI1-T1-02 UI1-T1-03 UI1-T1-04 UI1-T1-05 UI1-T1-06 UI1-T1-07 UI1-T1-08 UI1-T1-09 UI1-T1-10 UI1-T1-11 UI1-T1-12 UI1-T1-13 UI1-T1-14 UI1-T1-15 UI1-T1-16 UI1-T1-17 UI1-T1-18 UI1-T1-19 UI1-T1-20 UI1-T1-21 UI1-T1-22 UI1-T1-23; do
+    if ! grep -q "$ui_id" test/theme/paper_fox_tokens_test.dart; then
+      echo "FAIL: $ui_id missing from paper_fox_tokens_test.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "UI1-LIC-01" test/theme/font_license_test.dart; then
+    echo "FAIL: UI1-LIC-01 missing from font_license_test.dart"
+    exit 1
+  fi
+  for ui_id in UI1-OVF-01 UI1-OVF-02 UI1-OVF-03 UI1-OVF-04 UI1-OVF-05 UI1-OVF-06; do
+    if ! grep -q "$ui_id" test/theme/ui1_overflow_test.dart; then
+      echo "FAIL: $ui_id missing from ui1_overflow_test.dart"
+      exit 1
+    fi
+  done
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  for ui_f in $ui_tests; do
+    if ! grep -q "$ui_f" harness/tests.lock; then
+      echo "FAIL: $ui_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;
