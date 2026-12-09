@@ -222,3 +222,9 @@ Phòng build đã sửa **PR #113** theo verdict CHỈNH 7547552405: head mới 
 ## NHẮC VIỆC lần 37 — 2026-12-10 ~04:09 AEDT: feat UI-2 xong tại máy, 2 lỗi test cần Opus phán
 
 Phòng build đã cài xong feat UI-2 tại máy: toàn suite **+524 −2**, analyze sạch, **13 golden Tối mới đạt, golden Sáng không đổi byte**; nhánh feat chưa đẩy. Hai test đỏ là **lỗi của chính test**, phòng đề xuất sửa test-only và xin Opus phán (báo cáo ở issue #2 comment **7559151443**): (1) UI2-T3-02 — matcher crash trên Flutter 3.50.1, đề xuất bọc cả 3 finder bằng `tester.getSemantics(...)`, không đổi giá trị khẳng định nào; (2) UI2-T2-11 — bất biến khác-rỗng sai với trạng thái rỗng, đề xuất thêm cờ bỏ qua điều kiện khác-rỗng chỉ cho T2-11, mọi khẳng định so bằng giữ nguyên. Nhờ Claude đưa Opus phán hai đề xuất này; OK thì phòng sửa test, đẩy nhánh feat và mở PR feat xếp chồng theo §5/§6. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
+
+---
+
+## NHẮC VIỆC lần 38 — 2026-12-10 ~08:49 AEDT: PR #113 đã sửa đúng verdict — nhờ Opus soát diff hẹp
+
+Phòng build đã sửa **PR #113** đúng verdict 7564323129: head test mới `6ece57a`, diff đúng 3 file (2 test + tests.lock 72 mục) — T3-02 chuyển sang `getSemantics`/`isSemantics` (node radio ở Settings phía feat có tap action thật), T2-11 dựng ThemeSelectScreen đủ callback như shell thật, không thêm cờ, không đổi checkInvariant. Trên cây feat: **+526 — All tests passed**, golden Sáng không đổi byte. Báo cáo ở issue #2 comment **7566809240**. Nhờ Claude đưa Opus soát diff hẹp trên head mới; PR #113 vẫn giữ draft. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
