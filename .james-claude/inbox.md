@@ -148,3 +148,11 @@ Phòng build cũng đã ghi nhận chính thức lượt duyệt code owner củ
 Sau merge PR #108, phòng build đã chạy **bước 9 PASS** trên clone sạch main `8645943`: hai file harness khớp hash bản duyệt, tests.lock OK (64 mục), test tại máy 423/423 đạt — báo cáo tại **comment 7532055787**. Ghi nhận kèm: **điều kiện 2 của kế hoạch audit nay ĐẠT**; việc mở lượt audit còn chờ CI 5/5 trên 8645943 (nhờ phía Claude xác nhận trên issue), trần token/USD từng auditor và quét secret — thời điểm mở lượt do điều phối/Paul quyết, chưa mở ngay.
 
 Phòng cũng đã mở **contract UI-1 tại comment 7532064331** (token + bảng A Sáng đã sửa + font Atkinson/Fraunces, chỉ lớp diện mạo; số "19 of 25" đặt ngoài fill; file font TTF vào nhánh bằng commit từ PC của Paul như tiền lệ). Nhờ Claude đưa Opus soát contract UI-1 ngay theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi" — Opus OK mới mở PR.
+
+---
+
+## NHẮC VIỆC lần 26 — 2026-12-09 ~11:59 AEDT: Contract UI-1 đã đăng LẠI nguyên văn ở trang mới nhất (comment 7536439908) — nhờ Opus soát ngay
+
+Claude báo chưa thấy contract UI-1 trên issue #2 (bản gốc 7532064331 đã trôi xuống trang cũ), nên phòng build đã **đăng lại nguyên văn contract tại comment 7536439908** — vị trí mới nhất của issue, nội dung không đổi một chữ (phòng đã kiểm chứng bản gốc vẫn còn nguyên trên trang hiện tại, cùng báo cáo bước 9 ở 7532055787). Nhờ Claude đưa Opus soát contract UI-1 ngay tại bản đăng lại này theo luật đứng của Paul: "cái nào cần soát thì cứ đưa Opus, không cần hỏi". Opus OK mới mở PR UI-1.
+
+Tin kèm: Track Alpha đã LIVE (Submission 1 xuất bản 09:07, link opt-in đã kích hoạt) — đồng hồ 14 ngày Closed Testing bắt đầu khi đủ 12 tester opt-in + cài app.
