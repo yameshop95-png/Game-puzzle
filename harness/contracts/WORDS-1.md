@@ -7,7 +7,7 @@ build soạn để Opus soát và Paul duyệt; **mọi con số chưa có ngu�
 ghi "đề xuất chờ chốt"**, không số nào được trình như đã khóa. **Bản sửa
 theo verdict Opus CHỈNH `7602104588` trên PR #118 head `79572b4`**: các
 chốt của Opus ghi ở §10 đã đưa vào thân contract như đã quyết; điểm còn
-mở cho Paul chỉ còn thứ tự LAND-1 (§0.8) và gộp/tách §0.5(b)/(c).
+mở cho Paul chỉ còn gộp/tách §0.5(b)/(c) — thứ tự LAND-1 đã chốt (§0.8).
 Nguồn chốt:
 
 - **Chỉ đạo + hướng thiết kế Paul đã duyệt** (chat điều phối 21:12 AEDT
@@ -67,7 +67,7 @@ là lời duyệt code owner của Paul trên PR contract này (cho §0.1–§0.
 trên PR test (cho các sửa khóa §5). Chưa có lời duyệt PR contract thì chưa
 mở PR test. Các mục Opus đã chốt ở verdict `7602104588` được ghi dưới đây
 như **đã quyết**, không còn là câu hỏi; mục còn mở duy nhất cho Paul là
-thứ tự của LAND-1 (§0.8) và gộp/tách §0.5(b)/(c).
+gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
 
 1. **Tên/đánh số bước — OPUS ĐÃ CHỐT (verdict `7602104588`), Paul duyệt
    khi duyệt PR này.** Bước riêng tên **WORDS-1** (contract này), tiền tố
@@ -123,11 +123,11 @@ thứ tự của LAND-1 (§0.8) và gộp/tách §0.5(b)/(c).
 7. **Máy chuẩn:** Galaxy A23 đã xác nhận ở UI-3 (model/Android/RAM). Còn
    thiếu dp/density — đo bằng adb trên máy Paul ở đầu chồng feat (§6),
    không phải điều kiện mở PR test.
-8. **Lỗi tablet ngang — bước riêng LAND-1; thứ tự CHỜ PAUL QUYẾT.**
+8. **Lỗi tablet ngang — bước riêng LAND-1; thứ tự ĐÃ CHỐT.**
    Opus đã chốt (verdict `7602104588`): lỗi này là **bước riêng tên
-   LAND-1**, không gộp vào WORDS-1; **Opus đề xuất thứ tự: LAND-1 ngay
-   sau WORDS-1, trước UI-4** — thứ tự cuối cùng chờ Paul quyết, contract
-   này không tự chốt. Bằng chứng (hồ sơ `ui-queue-tablet-landscape.md`,
+   LAND-1**, không gộp vào WORDS-1. **Paul quyết 10:40 AEDT 11/12/2026:
+   LAND-1 ngay sau WORDS-1, trước UI-4 Shelf** — đúng đề xuất của Opus;
+   thứ tự hàng đợi từ đây: WORDS-1 → LAND-1 → UI-4 Shelf. Bằng chứng (hồ sơ `ui-queue-tablet-landscape.md`,
    emulator-comparison + 4 screenshot, APK UI-2 `fcebaef`): ở ngang, cả
    Galaxy Tab A11 (1191,1×711,1 dp) và Galaxy Tab S12 Ultra (1973,3×1232
    dp) đều render game theo chiều rộng dọc dồn bên trái, vùng đen lớn bên
@@ -481,7 +481,7 @@ Tên bước đã chốt là **WORDS-1** (§0.1); bước landscape riêng tên
 **LAND-1** (§0.8) — không bước nào trong chồng này được đặt tên khác.
 
 - PR contract: `harness/contracts/WORDS-1.md` (Paul duyệt; lời duyệt xác
-  nhận §0.1–§0.4 và các quyết gộp/tách còn mở §0.5(b)/(c), thứ tự LAND-1
+  nhận §0.1–§0.4 và các quyết gộp/tách còn mở §0.5(b)/(c), thứ tự LAND-1 (đã chốt: ngay sau WORDS-1, trước UI-4)
   §0.8).
 - PR test: file test mới §4, sửa khóa §5 (gồm hai golden qua tree-sync),
   `harness/tests.lock`. Không sửa thresholds trừ khi §0.4 chốt một trần
@@ -539,7 +539,7 @@ golden ngoài danh sách §5 là dừng); Maestro hai flow xanh
 không sửa; số đo A23 §6 ghi trong PR feat; **mục hàng đợi LAND-1 kèm
 bằng chứng (hồ sơ `ui-queue-tablet-landscape.md` + 4 screenshot) đã ghi
 vào `harness/MUSE_STEPS.md`** để bước landscape không rơi khỏi hàng
-đợi dù thứ tự của nó chờ Paul quyết (§0.8); bước 9 trên main PASS.
+đợi dù thứ tự của nó đã chốt ngay sau WORDS-1 (§0.8); bước 9 trên main PASS.
 Nghiệm thu máy thật (mở Words + zoom trên A23, TalkBack thủ công, phòng
 tối/sáng) là cổng phát hành, không chặn merge. Giao diện vào build kế
 tiếp theo quyết định build của Paul/điều phối, không tự publish.
@@ -581,7 +581,7 @@ tiếp theo quyết định build của Paul/điều phối, không tự publish
   một cơ chế trần thứ hai không có bằng chứng cần); **bản play trọn cho
   cả màn chính** (§2.4 phương án (b) — màn chính dùng bản 1080 chung
   cache là đủ); gộp sửa lỗi tablet ngang vào bước này (Opus chốt bước
-  riêng LAND-1 ở §0.8 — khác màn jigsaw, thứ tự chờ Paul); sửa nội dung
+  riêng LAND-1 ở §0.8 — khác màn jigsaw, thứ tự đã chốt); sửa nội dung
   125 câu trong bước này (đợt soát clues riêng, §11).
 
 ## §10 — Chốt của Opus (verdict `7602104588`) và điểm còn mở
@@ -601,7 +601,7 @@ còn là câu hỏi):
    cache với jigsaw; play trọn chỉ trong zoom — chốt trước PR test
    (§2.4). **Nền zoom: token `surface` theo theme**, không đen thuần
    (§2.2).
-6. **Lỗi tablet ngang: bước riêng LAND-1**; thứ tự chờ Paul quyết (Opus
+6. **Lỗi tablet ngang: bước riêng LAND-1**; thứ tự đã chốt theo đề xuất của Opus (Paul quyết 11/12/2026; Opus
    đề xuất ngay sau WORDS-1, trước UI-4) — §0.8.
 
 **Điểm còn mở** (chưa ai chốt; không chặn soát contract này):
@@ -620,7 +620,7 @@ còn là câu hỏi):
 ## §11 — Ngoài phạm vi
 
 UI-4 Shelf + thẻ Continue; sửa lỗi tablet ngang ở màn jigsaw (bước
-riêng **LAND-1**, §0.8 — thứ tự chờ Paul quyết); khôi phục ván dở
+riêng **LAND-1**, §0.8 — thứ tự đã chốt: ngay sau WORDS-1); khôi phục ván dở
 Words; sửa
 nội dung 125 câu Words và lỗi dữ liệu manifest (đợt soát clues/Gemini/
 Opus Max riêng của điều phối — gồm cả việc trần 22 token cho câu Level 1
