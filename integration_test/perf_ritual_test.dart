@@ -25,7 +25,14 @@
 // real reference device (contract §0.5), profile
 // mode, Impeller on and off; emulator numbers stay
 // indicative (SA-S6-1) and nothing here asserts a
-// threshold. Geometry and drag helpers follow the
+// threshold. BOTH p90s the driver summarises must
+// clear perf_04_p90_ms (verdict 7582323586): frame
+// build (90th_percentile_frame_build_time_millis)
+// AND rasterizer
+// (90th_percentile_frame_rasterizer_time_millis) —
+// a ritual cheap to build but expensive to paint
+// still janks, so neither number alone passes
+// PERF-04. Geometry and drag helpers follow the
 // locked PERF-01/02/03 scenario exactly.
 import 'dart:math';
 

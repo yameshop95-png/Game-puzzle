@@ -16,13 +16,23 @@
 // Feat symbols this file assumes, all required by
 // the contract (see the test PR notes):
 // - `CompletionRitualTier` (pageTurn / crossFade /
-//   sealOnly) and the `@visibleForTesting` seam
+//   sealOnly), exported from
+//   `lib/features/completion/completion_screen.dart`
+//   itself (this file imports only that library),
+//   and the `@visibleForTesting` seam
 //   `CompletionScreen.debugRitualTierOverride`
 //   (contract §2.3, C6);
 // - the seal carries `ValueKey('completion-seal')`
-//   so its final state is testable (§2.4).
+//   so its final state is testable (§2.4). The key
+//   sits ON the painted seal box itself, inside its
+//   `ExcludeSemantics` and below (a descendant of)
+//   every ritual opacity/transform layer — the
+//   render-level opacity walk below starts at the
+//   keyed box and must meet the seal's fade layer
+//   on the way up (verdict 7582323586).
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -95,6 +105,7 @@ Future<void> _pumpScreen(
   Duration elapsed = const Duration(seconds: 298),
   int? bestSeconds = 298,
   bool withImage = true,
+  bool brokenImage = false,
   String? story = _story,
   VoidCallback? onPlayAgain,
   bool dark = false,
@@ -108,7 +119,13 @@ Future<void> _pumpScreen(
     elapsed: elapsed,
     bestSeconds: bestSeconds,
     onPlayAgain: onPlayAgain,
-    image: withImage ? MemoryImage(_onePixelPng) : null,
+    image: brokenImage
+        // Not an image at all: the codec fails and the
+        // screen must take its errorBuilder branch.
+        ? MemoryImage(Uint8List.fromList(const [0, 1, 2, 3]))
+        : withImage
+        ? MemoryImage(_onePixelPng)
+        : null,
     story: story,
   );
   await tester.pumpWidget(
@@ -132,23 +149,76 @@ Future<void> _pumpScreen(
   );
 }
 
-/// Every Opacity above [finder] — the ritual layers
-/// fade through Opacity (directly or via
-/// FadeTransition), so the final state is "all 1.0".
+/// Every opacity layer above [finder], read at the
+/// RENDER level (verdict 7582323586): a widget walk
+/// for `Opacity` misses `FadeTransition` and
+/// `AnimatedOpacity`, which create
+/// `RenderAnimatedOpacity` directly, so the asserts
+/// silently ran on an empty list. `RenderOpacity`
+/// (plain `Opacity`) and `RenderAnimatedOpacity`
+/// (`FadeTransition` / `AnimatedOpacity`) are the
+/// only two ways a ritual layer can fade its child,
+/// and both are read here. The walk stops at the
+/// completion screen's own render object, so a
+/// route or app-level fade above the screen can
+/// neither mask a missing ritual layer nor fail a
+/// resting one.
 List<double> _opacitiesAbove(Finder finder) {
-  return find
-      .ancestor(of: finder, matching: find.byType(Opacity))
-      .evaluate()
-      .map((e) => (e.widget as Opacity).opacity)
-      .toList();
+  final screen = find.byType(CompletionScreen).evaluate().single.renderObject;
+  final opacities = <double>[];
+  RenderObject? node = finder.evaluate().single.renderObject?.parent;
+  while (node != null && node != screen) {
+    if (node is RenderOpacity) {
+      opacities.add(node.opacity);
+    } else if (node is RenderAnimatedOpacity) {
+      opacities.add(node.opacity.value);
+    }
+    node = node.parent;
+  }
+  return opacities;
 }
 
-void _expectFinalState({String story = _story}) {
+/// The resting state: seal present, every opacity
+/// layer above seal and story at exactly 1.0, no
+/// "Best". [expectSealLayer] / [expectStoryLayer]
+/// additionally require the ritual's fade layer to
+/// EXIST — set wherever the contract runs that
+/// layer (the animated ritual always fades the seal
+/// in, §2.3 layer 2, and the story in the pageTurn
+/// and crossFade tiers, layer 3), so a missing
+/// ritual cannot pass by having nothing to assert
+/// on. They stay off where the contract allows a
+/// static tree: reduced motion / TalkBack render
+/// the final state without running the controller,
+/// and the sealOnly tier puts the story at rest
+/// from the first frame. Any layer that IS present
+/// must still rest at 1.0 either way.
+void _expectFinalState({
+  String story = _story,
+  bool expectSealLayer = false,
+  bool expectStoryLayer = false,
+}) {
   expect(find.byKey(_seal), findsOneWidget);
-  for (final opacity in _opacitiesAbove(find.byKey(_seal))) {
+  final sealOpacities = _opacitiesAbove(find.byKey(_seal));
+  if (expectSealLayer) {
+    expect(
+      sealOpacities,
+      isNotEmpty,
+      reason: 'the seal fade layer (contract §2.3 layer 2) must exist',
+    );
+  }
+  for (final opacity in sealOpacities) {
     expect(opacity, 1.0, reason: 'the seal must rest at full opacity');
   }
-  for (final opacity in _opacitiesAbove(find.text(story))) {
+  final storyOpacities = _opacitiesAbove(find.text(story));
+  if (expectStoryLayer) {
+    expect(
+      storyOpacities,
+      isNotEmpty,
+      reason: 'the story fade layer (contract §2.3 layer 3) must exist',
+    );
+  }
+  for (final opacity in storyOpacities) {
     expect(opacity, 1.0, reason: 'the story must rest at full opacity');
   }
   expect(find.textContaining('Best:'), findsNothing);
@@ -256,6 +326,20 @@ void main() {
     expect(find.text('Play again'), findsOneWidget);
     expect(find.text('Back to themes'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Broken image: the errorBuilder branch keeps
+    // the 240dp box but stamps NO seal on an empty
+    // frame (contract §2.4). The codec failure is
+    // real async, so let it land before asserting.
+    await _pumpScreen(tester, brokenImage: true, disableAnimations: true);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+    expect(find.byKey(_seal), findsNothing);
+    expect(find.text('Niagara'), findsOneWidget);
+    expect(find.text('Time: 4:58'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('UI3-T1-03 first frame: Completed, story, tappable button', (
@@ -297,7 +381,12 @@ void main() {
     // state in the next frame.
     await tester.tap(find.text(_story));
     await tester.pump();
-    _expectFinalState();
+    _expectFinalState(expectSealLayer: true, expectStoryLayer: true);
+    // The skip ends the ritual in that same frame:
+    // no ticker may still be running (verdict
+    // 7582323586 — asserting after pumpAndSettle
+    // would always pass).
+    expect(tester.hasRunningAnimations, isFalse);
     await tester.pumpAndSettle();
 
     // A mid-ritual tap on Play again is the button's
@@ -318,7 +407,12 @@ void main() {
     _useSurface(tester, 800, 1200);
     await _pumpScreen(tester, disableAnimations: true);
     _expectFinalState();
-    // No controller is running: settling is instant.
+    // No controller runs at all (contract §2.3) —
+    // checked at the first frame, where a running
+    // ritual would still show. Not hasScheduledFrame:
+    // the Scrollable legitimately schedules a frame
+    // of its own (verdict 7582323586).
+    expect(tester.hasRunningAnimations, isFalse);
     await tester.pumpAndSettle();
   });
 
@@ -328,6 +422,10 @@ void main() {
     _useSurface(tester, 800, 1200);
     await _pumpScreen(tester, accessibleNavigation: true);
     _expectFinalState();
+    // Same first-frame check as UI3-T1-05: TalkBack
+    // never starts the controller (verdict
+    // 7582323586).
+    expect(tester.hasRunningAnimations, isFalse);
     await tester.pumpAndSettle();
   });
 
@@ -337,9 +435,14 @@ void main() {
     _useSurface(tester, 800, 1200);
     await _pumpScreen(tester);
     await tester.pump(Duration(milliseconds: _ritualMaxMs()));
-    _expectFinalState();
+    _expectFinalState(expectSealLayer: true, expectStoryLayer: true);
     // The cap is pinned by behaviour, not by reading
-    // an internal constant; afterwards no frame is
+    // an internal constant: at ritual_max_ms the
+    // controller must already be finished, checked
+    // HERE — after pumpAndSettle the same assert
+    // would always pass (verdict 7582323586).
+    expect(tester.hasRunningAnimations, isFalse);
+    // And nothing stays alive afterwards: no frame
     // left scheduled (contract §4, C7).
     await tester.pumpAndSettle();
     expect(tester.binding.hasScheduledFrame, isFalse);
@@ -367,9 +470,14 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Time: 4:58'), findsOneWidget);
+    // Really on screen after the scroll, not just
+    // in the tree (verdict 7582323586).
+    expect(find.text('Time: 4:58').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // The pinned buttons stay tappable throughout.
+    // BOTH pinned buttons stay tappable throughout
+    // (contract §4: "hai nút"; verdict 7582323586).
+    expect(find.text('Back to themes').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Play again'));
     await tester.pump();
     expect(calls, 1);
@@ -400,6 +508,13 @@ void main() {
         reason: 'no overflow at ${width}x$height',
       );
       expect(find.byKey(_seal), findsOneWidget);
+      // Both pinned buttons, every surface (contract
+      // §4; verdict 7582323586).
+      expect(
+        find.text('Back to themes').hitTestable(),
+        findsOneWidget,
+        reason: 'Back to themes tappable at ${width}x$height',
+      );
       await tester.tap(find.text('Play again'));
       await tester.pump();
       expect(calls, 1, reason: 'Play again tappable at ${width}x$height');
@@ -426,6 +541,21 @@ void main() {
 
     expect(dark, light);
     expect(light.where((l) => l.startsWith('Completed|')).length, 1);
+
+    // The seal adds NO semantics node, proved by
+    // behaviour and not only by the ExcludeSemantics
+    // ancestor above (verdict 7582323586): with no
+    // image there is no seal at all (UI3-T1-02), and
+    // the resting semantics labels must be identical
+    // either way — artwork and seal are both pure
+    // decoration (contract §2.2, §2.4).
+    await _pumpScreen(tester, withImage: false, disableAnimations: true);
+    expect(find.byKey(_seal), findsNothing);
+    expect(
+      _semanticsLabels(tester),
+      light,
+      reason: 'artwork + seal must not change the semantics tree',
+    );
   });
 
   testWidgets('UI3-T1-11 completion_light', (tester) async {
@@ -471,7 +601,13 @@ void main() {
       CompletionScreen.debugRitualTierOverride = tier;
       await _pumpScreen(tester);
       await tester.pumpAndSettle();
-      _expectFinalState();
+      // Every tier fades the seal in; only sealOnly
+      // may leave the story without a fade layer
+      // (contract §2.3).
+      _expectFinalState(
+        expectSealLayer: true,
+        expectStoryLayer: tier != CompletionRitualTier.sealOnly,
+      );
       snapshots[tier] = (
         <Offset>[
           tester.getTopLeft(find.byType(Image)),
@@ -496,6 +632,39 @@ void main() {
         reference.$2,
         reason: '$tier must land on the identical semantics tree',
       );
+    }
+
+    // The invariants hold on EVERY tier, not only
+    // the default (verdict 7582323586, non-blocking):
+    // a mid-ritual tap skips straight to rest with
+    // no ticker left running, and reduced motion
+    // never starts the controller.
+    for (final tier in CompletionRitualTier.values) {
+      CompletionScreen.debugRitualTierOverride = tier;
+
+      await _pumpScreen(tester);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text(_story));
+      await tester.pump();
+      _expectFinalState(
+        expectSealLayer: true,
+        expectStoryLayer: tier != CompletionRitualTier.sealOnly,
+      );
+      expect(
+        tester.hasRunningAnimations,
+        isFalse,
+        reason: '$tier: the skip must end the ritual in that frame',
+      );
+      await tester.pumpAndSettle();
+
+      await _pumpScreen(tester, disableAnimations: true);
+      _expectFinalState();
+      expect(
+        tester.hasRunningAnimations,
+        isFalse,
+        reason: '$tier: reduced motion must not start the controller',
+      );
+      await tester.pumpAndSettle();
     }
   });
 }
