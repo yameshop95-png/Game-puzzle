@@ -42,12 +42,12 @@ void main() {
     expect(find.text('Time: 2:05'), findsOneWidget);
   });
 
-  testWidgets('WID-CP-03 shows the best time when bestSeconds is given', (
+  testWidgets('WID-CP-03 never shows Best even when bestSeconds is given', (
     tester,
   ) async {
     await _pumpScreen(tester, bestSeconds: 95);
 
-    expect(find.text('Best: 1:35'), findsOneWidget);
+    expect(find.textContaining('Best:'), findsNothing);
   });
 
   testWidgets('WID-CP-04 hides the best time when bestSeconds is null', (

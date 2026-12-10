@@ -17,10 +17,10 @@ spacing_min_dp: 12       # minimum spacing between controls
 viewports_dp: [320, 390, 834, 1112]  # audited widths per UI step: 320 = text-scale stress, 390 phone, 834/1112 iPad portrait/landscape
 text_scale_test: 2.0     # text scale factor every UI step must survive at 320dp
 talkback_labels_required: true  # full semantics labels for pieces, cells, primary actions
-reference_device:        # Paul's low-end Android phone - Paul fills in each field
-  model: pending
-  android: pending
-  ram_gb: pending
+reference_device:        # Paul's low-end Android phone - Paul fills in each field; filled by James from Paul's 09/12/2026 About-phone/software-info/Device Care screenshots (UI-3 contract §0.5), Paul confirms at code-owner approval of the UI-3 test PR
+  model: Samsung Galaxy A23 SM-A235F/DS
+  android: "14 (One UI 6.1)"
+  ram_gb: 4  # storage 128 GB
 perf_04_p90_ms: 16       # PERF-04: completion ritual frame p90 (ms), profile mode, real reference device, Impeller on and off
-ritual_max_ms: 2500      # total completion-ritual duration cap (proposal, pending Paul's confirmation)
+ritual_max_ms: 2500      # total completion-ritual duration cap (confirmed by Paul, code-owner approval of PR #115, comment 7580852662)
 dark_bg_luminance_max: 0.03  # relative-luminance cap for dark-theme background surfaces (confirmed by Paul, UI-2 contract 7546593668)
