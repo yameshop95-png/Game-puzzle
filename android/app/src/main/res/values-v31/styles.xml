@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- API 31+ splash screen (contract UI-2 D7): the paper colour
+         becomes the splash background; the colour itself resolves
+         through values / values-night. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/paper_background</item>
+    </style>
+</resources>

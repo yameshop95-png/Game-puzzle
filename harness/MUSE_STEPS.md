@@ -226,6 +226,10 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 - Một `ThemeExtension` duy nhất `PaperFoxTokens` (UI-1 chỉ nạp bộ Sáng); `buildPaperFoxTheme` dựng ThemeData; font Fraunces (chỉ tiêu đề) + Atkinson Hyperlegible (thân), OFL vào LicenseRegistry qua một hàm chung `registerFontLicenses()`; cổng grep cấm màu thô trong `lib/features/**`.
 - Kiểm chứng: UI1-T1-01..23, UI1-LIC-01, UI1-OVF-01..06; golden tạo lại theo cách (a) trong PR test (thực tế chỉ 1/8 đổi byte: word_play.png); PERF-03 chạy lại; Maestro `persistence_restart.yaml` xanh không sửa; Paul áp dòng ci.yml UI-1.
 
+**UI-2. Theme Tối + công tắc Sáng/Tối/Theo máy + màn Cài đặt**
+- `PaperFoxTokens` thêm bộ `dark` + 3 trường (`isDark`, `onSnackbar`, `selectInnerThemed` — viền chọn Tối `#64B5F6` theo quyết định D của Paul); `buildPaperFoxTheme` rẽ nhánh Tối theo bảng §3b của contract (ColorScheme Sáng giữ nguyên ánh xạ UI-1); lựa chọn lưu ở khóa `theme_mode` trong bảng Settings (không migration), đọc trước `runApp` bằng `loadInitialThemeMode` ở cả hai entrypoint; màn Settings (radio "Light mode"/"Dark mode"/"Default") vào bằng bánh răng ở AppBar màn chọn theme; thanh hệ thống theo brightness qua `AppBarTheme.systemOverlayStyle` + một `AnnotatedRegion` bọc toàn app; cửa sổ khởi chạy Android dùng màu giấy hai chế độ (res `values`/`values-night`/`values-v31`).
+- Kiểm chứng: UI2-T1-01..27, UI2-T2-01..12, UI2-T3-01..09, UI2-T4-01..12, UI2-T5-01..13 (13 golden mới: 12 Tối + settings_light; golden Sáng không đổi byte); PERF-03 chạy lại; Maestro `persistence_restart.yaml` xanh không sửa; số khởi động nguội báo trong PR feat; Paul áp dòng ci.yml UI-2.
+
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
 ---

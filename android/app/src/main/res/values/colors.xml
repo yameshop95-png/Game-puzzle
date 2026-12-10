@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#be8f68</color>
+    <!-- Paper background of the launch window (contract UI-2 D7):
+         the light paper here, the dark paper in values-night. -->
+    <color name="paper_background">#FAF5EA</color>
 </resources>

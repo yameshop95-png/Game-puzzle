@@ -33,12 +33,22 @@ class ThemeSelectScreen extends StatefulWidget {
   /// button, after the Store button.
   final VoidCallback? onPrivacySelected;
 
+  /// Opens Settings (contract UI-2 §0.1/§1).
+  /// Optional: only when it is non-null does the
+  /// AppBar hold a gear button labelled
+  /// "Settings", after the other two — and the
+  /// AppBar itself now appears when ANY of the
+  /// three callbacks is present. With all three
+  /// null the screen renders exactly as before.
+  final VoidCallback? onSettingsSelected;
+
   const ThemeSelectScreen({
     super.key,
     required this.provider,
     required this.onThemeSelected,
     this.onStoreSelected,
     this.onPrivacySelected,
+    this.onSettingsSelected,
   });
 
   @override
@@ -63,20 +73,46 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.onStoreSelected == null && widget.onPrivacySelected == null
+      appBar:
+          widget.onStoreSelected == null &&
+              widget.onPrivacySelected == null &&
+              widget.onSettingsSelected == null
           ? null
           : AppBar(
               actions: [
+                // The two text buttons carry compact
+                // horizontal padding so the bar —
+                // with the UI-2 gear added — still
+                // fits 320dp at 200% text (contract
+                // UI-2 §4 T3-09; the S1-06 appendix
+                // rule that this app must not
+                // overflow at 200%).
                 if (widget.onStoreSelected != null)
                   TextButton.icon(
                     onPressed: widget.onStoreSelected,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                    ),
                     icon: const Icon(Icons.storefront),
                     label: const Text('Store'),
                   ),
                 if (widget.onPrivacySelected != null)
                   TextButton(
                     onPressed: widget.onPrivacySelected,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                    ),
                     child: const Text('Privacy Policy'),
+                  ),
+                if (widget.onSettingsSelected != null)
+                  IconButton(
+                    onPressed: widget.onSettingsSelected,
+                    // The icon carries the semantics
+                    // label (a tooltip alone lands in
+                    // the node's tooltip field, which
+                    // label searches do not read).
+                    icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
+                    tooltip: 'Settings',
                   ),
               ],
             ),

@@ -226,7 +226,12 @@ class JigsawBoardPainter extends CustomPainter {
         canvas,
         path,
         outerColor: PaperFoxTokens.selectOuter,
-        innerColor: PaperFoxTokens.selectInner,
+        // Contract UI-2 §1: the inner selection
+        // colour is the THEMED field now (light
+        // keeps the locked blue; dark takes the
+        // lighter blue of Paul's decision D). The
+        // static constant stays for the UI-1 tests.
+        innerColor: tokens.selectInnerThemed,
       );
     }
 

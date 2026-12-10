@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 /// PaperFox design tokens (contract UI-1 §2 D1,
-/// §4). One ThemeExtension carries every colour
-/// the features may use; UI-1 ships the LIGHT
-/// set only — the dark set and the settings
-/// switch are UI-2. Features read tokens through
-/// [PaperFoxTokens.of] and must not name raw
-/// colours (the grep gate in
+/// §4; contract UI-2 §2 D1). One ThemeExtension
+/// carries every colour the features may use, in
+/// two constant sets: [light] (UI-1) and [dark]
+/// (UI-2, contract UI-2 §3). Features read tokens
+/// through [PaperFoxTokens.of] and must not name
+/// raw colours (the grep gate in
 /// tool/check_e_step.sh enforces this).
 @immutable
 class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
@@ -28,6 +28,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     required this.edge,
     required this.error,
     required this.snackbarSurface,
+    required this.isDark,
+    required this.onSnackbar,
+    required this.selectInnerThemed,
   });
 
   /// Page background (warm paper).
@@ -84,9 +87,31 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   final Color error;
 
   /// SnackBar background (text on it is
-  /// [surface]; the action colour lives in the
-  /// theme, contract §4).
+  /// [onSnackbar]; the action colour lives in
+  /// the theme, contract §4).
   final Color snackbarSurface;
+
+  /// Whether this is the dark set (contract UI-2
+  /// §2 D1, field 18). The theme builder branches
+  /// on it; it must match the brightness of the
+  /// ColorScheme built from this set.
+  final bool isDark;
+
+  /// Text on [snackbarSurface] (contract UI-2 §3,
+  /// field 19). In the light set this equals the
+  /// value UI-1 shipped (the surface colour), so
+  /// light pixels do not change; the dark set's
+  /// cream fixes a real 1.18:1 pairing.
+  final Color onSnackbar;
+
+  /// The selection border's inner colour FOR
+  /// THIS THEME (contract UI-2 §1/§3, field 20;
+  /// Paul's decision D, 7546460938): the locked
+  /// blue in light, a lighter blue in dark. The
+  /// board painter reads this field; the static
+  /// [selectInner] below stays locked verbatim
+  /// for the UI-1 tests.
+  final Color selectInnerThemed;
 
   /// The approved tier-1 LIGHT set (contract
   /// UI-1 §4; palette verdicts 7516429042,
@@ -109,6 +134,38 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     edge: Color(0xFFD8C7A8),
     error: Color(0xFF8C1D18),
     snackbarSurface: Color(0xFF2E2620),
+    isDark: false,
+    onSnackbar: Color(0xFFFAF5EA),
+    selectInnerThemed: Color(0xFF1565C0),
+  );
+
+  /// The approved tier-1 DARK set (contract UI-2
+  /// §3; palette verdicts 7527186574, 7522492383;
+  /// selection blue per Paul's decision D,
+  /// 7546460938). Warm dark paper, never pure
+  /// black: the surface luminance is 0.0126,
+  /// under the 0.03 cap in harness/thresholds.yaml.
+  static const PaperFoxTokens dark = PaperFoxTokens(
+    surface: Color(0xFF241C14),
+    card: Color(0xFF33291F),
+    ink: Color(0xFFF1E6CF),
+    onSurfaceVariant: Color(0xFFC9BBA3),
+    primary: Color(0xFFB0C29D),
+    onPrimary: Color(0xFF241C14),
+    tertiaryFox: Color(0xFFD97C33),
+    foxTextBody: Color(0xFFE7AB7C),
+    foxTextLarge: Color(0xFFD97C33),
+    slotBorder: Color(0xFF8A7860),
+    tray: Color(0xFF2E2519),
+    disc: Color(0xFF241C14),
+    progressFill: Color(0xFFB0C29D),
+    progressTrack: Color(0xFF57493A),
+    edge: Color(0xFF57493A),
+    error: Color(0xFFF2B8B5),
+    snackbarSurface: Color(0xFF33291F),
+    isDark: true,
+    onSnackbar: Color(0xFFF1E6CF),
+    selectInnerThemed: Color(0xFF64B5F6),
   );
 
   // The six board constants, locked verbatim by
@@ -151,6 +208,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     Color? edge,
     Color? error,
     Color? snackbarSurface,
+    bool? isDark,
+    Color? onSnackbar,
+    Color? selectInnerThemed,
   }) {
     return PaperFoxTokens(
       surface: surface ?? this.surface,
@@ -170,6 +230,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
       edge: edge ?? this.edge,
       error: error ?? this.error,
       snackbarSurface: snackbarSurface ?? this.snackbarSurface,
+      isDark: isDark ?? this.isDark,
+      onSnackbar: onSnackbar ?? this.onSnackbar,
+      selectInnerThemed: selectInnerThemed ?? this.selectInnerThemed,
     );
   }
 
@@ -198,6 +261,15 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
       edge: Color.lerp(edge, other.edge, t)!,
       error: Color.lerp(error, other.error, t)!,
       snackbarSurface: Color.lerp(snackbarSurface, other.snackbarSurface, t)!,
+      // Contract UI-2 §2 D1: the bool flips at
+      // the midpoint of the transition.
+      isDark: t >= 0.5 ? other.isDark : isDark,
+      onSnackbar: Color.lerp(onSnackbar, other.onSnackbar, t)!,
+      selectInnerThemed: Color.lerp(
+        selectInnerThemed,
+        other.selectInnerThemed,
+        t,
+      )!,
     );
   }
 }
