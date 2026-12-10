@@ -374,6 +374,7 @@ void main() {
       ),
       dark: true,
     );
+    await tester.pumpAndSettle();
     await expectLater(
       find.byType(CompletionScreen),
       matchesGoldenFile('../goldens/completion_dark.png'),

@@ -117,14 +117,14 @@ void main() {
       expect(story.length, 667);
 
       // (ii) Vertical order on a tall surface at 100%
-      // text: Time and Best sit ABOVE the story (F2).
+      // text: reversed F2 (UI-3) — the story sits
+      // ABOVE Time and "Best" never renders.
       _useSurface(tester, 800, 1200);
       await _pumpScreen(tester, story: story);
-      final timePos = tester.getTopLeft(find.text('Time: 4:58'));
-      final bestPos = tester.getTopLeft(find.text('Best: 4:58'));
       final storyPos = tester.getTopLeft(find.text(story));
-      expect(timePos.dy, lessThan(storyPos.dy));
-      expect(bestPos.dy, lessThan(storyPos.dy));
+      final timePos = tester.getTopLeft(find.text('Time: 4:58'));
+      expect(storyPos.dy, lessThan(timePos.dy));
+      expect(find.textContaining('Best:'), findsNothing);
 
       // (i) 360x640 at 200% text: both buttons are
       // fully inside the viewport WITHOUT scrolling

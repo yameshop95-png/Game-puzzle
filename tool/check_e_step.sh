@@ -2094,6 +2094,72 @@ if [ "$STEP" = "UI-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-3 branch (contract UI-3 §7): completion ritual
+# (reversed F2, no "Best", three-layer ritual + seal)
+# and PERF-04. Checks, exactly as the contract
+# defines them:
+#   - the step's files exist (lib, the new test file,
+#     the PERF-04 file, both completion goldens);
+#   - no skipped tests in the new test file and
+#     perf_ritual_test.dart;
+#   - every UI3-T1-01..12 ID is declared in the new
+#     test file; PERF-04 is declared in
+#     perf_ritual_test.dart;
+#   - no BackdropFilter / ImageFilter /
+#     MaskFilter.blur / ShaderMask / FragmentShader
+#     under lib/features/completion/ (C4);
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate);
+#   - harness/tests.lock carries the new test file,
+#     perf_ritual_test.dart and completion_light.png;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "UI-3" ]; then
+  ui3_files="lib/features/completion/completion_screen.dart lib/app.dart test/features/completion/completion_ritual_test.dart integration_test/perf_ritual_test.dart test/goldens/completion_dark.png test/goldens/completion_light.png"
+  for ui3_f in $ui3_files; do
+    if [ ! -f "$ui3_f" ]; then
+      echo "FAIL: $ui3_f does not exist"
+      exit 1
+    fi
+  done
+  ui3_tests="test/features/completion/completion_ritual_test.dart integration_test/perf_ritual_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $ui3_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $ui3_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-3 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for ui3_id in UI3-T1-01 UI3-T1-02 UI3-T1-03 UI3-T1-04 UI3-T1-05 UI3-T1-06 UI3-T1-07 UI3-T1-08 UI3-T1-09 UI3-T1-10 UI3-T1-11 UI3-T1-12; do
+    if ! grep -q "$ui3_id" test/features/completion/completion_ritual_test.dart; then
+      echo "FAIL: $ui3_id missing from completion_ritual_test.dart"
+      exit 1
+    fi
+  done
+  if ! grep -q "PERF-04" integration_test/perf_ritual_test.dart; then
+    echo "FAIL: PERF-04 missing from perf_ritual_test.dart"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/completion/; then
+    echo "FAIL: forbidden filter/shader under lib/features/completion/ (contract UI-3 §2.3, C4)"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  for ui3_f in test/features/completion/completion_ritual_test.dart integration_test/perf_ritual_test.dart test/goldens/completion_light.png; do
+    if ! grep -q "$ui3_f" harness/tests.lock; then
+      echo "FAIL: $ui3_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
