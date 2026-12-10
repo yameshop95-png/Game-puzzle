@@ -30,9 +30,34 @@
 //   render-level opacity walk below starts at the
 //   keyed box and must meet the seal's fade layer
 //   on the way up (verdict 7582323586).
+//
+// Behaviour this file pins beyond the symbols
+// (verdict 7583258503, written here so the feat
+// cannot trip over it silently):
+// - the seal exists from the FIRST frame, except on
+//   the errorBuilder branch. Showing it only after
+//   the image decodes makes UI3-T1-01 depend on
+//   test order through the shared image cache;
+// - the controller starts within the first frame:
+//   UI3-T1-07 jumps the whole ritual_max_ms in one
+//   pump, so a deferred start would still be
+//   running at the cap;
+// - the DEFAULT tier may be downgraded later
+//   (contract §2.3: one constant + a log entry)
+//   without breaking this locked file: UI3-T1-04
+//   pins the pageTurn tier through the test seam
+//   instead of assuming the default, and UI3-T1-07
+//   runs the cap on every tier, so no tier —
+//   default or injected — can outlive ritual_max_ms;
+// - known small hole, accepted: a one-frame flash
+//   under reduced motion can still pass if the
+//   layers are FadeTransitions that land at 1.0 by
+//   the first pumped frame (UI3-T1-05/06 read the
+//   resting state, they cannot see a frame that
+//   was never pumped). The real-device gate covers
+//   the visible behaviour.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -254,6 +279,29 @@ List<String> _semanticsLabels(WidgetTester tester) {
   return labels;
 }
 
+/// Every semantics node, labelled or not (verdict
+/// 7583258503): comparing labels alone cannot catch
+/// a decoration that adds an UNLABELLED node, so
+/// UI3-T1-10 also compares the node count.
+int _semanticsNodeCount(WidgetTester tester) {
+  final handle = tester.ensureSemantics();
+  var count = 0;
+  void walk(SemanticsNode node) {
+    count++;
+    node.visitChildren((child) {
+      walk(child);
+      return true;
+    });
+  }
+
+  final root = tester.binding.pipelineOwner.semanticsOwner?.rootSemanticsNode;
+  if (root != null) {
+    walk(root);
+  }
+  handle.dispose();
+  return count;
+}
+
 void main() {
   setUpAll(() async {
     await _loadFamily('Fraunces', const [
@@ -361,6 +409,32 @@ void main() {
       reason: 'the story must be in the semantics tree at frame one',
     );
 
+    // And the ritual is really RUNNING, not a static
+    // tree wearing fade layers (verdict 7583258503 —
+    // a feat that keeps the layers but never moves
+    // them passed every resting assert): the seal
+    // exists from the first frame (see the header)
+    // and its fade has not arrived yet, so the
+    // effective opacity above it is below 1. True
+    // on every tier: the seal always fades in
+    // (contract §2.3 layer 2).
+    final sealOpacities = _opacitiesAbove(find.byKey(_seal));
+    expect(
+      sealOpacities,
+      isNotEmpty,
+      reason: 'the seal fade layer must exist at frame one',
+    );
+    expect(
+      sealOpacities.reduce((a, b) => a * b),
+      lessThan(1.0),
+      reason: 'the seal must still be fading in at frame one',
+    );
+    expect(
+      tester.hasRunningAnimations,
+      isTrue,
+      reason: 'the controller must start within the first frame',
+    );
+
     // Play again is really tappable at the first
     // frame, mid-ritual.
     await tester.tap(find.text('Play again'));
@@ -373,9 +447,26 @@ void main() {
     tester,
   ) async {
     _useSurface(tester, 800, 1200);
+    // Pin the tier instead of assuming the default
+    // (verdict 7583258503): this test requires the
+    // story fade layer, and a later default
+    // downgrade to sealOnly (contract §2.3, one
+    // constant + a log entry) must not break a
+    // locked test. UI3-T1-12 covers the skip on the
+    // other tiers.
+    CompletionScreen.debugRitualTierOverride = CompletionRitualTier.pageTurn;
     await _pumpScreen(tester);
     await tester.pump(const Duration(milliseconds: 300));
 
+    // The premise, asserted (verdict 7583258503):
+    // the ritual really is mid-flight, so the skip
+    // below proves something — a static tree with
+    // resting fade layers would otherwise pass.
+    expect(
+      tester.hasRunningAnimations,
+      isTrue,
+      reason: 'the ritual must be running before the skip tap',
+    );
     // Mid-ritual tap on the content (the Listener,
     // contract §2.3) jumps straight to the final
     // state in the next frame.
@@ -395,6 +486,11 @@ void main() {
     var calls = 0;
     await _pumpScreen(tester, onPlayAgain: () => calls++);
     await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      tester.hasRunningAnimations,
+      isTrue,
+      reason: 'the ritual must be running before the button tap',
+    );
     await tester.tap(find.text('Play again'));
     await tester.pump();
     expect(calls, 1);
@@ -433,19 +529,40 @@ void main() {
     tester,
   ) async {
     _useSurface(tester, 800, 1200);
-    await _pumpScreen(tester);
-    await tester.pump(Duration(milliseconds: _ritualMaxMs()));
-    _expectFinalState(expectSealLayer: true, expectStoryLayer: true);
-    // The cap is pinned by behaviour, not by reading
-    // an internal constant: at ritual_max_ms the
-    // controller must already be finished, checked
-    // HERE — after pumpAndSettle the same assert
-    // would always pass (verdict 7582323586).
-    expect(tester.hasRunningAnimations, isFalse);
-    // And nothing stays alive afterwards: no frame
-    // left scheduled (contract §4, C7).
-    await tester.pumpAndSettle();
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    // Every tier, not only the default (verdict
+    // 7583258503): the cap binds the ritual, so a
+    // crossFade stretched past ritual_max_ms must
+    // fail here even while the default tier is
+    // honest, and a later default downgrade to
+    // sealOnly cannot break this locked test either.
+    for (final tier in CompletionRitualTier.values) {
+      CompletionScreen.debugRitualTierOverride = tier;
+      await _pumpScreen(tester);
+      await tester.pump(Duration(milliseconds: _ritualMaxMs()));
+      _expectFinalState(
+        expectSealLayer: true,
+        expectStoryLayer: tier != CompletionRitualTier.sealOnly,
+      );
+      // The cap is pinned by behaviour, not by
+      // reading an internal constant: at
+      // ritual_max_ms the controller must already be
+      // finished, checked HERE — after pumpAndSettle
+      // the same assert would always pass (verdict
+      // 7582323586).
+      expect(
+        tester.hasRunningAnimations,
+        isFalse,
+        reason: '$tier must be finished within ritual_max_ms',
+      );
+      // And nothing stays alive afterwards: no frame
+      // left scheduled (contract §4, C7).
+      await tester.pumpAndSettle();
+      expect(
+        tester.binding.hasScheduledFrame,
+        isFalse,
+        reason: '$tier must leave no frame scheduled',
+      );
+    }
   });
 
   testWidgets('UI3-T1-08 longest story at 320dp x 200% scrolls to Time', (
@@ -535,11 +652,13 @@ void main() {
       reason: 'the seal is pure decoration (contract §2.4)',
     );
     final light = _semanticsLabels(tester);
+    final lightNodeCount = _semanticsNodeCount(tester);
 
     await _pumpScreen(tester, disableAnimations: true, dark: true);
     final dark = _semanticsLabels(tester);
 
     expect(dark, light);
+    expect(_semanticsNodeCount(tester), lightNodeCount);
     expect(light.where((l) => l.startsWith('Completed|')).length, 1);
 
     // The seal adds NO semantics node, proved by
@@ -555,6 +674,13 @@ void main() {
       _semanticsLabels(tester),
       light,
       reason: 'artwork + seal must not change the semantics tree',
+    );
+    // Labels alone miss an UNLABELLED node (verdict
+    // 7583258503): the whole tree must keep its size.
+    expect(
+      _semanticsNodeCount(tester),
+      lightNodeCount,
+      reason: 'artwork + seal must not add even an unlabelled node',
     );
   });
 
@@ -644,6 +770,14 @@ void main() {
 
       await _pumpScreen(tester);
       await tester.pump(const Duration(milliseconds: 300));
+      // Mid-flight on this tier too, before the skip
+      // is allowed to prove anything (verdict
+      // 7583258503).
+      expect(
+        tester.hasRunningAnimations,
+        isTrue,
+        reason: '$tier: the ritual must be running before the skip tap',
+      );
       await tester.tap(find.text(_story));
       await tester.pump();
       _expectFinalState(
