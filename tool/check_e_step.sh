@@ -2094,6 +2094,97 @@ if [ "$STEP" = "UI-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-2 branch (contract UI-2 §6): dark token set +
+# theme switch + Settings screen. Checks:
+#   - the step's lib files and the five new test
+#     files exist;
+#   - no skipped tests in the five test files;
+#   - every UI2-T1..T5 test ID of the contract is
+#     declared in its test file;
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate, settings included);
+#   - no SystemChrome under lib/features/
+#     (contract UI-2 §2 D4: bars follow the theme,
+#     never imperative calls from a feature);
+#   - both entry points call loadInitialThemeMode
+#     before runApp (contract UI-2 §2 D2);
+#   - harness/tests.lock carries all five files;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "UI-2" ]; then
+  ui2_files="lib/theme/paper_fox_tokens.dart lib/theme/paper_fox_theme.dart lib/theme/theme_mode_store.dart lib/features/settings/settings_screen.dart lib/features/theme_select/theme_select_screen.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/app.dart lib/main.dart lib/main_fake_store.dart test/theme/paper_fox_tokens_dark_test.dart test/theme/theme_invariance_test.dart test/features/settings/settings_screen_test.dart test/app_shell/theme_mode_startup_test.dart test/theme/ui2_dark_goldens_test.dart"
+  for ui2_f in $ui2_files; do
+    if [ ! -f "$ui2_f" ]; then
+      echo "FAIL: $ui2_f does not exist"
+      exit 1
+    fi
+  done
+  ui2_tests="test/theme/paper_fox_tokens_dark_test.dart test/theme/theme_invariance_test.dart test/features/settings/settings_screen_test.dart test/app_shell/theme_mode_startup_test.dart test/theme/ui2_dark_goldens_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $ui2_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $ui2_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-2 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for ui2_id in UI2-T1-01 UI2-T1-02 UI2-T1-03 UI2-T1-04 UI2-T1-05 UI2-T1-06 UI2-T1-07 UI2-T1-08 UI2-T1-09 UI2-T1-10 UI2-T1-11 UI2-T1-12 UI2-T1-13 UI2-T1-14 UI2-T1-15 UI2-T1-16 UI2-T1-17 UI2-T1-18 UI2-T1-19 UI2-T1-20 UI2-T1-21 UI2-T1-22 UI2-T1-23 UI2-T1-24 UI2-T1-25 UI2-T1-26 UI2-T1-27; do
+    if ! grep -q "$ui2_id" test/theme/paper_fox_tokens_dark_test.dart; then
+      echo "FAIL: $ui2_id missing from paper_fox_tokens_dark_test.dart"
+      exit 1
+    fi
+  done
+  for ui2_id in UI2-T2-01 UI2-T2-02 UI2-T2-03 UI2-T2-04 UI2-T2-05 UI2-T2-06 UI2-T2-07 UI2-T2-08 UI2-T2-09 UI2-T2-10 UI2-T2-11 UI2-T2-12; do
+    if ! grep -q "$ui2_id" test/theme/theme_invariance_test.dart; then
+      echo "FAIL: $ui2_id missing from theme_invariance_test.dart"
+      exit 1
+    fi
+  done
+  for ui2_id in UI2-T3-01 UI2-T3-02 UI2-T3-03 UI2-T3-04 UI2-T3-05 UI2-T3-06 UI2-T3-07 UI2-T3-08 UI2-T3-09; do
+    if ! grep -q "$ui2_id" test/features/settings/settings_screen_test.dart; then
+      echo "FAIL: $ui2_id missing from settings_screen_test.dart"
+      exit 1
+    fi
+  done
+  for ui2_id in UI2-T4-01 UI2-T4-02 UI2-T4-03 UI2-T4-04 UI2-T4-05 UI2-T4-06 UI2-T4-07 UI2-T4-08 UI2-T4-09 UI2-T4-10 UI2-T4-11 UI2-T4-12; do
+    if ! grep -q "$ui2_id" test/app_shell/theme_mode_startup_test.dart; then
+      echo "FAIL: $ui2_id missing from theme_mode_startup_test.dart"
+      exit 1
+    fi
+  done
+  for ui2_id in UI2-T5-01 UI2-T5-02 UI2-T5-03 UI2-T5-04 UI2-T5-05 UI2-T5-06 UI2-T5-07 UI2-T5-08 UI2-T5-09 UI2-T5-10 UI2-T5-11 UI2-T5-12 UI2-T5-13; do
+    if ! grep -q "$ui2_id" test/theme/ui2_dark_goldens_test.dart; then
+      echo "FAIL: $ui2_id missing from ui2_dark_goldens_test.dart"
+      exit 1
+    fi
+  done
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rn "SystemChrome" lib/features/; then
+    echo "FAIL: SystemChrome under lib/features/ (contract UI-2 §2 D4)"
+    exit 1
+  fi
+  for main_f in lib/main.dart lib/main_fake_store.dart; do
+    load_line=$(grep -n "loadInitialThemeMode(" "$main_f" | head -1 | cut -d: -f1)
+    run_line=$(grep -n "runApp(" "$main_f" | head -1 | cut -d: -f1)
+    if [ -z "$load_line" ] || [ -z "$run_line" ] || [ "$load_line" -ge "$run_line" ]; then
+      echo "FAIL: $main_f must call loadInitialThemeMode before runApp (contract UI-2 §2 D2)"
+      exit 1
+    fi
+  done
+  for ui2_f in $ui2_tests; do
+    if ! grep -q "$ui2_f" harness/tests.lock; then
+      echo "FAIL: $ui2_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

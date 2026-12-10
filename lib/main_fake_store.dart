@@ -6,6 +6,7 @@ import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'services/debug_fake_store.dart';
 import 'theme/font_licenses.dart';
+import 'theme/theme_mode_store.dart';
 import 'services/game_config.dart';
 import 'services/store_config.dart';
 
@@ -38,6 +39,9 @@ Future<void> main() async {
   final config = await StoreConfig.load();
   final gameConfig = await GameConfig.load();
   final dao = ProgressDao(AppDatabase.production());
+  // Contract UI-2 §2 D2: same pre-runApp theme
+  // read as the real entry point.
+  final initialThemeMode = await loadInitialThemeMode(dao);
   final fake = DebugFakeStore(
     dao: dao,
     entitlementId: config.basePackEntitlementId,
@@ -47,6 +51,7 @@ Future<void> main() async {
   runApp(
     MyApp(
       dao: dao,
+      initialThemeMode: initialThemeMode,
       storeConfig: config,
       gameConfig: gameConfig,
       entitlementService: fake,

@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 import 'app.dart';
+import 'data/app_database.dart';
+import 'data/progress_dao.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
 import 'services/store_config.dart';
 import 'theme/font_licenses.dart';
+import 'theme/theme_mode_store.dart';
 
 /// Entry point: runs the shell in app.dart.
 /// The purchases SDK is configured here, once,
@@ -49,8 +52,17 @@ Future<void> main() async {
       // fail closed (contract S3-01, SA-ENT-5).
     }
   }
+  // Contract UI-2 §2 D2: the stored theme choice
+  // is read BEFORE runApp, through the DAO the
+  // shell will share, so the first frame already
+  // carries the player's mode. The read fires no
+  // analytics event; logAppOpen stays first.
+  final dao = ProgressDao(AppDatabase.production());
+  final initialThemeMode = await loadInitialThemeMode(dao);
   runApp(
     MyApp(
+      dao: dao,
+      initialThemeMode: initialThemeMode,
       storeConfig: config,
       gameConfig: gameConfig,
       analytics: defaultAnalyticsService(),

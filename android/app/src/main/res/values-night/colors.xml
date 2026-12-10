@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark paper for the launch window when the device is in
+         dark mode (contract UI-2 D7). -->
+    <color name="paper_background">#241C14</color>
+</resources>

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle, rootBundle;
 
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
@@ -10,6 +10,7 @@ import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
 import 'features/mode_select/mode_select_screen.dart';
 import 'features/privacy/privacy_policy_screen.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/puzzle_select/puzzle_progress.dart';
 import 'features/puzzle_select/puzzle_select_screen.dart';
 import 'features/store/store_screen.dart';
@@ -27,6 +28,7 @@ import 'services/store_config.dart';
 import 'services/store_service.dart';
 import 'theme/paper_fox_theme.dart';
 import 'theme/paper_fox_tokens.dart';
+import 'theme/theme_mode_store.dart';
 
 /// Deterministic tray seed for device flows (contract
 /// S1-05 §3, SA-S5-2): set with
@@ -100,6 +102,14 @@ class MyApp extends StatefulWidget {
   /// which mirror the shipped file.
   final GameConfig? gameConfig;
 
+  /// The theme mode in effect from the first
+  /// frame (contract UI-2 §1/§2 D2): the entry
+  /// points read the stored choice before
+  /// runApp (loadInitialThemeMode) and pass it
+  /// here; tests that pass nothing get the P7
+  /// default, Light.
+  final ThemeMode initialThemeMode;
+
   const MyApp({
     super.key,
     this.themeProvider,
@@ -110,6 +120,7 @@ class MyApp extends StatefulWidget {
     this.storeConfig,
     this.analytics,
     this.gameConfig,
+    this.initialThemeMode = ThemeMode.light,
   });
 
   @override
@@ -205,11 +216,55 @@ class _MyAppState extends State<MyApp> {
     }
   }
 
+  /// The theme mode currently in effect
+  /// (contract UI-2 §2 D5): starts at the mode
+  /// the entry point read from the settings
+  /// table, changes the moment the player picks
+  /// another in Settings.
+  late ThemeMode _themeMode = widget.initialThemeMode;
+
+  /// Applies a Settings choice (contract UI-2 §2
+  /// D2/D5): the whole app re-themes at once and
+  /// the choice is written back through the same
+  /// shared DAO, so the next cold start opens in
+  /// it. A failed write never crashes and never
+  /// blocks the visual change; no analytics event
+  /// fires — the S4-01 event table is locked and
+  /// has no theme event.
+  void _onThemeModeChanged(ThemeMode mode) {
+    setState(() => _themeMode = mode);
+    () async {
+      try {
+        await _dao.setSetting(themeModeSettingKey, themeModeSettingValue(mode));
+      } catch (_) {
+        // The choice still applies for this run.
+      }
+    }();
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Game Puzzle',
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+      themeMode: _themeMode,
+      // Contract UI-2 §2 D4: ONE AnnotatedRegion
+      // around the whole app (an ancestor of the
+      // Navigator), carrying the effective
+      // theme's overlay style, so the navigation
+      // bar follows the same brightness as the
+      // AppBar's own region does at the top.
+      builder: (context, child) {
+        final overlay = Theme.of(context).appBarTheme.systemOverlayStyle;
+        if (overlay == null || child == null) {
+          return child ?? const SizedBox.shrink();
+        }
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlay,
+          child: child,
+        );
+      },
       home: Builder(
         builder: (context) {
           final loader = widget.assetLoader ?? AssetLoader();
@@ -242,6 +297,10 @@ class _MyAppState extends State<MyApp> {
             // S4-02 (SA-PP-4): the shell always
             // wires the privacy policy entry point.
             onPrivacySelected: () => _openPrivacyPolicy(context),
+            // UI-2 (§0.1): the shell always wires
+            // the settings entry point, by the same
+            // pattern as the store's.
+            onSettingsSelected: () => _openSettings(context),
           );
         },
       ),
@@ -442,6 +501,29 @@ class _MyAppState extends State<MyApp> {
     _navInFlight = false;
     await route;
     if (session.alive) refresh.value++;
+  }
+
+  /// Opens the settings screen (contract UI-2 §2
+  /// D5): a pushed route like the store's and the
+  /// policy's. The route content rebuilds itself
+  /// on every pick (StatefulBuilder), so the radio
+  /// check follows the choice even though the
+  /// screen itself is stateless. No analytics
+  /// event fires here either.
+  void _openSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setRouteState) => SettingsScreen(
+            themeMode: _themeMode,
+            onThemeModeChanged: (mode) {
+              _onThemeModeChanged(mode);
+              setRouteState(() {});
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   /// Opens the privacy policy screen with the
