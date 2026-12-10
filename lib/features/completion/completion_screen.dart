@@ -150,16 +150,17 @@ class _CompletionScreenState extends State<CompletionScreen>
       double toMs,
       Tween<double> tween,
     ) {
-      return tween.animate(
-        CurvedAnimation(
-          parent: _controller,
-          curve: Interval(
-            fromMs / ritualTotalMs,
-            toMs / ritualTotalMs,
-            curve: Curves.easeOut,
-          ),
-        ),
-      );
+      return tween
+          .chain(
+            CurveTween(
+              curve: Interval(
+                fromMs / ritualTotalMs,
+                toMs / ritualTotalMs,
+                curve: Curves.easeOut,
+              ),
+            ),
+          )
+          .animate(_controller);
     }
 
     _flattenScale = layer(0, 600, Tween<double>(begin: 1.04, end: 1.0));
@@ -195,6 +196,7 @@ class _CompletionScreenState extends State<CompletionScreen>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.image != widget.image) {
       _imageFailed = false;
+      _trackImage();
     }
   }
 
@@ -214,7 +216,7 @@ class _CompletionScreenState extends State<CompletionScreen>
       return;
     }
     final listener = ImageStreamListener(
-      (imageInfo, synchronousCall) {},
+      (imageInfo, synchronousCall) => imageInfo.dispose(),
       onError: (error, stackTrace) {
         if (mounted && !_imageFailed) {
           setState(() => _imageFailed = true);
@@ -297,7 +299,19 @@ class _CompletionScreenState extends State<CompletionScreen>
                             ),
                             if (tale != null) ...[
                               const SizedBox(height: 24),
-                              _storyBlock(tale, tier),
+                              // No artwork to stamp (absent,
+                              // or its load failed): the story
+                              // rests from the first frame
+                              // instead of hiding for the
+                              // flatten + seal layers and
+                              // turning in alone (verdict
+                              // 7585734969, C3).
+                              _storyBlock(
+                                tale,
+                                art == null || _imageFailed
+                                    ? CompletionRitualTier.sealOnly
+                                    : tier,
+                              ),
                             ],
                             const SizedBox(height: 16),
                             ExcludeSemantics(
@@ -383,6 +397,7 @@ class _CompletionScreenState extends State<CompletionScreen>
             bottom: 10,
             child: FadeTransition(
               opacity: _sealOpacity,
+              alwaysIncludeSemantics: true,
               child: ScaleTransition(
                 scale: _sealScale,
                 child: const _CompletionSeal(),
@@ -468,16 +483,20 @@ class _CompletionSeal extends StatelessWidget {
           color: tokens.disc,
           border: Border.all(color: tokens.tertiaryFox, width: 3),
           boxShadow: [
-            BoxShadow(
-              color: tokens.edge,
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
+            // No blur radius: a blurred shadow builds
+            // a blur filter at runtime, which the
+            // contract bans on this screen (verdict
+            // 7585734969, C2).
+            BoxShadow(color: tokens.edge, offset: const Offset(0, 2)),
           ],
         ),
         alignment: Alignment.center,
         child: Text(
           'PF',
+          // The monogram lives in a fixed 56dp disc:
+          // at 200% text scale the glyphs would clip
+          // (verdict 7585734969, C1).
+          textScaler: TextScaler.noScaling,
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             color: tokens.tertiaryFox,
           ),
