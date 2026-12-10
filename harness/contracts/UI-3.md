@@ -1,8 +1,10 @@
-# Contract UI-3 — Màn hoàn thành: đảo F2, bỏ "Best", nghi thức 3 lớp + PERF-04 (bản sửa theo verdict CHỈNH `7578647264`)
+# Contract UI-3 — Màn hoàn thành: đảo F2, bỏ "Best", nghi thức 3 lớp + PERF-04 (bản sửa theo verdict CHỈNH `7578647264` + `7580244423`)
 
 Cơ sở: main `eab1f34` (UI-2 đã merge, bước 9 PASS, CI 5/5, tests.lock 85 mục).
 Bản này sửa đủ C1–C13, 3 điểm "cần Paul/James biết trước" và các chốt §9 của
-verdict Opus `7578647264` cho PR #115 (head trước `f6ccf62`).
+verdict Opus `7578647264`, cộng ba mục của verdict soát lại mức medium
+`7580244423` (N1 PERF-04/driver, mô tả WID-CP-03, §0.7) và hai gợi ý không
+chặn của verdict đó, cho PR #115 (head trước `aa75d4e`).
 Nguồn chốt:
 
 - **Verdict cổng UI/UX `7516341004`** (Q3 + bộ 5 sửa điểm (e) + thứ tự triển khai):
@@ -39,16 +41,20 @@ Nguồn chốt:
 5. Máy chuẩn (nguồn, C10): **Samsung Galaxy A23 SM-A235F/DS, Android 14
    (One UI 6.1), RAM 4 GB / storage 128 GB** — Paul xác nhận qua ảnh chụp
    About-phone, software-info và Device Care tối 09/12/2026.
-   `reference_device` trong thresholds hiện vẫn `pending` cả ba trường;
-   PR test điền ba trường theo nguồn này, Paul xác nhận khi duyệt PR test.
+   `reference_device` trong thresholds hiện vẫn `pending` cả ba trường, và
+   dòng 20 của thresholds ghi "Paul fills in each field" — nên ở PR test James
+   chỉ điền ba trường theo nguồn này kèm dẫn lời duyệt của Paul, không tự điền
+   thay Paul; Paul xác nhận khi duyệt PR test.
 6. Còn cần Paul khi chồng chạy: duyệt code owner các PR chạm đường dẫn của Paul;
    áp dòng ci.yml UI-3; nghiệm thu máy thật + PERF-04 là **cổng phát hành**,
    không chặn merge (lệ UI-1/UI-2, rubric §5.3).
-7. Bản ghi quyết định (C11): tại thời điểm verdict `7578647264`, các quyết định
-   §0.1/§0.3/§0.4 (17:51/17:55 AEDT) **chưa có bản ghi nào trên issue #2**.
-   James đăng bản ghi hai quyết định đó lên issue #2 cùng lượt báo bản sửa
-   contract này; ngoài ra, **lời duyệt code owner của Paul trên PR #115 xác nhận
-   §0.1/§0.3/§0.4 và trần §0.2**. Chưa có một trong hai thì chưa mở PR test.
+7. Bản ghi quyết định (C11 + verdict `7580244423` mục 3): bản ghi hai quyết
+   định §0.1/§0.3/§0.4 (17:51/17:55 AEDT) nằm ở comment issue #2 `7580050702`,
+   và đó là **bản James ghi lại** lời Paul quyết trong phòng build, không phải
+   Paul tự đăng. **Xác nhận duy nhất của chính Paul** là lời duyệt code owner
+   của Paul trên PR #115 (cho §0.1–§0.4, gồm trần §0.2) và trên PR test (cho
+   `reference_device`, §0.5). Hiện chưa có lời duyệt nào của Paul; comment của
+   James không tính là lời duyệt. Chưa có lời duyệt PR #115 thì chưa mở PR test.
 
 ## §1 — Điều khoản đã khóa bị chạm
 
@@ -59,7 +65,7 @@ Nguồn chốt:
 | S4-05 §3.3 C2: "Tên/Time/Best giữ khuôn `ExcludeSemantics`" | Tên/Time giữ khuôn `ExcludeSemantics`; "Best" không còn widget | Một node `Completed`; truyện `Semantics(container: true)` riêng; ảnh `excludeFromSemantics: true` trên chính `Image` |
 | S4-05 §4.4 C6 + §10: "không thêm nghi thức/trang trí mới (hướng 'chữ ký' Paul đang HOÃN)"; §10 ngoài phạm vi "thêm phong cách 'chữ ký'" | **Gỡ phần nghi thức trong phạm vi màn hoàn thành**: UI-3 được thêm nghi thức 3 lớp + dấu mộc theo verdict cổng `7516341004` Q3 | Không thêm font; ModeSelect không thêm trang trí; phần "chữ ký" còn lại (Kệ, thẻ Continue) vẫn ngoài UI-3, thuộc UI-4 |
 | S1-05 §4 (qua S4-05 §1b): hiện "Best: m:ss" khi có `bestSeconds` | Không render "Best" trong mọi trường hợp | Chữ ký constructor (xem §2.1), `onPlayAgain`, `popUntil(isFirst)`, nhãn `Completed`, thời điểm push sau `markSolved`, `formatClock` |
-| S1-05 §10, hàng WID-CP-03: `bestSeconds = 95` → hiện `Best: 1:35` | `bestSeconds = 95` → không có `Best:` ở bất kỳ đâu (sửa test có kiểm soát §5.2, hệ quả bắt buộc theo verdict `7578647264` §9(i)) | Tên/ID test WID-CP-03; WID-CP-04 (null → không "Best:") nguyên văn |
+| S1-05 §10, hàng WID-CP-03: `bestSeconds = 95` → hiện `Best: 1:35` | `bestSeconds = 95` → không có `Best:` ở bất kỳ đâu (sửa test có kiểm soát §5.2, hệ quả bắt buộc theo verdict `7578647264` §9(i)) | ID `WID-CP-03` (mô tả đổi theo §5.2); WID-CP-04 (null → không "Best:") nguyên văn |
 | UI-1/UI-2 token + bất biến hai theme | Không thêm token màu mới; dấu mộc dùng token có sẵn (`disc`, màu cáo theo lớp của nó, `edge`) | Cấm `Color(0x…)`/`Colors.` trong `lib/features/**`; đổi theme chỉ đổi màu; cây semantics/layout hai theme như nhau |
 
 ## §2 — Quyết định thiết kế
@@ -159,13 +165,16 @@ Repo chưa có asset dấu mộc (`assets/` chỉ có fonts + privacy; token `di
 dành sẵn "đĩa giấy sau dấu mộc"). Paul đã OK lúc 17:55 AEDT 10/12/2026: v1 không
 thêm file nhị phân. Spec ghim để golden không trôi:
 
-- Vẽ bằng `CustomPaint`/widget từ token có sẵn: đĩa giấy `disc`, vòng màu cáo,
-  chữ/monogram ngắn ở giữa, mép `edge` nếu cần; không token màu mới, không
-  `Color(0x…)`/`Colors.`.
+- Vẽ bằng `CustomPaint`/widget từ token có sẵn: đĩa giấy `disc`, vòng dùng
+  token `tertiaryFox`, chữ/monogram ngắn ở giữa, mép `edge` nếu cần; không
+  token màu mới, không `Color(0x…)`/`Colors.`.
 - **Không dùng widget `Image` hay `ImageProvider`** — WID-CP-09 đếm đúng một
   `Image` trên màn (tranh); dấu mộc bằng `Image` sẽ làm test khóa đó đỏ.
-- Là lớp phủ (overlay) ở góc tranh, không chiếm chỗ trong cột cuộn, không đổi
-  layout khi hiện/ẩn; thiếu ảnh thì không có dấu mộc (§2.3).
+- Là lớp phủ (overlay) **nằm trọn trong hộp layout 240dp của ảnh, ở một góc
+  cố định** (góc dưới-phải của hộp), không chiếm chỗ trong cột cuộn, không đổi
+  layout khi hiện/ẩn; thiếu ảnh thì không có dấu mộc (§2.3), và **nhánh
+  `errorBuilder` (ảnh lỗi tải) cũng không có dấu mộc** — không có tranh hiện
+  ra thì không đóng mộc lên hộp trống.
 - `ExcludeSemantics`, không node semantics, hai theme cùng hình học, chỉ khác
   màu token.
 - Hình cáo giấy thật (từ icon chính thức) là nâng cấp sau nếu Paul muốn; đổi
@@ -234,9 +243,12 @@ Paul duyệt PR test:
    119–127** (comment F2 + ba `getTopLeft` + hai assert thứ tự) thành thứ tự
    mới — truyện trên `Time`, không có `Best:`; (i) và (iii) và phần còn lại của
    file không đụng một byte.
-2. `completion_screen_test.dart` **WID-CP-03**: **chỉ thay dòng 45–51, giữ
-   nguyên tên test**; assert đổi thành không có `Best:` dù `bestSeconds: 95`.
-   WID-CP-04 và phần còn lại không đụng.
+2. `completion_screen_test.dart` **WID-CP-03**: **chỉ thay dòng 45–51**; giữ
+   ID `WID-CP-03` (để `check_ids_declared S1-05` pass) nhưng **đổi mô tả**
+   thành `'WID-CP-03 never shows Best even when bestSeconds is given'` — mô tả
+   cũ "shows the best time when bestSeconds is given" nói ngược assert mới
+   (verdict `7580244423` mục 2); assert: không có `Best:` dù
+   `bestSeconds: 95`. WID-CP-04 và phần còn lại không đụng.
 3. `ui2_dark_goldens_test.dart` **UI2-T5-12** (C2): thêm đúng
    **`await tester.pumpAndSettle();` sau `shot(...)`** trước `expectLater` —
    helper `shot()` chụp khung 0, không settle thì `completion_dark.png` sẽ là
@@ -263,9 +275,16 @@ khóa nào không settle được, đó là lỗi của feat, không phải lý 
   `Completed` + `Play again` — cả hai có từ khung đầu theo §2.3); chạy trên AVD
   api30 từ nhánh feat như lệ.
 - **PERF-04 ở file mới `integration_test/perf_ritual_test.dart`, thuộc PR
-  test** (C3 — không phải PR feat). **Không sửa `integration_test/perf_test.dart`**:
-  file đã khóa trong tests.lock, và PERF-02/03 dùng chung
-  `reportKey: 'timeline'`; PERF-04 dùng reportKey riêng của nó. Nội dung: trace
+  test** (C3 — không phải PR feat). **Không sửa `integration_test/perf_test.dart`**
+  và không sửa driver đã khóa `test_driver/perf_driver.dart` (tests.lock dòng
+  65), vì driver chỉ tóm tắt `data['timeline']` — nên **PERF-04 giữ đúng
+  `reportKey: 'timeline'`** trong `perf_ritual_test.dart` (N1, verdict
+  `7580244423`; reportKey khác sẽ không sinh `timeline_summary.json`, không
+  đọc được p90). Mỗi lần `flutter drive` là một tiến trình riêng; **sau mỗi
+  lượt đo phải lưu/đổi tên `build/timeline.timeline_summary.json`** (Impeller
+  bật, Impeller tắt, PERF-03 — mỗi lượt một tên file riêng) để lượt sau không
+  ghi đè lượt trước, và PR feat ghi tên file + số p90 của từng lượt. Nội dung:
+  trace
   nghi thức hoàn thành trọn vẹn (giải 3×3 → màn hoàn thành → trạng thái cuối),
   profile mode; cổng thật là máy chuẩn §0.5 (Galaxy A23 SM-A235F/DS, Android
   14, RAM 4 GB), Impeller bật và tắt, p90 ≤ `perf_04_p90_ms` (16 ms). Số AVD
@@ -274,11 +293,13 @@ khóa nào không settle được, đó là lỗi của feat, không phải lý 
 - Cơ chế Impeller (đã kiểm trên Flutter 3.50.1 đang dùng): cờ verbose-only
   `--[no-]enable-impeller` có ở `flutter drive` (thấy trong `flutter drive -h
   -v`; trợ giúp của cờ ghi Impeller trên Android "available but not the
-  default"). Hai lượt đo máy chuẩn: `flutter drive --profile
-  --enable-impeller …` và `flutter drive --profile --no-enable-impeller …`,
-  cùng target `integration_test/perf_ritual_test.dart`; PR feat ghi nguyên lệnh
-  đã chạy. Nếu bản Flutter trên máy build đổi cờ, ghi lại cơ chế thật đã dùng
-  thay vì bỏ lượt đo.
+  default"). Hai lượt đo máy chuẩn, lệnh đầy đủ có driver đã khóa (N1):
+  `flutter drive --profile --enable-impeller
+  --driver=test_driver/perf_driver.dart
+  --target=integration_test/perf_ritual_test.dart` và cùng lệnh với
+  `--no-enable-impeller`; đổi tên `timeline_summary.json` sau từng lượt như
+  trên. PR feat ghi nguyên lệnh đã chạy. Nếu bản Flutter trên máy build đổi cờ,
+  ghi lại cơ chế thật đã dùng thay vì bỏ lượt đo.
 - Chạy lại **PERF-03** (verdict Q3) từ `perf_test.dart` không sửa. Lệnh chuẩn
   có `--no-dds` như đã chứng minh ở UI-2 trên AVD này.
 
