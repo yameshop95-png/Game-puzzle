@@ -1,33 +1,67 @@
 /// CompletionScreen — the end-of-puzzle screen (contract
 /// S1-05 §4, decision SA-S5-3; display and layout amended
-/// by contract S4-05 §2/§3, which keeps the constructor
-/// shape, the callbacks, the 'Completed' Semantics label
-/// and the push timing of the original clause).
+/// by contract S4-05 §2/§3 and contract UI-3 §1/§2, which
+/// keep the constructor shape, the callbacks, the
+/// 'Completed' Semantics label and the push timing of
+/// the original clauses).
 ///
-/// Shows the puzzle name, the measured time as
-/// "Time: `m:ss`", and "Best: `m:ss`" when a best
-/// time is known. "Play again" calls the shell-supplied
-/// [onPlayAgain] (the shell pops this screen and pushes
-/// a fresh play screen for the same asset); with no
-/// callback it simply pops. "Back to themes" pops to
-/// the first route. The whole scaffold carries the
-/// Semantics label 'Completed'.
-///
-/// S4-05: when the shell supplies [image] and [story],
-/// the screen also shows the finished artwork and the
-/// puzzle's full story — the completion reward. The
-/// body scrolls (artwork → name → Time → Best → story)
-/// while the two buttons stay pinned at the bottom,
-/// outside the scroll area, so they are always visible
-/// and tappable. Both parameters are optional: without
-/// them the screen renders exactly as S1-05 built it.
+/// UI-3: the scroll order is reversed F2 — artwork,
+/// puzzle name, the full story, then "Time: `m:ss`" —
+/// and "Best" is never rendered again, even though the
+/// [bestSeconds] parameter stays in the constructor
+/// (see its doc). On top of the resting layout runs
+/// the three-layer completion ritual (§2.3): flatten
+/// (0–600 ms), the token-drawn seal (600–1,100 ms) and
+/// the page turn (1,100–1,800 ms), all on ONE
+/// [AnimationController] inside the [ritualMaxMs]
+/// invariant. A tap on the content skips to the final
+/// state; reduced motion or TalkBack renders the final
+/// state from the first frame. The two buttons stay
+/// pinned at the bottom, outside the scroll area and
+/// outside the skip layer, tappable from frame one.
 library;
 
 import 'package:flutter/material.dart';
 
-class CompletionScreen extends StatelessWidget {
+import '../../theme/paper_fox_tokens.dart';
+
+/// The ritual's total length: 600 + 500 + 700 ms of
+/// layers, always inside the `ritual_max_ms` cap of
+/// `harness/thresholds.yaml` (contract UI-3 §2.3).
+const int ritualTotalMs = 1800;
+
+/// The three downgrade tiers of the ritual (contract
+/// UI-3 §2.3, C6). The tier only changes the path,
+/// never the destination: the final state — layout,
+/// semantics tree, goldens — is identical on all
+/// three.
+enum CompletionRitualTier {
+  /// Tier 0 (default): all three layers, the story
+  /// block revealed by a 2D affine transform + fade.
+  pageTurn,
+
+  /// Tier 1: layers 1–2 unchanged; the story block
+  /// only cross-fades, no affine transform.
+  crossFade,
+
+  /// Tier 2: artwork and story rest from the first
+  /// frame; only the seal stamps in (layer 2).
+  sealOnly,
+}
+
+class CompletionScreen extends StatefulWidget {
   final String puzzleName;
   final Duration elapsed;
+
+  /// The player's previous best time, in seconds.
+  ///
+  /// Deprecated by contract UI-3 §2.1: the parameter
+  /// is retained so existing callers and the locked
+  /// tests that pass it keep compiling, but it is
+  /// NEVER rendered — the completion screen shows no
+  /// "Best" in any case. The two shell call sites no
+  /// longer pass it. Removing the parameter entirely
+  /// is a separate cleanup step, if ever wanted.
   final int? bestSeconds;
 
   /// Supplied by the app shell (SA-S5-3/SA-S5-5): pops
@@ -57,6 +91,20 @@ class CompletionScreen extends StatelessWidget {
     this.story,
   });
 
+  /// The tier the ritual runs when no test override
+  /// is set. Downgrading is a one-constant change
+  /// plus a log entry, and only on real-device
+  /// PERF-04 evidence (contract UI-3 §2.3) — never
+  /// from AVD numbers.
+  static const CompletionRitualTier configuredTier =
+      CompletionRitualTier.pageTurn;
+
+  /// Test seam for UI3-T1-12 (contract UI-3 §2.3,
+  /// C6): forces the ritual tier for the next pumps.
+  /// Null in production, where [configuredTier] rules.
+  @visibleForTesting
+  static CompletionRitualTier? debugRitualTierOverride;
+
   /// Formats a duration as `<m>:<ss>`: total minutes,
   /// then the remaining seconds zero-padded to two
   /// digits (125 seconds -> "2:05").
@@ -67,10 +115,145 @@ class CompletionScreen extends StatelessWidget {
   }
 
   @override
+  State<CompletionScreen> createState() => _CompletionScreenState();
+}
+
+class _CompletionScreenState extends State<CompletionScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _flattenScale;
+  late final Animation<double> _sealOpacity;
+  late final Animation<double> _sealScale;
+  late final Animation<double> _storyOpacity;
+  late final Animation<double> _storyReveal;
+
+  bool _started = false;
+  bool _imageFailed = false;
+  ImageStream? _imageStream;
+  ImageStreamListener? _imageListener;
+
+  CompletionRitualTier get _tier =>
+      CompletionScreen.debugRitualTierOverride ??
+      CompletionScreen.configuredTier;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: ritualTotalMs),
+    );
+    // Layer boundaries as fractions of the one
+    // controller: 600 / 500 / 700 ms (contract §2.3).
+    Animation<double> layer(
+      double fromMs,
+      double toMs,
+      Tween<double> tween,
+    ) {
+      return tween.animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: Interval(
+            fromMs / ritualTotalMs,
+            toMs / ritualTotalMs,
+            curve: Curves.easeOut,
+          ),
+        ),
+      );
+    }
+
+    _flattenScale = layer(0, 600, Tween<double>(begin: 1.04, end: 1.0));
+    _sealOpacity = layer(600, 1100, Tween<double>(begin: 0.0, end: 1.0));
+    _sealScale = layer(600, 1100, Tween<double>(begin: 1.25, end: 1.0));
+    _storyOpacity = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
+    _storyReveal = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _trackImage();
+    // Reduced motion or TalkBack: no controller run
+    // at all, the final state stands from the first
+    // frame (contract §2.3). Otherwise the ritual
+    // starts within the first frame — a deferred
+    // start could still be running at the cap.
+    final media = MediaQuery.of(context);
+    if (media.disableAnimations || media.accessibleNavigation) {
+      if (_controller.value != 1.0) {
+        _controller.value = 1.0;
+      }
+      _started = true;
+    } else if (!_started) {
+      _started = true;
+      _controller.forward();
+    }
+  }
+
+  @override
+  void didUpdateWidget(CompletionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.image != widget.image) {
+      _imageFailed = false;
+    }
+  }
+
+  /// Watches the artwork's image stream so a failed
+  /// load drops the seal: there is no picture to
+  /// stamp on the errorBuilder's empty box (contract
+  /// §2.4). The seal otherwise exists from the first
+  /// frame, before the image has decoded.
+  void _trackImage() {
+    final provider = widget.image;
+    if (_imageListener != null && _imageStream != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _imageStream = null;
+    _imageListener = null;
+    if (provider == null) {
+      return;
+    }
+    final listener = ImageStreamListener(
+      (imageInfo, synchronousCall) {},
+      onError: (error, stackTrace) {
+        if (mounted && !_imageFailed) {
+          setState(() => _imageFailed = true);
+        }
+      },
+    );
+    final stream = provider.resolve(
+      createLocalImageConfiguration(context),
+    );
+    _imageListener = listener;
+    _imageStream = stream;
+    stream.addListener(listener);
+  }
+
+  @override
+  void dispose() {
+    if (_imageListener != null && _imageStream != null) {
+      _imageStream!.removeListener(_imageListener!);
+    }
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// Tap-to-skip (contract §2.3): a pointer down on
+  /// the content jumps the ritual straight to its
+  /// final state and leaves no ticker running.
+  void _skip() {
+    if (_controller.value < 1.0) {
+      _controller.stop();
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final best = bestSeconds;
-    final art = image;
-    final tale = story;
+    final art = widget.image;
+    final tale = widget.story;
+    final tier = _tier;
+    final showSeal = art != null && !_imageFailed;
     return Semantics(
       container: true,
       label: 'Completed',
@@ -79,62 +262,54 @@ class CompletionScreen extends StatelessWidget {
         body: Column(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                  child: Column(
-                    children: [
-                      if (art != null) ...[
-                        Image(
-                          image: art,
-                          height: 240,
-                          fit: BoxFit.contain,
-                          excludeFromSemantics: true,
-                          // A missing image must never break
-                          // the reward screen: hold the layout
-                          // with a fixed-height box instead
-                          // (contract S4-05 §2, the mode
-                          // select's anti-breakage pattern).
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox(height: 240),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      // The plain texts are excluded from semantics
-                      // (the theme card's SA-UI-7 pattern): otherwise
-                      // they merge into the 'Completed' container
-                      // label. The buttons keep their own nodes.
-                      ExcludeSemantics(
-                        child: Text(
-                          puzzleName,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ExcludeSemantics(
-                        child: Text('Time: ${formatClock(elapsed)}'),
-                      ),
-                      if (best != null) ...[
-                        const SizedBox(height: 8),
-                        ExcludeSemantics(
-                          child: Text(
-                            'Best: ${formatClock(Duration(seconds: best))}',
-                          ),
-                        ),
-                      ],
-                      if (tale != null) ...[
-                        const SizedBox(height: 24),
-                        // The story is its own semantics
-                        // container (contract S4-05 §3, C2):
-                        // TalkBack reads it as one separate
-                        // node, apart from 'Completed'.
-                        Semantics(
-                          container: true,
-                          child: Text(tale, textAlign: TextAlign.left),
-                        ),
-                      ],
-                    ],
+              // The skip layer wraps ONLY the content:
+              // the pinned buttons below stay outside
+              // it, so a tap on a button is always the
+              // button's own behaviour (contract §2.3).
+              // A Listener adds no semantics node.
+              child: Listener(
+                onPointerDown: (_) => _skip(),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        return Column(
+                          children: [
+                            if (art != null) ...[
+                              _artworkBlock(context, art, tier, showSeal),
+                              const SizedBox(height: 16),
+                            ],
+                            // The plain texts are excluded from
+                            // semantics (the theme card's SA-UI-7
+                            // pattern): otherwise they merge into
+                            // the 'Completed' container label. The
+                            // buttons keep their own nodes.
+                            ExcludeSemantics(
+                              child: Text(
+                                widget.puzzleName,
+                                style: Theme.of(
+                                  context,
+                                ).textTheme.headlineSmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                            if (tale != null) ...[
+                              const SizedBox(height: 24),
+                              _storyBlock(tale, tier),
+                            ],
+                            const SizedBox(height: 16),
+                            ExcludeSemantics(
+                              child: Text(
+                                'Time: '
+                                '${CompletionScreen.formatClock(widget.elapsed)}',
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
               ),
@@ -152,7 +327,7 @@ class CompletionScreen extends StatelessWidget {
                 children: [
                   ElevatedButton(
                     onPressed: () {
-                      final callback = onPlayAgain;
+                      final callback = widget.onPlayAgain;
                       if (callback != null) {
                         callback();
                       } else {
@@ -172,6 +347,140 @@ class CompletionScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// The artwork in its 240dp box (contract §2.2),
+  /// layer 1's flatten transform, and the seal
+  /// overlaid at the box's fixed bottom-right corner
+  /// (§2.4): the seal takes no space in the scroll
+  /// column and never moves the layout.
+  Widget _artworkBlock(
+    BuildContext context,
+    ImageProvider art,
+    CompletionRitualTier tier,
+    bool showSeal,
+  ) {
+    final image = Image(
+      image: art,
+      height: 240,
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      // A missing image must never break the reward
+      // screen: hold the layout with a fixed-height
+      // box instead (contract S4-05 §2, the mode
+      // select's anti-breakage pattern).
+      errorBuilder: (_, _, _) => const SizedBox(height: 240),
+    );
+    final boxed = Stack(
+      children: [
+        image,
+        if (showSeal)
+          Positioned(
+            right: 10,
+            bottom: 10,
+            child: FadeTransition(
+              opacity: _sealOpacity,
+              child: ScaleTransition(
+                scale: _sealScale,
+                child: const _CompletionSeal(),
+              ),
+            ),
+          ),
+      ],
+    );
+    if (tier == CompletionRitualTier.sealOnly) {
+      // Tier 2: the artwork rests from frame one;
+      // only the seal runs (contract §2.3).
+      return boxed;
+    }
+    return Transform.scale(scale: _flattenScale.value, child: boxed);
+  }
+
+  /// The story block: its own semantics container
+  /// (contract S4-05 §3, C2), revealed by layer 3 on
+  /// a RepaintBoundary — a 2D affine transform +
+  /// opacity on the pageTurn tier, opacity only on
+  /// crossFade, at rest from the first frame on
+  /// sealOnly (contract UI-3 §2.3). The opacity
+  /// layers always include semantics, so the story
+  /// is in the tree from the first frame (§2.2).
+  Widget _storyBlock(String tale, CompletionRitualTier tier) {
+    final story = Semantics(
+      container: true,
+      child: Text(tale, textAlign: TextAlign.left),
+    );
+    switch (tier) {
+      case CompletionRitualTier.sealOnly:
+        return RepaintBoundary(child: story);
+      case CompletionRitualTier.crossFade:
+        return RepaintBoundary(
+          child: Opacity(
+            opacity: _storyOpacity.value,
+            alwaysIncludeSemantics: true,
+            child: story,
+          ),
+        );
+      case CompletionRitualTier.pageTurn:
+        final reveal = _storyReveal.value;
+        return RepaintBoundary(
+          child: Opacity(
+            opacity: _storyOpacity.value,
+            alwaysIncludeSemantics: true,
+            child: Transform.translate(
+              offset: Offset(0, (1 - reveal) * 24),
+              child: Transform.scale(
+                scale: 0.97 + 0.03 * reveal,
+                alignment: Alignment.topCenter,
+                child: story,
+              ),
+            ),
+          ),
+        );
+    }
+  }
+}
+
+/// The completion seal, v1 drawn from theme tokens
+/// (contract UI-3 §2.4, Paul's decision §0.3): a
+/// paper disc in `disc`, a fox-coloured ring in
+/// `tertiaryFox`, a short monogram at the centre.
+/// No new colour token, no `Image`/`ImageProvider`
+/// (WID-CP-09 counts exactly one Image on this
+/// screen), and pure decoration — ExcludeSemantics,
+/// no semantics node, identical geometry on both
+/// themes.
+class _CompletionSeal extends StatelessWidget {
+  const _CompletionSeal();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    return ExcludeSemantics(
+      child: Container(
+        key: const ValueKey('completion-seal'),
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.disc,
+          border: Border.all(color: tokens.tertiaryFox, width: 3),
+          boxShadow: [
+            BoxShadow(
+              color: tokens.edge,
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          'PF',
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: tokens.tertiaryFox,
+          ),
         ),
       ),
     );

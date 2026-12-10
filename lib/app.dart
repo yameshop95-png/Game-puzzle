@@ -656,7 +656,6 @@ Future<void> _onPuzzleCompleted(
         elapsed: elapsed,
         // S1-05: the just-written time is the best;
         // querying the real best is left to S1-06+.
-        bestSeconds: elapsed.inSeconds,
         // Contract S4-05 §6: the completion reward —
         // the play image itself (the same 1080-wide
         // expression the play screen uses) and the
@@ -751,7 +750,6 @@ Future<void> _onWordCompleted(
       builder: (_) => CompletionScreen(
         puzzleName: asset.title.isNotEmpty ? asset.title : asset.theme,
         elapsed: elapsed,
-        bestSeconds: elapsed.inSeconds,
         // Contract S4-05 §6: the completion reward —
         // on the word path the artwork is the thumb
         // the word screen itself uses (_thumbImage),
