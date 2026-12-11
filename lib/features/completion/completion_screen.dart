@@ -73,9 +73,10 @@ class CompletionScreen extends StatefulWidget {
   final VoidCallback? onPlayAgain;
 
   /// The finished artwork (contract S4-05 §2): the
-  /// play image on the jigsaw path, the thumb on the
-  /// word path (S4-05 §6). Optional; absent renders
-  /// the S1-05 layout.
+  /// play image on both paths — the jigsaw path per
+  /// S4-05 §6, the word path since WORDS-1 §0.5(a)
+  /// (it was the thumb under the original S4-05 §6).
+  /// Optional; absent renders the S1-05 layout.
   final ImageProvider? image;
 
   /// The puzzle's full story text (`PuzzleAsset.textEn`,

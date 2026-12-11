@@ -572,10 +572,12 @@ void _startJigsaw(
   );
 }
 
-/// The thumb provider the mode select header and the
-/// word play header share (contract S2-01 §2): the
-/// asset's thumb path under the same `content/` prefix
-/// as the play image (S1-01 §4).
+/// The thumb provider the mode select header uses
+/// (contract S2-01 §2): the asset's thumb path under
+/// the same `content/` prefix as the play image
+/// (S1-01 §4). The word play screen no longer shares
+/// it — WORDS-1 §2.4 gives Words the play image at
+/// the 1080 decode cap, like the jigsaw screen.
 ImageProvider _thumbImage(PuzzleAsset asset) =>
     ResizeImage(AssetImage('content/${asset.thumbPath}'), width: 600);
 
@@ -703,7 +705,11 @@ WordPlayScreen _wordScreen(
 ) {
   return WordPlayScreen(
     asset: asset,
-    image: _thumbImage(asset),
+    // Contract WORDS-1 §2.4: the Words screen shows
+    // the play image at the shared 1080 decode cap —
+    // the same expression as the jigsaw screen, so
+    // both share one cache entry per puzzle.
+    image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
     rng: _seededRng(),
     onCompleted: (elapsed) =>
         _onWordCompleted(context, dao, asset, elapsed, analytics),
@@ -750,11 +756,15 @@ Future<void> _onWordCompleted(
       builder: (_) => CompletionScreen(
         puzzleName: asset.title.isNotEmpty ? asset.title : asset.theme,
         elapsed: elapsed,
-        // Contract S4-05 §6: the completion reward —
-        // on the word path the artwork is the thumb
-        // the word screen itself uses (_thumbImage),
-        // plus the asset's full story.
-        image: _thumbImage(asset),
+        // Contract S4-05 §6 as amended by WORDS-1
+        // §0.5(a)/§2.4: the completion reward — on the
+        // word path the artwork is the same 1080 play
+        // expression the word screen itself uses, plus
+        // the asset's full story.
+        image: ResizeImage(
+          AssetImage('content/${asset.playPath}'),
+          width: 1080,
+        ),
         story: asset.textEn,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again

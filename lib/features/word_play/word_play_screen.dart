@@ -1,12 +1,26 @@
-/// The word play screen (contract S2-01, SA-WP-1..9).
+/// The word play screen (contract S2-01, SA-WP-1..9;
+/// layout contract WORDS-1).
 ///
-/// One scrolling column: a compact thumb header, the
-/// "Your sentence" zone, a status line, and the "Word
-/// bank" zone (SA-WP-6). Chips are real buttons keyed
-/// by token index and zone; tapping a pool chip picks
-/// the token, tapping an answer chip returns it — the
-/// engine's [WordBoard] keeps the pool order, so a
-/// returned token reappears at its old position.
+/// WORDS-1 makes the artwork the main character: the
+/// picture sits in a fixed paper frame PINNED at the
+/// top — full width, `BoxFit.contain`, never cropped,
+/// capped at 40% of the body height — the title sits
+/// directly under it, and the sentence/notice/bank
+/// live in their own scroll region below, so the
+/// picture is visible for the whole ván. On wide or
+/// short landscape surfaces the screen splits into two
+/// columns by the shared breakpoint
+/// ([wordPlayUsesTwoColumns]): artwork left, text
+/// right. Tapping the artwork pushes the full-screen
+/// zoom (see word_zoom_screen.dart) OVER this screen —
+/// the ván, the scroll offset and the stopwatch all
+/// survive the round trip.
+///
+/// Chips are real buttons keyed by token index and
+/// zone; tapping a pool chip picks the token, tapping
+/// an answer chip returns it — the engine's [WordBoard]
+/// keeps the pool order, so a returned token reappears
+/// at its old position.
 ///
 /// The sentence, validator and first board are built
 /// once in [initState]: the pool order is
@@ -25,7 +39,10 @@
 /// semantics containers, the wrong-row notice is a
 /// live region, and completing the sentence sends
 /// the same `Puzzle completed` announcement as the
-/// jigsaw screen.
+/// jigsaw screen. WORDS-1 adds the artwork's own
+/// label ("Artwork: <title>", §2.5) — the visible
+/// title text is excluded from semantics so the title
+/// is read exactly once.
 library;
 
 import 'dart:math';
@@ -37,6 +54,8 @@ import '../../engine/word/sentence.dart';
 import '../../engine/word/validator.dart';
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
+import 'word_play_layout.dart';
+import 'word_zoom_screen.dart';
 
 class WordPlayScreen extends StatefulWidget {
   final PuzzleAsset asset;
@@ -47,6 +66,17 @@ class WordPlayScreen extends StatefulWidget {
   /// accepted, carrying the measured solve time
   /// (SA-WP-4/SA-WP-7).
   final void Function(Duration elapsed)? onCompleted;
+
+  /// Test seam (contract WORDS-1 §2.2, the UI-3
+  /// `debugRitualTierOverride` precedent): when set,
+  /// the screen uses this stopwatch instead of a real
+  /// one and `start()`s it in [State.initState] exactly
+  /// as it does today. A real [Stopwatch] reads the
+  /// system clock (`Stopwatch._now` is `external`), so
+  /// fake test time can never drive it — a test that
+  /// needs exact elapsed values injects a fake here.
+  @visibleForTesting
+  static Stopwatch? debugStopwatchOverride;
 
   const WordPlayScreen({
     super.key,
@@ -68,6 +98,50 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
   String? _notice;
   bool _completed = false;
 
+  /// The zoom guard (contract WORDS-1 §2.2): this
+  /// screen's OWN flag — not the app shell's S3-09
+  /// `_navInFlight`. It goes up BEFORE the zoom route
+  /// is pushed and comes down in the `finally` after
+  /// the push completes (the pop), nowhere else. While
+  /// it is up, the artwork cannot open a second zoom
+  /// AND chip taps are ignored: a completion fired in
+  /// that window would make the shell's
+  /// replacement-push swap out the just-pushed zoom
+  /// route itself.
+  bool _zoomOpen = false;
+
+  /// Set by the frame image's error builder: a missing
+  /// picture leaves an empty paper frame of the same
+  /// size, and an empty frame never opens the zoom
+  /// (contract WORDS-1 §2.1/WAF-T1-11).
+  bool _imageFailed = false;
+
+  /// The frame's pointer tap, tracked by hand (see
+  /// [_artworkFrame]): where and when the pointer went
+  /// down on the frame.
+  Offset? _frameTapDown;
+  DateTime? _frameTapDownAt;
+
+  void _onFramePointerDown(PointerDownEvent event) {
+    _frameTapDown = event.position;
+    _frameTapDownAt = DateTime.now();
+  }
+
+  void _onFramePointerUp(PointerUpEvent event) {
+    final down = _frameTapDown;
+    final at = _frameTapDownAt;
+    _frameTapDown = null;
+    _frameTapDownAt = null;
+    if (down == null || at == null) return;
+    // A tap, not a drag or a long press: the pointer
+    // comes back up near where it went down, quickly.
+    if ((event.position - down).distance > 20) return;
+    if (DateTime.now().difference(at) > const Duration(milliseconds: 500)) {
+      return;
+    }
+    _openZoom();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -83,11 +157,12 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
     _sentence = Sentence.parse(wordText);
     _validator = AnswerValidator(_sentence, alternates: widget.asset.textEnAlt);
     _board = WordBoard.initial(_validator.scramble(widget.rng ?? Random()));
-    _stopwatch = Stopwatch()..start();
+    _stopwatch = WordPlayScreen.debugStopwatchOverride ?? Stopwatch();
+    _stopwatch.start();
   }
 
   void _pick(int index) {
-    if (_completed) return;
+    if (_completed || _zoomOpen) return;
     final next = _board.apply(PickToken(index));
     String? notice;
     var justCompleted = false;
@@ -118,13 +193,38 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
   }
 
   void _return(int index) {
-    if (_completed) return;
+    if (_completed || _zoomOpen) return;
     setState(() {
       _board = _board.apply(ReturnToken(index));
       // The row is no longer full, so the last check
       // no longer stands (SA-WP-4).
       _notice = null;
     });
+  }
+
+  /// Opens the zoom route over this screen (contract
+  /// WORDS-1 §2.2). The route is opaque and carries no
+  /// transition animation, so the zoom is at its final
+  /// state immediately — the same end state the
+  /// platform accessibility flags demand (§2.2), with
+  /// no separate code path. The stopwatch keeps
+  /// running while the zoom is open (§0.3): viewing
+  /// the picture is part of the ván.
+  Future<void> _openZoom() async {
+    if (!mounted || _completed || _zoomOpen || _imageFailed) return;
+    _zoomOpen = true;
+    try {
+      await Navigator.of(context).push<void>(
+        PageRouteBuilder<void>(
+          opaque: true,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => WordZoomScreen(asset: widget.asset),
+        ),
+      );
+    } finally {
+      _zoomOpen = false;
+    }
   }
 
   Widget _chip(int index, {required bool inAnswer}) {
@@ -151,148 +251,268 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  /// The artwork in its paper frame (contract WORDS-1
+  /// §2.1): full width, fixed height, the picture
+  /// contained and never cropped; the frame is one big
+  /// tap target that opens the zoom. The whole frame
+  /// carries the pinned semantics label + tap hint
+  /// (§2.5) — the label is the title only, the guidance
+  /// lives in the hint.
+  Widget _artworkFrame(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    return Semantics(
+      label: 'Artwork: ${widget.asset.title}',
+      button: true,
+      onTapHint: 'view full screen',
+      onTap: _openZoom,
+      // The pointer side of the tap is a raw Listener,
+      // NOT a GestureDetector: a GestureDetector would
+      // add a second, UNLABELLED tap node of its own
+      // next to this one (its semantics wrapper is a
+      // container), and the frame would fail the
+      // labeled tap target guideline (WID-WP-18). With
+      // the Listener, this Semantics is the frame's one
+      // and only tap target — labelled, with the hint.
+      child: Listener(
+        onPointerDown: _onFramePointerDown,
+        onPointerUp: _onFramePointerUp,
+        child: Container(
+          decoration: BoxDecoration(
+            color: tokens.disc,
+            border: Border.all(color: tokens.edge),
+          ),
+          child: Image(
+            image: widget.image,
+            fit: BoxFit.contain,
+            // The frame's own semantics node above is
+            // the artwork's voice (label + hint); the
+            // image contributes no node of its own, so
+            // the frame stays ONE labelled tap target
+            // (the labeled tap target guideline,
+            // WID-WP-18).
+            excludeFromSemantics: true,
+            // A missing picture renders the empty paper
+            // frame at the frame's own size, never an
+            // error (the S2-01 rule, kept at the new
+            // size); the flag keeps the empty frame
+            // from opening the zoom.
+            errorBuilder: (_, _, _) {
+              _imageFailed = true;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The visible title under the frame: at most two
+  /// lines with an ellipsis (R1 — the longest title in
+  /// the data, 145 characters, ellipsizes; the full
+  /// title still lives in the artwork's semantics
+  /// label). Excluded from semantics so the title is
+  /// read exactly once (§2.5).
+  Widget _title(BuildContext context) {
+    return ExcludeSemantics(
+      child: Text(
+        widget.asset.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        // Contract UI-1 D3: picture titles use
+        // the display family (Fraunces, via the
+        // titleLarge slot); size stays
+        // titleMedium.
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+          fontFamily: Theme.of(context).textTheme.titleLarge?.fontFamily,
+        ),
+      ),
+    );
+  }
+
+  /// The one scroll region of the screen (R4): a
+  /// single non-lazy [SingleChildScrollView] holding
+  /// the sentence zone, the notice and the word bank,
+  /// in that order. Every chip is built eagerly, so
+  /// pool keys exist before any scrolling.
+  Widget _textRegion(BuildContext context) {
     final answer = _board.answer;
     final pool = _board.pool;
     final notice = _notice;
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // SA-J4-4: each zone is a labelled
+          // semantics container.
+          Semantics(
+            container: true,
+            label: 'Your sentence',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Excluded from semantics (the
+                // CompletionScreen pattern of
+                // SA-S5-3): the container already
+                // carries this label, otherwise the
+                // heading merges into it twice.
+                ExcludeSemantics(
+                  child: Text(
+                    'Your sentence',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: answer.isEmpty
+                      ? Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Tap the words below to build your sentence',
+                            // Placeholder in the muted ink
+                            // token: it must meet the text
+                            // contrast guideline at body
+                            // class (contract S2-04a;
+                            // token mapping contract
+                            // UI-1 §2 D2).
+                            style: TextStyle(
+                              color: PaperFoxTokens.of(
+                                context,
+                              ).onSurfaceVariant,
+                            ),
+                          ),
+                        )
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final index in answer)
+                              _chip(index, inAnswer: true),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          // The notice (contract WORDS-1 §1): no fixed
+          // 20dp cap any more — the text takes its own
+          // line height at the current text scale, and
+          // stays a live region (SA-J4-4).
+          if (notice != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                notice,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Semantics(
+            container: true,
+            label: 'Word bank',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: Text(
+                    'Word bank',
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final index in pool) _chip(index, inAnswer: false),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// One column (§2.1): the frame pinned at exactly
+  /// the 40%-of-body ceiling — a ceiling, never a
+  /// two-sided approximation (§0.4) — the title under
+  /// it, and the text region filling what is left.
+  /// The vertical budget is R2's: frame + title + at
+  /// most 40dp of fixed padding leaves the scroll
+  /// region at least a third of the body even at
+  /// 320x568 with 200% text; the artwork never shrinks
+  /// with the text scale.
+  Widget _oneColumn(BuildContext context, Size body) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 0.4 * body.height, child: _artworkFrame(context)),
+          const SizedBox(height: 8),
+          _title(context),
+          const SizedBox(height: 8),
+          Expanded(child: _textRegion(context)),
+        ],
+      ),
+    );
+  }
+
+  /// Two columns (§2.3): artwork left (contained,
+  /// centred, title below it), the text region
+  /// scrolling independently on the right. The wide
+  /// branch splits the body 57.5/42.5 — the feat's
+  /// choice inside the contract's [55%, 60%] band for
+  /// the artwork column, Paul approves it via the
+  /// `word_play_wide.png` golden; the phone-landscape
+  /// branch (`height < 480`) splits 50/50 and wins
+  /// over the width branch even at `width >= 834`.
+  Widget _twoColumns(BuildContext context, Size screen) {
+    final phoneLandscape = screen.height < 480;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          flex: phoneLandscape ? 1 : 575,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _artworkFrame(context)),
+                const SizedBox(height: 8),
+                _title(context),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          flex: phoneLandscape ? 1 : 425,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 8, right: 16),
+            child: _textRegion(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Image(
-                    image: widget.image,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
-                    // Same rule as the mode select header:
-                    // a missing thumb renders an empty
-                    // box, never an error.
-                    errorBuilder: (_, _, _) =>
-                        const SizedBox(width: 64, height: 64),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      widget.asset.title,
-                      // Contract UI-1 D3: picture titles use
-                      // the display family (Fraunces, via the
-                      // titleLarge slot); size stays
-                      // titleMedium.
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontFamily: Theme.of(
-                          context,
-                        ).textTheme.titleLarge?.fontFamily,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // SA-J4-4: each zone is a labelled
-              // semantics container. The wrapper adds
-              // no pixels — same children, same gaps —
-              // so the layout and the golden are
-              // unchanged.
-              Semantics(
-                container: true,
-                label: 'Your sentence',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Excluded from semantics (the
-                    // CompletionScreen pattern of
-                    // SA-S5-3): the container already
-                    // carries this label, otherwise the
-                    // heading merges into it twice.
-                    ExcludeSemantics(
-                      child: Text(
-                        'Your sentence',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: answer.isEmpty
-                          ? Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Tap the words below to build your sentence',
-                                // Placeholder in the muted ink
-                                // token: it must meet the text
-                                // contrast guideline at body
-                                // class (contract S2-04a;
-                                // token mapping contract
-                                // UI-1 §2 D2).
-                                style: TextStyle(
-                                  color: PaperFoxTokens.of(
-                                    context,
-                                  ).onSurfaceVariant,
-                                ),
-                              ),
-                            )
-                          : Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                for (final index in answer)
-                                  _chip(index, inAnswer: true),
-                              ],
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 20,
-                child: notice == null
-                    ? null
-                    : Semantics(
-                        // SA-J4-4: the notice reads
-                        // itself out when it appears.
-                        liveRegion: true,
-                        child: Text(
-                          notice,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 8),
-              Semantics(
-                container: true,
-                label: 'Word bank',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ExcludeSemantics(
-                      child: Text(
-                        'Word bank',
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final index in pool) _chip(index, inAnswer: false),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final screen = MediaQuery.sizeOf(context);
+            if (wordPlayUsesTwoColumns(screen)) {
+              return _twoColumns(context, screen);
+            }
+            return _oneColumn(context, constraints.biggest);
+          },
         ),
       ),
     );
