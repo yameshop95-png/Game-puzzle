@@ -29,6 +29,21 @@ trên issue #2** (không để ở file local — verdict `7608754417` ghi bản
 golden (WAF-T1-10) và tỉ lệ cột. Bản vòng 5 sửa theo 8 mục verdict
 `7610637073` liệt kê; bảng đối chiếu đăng kèm trong comment báo bản
 sửa như lệ vòng 4.
+**Bản sửa vòng 6 theo verdict Opus CHỈNH `7611581111` trên PR #118 head
+`40439e7`**: verdict này ghi v6 áp trọn 5/8 mục của verdict `7610637073`;
+ba mục còn lại (WAF-T1-10, §6 chuỗi 10 tranh, câu "chốt chặn") có lỗi
+trong chính chữ vừa viết. Bản vòng 6 áp nguyên văn 3 mục bắt buộc và 4
+mục nên sửa của verdict đó; bảng đối chiếu đăng ở comment `7611983746`.
+**Bản sửa vòng 7 theo verdict Opus CHỈNH `7612452469` trên PR #118 head
+`1d5d82e`**: verdict này ghi v7 áp đúng nguyên văn cả 3 mục bắt buộc và
+4 mục nên sửa của verdict `7611581111`, nhưng hai lỗi kỹ thuật nằm
+trong chính nguyên văn của verdict đó (Opus tự nhận ở `7612452469`, đã
+kiểm bằng chạy thử trên SDK Flutter 3.50.1): `tester.ensureSemantics()`
+không `dispose()` làm test đỏ ở cuối, và `semantics.tap` nhận
+`find.semantics.*` chứ không nhận `find.bySemanticsLabel`; cộng ca
+chốt chặn 800×600 còn đường xanh rỗng do bề mặt test rò từ test trước.
+Bản vòng 7 sửa 3 mục bắt buộc và 2 mục nên sửa của verdict đó; bảng đối
+chiếu đăng kèm trong comment báo bản sửa như lệ vòng 4.
 Nguồn chốt:
 
 - **Chỉ đạo + hướng thiết kế Paul đã duyệt** (chat điều phối 21:12 AEDT
@@ -519,6 +534,15 @@ File mới ghim cứng tên:
 bắt** — bài học verdict UI-3: test không nêu mutant là test có nguy cơ
 xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng mục.
 
+**Vệ sinh trạng thái giữa các test (đã kiểm trên SDK Flutter
+3.50.1):** flutter_test không tự trả `tester.view` (bề mặt,
+devicePixelRatio, padding) hay `tester.platformDispatcher` (cờ trợ
+năng) giữa các test trong cùng một file. Mọi test trong
+`word_play_artwork_test.dart` đổi các giá trị đó phải trả lại bằng
+`addTearDown` ngay trong test. **Mọi ca có kích thước ghim đặt bề
+mặt tường minh, kể cả ca "800×600: một cột" của WAF-T1-08** — không
+dựa vào bề mặt mặc định 800×600.
+
 - WAF-T1-01 — **Hình học tranh + R3:** ở 390×844, dùng fixture
   **`space_1_09`** (câu 31 token — fixture ghim của bước này): tranh
   hiện `contain` trọn ngang trong khung, tỉ lệ render bằng tỉ lệ gốc,
@@ -609,8 +633,11 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   nền tảng trước `pumpWidget` bằng
   `tester.platformDispatcher.accessibilityFeaturesTestValue`
   (`FakeAccessibilityFeatures(disableAnimations: true)`, rồi
-  `FakeAccessibilityFeatures(accessibleNavigation: true)`), không
-  bọc `MediaQuery` riêng quanh `home` — mở/đóng zoom
+  `FakeAccessibilityFeatures(accessibleNavigation: true)`), mỗi ca
+  kèm `addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue)`
+  như thứ tự chụp của WAF-T1-10 (flutter_test không tự xoá cờ này
+  giữa các test), không bọc `MediaQuery` riêng quanh `home` —
+  mở/đóng zoom
   hiện trạng thái cuối ngay và route zoom vẫn **`opaque == true`**
   trong cả hai ca. *Mutant:* InteractiveViewer không nối controller,
   double-tap không làm gì, **gộp chạm đúp và nút + thành một công thức
@@ -716,8 +743,13 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   Navigator gốc không thấy cờ đó) → `pumpWidget` (MaterialApp, theme
   Sáng `buildPaperFoxTheme(PaperFoxTokens.light)`, màn Words với
   fixture `playPath` thật, ví dụ `a1p1`) → `pump` →
-  `tester.ensureSemantics()` rồi mở zoom bằng `tester.semantics.tap`
-  lên khung tranh → `pump` → `runAsync` chờ
+  mở zoom bằng `tester.semantics.tap` lên khung tranh (finder ngữ
+  nghĩa, ví dụ `find.semantics.byLabel('Artwork: <title>')` —
+  semantics đã bật sẵn vì `testWidgets` mặc định
+  `semanticsEnabled: true`, nên không gọi `tester.ensureSemantics()`;
+  gọi mà không `dispose()` handle thì test đỏ ở cuối với "A
+  SemanticsHandle was active at the end of the test") → `pump` →
+  `runAsync` chờ
   `precacheImage(AssetImage('content/<playPath>'))` xong → `pump` →
   chụp**; không có bước `runAsync` 30 ms của `shot()`. Không tiến
   thời gian giả ở bất kỳ bước nào. Ràng buộc feat
@@ -1034,7 +1066,7 @@ tiếp theo quyết định build của Paul/điều phối, không tự publish
   không hiển thị trên màn chơi, không đếm ngược, không tạo áp lực nhìn
   thấy được trong lúc ghép câu; nó chỉ **hiện đúng một lần ở màn hoàn
   thành** dưới dạng "Time: m:ss" (CompletionScreen render ở
-  `completion_screen.dart:329–330` tại main `fc34ca0` (319–320 tại
+  `completion_screen.dart:329–330` tại main `fc34ca0`, tức 319–320 tại
   `0b02228`) và **không có
   "Best"** đi kèm (UI-3 đã bỏ — không xếp hạng, không so sánh với quá
   khứ). Vì đồng hồ chạy tiếp (§0.3), **thời gian xem zoom CÓ cộng vào
