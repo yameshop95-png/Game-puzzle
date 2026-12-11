@@ -534,9 +534,17 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
     khi layout đổi).
   Đổi lại 390×844: hình học dọc, ván giữ nguyên,
   `trayScrollOffset` giữ đúng giá trị vừa kẹp (B: 668; A: 0 — đều
-  ≤ 716 nên hợp lệ, không đổi). *Mutant:* State bị
-  dựng lại khi đổi bề mặt (ván reset) → đỏ; offset khay giữ
-  giá trị vượt max của trục mới → đỏ.
+  ≤ 716 nên hợp lệ, không đổi). **Chỉ khi chốt A, bổ sung bước
+  (max ngang-A ở lưới 3 bằng 0 nên không phân biệt kẹp với reset):**
+  dựng ván lưới 6 ở 390×844, cuộn khay bằng cử chỉ ngang (kéo lặp
+  tới khi offset không tăng) — assert `trayScrollOffset == 1790`
+  (= (358/6)·36 − 358, ±0,01); đổi sang 844×390 — assert
+  `trayScrollOffset == 472` (= (214/6)·36 − (844 − 32), ±0,01).
+  *Mutant:* State bị dựng lại khi đổi bề mặt (ván reset) → đỏ;
+  offset khay giữ giá trị vượt max của trục mới → đỏ; offset bị
+  đặt về 0 khi layout đổi thay vì kẹp → đỏ (B: 0 ≠ 668; A: 0 ≠
+  472 ở bước lưới 6); kẹp theo S thay W − 32 ở nhánh A → đỏ
+  (A lưới 6: 1284 − 214 = 1070 ≠ 472).
 - LAN-T1-09 — **Preview + Hint ở ngang:** ở 844×390: nhấn giữ
   Preview → rect overlay == rect bàn và nằm trong thân màn;
   thả → overlay mất. Bấm Hint → `hintCell` qua painter khác
