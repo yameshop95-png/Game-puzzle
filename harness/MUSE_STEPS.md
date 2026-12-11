@@ -240,6 +240,12 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 - Kiểm chứng: WAF-T1-01..11 (20 ca); 4 golden (word_play + word_play_dark tạo lại, word_zoom + word_play_wide mới, tree-sync PC cả hai nhánh); cổng `check_e_step.sh WORDS-1`; Paul áp dòng ci.yml WORDS-1. PERF/PSS §6 đo trên A23 sau merge.
 - Hàng đợi sau bước này (thứ tự đã chốt: WORDS-1 → LAND-1 → UI-4): **LAND-1** — sửa lỗi jigsaw ngang tràn màn trên điện thoại/tablet (đầu vào: ma trận giả lập 11/12/2026); **mode select** — §0.5(b) đã TÁCH khỏi WORDS-1 (màn chọn mode vẫn dùng thumb riêng); **trần cache + evict** — §0.5(c) đã TÁCH (chốt trần bộ nhớ cache ảnh kèm 10 số PSS đo trên A23).
 
+
+**LAND-1. Màn Jigsaw ở hướng ngang: bàn + khay cùng thấy, chơi được trọn ván**
+- Một nguồn hình học duy nhất `JigsawLayout`/`jigsawLayoutFor` ở `lib/features/jigsaw_play/jigsaw_layout.dart` (bất biến I4): body là `SafeArea` trên `LayoutBuilder`, hình học đọc constraints của LayoutBuilder — painter, hit-test, overlay semantics và Preview cùng đọc một đối tượng layout, không còn bản sao công thức nào; điểm gãy `jigsawUsesSideTray(Size)` bật khi bố cục dọc không vừa thân màn (H < W + 88, vừa khít thì dọc). Dọc giữ đúng từng công thức S1-04 (I3); ngang theo phương án B Paul chốt ở PR contract: cạnh bàn `min(H, (W − 24)·g/(g + 1))` (nhánh H thắng trên cả 5 bề mặt ghim), khay thành cột dọc sát mép phải cao bằng thân màn, cuộn khay quay trục dọc bằng cùng cơ chế offset tay (điều kiện chuyển giữ nguyên, công thức offset theo dy), drop lên cột khay vẫn là gỡ mảnh về khay (S3-07 §4); xoay máy giữa ván không dựng lại ván — chỉ tính lại hình học và kẹp offset khay trong build về khoảng hợp lệ của trục mới (I5).
+- Kiểm chứng: LAN-T1-01..10 (22 ca); 2 golden ngang mới (`jigsaw_play_landscape.png` ở 844×390 + `jigsaw_play_landscape_tablet.png` ở 1191×711, sinh từ feat thật bằng `--update-goldens`; golden dọc `jigsaw_play_dark.png` không đổi byte); cổng `check_e_step.sh LAND-1`; Paul áp dòng ci.yml LAND-1. Ma trận giả lập §6.1 (chuẩn PASS: jigsaw ngang 5/5) và nghiệm thu A23 §6.2 chạy sau merge.
+- Hàng đợi sau bước này (thứ tự đã chốt: LAND-1 → UI-4): **UI-4** — Shelf + thẻ Continue; **mode select** — §0.5(b) đã TÁCH khỏi WORDS-1 (giữ nguyên vị trí trong hàng đợi); **trần cache + evict** — §0.5(c) đã TÁCH (giữ nguyên vị trí trong hàng đợi).
+
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
 ---

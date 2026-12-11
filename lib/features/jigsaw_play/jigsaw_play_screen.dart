@@ -12,6 +12,7 @@ import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_board_painter.dart';
+import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 
@@ -49,6 +50,19 @@ import 'piece_shape.dart';
 /// play the whole game. Correct placements and the
 /// completion are announced from the shared
 /// resolution point.
+///
+/// LAND-1 adds the landscape layout (contract LAND-1
+/// §2, option B): the body is a SafeArea over a
+/// LayoutBuilder, and every build computes ONE
+/// [JigsawLayout] from the LayoutBuilder's constraints
+/// — the painter, the hit test, the semantics overlay
+/// and Preview all read that one object (invariant
+/// I4). When the portrait layout does not fit the
+/// body, the board is sized by the body height and
+/// the tray becomes a column on the right that
+/// scrolls vertically (§2.2-B, §2.4); portrait
+/// geometry is the locked S1-04 geometry, unchanged
+/// (invariant I3).
 class JigsawPlayScreen extends StatefulWidget {
   final PuzzleAsset asset;
   final ImageProvider image;
@@ -131,9 +145,27 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
   // that moves before the long-press fires — or that
   // starts on empty tray bed — scrolls the strip
   // instead of picking a piece up (MUSE_STEPS §6).
+  // In the landscape layout the same mechanism runs
+  // on the vertical axis (contract LAND-1 §2.4).
   double _trayScroll = 0;
   bool _scrollingTray = false;
   double _downTrayScroll = 0;
+
+  /// The layout computed by the latest build
+  /// (contract LAND-1 §2.5): the LayoutBuilder in
+  /// [build] stores it here so the pointer machine
+  /// and the tap branch — which run between builds —
+  /// read the same geometry the painter was given
+  /// (invariant I4).
+  JigsawLayout? _layout;
+
+  /// The current geometry. The fallback (the
+  /// reference device's portrait body) is unreachable
+  /// in practice: no pointer or semantics event can
+  /// arrive before the first build has stored a
+  /// layout.
+  JigsawLayout get _geometry =>
+      _layout ?? jigsawLayoutFor(const Size(390, 788), widget.gridSize);
 
   @override
   void initState() {
@@ -181,48 +213,47 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     super.dispose();
   }
 
-  double get _screenWidth => MediaQuery.sizeOf(context).width;
-  double get _boardSide => _screenWidth - 32;
-  double get _cell => _boardSide / widget.gridSize;
-
   /// Body-local centre of a board cell (the body's top is
-  /// the board's top — contract §8).
-  Offset _cellCentre(CellPos pos) =>
-      Offset(16 + _cell * (pos.col + 0.5), _cell * (pos.row + 0.5));
-
-  /// Body-local VISIBLE centre of a piece's stable
-  /// tray slot: its content centre (contract §8)
-  /// minus the strip's scroll offset.
-  Offset _slotCentre(int pieceId) {
-    final slot = _trayOrder.indexOf(pieceId);
+  /// the board's top — contract §8), read from the one
+  /// layout (contract LAND-1 §2.1, invariant I4).
+  Offset _cellCentre(CellPos pos) {
+    final layout = _geometry;
     return Offset(
-      16 + _cell * (slot + 0.5) - _trayScroll,
-      _boardSide +
-          JigsawBoardPainter.trayGap +
-          JigsawBoardPainter.trayHeight / 2,
+      layout.boardRect.left + layout.cell * (pos.col + 0.5),
+      layout.boardRect.top + layout.cell * (pos.row + 0.5),
     );
   }
 
-  double get _maxTrayScroll => _cell * _board.totalPieces - _boardSide;
+  /// Body-local VISIBLE centre of a piece's stable
+  /// tray slot: its slot rect (contract LAND-1 §2.1:
+  /// [_slotCentre] IS `slotRect.center`) at the
+  /// current scroll offset.
+  Offset _slotCentre(int pieceId) =>
+      _geometry.slotRect(_trayOrder.indexOf(pieceId), _trayScroll).center;
 
   /// Hit-tests a body-local point: a placed piece on the
   /// board, or an unplaced piece in the tray. Returns the
-  /// piece id and whether it sits in the tray.
+  /// piece id and whether it sits in the tray. All rects
+  /// come from the one layout (contract LAND-1 §2.1,
+  /// invariant I4): the board rect in both orientations,
+  /// and the tray — the strip under the board in
+  /// portrait, the column on the right in landscape —
+  /// where the slot index runs along the tray's scroll
+  /// axis (x in portrait, y in landscape).
   ({int pieceId, bool fromTray})? _hitTest(Offset pos) {
-    final cell = _cell;
-    if (pos.dx >= 16 &&
-        pos.dx < 16 + _boardSide &&
-        pos.dy >= 0 &&
-        pos.dy < _boardSide) {
-      final col = ((pos.dx - 16) / cell).floor();
-      final row = (pos.dy / cell).floor();
+    final layout = _geometry;
+    final cell = layout.cell;
+    if (layout.boardRect.contains(pos)) {
+      final col = ((pos.dx - layout.boardRect.left) / cell).floor();
+      final row = ((pos.dy - layout.boardRect.top) / cell).floor();
       final piece = _board.pieceAt(CellPos(row, col));
       if (piece != null) return (pieceId: piece, fromTray: false);
       return null;
     }
-    final trayTop = _boardSide + JigsawBoardPainter.trayGap;
-    if (pos.dy >= trayTop && pos.dy < trayTop + JigsawBoardPainter.trayHeight) {
-      final slot = ((pos.dx + _trayScroll - 16) / cell).floor();
+    if (layout.trayRect.contains(pos)) {
+      final slot = layout.sideTray
+          ? ((pos.dy - layout.trayRect.top + _trayScroll) / cell).floor()
+          : ((pos.dx - layout.boardRect.left + _trayScroll) / cell).floor();
       if (slot < 0 || slot >= _trayOrder.length) return null;
       final piece = _trayOrder.order[slot];
       if (!_board.isPlaced(piece)) return (pieceId: piece, fromTray: true);
@@ -230,17 +261,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     return null;
   }
 
-  bool _inTray(Offset pos) {
-    final trayTop = _boardSide + JigsawBoardPainter.trayGap;
-    return pos.dy >= trayTop &&
-        pos.dy < trayTop + JigsawBoardPainter.trayHeight;
-  }
+  bool _inTray(Offset pos) => _geometry.trayRect.contains(pos);
 
-  bool _inBoard(Offset pos) =>
-      pos.dx >= 16 &&
-      pos.dx < 16 + _boardSide &&
-      pos.dy >= 0 &&
-      pos.dy < _boardSide;
+  bool _inBoard(Offset pos) => _geometry.boardRect.contains(pos);
 
   void _onPointerDown(PointerDownEvent event) {
     if (_completed || _activePointer != null) return;
@@ -318,8 +341,22 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
       _scrollingTray = true;
     }
     if (_scrollingTray) {
-      final next = (_downTrayScroll + _downPos.dx - event.localPosition.dx)
-          .clamp(0.0, _maxTrayScroll);
+      // The scroll axis follows the layout (contract
+      // LAND-1 §2.4): horizontal for the portrait strip
+      // (the S1-04 formula, unchanged), vertical for
+      // the landscape column — swipe up increases the
+      // offset, later slots move up; the other axis is
+      // ignored.
+      final layout = _geometry;
+      final next = layout.sideTray
+          ? (_downTrayScroll + _downPos.dy - event.localPosition.dy).clamp(
+              0.0,
+              layout.maxTrayScroll,
+            )
+          : (_downTrayScroll + _downPos.dx - event.localPosition.dx).clamp(
+              0.0,
+              layout.maxTrayScroll,
+            );
       setState(() => _trayScroll = next);
     }
   }
@@ -353,11 +390,14 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
       return;
     }
     // The drop point is the piece centre, in cell units
-    // (contract E2 via S1-04 §7). The board changes only
+    // (contract E2 via S1-04 §7), measured from the
+    // board rect of the one layout (contract LAND-1
+    // §2.1, invariant I4). The board changes only
     // here, through the shared PlacePiece command.
+    final layout = _geometry;
     final target = _board.snapTarget(
-      (centre.dx - 16) / _cell,
-      centre.dy / _cell,
+      (centre.dx - layout.boardRect.left) / layout.cell,
+      (centre.dy - layout.boardRect.top) / layout.cell,
       widget.snapToleranceRatio,
     );
     var justCompleted = false;
@@ -466,9 +506,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     }
     final selected = _selectedPieceId;
     if (selected == null || !_inBoard(pos)) return;
+    final layout = _geometry;
     final target = CellPos(
-      (pos.dy / _cell).floor(),
-      ((pos.dx - 16) / _cell).floor(),
+      ((pos.dy - layout.boardRect.top) / layout.cell).floor(),
+      ((pos.dx - layout.boardRect.left) / layout.cell).floor(),
     );
     // The target cell is empty (the hit test above
     // found no piece there), so the outcome is placed
@@ -518,9 +559,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
   /// `onTap` travels through the semantics tree —
   /// the TalkBack double-tap — and re-enters the
   /// shared tap branch at the node's centre.
-  Widget _semanticsOverlay() {
-    final cell = _cell;
-    final trayTop = _boardSide + JigsawBoardPainter.trayGap;
+  Widget _semanticsOverlay(JigsawLayout layout) {
+    final cell = layout.cell;
     final nodes = <Widget>[];
 
     void addNode(Rect rect, String label) {
@@ -548,31 +588,40 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
       for (var col = 0; col < _board.gridSize; col++) {
         if (_board.pieceAt(CellPos(row, col)) != null) continue;
         addNode(
-          Rect.fromLTWH(16 + cell * col, cell * row, cell, cell),
+          Rect.fromLTWH(
+            layout.boardRect.left + cell * col,
+            layout.boardRect.top + cell * row,
+            cell,
+            cell,
+          ),
           'Empty cell, row ${row + 1} column ${col + 1}',
         );
       }
     }
 
     // Pieces, labelled by current position (SA-J4-2).
+    // A tray piece's node sits exactly on its slot
+    // rect of the one layout (contract LAND-1 §2.1) —
+    // the strip slot in portrait, the column slot in
+    // landscape.
     for (var id = 0; id < _board.totalPieces; id++) {
       final number = _trayOrder.indexOf(id) + 1;
       final suffix = _selectedPieceId == id ? ', selected' : '';
       final pos = _board.positionOf(id);
       if (pos != null) {
         addNode(
-          Rect.fromLTWH(16 + cell * pos.col, cell * pos.row, cell, cell),
+          Rect.fromLTWH(
+            layout.boardRect.left + cell * pos.col,
+            layout.boardRect.top + cell * pos.row,
+            cell,
+            cell,
+          ),
           'Piece $number, row ${pos.row + 1} column ${pos.col + 1}, '
           '${_board.isHome(id) ? 'placed correctly' : 'placed'}$suffix',
         );
       } else {
-        final slot = _trayOrder.indexOf(id);
-        final centre = Offset(
-          16 + cell * slot + cell / 2 - _trayScroll,
-          trayTop + JigsawBoardPainter.trayHeight / 2,
-        );
         addNode(
-          Rect.fromCenter(center: centre, width: cell, height: cell),
+          layout.slotRect(_trayOrder.indexOf(id), _trayScroll),
           'Piece $number, in tray, not placed$suffix',
         );
       }
@@ -583,7 +632,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final boardSide = _boardSide;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.asset.title),
@@ -602,54 +650,79 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
           TextButton(onPressed: _onHint, child: const Text('Hint')),
         ],
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              key: const ValueKey('jigsaw-board-painter'),
-              painter: JigsawBoardPainter(
-                image: _uiImage,
-                board: _board,
-                trayOrder: _trayOrder,
-                pieceShapes: _pieceShapes,
-                pathCache: _pathCache,
-                dragPieceId: _dragPieceId,
-                dragCenter: _dragCenter,
-                hintCell: _hintCell,
-                selectedPieceId: _selectedPieceId,
-                trayScrollOffset: _trayScroll,
-                boardVersion: _boardVersion,
-                tokens: PaperFoxTokens.of(context),
-              ),
-            ),
-          ),
-          if (_showPreview)
-            Positioned(
-              left: 16,
-              top: 0,
-              width: boardSide,
-              height: boardSide,
-              child: Opacity(
-                key: const ValueKey('jigsaw-preview-overlay'),
-                opacity: 0.7,
-                child: Image(image: widget.image, fit: BoxFit.fill),
-              ),
-            ),
-          Positioned.fill(
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: _onPointerDown,
-              onPointerMove: _onPointerMove,
-              onPointerUp: _onPointerEnd,
-              onPointerCancel: _onPointerEnd,
-              child: const SizedBox.expand(),
-            ),
-          ),
-          // The accessibility layer (contract S2-04):
-          // transparent, pointer-transparent, drawn
-          // last but never painted.
-          _semanticsOverlay(),
-        ],
+      // Contract LAND-1 §2.5: geometry is computed on
+      // the body AFTER SafeArea, in exactly one way —
+      // SafeArea over a LayoutBuilder; W and H are the
+      // LayoutBuilder's constraints, and every
+      // body-local coordinate (painter, Listener,
+      // hit test, overlay, Preview) is relative to
+      // the safe area's top-left corner.
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final layout = jigsawLayoutFor(
+              constraints.biggest,
+              widget.gridSize,
+            );
+            _layout = layout;
+            // Rotating mid-game keeps the game (I5):
+            // only the geometry is recomputed, and the
+            // tray offset is clamped HERE, in build, to
+            // the new axis's legal range (contract
+            // LAND-1 §2.4, LAN-T1-08).
+            _trayScroll = _trayScroll.clamp(0.0, layout.maxTrayScroll);
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    key: const ValueKey('jigsaw-board-painter'),
+                    painter: JigsawBoardPainter(
+                      image: _uiImage,
+                      board: _board,
+                      trayOrder: _trayOrder,
+                      pieceShapes: _pieceShapes,
+                      pathCache: _pathCache,
+                      dragPieceId: _dragPieceId,
+                      dragCenter: _dragCenter,
+                      hintCell: _hintCell,
+                      selectedPieceId: _selectedPieceId,
+                      trayScrollOffset: _trayScroll,
+                      boardVersion: _boardVersion,
+                      tokens: PaperFoxTokens.of(context),
+                      layout: layout,
+                    ),
+                  ),
+                ),
+                if (_showPreview)
+                  Positioned(
+                    left: layout.boardRect.left,
+                    top: layout.boardRect.top,
+                    width: layout.boardSide,
+                    height: layout.boardSide,
+                    child: Opacity(
+                      key: const ValueKey('jigsaw-preview-overlay'),
+                      opacity: 0.7,
+                      child: Image(image: widget.image, fit: BoxFit.fill),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: Listener(
+                    behavior: HitTestBehavior.translucent,
+                    onPointerDown: _onPointerDown,
+                    onPointerMove: _onPointerMove,
+                    onPointerUp: _onPointerEnd,
+                    onPointerCancel: _onPointerEnd,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+                // The accessibility layer (contract S2-04):
+                // transparent, pointer-transparent, drawn
+                // last but never painted.
+                _semanticsOverlay(layout),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

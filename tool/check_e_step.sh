@@ -2232,6 +2232,83 @@ if [ "$STEP" = "WORDS-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# LAND-1 branch (contract LAND-1 §8): landscape
+# jigsaw layout (board + side tray column, option
+# B). Checks, exactly as the contract defines them:
+#   - the step's files exist (screen, painter, the
+#     new layout file, the new test file, both
+#     landscape goldens);
+#   - no skipped tests in the new test file;
+#   - every LAN-T1-01..LAN-T1-10 ID is declared in
+#     the new test file;
+#   - no scroll-view widget wrapping the play area
+#     under lib/features/jigsaw_play/ (invariant I2:
+#     board and tray are always co-visible);
+#   - no BackdropFilter / ImageFilter /
+#     MaskFilter.blur / ShaderMask / FragmentShader
+#     under lib/features/jigsaw_play/ (UI-3 C4 rule);
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate);
+#   - no second copy of the geometry formulas under
+#     lib/features/jigsaw_play/: the strings
+#     "size.width - 32", "_screenWidth" and
+#     "MediaQuery.sizeOf" are forbidden there
+#     (invariant I4 + §2.5: ONE source of geometry,
+#     read from the LayoutBuilder constraints);
+#   - harness/tests.lock carries the new test file
+#     and each named golden;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "LAND-1" ]; then
+  l1_files="lib/features/jigsaw_play/jigsaw_play_screen.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/features/jigsaw_play/jigsaw_layout.dart test/features/jigsaw_play/jigsaw_landscape_test.dart test/goldens/jigsaw_play_landscape.png test/goldens/jigsaw_play_landscape_tablet.png"
+  for l1_f in $l1_files; do
+    if [ ! -f "$l1_f" ]; then
+      echo "FAIL: $l1_f does not exist"
+      exit 1
+    fi
+  done
+  l1_tests="test/features/jigsaw_play/jigsaw_landscape_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $l1_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $l1_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the LAND-1 test file:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for l1_id in LAN-T1-01 LAN-T1-02 LAN-T1-03 LAN-T1-04 LAN-T1-05 LAN-T1-06 LAN-T1-07 LAN-T1-08 LAN-T1-09 LAN-T1-10; do
+    if ! grep -q "$l1_id" test/features/jigsaw_play/jigsaw_landscape_test.dart; then
+      echo "FAIL: $l1_id missing from jigsaw_landscape_test.dart"
+      exit 1
+    fi
+  done
+  if grep -rnE "SingleChildScrollView|ListView|CustomScrollView|NestedScrollView" lib/features/jigsaw_play/; then
+    echo "FAIL: scroll-view widget under lib/features/jigsaw_play/ (contract LAND-1 §8, invariant I2)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/jigsaw_play/; then
+    echo "FAIL: forbidden filter/shader under lib/features/jigsaw_play/ (contract LAND-1 §8, UI-3 C4 rule)"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rnF "size.width - 32" lib/features/jigsaw_play/ || grep -rn "_screenWidth" lib/features/jigsaw_play/ || grep -rn "MediaQuery.sizeOf" lib/features/jigsaw_play/; then
+    echo "FAIL: duplicate geometry formula under lib/features/jigsaw_play/ (contract LAND-1 §8, invariant I4)"
+    exit 1
+  fi
+  for l1_f in test/features/jigsaw_play/jigsaw_landscape_test.dart test/goldens/jigsaw_play_landscape.png test/goldens/jigsaw_play_landscape_tablet.png; do
+    if ! grep -q "$l1_f" harness/tests.lock; then
+      echo "FAIL: $l1_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
