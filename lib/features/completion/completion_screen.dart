@@ -36,11 +36,13 @@ const int ritualTotalMs = 1800;
 /// semantics tree, goldens — is identical on all
 /// three.
 enum CompletionRitualTier {
-  /// Tier 0 (default): all three layers, the story
+  /// Tier 0: all three layers, the story
   /// block revealed by a 2D affine transform + fade.
   pageTurn,
 
-  /// Tier 1: layers 1–2 unchanged; the story block
+  /// Tier 1 (configured default since the PERF-04
+  /// downgrade of 2026-12-11, contract UI-3 §2.3):
+  /// layers 1–2 unchanged; the story block
   /// only cross-fades, no affine transform.
   crossFade,
 
@@ -96,8 +98,16 @@ class CompletionScreen extends StatefulWidget {
   /// plus a log entry, and only on real-device
   /// PERF-04 evidence (contract UI-3 §2.3) — never
   /// from AVD numbers.
+  ///
+  /// Downgraded pageTurn -> crossFade on 2026-12-11:
+  /// PERF-04 on the reference Galaxy A23 missed the
+  /// rasterizer p90 gate on both Impeller modes
+  /// (17.727 ms on / 18.2 ms off vs 16 ms), so §2.3
+  /// prescribes exactly this one-step downgrade; the
+  /// final state is unchanged. Logged in
+  /// `harness/progress.md`.
   static const CompletionRitualTier configuredTier =
-      CompletionRitualTier.pageTurn;
+      CompletionRitualTier.crossFade;
 
   /// Test seam for UI3-T1-12 (contract UI-3 §2.3,
   /// C6): forces the ritual tier for the next pumps.
