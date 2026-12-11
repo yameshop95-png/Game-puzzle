@@ -8,6 +8,11 @@ ghi "đề xuất chờ chốt"**, không số nào được trình như đã kh
 theo verdict Opus CHỈNH `7602104588` trên PR #118 head `79572b4`**: các
 chốt của Opus ghi ở §10 đã đưa vào thân contract như đã quyết; điểm còn
 mở cho Paul chỉ còn gộp/tách §0.5(b)/(c) — thứ tự LAND-1 đã chốt (§0.8).
+**Bản sửa vòng 2 theo verdict Opus CHỈNH `7604861464` trên PR #118 head
+`92c8de2`**: Opus chốt TÁCH §0.5(b)/(c) (Paul xác nhận khi duyệt PR
+#118), chốt PERF/PSS, analytics, Maestro, trần bề rộng PC và bộ nhãn
+zoom (§10) — **không còn câu hỏi mở**; việc duy nhất còn chờ Paul là xác
+nhận TÁCH §0.5(b)/(c) trong lời duyệt PR này.
 Nguồn chốt:
 
 - **Chỉ đạo + hướng thiết kế Paul đã duyệt** (chat điều phối 21:12 AEDT
@@ -41,11 +46,11 @@ Nguồn chốt:
   trung bình 15,5 / max 31; **hiện có 14 câu dài quá 22 token**. Tỉ lệ khung
   hình 125 tranh: **114 ngang, 11 dọc**, 3 gần vuông; w/h min 0,601
   (`space_1_02`), max 2,424 (`landmarks_1_08`), trung vị 1,262. `play.webp`
-  cạnh dài 1600 px, giải mã trọn trung vị 7,5 MB / max 9,5 MB; `ResizeImage
-  width 1080` trung vị 3,5 MB / max 6,0 MB; đường thumb hiện tại giải mã
+  cạnh dài 1600 px, giải mã trọn trung vị 7,5 MiB / max 9,5 MiB; `ResizeImage
+  width 1080` trung vị 3,5 MiB / max 6,0 MiB; đường thumb hiện tại giải mã
   trung vị **1,06 MiB** / max **1,33 MiB** (đo lại bằng PIL 11/12/2026).
   File play nặng nhất: `landscapes_1_21` **859 KiB**; ảnh giải mã lớn nhất:
-  `maps_1_06` (1600×1551, 9,5 MB).
+  `maps_1_06` (1600×1551, 9,5 MiB).
 - `harness/thresholds.yaml`: viewports [320, 390, 834, 1112], text_scale 2.0
   ở 320 dp, touch_target 56 dp (sàn 48 dp cho control phụ còn là đề xuất chờ
   Paul), spacing tối thiểu 12 dp, TalkBack labels bắt buộc, frame p90 16 ms
@@ -65,9 +70,10 @@ Bản ghi hướng thiết kế ở nguồn chốt trên là **bản James ghi l
 quyết trong chat điều phối (lệ UI-3 §0.7); xác nhận duy nhất của chính Paul
 là lời duyệt code owner của Paul trên PR contract này (cho §0.1–§0.4) và
 trên PR test (cho các sửa khóa §5). Chưa có lời duyệt PR contract thì chưa
-mở PR test. Các mục Opus đã chốt ở verdict `7602104588` được ghi dưới đây
-như **đã quyết**, không còn là câu hỏi; mục còn mở duy nhất cho Paul là
-gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
+mở PR test. Các mục Opus đã chốt ở verdict `7602104588` và `7604861464`
+được ghi dưới đây như **đã quyết**, không còn là câu hỏi; mục duy nhất
+còn chờ Paul là **xác nhận TÁCH §0.5(b)/(c)** trong lời duyệt PR này
+(Opus đã chốt TÁCH ở verdict `7604861464`; thứ tự LAND-1 đã chốt, §0.8).
 
 1. **Tên/đánh số bước — OPUS ĐÃ CHỐT (verdict `7602104588`), Paul duyệt
    khi duyệt PR này.** Bước riêng tên **WORDS-1** (contract này), tiền tố
@@ -106,14 +112,21 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
    nhất có thật trong cùng một màn. Ở bước này cả màn Words lẫn
    CompletionScreen đường Words dùng cùng biểu thức §2.4 đã chốt.
    (b) **Mode select** dùng `_thumbImage` trong khung 160 dp contain
-   (`lib/app.dart:478`) — cùng bệnh nhẹ hơn, mờ trên màn rộng. **Gộp hay
-   tách: còn chờ Paul chốt.**
+   (`lib/app.dart:478`) — cùng bệnh nhẹ hơn, mờ trên màn rộng. **Opus
+   chốt TÁCH (verdict `7604861464`) — Paul xác nhận khi duyệt PR #118:**
+   không sửa ở bước này; ghi thành mục hàng đợi trong
+   `harness/MUSE_STEPS.md` ở điều kiện xong (§8) để không rơi.
    (c) **Trần cache ảnh + evict** theo `harness/MUSE_STEPS.md:319-321`
    (trần `ResizeImage`/`cacheWidth`, `imageCache.maximumSizeBytes` ~64–100
-   MB, evict khi rời màn chơi): grep `lib/` xác nhận **chưa từng được cài**
-   (không có `maximumSizeBytes`/`evict` nào). **Gộp hay tách bước riêng:
-   còn chờ Paul chốt.** Nếu tách, contract này chỉ ghi cổng đo PSS §6 để
-   hồ sơ không mất.
+   MiB, evict khi rời màn chơi): grep `lib/` xác nhận app **chưa tự đặt
+   trần riêng** (không có `maximumSizeBytes`/`evict` nào) — nhưng cache
+   **không phải "không trần"**: `ImageCache` của Flutter có trần mặc
+   định **100 MiB / 1000 mục** (kiểm trong source SDK local:
+   `painting/image_cache.dart`, `_kDefaultSizeBytes = 100 << 20`,
+   `_kDefaultSize = 1000`). **Opus chốt TÁCH (verdict `7604861464`) —
+   Paul xác nhận khi duyệt PR #118:** việc tự đặt trần + evict là bước
+   riêng sau này; bước này chỉ ghi cổng đo PSS §6 và ghi mục hàng đợi
+   vào `harness/MUSE_STEPS.md` (§8).
 6. **Nút phóng to/thu nhỏ thật trong màn zoom cho TalkBack: ĐÃ CHỐT —
    có trong v1** (verdict `7602104588`). Thông số chốt: control **≥56 dp**,
    có nhãn; mỗi lần bấm nhân/chia scale theo **bước ×2 trong khoảng
@@ -138,7 +151,8 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
    cục hai cột của Words ở §2.3 dùng **một hàm điểm gãy dùng chung** (§7)
    để LAND-1 sau này không phải sửa lại cơ chế điểm gãy. Điều kiện xong
    của bước này gồm ghi mục hàng đợi LAND-1 kèm bằng chứng vào
-   `harness/MUSE_STEPS.md` (§8) — lỗi này không được rơi khỏi hàng đợi.
+   `harness/MUSE_STEPS.md` (§8), cùng hai mục hàng đợi của §0.5(b)/(c)
+   đã tách — các mục này không được rơi khỏi hàng đợi.
 9. Còn cần Paul khi chồng chạy (lệ UI-1/UI-2/UI-3): duyệt code owner các PR;
    áp một dòng ci.yml của bước này qua web UI (file hoàn chỉnh do phòng
    gửi); nghiệm thu máy thật + đo PERF/PSS trên A23 là **cổng phát hành**,
@@ -152,9 +166,9 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
 | S2-01 bố cục một `SingleChildScrollView` cho cả màn | Điện thoại dọc: khung tranh + tên **ghim cố định**, vùng câu/notice/bank cuộn riêng trong `Expanded` (§2.1); ngang rộng: hai cột (§2.3) | Thứ tự nội dung: tranh → tên → câu đang ghép → notice → word bank |
 | Nguồn ảnh Words: `_thumbImage` = thumb 600 px (`app.dart:579-580`, call site ~706) | Ảnh **play** với trần giải mã theo §2.4 (một biểu thức duy nhất, chốt ở §0/§2.4) | `thumbPath` vẫn là nguồn cho lưới puzzle select (đúng thiết kế, không chạm) |
 | S4-05 §6: CompletionScreen đường Words dùng `image: _thumbImage(asset)` — cùng nguồn thumb mà WordPlayScreen đang dùng (call site `lib/app.dart` ~757) | CompletionScreen đường Words dùng **cùng biểu thức §2.4 đã chốt** như màn Words (`ResizeImage(play, width: 1080)`), hết bất nhất với đường jigsaw trong cùng màn | `story: asset.textEn` và bố cục/semantics của CompletionScreen (UI-3) giữ nguyên; test WAF-T1-02 kiểm cả `CompletionScreen.image` ở đường Words |
-| Notice của màn Words ghim trong `SizedBox(height: 20)` (`word_play_screen.dart:254-255`) — chữ 200% bị cắt | Notice không ghim chiều cao cố định: chiều cao theo nội dung chữ ở mọi text scale, vẫn là live region | Văn bản notice và hành vi hiện notice giữ nguyên |
+| Notice của màn Words ghim trong `SizedBox(height: 20)` (`word_play_screen.dart:254-255`) — chữ 200% bị cắt | Notice không ghim chiều cao cố định 20 dp: **chiều cao tối thiểu đúng một dòng chữ** ở text scale hiện tại, cao hơn khi nội dung cần, vẫn là live region | Văn bản notice và hành vi hiện notice giữ nguyên |
 | Bất biến semantics S2-04 của Words: chip có nhãn vùng+vị trí, hai vùng container có nhãn, notice live region, "Puzzle completed" khi xong | Giữ toàn bộ, **cộng** nhãn cho khung tranh (hiện tranh không có nhãn semantics nào) và nhãn nút đóng/phóng-thu ở màn zoom (§2.5) | Không gỡ nhãn nào; cây semantics Sáng = Tối |
-| WID-WP-09 golden `word_play.png`, golden Tối `word_play_dark.png` (UI2-T5 khuôn) | Tạo lại cả hai ở bố cục mới, trạng thái tất định (§5) | Khuôn `shot()` + font thật + `pumpAndSettle` của các golden hiện có |
+| WID-WP-09 golden `word_play.png`, golden Tối `word_play_dark.png` (UI2-T5 khuôn) | Tạo lại cả hai ở bố cục mới bằng chính test khóa, trạng thái cuối tất định không cần `pumpAndSettle` (§5.1) | Khuôn `shot()` + font thật của các golden hiện có |
 | MUSE_STEPS §6: lưới chọn dùng thumb là đúng thiết kế | Không đổi — puzzle select không thuộc bước này | Toàn bộ §6 ngoài hàng trần cache ở §0.5(c) nếu được gộp |
 
 ## §2 — Quyết định thiết kế
@@ -170,7 +184,11 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   chip** (56 dp/hàng gồm runSpacing) ở ngang 288 dp, tổng **≈550–665 dp**
   cho cả hai vùng, **không bao giờ vừa một màn 320/390 cùng tranh 40%**
   (số ước lượng đã sửa theo verdict `7602104588` — số hàng chip thật đo
-  lại bằng widget test ở PR test).
+  lại bằng widget test ở PR test). **Đánh đổi ghi rõ ở 320×568, chữ
+  200%:** lúc mới vào ván, vùng cuộn chưa chắc thấy hàng chip nào của
+  word bank — tín hiệu cuộn lúc đó là dòng placeholder "Tap the words
+  below to build your sentence" của vùng câu; đó là hành vi chốt, không
+  phải lỗi (điểm 14 của verdict `7604861464`).
 - Khung tranh: trọn chiều ngang trừ padding hai phía (hiện 16 dp), 
   `BoxFit.contain` — **không cắt hình trong mọi trường hợp**; nền giấy +
   viền từ token có sẵn của Variant A (`PaperFoxTokens` surface/disc/edge —
@@ -180,22 +198,33 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   bố cục dự đoán được, golden ổn định; tranh panorama có giấy trên/dưới như
   tranh đóng khung, tranh dọc bị trần chặn chiều cao và có giấy hai bên —
   cả hai đuôi đều có zoom (§2.2) làm đường xem trọn.
+- **Định nghĩa "thân màn" (dùng cho mọi ràng buộc R và §0.4):** chiều
+  cao vùng nội dung của `Scaffold` dưới AppBar, sau khi trừ phần lấn của
+  `SafeArea` (notch/thanh hệ thống) — tức chiều cao thật mà `Column`
+  [khung tranh + tên + vùng cuộn] được phép dùng. Tỉ lệ 40% ở §0.4 và
+  các sàn R dưới đây đều tính trên thân màn theo nghĩa này.
 - **Ràng buộc đo được của bố cục điện thoại (ghim, test ở §4):**
   - **R1 — Tên tranh tối đa 2 dòng + ellipsis:** tên dài nhất trong data
     là `landscapes_1_10` (145 ký tự) — ở 2 dòng nó bị ellipsis, và đó là
     hành vi chốt, không phải lỗi; tên đầy đủ vẫn có trong nhãn semantics
     của khung tranh (§2.5).
   - **R2 — Vùng cuộn ≥ 1/3 chiều cao thân màn** ở 320×568, chữ 200%:
-    dưới sàn này ván không chơi được ở máy stress.
+    dưới sàn này ván không chơi được ở máy stress. Kèm trần phụ trợ đo
+    được ở đúng kích thước đó: **tổng đệm dọc cố định** (mọi khoảng đệm/
+    khoảng cách dọc ngoài khung tranh, tên tranh và nội dung vùng cuộn)
+    **≤ 40 dp**. Nếu hình học không đạt đồng thời R2 và trần đệm này thì
+    **DỪNG và báo issue #2** — không tự nới sàn hay trần (điểm 7 của
+    verdict `7604861464`).
   - **R3 — Ít nhất 2 hàng word bank nhìn thấy** ở 390×844 tại vị trí cuộn
     ban đầu (chữ 100%): người chơi phải thấy bank có thể cuộn và có chip
-    để bắt đầu mà không cần đoán.
+    để bắt đầu mà không cần đoán. Test ghim ở WAF-T1-01 (cùng kích thước
+    390×844, chữ 100%).
   - **R4 — Vùng cuộn dùng `SingleChildScrollView`, không lazy:** toàn bộ
     chip dựng ngay (không `ListView.builder`/lazy-build cho vùng câu và
     bank) — giữ hành vi tìm chip theo key và thứ tự semantics như hiện
     tại, và giữ chi phí dựng một lần đo được ở §6.
-  - **R5 — `SafeArea` bọc thân màn:** khung tranh, vùng cuộn và hai nút
-    ghim không bị notch/thanh hệ thống che ở mọi kích thước §4.
+  - **R5 — `SafeArea` bọc thân màn:** khung tranh và vùng cuộn không bị
+    notch/thanh hệ thống che ở mọi kích thước §4.
 - **Không thu tranh theo text scale** (chốt thiết kế): tranh là nội dung,
   người dùng chữ 200% càng cần nhìn tranh; chữ phình thì vùng chữ cuộn
   nhiều hơn (và notice không còn bị cắt — §1). Test WAF-T1-07 ghim hành
@@ -213,17 +242,25 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   thay route là mất cả hai. Route zoom là **route opaque** (màn Words
   không phải vẽ lại dưới zoom) và **không đụng `SystemChrome`** (không đổi
   thanh hệ thống khi mở/đóng zoom).
-- **Cờ chặn chạm kép:** mở zoom qua một cờ đang-mở kiểu `_navInFlight`
-  (lệ S3-09, `lib/app.dart:211`) — hai chạm nhanh liên tiếp chỉ mở **một**
-  route zoom. Và **không mở zoom khi ván đã xong** (`_completed == true`):
-  sau hoàn thành, chạm tranh không làm gì (màn hoàn thành là điểm đến,
-  không phải zoom).
+- **Cờ chặn chạm kép (cơ chế cố định, điểm 6 của verdict `7604861464`):**
+  một cờ đang-mở kiểu `_navInFlight` (lệ S3-09, `lib/app.dart:211`) với
+  vòng đời ghim cứng: cờ **bật trước khi push** route zoom, và **nhả
+  trong `finally`** sau khi lời gọi push hoàn tất (tức khi route zoom đã
+  pop) — không nhả ở chỗ nào khác. Handler mở zoom kiểm tra theo thứ tự:
+  widget còn `mounted`, ván **chưa** xong (`_completed == false`), cờ
+  đang tắt — thiếu một điều kiện là không mở. Hai chạm nhanh liên tiếp
+  chỉ mở **một** route zoom. Và **không mở zoom khi ván đã xong**: sau
+  hoàn thành, chạm tranh không làm gì (màn hoàn thành là điểm đến, không
+  phải zoom).
 - Đồng hồ trong lúc zoom mở: **chạy tiếp** (§0.3 đã chốt). Vì đồng hồ
   chạy tiếp và route chỉ đè lên, mở/đóng zoom không được reset, dừng hay
   trừ thời gian; vị trí cuộn của vùng chữ cũng phải nguyên vẹn sau khi
   đóng zoom. Test WAF-T1-04 ghim cả ba: trạng thái ván, elapsed, vị trí
   cuộn. Để test tiêm được thời gian, feat phải có **điểm tiêm stopwatch
-  `@visibleForTesting`** trên màn Words (cùng khuôn điểm tiêm của UI-3).
+  `@visibleForTesting`** trên màn Words (cùng khuôn điểm tiêm của UI-3)
+  cho phép tiêm **stopwatch giả** có elapsed điều khiển được và đọc được
+  trạng thái đang chạy — WAF-T1-04 assert bằng stopwatch giả đó (điểm 5
+  của verdict `7604861464`).
 - Zoom: `InteractiveViewer` (pinch + kéo, có sẵn trong Flutter) với
   **`minScale` 1, `maxScale` 4** (đã chốt, §0.6) +
   `TransformationController` nối chạm đúp: mỗi chạm đúp nhân scale theo
@@ -236,8 +273,12 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   `accessibleNavigation` bật, mở/đóng zoom không chạy hoạt ảnh chuyển
   route (hiện trạng thái cuối ngay, lệ UI-3).
 - Ảnh trong zoom: **play trọn** (không ResizeImage, hoặc trần 1600 = trọn;
-  giải mã max 9,5 MB — `maps_1_06`). **Play trọn chỉ nằm trong zoom**;
+  giải mã max 9,5 MiB — `maps_1_06`). **Play trọn chỉ nằm trong zoom**;
   ảnh ở màn chính theo §2.4.
+- **Nút điều khiển của màn zoom (điểm 10 của verdict `7604861464`):**
+  nút đóng và nút phóng/thu (§0.6) nằm trên một **thanh nền đục bằng
+  token `surface`/`disc`** (không để nút trôi trên tranh, không nền
+  trong suốt); mỗi nút **≥56 dp**, khoảng cách giữa các nút **≥12 dp**.
 - Đóng zoom: nút đóng rõ ràng ≥56 dp có nhãn (§2.5) + Back hệ thống; chạm
   đúp không đóng (tránh đóng nhầm khi đang phóng).
 - Nền màn zoom: **đã chốt — token `surface` theo theme** (không đen
@@ -255,7 +296,11 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   — tranh cột trái, câu/bank cột phải. 834×1112 **dọc giữ một cột** như
   điện thoại phóng to (điểm gãy xét cả hướng, không chỉ bề rộng — test
   WAF-T1-08 ghim cả bốn kích thước: 1112×834, 834×1112, 568×320,
-  844×390).
+  844×390). **Ví dụ biên ghim (điểm 9 của verdict `7604861464`):**
+  **800×600 là một cột** (w > h nhưng w < 834 và h ≥ 480 — cả hai nhánh
+  đều không trúng); hàm điểm gãy phải có **unit test ở các biên** (ngay
+  dưới/trên 834, ngay dưới/trên 480, và 800×600) trong WAF-T1-08, không
+  chỉ test qua bố cục.
 - Điểm gãy cài bằng **một hàm điểm gãy dùng chung** duy nhất (§7) — mọi
   nơi cần biết "đang hai cột hay một cột" gọi cùng hàm đó, để LAND-1
   (§0.8) dùng lại thay vì phát minh điểm gãy thứ hai.
@@ -265,9 +310,10 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   giữa dọc, tên tranh dưới tranh), câu + bank cột phải cuộn độc lập. Căn cứ
   số: tranh trung vị AR 1,262, cột tranh ~610 dp cho tranh cao ~483 dp
   trong thân ~778 dp — vừa. Tỉ lệ cột là đề xuất chờ chốt bằng golden.
-- Rộng hơn nữa (PC): có trần bề rộng nội dung hay không — **chưa có chuẩn
-  nào trong cây hiện tại được biết**; không tự phát minh trong contract
-  này, ghi vào danh sách chờ ở §10.
+- Rộng hơn nữa (PC): **đã chốt — WORDS-1 không đặt trần bề rộng nội
+  dung** (điểm chốt của verdict `7604861464`); câu hỏi trần bề rộng PC
+  ghi vào **hàng đợi LAND-1** trong `harness/MUSE_STEPS.md` (§8), vì
+  LAND-1 là bước xử lý bố cục rộng/ngang tiếp theo.
 - Thiết kế điểm gãy/hai cột không được mâu thuẫn hướng sửa lỗi tablet
   ngang (LAND-1, §0.8).
 
@@ -277,32 +323,39 @@ gộp/tách §0.5(b)/(c) (thứ tự LAND-1 đã chốt, §0.8).
   PR test (verdict `7602104588`):** màn chính dùng
   `ResizeImage(playPath, width: 1080)` — đúng biểu thức màn jigsaw
   (`app.dart:600`) và completion đường jigsaw, nên **dùng chung cache
-  entry** với hai màn kia cho cùng puzzle; giải mã trung vị 3,5 MB / max
-  6,0 MB. Lưu ý đã đo: `ResizeImage(width:)` chỉ chặn chiều ngang — tranh
+  entry** với hai màn kia cho cùng puzzle; giải mã trung vị 3,5 MiB / max
+  6,0 MiB. Lưu ý đã đo: `ResizeImage(width:)` chỉ chặn chiều ngang — tranh
   dọc 962×1600 không bị thu ở trần 1080. **Play trọn chỉ dùng trong zoom**
   (§2.2). Phương án (b) một bản trọn play duy nhất cho cả màn chính lẫn
-  zoom đã bị loại: màn chính không cần giải mã 9,5 MB khi bản 1080 dùng
+  zoom đã bị loại: màn chính không cần giải mã 9,5 MiB khi bản 1080 dùng
   chung cache đã đủ nét ở khung §0.4.
 - Kết luận có bằng chứng từ draft §2.3: play vốn bị pipeline chặn ở cạnh
-  dài 1600 px nên nâng từ thumb lên play **không phải rủi ro bộ nhớ lớn**;
-  rủi ro thật là cache tích lũy không trần (§0.5(c)) — đo trên A23, không
-  kết luận từ phép tính.
+  dài 1600 px nên nâng từ thumb lên play **không phải rủi ro bộ nhớ lớn**.
+  Về cache tích lũy: **bỏ khẳng định cũ "cache không trần"** (điểm 2 của
+  verdict `7604861464`) — `ImageCache` của Flutter có trần mặc định
+  **100 MiB / 1000 mục** (source SDK local `painting/image_cache.dart`:
+  `_kDefaultSizeBytes = 100 << 20`, `_kDefaultSize = 1000`), và app chưa
+  tự đặt trần riêng hay `evict` (grep `lib/` rỗng). Việc tự đặt trần +
+  evict đã chốt TÁCH (§0.5(c)); bước này chỉ đo PSS trên A23 (§6), không
+  kết luận bộ nhớ từ phép tính.
 - Completion đường Words dùng cùng biểu thức đã chốt ở mục này (§0.5(a)
   đã gộp), hết bất nhất 600/1080 trong cùng màn hoàn thành.
 
 ### 2.5 TalkBack / Semantics
 
-- Khung tranh là nút có nhãn gồm tên tác phẩm + hành động, ví dụ
-  "Artwork: <title>. Double tap to view full screen" — **chữ cuối chờ chốt**
-  cùng giọng UI hiện có; hành động mở zoom khai bằng **`onTapHint`** của
-  semantics (không nhét hướng dẫn vào giữa nhãn). Hiện trạng tranh không
-  có nhãn nào là lỗi phải sửa ở bước này, test WAF-T1-09 ghim.
+- **Bộ nhãn ĐÃ CHỐT (verdict `7604861464`)** — dùng nguyên văn, không
+  chờ chốt thêm: khung tranh là nút có nhãn **"Artwork: <title>"** (chỉ
+  tên tác phẩm, **không nhét hướng dẫn vào nhãn**) và hành động mở zoom
+  khai bằng **`onTapHint` = "view full screen"** của semantics. Hiện
+  trạng tranh không có nhãn nào là lỗi phải sửa ở bước này, test
+  WAF-T1-09 ghim.
 - Tên tranh hiển thị vẫn là text riêng: tránh đọc hai lần bằng cách gộp
   semantics hoặc exclude một phía — cơ chế chốt ở PR test, test ghim kết
   quả (mỗi tên tác phẩm xuất hiện đúng một lần trong cây semantics).
-- Màn zoom: nút đóng có nhãn (ví dụ "Close artwork" — chờ chốt), tranh có
-  nhãn tên tác phẩm; nút phóng to/thu nhỏ có nhãn và là control ≥56 dp
-  (§0.6 đã chốt có trong v1).
+- Màn zoom: nút đóng nhãn **"Close artwork"**, nút phóng to nhãn
+  **"Zoom in"**, nút thu nhỏ nhãn **"Zoom out"** (đã chốt, nguyên văn);
+  tranh trong zoom có nhãn tên tác phẩm; các nút là control ≥56 dp (§0.6
+  đã chốt có trong v1) trên thanh nền đục (§2.2).
 - Giữ nguyên bất biến S2-04 (§1): nhãn chip theo vùng+vị trí, hai vùng
   container, notice live region, thông báo hoàn thành.
 
@@ -312,8 +365,9 @@ Không đổi: sự kiện start bắn ở điểm điều hướng (`lib/app.da
 478–490), `onCompleted(elapsed)` đúng một lần khi ghép đúng, DAO/DB,
 engine word (`Sentence`/`validator` không chạm), nội dung/manifest (đợt
 soát 125 câu Words là việc riêng của điều phối, ngoài bước này — §11).
-Zoom là route phụ: **đề xuất không thêm sự kiện analytics** cho mở/đóng
-zoom (điểm còn mở, ghi ở §10). Điều hướng vào Words và thoát Words không
+Zoom là route phụ: **ĐÃ CHỐT — không thêm sự kiện analytics** cho
+mở/đóng zoom (verdict `7604861464`; hợp đồng analytics S4-01 đang khóa,
+không mở lại ở bước này). Điều hướng vào Words và thoát Words không
 đổi (zoom chỉ là route đè lên, Back đóng zoom trước).
 
 ## §4 — Test mới (viết trước, ID tiền tố WAF- — đã chốt ở §0.1)
@@ -323,10 +377,12 @@ File mới đề xuất `test/features/word_play/word_play_artwork_test.dart`
 bắt** — bài học verdict UI-3: test không nêu mutant là test có nguy cơ
 xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng mục.
 
-- WAF-T1-01 — **Hình học tranh:** ở 390×844, tranh AR trung vị hiện
+- WAF-T1-01 — **Hình học tranh + R3:** ở 390×844, tranh AR trung vị hiện
   `contain` trọn ngang trong khung, tỉ lệ render bằng tỉ lệ gốc, khung
-  đúng trần §0.4. *Mutant phải bắt:* đổi lại `BoxFit.cover` hoặc khung
-  64×64 → đỏ.
+  đúng trần §0.4; cộng kiểm **R3 ở đúng kích thước này, chữ 100%**: ít
+  nhất 2 hàng word bank nhìn thấy tại vị trí cuộn ban đầu. *Mutant phải
+  bắt:* đổi lại `BoxFit.cover` hoặc khung 64×64 → đỏ; khung phình ăn hết
+  vùng chữ (bank còn <2 hàng) → đỏ.
 - WAF-T1-02 — **Nguồn ảnh:** dựng **shell thật với loader giả** như
   khuôn `test/features/app_shell/word_completion_flow_test.dart` (manifest
   giả qua `AssetLoader` thật), vào màn Words và so **imageProvider +
@@ -338,23 +394,30 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
 - WAF-T1-03 — **Tranh ghim:** câu 31 token thật (`space_1_09`), cuộn vùng
   chữ tới cuối — rect của khung tranh vẫn nguyên trong viewport, tên
   tranh vẫn hiện. *Mutant:* gộp lại một scroll chung → đỏ.
-- WAF-T1-04 — **Zoom giữ ván + đồng hồ + vị trí cuộn:** tiêm stopwatch
-  qua điểm tiêm `@visibleForTesting` (§2.2); chọn vài token (và gây
-  notice nếu dựng được), cuộn vùng chữ tới một vị trí khác đầu, mở zoom,
-  đóng — board, thứ tự chip đã chọn, notice và **vị trí cuộn** y nguyên;
-  **assert elapsed**: đồng hồ chạy tiếp qua đoạn zoom (§0.3 đã chốt) nên
-  elapsed sau khi đóng zoom ≥ elapsed trước khi mở và không về 0; hoàn
-  thành ván sau đó vẫn `onCompleted` đúng một lần với elapsed đó.
-  *Mutant:* `pushReplacement`, dựng lại State, reset/dừng stopwatch khi
-  mở zoom, hoặc vùng cuộn bị đưa về đầu → đỏ.
+- WAF-T1-04 — **Zoom giữ ván + đồng hồ + vị trí cuộn:** tiêm **stopwatch
+  giả** qua điểm tiêm `@visibleForTesting` (§2.2) — elapsed điều khiển
+  được theo bước Δ xác định, đọc được trạng thái đang chạy; chọn vài
+  token (và gây notice nếu dựng được), cuộn vùng chữ tới một vị trí khác
+  đầu, mở zoom, đóng — board, thứ tự chip đã chọn, notice và **vị trí
+  cuộn** y nguyên; **assert đồng hồ bằng số chính xác**: trong lúc zoom
+  mở, stopwatch giả vẫn **đang chạy** (`isRunning` đúng) và sau khi đóng
+  zoom **elapsed == e0 + Δ** (e0 = elapsed ngay trước khi mở, Δ = thời
+  gian giả cho trôi qua đoạn zoom) — không chỉ "≥" hay "không về 0";
+  hoàn thành ván sau đó vẫn `onCompleted` đúng một lần với elapsed đó.
+  *Mutant:* `pushReplacement`, dựng lại State, reset stopwatch khi mở
+  zoom, **tạm dừng stopwatch khi zoom mở**, hoặc vùng cuộn bị đưa về đầu
+  → đỏ.
 - WAF-T1-05 — **Zoom thật sự phóng + chặn mở sai:** chạm đúp → scale của
   `TransformationController` đi đúng bước ×2 (1→2→4), chạm đúp ở 4 → về
   đúng 1; nút phóng/thu TalkBack (§0.6) đi cùng bước và cùng khoảng
   [1, 4]; nút đóng và Back hệ thống đều đóng được zoom. Hai chạm mở zoom
   liên tiếp thật nhanh chỉ mở **một** route (cờ chặn chạm kép §2.2);
-  sau khi ván `_completed`, chạm tranh **không** mở zoom. *Mutant:*
-  InteractiveViewer không nối controller, double-tap không làm gì,
-  thiếu cờ chặn (mở hai route), hoặc vẫn mở zoom sau hoàn thành → đỏ.
+  đóng zoom xong (cờ đã nhả ở `finally`) thì chạm lại mở lại được đúng
+  một route; sau khi ván `_completed`, chạm tranh **không** mở zoom.
+  *Mutant:* InteractiveViewer không nối controller, double-tap không
+  làm gì, thiếu cờ chặn (mở hai route), cờ không nhả sau khi pop (không
+  mở lại được), nhả cờ sớm trước khi pop, hoặc vẫn mở zoom sau hoàn
+  thành → đỏ.
 - WAF-T1-06 — **Hai đuôi phân bố:** tranh dọc 0,601 (`space_1_02`) và
   panorama 2,424 (`landmarks_1_08`) đều không tràn, không bị cắt, khung
   đúng trần §0.4. *Mutant:* khung theo AR cố định 4:3 hoặc `BoxFit.fill`
@@ -362,35 +425,42 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
 - WAF-T1-07 — **Stress chữ to:** 320×568, chữ 200% — fixture ghim: **câu
   31 token cố định** (`space_1_09`) và **tên dài nhất `landscapes_1_10`
   (145 ký tự, bị ellipsis ở 2 dòng theo R1 nhưng không overflow)**; kiểm
-  các ràng buộc R1–R5 ở kích thước này (vùng cuộn ≥ 1/3 thân màn — R2);
-  không exception/overflow bố cục, mọi chip tới được bằng cuộn vùng chữ,
+  các ràng buộc R1–R5 ở kích thước này (vùng cuộn ≥ 1/3 thân màn — R2;
+  **tổng đệm dọc cố định ≤ 40 dp** — trần phụ trợ của R2, §2.1); không
+  exception/overflow bố cục, mọi chip tới được bằng cuộn vùng chữ,
   khung tranh vẫn nguyên trần (không thu theo text scale, §2.1), nút mở
-  zoom vẫn chạm được, notice hiện đủ chiều cao chữ (không còn bị
-  `SizedBox` 20 dp cắt — §1). Cộng **vòng qua cả 125 câu thật** ở cùng
-  kích thước stress: không câu nào gây overflow/exception bố cục.
-  *Mutant:* bỏ `Expanded`/vùng cuộn riêng, ghim lại notice 20 dp, hoặc
-  tên để 1 dòng tràn → đỏ.
+  zoom vẫn chạm được, notice hiện đủ chiều cao chữ với chiều cao tối
+  thiểu một dòng (không còn bị `SizedBox` 20 dp cắt — §1). Cộng **vòng
+  qua cả 125 câu thật** ở cùng kích thước stress: không câu nào gây
+  overflow/exception bố cục. *Mutant:* bỏ `Expanded`/vùng cuộn riêng,
+  ghim lại notice 20 dp, đệm dọc phình quá 40 dp, hoặc tên để 1 dòng
+  tràn → đỏ.
 - WAF-T1-08 — **Hai cột (cả tablet và điện thoại ngang):** 1112×834:
   tranh cột trái, câu/bank cột phải, hai vùng không chồng nhau, cuộn cột
-  phải không kéo tranh. 834×1112: vẫn một cột. **568×320 và 844×390
-  (điện thoại ngang, nhánh `h < 480` của điểm gãy §2.3): hai cột**, kiểm
-  ở **cả chữ 100% và chữ 200%** — không overflow, chip tới được, tranh
-  cột trái còn nhìn được. *Mutant:* điểm gãy chỉ theo bề rộng (iPad dọc
-  bị hai cột), hoặc thiếu nhánh `h < 480` (điện thoại ngang bị một cột
-  dọc) → đỏ.
-- WAF-T1-09 — **Semantics:** nút khung tranh có nhãn gồm tên tác phẩm và
-  `onTapHint` cho hành động mở zoom; nút đóng và nút phóng/thu (§0.6) có
-  nhãn; tên tác phẩm xuất hiện đúng một lần trong cây semantics; hai
-  vùng chip giữ nhãn S2-04; cây Sáng = Tối. *Mutant:* tranh không nhãn
-  như hiện tại, tên bị đọc hai lần, hoặc hướng dẫn bị nhét vào nhãn thay
-  vì `onTapHint` → đỏ.
+  phải không kéo tranh. 834×1112: vẫn một cột. **800×600: một cột**
+  (điểm 9 của verdict `7604861464`). **568×320 và 844×390 (điện thoại
+  ngang, nhánh `h < 480` của điểm gãy §2.3): hai cột**, kiểm ở **cả chữ
+  100% và chữ 200%** — không overflow, chip tới được, tranh cột trái còn
+  nhìn được. Cộng **unit test trực tiếp hàm điểm gãy ở các biên**: ngay
+  dưới/trên bề rộng 834, ngay dưới/trên chiều cao 480, và 800×600.
+  *Mutant:* điểm gãy chỉ theo bề rộng (iPad dọc bị hai cột), thiếu nhánh
+  `h < 480` (điện thoại ngang bị một cột dọc), hoặc biên lệch một đơn vị
+  (800×600 thành hai cột) → đỏ.
+- WAF-T1-09 — **Semantics:** nút khung tranh có nhãn đúng **"Artwork:
+  <title>"** và `onTapHint` đúng **"view full screen"** (§2.5 đã chốt);
+  nút đóng nhãn **"Close artwork"**, nút phóng/thu nhãn **"Zoom in"** /
+  **"Zoom out"**; tên tác phẩm xuất hiện đúng một lần trong cây
+  semantics; hai vùng chip giữ nhãn S2-04; cây Sáng = Tối. *Mutant:*
+  tranh không nhãn như hiện tại, tên bị đọc hai lần, hướng dẫn bị nhét
+  vào nhãn thay vì `onTapHint`, hoặc nhãn nút khác chữ đã chốt → đỏ.
 - WAF-T1-10 — **Golden các trạng thái MỚI (không trùng golden đã khóa):**
   golden `word_play.png` (WID-WP-09) và `word_play_dark.png`
   (UI2-T5-07) thuộc §5 — tạo lại ở đó, **không** dựng lại ở test này.
   Test này chỉ chụp hai trạng thái chưa có golden nào: **màn zoom**
   (`test/goldens/word_zoom.png`, Sáng, scale 1, trạng thái tất định) và
   **bố cục hai cột** (`test/goldens/word_play_wide.png`, 1112×834,
-  Sáng), cùng khuôn `shot()` + font thật + `pumpAndSettle`. *Mutant:*
+  Sáng), cùng khuôn `shot()` + font thật, trạng thái cuối tất định
+  **không cần `pumpAndSettle`** (cùng điều kiện feat như §5.1). *Mutant:*
   chụp giữa trạng thái chưa settle / sai theme / zoom ở scale khác 1 →
   đỏ (golden là test so byte, mutant ở đây là quy trình chụp, ghi rõ).
 - WAF-T1-11 — **Thiếu ảnh:** fixture thiếu/lỗi ảnh → khung giấy rỗng đúng
@@ -416,13 +486,17 @@ dòng chưa đọc lại):
 
 1. **Golden `test/goldens/word_play.png`** (WID-WP-09, trong
    `word_play_test.dart`) và **`test/goldens/word_play_dark.png`**
-   (UI2-T5-07, trong `ui2_dark_goldens_test.dart`): tạo lại cả hai PNG ở
-   bố cục mới, trạng thái cuối tất định, cùng khuôn `shot()` + font thật
-   + `pumpAndSettle` sau `shot(...)` (bài học C2 của UI-3). PNG vào bằng
-   tree-sync từ head feat như UI-1/UI-2/UI-3. **File
-   `ui2_dark_goldens_test.dart` không đổi một byte nào** — chỉ PNG của
-   nó đổi; golden mới của bước này nằm ở WAF-T1-10 với tên riêng
-   (`word_zoom.png`, `word_play_wide.png`), không trùng hai golden này.
+   (UI2-T5-07, trong `ui2_dark_goldens_test.dart`): **cả hai PNG tạo lại
+   bằng chính test khóa của chúng** (khuôn `shot()` + font thật của từng
+   test — điểm 11 của verdict `7604861464`), ở bố cục mới. Điều kiện
+   kèm theo cho feat: màn Words ở trạng thái chụp phải **đạt trạng thái
+   cuối tất định mà không cần `pumpAndSettle`** — không hoạt ảnh treo,
+   không frame chờ vô hạn sau khi dựng xong; trạng thái cuối phải tới
+   được bằng số pump hữu hạn xác định. PNG vào bằng tree-sync từ head
+   feat như UI-1/UI-2/UI-3. **File `ui2_dark_goldens_test.dart` không
+   đổi một byte nào** — chỉ PNG của nó đổi; golden mới của bước này nằm
+   ở WAF-T1-10 với tên riêng (`word_zoom.png`, `word_play_wide.png`),
+   không trùng hai golden này.
 2. **`word_play_test.dart` (WID-WP-01..18, 20):** dự kiến xanh nguyên —
    các khẳng định là hành vi (chip, vùng, hoàn thành). Phải chạy chứng
    minh ở PR test. Nếu có khẳng định nào ghim bố cục cũ (ví dụ tìm tranh
@@ -444,34 +518,37 @@ dòng chưa đọc lại):
    + hai golden tạo lại + file test mới; không xoá mục nào khác.
 6. §0.5(a) đã gộp (completion đường Words): golden/test của completion
    bị chạm tới đâu, sửa khóa tới đó theo đúng nguyên tắc trên và ghi vào
-   danh sách đỏ kỳ vọng. Nếu §0.5(b) được Paul chốt gộp sau: áp cùng
-   nguyên tắc cho mode select — phạm vi cụ thể bổ sung vào contract này
-   bằng bản sửa trước khi mở PR test, không tự mở rộng trong lúc làm.
+   danh sách đỏ kỳ vọng. §0.5(b) mode select và §0.5(c) trần cache đã
+   chốt TÁCH (§0.5) — **không thuộc sửa khóa của bước này**; không tự mở
+   rộng phạm vi trong lúc làm.
 
 ## §6 — Maestro và đo máy thật (PERF/PSS)
 
-- **Maestro: không chạm Words.** `.maestro/` hiện chỉ có
-  `persistence_restart.yaml` và `store_fake_purchase.yaml`, grep "word"
-  cả hai file = rỗng. Điều kiện giữ nguyên: cả hai flow xanh **không sửa
-  một byte**, chạy trên AVD như lệ. Bước này không thêm flow Maestro cho
-  Words (không có hạ tầng flow Words để mở rộng trong phạm vi này; việc
-  thêm flow tối thiểu là điểm còn mở ở §10).
+- **Maestro: không chạm Words — ĐÃ CHỐT** (verdict `7604861464`).
+  `.maestro/` hiện chỉ có `persistence_restart.yaml` và
+  `store_fake_purchase.yaml`, grep "word" cả hai file = rỗng. Điều kiện
+  giữ nguyên: cả hai flow xanh **không sửa một byte**, chạy trên AVD như
+  lệ. Bước này **không thêm flow Maestro cho Words** — chốt, không còn
+  là điểm mở.
 - **Cổng đo trước khi khóa số (đầu chồng feat):** trên Galaxy A23 của
   Paul, ghi `adb shell wm size` + `wm density` vào progress — đây là
   nguồn dp/density duy nhất được dùng để chốt số suy từ máy chuẩn (§0.7).
 - **Đo trên A23, profile mode** (AVD chỉ indicative như lệ PERF-03/04):
   (a) mở màn Words với tranh nặng nhất theo hai nghĩa đã đo:
   `landscapes_1_21` (file play nặng nhất, 859 KiB) và `maps_1_06` (giải
-  mã lớn nhất, 9,5 MB) — thời gian tới khung ổn định và p90 frame khi
+  mã lớn nhất, 9,5 MiB) — thời gian tới khung ổn định và p90 frame khi
   cuộn vùng chữ với câu 31 token; (b) mở/đóng zoom + pinch — p90 ≤
   `frame_p90_ms` (16 ms); (c)
   `dumpsys meminfo` Total PSS sau chuỗi thật: chọn puzzle → mode select
   → Words → zoom → hoàn thành → puzzle khác, lặp ×5, để thấy cache tích
-  lũy có trần hay không (liên quan trực tiếp §0.5(c)).
-- **Ngưỡng PSS tuyệt đối: chờ Opus/Paul chốt.** Số cũ ~250 MB trong
-  MUSE_STEPS §6 là cho máy 2–3 GB; máy chuẩn nay 4 GB — contract này
-  không tự đặt ngưỡng mới. Có tách một PERF riêng (kiểu PERF-05 cho cuộn
-  Words + zoom) hay gộp vào cổng máy thật ở mục này: câu hỏi §10.
+  lũy theo số vòng (liên quan trực tiếp §0.5(c)).
+- **PERF/PSS — ĐÃ CHỐT (verdict `7604861464`):** đo hiệu năng của bước
+  này **gộp vào cổng §6 này, không tách PERF-05 riêng**. Ngưỡng PSS là
+  ngưỡng **"phẳng" theo vòng**: **Total PSS vòng 5 − vòng 2 ≤ ~30 MiB**
+  (cache đạt trạng thái ổn định thì PSS không được leo theo số vòng);
+  **không đặt ngưỡng PSS tuyệt đối mới** — số cũ ~250 MiB trong
+  MUSE_STEPS §6 là cho máy 2–3 GB, máy chuẩn nay 4 GB, và contract này
+  không thay nó.
 - Số đo ghi trong PR feat (lệnh đã chạy + số thật); nghiệm thu máy thật
   là cổng phát hành, không chặn merge (lệ §0.9).
 
@@ -481,8 +558,8 @@ Tên bước đã chốt là **WORDS-1** (§0.1); bước landscape riêng tên
 **LAND-1** (§0.8) — không bước nào trong chồng này được đặt tên khác.
 
 - PR contract: `harness/contracts/WORDS-1.md` (Paul duyệt; lời duyệt xác
-  nhận §0.1–§0.4 và các quyết gộp/tách còn mở §0.5(b)/(c), thứ tự LAND-1 (đã chốt: ngay sau WORDS-1, trước UI-4)
-  §0.8).
+  nhận §0.1–§0.4, **xác nhận TÁCH §0.5(b)/(c)** theo chốt của Opus, và
+  thứ tự LAND-1 (đã chốt: ngay sau WORDS-1, trước UI-4) §0.8).
 - PR test: file test mới §4, sửa khóa §5 (gồm hai golden qua tree-sync),
   `harness/tests.lock`. Không sửa thresholds trừ khi §0.4 chốt một trần
   cần ghi vào thresholds — nếu có, ghi kèm dẫn lời duyệt.
@@ -492,17 +569,24 @@ Tên bước đã chốt là **WORDS-1** (§0.1); bước landscape riêng tên
   chung** cho định nghĩa hai cột §2.3 (đặt ở nơi cả màn Words và LAND-1
   sau này cùng gọi được; tên/vị trí ghi trong thân PR feat),
   `lib/app.dart` đúng dòng cấp ảnh Words theo §2.4 và đúng dòng
-  completion đường Words (§0.5(a) đã gộp; mode select chỉ khi §0.5(b)
-  được Paul chốt gộp; trần cache chỉ khi §0.5(c) được Paul chốt gộp —
-  điểm chạm cụ thể ghi trong thân PR), `tool/check_e_step.sh` nhánh
+  completion đường Words (§0.5(a) đã gộp; mode select và trần cache đã
+  chốt TÁCH ở §0.5(b)/(c) — **không chạm** ở bước này), `tool/check_e_step.sh` nhánh
   WORDS-1 (định nghĩa dưới) + `tool/evaluate.sh` một dòng,
-  `harness/MUSE_STEPS.md` (gồm mục hàng đợi LAND-1 — §8),
+  `harness/MUSE_STEPS.md` (gồm ba mục hàng đợi ở §8: LAND-1, mode
+  select, trần cache + evict — kèm thứ tự WORDS-1 → LAND-1 → UI-4),
   `harness/progress.md`; Paul áp một dòng ci.yml qua web UI (phòng gửi
   link edit đúng nhánh + file hoàn chỉnh như lệ UI-3).
-- CODEOWNERS: mọi PR của chồng này chỉ chạm đường đã có chủ trong
-  `.github/CODEOWNERS` hiện hành (`/test/`, `/harness/tests.lock`,
-  `/harness/contracts/`, `/tool/`, `/.github/` — Paul là code owner);
-  không PR nào của bước này sửa `.github/CODEOWNERS`.
+- **Bảng duyệt theo PR** (thay cho ghi chú CODEOWNERS chung — điểm 12
+  của verdict `7604861464`): Paul là code owner duy nhất theo
+  `.github/CODEOWNERS` hiện hành; không PR nào của bước này sửa
+  `.github/CODEOWNERS`. Từng PR cần lời duyệt của Paul trên đúng head
+  của nó cho đúng phạm vi sau:
+
+  | PR | Đường chạm chính | Paul duyệt gì trên PR đó |
+  |---|---|---|
+  | Contract | `harness/contracts/WORDS-1.md` | §0.1–§0.4, xác nhận TÁCH §0.5(b)/(c), thứ tự LAND-1 §0.8 |
+  | Test | file test mới §4, sửa khóa §5, hai golden qua tree-sync, `harness/tests.lock` (đường `/test/`, `/harness/tests.lock`) | Danh sách đỏ kỳ vọng §4 và mọi sửa khóa §5 |
+  | Feat | `lib/features/word_play/**`, `lib/app.dart` (đúng dòng §2.4 + §0.5(a)), `tool/check_e_step.sh` + `tool/evaluate.sh` (đường `/tool/`), `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml áp qua web UI trên nhánh feat (đường `/.github/`) |
 - Không đụng: `content/`, `config/`, DAO/DB, engine word, token/theme,
   `.maestro/`, puzzle select, màn jigsaw (gồm lỗi tablet ngang — bước
   riêng LAND-1, §0.8).
@@ -536,10 +620,16 @@ giữa nhánh test và nhánh feat rỗng** (lệ chồng UI-1/UI-2/UI-3); **gol
 có sẵn nào ngoài `word_play.png`/`word_play_dark.png` đổi byte thì DỪNG
 và báo issue #2** (kể cả golden completion nếu §0.5(a) chạm — tạo lại
 golden ngoài danh sách §5 là dừng); Maestro hai flow xanh
-không sửa; số đo A23 §6 ghi trong PR feat; **mục hàng đợi LAND-1 kèm
-bằng chứng (hồ sơ `ui-queue-tablet-landscape.md` + 4 screenshot) đã ghi
-vào `harness/MUSE_STEPS.md`** để bước landscape không rơi khỏi hàng
-đợi dù thứ tự của nó đã chốt ngay sau WORDS-1 (§0.8); bước 9 trên main PASS.
+không sửa; số đo A23 §6 ghi trong PR feat; **ba mục hàng đợi đã ghi
+vào `harness/MUSE_STEPS.md`**: (i) **LAND-1 kèm bằng chứng** (hồ sơ
+`ui-queue-tablet-landscape.md` + 4 screenshot) và **kèm câu hỏi trần bề
+rộng PC** (§2.3) — thứ tự ghi rõ trong MUSE_STEPS là **WORDS-1 →
+LAND-1 → UI-4**; (ii) **mode select** — sửa nguồn thumb 600 trong khung
+160 dp (§0.5(b) đã tách); (iii) **trần cache ảnh + evict** — tự đặt
+`imageCache.maximumSizeBytes` + evict khi rời màn chơi (§0.5(c) đã
+tách; ghi kèm trần mặc định hiện tại 100 MiB/1000 mục để bước sau có
+điểm xuất phát). Ba mục này không được rơi khỏi hàng đợi; bước 9 trên
+main PASS.
 Nghiệm thu máy thật (mở Words + zoom trên A23, TalkBack thủ công, phòng
 tối/sáng) là cổng phát hành, không chặn merge. Giao diện vào build kế
 tiếp theo quyết định build của Paul/điều phối, không tự publish.
@@ -553,7 +643,7 @@ tiếp theo quyết định build của Paul/điều phối, không tự publish
   cover từ thumb 600 làm chi tiết câu nhắc tới (mái đỏ, hàng rào, sườn đồi
   ở `landscapes_1_02`) không nhìn được, và scroll chung làm tranh biến mất
   khi cuộn ghép chữ. Paul bắt bệnh này trên máy thật 10/12/2026. Data ủng
-  hộ cách chữa: 114/125 tranh ngang, play chỉ 1600 px / ≤9,5 MB giải mã
+  hộ cách chữa: 114/125 tranh ngang, play chỉ 1600 px / ≤9,5 MiB giải mã
   nên tranh lớn không đắt; câu dài nhất 31 token bắt buộc vùng chữ cuộn
   riêng dưới tranh ghim.
 - **Nguyên tắc tâm lý theo số** (theo đúng định nghĩa rubric §5.2 —
@@ -581,10 +671,16 @@ tiếp theo quyết định build của Paul/điều phối, không tự publish
   một cơ chế trần thứ hai không có bằng chứng cần); **bản play trọn cho
   cả màn chính** (§2.4 phương án (b) — màn chính dùng bản 1080 chung
   cache là đủ); gộp sửa lỗi tablet ngang vào bước này (Opus chốt bước
-  riêng LAND-1 ở §0.8 — khác màn jigsaw, thứ tự đã chốt); sửa nội dung
+  riêng LAND-1 ở §0.8 — khác màn jigsaw, thứ tự đã chốt); **gộp mode
+  select và trần cache + evict vào bước này** (Opus chốt TÁCH ở verdict
+  `7604861464`, §0.5(b)/(c) — giữ bước Words đúng một màn, hai việc kia
+  vào hàng đợi MUSE_STEPS §8); **tách PERF-05 riêng, đặt ngưỡng PSS
+  tuyệt đối mới, thêm analytics cho zoom, thêm flow Maestro cho Words,
+  đặt trần bề rộng PC ở WORDS-1** (cả năm đều bị Opus loại ở verdict
+  `7604861464` — §6, §3, §2.3); sửa nội dung
   125 câu trong bước này (đợt soát clues riêng, §11).
 
-## §10 — Chốt của Opus (verdict `7602104588`) và điểm còn mở
+## §10 — Chốt của Opus (verdict `7602104588` và `7604861464`)
 
 **Opus đã chốt** (đã ghi vào thân contract ở các mục dẫn chiếu, không
 còn là câu hỏi):
@@ -603,19 +699,24 @@ còn là câu hỏi):
    (§2.2).
 6. **Lỗi tablet ngang: bước riêng LAND-1**; thứ tự đã chốt theo đề xuất của Opus (Paul quyết 11/12/2026; Opus
    đề xuất ngay sau WORDS-1, trước UI-4) — §0.8.
+7. **§0.5(b) mode select: TÁCH. §0.5(c) trần cache + evict: TÁCH**
+   (verdict `7604861464`) — Paul xác nhận khi duyệt PR #118; cả hai ghi
+   thành mục hàng đợi trong `harness/MUSE_STEPS.md` ở điều kiện xong
+   (§0.5, §8).
+8. **Đo hiệu năng: gộp vào cổng §6, không tách PERF-05.** PSS "phẳng":
+   vòng 5 − vòng 2 ≤ ~30 MiB; không đặt ngưỡng PSS tuyệt đối mới (§6).
+9. **Analytics mở zoom: không thêm sự kiện** — hợp đồng analytics S4-01
+   đang khóa (§3).
+10. **Maestro: không thêm flow cho Words** ở bước này (§6).
+11. **Trần bề rộng nội dung ở PC: không đặt ở WORDS-1** — câu hỏi này
+    ghi vào hàng đợi LAND-1 (§2.3, §8).
+12. **Bộ nhãn zoom:** khung "Artwork: <title>" với `onTapHint` "view
+    full screen"; nút "Close artwork", "Zoom in", "Zoom out" (§2.5).
+13. **Cache:** `ImageCache` mặc định 100 MiB/1000 mục — bỏ khẳng định
+    "cache không trần" (§0.5(c), §2.4).
 
-**Điểm còn mở** (chưa ai chốt; không chặn soát contract này):
-
-7. **Gộp/tách §0.5(b) mode select và §0.5(c) trần cache + evict** —
-   chờ Paul (§0.5).
-8. **Đo hiệu năng:** tách PERF riêng (PERF-05) cho cuộn Words + zoom hay
-   gộp cổng §6; ngưỡng PSS tuyệt đối cho A23 4 GB (§6).
-9. **Analytics mở zoom:** giữ đề xuất không thêm sự kiện (§3), hay đo
-   tỉ lệ mở zoom để biết người chơi có dùng không?
-10. **Maestro:** giữ không flow Words (§6), hay thêm flow Words tối
-    thiểu khi đã có màn zoom (mở Words → mở/đóng zoom → hoàn thành)?
-11. **Trần bề rộng nội dung ở PC** (§2.3): chưa có chuẩn trong cây; để
-    golden quyết hay chốt chuẩn ở PR test?
+**Không còn câu hỏi mở.** Việc duy nhất còn chờ Paul là xác nhận TÁCH
+§0.5(b)/(c) trong lời duyệt PR #118 (mục 7 ở trên).
 
 ## §11 — Ngoài phạm vi
 
@@ -626,5 +727,7 @@ nội dung 125 câu Words và lỗi dữ liệu manifest (đợt soát clues/Gem
 Opus Max riêng của điều phối — gồm cả việc trần 22 token cho câu Level 1
 mà Opus Max đã nêu ở verdict Words `7583833919`, thuộc đợt nội dung,
 không thuộc bước giao diện này); đổi engine word/chip kéo-thả; âm
-thanh/haptic; Daily/Mystery/v1.1; trần cache nếu §0.5(c) chốt tách bước
-riêng; publish/build phát hành; tài khoản/tiền.
+thanh/haptic; Daily/Mystery/v1.1; **sửa nguồn ảnh mode select (§0.5(b)
+đã tách — mục hàng đợi MUSE_STEPS)**; **trần cache + evict (§0.5(c) đã
+tách — mục hàng đợi MUSE_STEPS)**; publish/build phát hành; tài
+khoản/tiền.
