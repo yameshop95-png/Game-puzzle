@@ -15,8 +15,9 @@ Nguồn chốt:
   `disableAnimations` hoặc TalkBack bật → hiện ngay trạng thái cuối; trần tổng
   ≤ 2.500 ms (trạng thái xác nhận xem §0.2); node "Completed" và "Play again"
   có mặt từ khung đầu; Maestro persistence xanh không sửa. Đo PERF-04 (profile)
-  trên máy Paul theo luật cổng phương án A ở §6 (trung vị 5 lượt Impeller bật,
-  p90 ≤ 16 ms; lượt tắt đo để chẩn đoán); chạy lại PERF-03.
+  trên máy Paul theo luật cổng phương án A ở §6 (trung vị — tính riêng từng
+  chỉ số — của 5 lượt xác nhận Impeller bật, cùng commit, cùng phiên, p90
+  ≤ 16 ms; ít nhất một lượt tắt đo để chẩn đoán, không chặn); chạy lại PERF-03.
 - **Paul duyệt đảo F2 lúc 17:51 AEDT 10/12/2026** (phòng build): thứ tự cuộn
   thành **tranh → tên puzzle → truyện → Time**. Đây là việc Paul cần quyết số 5
   của verdict cổng; thủ tục theo điểm (e): sửa contract, viết lại WID-CP-10(ii),
@@ -56,6 +57,16 @@ Nguồn chốt:
    của Paul trên PR #115 (cho §0.1–§0.4, gồm trần §0.2) và trên PR test (cho
    `reference_device`, §0.5). Hiện chưa có lời duyệt nào của Paul; comment của
    James không tính là lời duyệt. Chưa có lời duyệt PR #115 thì chưa mở PR test.
+8. Luật cổng PERF-04 — phương án A (ghi theo đúng §0.7): Opus đề xuất ở comment
+   issue #2 `7611246740` (cổng theo renderer mặc định — Impeller bật — thay vì
+   bắt buộc cả hai chế độ). **Paul quyết chọn phương án A lúc 16:52 AEDT
+   11/12/2026 trong phòng build**; bản James ghi lại quyết định đó nằm ở comment
+   `7611551406` và thân PR #120 — bản ghi lại không phải xác nhận của chính
+   Paul. **Xác nhận của chính Paul trên GitHub:** comment của Paul trên PR
+   #120 `7616670375` (20:55 AEDT 11/12/2026), nêu rõ phương án A và duyệt PR
+   #120 tại head lúc đó; lời duyệt code owner tại head cuối của PR #120 là căn
+   cứ chốt. Định nghĩa luật đầy đủ ở §6; đồng bộ ở `harness/thresholds.yaml`
+   (khóa `perf_04_p90_ms`) và rubric §5.3.
 
 ## §1 — Điều khoản đã khóa bị chạm
 
@@ -156,7 +167,14 @@ Bất biến (nguyên verdict Q3 + rubric nhịp 4):
   - Cơ chế: một hằng cấu hình nội bộ của màn, kèm **điểm tiêm test
     `@visibleForTesting`** để UI3-T1-12 dựng được cả ba nấc. **Chỉ hạ nấc khi
     PERF-04 trên máy chuẩn (§0.5) trượt p90 theo luật cổng ở §6 (phương án A:
-    trung vị 5 lượt Impeller bật; lượt tắt không chặn)** — hạ một nấc bằng đổi hằng + ghi
+    trung vị 5 lượt Impeller bật; lượt tắt không chặn), và chỉ sau phép thử
+    phân pha: trước khi lấy một lượt trượt làm căn cứ hạ nấc, phải phân pha
+    timeline của lượt đó (pha nghi thức hoàn thành tách khỏi pha giải màn
+    chơi/chuyển cảnh) và ghi kết quả phân pha vào hồ sơ đo — nếu phần trượt
+    nằm ngoài pha nghi thức thì không hạ nấc vì lượt đó, mà báo issue #2 xin
+    quyết định riêng (tiền lệ: lượt Impeller tắt tại main `fc34ca0` trượt ở
+    pha giải màn chơi, không phải pha nghi thức — phân pha ở verdict
+    `7611246740`)** — hạ một nấc bằng đổi hằng + ghi
     sổ, không cần contract mới; số AVD indicative không đủ căn cứ hạ nấc.
     Không tự đo máy lúc chạy để chọn nấc trong v1 (tránh hành vi không tất
     định trong test).
@@ -279,33 +297,41 @@ khóa nào không settle được, đó là lỗi của feat, không phải lý 
 - **PERF-04 ở file mới `integration_test/perf_ritual_test.dart`, thuộc PR
   test** (C3 — không phải PR feat). **Không sửa `integration_test/perf_test.dart`**
   và không sửa driver đã khóa `test_driver/perf_driver.dart` (tests.lock dòng
-  65), vì driver chỉ tóm tắt `data['timeline']` — nên **PERF-04 giữ đúng
+  67), vì driver chỉ tóm tắt `data['timeline']` — nên **PERF-04 giữ đúng
   `reportKey: 'timeline'`** trong `perf_ritual_test.dart` (N1, verdict
   `7580244423`; reportKey khác sẽ không sinh `timeline_summary.json`, không
   đọc được p90). Mỗi lần `flutter drive` là một tiến trình riêng; **sau mỗi
-  lượt đo phải lưu/đổi tên `build/timeline.timeline_summary.json`** (Impeller
-  bật, Impeller tắt, PERF-03 — mỗi lượt một tên file riêng) để lượt sau không
-  ghi đè lượt trước, và PR feat ghi tên file + số p90 của từng lượt. Nội dung:
-  trace
+  lượt đo phải lưu/đổi tên `build/timeline.timeline_summary.json`** — mỗi
+  lượt một tên file riêng (5 lượt xác nhận Impeller bật, lượt Impeller tắt,
+  PERF-03) để lượt sau không ghi đè lượt trước. **Hồ sơ từng lượt:** tên file
+  summary, số p90 build và rasterizer của lượt, nhiệt độ pin đầu lượt, và
+  việc nghỉ ≥ 3 phút trước lượt đó; hồ sơ đo ghi cả 5 số p90 từng chỉ số và
+  trung vị của chúng. Nội dung: trace
   nghi thức hoàn thành trọn vẹn (giải 3×3 → màn hoàn thành → trạng thái cuối),
   profile mode; cổng thật là máy chuẩn §0.5 (Galaxy A23 SM-A235F/DS, Android
   14, RAM 4 GB), p90 ≤ `perf_04_p90_ms` (16 ms) theo **luật cổng phương án A
-  (Paul duyệt 16:52 AEDT 11/12/2026 theo đề xuất Opus, comment `7611246740`):
-  cổng tính ở renderer mặc định của bản phát hành (Impeller bật) bằng trung
-  vị của 5 lượt đo xác nhận, cho cả build p90 và rasterizer p90; lượt Impeller
-  tắt vẫn bắt buộc đo, ghi số và phân pha nhưng không chặn cổng; giữa các
-  lượt xác nhận nghỉ ≥ 3 phút và ghi nhiệt độ pin**. Số AVD
+  (§0.8 — đề xuất Opus `7611246740`, Paul quyết 16:52 AEDT 11/12/2026, xác
+  nhận của chính Paul ở PR #120 `7616670375`): cổng tính ở renderer mặc định
+  của bản phát hành (Impeller bật) bằng trung vị của 5 lượt đo xác nhận —
+  trung vị tính riêng cho build p90 và cho rasterizer p90; 5 lượt là lượt
+  mới, cùng commit, cùng phiên, lấy 5 lượt hợp lệ đầu tiên; ít nhất một lượt
+  Impeller tắt vẫn bắt buộc đo, ghi số và phân pha nhưng không chặn cổng;
+  nghỉ ≥ 3 phút giữa mọi lượt (kể cả lượt tắt) và ghi nhiệt độ pin từng
+  lượt**. Số AVD
   chỉ indicative (SA-S6-1), ghi trong PR feat; chỉ số máy chuẩn mới được hạ
   nấc (§2.3).
-- Cơ chế Impeller (đã kiểm trên Flutter 3.50.1 đang dùng): cờ verbose-only
+- Cơ chế Impeller (đã kiểm trên Flutter 3.50.1 đang dùng): renderer mặc định
+  của bản phát hành trên Android là Impeller; cờ verbose-only
   `--[no-]enable-impeller` có ở `flutter drive` (thấy trong `flutter drive -h
-  -v`; trợ giúp của cờ ghi Impeller trên Android "available but not the
-  default"). Hai lượt đo máy chuẩn, lệnh đầy đủ có driver đã khóa (N1):
+  -v`) dùng để ép tường minh từng chế độ khi đo — không dựa vào câu trợ giúp
+  của cờ để kết luận renderer mặc định. Lượt đo máy chuẩn gồm 5 lượt xác nhận
+  `--enable-impeller` và ít nhất một lượt `--no-enable-impeller`, lệnh đầy đủ
+  có driver đã khóa (N1):
   `flutter drive --profile --enable-impeller
   --driver=test_driver/perf_driver.dart
   --target=integration_test/perf_ritual_test.dart` và cùng lệnh với
   `--no-enable-impeller`; đổi tên `timeline_summary.json` sau từng lượt như
-  trên. PR feat ghi nguyên lệnh đã chạy. Nếu bản Flutter trên máy build đổi cờ,
+  trên. Hồ sơ đo ghi nguyên lệnh đã chạy. Nếu bản Flutter trên máy build đổi cờ,
   ghi lại cơ chế thật đã dùng thay vì bỏ lượt đo.
 - Chạy lại **PERF-03** (verdict Q3) từ `perf_test.dart` không sửa. Lệnh chuẩn
   có `--no-dds` như đã chứng minh ở UI-2 trên AVD này.
@@ -386,9 +412,12 @@ publish.
   (Paul chốt token v1, §0.3 — không chặn chồng vì file nhị phân); đặt PERF-04
   vào `perf_test.dart` (file đã khóa, PERF-02/03 dùng chung
   `reportKey: 'timeline'`, C3); âm thanh/haptic cho nghi thức (không có trong
-  verdict cổng — muốn có phải là quyết định riêng).
+  verdict cổng — muốn có phải là quyết định riêng); **phương án B cho cổng
+  PERF-04 — bắt buộc cả hai chế độ Impeller đạt (đã loại khi Paul quyết
+  phương án A, §0.8: lượt tắt trượt ở pha giải màn chơi chứ không phải pha
+  nghi thức, và thang §2.3 không cứu được — Opus phân tích ở `7611246740`)**.
 
-## §10 — Chốt của Opus (verdict `7578647264` §9, thay câu hỏi mở của bản trước)
+## §10 — Chốt của Opus (verdict `7578647264` §9, thay câu hỏi mở của bản trước; mục (iv) theo đề xuất `7611246740`, Paul quyết — §0.8)
 
 1. (i) Sửa WID-CP-03 là hệ quả bắt buộc của việc bỏ "Best"; giữ `bestSeconds`
    không render (§2.1, §5.2).
@@ -396,15 +425,16 @@ publish.
    (§2.3, §4).
 3. (iii) PERF-04 ở file riêng `integration_test/perf_ritual_test.dart`, thuộc
    PR test (§6, §7).
-4. (iv) Luật cổng PERF-04 — phương án A (Paul duyệt 16:52 AEDT 11/12/2026 theo
-   đề xuất Opus, comment `7611246740`): cổng tính ở renderer mặc định (Impeller
-   bật), trung vị của 5 lượt đo xác nhận ≤ 16 ms cho cả build p90 và rasterizer
+4. (iv) Luật cổng PERF-04 — phương án A (đề xuất Opus `7611246740`; Paul quyết
+   — §0.8): cổng tính ở renderer mặc định (Impeller bật), trung vị (tính riêng
+   từng chỉ số) của 5 lượt đo xác nhận ≤ 16 ms cho cả build p90 và rasterizer
    p90; lượt Impeller tắt đo/ghi số/phân pha, không chặn cổng (§6, §2.3, §8;
    đồng bộ `harness/thresholds.yaml` và rubric §5.3).
 
 Không còn câu hỏi mở trong contract; điểm cần Paul xác nhận khi duyệt PR #115
-là §0.1/§0.2/§0.3/§0.4 (§0.7), và khi duyệt PR test là `reference_device`
-(§0.5) cùng các sửa khóa §5.
+là §0.1/§0.2/§0.3/§0.4 (§0.7), khi duyệt PR test là `reference_device`
+(§0.5) cùng các sửa khóa §5, và khi duyệt PR luật cổng (PR #120) là phương
+án A (§0.8).
 
 ## §11 — Ngoài phạm vi
 

@@ -143,9 +143,12 @@ khi ≥ 8):**
   lớn, không chớp sáng khi chuyển trang.
 - Theme Sáng: nghiệm thu phòng sáng và ngoài trời.
 - PERF-03 chạy lại; PERF-04 (nghi thức hoàn thành) p90 ≤ `perf_04_p90_ms`
-  ở profile mode — luật cổng phương án A (Paul duyệt 11/12/2026 theo đề xuất
-  Opus, comment `7611246740`): cổng tính ở renderer mặc định (Impeller bật),
-  trung vị của 5 lượt, cả build p90 và rasterizer p90; lượt Impeller tắt vẫn
-  đo, ghi số và phân pha nhưng không chặn cổng; TalkBack thủ công; meminfo PSS.
+  ở profile mode — luật cổng phương án A (đề xuất Opus, comment `7611246740`;
+  Paul quyết 11/12/2026, contract UI-3 §0.8): cổng tính ở renderer mặc định
+  (Impeller bật) bằng trung vị của 5 lượt xác nhận mới, cùng commit, cùng
+  phiên, lấy 5 lượt hợp lệ đầu tiên, trung vị tính riêng cho build p90 và
+  rasterizer p90; ít nhất một lượt Impeller tắt vẫn đo, ghi số và phân pha
+  nhưng không chặn cổng; nghỉ ≥ 3 phút giữa mọi lượt, ghi nhiệt độ pin từng
+  lượt; TalkBack thủ công; meminfo PSS.
 - **Phán quyết của Paul trên máy thật là cuối cùng** (ghi model máy,
   bản Android, ngày nghiệm thu khi khóa hex chính thức).
