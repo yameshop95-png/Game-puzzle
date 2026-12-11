@@ -14,8 +14,9 @@ Nguồn chốt:
   cấp lật trang → cross-fade → chỉ dấu mộc. Bất biến: chạm để bỏ qua;
   `disableAnimations` hoặc TalkBack bật → hiện ngay trạng thái cuối; trần tổng
   ≤ 2.500 ms (trạng thái xác nhận xem §0.2); node "Completed" và "Play again"
-  có mặt từ khung đầu; Maestro persistence xanh không sửa. Đo PERF-04 (profile,
-  Impeller bật và tắt) trên máy Paul, p90 ≤ 16 ms; chạy lại PERF-03.
+  có mặt từ khung đầu; Maestro persistence xanh không sửa. Đo PERF-04 (profile)
+  trên máy Paul theo luật cổng phương án A ở §6 (trung vị 5 lượt Impeller bật,
+  p90 ≤ 16 ms; lượt tắt đo để chẩn đoán); chạy lại PERF-03.
 - **Paul duyệt đảo F2 lúc 17:51 AEDT 10/12/2026** (phòng build): thứ tự cuộn
   thành **tranh → tên puzzle → truyện → Time**. Đây là việc Paul cần quyết số 5
   của verdict cổng; thủ tục theo điểm (e): sửa contract, viết lại WID-CP-10(ii),
@@ -154,7 +155,8 @@ Bất biến (nguyên verdict Q3 + rubric nhịp 4):
     semantics, cùng golden; nấc chỉ đổi đường đi, không đổi đích.
   - Cơ chế: một hằng cấu hình nội bộ của màn, kèm **điểm tiêm test
     `@visibleForTesting`** để UI3-T1-12 dựng được cả ba nấc. **Chỉ hạ nấc khi
-    PERF-04 trên máy chuẩn (§0.5) trượt p90** — hạ một nấc bằng đổi hằng + ghi
+    PERF-04 trên máy chuẩn (§0.5) trượt p90 theo luật cổng ở §6 (phương án A:
+    trung vị 5 lượt Impeller bật; lượt tắt không chặn)** — hạ một nấc bằng đổi hằng + ghi
     sổ, không cần contract mới; số AVD indicative không đủ căn cứ hạ nấc.
     Không tự đo máy lúc chạy để chọn nấc trong v1 (tránh hành vi không tất
     định trong test).
@@ -287,7 +289,12 @@ khóa nào không settle được, đó là lỗi của feat, không phải lý 
   trace
   nghi thức hoàn thành trọn vẹn (giải 3×3 → màn hoàn thành → trạng thái cuối),
   profile mode; cổng thật là máy chuẩn §0.5 (Galaxy A23 SM-A235F/DS, Android
-  14, RAM 4 GB), Impeller bật và tắt, p90 ≤ `perf_04_p90_ms` (16 ms). Số AVD
+  14, RAM 4 GB), p90 ≤ `perf_04_p90_ms` (16 ms) theo **luật cổng phương án A
+  (Paul duyệt 16:52 AEDT 11/12/2026 theo đề xuất Opus, comment `7611246740`):
+  cổng tính ở renderer mặc định của bản phát hành (Impeller bật) bằng trung
+  vị của 5 lượt đo xác nhận, cho cả build p90 và rasterizer p90; lượt Impeller
+  tắt vẫn bắt buộc đo, ghi số và phân pha nhưng không chặn cổng; giữa các
+  lượt xác nhận nghỉ ≥ 3 phút và ghi nhiệt độ pin**. Số AVD
   chỉ indicative (SA-S6-1), ghi trong PR feat; chỉ số máy chuẩn mới được hạ
   nấc (§2.3).
 - Cơ chế Impeller (đã kiểm trên Flutter 3.50.1 đang dùng): cờ verbose-only
@@ -348,7 +355,8 @@ feat rỗng** (C13, lệ chồng UI-1/UI-2); **golden có sẵn nào ngoài
 `completion_light.png` là file mới, không thuộc diện này; không tự cập nhật
 golden khác cho xanh); Maestro xanh không sửa; PERF-03 chạy lại + PERF-04
 indicative trên AVD ghi trong PR; bước 9 trên main PASS. Nghiệm thu máy thật
-(rubric §5.3: PERF-04 Impeller bật/tắt trên máy chuẩn §0.5, TalkBack thủ công,
+(rubric §5.3: PERF-04 trên máy chuẩn §0.5 theo luật cổng phương án A ở §6 —
+trung vị 5 lượt Impeller bật chặn cổng, lượt tắt chỉ chẩn đoán — TalkBack thủ công,
 phòng tối/sáng) là cổng phát hành, không chặn merge. Giao diện UI-3 vào build
 kế tiếp cùng UI-1/UI-2 theo quyết định build của Paul/điều phối, không tự
 publish.
@@ -388,6 +396,11 @@ publish.
    (§2.3, §4).
 3. (iii) PERF-04 ở file riêng `integration_test/perf_ritual_test.dart`, thuộc
    PR test (§6, §7).
+4. (iv) Luật cổng PERF-04 — phương án A (Paul duyệt 16:52 AEDT 11/12/2026 theo
+   đề xuất Opus, comment `7611246740`): cổng tính ở renderer mặc định (Impeller
+   bật), trung vị của 5 lượt đo xác nhận ≤ 16 ms cho cả build p90 và rasterizer
+   p90; lượt Impeller tắt đo/ghi số/phân pha, không chặn cổng (§6, §2.3, §8;
+   đồng bộ `harness/thresholds.yaml` và rubric §5.3).
 
 Không còn câu hỏi mở trong contract; điểm cần Paul xác nhận khi duyệt PR #115
 là §0.1/§0.2/§0.3/§0.4 (§0.7), và khi duyệt PR test là `reference_device`
