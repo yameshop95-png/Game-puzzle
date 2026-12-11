@@ -395,18 +395,20 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          // The notice (contract WORDS-1 §1): no fixed
-          // 20dp cap any more — the text takes its own
-          // line height at the current text scale, and
-          // stays a live region (SA-J4-4).
-          if (notice != null)
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                notice,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+          // The notice slot (contract WORDS-1 §1): no fixed
+          // 20dp cap any more, but the slot is always laid
+          // out — an empty Text still takes exactly one line
+          // at the current text scale (the minimum height),
+          // and the notice grows past it when it needs more
+          // lines. Only a shown notice is a live region
+          // (SA-J4-4); the empty slot adds no semantics.
+          Semantics(
+            liveRegion: notice != null,
+            child: Text(
+              notice ?? '',
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
+          ),
           const SizedBox(height: 8),
           Semantics(
             container: true,

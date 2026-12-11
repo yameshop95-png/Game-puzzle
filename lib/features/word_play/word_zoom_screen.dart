@@ -79,7 +79,21 @@ class _WordZoomScreenState extends State<WordZoomScreen> {
 
   /// Moves the scale to [target], keeping the scene
   /// point under [focal] (zoom-area coordinates) fixed.
+  ///
+  /// Back at the floor (scale 1) the view is the WHOLE
+  /// picture again — the identity transform, never
+  /// "scale 1 with a leftover pan": zooming in about one
+  /// point and out about another (or pinch-panning, then
+  /// pressing Zoom out) would otherwise leave the picture
+  /// shifted off the viewer, and InteractiveViewer does
+  /// not re-clamp a transform set from outside a gesture.
+  /// The zoom is the way to see the picture whole
+  /// (contract WORDS-1 §2.1/§2.2).
   void _applyScale(double target, Offset focal) {
+    if (target <= 1) {
+      _controller.value = Matrix4.identity();
+      return;
+    }
     final current = _scale;
     if (current == target) return;
     final k = target / current;
