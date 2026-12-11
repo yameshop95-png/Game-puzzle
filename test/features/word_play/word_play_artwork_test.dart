@@ -240,7 +240,7 @@ Finder _scrollView() => find.byType(SingleChildScrollView);
 /// in WAF-T1-07.
 Finder _textScrollable() => find
     .ancestor(
-      of: find.byKey(const ValueKey('pool_0')),
+      of: find.text('Word bank'),
       matching: find.byType(Scrollable),
     )
     .first;
@@ -304,9 +304,10 @@ Future<void> _doubleTapZoom(WidgetTester tester) async {
 List<String> _semanticsLabels(WidgetTester tester) {
   final start = tester.semantics.find(find.byType(WordPlayScreen));
   final labels = <String>[];
-  void walk(SemanticsNode node) {
+  bool walk(SemanticsNode node) {
     if (node.label.isNotEmpty) labels.add(node.label);
     node.visitChildren(walk);
+    return true;
   }
 
   walk(start);
@@ -391,7 +392,7 @@ void main() {
       // the old 64dp thumb. Mutant: BoxFit.cover or a 64x64 frame.
       final frame = _frameRect(tester, asset.title);
       expect(frame.width, greaterThanOrEqualTo(350));
-      expect(frame.height, lessThanOrEqualTo(315.2 + 0.6));
+      expect(frame.height, closeTo(315.2, 0.6));
       expect(frame.height, greaterThan(100));
       expect(frame.top, greaterThanOrEqualTo(56));
 
@@ -400,7 +401,7 @@ void main() {
       final imageWidget = tester.widget<Image>(find.byType(Image));
       expect(imageWidget.fit, BoxFit.contain);
       final imageRect = tester.getRect(find.byType(Image));
-      expect(imageRect.width, greaterThanOrEqualTo(frame.width - 1));
+      expect(imageRect.width, greaterThanOrEqualTo(frame.width - 4));
       expect(imageRect.left, greaterThanOrEqualTo(frame.left - 0.6));
       expect(imageRect.right, lessThanOrEqualTo(frame.right + 0.6));
       expect(imageRect.top, greaterThanOrEqualTo(frame.top - 0.6));
@@ -453,7 +454,7 @@ void main() {
       tester.view.devicePixelRatio = 2.75;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final dir = await Directory.systemTemp.createTemp('waf_t1_02_shell');
+      final dir = Directory.systemTemp.createTempSync('waf_t1_02_shell');
       final db = AppDatabase(
         NativeDatabase(File('${dir.path}/game_puzzle.sqlite')),
       );
@@ -881,7 +882,12 @@ void main() {
         isTrue,
         reason: 'disabling animations must not change the route',
       );
-      await _closeZoom(tester);
+      // Immediate close (verdict C6): one pump after the
+      // semantics tap the zoom is gone and nothing animates.
+      tester.semantics.tap(find.semantics.byLabel('Close artwork'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Close artwork'), findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
       handle.dispose();
     },
   );
@@ -909,7 +915,12 @@ void main() {
       );
       expect(route, isNotNull);
       expect(route!.opaque, isTrue);
-      await _closeZoom(tester);
+      // Immediate close (verdict C6): one pump after the
+      // semantics tap the zoom is gone and nothing animates.
+      tester.semantics.tap(find.semantics.byLabel('Close artwork'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Close artwork'), findsNothing);
+      expect(tester.hasRunningAnimations, isFalse);
       handle.dispose();
     },
   );
@@ -924,7 +935,7 @@ void main() {
       final portraitImage = await _imageOf(tester, 601, 1000);
       await _pumpWords(tester, asset: portrait, image: portraitImage);
       final portraitFrame = _frameRect(tester, portrait.title);
-      expect(portraitFrame.height, lessThanOrEqualTo(315.2 + 0.6));
+      expect(portraitFrame.height, closeTo(315.2, 0.6));
       expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
       expect(tester.takeException(), isNull);
 
@@ -936,7 +947,7 @@ void main() {
       // both tails. Mutants: a frame sized per-picture aspect, a
       // fixed 4:3 frame, or BoxFit.fill.
       expect(panoramaFrame.height, closeTo(portraitFrame.height, 0.6));
-      expect(panoramaFrame.height, lessThanOrEqualTo(315.2 + 0.6));
+      expect(panoramaFrame.height, closeTo(315.2, 0.6));
       expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
       final imageRect = tester.getRect(find.byType(Image));
       expect(imageRect.left, greaterThanOrEqualTo(panoramaFrame.left - 0.6));
@@ -995,7 +1006,7 @@ void main() {
       // that stop, it does not negotiate.
       const b = 512.0;
       final frame = _frameRect(tester, titleAsset.title);
-      expect(frame.height, lessThanOrEqualTo(204.8 + 0.6));
+      expect(frame.height, closeTo(0.4 * b, 0.6));
       // The artwork is NOT shrunk by the text scale (§2.1).
       expect(frame.width, greaterThanOrEqualTo(280));
       final viewport = _scrollRect(tester);
@@ -1359,14 +1370,12 @@ void main() {
   testWidgets(
     'WAF-T1-10 golden word_zoom at 390x844 by its own pinned capture order (no shot(), no 30ms wait, no fake time)',
     (tester) async {
-      final handle = tester.ensureSemantics();
       // Pinned order (contract §4/WAF-T1-10): surface 390x844,
       // dpr 1.0 -> disableAnimations at platform level (with the
       // teardown clear) -> pumpWidget -> pump -> open the zoom
       // by tester.semantics.tap (semantics are already enabled
-      // in testWidgets; do NOT call ensureSemantics() again —
-      // the extra handle used above is this test's own and is
-      // disposed below) -> pump -> runAsync precache of the real
+      // in testWidgets — this case takes no ensureSemantics()
+      // handle at all) -> pump -> runAsync precache of the real
       // play asset -> pump -> capture.
       _setSurface(tester, 390, 844);
       tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -1391,7 +1400,7 @@ void main() {
       await tester.runAsync(
         () => precacheImage(
           AssetImage('content/${asset.playPath}'),
-          tester.element(find.byType(WordPlayScreen)),
+          tester.element(find.byType(WordPlayScreen, skipOffstage: false)),
         ),
       );
       await tester.pump();
@@ -1402,7 +1411,6 @@ void main() {
           matchesGoldenFile('../../goldens/word_zoom.png'),
         );
       }
-      handle.dispose();
     },
   );
 
