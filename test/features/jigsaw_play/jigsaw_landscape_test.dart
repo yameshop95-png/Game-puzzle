@@ -816,6 +816,16 @@ void main() {
         tester.view.physicalSize = const Size(390, 844);
         await tester.pump();
         await tester.pump();
+        // Portrait geometry again (contract §4: "hình học
+        // dọc"): the painter's layout is the portrait layout
+        // of the 390x788 body. Without this, a feat stuck on
+        // the landscape layout survives — 668 is also the
+        // landscape maximum.
+        expect(
+          _painter(tester).layout,
+          jigsawLayoutFor(const Size(390, 788), 3),
+        );
+        expect(_painter(tester).layout!.sideTray, isFalse);
         expect(_painter(tester).board.placedCount, 2);
         expect(_painter(tester).board.positionOf(order[0]), pos0);
         expect(_painter(tester).board.positionOf(order[1]), pos1);
