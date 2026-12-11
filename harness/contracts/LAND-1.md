@@ -365,8 +365,13 @@ của I4 đọc là "ngang-A" như sau, với S = min(W − 32, H − 120):
 `boardSide = S`; `boardRect = (16, 0, S, S)`;
 `trayRect = (0, S + 8, W, 112)`; `maxTrayScroll = cell·N − S`;
 `slotRect(slot, trayScroll) = (16 + cell·slot − trayScroll,
-S + 8 + (112 − cell)/2, cell, cell)` — tức công thức dọc với S thay
-W − 32; `sideTray` vẫn = `jigsawUsesSideTray(body)`. Các test §4 viết theo bất biến +
+S + 8 + (112 − h)/2, cell, h)` với `h = min(cell, 112)` — tức tâm
+slot đúng công thức dọc với S thay W − 32 (tâm y = S + 64), chiều
+cao slot kẹp trong dải khay để node khay nằm trọn trong thân màn
+khi cell > 112 (ở A, nhánh H thắng thì đáy khay = H, slot cao cell
+sẽ vượt H một đoạn cell/2 − 56); hình bóng vẫn thu
+`kTrayShapeScale` quanh tâm slot nên hình vẽ không đổi; `sideTray`
+vẫn = `jigsawUsesSideTray(body)`. Các test §4 viết theo bất biến +
 công thức của phương án đã chốt; ca nào phụ thuộc dạng khay
 (LAN-T1-03/04/05) viết theo dạng khay của phương án đó. Cell nhỏ
 nhất 30,7 dp ở 800×360 lưới 6 là **chi phí đã biết và được Paul
@@ -517,10 +522,12 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
   (`tester.view`), assert:
   - board giữ nguyên 2 mảnh đã đặt (qua painter);
   - `painter.layout == jigsawLayoutFor(Size(844, 334), 3)`;
-  - `trayScrollOffset == 668` (kẹp, ±0,01; việc kẹp xảy ra trong
-    build khi layout đổi).
+  - `trayScrollOffset == layout.maxTrayScroll` của phương án đã
+    chốt (B: 668; A: 428 = (214/3)·9 − 214; ±0,01; việc kẹp xảy ra
+    trong build khi layout đổi).
   Đổi lại 390×844: hình học dọc, ván giữ nguyên,
-  `trayScrollOffset == 668` (đã hợp lệ, không đổi). *Mutant:* State bị
+  `trayScrollOffset` giữ đúng giá trị vừa kẹp (B: 668; A: 428 — đều
+  ≤ 716 nên hợp lệ, không đổi). *Mutant:* State bị
   dựng lại khi đổi bề mặt (ván reset) → đỏ; offset khay giữ
   giá trị vượt max của trục mới → đỏ.
 - LAN-T1-09 — **Preview + Hint ở ngang:** ở 844×390: nhấn giữ
