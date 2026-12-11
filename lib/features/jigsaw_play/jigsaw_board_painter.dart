@@ -148,7 +148,6 @@ class JigsawBoardPainter extends CustomPainter {
     // painter — the layout derived from the canvas
     // size.
     final layout = this.layout ?? jigsawLayoutFor(size, gridSize);
-    final boardSide = layout.boardSide;
     final cell = layout.cell;
 
     // Board bed + grid.
@@ -159,13 +158,13 @@ class JigsawBoardPainter extends CustomPainter {
       ..strokeWidth = 1;
     for (var i = 0; i <= gridSize; i++) {
       canvas.drawLine(
-        Offset(boardLeft + cell * i, 0),
-        Offset(boardLeft + cell * i, boardSide),
+        Offset(boardRect.left + cell * i, boardRect.top),
+        Offset(boardRect.left + cell * i, boardRect.bottom),
         gridPaint,
       );
       canvas.drawLine(
-        Offset(boardLeft, cell * i),
-        Offset(boardLeft + boardSide, cell * i),
+        Offset(boardRect.left, boardRect.top + cell * i),
+        Offset(boardRect.right, boardRect.top + cell * i),
         gridPaint,
       );
     }
@@ -184,7 +183,10 @@ class JigsawBoardPainter extends CustomPainter {
         _drawPieceAt(
           canvas,
           id,
-          Offset(boardLeft + cell * pos.col, cell * pos.row),
+          Offset(
+            boardRect.left + cell * pos.col,
+            boardRect.top + cell * pos.row,
+          ),
           cell,
         );
       }
@@ -209,7 +211,10 @@ class JigsawBoardPainter extends CustomPainter {
       final hintId = hint.row * gridSize + hint.col;
       final path = _boardPath(
         hintId,
-        Offset(boardLeft + cell * hint.col, cell * hint.row),
+        Offset(
+          boardRect.left + cell * hint.col,
+          boardRect.top + cell * hint.row,
+        ),
         cell,
       );
       _strokeTwoLayer(
@@ -232,7 +237,10 @@ class JigsawBoardPainter extends CustomPainter {
       if (pos != null) {
         path = _boardPath(
           selected,
-          Offset(boardLeft + cell * pos.col, cell * pos.row),
+          Offset(
+            boardRect.left + cell * pos.col,
+            boardRect.top + cell * pos.row,
+          ),
           cell,
         );
       } else {
