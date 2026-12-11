@@ -357,9 +357,16 @@ bằng đúng §1.4 trên mọi bề mặt có H ≥ W + 88.
 
 Nếu chốt A: §2.2-A là đặc tả thi hành; §2.3 giữ nguyên (trigger
 H < W + 88, hàm `jigsawUsesSideTray` hiểu là "đang ở bố cục ngang");
-§2.4 thay bằng: khay giữ dạng dải ngang dưới bàn, cuộn ngang như
-hiện tại, `_maxTrayScroll = cell·N − S` (đúng công thức hiện tại
-với S mới); §2.1/§2.5 không đổi. Các test §4 viết theo bất biến +
+§2.4 thay bằng: khay giữ dạng dải ngang dưới bàn, cuộn ngang đúng
+điều kiện chuyển và công thức offset của code hiện tại (không đổi
+trục), `maxTrayScroll = cell·N − S` (đúng công thức hiện tại với S
+mới); §2.5 không đổi; §2.1 không đổi trừ I4: mọi nhánh "ngang-B"
+của I4 đọc là "ngang-A" như sau, với S = min(W − 32, H − 120):
+`boardSide = S`; `boardRect = (16, 0, S, S)`;
+`trayRect = (0, S + 8, W, 112)`; `maxTrayScroll = cell·N − S`;
+`slotRect(slot, trayScroll) = (16 + cell·slot − trayScroll,
+S + 8 + (112 − cell)/2, cell, cell)` — tức công thức dọc với S thay
+W − 32; `sideTray` vẫn = `jigsawUsesSideTray(body)`. Các test §4 viết theo bất biến +
 công thức của phương án đã chốt; ca nào phụ thuộc dạng khay
 (LAN-T1-03/04/05) viết theo dạng khay của phương án đó. Cell nhỏ
 nhất 30,7 dp ở 800×360 lưới 6 là **chi phí đã biết và được Paul
@@ -450,14 +457,18 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
   trigger quay về `W > H` (834×834 và 834×921 thành dọc, tràn
   88 dp và 1 dp) → đỏ; dùng lại `wordPlayUsesTwoColumns` làm
   trigger (800×544 thành dọc) → đỏ.
-- LAN-T1-03 — **Khay tới được hết (I2):** ở 844×390, lưới 3:
+- LAN-T1-03 — **Khay tới được hết (I2):** ở hai bề mặt, lưới 3:
+  844×390 (thân 844×334) và 834×890 (thân 834×834). Ở mỗi bề mặt:
   slot 0 có node trong viewport ở offset 0; thực hiện cử chỉ
   cuộn khay tới tối đa, assert slot cuối (vị trí N−1 trong
   TrayOrder) có node nằm trọn trong thân màn và
   `trayScrollOffset` đọc qua painter bằng đúng
-  `max(0, cell·N − H)` của phương án đã chốt. *Mutant:*
-  maxScroll tính theo công thức dọc (cell·N − cạnh bàn) → slot
-  cuối không tới được hoặc offset vượt → đỏ.
+  `layout.maxTrayScroll` của phương án đã chốt (B:
+  `max(0, cell·N − H)` = 668 ở thân 844×334 và 988,5 ở thân
+  834×834; ±0,01). *Mutant:* maxScroll tính theo công thức dọc
+  (cell·N − cạnh bàn) → ở thân 834×834 cho 1822,5 − 607,5 = 1215
+  ≠ 988,5 → đỏ. (Ở thân 844×334 mutant này tương đương vì nhánh H
+  thắng, cạnh bàn = H; bề mặt 834×890 là nơi bắt nó.)
 - LAN-T1-04 — **Tap-to-place trọn ván ở ngang:** ở 844×390 và
   1191×711, lưới 3, rng gieo hạt: giải trọn ván chỉ bằng
   semantics tap: chọn node mảnh trong khay, rồi chạm node ô trống
