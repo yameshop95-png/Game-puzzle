@@ -37,6 +37,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/engine/word/sentence.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
@@ -256,6 +257,63 @@ Future<void> _tapPool(WidgetTester tester, int index) async {
   await tester.pump();
   await tester.tap(chip);
   await tester.pump();
+}
+
+Future<void> _tapAnswer(WidgetTester tester, int index) async {
+  final chip = find.byKey(ValueKey('answer_$index'));
+  await tester.ensureVisible(chip);
+  await tester.pump();
+  await tester.tap(chip);
+  await tester.pump();
+}
+
+/// The node that carries a chip's tap: the S2-04 label sits on a
+/// container node with no tap action of its own; the tap lives on
+/// the ElevatedButton node inside it.
+FinderBase<SemanticsNode> _chipTapNode(String s204Label) =>
+    find.semantics.descendant(
+      of: find.semantics.byLabel(s204Label),
+      matching: find.semantics.byAction(ui.SemanticsAction.tap),
+    );
+
+/// The rect of [inner]'s column in a two-column split: the
+/// outermost ancestor of [inner] that does not also contain
+/// [other] (contract §2.3: the rect of the column itself, never
+/// of a widget inside it).
+Rect _columnRect(WidgetTester tester, Finder inner, Finder other) {
+  final otherElement = other.evaluate().single;
+  bool holdsOther(Element root) {
+    var found = identical(root, otherElement);
+    void visit(Element e) {
+      if (found) return;
+      if (identical(e, otherElement)) {
+        found = true;
+        return;
+      }
+      e.visitChildElements(visit);
+    }
+
+    if (!found) root.visitChildElements(visit);
+    return found;
+  }
+
+  final start = inner.evaluate().single;
+  var column = start;
+  start.visitAncestorElements((ancestor) {
+    if (holdsOther(ancestor)) return false;
+    column = ancestor;
+    return true;
+  });
+  final box = column.renderObject! as RenderBox;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// The system Back (contract §2.2): the platform popRoute, not an
+/// on-screen BackButton — WidgetTester.pageBack() needs one, and
+/// the zoom route does not have to show one.
+Future<void> _systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
 }
 
 /// Opens the zoom route the TalkBack way (contract §4 pins
@@ -592,8 +650,11 @@ void main() {
       final fake = _FakeStopwatch();
       WordPlayScreen.debugStopwatchOverride = fake;
       addTearDown(() => WordPlayScreen.debugStopwatchOverride = null);
-      final asset = _realAsset('a1p1');
-      final image = await _imageOf(tester, 1200, 900);
+      // space_1_09 (31 tokens): at 390x844 its text region really
+      // scrolls. With a1p1 (11 tokens) it does not — the offset
+      // clamps to 0 and the case can never pass.
+      final asset = _realAsset('space_1_09');
+      final image = await _imageOf(tester, 1262, 1000);
       final completions = <Duration>[];
       await _pumpWords(
         tester,
@@ -607,13 +668,27 @@ void main() {
         reason: 'the screen starts its stopwatch in initState',
       );
 
-      await _tapPool(tester, 0);
-      await _tapPool(tester, 1);
-      await tester.drag(_textScrollable(), const Offset(0, -150));
+      // A full but wrong row (the last two tokens swapped) raises
+      // the notice: the zoom must keep the notice too.
+      for (final i in [for (var k = 0; k < 29; k++) k, 30, 29]) {
+        await _tapPool(tester, i);
+      }
+      expect(find.text(_notice), findsOneWidget);
+      final position = _scrollState(tester).position;
+      position.jumpTo(position.maxScrollExtent / 2);
       await tester.pump();
-      final offsetBefore = _scrollState(tester).position.pixels;
+      final offsetBefore = position.pixels;
       expect(offsetBefore, greaterThan(0));
+      Map<int, Rect> answerRects() => {
+        for (var i = 0; i < 31; i++)
+          i: tester.getRect(find.byKey(ValueKey('answer_$i'))),
+      };
+      final rowBefore = answerRects();
+      // e0 must be non-zero: with e0 == 0 a stopwatch reset on
+      // opening the zoom still ends at e0 + delta.
+      fake.advance(const Duration(seconds: 7));
       final e0 = fake.elapsed;
+      expect(e0, const Duration(seconds: 7));
 
       await _openZoom(tester, asset.title);
       fake.advance(const Duration(seconds: 5));
@@ -626,18 +701,22 @@ void main() {
 
       // Mutants: pushReplacement / rebuilt State (ván lost),
       // stopwatch reset or paused by the zoom, scroll region
-      // rewound to the top.
+      // rewound to the top, notice cleared.
       expect(fake.elapsed, e0 + const Duration(seconds: 5));
       expect(fake.isRunning, isTrue);
-      expect(find.byKey(const ValueKey('answer_0')), findsOneWidget);
-      expect(find.byKey(const ValueKey('answer_1')), findsOneWidget);
-      expect(find.byKey(const ValueKey('pool_2')), findsOneWidget);
+      // Same chips, same order, same scroll offset: every answer
+      // chip is exactly where it was.
+      expect(answerRects(), rowBefore);
+      expect(find.text(_notice), findsOneWidget);
       expect(_scrollState(tester).position.pixels, closeTo(offsetBefore, 0.6));
       expect(completions, isEmpty);
 
-      for (var i = 2; i < 11; i++) {
-        await _tapPool(tester, i);
-      }
+      // Put the last two back in order: exactly one completion,
+      // carrying that elapsed.
+      await _tapAnswer(tester, 29);
+      await _tapAnswer(tester, 30);
+      await _tapPool(tester, 29);
+      await _tapPool(tester, 30);
       expect(completions, [e0 + const Duration(seconds: 5)]);
       handle.dispose();
     },
@@ -688,6 +767,11 @@ void main() {
         isFalse,
         reason: 'a disabled button exposes no tap action',
       );
+      expect(
+        zoomInAtCap.flagsCollection.isEnabled,
+        ui.Tristate.isFalse,
+        reason: 'the button declares the disabled semantics state',
+      );
       await tester.tap(find.bySemanticsLabel('Zoom in'));
       await tester.pumpAndSettle();
       expect(_zoomScale(tester), closeTo(4, 0.05));
@@ -703,17 +787,18 @@ void main() {
           .getSemantics(find.bySemanticsLabel('Zoom out'))
           .getSemanticsData();
       expect(zoomOutAtFloor.hasAction(ui.SemanticsAction.tap), isFalse);
+      expect(zoomOutAtFloor.flagsCollection.isEnabled, ui.Tristate.isFalse);
       await tester.tap(find.bySemanticsLabel('Zoom out'));
       await tester.pumpAndSettle();
       expect(_zoomScale(tester), closeTo(1, 0.05));
 
       // Both ways out of the zoom work: the close button and the
-      // system Back.
+      // system Back (the platform popRoute, see _systemBack).
       await _closeZoom(tester);
       await _openZoom(tester, asset.title);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await _systemBack(tester);
       expect(find.bySemanticsLabel('Close artwork'), findsNothing);
+      expect(find.byType(WordPlayScreen), findsOneWidget);
       handle.dispose();
     },
   );
@@ -820,11 +905,13 @@ void main() {
       // No pump between the three strikes (contract §4 pins
       // tester.semantics.tap for all three): open the zoom (flag
       // goes up), then strike the last pool chip and an answer
-      // chip while the flag is up.
+      // chip while the flag is up. A chip strike targets the
+      // button node that owns the tap (_chipTapNode): the S2-04
+      // label node itself has no tap action.
       tester.semantics.tap(find.semantics.byLabel('Artwork: ${asset.title}'));
-      tester.semantics.tap(find.semantics.byLabel('mood., in word bank'));
+      tester.semantics.tap(_chipTapNode('mood., in word bank'));
       tester.semantics.tap(
-        find.semantics.byLabel('Every, in your sentence, position 1 of 10'),
+        _chipTapNode('Every, in your sentence, position 1 of 10'),
       );
       await tester.pumpAndSettle();
 
@@ -837,6 +924,15 @@ void main() {
         isEmpty,
         reason: '_pick must be blocked while the flag is up',
       );
+      // The zoom did open — the block is in the handlers, not in
+      // the artwork tap.
+      expect(find.bySemanticsLabel('Close artwork'), findsOneWidget);
+
+      // The Words route is offstage under the opaque zoom (the
+      // default finders skip it), so the board is read after the
+      // zoom is closed.
+      await _closeZoom(tester);
+      expect(completions, isEmpty);
       expect(find.byKey(const ValueKey('pool_10')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('answer_0')),
@@ -844,11 +940,6 @@ void main() {
         reason: '_return must be blocked while the flag is up',
       );
       expect(find.byKey(const ValueKey('answer_9')), findsOneWidget);
-      // The zoom did open — the block is in the handlers, not in
-      // the artwork tap.
-      expect(find.bySemanticsLabel('Close artwork'), findsOneWidget);
-
-      await _closeZoom(tester);
       await _tapPool(tester, 10);
       expect(completions, hasLength(1));
       handle.dispose();
@@ -1010,6 +1101,12 @@ void main() {
       // The artwork is NOT shrunk by the text scale (§2.1).
       expect(frame.width, greaterThanOrEqualTo(280));
       final viewport = _scrollRect(tester);
+      // R2 measures a SEPARATE scroll region stacked under the
+      // frame and the title. With one shared scroll the
+      // "viewport" is the whole body and every R2 line below
+      // passes (mutant: Expanded / separate scroll removed).
+      expect(titleRect.top, greaterThanOrEqualTo(frame.bottom - 0.6));
+      expect(viewport.top, greaterThanOrEqualTo(titleRect.bottom - 0.6));
       expect(viewport.height, greaterThanOrEqualTo(171.2 - 0.6));
       expect(viewport.height, greaterThanOrEqualTo(b / 3 - 0.6));
       final fixedPadding =
@@ -1053,13 +1150,27 @@ void main() {
       expect(noticeRect.height, greaterThanOrEqualTo(28));
       expect(tester.takeException(), isNull);
 
+      // The zoom opener still works at the stress size.
+      await _openZoom(tester, titleAsset.title);
+      await _closeZoom(tester);
+
       // The whole real catalogue at the same stress size: no
-      // sentence may throw a layout exception.
+      // sentence may throw a layout exception. Each screen gets
+      // its own key: without it the element (and its State) is
+      // reused, initState never runs again and the first sentence
+      // is laid out 125 times.
       final small = await _imageOf(tester, 120, 96);
-      for (final asset in _allWordAssets()) {
+      final catalogue = _allWordAssets();
+      expect(catalogue, hasLength(125));
+      for (final asset in catalogue) {
         await tester.pumpWidget(
           _scaledApp(
-            WordPlayScreen(asset: asset, image: small, rng: Random(42)),
+            WordPlayScreen(
+              key: ValueKey(asset.id),
+              asset: asset,
+              image: small,
+              rng: Random(42),
+            ),
           ),
         );
         await tester.pump();
@@ -1068,6 +1179,9 @@ void main() {
           isNull,
           reason: 'layout exception for ${asset.id}',
         );
+        final tokens = Sentence.parse(asset.textEnWord!).tokens.length;
+        expect(find.byKey(ValueKey('pool_${tokens - 1}')), findsOneWidget);
+        expect(find.byKey(ValueKey('pool_$tokens')), findsNothing);
       }
       handle.dispose();
     },
@@ -1082,15 +1196,26 @@ void main() {
       final image = await _imageOf(tester, 1262, 1000);
       await _pumpWords(tester, asset: asset, image: image);
 
-      final frame = _frameRect(tester, asset.title);
-      final scroll = _scrollRect(tester);
       // Two disjoint columns: artwork left, text region right.
-      expect(frame.right, lessThanOrEqualTo(scroll.left + 0.6));
-      expect(frame.center.dx, lessThan(scroll.center.dx));
-      // The pinned measurement (§2.3): left column rect width /
-      // body width inside the SafeArea. With no insets the right
-      // column's left edge IS the column boundary.
-      final ratio = scroll.left / 1112;
+      final left = _columnRect(
+        tester,
+        _artwork(asset.title),
+        _textScrollable(),
+      );
+      final right = _columnRect(
+        tester,
+        _textScrollable(),
+        _artwork(asset.title),
+      );
+      expect(left.right, lessThanOrEqualTo(right.left + 0.6));
+      expect(
+        _frameRect(tester, asset.title).center.dx,
+        lessThan(_scrollRect(tester).center.dx),
+      );
+      // The pinned measurement (§2.3): the LEFT COLUMN's rect
+      // width over the body width inside the SafeArea (no insets
+      // here: 1112) — never the rect of a widget inside a column.
+      final ratio = left.width / 1112;
       expect(
         ratio,
         greaterThanOrEqualTo(0.55),
@@ -1102,16 +1227,15 @@ void main() {
         reason: 'column ratio above the [55%, 60%] band',
       );
 
-      // Scrolling the right column does not drag the artwork.
-      final position = _scrollState(tester).position;
-      if (position.maxScrollExtent > 0) {
-        position.jumpTo(position.maxScrollExtent);
-        await tester.pump();
-      } else {
-        await tester.drag(_textScrollable(), const Offset(0, -120));
-        await tester.pump();
-      }
-      expect(_frameRect(tester, asset.title), frame);
+      // Scrolling the right column does not drag the artwork: the
+      // artwork lies outside the text region's scrollable. (With
+      // real sentences this column does not overflow at
+      // 1112x834, so a drag here would prove nothing; the
+      // scrolling half is exercised in WAF-T1-08c.)
+      expect(
+        find.descendant(of: _textScrollable(), matching: _artwork(asset.title)),
+        findsNothing,
+      );
       handle.dispose();
     },
   );
@@ -1150,59 +1274,109 @@ void main() {
     'WAF-T1-08c phone landscape (h < 480) is two 50/50 columns at 100% and 200%, and R5 holds at 844x390',
     (tester) async {
       final handle = tester.ensureSemantics();
-      final asset = _realAsset('a1p1');
+      // space_1_09 (31 tokens): the right column really scrolls at
+      // both phone-landscape sizes, so "chips reachable" and
+      // "scrolling does not drag the artwork" are not vacuous.
+      final asset = _realAsset('space_1_09');
       final image = await _imageOf(tester, 1262, 1000);
 
-      for (final size in [const Size(568, 320), const Size(844, 390)]) {
-        _setSurface(tester, size.width, size.height);
-        await _pumpWords(tester, asset: asset, image: image);
-        final frame = _frameRect(tester, asset.title);
-        final scroll = _scrollRect(tester);
-        expect(
-          frame.right,
-          lessThanOrEqualTo(scroll.left + 0.6),
-          reason: 'two columns at $size',
-        );
-        // 50/50 split measured in the SafeArea (§2.3): the two
-        // column widths are equal within 1dp. The h < 480 branch
-        // wins over the width branch — 844x390 splits evenly
-        // too, NOT 55-60%.
-        final leftWidth = scroll.left;
-        final rightWidth = size.width - scroll.left;
-        expect((leftWidth - rightWidth).abs(), lessThanOrEqualTo(1.6));
-        expect(tester.takeException(), isNull);
-        // Chips remain reachable in the right column.
-        final lastChip = find.byKey(const ValueKey('pool_10'));
-        await tester.ensureVisible(lastChip);
-        await tester.pump();
-        expect(lastChip, findsOneWidget);
+      // 568x320 and 844x390 (the h < 480 branch), each at 100% and
+      // at 200% text (contract §4): two columns split 50/50, no
+      // overflow, chips reachable, the artwork still visible.
+      for (final scaled in [false, true]) {
+        for (final size in [const Size(568, 320), const Size(844, 390)]) {
+          final at = '$size at ${scaled ? 200 : 100}%';
+          _setSurface(tester, size.width, size.height);
+          if (scaled) {
+            await tester.pumpWidget(
+              _scaledApp(
+                WordPlayScreen(asset: asset, image: image, rng: Random(42)),
+              ),
+            );
+            await tester.pumpAndSettle();
+          } else {
+            await _pumpWords(tester, asset: asset, image: image);
+          }
+          expect(tester.takeException(), isNull, reason: at);
+          final left = _columnRect(
+            tester,
+            _artwork(asset.title),
+            _textScrollable(),
+          );
+          final right = _columnRect(
+            tester,
+            _textScrollable(),
+            _artwork(asset.title),
+          );
+          expect(
+            left.right,
+            lessThanOrEqualTo(right.left + 0.6),
+            reason: 'two columns at $at',
+          );
+          // 50/50 on the column rects inside the SafeArea (§2.3),
+          // off by at most 1dp. The h < 480 branch wins over the
+          // width branch — 844x390 splits evenly too, NOT 55-60%.
+          expect(
+            (left.width - right.width).abs(),
+            lessThanOrEqualTo(1.0),
+            reason: at,
+          );
+          // The artwork in the left column stays visible: larger
+          // than the old 64dp thumb and fully on screen.
+          final frame = _frameRect(tester, asset.title);
+          expect(frame.width, greaterThan(64), reason: at);
+          expect(frame.height, greaterThan(64), reason: at);
+          expect(
+            frame.bottom,
+            lessThanOrEqualTo(size.height + 0.6),
+            reason: at,
+          );
+          // Chips stay reachable: scrolling the right column brings
+          // the last chip fully into its viewport, and the scroll
+          // leaves the artwork where it was.
+          final lastChip = find.byKey(const ValueKey('pool_30'));
+          await tester.ensureVisible(lastChip);
+          await tester.pump();
+          expect(
+            _scrollState(tester).position.pixels,
+            greaterThan(0),
+            reason: at,
+          );
+          final viewport = _scrollRect(tester);
+          final chip = tester.getRect(lastChip);
+          expect(
+            chip.top,
+            greaterThanOrEqualTo(viewport.top - 0.6),
+            reason: at,
+          );
+          expect(
+            chip.bottom,
+            lessThanOrEqualTo(viewport.bottom + 0.6),
+            reason: at,
+          );
+          expect(_frameRect(tester, asset.title), frame, reason: at);
+        }
       }
 
-      // Same sizes at 200% text.
-      for (final size in [const Size(568, 320), const Size(844, 390)]) {
-        _setSurface(tester, size.width, size.height);
-        await tester.pumpWidget(
-          _scaledApp(
-            WordPlayScreen(asset: asset, image: image, rng: Random(42)),
-          ),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: '200% at $size');
-        final frame = _frameRect(tester, asset.title);
-        final scroll = _scrollRect(tester);
-        expect(frame.right, lessThanOrEqualTo(scroll.left + 0.6));
-      }
-
-      // R5 at 844x390: non-zero insets keep both columns inside
-      // the safe area.
+      // R5 at 844x390: non-zero insets (48dp, a real landscape
+      // notch, wider than any page padding) keep both columns
+      // inside the safe area.
       _setSurface(tester, 844, 390);
-      tester.view.padding = const FakeViewPadding(left: 24, right: 24);
+      tester.view.padding = const FakeViewPadding(left: 48, right: 48);
       addTearDown(tester.view.resetPadding);
       await _pumpWords(tester, asset: asset, image: image);
-      final frame = _frameRect(tester, asset.title);
-      final scroll = _scrollRect(tester);
-      expect(frame.left, greaterThanOrEqualTo(24 - 0.6));
-      expect(scroll.right, lessThanOrEqualTo(844 - 24 + 0.6));
+      final left = _columnRect(
+        tester,
+        _artwork(asset.title),
+        _textScrollable(),
+      );
+      final right = _columnRect(
+        tester,
+        _textScrollable(),
+        _artwork(asset.title),
+      );
+      expect(left.left, greaterThanOrEqualTo(48 - 0.6));
+      expect(right.right, lessThanOrEqualTo(844 - 48 + 0.6));
       handle.dispose();
     },
   );
@@ -1238,11 +1412,15 @@ void main() {
       // The pinned label + hint pair (§2.5): the hint carries
       // the guidance, the label is the title only. Mutants: no
       // label (today's state), guidance stuffed into the label.
-      final artworkData = tester
-          .getSemantics(_artwork(asset.title))
-          .getSemanticsData();
+      final artworkNode = tester.getSemantics(_artwork(asset.title));
+      final artworkData = artworkNode.getSemanticsData();
       expect(artworkData.label, 'Artwork: ${asset.title}');
-      expect(artworkData.hint, 'view full screen');
+      // onTapHint (§2.5) is a hint override of the tap action — it
+      // lives in SemanticsNode.hintOverrides, not in
+      // SemanticsData.hint, which must stay empty.
+      expect(artworkNode.hintOverrides?.onTapHint, 'view full screen');
+      expect(artworkData.hint, isEmpty);
+      expect(artworkData.hasAction(ui.SemanticsAction.tap), isTrue);
 
       // The title is read exactly once in the semantics tree:
       // the visible title text and the artwork label must be
@@ -1299,32 +1477,59 @@ void main() {
           reason: 'zoom bar buttons are at least 12dp apart',
         );
       }
-      // Walk the close button's ancestors looking for the bar's
-      // opaque background (a Container/DecoratedBox decoration
-      // colour or a Material colour with alpha 255).
-      var opaqueBarFound = false;
-      tester
-          .element(find.bySemanticsLabel('Close artwork'))
-          .visitAncestorElements((element) {
-            final w = element.widget;
-            Color? color;
-            if (w is Container) {
-              final d = w.decoration;
-              if (d is BoxDecoration) color = d.color;
-              color ??= w.color;
-            } else if (w is DecoratedBox) {
-              final d = w.decoration;
-              if (d is BoxDecoration) color = d.color;
-            } else if (w is Material) {
-              color = w.color;
-            }
-            if (color != null && color.a == 1.0) opaqueBarFound = true;
-            return !opaqueBarFound;
-          });
+      // The bar is the NEAREST background painted behind all three
+      // buttons (walking up from their closest common ancestor):
+      // it must be opaque, and it must be a bar — not the page's
+      // own Scaffold/Material, which an open-ended walk reaches
+      // whenever the bar itself is translucent or missing.
+      List<Element> chainOf(String label) {
+        final start = tester.element(find.bySemanticsLabel(label));
+        final chain = <Element>[start];
+        start.visitAncestorElements((e) {
+          chain.add(e);
+          return true;
+        });
+        return chain;
+      }
+
+      final chains = [for (final label in buttonRects.keys) chainOf(label)];
+      final common = chains.first.firstWhere(
+        (e) => chains.every((chain) => chain.contains(e)),
+      );
+      Color? barColor;
+      Rect? barRect;
+      for (final element in chains.first.skipWhile(
+        (e) => !identical(e, common),
+      )) {
+        final w = element.widget;
+        Color? color;
+        if (w is ColoredBox) {
+          color = w.color;
+        } else if (w is Container) {
+          final d = w.decoration;
+          color = d is BoxDecoration ? d.color : w.color;
+        } else if (w is DecoratedBox) {
+          final d = w.decoration;
+          if (d is BoxDecoration) color = d.color;
+        } else if (w is Material && w.type != MaterialType.transparency) {
+          color = w.color;
+        }
+        if (color == null) continue;
+        barColor = color;
+        final box = element.renderObject! as RenderBox;
+        barRect = box.localToGlobal(Offset.zero) & box.size;
+        break;
+      }
+      expect(barColor, isNotNull, reason: 'the zoom buttons sit on a bar');
       expect(
-        opaqueBarFound,
-        isTrue,
+        barColor!.a,
+        1.0,
         reason: 'the zoom control bar sits on an opaque token surface',
+      );
+      expect(
+        barRect!.height,
+        lessThan(844 / 2),
+        reason: 'a bar, not the whole page behind the picture',
       );
       await _closeZoom(tester);
       handle.dispose();
