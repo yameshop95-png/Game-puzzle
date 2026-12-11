@@ -47,7 +47,8 @@ và hồ sơ hàng đợi `~/workspace/puzze-game/ui-queue-tablet-landscape.md`.
    A là phương án dự phòng đã đặc tả sẵn ở §2.6 — hợp đồng này viết
    §2 theo B, §2.6 giữ A ở dạng đủ để lật khi §0 chốt A.
 2. **Vị trí hàm điểm gãy ngang của jigsaw.** §2.3 đề xuất hàm mới
-   `bool jigsawUsesSideTray(Size bodySize)` trong file mới
+   `bool jigsawUsesSideTray(Size bodySize)` (trigger `H < W + 88`
+   theo §2.3) trong file mới
    `lib/features/jigsaw_play/jigsaw_layout.dart` (cùng khuôn
    `word_play_layout.dart` của WORDS-1). **Không** dùng lại
    `wordPlayUsesTwoColumns` làm trigger (lý do số ở §2.3: ô 800×600
@@ -185,7 +186,10 @@ trên mọi bề mặt ghim.
 Ký hiệu dùng trong §2: thân màn là vùng dưới AppBar **sau SafeArea**
 (§2.5), kích thước **W × H** (dp logic). Lưới **g** ∈ {3, 4, 6},
 tổng số mảnh **N = g²**. Mọi công thức tính trên W, H này — test
-widget đo đúng các rect suy từ chúng (§4).
+widget đo đúng các rect suy từ chúng (§4). Trong toàn contract,
+"hướng ngang"/"bố cục ngang" nghĩa là `jigsawUsesSideTray(Size(W, H))`
+trả `true`; "hướng dọc"/"bố cục dọc" nghĩa là trả `false` (§2.3).
+Hướng vật lý của máy không quyết định bố cục.
 
 ### 2.1 Bất biến chung (mọi phương án, không chờ chốt)
 
@@ -197,14 +201,35 @@ widget đo đúng các rect suy từ chúng (§4).
   cuộn nào (không `SingleChildScrollView`/`ListView`/
   `CustomScrollView` bọc vùng chơi). Mọi mảnh trong khay tới được
   bằng cơ chế cuộn khay hiện tại (offset tay), không bằng cuộn màn.
-- **I3 — Dọc không đổi:** khi W ≤ H, mọi rect bằng đúng công thức
-  hiện tại (§1.4): cạnh = W − 32, khay tại cạnh + 8, cao 112, tâm
-  slot như `_slotCentre` hiện tại.
-- **I4 — Một nguồn hình học:** painter, hit-test và semantics
-  overlay cùng đọc một bộ số (cạnh bàn, cell, rect khay, offset
-  khay) từ cùng một chỗ — không còn hai bản sao của công thức
-  (hiện tại screen `:226` và painter `:143` là hai bản sao; ở dọc
-  chúng trùng nhau nên không lộ, ở ngang không được phép lệch).
+- **I3 — Dọc không đổi:** khi `jigsawUsesSideTray` trả `false`
+  (H ≥ W + 88, §2.3), mọi rect bằng đúng công thức hiện tại (§1.4):
+  cạnh = W − 32, khay tại cạnh + 8, cao 112, tâm slot như
+  `_slotCentre` hiện tại. Đây đúng là tập bề mặt mà bố cục dọc hiện
+  tại đã vừa — gồm mọi bề mặt dọc ghim (§1.3) và mọi bề mặt của hai
+  file test khóa (§1.4).
+- **I4 — Một nguồn hình học:** `jigsaw_layout.dart` ghim thêm
+  `JigsawLayout jigsawLayoutFor(Size body, int gridSize)`, hàm thuần.
+  Lớp bất biến `JigsawLayout` có `==`/`hashCode` theo giá trị và
+  các trường sau:
+  - `bool sideTray` (= `jigsawUsesSideTray(body)`);
+  - `double boardSide`, `double cell` (= boardSide / g);
+  - `Rect boardRect` (= (16, 0, boardSide, boardSide));
+  - `Rect trayRect` (dọc: (0, boardSide + 8, W, 112);
+    ngang-B: (W − cell, 0, cell, H));
+  - `double maxTrayScroll` (dọc: cell·N − boardSide;
+    ngang-B: max(0, cell·N − H));
+  - phương thức `Rect slotRect(int slot, double trayScroll)`
+    (dọc: (16 + cell·slot − trayScroll,
+           boardSide + 8 + (112 − cell)/2, cell, cell);
+     ngang-B: (W − cell, cell·slot − trayScroll, cell, cell)).
+  Screen dựng một `JigsawLayout` mỗi build từ constraints (§2.5).
+  Hit-test, `_inTray`, `_slotCentre` (= slotRect.center), overlay
+  và Preview chỉ đọc đối tượng đó. `JigsawBoardPainter` thêm trường
+  `final JigsawLayout? layout`. Khi trường này null (painter dựng
+  trực tiếp trong test khóa), `paint()` dùng
+  `jigsawLayoutFor(size, board.gridSize)`. Không còn biểu thức
+  `size.width - 32` hay `_screenWidth - 32` nào. Painter là cửa sổ
+  test của layout (`painter.layout`).
 - **I5 — Cơ chế chơi nguyên vẹn:** tap-to-place, kéo-thả +
   long-press khay, drop về khay để gỡ mảnh (S3-07 §4), Preview,
   Hint, stopwatch, thông báo hoàn thành — chạy ở hình học ngang
@@ -268,10 +293,16 @@ nào. Đây là căn cứ số của đề xuất B ở §0.2.1.
 
 ### 2.3 Điểm gãy ngang — hàm riêng, không dùng lại hàm của Words
 
-- Bố cục ngang áp dụng khi **W > H** (thân màn ngang thật); W = H
-  là dọc. Bảng biên ghim (theo W×H của thân màn): **834×834 → dọc**;
-  **835×834 → ngang**; **800×544 → ngang** (đây là thân màn của bề
-  mặt 800×600); **390×788 → dọc**; **1112×778 → ngang**.
+- Bố cục ngang (cột khay) áp dụng khi bố cục dọc hiện tại **không
+  vừa** thân màn: `jigsawUsesSideTray(Size(W, H))` trả `true` khi và
+  chỉ khi **H < W + 88** (bố cục dọc cần chiều cao (W − 32) + 8 + 112
+  = W + 88; vừa khít tính là vừa → dọc). Mọi W > H đều là ngang;
+  thêm vùng gần vuông W ≤ H < W + 88 (chia màn, foldable), nơi bố
+  cục dọc hiện tại tràn tới 88 dp. Bảng biên ghim (theo W×H của thân
+  màn): **834×922 → dọc** (vừa khít); **834×921 → ngang**;
+  **834×834 → ngang**; **800×544 → ngang** (đây là thân màn của bề
+  mặt 800×600); **390×788 → dọc**; **1112×778 → ngang**;
+  **834×1056 → dọc** (thân màn iPad 834×1112 dọc).
 - Hàm ghim tên/chữ ký/đường dẫn (chờ xác nhận ở §0.2.2):
   `bool jigsawUsesSideTray(Size bodySize)` trong
   **`lib/features/jigsaw_play/jigsaw_layout.dart`** (file mới, cùng
@@ -290,12 +321,15 @@ nào. Đây là căn cứ số của đề xuất B ở §0.2.1.
 
 ### 2.4 Cơ chế khay ở hướng ngang (nếu chốt B)
 
-- Cuộn khay bằng offset tay như hiện tại, đổi trục: cử chỉ bắt đầu
-  trên cột khay, di chuyển **dọc** quá 18 dp trước khi long-press
-  kích hoạt thì thành cuộn khay (đúng quy tắc hiện tại ở screen
-  `:313–324`, thay dx bằng dy); `_maxTrayScroll` theo công thức
-  §2.2-B. Kéo mảnh từ khay vẫn bằng long-press; kéo mảnh trên bàn
-  vẫn trực tiếp.
+- Cuộn khay bằng offset tay như hiện tại, đổi trục. Điều kiện chuyển
+  giữ nguyên code: cử chỉ bắt đầu trong `trayRect` và có
+  `(pos − downPos).distance > 18` trước khi long-press kích hoạt
+  (hoặc bắt đầu trên nền khay trống) thì thành cuộn khay. Chỉ công
+  thức offset đổi trục:
+  `next = (downTrayScroll + downPos.dy − pos.dy).clamp(0, layout.maxTrayScroll)`
+  — vuốt lên làm tăng offset, slot sau đi lên. Thành phần dx bị bỏ
+  qua. Kéo mảnh từ khay vẫn bằng long-press; kéo mảnh trên bàn vẫn
+  trực tiếp.
 - Drop mảnh trên bàn xuống cột khay = gỡ mảnh về khay (S3-07 §4)
   — `_inTray` ở ngang là rect cột khay của §2.2-B.
 - Khi xoay máy: offset khay giữ nguyên giá trị vô hướng, kẹp về
@@ -307,20 +341,22 @@ nào. Đây là căn cứ số của đề xuất B ở §0.2.1.
 
 ### 2.5 SafeArea
 
-Hình học §2 tính trên thân màn **sau SafeArea**: feat bọc vùng
-chơi trong `SafeArea` (hoặc trừ `MediaQuery.padding` tương đương)
-— hiện tại màn không có SafeArea nào (§1.2) nên ở ngang, cột khay
-cao bằng thân màn có thể chạm thanh điều hướng/thanh trạng thái
-cạnh bên trên máy thật. Test LAN-T1-07 ghim bằng inset giả lập:
-mọi rect vẫn nằm trong vùng an toàn và công thức tính từ W, H đã
-trừ inset. Ở dọc, SafeArea không được làm lệch hình học đã khóa:
-vùng an toàn ở các bề mặt dọc ghim (inset 0 trong test) cho rect
-bằng đúng §1.4.
+Hình học §2 tính trên thân màn **sau SafeArea**, cài đúng một cách:
+`body:` của Scaffold là `SafeArea(child: LayoutBuilder(...))`, và
+LayoutBuilder dựng `Stack` vùng chơi hiện tại. W, H là
+`constraints.maxWidth/maxHeight` của LayoutBuilder đó. Gốc tọa độ
+body-local (painter, `Listener.localPosition`, hit-test, overlay,
+Preview) là góc trên-trái vùng an toàn. Màn jigsaw không còn đọc
+`MediaQuery.sizeOf` cho hình học. Hiện tại màn không có SafeArea
+nào (§1.2), nên ở ngang cột khay cao bằng thân màn có thể chạm
+thanh điều hướng cạnh bên trên máy thật. Ở dọc với inset trái/phải
+bằng 0, SafeArea chỉ giảm H (đáy); W và gốc không đổi, nên rect
+bằng đúng §1.4 trên mọi bề mặt có H ≥ W + 88.
 
 ### 2.6 Phương án A ở dạng rút gọn (chỉ thi hành nếu §0.2.1 chốt A)
 
 Nếu chốt A: §2.2-A là đặc tả thi hành; §2.3 giữ nguyên (trigger
-W > H, hàm `jigsawUsesSideTray` hiểu là "đang ở bố cục ngang");
+H < W + 88, hàm `jigsawUsesSideTray` hiểu là "đang ở bố cục ngang");
 §2.4 thay bằng: khay giữ dạng dải ngang dưới bàn, cuộn ngang như
 hiện tại, `_maxTrayScroll = cell·N − S` (đúng công thức hiện tại
 với S mới); §2.1/§2.5 không đổi. Các test §4 viết theo bất biến +
@@ -390,21 +426,30 @@ Bề mặt ghim (bề mặt đầy đủ; thân màn = bề mặt − 56 dp AppB
 inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
 1973×1232, 1112×834**; dọc giữ **390×844, 360×800, 834×1112**.
 
-- LAN-T1-01 — **Bất biến hình học ngang (I1):** ở từng bề mặt
-  ngang ghim × lưới {3, 4, 6}: dựng màn, đọc rect bàn và rect
-  khay (qua cửa sổ painter — `jigsaw-board-painter` — và rect
-  node semantics), assert cả hai nằm trọn trong thân màn, cạnh
-  bàn bằng công thức §2.2 của phương án đã chốt (dung sai
-  ≤ 0,6 dp), `takeException()` null. *Mutant:* cạnh quay về
-  W − 32 → đỏ ở mọi bề mặt; khay để dưới bàn ở ngang (nếu chốt
-  B) → rect khay sai/ tràn → đỏ.
+- LAN-T1-01 — **Bất biến hình học ngang (I1, I4):** ở từng bề mặt
+  ngang ghim × lưới {3, 4, 6}, dựng màn và assert:
+  - `painter.layout == jigsawLayoutFor(Size(W, H), g)`;
+  - `layout.boardSide` bằng công thức §2.2 của phương án đã chốt
+    (dung sai ≤ 0,01 dp);
+  - `boardRect` và `trayRect` nằm trọn trong (0, 0, W, H);
+  - rect node semantics của mọi ô trống bằng ô tương ứng trong
+    `boardRect`;
+  - rect node "Piece k, in tray…" bằng `slotRect(k − 1, 0)`;
+  - `takeException()` null.
+  *Mutant:* cạnh quay về W − 32 → đỏ ở mọi bề mặt; khay để dưới
+  bàn ở ngang (nếu chốt B) → `trayRect` tràn → đỏ; overlay tự tính
+  rect khay theo công thức dọc → rect node lệch `slotRect` → đỏ.
 - LAN-T1-02 — **Bảng biên điểm gãy (§2.3):** unit test gọi trực
-  tiếp hàm điểm gãy, assert đúng từng ô: 834×834 → dọc;
-  835×834 → ngang; 800×544 → ngang; 390×788 → dọc; 1112×778 →
-  ngang. Cộng ca widget ở bề mặt 800×600: bố cục ngang đang bật
-  (cạnh bàn = công thức ngang). *Mutant:* dùng `>=` thay `>`
-  (834×834 thành ngang) → đỏ; dùng lại `wordPlayUsesTwoColumns`
-  làm trigger (800×544 thành dọc) → đỏ.
+  tiếp hàm điểm gãy, assert đúng từng ô: 834×922 → dọc;
+  834×921 → ngang; 834×834 → ngang; 800×544 → ngang; 390×788 → dọc; 1112×778 → ngang;
+  834×1056 → dọc. Cộng hai ca widget: bề mặt 800×600 (thân
+  800×544) và bề mặt 834×890 (thân 834×834). Ở cả hai, bố cục
+  ngang đang bật (cạnh bàn = công thức ngang), rect bàn và rect
+  khay nằm trọn trong thân màn, `takeException()` null.
+  *Mutant:* dùng `<=` thay `<` (834×922 thành ngang) → đỏ;
+  trigger quay về `W > H` (834×834 và 834×921 thành dọc, tràn
+  88 dp và 1 dp) → đỏ; dùng lại `wordPlayUsesTwoColumns` làm
+  trigger (800×544 thành dọc) → đỏ.
 - LAN-T1-03 — **Khay tới được hết (I2):** ở 844×390, lưới 3:
   slot 0 có node trong viewport ở offset 0; thực hiện cử chỉ
   cuộn khay tới tối đa, assert slot cuối (vị trí N−1 trong
@@ -415,9 +460,13 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
   cuối không tới được hoặc offset vượt → đỏ.
 - LAN-T1-04 — **Tap-to-place trọn ván ở ngang:** ở 844×390 và
   1191×711, lưới 3, rng gieo hạt: giải trọn ván chỉ bằng
-  semantics tap (chọn node mảnh trong khay — cuộn khay khi cần —
-  rồi chạm node ô trống đích), assert `onCompleted` bắn đúng một
-  lần và board hoàn thành qua cửa sổ painter. Đây là ca đối ứng
+  semantics tap: chọn node mảnh trong khay, rồi chạm node ô trống
+  đích. Trước MỖI lần kích hoạt một node khay, nếu rect node chưa
+  nằm trọn trong (0, 0, W, H) thì cuộn khay bằng cử chỉ con trỏ thật
+  (`tester.dragFrom` trong `trayRect`, theo §2.4), rồi assert rect
+  node nằm trọn trong (0, 0, W, H). Kích hoạt node ngoài khung là
+  test sai. Cuối ca assert `onCompleted` bắn đúng một lần và board
+  hoàn thành qua cửa sổ painter. Đây là ca đối ứng
   trực tiếp của bằng chứng Maestro §1.1 (mảnh khay không visible
   → không chơi được). *Mutant:* hit-test khay giữ dải dọc cũ →
   chạm node khay không chọn được mảnh → đỏ; overlay node khay
@@ -431,21 +480,36 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
 - LAN-T1-06 — **Dọc không đổi (I3):** ở 390×844 và 360×800:
   assert cạnh bàn == W − 32 **chính xác**, trayTop == cạnh + 8,
   trayHeight == 112, tâm slot đầu == công thức `_slotCentre`
-  hiện tại; ở 834×1112 dọc (số dư nhỏ nhất, §1.3): cạnh vẫn
-  == W − 32 (chốt chặn trần chiều cao rò sang dọc). *Mutant:*
-  áp công thức ngang cho cả dọc, hoặc trần H − 120 rò vào
-  nhánh dọc → ô 834×1112 đỏ.
+  hiện tại; ở 834×1112 dọc (thân 834×1056): cạnh vẫn == W − 32 và
+  `layout.sideTray == false`. *Mutant:* áp công thức ngang-B cho
+  cả dọc → 390×788: cạnh = min(788, 366·3/4) = 274,5 ≠ 358 → đỏ;
+  cột khay bật ở dọc → `trayRect` ≠ (0, cạnh + 8, W, 112) → đỏ.
+  (Trần H − 120 trong nhánh dọc không phải mutant quan sát được:
+  nhánh dọc luôn có H ≥ W + 88.)
 - LAN-T1-07 — **Chữ 200% + inset giả lập (§2.5):** ở 844×390,
-  textScale 2.0, view padding giả lập (dưới 24, cạnh 44): bàn
-  + khay nằm trọn trong vùng an toàn đã trừ inset, cạnh bàn
-  tính từ W, H đã trừ, `takeException()` null. *Mutant:* hình
-  học đọc thẳng `MediaQuery.sizeOf` (không trừ inset) → rect
-  lọt ra ngoài vùng an toàn → đỏ.
+  textScale 2.0, view padding giả lập trái 44, phải 0, trên 0,
+  dưới 24 (bất đối xứng có chủ đích). Thân an toàn W×H = 800×310.
+  Assert:
+  (1) `layout == jigsawLayoutFor(Size(800, 310), 3)`;
+  (2) rect toàn cục (`tester.getRect` của CustomPaint
+      `jigsaw-board-painter` cộng rect body-local) của bàn và
+      của cột khay nằm trọn trong [44, 844] × [56, 366];
+  (3) một semantics tap vào node "Piece 1, in tray, not placed"
+      chọn đúng mảnh đó;
+  (4) `takeException()` null.
+  *Mutant:* hình học đọc `MediaQuery.sizeOf` → (1) và (2) đỏ;
+  trừ bề rộng inset nhưng không dịch gốc x → cột khay lấn qua
+  mép phải → (2) đỏ.
 - LAN-T1-08 — **Xoay giữa ván (I5):** dựng ở 390×844, đặt 2
-  mảnh bằng tap, đổi bề mặt sang 844×390 (`tester.view`), assert
-  board giữ nguyên 2 mảnh đã đặt (qua painter), hình học chuyển
-  đúng công thức ngang, offset khay trong khoảng hợp lệ; đổi
-  lại dọc: hình học dọc, ván giữ nguyên. *Mutant:* State bị
+  mảnh bằng tap, cuộn khay (cử chỉ ngang) tới tối đa — assert
+  `trayScrollOffset == 716` (±0,01). Đổi bề mặt sang 844×390
+  (`tester.view`), assert:
+  - board giữ nguyên 2 mảnh đã đặt (qua painter);
+  - `painter.layout == jigsawLayoutFor(Size(844, 334), 3)`;
+  - `trayScrollOffset == 668` (kẹp, ±0,01; việc kẹp xảy ra trong
+    build khi layout đổi).
+  Đổi lại 390×844: hình học dọc, ván giữ nguyên,
+  `trayScrollOffset == 668` (đã hợp lệ, không đổi). *Mutant:* State bị
   dựng lại khi đổi bề mặt (ván reset) → đỏ; offset khay giữ
   giá trị vượt max của trục mới → đỏ.
 - LAN-T1-09 — **Preview + Hint ở ngang:** ở 844×390: nhấn giữ
@@ -502,8 +566,10 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
   `-gpu swiftshader_indirect -no-audio -no-window` (GPU mặc
   định crash emulator — bài học đã ghi ở hồ sơ 11/12).
 - Cả hai hướng × mọi màn như bảng kết quả 11/12. **Chuẩn PASS
-  của bước này:** Jigsaw ngang **PASS 5/5** — bàn + khay cùng
-  thấy trong một khung hình và giải trọn 9/9 trong một phiên
+  của bước này:** Jigsaw ngang **PASS 5/5**. Trên mỗi thiết bị,
+  không cuộn gì, Maestro `assertVisible` đồng thời
+  "Empty cell, row 3 column 3" và "Piece 1, in tray, not placed",
+  kèm ảnh chụp; thêm giải trọn 9/9 trong một phiên
   bằng tap-to-place trên ít nhất điện thoại (paperfox_test) và
   Tab A11; các màn còn lại **không hồi quy** so với bảng
   RESULTS.md 11/12 (dọc PASS toàn bộ; ngang PASS toàn bộ trừ
@@ -568,6 +634,8 @@ nguyên dạng dưới đây.)
   trong `lib/features/jigsaw_play/` (lệ C4 của UI-3/WORDS-1);
   cấm `Color(0x`/`Colors.` trong `lib/features/` (cổng UI-1 giữ
   nguyên).
+- Cấm `size.width - 32`, `_screenWidth` và `MediaQuery.sizeOf` trong
+  `lib/features/jigsaw_play/` (I4, §2.5 — một nguồn hình học).
 - `harness/tests.lock` có mục cho file test mới và từng golden
   nêu tên ở trên.
 - Không giá cứng trong `lib/` (cổng đứng yên).
