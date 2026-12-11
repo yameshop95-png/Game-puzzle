@@ -2160,6 +2160,78 @@ if [ "$STEP" = "UI-3" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# WORDS-1 branch (contract WORDS-1 §8): artwork-first
+# Words screen (pinned frame, full-screen zoom,
+# two-column wide layout). Checks, exactly as the
+# contract defines them:
+#   - the step's files exist (screen, app.dart, the
+#     new test file, all four goldens);
+#   - no skipped tests in the new test file;
+#   - every WAF-T1-01..11 ID is declared in the new
+#     test file;
+#   - no BoxFit.cover under lib/features/word_play/
+#     (the root defect of this step);
+#   - no BackdropFilter / ImageFilter /
+#     MaskFilter.blur / ShaderMask / FragmentShader
+#     under lib/features/word_play/ (UI-3 C4 rule);
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate);
+#   - no pushReplacement in the Words screen file
+#     (contract §2.2 invariant);
+#   - harness/tests.lock carries the new test file
+#     and each named golden;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "WORDS-1" ]; then
+  w1_files="lib/features/word_play/word_play_screen.dart lib/app.dart test/features/word_play/word_play_artwork_test.dart test/goldens/word_play.png test/goldens/word_play_dark.png test/goldens/word_zoom.png test/goldens/word_play_wide.png"
+  for w1_f in $w1_files; do
+    if [ ! -f "$w1_f" ]; then
+      echo "FAIL: $w1_f does not exist"
+      exit 1
+    fi
+  done
+  w1_tests="test/features/word_play/word_play_artwork_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $w1_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $w1_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the WORDS-1 test file:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for w1_id in WAF-T1-01 WAF-T1-02 WAF-T1-03 WAF-T1-04 WAF-T1-05 WAF-T1-06 WAF-T1-07 WAF-T1-08 WAF-T1-09 WAF-T1-10 WAF-T1-11; do
+    if ! grep -q "$w1_id" test/features/word_play/word_play_artwork_test.dart; then
+      echo "FAIL: $w1_id missing from word_play_artwork_test.dart"
+      exit 1
+    fi
+  done
+  if grep -rn "BoxFit.cover" lib/features/word_play/; then
+    echo "FAIL: BoxFit.cover under lib/features/word_play/ (contract WORDS-1 §8: the root defect)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/word_play/; then
+    echo "FAIL: forbidden filter/shader under lib/features/word_play/ (contract WORDS-1 §8, UI-3 C4 rule)"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -n "pushReplacement" lib/features/word_play/word_play_screen.dart; then
+    echo "FAIL: pushReplacement in the Words screen (contract WORDS-1 §2.2 invariant)"
+    exit 1
+  fi
+  for w1_f in test/features/word_play/word_play_artwork_test.dart test/goldens/word_play.png test/goldens/word_play_dark.png test/goldens/word_zoom.png test/goldens/word_play_wide.png; do
+    if ! grep -q "$w1_f" harness/tests.lock; then
+      echo "FAIL: $w1_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
