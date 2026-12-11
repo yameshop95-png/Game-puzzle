@@ -418,8 +418,9 @@ nhận **TÁCH §0.5(b)/(c)** (Opus đã chốt TÁCH ở verdict `7604861464`).
   lớn không tự đỏ** (khẳng định của chúng là hành vi; UI2-T2-05 chỉ
   so Sáng với Tối). Nguy cơ thật: golden `word_play.png` tạo lại ở
   800×600 sẽ **khóa luôn bố cục sai** nếu hàm trả hai cột ở ô này;
-  chốt chặn duy nhất là ô 800×600 → `false` của unit test hàm điểm
-  gãy (WAF-T1-08) — đó là lý do ô này ghim riêng dù nó không nằm sát
+  chốt chặn là hai ca 800×600 của WAF-T1-08: ca widget "800×600:
+  một cột" và ô unit test hàm điểm gãy 800×600 → `false` — đó là lý
+  do ô này ghim riêng dù nó không nằm sát
   biên nào (đính chính ở verdict `7610637073`: bản trước ghi "sẽ làm
   đỏ hàng loạt test khóa" là sai).
 - Điểm gãy cài bằng **một hàm điểm gãy dùng chung** duy nhất (§7) — mọi
@@ -443,7 +444,9 @@ nhận **TÁCH §0.5(b)/(c)** (Opus đã chốt TÁCH ở verdict `7604861464`).
   SafeArea** — WAF-T1-08 đo đúng cách này, không đo theo bề rộng toàn
   màn hình hay rect của widget con bên trong cột.
 - **Điện thoại ngang (nhánh `h < 480`): hai cột chia đều 50/50** bề
-  rộng (ghim, verdict `7606840162`) — màn thấp không đủ chỗ cho tỉ lệ
+  rộng (ghim, verdict `7606840162`; đo trong SafeArea như §2.3: rect
+  cột trái và rect cột phải rộng bằng nhau, lệch ≤ 1 dp) — màn thấp
+  không đủ chỗ cho tỉ lệ
   55–60% của nhánh rộng; **nhánh `h < 480` thắng nhánh bề rộng: chia
   50/50 kể cả khi w ≥ 834** (ví dụ 844×390 — verdict `7610637073`);
   tranh cột trái contain trong nửa của nó, tên
@@ -602,8 +605,12 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   khi cờ đang bật, chạm một chip đang nằm ở hàng câu (phát bằng
   `tester.semantics.tap`) **không làm hàng câu đổi** — chip không bị
   trả về bank (handler `_return` bị cờ chặn); đóng zoom, chạm lại chip cuối thì hoàn thành
-  bình thường đúng một lần. Cộng **hai ca cờ hệ thống**: bật
-  `disableAnimations`, và bật `accessibleNavigation` — mở/đóng zoom
+  bình thường đúng một lần. Cộng **hai ca cờ hệ thống**: bật ở cấp
+  nền tảng trước `pumpWidget` bằng
+  `tester.platformDispatcher.accessibilityFeaturesTestValue`
+  (`FakeAccessibilityFeatures(disableAnimations: true)`, rồi
+  `FakeAccessibilityFeatures(accessibleNavigation: true)`), không
+  bọc `MediaQuery` riêng quanh `home` — mở/đóng zoom
   hiện trạng thái cuối ngay và route zoom vẫn **`opaque == true`**
   trong cả hai ca. *Mutant:* InteractiveViewer không nối controller,
   double-tap không làm gì, **gộp chạm đúp và nút + thành một công thức
@@ -661,8 +668,8 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   834×834 thành hai cột; 833×480 thành hai cột; 833×479 thành một
   cột** (bốn ô này là lệch một đơn vị tại biên); **riêng 800×600
   thành hai cột là sai nhánh, không phải lệch một đơn vị** (cả hai
-  nhánh đều không trúng ở ô này; ô này là chốt chặn duy nhất cho
-  golden 800×600 theo §2.3) → đỏ.
+  nhánh đều không trúng ở ô này; ô này cùng ca widget "800×600: một
+  cột" là chốt chặn cho golden 800×600 theo §2.3) → đỏ.
 - WAF-T1-09 — **Semantics + hình học nút zoom:** nút khung tranh có nhãn
   đúng **"Artwork: <title>"** và `onTapHint` đúng **"view full screen"**
   (§2.5 đã chốt); nút đóng nhãn **"Close artwork"**, nút phóng/thu nhãn
@@ -682,8 +689,10 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   (`test/goldens/word_zoom.png`, **390×844, Sáng**, scale 1) và **bố
   cục hai cột** (`test/goldens/word_play_wide.png`, 1112×834, Sáng).
   **Khuôn chụp ghim (đính chính ở verdict `7610637073`):** cả hai
-  golden dùng **helper cục bộ định nghĩa trong chính
-  `word_play_artwork_test.dart`, chép khuôn `shot()` của §5.1** —
+  golden chụp bằng **code cục bộ trong chính
+  `word_play_artwork_test.dart`** (`word_play_wide.png` qua helper
+  chép khuôn `shot()` của §5.1; `word_zoom.png` theo thứ tự riêng
+  ghim dưới đây) —
   **không gọi được `shot()`** vì nó là hàm cục bộ nằm trong `main()`
   của `ui2_dark_goldens_test.dart`, không import được. **Font thật
   bắt buộc:** `setUpAll` của file test mới nạp **Fraunces và Atkinson
@@ -693,14 +702,25 @@ xanh rỗng. Dữ liệu dùng câu/tranh thật từ manifest như ghi từng m
   golden chụp bằng font giả/font thay thế là không đạt. Riêng từng
   golden: **`word_play_wide.png`** ở 1112×834 chụp bằng helper cục bộ
   theo khuôn `shot()` (đặt bề mặt 1112×834, pumpWidget, pump,
-  `runAsync` 30 ms, pump, không tiến thời gian giả).
+  `runAsync` 30 ms, pump, không tiến thời gian giả); ảnh màn chính
+  là `MemoryImage` PNG 1×1 như UI2-T5-07 — không dùng asset play
+  thật với chờ 30 ms.
   **`word_zoom.png` KHÔNG chụp bằng khuôn `shot()`** (khuôn đó không
   có bước mở zoom, lại chờ 30 ms trước khi mở, và route zoom có
-  chuyển cảnh) — thứ tự chụp ghim riêng: **fixture dùng `playPath`
-  thật (ví dụ `a1p1`) → bật `disableAnimations` → mở zoom bằng
-  `tester.semantics.tap` lên khung tranh → `pump` → `runAsync` chờ
+  chuyển cảnh) — thứ tự chụp ghim riêng: **đặt bề mặt 390×844,
+  devicePixelRatio 1.0 → bật `disableAnimations` ở cấp nền tảng:
+  `tester.platformDispatcher.accessibilityFeaturesTestValue = const
+  FakeAccessibilityFeatures(disableAnimations: true)` kèm
+  `addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue)`
+  (không bọc `MediaQuery` riêng quanh `home` — route zoom push trên
+  Navigator gốc không thấy cờ đó) → `pumpWidget` (MaterialApp, theme
+  Sáng `buildPaperFoxTheme(PaperFoxTokens.light)`, màn Words với
+  fixture `playPath` thật, ví dụ `a1p1`) → `pump` →
+  `tester.ensureSemantics()` rồi mở zoom bằng `tester.semantics.tap`
+  lên khung tranh → `pump` → `runAsync` chờ
   `precacheImage(AssetImage('content/<playPath>'))` xong → `pump` →
-  chụp**. Không tiến thời gian giả ở bất kỳ bước nào. Ràng buộc feat
+  chụp**; không có bước `runAsync` 30 ms của `shot()`. Không tiến
+  thời gian giả ở bất kỳ bước nào. Ràng buộc feat
   đi kèm như §5.1: **trạng thái cuối ngay ở t = 0** — sau đúng các
   bước của thứ tự chụp, màn đã ở trạng thái cuối, không còn hoạt ảnh
   hay frame chờ nào chạy tiếp. *Mutant:*
@@ -863,8 +883,8 @@ dòng chưa đọc lại):
 - **Tiền điều kiện của cả hai chuỗi đo §6 (verdict `7610637073`):**
   bản **profile trên A23 phải có quyền `level1`** — mỗi theme chỉ
   free 2 tranh đầu, nên các tranh vị trí sâu của hai chuỗi đều bị
-  khóa nếu chưa có quyền: chuỗi 10 tranh (vị trí 24 của cả 5 theme và
-  các vị trí 1 ngoài hai tranh free) và **cả chuỗi 2 tranh đã chốt ở
+  khóa nếu chưa có quyền: chuỗi 10 tranh (5 tranh vị trí 24 bị khóa;
+  5 tranh vị trí 1 nằm trong 2 tranh free nên không bị khóa) và **cả chuỗi 2 tranh đã chốt ở
   mục PERF/PSS trên** (`landscapes_1_21` ở vị trí 21, `maps_1_06` ở
   vị trí 6). Fake store chỉ chạy ở bản debug nên **không** dùng để
   mở khóa cho lượt đo profile; thiếu quyền `level1` trên máy đo là
@@ -931,10 +951,11 @@ Tên bước đã chốt là **WORDS-1** (§0.1); bước landscape riêng tên
   completion. **Cơ chế cập nhật tham chiếu này (lưu ý của verdict
   `7608754417` về PR #119):** PR #119 (hạ nấc PERF-04) cộng ròng 2
   dòng ở hunk đầu của `completion_screen.dart` (phía trên comment
-  này); **nếu #119 merge trước PR feat của bước này, comment dời
-  xuống dòng 75–78** — PR feat khi mở phải đối chiếu lại vị trí thật
-  trên main tại thời điểm đó, sửa đúng comment tại vị trí thật, và ghi
-  vị trí đã dùng trong thân PR; không sửa theo số dòng cũ một cách mù.
+  này); **#119 đã merge (main `fc34ca0`); comment nay ở dòng 75–78
+  (đã đối chiếu)** — PR feat khi mở vẫn phải đối chiếu lại vị trí
+  thật trên main tại thời điểm đó, sửa đúng comment tại vị trí thật,
+  và ghi vị trí đã dùng trong thân PR; không sửa theo số dòng cũ một
+  cách mù.
 - Không đụng: `content/`, `config/`, DAO/DB, engine word, token/theme,
   `.maestro/`, puzzle select, màn jigsaw (gồm lỗi tablet ngang — bước
   riêng LAND-1, §0.8).
@@ -1013,7 +1034,8 @@ tiếp theo quyết định build của Paul/điều phối, không tự publish
   không hiển thị trên màn chơi, không đếm ngược, không tạo áp lực nhìn
   thấy được trong lúc ghép câu; nó chỉ **hiện đúng một lần ở màn hoàn
   thành** dưới dạng "Time: m:ss" (CompletionScreen render ở
-  `completion_screen.dart:319–320` tại main `0b02228`) và **không có
+  `completion_screen.dart:329–330` tại main `fc34ca0` (319–320 tại
+  `0b02228`) và **không có
   "Best"** đi kèm (UI-3 đã bỏ — không xếp hạng, không so sánh với quá
   khứ). Vì đồng hồ chạy tiếp (§0.3), **thời gian xem zoom CÓ cộng vào
   con số Time đó** — ghi thẳng như vậy, không viết ngược; chốt chạy
