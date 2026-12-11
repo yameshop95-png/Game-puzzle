@@ -359,18 +359,24 @@ Nếu chốt A: §2.2-A là đặc tả thi hành; §2.3 giữ nguyên (trigger
 H < W + 88, hàm `jigsawUsesSideTray` hiểu là "đang ở bố cục ngang");
 §2.4 thay bằng: khay giữ dạng dải ngang dưới bàn, cuộn ngang đúng
 điều kiện chuyển và công thức offset của code hiện tại (không đổi
-trục), `maxTrayScroll = cell·N − S` (đúng công thức hiện tại với S
-mới); §2.5 không đổi; §2.1 không đổi trừ I4: mọi nhánh "ngang-B"
+trục), `maxTrayScroll = max(0, cell·N − (W − 32))` (bề rộng nhìn
+thấy của dải là W − 32 như code hiện tại; ở dọc W − 32 = S nên
+trùng công thức cũ; ở ngang W − 32 > S nên không được thay bằng S,
+nếu không slot sẽ bị cuộn ra x < 0 trong khi dải còn trống);
+§2.5 không đổi; §2.1 không đổi trừ I4: mọi nhánh "ngang-B"
 của I4 đọc là "ngang-A" như sau, với S = min(W − 32, H − 120):
 `boardSide = S`; `boardRect = (16, 0, S, S)`;
-`trayRect = (0, S + 8, W, 112)`; `maxTrayScroll = cell·N − S`;
+`trayRect = (0, S + 8, W, 112)`; `maxTrayScroll = max(0, cell·N − (W − 32))`;
 `slotRect(slot, trayScroll) = (16 + cell·slot − trayScroll,
 S + 8 + (112 − h)/2, cell, h)` với `h = min(cell, 112)` — tức tâm
 slot đúng công thức dọc với S thay W − 32 (tâm y = S + 64), chiều
 cao slot kẹp trong dải khay để node khay nằm trọn trong thân màn
 khi cell > 112 (ở A, nhánh H thắng thì đáy khay = H, slot cao cell
-sẽ vượt H một đoạn cell/2 − 56); hình bóng vẫn thu
-`kTrayShapeScale` quanh tâm slot nên hình vẽ không đổi; `sideTray`
+sẽ vượt H một đoạn cell/2 − 56); hình bóng là hình mảnh đồng dạng
+(không méo), cạnh `kTrayShapeScale · h` với h = min(cell, 112),
+đặt tâm tại tâm slot — khi cell ≤ 112 trùng hình hiện tại, khi
+cell > 112 hình thu theo h để không vẽ ra ngoài dải khay/thân
+màn; `sideTray`
 vẫn = `jigsawUsesSideTray(body)`. Các test §4 viết theo bất biến +
 công thức của phương án đã chốt; ca nào phụ thuộc dạng khay
 (LAN-T1-03/04/05) viết theo dạng khay của phương án đó. Cell nhỏ
@@ -523,10 +529,11 @@ inset 0 trừ ca ghi riêng): ngang **800×360, 844×390, 1191×711,
   - board giữ nguyên 2 mảnh đã đặt (qua painter);
   - `painter.layout == jigsawLayoutFor(Size(844, 334), 3)`;
   - `trayScrollOffset == layout.maxTrayScroll` của phương án đã
-    chốt (B: 668; A: 428 = (214/3)·9 − 214; ±0,01; việc kẹp xảy ra
-    trong build khi layout đổi).
+    chốt (B: 668 = (334/3)·9 − 334; A: 0 = max(0, (214/3)·9 −
+    (844 − 32)) vì 642 ≤ 812; ±0,01; việc kẹp xảy ra trong build
+    khi layout đổi).
   Đổi lại 390×844: hình học dọc, ván giữ nguyên,
-  `trayScrollOffset` giữ đúng giá trị vừa kẹp (B: 668; A: 428 — đều
+  `trayScrollOffset` giữ đúng giá trị vừa kẹp (B: 668; A: 0 — đều
   ≤ 716 nên hợp lệ, không đổi). *Mutant:* State bị
   dựng lại khi đổi bề mặt (ván reset) → đỏ; offset khay giữ
   giá trị vượt max của trục mới → đỏ.
