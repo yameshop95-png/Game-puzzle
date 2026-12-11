@@ -732,6 +732,25 @@ void main() {
       await _pumpWords(tester, asset: asset, image: image);
       await _openZoom(tester, asset.title);
 
+      // Direct pump: no shell hands any provider here and the main
+      // image is a MemoryImage, so the zoom image can only be
+      // AssetImage('content/<playPath>') if the Words screen builds
+      // it itself from widget.asset.playPath (contract §2.2).
+      // Mutants: the zoom reuses widget.image, or takes a provider
+      // handed in from outside (shell-supplied zoom provider).
+      final zoomImage = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(InteractiveViewer),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(zoomImage.image, isA<AssetImage>());
+      expect(zoomImage.image, isNot(isA<ResizeImage>()));
+      expect(
+        (zoomImage.image as AssetImage).assetName,
+        'content/${asset.playPath}',
+      );
+
       final viewer = tester.widget<InteractiveViewer>(
         find.byType(InteractiveViewer),
       );
@@ -1028,6 +1047,18 @@ void main() {
       final portraitFrame = _frameRect(tester, portrait.title);
       expect(portraitFrame.height, closeTo(315.2, 0.6));
       expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
+      // Nothing cropped (§2.1): the image box lies inside the frame
+      // on all four edges. Mutant: an Image sized to the frame width
+      // (taller than the frame) clipped by a frame-height ClipRect —
+      // fit is still contain, no exception, but the picture is cut.
+      final portraitRect = tester.getRect(find.byType(Image));
+      expect(portraitRect.left, greaterThanOrEqualTo(portraitFrame.left - 0.6));
+      expect(portraitRect.right, lessThanOrEqualTo(portraitFrame.right + 0.6));
+      expect(portraitRect.top, greaterThanOrEqualTo(portraitFrame.top - 0.6));
+      expect(
+        portraitRect.bottom,
+        lessThanOrEqualTo(portraitFrame.bottom + 0.6),
+      );
       expect(tester.takeException(), isNull);
 
       final panorama = _realAsset('landmarks_1_08');
@@ -1043,6 +1074,8 @@ void main() {
       final imageRect = tester.getRect(find.byType(Image));
       expect(imageRect.left, greaterThanOrEqualTo(panoramaFrame.left - 0.6));
       expect(imageRect.right, lessThanOrEqualTo(panoramaFrame.right + 0.6));
+      expect(imageRect.top, greaterThanOrEqualTo(panoramaFrame.top - 0.6));
+      expect(imageRect.bottom, lessThanOrEqualTo(panoramaFrame.bottom + 0.6));
       expect(tester.takeException(), isNull);
       handle.dispose();
     },
@@ -1096,8 +1129,14 @@ void main() {
       // equation the step STOPS (contract §2.1) — this test is
       // that stop, it does not negotiate.
       const b = 512.0;
+      // "~40%" is a CEILING, never a two-sided approximation
+      // (contract §0.4, §2.1 R2): the frame may not exceed 0.4 * B
+      // beyond float noise, and it stays at the cap (not shrunk by
+      // the text scale) within 0.6dp below it.
+      const eps = 0.01;
       final frame = _frameRect(tester, titleAsset.title);
-      expect(frame.height, closeTo(0.4 * b, 0.6));
+      expect(frame.height, lessThanOrEqualTo(0.4 * b + eps));
+      expect(frame.height, greaterThanOrEqualTo(0.4 * b - 0.6));
       // The artwork is NOT shrunk by the text scale (§2.1).
       expect(frame.width, greaterThanOrEqualTo(280));
       final viewport = _scrollRect(tester);
@@ -1107,13 +1146,19 @@ void main() {
       // passes (mutant: Expanded / separate scroll removed).
       expect(titleRect.top, greaterThanOrEqualTo(frame.bottom - 0.6));
       expect(viewport.top, greaterThanOrEqualTo(titleRect.bottom - 0.6));
-      expect(viewport.height, greaterThanOrEqualTo(171.2 - 0.6));
-      expect(viewport.height, greaterThanOrEqualTo(b / 3 - 0.6));
+      // The budget has only ~0.53dp of slack (contract §2.1), so
+      // the floor and the padding cap take float noise only — no
+      // 0.6dp tolerance that would exceed the whole slack.
+      expect(
+        viewport.height,
+        greaterThanOrEqualTo(b / 3 - eps),
+        reason: 'R2: the scroll region is at least 1/3 of the body',
+      );
       final fixedPadding =
           b - frame.height - titleRect.height - viewport.height;
       expect(
         fixedPadding,
-        lessThanOrEqualTo(40 + 0.6),
+        lessThanOrEqualTo(40 + eps),
         reason: 'total fixed vertical padding is capped at 40dp',
       );
 
