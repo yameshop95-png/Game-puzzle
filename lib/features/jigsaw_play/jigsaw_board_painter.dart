@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../theme/paper_fox_tokens.dart';
+import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 
@@ -83,6 +84,21 @@ class JigsawBoardPainter extends CustomPainter {
   /// offset.
   final double trayScrollOffset;
 
+  /// The layout geometry this painter was built with
+  /// (contract LAND-1 §2.1, invariant I4): the screen
+  /// computes ONE [JigsawLayout] per build and hands
+  /// it to the painter, the hit test and the semantics
+  /// overlay alike, and tests read it back through
+  /// this field — the painter is the tests' window
+  /// into the layout, exactly as it already is for
+  /// [board] and [hintCell]. Null when a painter is
+  /// constructed directly (the locked painter tests).
+  /// In this test-PR stub the field is only carried:
+  /// [paint] does not read it yet — the feat wires
+  /// paint to it (deriving the layout from the canvas
+  /// size via [jigsawLayoutFor] when this is null).
+  final JigsawLayout? layout;
+
   /// Bumped by the screen on every board mutation —
   /// [Board] is mutable, so identity alone cannot
   /// drive [shouldRepaint].
@@ -109,6 +125,7 @@ class JigsawBoardPainter extends CustomPainter {
     required this.trayScrollOffset,
     this.tokens = PaperFoxTokens.light,
     required this.boardVersion,
+    this.layout,
   });
 
   static const double boardLeft = 16;
