@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../theme/paper_fox_tokens.dart';
+import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 
@@ -33,14 +34,17 @@ import 'piece_shape.dart';
 /// tests exactly like [hintCell]. S3-08 adds [pieceShapes]
 /// and [shapeSeed] to the window (contract S3-08 §5.6).
 ///
-/// Geometry (contract §8), in body-local coordinates
-/// (the body starts right under the AppBar, so the
-/// board's local top is the global boardTop of 56):
-/// board square at (16, 0) with side `size.width - 32`;
-/// tray strip at `boardSide + 8` with height 112; tray
-/// slot `i` is the piece's index in the FULL [TrayOrder]
-/// permutation (contract §8 clarification: slots are
-/// stable, placed pieces leave gaps).
+/// Geometry (contract §8; contract LAND-1 §2.1,
+/// invariant I4), in body-local coordinates (the body
+/// starts right under the AppBar, so the board's
+/// local top is the global boardTop of 56): every
+/// rect comes from the ONE [JigsawLayout] — the board
+/// square at (16, 0); the tray as the strip under the
+/// board in portrait or the column on the right in
+/// landscape; tray slot `i` is the piece's index in
+/// the FULL [TrayOrder] permutation (contract §8
+/// clarification: slots are stable, placed pieces
+/// leave gaps).
 class JigsawBoardPainter extends CustomPainter {
   /// The decoded picture, or null while it is still
   /// loading (or failed to load): pieces then paint as
@@ -75,13 +79,28 @@ class JigsawBoardPainter extends CustomPainter {
   /// Hint border so the two can show at once.
   final int? selectedPieceId;
 
-  /// Horizontal scroll offset of the tray strip. The
-  /// tray holds gridSize^2 slots of one cell each
-  /// (contract §8), which is wider than the screen, so
-  /// the strip scrolls (MUSE_STEPS §6): a slot's
-  /// visible centre is its content centre minus this
-  /// offset.
+  /// Scroll offset of the tray along its scroll axis.
+  /// The tray holds gridSize^2 slots of one cell each
+  /// (contract §8), more than fits along the axis, so
+  /// the tray scrolls (MUSE_STEPS §6): a slot's
+  /// visible position is its content position minus
+  /// this offset. The axis is horizontal for the
+  /// portrait strip and vertical for the landscape
+  /// column (contract LAND-1 §2.4).
   final double trayScrollOffset;
+
+  /// The layout geometry this painter was built with
+  /// (contract LAND-1 §2.1, invariant I4): the screen
+  /// computes ONE [JigsawLayout] per build and hands
+  /// it to the painter, the hit test and the semantics
+  /// overlay alike, and tests read it back through
+  /// this field — the painter is the tests' window
+  /// into the layout, exactly as it already is for
+  /// [board] and [hintCell]. Null when a painter is
+  /// constructed directly (the locked painter tests):
+  /// [paint] then derives the layout from the canvas
+  /// size via [jigsawLayoutFor].
+  final JigsawLayout? layout;
 
   /// Bumped by the screen on every board mutation —
   /// [Board] is mutable, so identity alone cannot
@@ -109,6 +128,7 @@ class JigsawBoardPainter extends CustomPainter {
     required this.trayScrollOffset,
     this.tokens = PaperFoxTokens.light,
     required this.boardVersion,
+    this.layout,
   });
 
   static const double boardLeft = 16;
@@ -122,34 +142,37 @@ class JigsawBoardPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final gridSize = board.gridSize;
-    final boardSide = size.width - 32;
-    final cell = boardSide / gridSize;
-    final trayTop = boardSide + trayGap;
+    // The one source of geometry (contract LAND-1
+    // §2.1, invariant I4): the layout the screen
+    // handed over, or — for a directly constructed
+    // painter — the layout derived from the canvas
+    // size.
+    final layout = this.layout ?? jigsawLayoutFor(size, gridSize);
+    final cell = layout.cell;
 
     // Board bed + grid.
-    final boardRect = Rect.fromLTWH(boardLeft, 0, boardSide, boardSide);
+    final boardRect = layout.boardRect;
     canvas.drawRect(boardRect, Paint()..color = tokens.card);
     final gridPaint = Paint()
       ..color = tokens.slotBorder
       ..strokeWidth = 1;
     for (var i = 0; i <= gridSize; i++) {
       canvas.drawLine(
-        Offset(boardLeft + cell * i, 0),
-        Offset(boardLeft + cell * i, boardSide),
+        Offset(boardRect.left + cell * i, boardRect.top),
+        Offset(boardRect.left + cell * i, boardRect.bottom),
         gridPaint,
       );
       canvas.drawLine(
-        Offset(boardLeft, cell * i),
-        Offset(boardLeft + boardSide, cell * i),
+        Offset(boardRect.left, boardRect.top + cell * i),
+        Offset(boardRect.right, boardRect.top + cell * i),
         gridPaint,
       );
     }
 
-    // Tray bed.
-    canvas.drawRect(
-      Rect.fromLTWH(0, trayTop, size.width, trayHeight),
-      Paint()..color = tokens.tray,
-    );
+    // Tray bed: the strip under the board in
+    // portrait, the column on the right in landscape
+    // — the layout's tray rect either way.
+    canvas.drawRect(layout.trayRect, Paint()..color = tokens.tray);
 
     // Placed pieces at their cells (the dragged one is
     // drawn last, at the pointer).
@@ -160,7 +183,10 @@ class JigsawBoardPainter extends CustomPainter {
         _drawPieceAt(
           canvas,
           id,
-          Offset(boardLeft + cell * pos.col, cell * pos.row),
+          Offset(
+            boardRect.left + cell * pos.col,
+            boardRect.top + cell * pos.row,
+          ),
           cell,
         );
       }
@@ -173,10 +199,7 @@ class JigsawBoardPainter extends CustomPainter {
     for (var id = 0; id < board.totalPieces; id++) {
       if (id == dragPieceId || board.isPlaced(id)) continue;
       final slot = trayOrder.indexOf(id);
-      final slotOrigin = Offset(
-        boardLeft + cell * slot - trayScrollOffset,
-        trayTop + (trayHeight - cell) / 2,
-      );
+      final slotOrigin = layout.slotRect(slot, trayScrollOffset).topLeft;
       _drawTrayPiece(canvas, id, slotOrigin, cell);
     }
 
@@ -188,7 +211,10 @@ class JigsawBoardPainter extends CustomPainter {
       final hintId = hint.row * gridSize + hint.col;
       final path = _boardPath(
         hintId,
-        Offset(boardLeft + cell * hint.col, cell * hint.row),
+        Offset(
+          boardRect.left + cell * hint.col,
+          boardRect.top + cell * hint.row,
+        ),
         cell,
       );
       _strokeTwoLayer(
@@ -211,15 +237,15 @@ class JigsawBoardPainter extends CustomPainter {
       if (pos != null) {
         path = _boardPath(
           selected,
-          Offset(boardLeft + cell * pos.col, cell * pos.row),
+          Offset(
+            boardRect.left + cell * pos.col,
+            boardRect.top + cell * pos.row,
+          ),
           cell,
         );
       } else {
         final slot = trayOrder.indexOf(selected);
-        final slotOrigin = Offset(
-          boardLeft + cell * slot - trayScrollOffset,
-          trayTop + (trayHeight - cell) / 2,
-        );
+        final slotOrigin = layout.slotRect(slot, trayScrollOffset).topLeft;
         path = _trayPath(selected, slotOrigin, cell);
       }
       _strokeTwoLayer(
@@ -432,5 +458,6 @@ class JigsawBoardPainter extends CustomPainter {
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.trayScrollOffset != trayScrollOffset ||
       oldDelegate.pieceShapes != pieceShapes ||
+      oldDelegate.layout != layout ||
       oldDelegate.tokens != tokens;
 }
