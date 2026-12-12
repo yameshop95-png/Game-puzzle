@@ -71,9 +71,11 @@ class InProgressSave {
 /// must never throw. A missing, non-int or
 /// non-positive grid size, a non-map placed payload,
 /// or an unparseable piece key yields 0; a cell value
-/// of the wrong shape simply earns nothing. The
-/// result is clamped to [0, 100]. On a valid map the
-/// §2.6 formula above is unchanged.
+/// of the wrong shape simply earns nothing. A grid
+/// size whose square overflows to a non-positive
+/// total also yields 0. The result is clamped to
+/// [0, 100]. On a valid map the §2.6 formula above
+/// is unchanged.
 int inProgressPercent(Map<String, Object?> placed) {
   final gridSize = placed['gridSize'];
   if (gridSize is! int || gridSize <= 0) return 0;
@@ -92,7 +94,9 @@ int inProgressPercent(Map<String, Object?> placed) {
     if (row is! int || col is! int) continue;
     if (row == id ~/ gridSize && col == id % gridSize) home++;
   }
-  final percent = (100 * home) ~/ (gridSize * gridSize);
+  final total = gridSize * gridSize;
+  if (total <= 0) return 0;
+  final percent = (100 * home) ~/ total;
   return percent.clamp(0, 100);
 }
 
