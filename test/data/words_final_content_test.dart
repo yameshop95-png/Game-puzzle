@@ -18,10 +18,13 @@
 // Token counting (contract §2.3): the Q3 ceiling counts
 // whitespace-split tokens — Python str.split(), Dart
 // s.trim().split(RegExp(r'\s+')). W2-T1-02 additionally
-// cross-checks that count against the reference file's token
-// field and against the real Words engine tokenizer
+// checks that count equals the reference file's final_tokens
+// field, and that the real Words engine tokenizer
 // (Sentence.parse, the token builder Sentence/AnswerValidator
-// consume), per §4.
+// consume) yields between 1 and that many tokens — it folds
+// stand-alone punctuation such as "—" into the previous token,
+// so it may be fewer, never more (§4). The reference file's
+// old_tokens field is not used (inconsistent counting).
 
 import 'dart:convert';
 import 'dart:io';
@@ -225,12 +228,18 @@ void main() {
         refTokens[id],
         reason: '$id: Dart token count != reference final_tokens',
       );
-      // §4 two-way count: the real engine tokenizer
-      // (Sentence.parse) must agree with the whitespace count.
+      // §4 engine cross-check: the real engine tokenizer
+      // (Sentence.parse) folds stand-alone punctuation into the
+      // previous token (maps_1_07: split 18, engine 16), so it may
+      // yield FEWER tokens than the whitespace count, never more —
+      // the tiles the player arranges stay under the Q3 ceiling.
+      final engineCount = Sentence.parse(sentence).length;
       expect(
-        Sentence.parse(sentence).length,
-        splitCount,
-        reason: '$id: engine token count != whitespace token count',
+        engineCount,
+        inInclusiveRange(1, splitCount),
+        reason:
+            '$id: engine token count $engineCount outside '
+            '1..$splitCount (whitespace count)',
       );
     }
   });
@@ -304,12 +313,19 @@ void main() {
     // current state; adding an en_alt anywhere turns it red.
     for (final record in records.where((r) => r['level'] == 1)) {
       final text = record['text'] as Map<String, dynamic>;
+      // Lock any alternates key, not just the literal 'en_alt':
+      // the manifest key the loader maps to asset.textEnAlt is
+      // cited in the test PR; a differently named alt key must
+      // not slip through green.
+      final altKeys = text.keys
+          .where((k) => k.toLowerCase().contains('alt'))
+          .toList();
       expect(
-        text.containsKey('en_alt'),
-        isFalse,
+        altKeys,
+        isEmpty,
         reason:
-            '${record['image_id']}: en_alt must not be declared '
-            'in WORDS-2 (Q3(c))',
+            '${record['image_id']}: alternates key(s) $altKeys must '
+            'not be declared in WORDS-2 (Q3(c))',
       );
     }
   });

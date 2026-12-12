@@ -632,13 +632,22 @@ các test đọc manifest thật hiện có):
 - **W2-T1-02 — Trần token + dấu câu toàn bộ 125.** Đầu ca assert số
   bản ghi Level 1 duyệt qua == 125 (không cho vòng lặp rỗng). Mọi
   `en_word`: ≤ 22 token; kết thúc bằng đúng một dấu kết câu; không dấu
-  kết câu ở giữa. Số token đếm hai cách — tách khoảng trắng (như
-  validator Python) và tokenizer thật của engine Words (hàm tạo token
-  mà Sentence/AnswerValidator dùng) — và assert hai số bằng nhau cho
-  từng câu. *Mutant:* nối thêm một từ vào một câu KEEP cho thành 23
+  kết câu ở giữa. Số token theo luật Q3 là số tách khoảng trắng (như
+  validator Python, §2.3) và phải bằng `final_tokens` của bản ghi cùng
+  image_id trong file tham chiếu. Thêm đối chiếu với tokenizer thật của
+  engine Words (hàm tạo token mà Sentence/AnswerValidator dùng): assert
+  1 ≤ số token engine ≤ số token tách khoảng trắng cho từng câu —
+  tokenizer gộp mảnh dấu câu đứng riêng (ví dụ hai dấu "—" trong
+  `maps_1_07`: split 18, engine 16) vào token trước nên được phép ít
+  hơn, không bao giờ được nhiều hơn (bảo đảm số ô người chơi xếp ≤ 22).
+  Không assert hai số bằng nhau. Trường `old_tokens` của file tham
+  chiếu không dùng trong test (đếm không đồng nhất giữa các mục, ví dụ
+  `maps_1_07` old_tokens=16 theo kiểu engine; file khóa hash, không
+  sửa). *Mutant:* nối thêm một từ vào một câu KEEP cho thành 23
   token → đỏ; bỏ dấu chấm cuối một câu → đỏ; chèn ". " vào giữa một
   câu → đỏ; xóa toàn bộ bản ghi Level 1 khỏi bản manifest đọc vào →
-  đỏ (assert 125).
+  đỏ (assert 125); sửa tokenizer engine cho tách dấu câu thành token
+  riêng (nhiều hơn số tách khoảng trắng) → đỏ.
 - **W2-T1-03 — Trần 20 cho tập viết mới.** Đúng 45 image_id ở Phụ
   lục A (danh sách ghim trong test; assert danh sách dài 45, không
   trùng, và từng ID phải tìm thấy trong manifest — thiếu là đỏ, không
