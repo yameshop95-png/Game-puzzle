@@ -390,19 +390,26 @@ class Words2Tests(unittest.TestCase):
       a matching temporary reference so V4 cannot fire
       off-target (law 2).
 
-    _vd() falls back to plain validate_data() while the
-    validator does not accept the reference parameter yet, so
-    the pre-feat failures are assertion failures naming the
-    missing check instead of TypeErrors.
+    _vd() never falls back: if validate_data() has no
+    "reference" parameter it calls self.fail() naming the
+    missing V4 lock, and any TypeError raised inside the
+    validator propagates as a test error. Mutant check for the
+    feat PR: renaming the parameter must turn all five tests
+    red, not only W2-T2-04.
     """
 
     SENTENCE = "Every calf in the picture has its own mood."
 
     def _vd(self, records, reference):
-        try:
-            return validate_data(records, reference=reference)
-        except TypeError:
-            return validate_data(records)
+        import inspect
+
+        params = inspect.signature(validate_data).parameters
+        if "reference" not in params:
+            self.fail(
+                "validate_data() has no 'reference' parameter "
+                "(contract WORDS-2 §4: V4 reference lock missing)"
+            )
+        return validate_data(records, reference=reference)
 
     @staticmethod
     def _ref_matching(records):
