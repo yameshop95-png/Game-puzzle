@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../data/progress_dao.dart';
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
@@ -74,6 +75,20 @@ class JigsawPlayScreen extends StatefulWidget {
   /// carrying the measured solve time (S1-05, SA-S5-4).
   final void Function(Duration elapsed)? onCompleted;
 
+  /// The saved board to restore in initState (contract
+  /// SAVE-1 §2.3): when present, the board and tray are
+  /// rebuilt from it instead of dealt fresh, and the
+  /// solve timer carries its elapsedMs as the session
+  /// offset (OP-2(a)). SAVE-1 test-branch stub: accepted
+  /// and stored, not yet read — the feat wires it.
+  final InProgressSave? initialSave;
+
+  /// The DAO the screen writes saves through at the
+  /// §2.2 save points (contract SAVE-1 §2.2/§2.4).
+  /// SAVE-1 test-branch stub: accepted and stored, not
+  /// yet used — the feat wires it.
+  final ProgressDao? progressDao;
+
   const JigsawPlayScreen({
     super.key,
     required this.asset,
@@ -82,6 +97,8 @@ class JigsawPlayScreen extends StatefulWidget {
     this.snapToleranceRatio = 0.2,
     this.gridSize = 3,
     this.onCompleted,
+    this.initialSave,
+    this.progressDao,
   });
 
   @override
