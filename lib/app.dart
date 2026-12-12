@@ -538,6 +538,13 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+/// Guards [_startJigsaw] across its async gap (the
+/// save query and the popup): a second grid confirm
+/// while one start is in flight is ignored, so a
+/// double tap never raises two popups or pushes two
+/// boards.
+bool _jigsawStartInFlight = false;
+
 /// Starts a jigsaw game at the grid size chosen on
 /// the mode select screen (contract S2-03 §2,
 /// SA-J3-1): pushes a play screen for [asset] at
@@ -563,63 +570,69 @@ Future<void> _startJigsaw(
   int gridSize,
   AnalyticsService analytics,
 ) async {
-  InProgressSave? save;
+  if (_jigsawStartInFlight) return;
+  _jigsawStartInFlight = true;
   try {
-    save = await dao.inProgressFor(asset.id, gridSize);
-  } catch (e) {
-    debugPrint('inProgressFor failed for ${asset.id}: $e');
+    InProgressSave? save;
     try {
-      await dao.deleteInProgress(asset.id, gridSize);
-    } catch (_) {
-      // The fresh deal below stands either way.
-    }
-    save = null;
-  }
-  if (save != null) {
-    if (!context.mounted) return;
-    final restore = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => ContinueGameDialog(
-        puzzleTitle: asset.title,
-        image: _thumbImage(asset),
-        percent: inProgressPercent(save!.placed),
-        onContinue: () => Navigator.of(dialogContext).pop(true),
-        onNewGame: () => Navigator.of(dialogContext).pop(false),
-      ),
-    );
-    if (restore == null) return;
-    if (!restore) {
+      save = await dao.inProgressFor(asset.id, gridSize);
+    } catch (e) {
+      debugPrint('inProgressFor failed for ${asset.id}: $e');
       try {
         await dao.deleteInProgress(asset.id, gridSize);
-      } catch (e) {
-        debugPrint('deleteInProgress failed for ${asset.id}: $e');
+      } catch (_) {
+        // The fresh deal below stands either way.
       }
       save = null;
     }
-  }
-  if (!context.mounted) return;
-  // Contract S4-01 (SA-AN-5): the start event
-  // fires at the navigation point, not in the
-  // route builder.
-  analytics.logPuzzleStart(
-    imageId: asset.id,
-    themeId: asset.theme,
-    mode: ProgressModes.jigsaw,
-    gridSize: gridSize,
-  );
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => _playScreen(
-        context,
-        dao,
-        asset,
-        tolerance,
-        analytics,
-        gridSize: gridSize,
-        initialSave: save,
+    if (save != null) {
+      if (!context.mounted) return;
+      final restore = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => ContinueGameDialog(
+          puzzleTitle: asset.title.isNotEmpty ? asset.title : asset.theme,
+          image: _thumbImage(asset),
+          percent: inProgressPercent(save!.placed),
+          onContinue: () => Navigator.of(dialogContext).pop(true),
+          onNewGame: () => Navigator.of(dialogContext).pop(false),
+        ),
+      );
+      if (restore == null) return;
+      if (!restore) {
+        try {
+          await dao.deleteInProgress(asset.id, gridSize);
+        } catch (e) {
+          debugPrint('deleteInProgress failed for ${asset.id}: $e');
+        }
+        save = null;
+      }
+    }
+    if (!context.mounted) return;
+    // Contract S4-01 (SA-AN-5): the start event
+    // fires at the navigation point, not in the
+    // route builder.
+    analytics.logPuzzleStart(
+      imageId: asset.id,
+      themeId: asset.theme,
+      mode: ProgressModes.jigsaw,
+      gridSize: gridSize,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _playScreen(
+          context,
+          dao,
+          asset,
+          tolerance,
+          analytics,
+          gridSize: gridSize,
+          initialSave: save,
+        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    _jigsawStartInFlight = false;
+  }
 }
 
 /// The thumb provider the mode select header uses

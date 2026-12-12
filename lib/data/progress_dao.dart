@@ -64,16 +64,36 @@ class InProgressSave {
 /// home cell — piece id `i` lives at row `i ~/ grid`,
 /// column `i % grid` (the engine's home rule). Placed
 /// pieces on wrong cells earn nothing (OP-5).
+///
+/// The function is total (verdict PR #129 part 2, §C):
+/// it runs inside the Continue popup's builder on a
+/// map that has not been cross-checked yet, so it
+/// must never throw. A missing, non-int or
+/// non-positive grid size, a non-map placed payload,
+/// or an unparseable piece key yields 0; a cell value
+/// of the wrong shape simply earns nothing. The
+/// result is clamped to [0, 100]. On a valid map the
+/// §2.6 formula above is unchanged.
 int inProgressPercent(Map<String, Object?> placed) {
-  final gridSize = placed['gridSize'] as int;
-  final cells = (placed['placed'] as Map).cast<String, Object?>();
+  final gridSize = placed['gridSize'];
+  if (gridSize is! int || gridSize <= 0) return 0;
+  final cells = placed['placed'];
+  if (cells is! Map) return 0;
   var home = 0;
   for (final entry in cells.entries) {
-    final id = int.parse(entry.key);
-    final cell = (entry.value as List).cast<int>();
-    if (cell[0] == id ~/ gridSize && cell[1] == id % gridSize) home++;
+    final key = entry.key;
+    if (key is! String) return 0;
+    final id = int.tryParse(key);
+    if (id == null) return 0;
+    final cell = entry.value;
+    if (cell is! List || cell.length != 2) continue;
+    final row = cell[0];
+    final col = cell[1];
+    if (row is! int || col is! int) continue;
+    if (row == id ~/ gridSize && col == id % gridSize) home++;
   }
-  return (100 * home) ~/ (gridSize * gridSize);
+  final percent = (100 * home) ~/ (gridSize * gridSize);
+  return percent.clamp(0, 100);
 }
 
 /// Decodes a save back into engine state, applying
@@ -251,22 +271,47 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     return row == null ? null : _saveFromRow(row);
   }
 
-  /// Every in-progress save (contract §2.8: UI-4 lists
-  /// them from here).
-  Future<List<InProgressSave>> allInProgress() async {
-    final rows = await select(inProgress).get();
-    return rows.map(_saveFromRow).toList();
+  /// Decodes one row and applies every §2.5 cross-check;
+  /// null when the row is corrupt. The list readers skip
+  /// corrupt rows (deleting them stays with the caller
+  /// that opens the board, §2.5), so one bad row never
+  /// hides the valid saves.
+  InProgressSave? _validSaveFromRow(InProgressData row) {
+    try {
+      final save = _saveFromRow(row);
+      return tryDecodeInProgressSave(save, gridSize: save.gridSize) == null
+          ? null
+          : save;
+    } catch (_) {
+      return null;
+    }
   }
 
-  /// The save with the greatest updatedAt, or null when
-  /// there are no saves (contract OP-4(a)).
+  /// Every valid in-progress save (contract §2.8: UI-4
+  /// lists them from here); corrupt rows are skipped.
+  Future<List<InProgressSave>> allInProgress() async {
+    final rows = await select(inProgress).get();
+    return [for (final row in rows) ?_validSaveFromRow(row)];
+  }
+
+  /// The valid save with the greatest updatedAt, or null
+  /// when there is none (contract OP-4(a)). Ties break
+  /// on (imageId, gridSize) so the pick is
+  /// deterministic; a corrupt newest row falls through
+  /// to the next valid one.
   Future<InProgressSave?> latestInProgress() async {
-    final row =
-        await (select(inProgress)
-              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
-              ..limit(1))
-            .getSingleOrNull();
-    return row == null ? null : _saveFromRow(row);
+    final rows =
+        await (select(inProgress)..orderBy([
+              (t) => OrderingTerm.desc(t.updatedAt),
+              (t) => OrderingTerm.asc(t.imageId),
+              (t) => OrderingTerm.asc(t.gridSize),
+            ]))
+            .get();
+    for (final row in rows) {
+      final save = _validSaveFromRow(row);
+      if (save != null) return save;
+    }
+    return null;
   }
 
   /// Deletes exactly the (imageId, gridSize) save
