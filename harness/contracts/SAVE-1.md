@@ -330,16 +330,21 @@ Một bản lưu cho một (puzzle, grid) — khóa theo OP-4(a):
 | `grid_size` | `widget.gridSize` (3/4/6) | Bàn và khay đều suy theo grid; thiếu là khôi phục sai kích thước |
 | `placed` | `Board.toMap()` (board.dart:251) — map {id: [row, col]} chỉ gồm mảnh đã đặt | Vị trí từng mảnh đã đặt; mảnh không có trong map = đang ở khay (ngữ nghĩa sẵn của engine) |
 | `tray_order` | `TrayOrder.toList()` (tray_order.dart:70) — hoán vị đầy đủ | Số thứ tự semantics của mảnh là vị trí trong khay (E3 quyết định 3.4); xáo lại khay khi khôi phục = mọi số "Piece N" đổi — khôi phục **không** đúng 100% |
-| `elapsed_seconds` | `_stopwatch.elapsed` tại thời điểm ghi | Bắt buộc — OP-2 đã chốt (a) cộng dồn |
+| `elapsed_ms` | `offset đã khôi phục (0 nếu ván mới) + _stopwatch.elapsed` tại thời điểm ghi, lưu số nguyên mili-giây (`Duration.inMilliseconds`), ≥ 0 | Bắt buộc — OP-2 đã chốt (a) cộng dồn. Lưu nguyên giây sẽ cắt tối đa 1 s mỗi vòng ghi–khôi phục và cộng dồn qua nhiều phiên → vi phạm I2 và làm lệch `best_time`; chỉ điểm gọi `markSolved` mới làm tròn (`.inSeconds` của tổng) như hiện tại (app.dart:644–648) |
 | `updated_at` | thời điểm ghi | Để UI-4 chọn "ván dở mới nhất" cho thẻ Continue (OP-4(a)) và sắp xếp danh sách ván dở |
 
 Không lưu: hình dạng mảnh (§0.1.4), trayScroll/selection/
 hint/drag (§1.1), ảnh (suy từ asset). Dạng vật lý của
 `placed`/`tray_order` trong bảng (cột JSON text hay bảng con)
-là chi tiết cài đặt ghim ở PR feat theo OP-6 — contract chỉ
-ghim nội dung logic và vòng tròn qua `Board.fromMap` /
-`TrayOrder.fromList` (hai hàm này **kiểm chứng dữ kiện khi
-đọc**, dữ kiện hỏng ném ArgumentError — §2.5 dựa vào đó).
+là chi tiết cài đặt ghim ở PR feat theo OP-6, với một ràng
+buộc cứng: **mỗi lần ghi (upsert hoặc xóa) của một bản lưu
+là một thao tác nguyên tử** — một câu lệnh trên một hàng, hoặc
+mọi câu lệnh bọc trong một `transaction` của drift — để app bị
+kill giữa chừng chỉ để lại bản lưu cũ trọn vẹn hoặc bản mới
+trọn vẹn, không bao giờ trộn. Contract ghim nội dung logic và
+vòng tròn qua `Board.fromMap` / `TrayOrder.fromList` (hai hàm
+này kiểm chứng dữ kiện **của riêng chúng** khi đọc; kiểm chéo
+giữa các trường do §2.5 bổ sung — hai hàm này không tự làm).
 
 ### 2.2 Điểm ghi (OP-1 đã chốt (a))
 
@@ -347,10 +352,24 @@ ghim nội dung logic và vòng tròn qua `Board.fromMap` /
   ở §1.1 (`_resolvePlacement` sau khi áp lệnh; nhánh
   `UnplacePiece` trong `_onPointerEnd`) — **và** khi
   lifecycle chuyển `paused`, **và** khi rời màn chơi
-  (dispose/pop) để `elapsed_seconds` không bị cũ. Ghi là
+  (dispose/pop) để `elapsed_ms` không bị cũ. Ghi là
   upsert theo khóa (image_id, grid_size), bất đồng bộ,
   lỗi ghi chỉ debug-log như lệ `markSolved` ở app.dart
   (:650–652: lỗi ghi không bao giờ crash ván đang chơi).
+- **Chặn ghi sau hoàn thành:** khi `_board.isComplete`
+  (board.dart, `isComplete`) màn chơi **không** phát lệnh
+  ghi lưu nào, kể cả ở `_resolvePlacement` của mảnh cuối;
+  từ lúc `_fireCompleted` chạy, màn chơi đặt cờ đã-hoàn-thành
+  và mọi điểm ghi còn lại (`paused`, dispose/pop) bỏ qua. Xóa
+  bản lưu khi solved chỉ do app làm (§2.4.1). Không có cờ này,
+  lần ghi ở dispose khi rời màn chơi sang màn hoàn thành sẽ
+  tạo lại bản lưu vừa xóa — phá I3.
+- **Thứ tự ghi:** mọi lệnh ghi/xóa bản lưu của một màn chơi
+  đi qua một chuỗi tuần tự duy nhất (mỗi lệnh nối vào Future
+  của lệnh trước, lỗi của lệnh trước không chặn lệnh sau), để
+  thứ tự tới DB đúng thứ tự phát ra và bản lưu cuối luôn là
+  trạng thái cuối. Gesture handler chỉ nối lệnh vào chuỗi,
+  không await (I4).
 - Lựa chọn (b)/(c) đã bị loại khi OP-1 chốt (a) — ca
   test §4 chỉ viết cho (a).
 - **Bất biến ghi:** bản lưu chỉ tồn tại khi có ≥ 1 mảnh đã
@@ -359,13 +378,18 @@ ghim nội dung logic và vòng tròn qua `Board.fromMap` /
 
 ### 2.3 Điểm khôi phục
 
-- Tầng app (app.dart): trước/qua mode select, app hỏi DAO
-  "puzzle này có bản lưu nào không" (theo OP-3). OP-3 đã
-  chốt (a): popup hiện ở mode select; Continue → đi tiếp
-  đường `_startJigsaw` hiện có với grid **bị khóa theo bản
-  lưu** (chip grid ở mode select không đổi được grid của
-  ván dở — ghim hiển thị ở PR test); New game → xóa bản
-  lưu rồi đi như hiện tại.
+- Tầng app (app.dart): OP-3 đã chốt (a) — popup hiện ở mode
+  select. Vì khóa bản lưu là (image_id, grid_size) (OP-4(a)),
+  một puzzle có thể có tới một bản lưu cho mỗi grid trong
+  `GameConfig.gridSizes`. Quy tắc: khi người chơi xác nhận
+  bắt đầu với grid G ở mode select, app hỏi DAO bản lưu của
+  đúng (asset.id, G); có → popup Continue/New game cho đúng
+  bản đó; không → đi `_startJigsaw` như hiện tại, không popup.
+  Continue → đi tiếp `_startJigsaw` với grid G (chính là grid
+  của bản lưu — không có đường nào mở bản lưu với grid khác);
+  New game → xóa đúng bản (asset.id, G), các bản của grid khác
+  giữ nguyên, rồi đi như hiện tại. Masterpiece chỉ có chip lưới
+  lớn nhất nên chỉ có thể có bản lưu ở grid đó.
 - Tầng màn chơi: `JigsawPlayScreen` nhận thêm một đầu vào
   tùy chọn mang bản lưu (dạng map của engine hoặc đối
   tượng bản lưu của DAO — chi tiết ở PR feat). Có bản lưu
@@ -382,10 +406,13 @@ ghim nội dung logic và vòng tròn qua `Board.fromMap` /
 ### 2.4 Điểm xóa
 
 1. **Khi solved:** `_onPuzzleCompleted` (app.dart) xóa bản
-   lưu của (asset, grid vừa chơi) — cùng nhịp với
-   `markSolved`, trong cùng khối try (lỗi xóa chỉ debug-log,
-   không chặn màn hoàn thành). Đây là điểm xóa bắt buộc:
-   puzzle đã solved mà Continue còn trỏ vào là hứa sai (P6).
+   lưu của (asset.id, gridSize của màn vừa chơi — app phải
+   truyền grid này vào đường completed) — cùng nhịp với
+   `markSolved` nhưng trong **khối try riêng**, độc lập với
+   kết quả `markSolved` (lỗi `markSolved` không được làm bỏ
+   qua lệnh xóa và ngược lại; lỗi xóa chỉ debug-log, không
+   chặn màn hoàn thành). Đây là điểm xóa bắt buộc: puzzle đã
+   solved mà Continue còn trỏ vào là hứa sai (P6).
 2. **Khi đưa hết mảnh về khay** (OP-7(a)): lần ghi với
    `placed` rỗng tự nó là lệnh xóa (§2.2).
 3. **Khi người chơi chọn New game** ở popup OP-3(a), hoặc
@@ -397,10 +424,18 @@ ghim nội dung logic và vòng tròn qua `Board.fromMap` /
 
 ### 2.5 Dữ kiện lưu hỏng — không được crash, không được kẹt
 
-Bản lưu đọc lên mà `Board.fromMap`/`TrayOrder.fromList`
-ném lỗi (dữ kiện từ phiên bản app cũ hơn, ghi dở dang, sửa
-tay): app **xóa bản lưu đó và mở ván mới như không có bản
-lưu**. Không hiện lỗi cho người chơi (không có hành động
+Bản lưu bị coi là hỏng khi **bất kỳ** bước giải mã/dựng nào
+ném lỗi (mọi loại exception — `FormatException` của JSON,
+`TypeError` khi ép kiểu, `ArgumentError`/`StateError` của
+`Board.fromMap`/`TrayOrder.fromList`), **hoặc** khi một kiểm
+chéo sau đây sai: (i) `gridSize` trong `placed` đã giải mã ==
+cột `grid_size` == grid người chơi chọn; (ii) `grid_size` thuộc
+`GameConfig.gridSizes`; (iii) độ dài `tray_order` ==
+`grid_size²` == `board.totalPieces`; (iv) `board.placedCount
+≥ 1` (OP-7(a)) và `!board.isComplete` (I3); (v) `elapsed_ms`
+là số nguyên ≥ 0. Gặp bản lưu hỏng (dữ kiện từ phiên bản app
+cũ hơn, ghi dở dang, sửa tay): app **xóa bản lưu đó và mở ván
+mới như không có bản lưu**. Không hiện lỗi cho người chơi (không có hành động
 nào của họ gây ra nó), không giữ lại để lần sau hỏng tiếp.
 Ca SAV1-T1-08 gác bất biến này.
 
@@ -436,13 +471,33 @@ badge tile).
 
 ### 2.8 Blast radius
 
-- Tầng data: bảng mới + migration đầu tiên của app (nếu
-  OP-6(a)) — mọi người dùng hiện có nâng cấp từ schema 1;
-  ca migration SAV1-T1-07 là cổng cứng.
+- Tầng data: bảng mới + migration đầu tiên của app (OP-6(a)
+  đã chốt) — mọi người dùng hiện có nâng cấp từ schema 1;
+  ca migration SAV1-T1-07 là cổng cứng. Ghim cơ chế:
+  `schemaVersion => 2`; `AppDatabase` override `migration`
+  trả `MigrationStrategy(onCreate: (m) => m.createAll(),
+  onUpgrade: (m, from, to) async { if (from < 2) { await
+  m.createTable(<bảng bản lưu>); } })` — onUpgrade chỉ **tạo
+  thêm** bảng, không đụng `progress`/`settings`. Bằng chứng
+  ở SAV1-T1-07: file DB v1 dựng bằng SQL thô (schema
+  `progress`/`settings` như app_database.dart:13–39, có
+  hàng dữ liệu, `PRAGMA user_version = 1`), mở bằng
+  `AppDatabase(NativeDatabase(file))` → mọi hàng `progress`/
+  `settings` còn nguyên giá trị (gồm `best_time`), bảng bản
+  lưu tồn tại và rỗng, ghi–đọc được. UNIT-DB-15 sửa đúng một
+  literal 1 → 2; không ca UNIT-DB nào khác đổi.
+- Analytics: Continue đi qua `_startJigsaw` (app.dart:543–
+  575) nên log analytics hiện có cũng bắn cho ván khôi phục;
+  SAVE-1 không đổi tên/tham số sự kiện — chấp nhận và ghi
+  nhận, không thêm sự kiện mới.
 - app.dart: điểm hỏi bản lưu + popup (OP-3) + xóa khi
   solved — chạm đường vào ván của **mọi** puzzle, kể cả
   puzzle không có ván dở (phải đi qua như cũ — ca
-  SAV1-T1-10).
+  SAV1-T1-10). "Play again" (`_playScreen`, :588–591) không
+  đi qua mode select nên không hỏi bản lưu và luôn mở ván
+  mới; nhờ chặn ghi sau hoàn thành (§2.2) và xóa độc lập
+  (§2.4.1) không còn bản lưu nào của ván vừa solved để nó
+  vô tình trùng khóa.
 - Màn chơi: thêm đường dựng từ bản lưu ở initState — điểm
   nhạy nhất; I1 là lưới an toàn.
 - UI-4 phụ thuộc: định nghĩa % (§2.6), `updated_at` (OP-4),
@@ -465,11 +520,16 @@ badge tile).
 
 ## §4 — Test mới (viết trước, ID tiền tố SAV1- — theo OP-0)
 
-File mới đề xuất (tên ghim ở PR contract sau khi §0 chốt):
-**`test/data/in_progress_dao_test.dart`** (tầng DAO + vòng
-tròn engine) và **`test/features/jigsaw_play/jigsaw_restore_test.dart`**
-(tầng màn chơi + đường vào). **Mỗi test ghi mutant nó phải
-bắt.** Các ca phụ thuộc OP chỉ viết theo lựa chọn đã chốt.
+File mới (ghim): **`test/data/in_progress_dao_test.dart`**
+(SAV1-T1-01, 05, 06, 07, 11) và
+**`test/features/jigsaw_play/jigsaw_restore_test.dart`**
+(SAV1-T1-02, 03, 04, 08, 09, 10, 12, 13); golden popup §5.1
+nằm trong **`test/features/mode_select/mode_select_continue_golden_test.dart`**.
+**Mỗi test ghi mutant nó phải bắt.** Mỗi ID SAV1 là đúng
+một `test`/`testWidgets` và phải chứa ít nhất một assert
+dương trên hành vi mới (bản lưu tồn tại / khôi phục ra
+trạng thái khác ván mới) — không ID nào được xanh trên
+code main hiện tại.
 
 **Vệ sinh trạng thái:** DB test mở bằng NativeDatabase trên
 file thật theo khuôn app_database_test.dart (đóng–mở lại
@@ -477,28 +537,45 @@ trước assert bền); màn chơi dùng rng gieo hạt cố định như
 suite hiện có; mọi ca đổi bề mặt/textScale phải
 `addTearDown` trả lại (lệ WORDS-1/LAND-1).
 
-- SAV1-T1-01 — **Vòng tròn DAO:** ghi bản lưu (placed có ≥ 2
-  mảnh ở ô đúng và ô sai, tray_order là hoán vị không tầm
-  thường, elapsed + updated_at theo OP) → đóng DB → mở lại
-  → đọc lên bằng đúng mọi trường. *Mutant:* đọc nhầm khóa
-  grid (ghi grid 3, đọc grid 4 mà vẫn ra) → đỏ; tray_order
-  bị sắp lại tăng dần khi ghi → đỏ.
+- SAV1-T1-01 — **Vòng tròn DAO:** ghi bản lưu (puzzle P,
+  grid 3; placed có ≥ 1 mảnh ở ô đúng và ≥ 1 mảnh ở ô sai
+  với row ≠ column; tray_order là hoán vị không tăng dần
+  và không giảm dần; elapsed_ms = 437000; updated_at là
+  một mốc cố định khác 0) → đóng DB → mở lại → đọc lên
+  bằng đúng từng trường (so sánh bằng, không so "≥"); đọc
+  (P, grid 4) và (P khác, grid 3) trả rỗng. *Mutant:* đọc
+  bỏ qua grid (đọc grid 4 vẫn ra bản grid 3) → đỏ;
+  tray_order bị sắp lại tăng dần khi ghi → đỏ;
+  elapsed_ms không ghi/ghi 0 → đỏ.
 - SAV1-T1-02 — **Khôi phục đúng vị trí trên màn chơi:** dựng
-  màn chơi với bản lưu có sẵn (mảnh ở ô nhà, mảnh ở ô sai,
-  mảnh còn ở khay): assert qua overlay semantics — mảnh đã
-  đặt mang nhãn "row … column …" đúng ô đã lưu, mảnh khay
-  mang đúng số "Piece N" theo tray_order đã lưu. *Mutant:*
+  màn chơi với bản lưu có sẵn (mảnh ở ô nhà, mảnh ở ô sai
+  tại ô row ≠ column, mảnh còn ở khay; tray_order đã lưu
+  được chọn **khác** thứ tự khay mà rng gieo hạt của test
+  sinh cho ván mới cùng puzzle/grid — ca assert điều kiện
+  tiền đề này trước): assert qua overlay semantics — mảnh
+  đã đặt mang nhãn "row … column …" đúng ô đã lưu, mảnh
+  khay mang đúng số "Piece N" theo tray_order đã lưu, và
+  tổng số mảnh đặt + khay = n². *Mutant:*
   khôi phục bằng tray xáo mới thay vì tray_order đã lưu →
   số Piece N lệch → đỏ; placed bị đảo row/col → đỏ.
 - SAV1-T1-03 — **Chơi tiếp trên ván khôi phục:** từ trạng
   thái SAV1-T1-02, đặt thêm một mảnh qua tap-to-place →
-  bản lưu đọc lại chứa cả mảnh cũ lẫn mảnh mới. *Mutant:*
-  lần ghi sau khôi phục ghi đè bằng trạng thái ván-mới
-  (mất mảnh cũ) → đỏ.
+  bản lưu đọc lại chứa cả mảnh cũ lẫn mảnh mới, tray_order
+  là tray cũ bỏ đúng mảnh vừa đặt. Trước nước đi đó, sau
+  `pumpAndSettle` và một lần gửi
+  `AppLifecycleState.paused`, bản lưu đọc lại phải y nguyên
+  bản gốc (placed, tray_order) — elapsed được phép tăng.
+  *Mutant:* lần ghi sau khôi phục ghi đè bằng trạng thái
+  ván-mới (mất mảnh cũ) → đỏ; điểm ghi chạy trước khi áp
+  bản lưu (bàn rỗng ghi đè/xóa bản lưu) → đỏ ở nửa đầu.
 - SAV1-T1-04 — **Xóa khi solved (I3):** ván khôi phục còn
   thiếu đúng 1 mảnh → đặt mảnh cuối → solved → bản lưu
-  của (puzzle, grid) không còn; `progress` có dòng solved
-  như thường. *Mutant:* `_onPuzzleCompleted` quên xóa →
+  của (puzzle, grid) không còn — kiểm sau `pumpAndSettle`,
+  sau một lần `AppLifecycleState.paused`, và sau khi đóng–
+  mở lại DB; `progress` có dòng solved như thường.
+  *Mutant:* điểm ghi theo nước đi của mảnh cuối hạ cánh
+  sau lệnh xóa (bản lưu sống lại) → đỏ; ghi khi pause sau
+  solved tạo lại bản lưu → đỏ; `_onPuzzleCompleted` quên xóa →
   đỏ; xóa nhầm bản lưu của grid khác → đỏ ở nửa sau của ca
   (có sẵn bản lưu grid khác trước khi solved).
 - SAV1-T1-05 — **Ghi đè cùng khóa:** ghi bản lưu lần 1 (1
@@ -513,34 +590,49 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   đỏ; "mới nhất" tính theo image_id thay vì updated_at →
   đỏ.
 - SAV1-T1-07 — **Migration (OP-6(a) đã chốt):** tạo DB
-  file ở schema 1 với sẵn dòng progress + settings (dựng
-  bằng chính AppDatabase hiện tại trước khi nâng — cách
-  dựng ghim ở PR test) → mở bằng code mới → schema lên 2,
+  file ở schema 1 với sẵn dòng progress + settings, dựng
+  **không qua AppDatabase**: SQL thô chép nguyên DDL các
+  bảng schema 1 từ `lib/data/app_database.g.dart` của main
+  tại head trước SAVE-1 (DDL dán thành hằng trong file
+  test, kèm SHA nguồn), đặt `PRAGMA user_version = 1` →
+  mở bằng AppDatabase của code đang test → schema lên 2,
   dòng progress/settings **nguyên vẹn từng trường**, bảng
   ván dở tồn tại và rỗng. *Mutant:* migration viết dạng
   drop-and-recreate → đỏ ở assert dòng cũ; quên nâng
   schemaVersion → đỏ.
 - SAV1-T1-08 — **Dữ kiện lưu hỏng (§2.5):** chèn bản lưu
   có placed chứa hai mảnh một ô / id ngoài lưới / tray
-  không phải hoán vị (ba biến thể) → mở ván → app mở ván
-  mới bình thường, bản lưu hỏng bị xóa, không exception
+  không phải hoán vị / placed và tray không phân hoạch
+  tập 0..n²−1 (một mảnh vừa ở placed vừa ở tray, hoặc một
+  mảnh vắng cả hai) (bốn biến thể) → vào puzzle theo đường
+  OP-3(a) → Continue → app mở ván mới bình thường của grid
+  đã lưu, bản lưu hỏng bị xóa, không exception
   lọt ra. *Mutant:* lỗi fromMap bị nuốt nhưng bản lưu giữ
   lại (lần mở sau hỏng tiếp — assert lần mở thứ hai vẫn
   sạch) → đỏ; lỗi làm crash → đỏ.
 - SAV1-T1-09 — **Đồng hồ cộng dồn (OP-2(a) đã chốt):** bản
-  lưu có elapsed_seconds = 600 → khôi phục → hoàn thành
-  ván → `onCompleted` nhận elapsed ≥ 600 giây + thời gian
-  phiên này, và `best_time` ghi đúng tổng đó. *Mutant:*
-  offset bị bỏ khi đọc (elapsed chỉ tính phiên khôi
-  phục) → đỏ.
+  lưu có elapsed_ms = 600000 → khôi phục → hoàn thành
+  ván → `onCompleted` nhận elapsed_ms trong khoảng
+  [600000 + Δ, 600000 + Δ + 2000] mili-giây với Δ là thời
+  gian phiên (tính bằng mili-giây) đo bằng cơ chế điều
+  khiển đồng hồ của suite hiện có (ghim ở PR test), và
+  `best_time` ghi đúng giá trị đó; một nước đi giữa phiên
+  ghi bản lưu với elapsed_ms trong cùng dạng khoảng.
+  *Mutant:* offset bị bỏ khi đọc (elapsed chỉ tính phiên
+  khôi phục) → đỏ; offset cộng hai lần (≥ 1200000) → đỏ;
+  bản lưu giữa phiên chỉ ghi thời gian phiên → đỏ.
 - SAV1-T1-10 — **Đường vào có/không có ván dở (OP-3):**
   widget test ở tầng app/mode select: (a) puzzle có bản
   lưu → bề mặt OP-3 đã chốt xuất hiện (popup theo OP-3(a):
   có Continue + New game; Continue vào ván khôi phục
   đúng grid đã lưu kể cả khi chip đang chọn grid khác;
-  New game xóa bản lưu và vào ván mới); (b) puzzle không
+  New game xóa bản lưu và vào ván mới; popup hiện tên
+  puzzle và % theo §2.6; đóng popup bằng back/chạm ngoài
+  không xóa bản lưu và không vào ván); (b) puzzle không
   có bản lưu → đường vào **y hệt hiện tại**, không popup,
-  không bước thêm. *Mutant:* popup hiện cả khi không có
+  không bước thêm — (a) và (b) chung một `testWidgets`.
+  *Mutant:* đóng popup xóa bản lưu → đỏ; popup thiếu % → đỏ;
+  popup hiện cả khi không có
   bản lưu → đỏ ở (b); Continue mở grid đang chọn trên chip
   thay vì grid của bản lưu → đỏ ở (a).
 - SAV1-T1-11 — **% tiến độ (§2.6, OP-5):** unit test hàm
@@ -551,8 +643,11 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   tử số đếm mọi mảnh đã đặt (ra 33) → đỏ; làm tròn lên
   thay vì xuống (ra 12) → đỏ.
 - SAV1-T1-12 — **Không lưu ván rỗng (OP-7(a)):** mở ván,
-  không đặt mảnh nào, rời màn → không có bản lưu; đặt 1
-  mảnh rồi đưa về khay, rời màn → không có bản lưu.
+  không đặt mảnh nào, rời màn (và một lần
+  `AppLifecycleState.paused` trước đó) → không có bản lưu;
+  đặt 1 mảnh → bản lưu **có** (neo dương) → đưa mảnh về
+  khay → bản lưu không còn (kiểm ngay, trước khi rời màn)
+  → rời màn → vẫn không có bản lưu.
   *Mutant:* ghi bản lưu ngay khi mở ván (trước nước đi
   đầu) → đỏ ở nửa đầu; ghi với placed rỗng thay vì xóa →
   đỏ ở nửa sau.
@@ -560,7 +655,11 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   đặt 1 mảnh bằng kéo-thả và 1 mảnh bằng tap-to-place,
   **không rời màn** → bản lưu đã có đủ 2 mảnh (ghi xảy ra
   tại điểm đổi bàn, không chờ thoát). *Mutant:* chỉ ghi
-  ở dispose → đỏ.
+  ở dispose → đỏ. Nửa sau: không đổi bàn, bơm thêm thời
+  gian rồi gửi `AppLifecycleState.paused` → elapsed_ms
+  của bản lưu tăng tương ứng, placed/tray_order không đổi.
+  *Mutant:* không ghi khi pause (elapsed đứng ở nước đi
+  cuối) → đỏ ở nửa sau.
 
 **Danh sách đỏ kỳ vọng ở PR test:** toàn bộ SAV1-T1 đỏ vì
 hành vi chưa có (chưa bảng/hàm lưu, chưa đường khôi phục,
@@ -576,8 +675,10 @@ danh sách là DỪNG và báo issue #2 (lệ các bước trước).
   Continue/New game tại mode select — một Sáng + một Tối
   (tiền lệ UI-2: bề mặt mới khóa cả hai theme; UI-3: thêm
   golden trạng thái mới cạnh golden cũ), bề mặt/khuôn chụp
-  theo khuôn golden mode_select hiện có (đọc từ file test
-  golden hiện tại ở PR test — nháp không tự ghim bề mặt).
+  theo khuôn golden mode_select hiện có, trong file
+  `test/features/mode_select/mode_select_continue_golden_test.dart`;
+  dữ kiện cố định: puzzle đầu tiên của bộ nội dung test,
+  grid 3, bản lưu 3 mảnh đúng ô (% = 33), textScale 1.0.
   Tên file: `mode_select_continue.png` +
   `mode_select_continue_dark.png`.
 - Golden hiện có **không** tạo lại ở bước này: ván mới
@@ -602,15 +703,19 @@ danh sách là DỪNG và báo issue #2 (lệ các bước trước).
   `--dart-define=GAME_SEED=42` build từ main chứa SAVE-1;
   Maestro theo nhãn semantics + `adb screencap`.
 - **Kịch bản riêng của bước này (chuẩn PASS):** trên ít
-  nhất 2 thiết bị (1 điện thoại + 1 tablet): mở một puzzle
-  → đặt đúng 3 mảnh (ghi lại ô của từng mảnh từ overlay/
-  ảnh chụp) → thoát về Shelf → **force-stop app** → mở
-  lại → vào lại puzzle đó theo đường OP-3 → ảnh chụp bàn
-  khôi phục: **cả 3 mảnh đúng ô đã ghi**, số Piece N ở
-  khay khớp ảnh trước. Thêm: hoàn thành nốt ván đó →
-  quay lại kiểm bản lưu đã hết (mục Continue không còn
-  trỏ puzzle này — kiểm ở tầng dữ kiện/UI sẵn có của
-  bước, Shelf Continue là UI-4).
+  nhất 2 thiết bị (1 điện thoại + 1 tablet), hai lượt:
+  (A) mở một puzzle → đặt 2 mảnh đúng ô + 1 mảnh sai ô
+  (row ≠ column), ghi lại nhãn semantics của **mọi** mảnh
+  đã đặt và chuỗi "Piece N" của toàn khay (Maestro đọc
+  nhãn, không chỉ ảnh) → thoát về Shelf → **force-stop**
+  → mở lại → vào puzzle theo OP-3(a) → Continue → nhãn
+  của cả 3 mảnh đúng ô đã ghi, chuỗi Piece N khay khớp
+  từng phần tử; (B) như (A) nhưng sau nước đi cuối bấm
+  Home (không thoát màn) rồi **force-stop** → khôi phục
+  đúng như (A). Thêm: hoàn thành nốt ván → vào lại puzzle
+  đó → **không còn popup** Continue/New (Shelf Continue là
+  UI-4). Ghi chú: với GAME_SEED cố định, so khay chỉ là
+  kiểm hồi quy; mutant xáo lại khay do SAV1-T1-02 bắt.
 - Các màn còn lại **không hồi quy** so với bảng RESULTS.md
   của LAND-1. Giới hạn giả lập ghi như LAND-1 §6.1.
 
@@ -631,9 +736,8 @@ danh sách là DỪNG và báo issue #2 (lệ các bước trước).
 ## §7 — Phạm vi file theo PR + CODEOWNERS
 
 Paul là code owner duy nhất (như lệ); lời duyệt tính cho
-đúng head lúc đăng. Đường dẫn dưới đây là **dự kiến theo
-audit §1** — PR contract chốt lại theo §0; feat chạm file
-ngoài bảng này thì dừng và báo.
+đúng head lúc đăng. Đường dẫn dưới đây là **phạm vi
+ghim**; feat chạm file ngoài bảng này thì dừng và báo.
 
 | PR | Đường chạm chính | Paul duyệt gì trên PR đó |
 |---|---|---|
@@ -646,23 +750,27 @@ Không PR nào của bước này sửa `.github/CODEOWNERS`,
 `lib/engine/**` (cơ chế toMap/fromMap đã đủ — cần sửa
 engine là dừng và báo), `content/`, `config/`, `.maestro/`.
 
-## §8 — Nhánh cổng `check_e_step.sh SAVE-1` (dự thảo — chốt ở PR contract)
+## §8 — Nhánh cổng `check_e_step.sh SAVE-1` (ghim)
 
-(Cùng khuôn nhánh LAND-1; feat cài đúng định nghĩa đã
-chốt, không tự nới. Mục phụ thuộc OP chỉ vào cổng khi OP
-tương ứng chốt gồm.)
+(Cùng khuôn nhánh LAND-1; feat cài đúng định nghĩa này,
+không tự nới.)
 
 - File phải tồn tại: `lib/data/app_database.dart`,
   `lib/data/progress_dao.dart`, các file test mới §4, các
   golden §5.1.
 - Không test bị skip trong các file test mới (grep
   `skip:`/`@Skip(`/`markTestSkipped(` như lệ).
-- Mọi ID `SAV1-T1-01`..`SAV1-T1-13` thuộc phạm vi §0 đã
-  chốt có mặt trong file test tương ứng (ca của lựa chọn
-  bị loại không tính).
-- OP-6(a) đã chốt: `schemaVersion` trong app_database.dart
-  bằng 2 và có `MigrationStrategy` (grep hai dấu hiệu
-  này); tests.lock có mục cho bảng/test mới.
+- Mọi ID `SAV1-T1-01`..`SAV1-T1-13` có mặt trong đúng file
+  test ghim ở §4 (mỗi ID đúng một lần).
+- `schemaVersion` trong app_database.dart bằng 2, có
+  `MigrationStrategy`, có `onUpgrade` và trong đó có
+  `createTable` (grep bốn dấu hiệu); không có `deleteTable`
+  /`DROP TABLE` trong app_database.dart; tests.lock có mục
+  cho mọi file test và golden mới.
+- `git diff --name-only origin/main...HEAD` không chứa
+  đường nào thuộc `lib/engine/`, `content/`, `config/`,
+  `.maestro/`, `.github/CODEOWNERS`, `harness/ux_rubric.md`,
+  `harness/thresholds.yaml`.
 - Cấm `Color(0x`/`Colors.` trong `lib/features/` (cổng
   UI-1 giữ nguyên); cấm filter/shader trong thư mục bề
   mặt mới (lệ UI-3 C4).
@@ -675,8 +783,9 @@ CI 5/5 trên PR feat và trên main sau merge;
 `check_e_step.sh SAVE-1` OK; `verify_tests_lock` OK;
 **diff `test/` + `tests.lock` giữa nhánh test và nhánh
 feat rỗng** (lệ chồng các bước trước); golden ngoài §5.1
-đổi byte thì DỪNG và báo issue #2; suite khóa jigsaw +
-DB xanh hoặc đỏ-đúng-danh-sách §4/§1.4; ma trận giả lập
+đổi byte thì DỪNG và báo issue #2; trên nhánh feat và
+main toàn bộ suite xanh (gồm mọi SAV1-T1 và UNIT-DB-15 đã
+sửa) — danh sách đỏ §4/§1.4 chỉ áp cho PR test; ma trận giả lập
 §6.1 đạt chuẩn PASS (khôi phục đúng 100% sau force-stop
 là điều kiện cứng); bước 9 trên main PASS. Hàng đợi
 trong `harness/MUSE_STEPS.md` cập nhật: SAVE-1 xong →
