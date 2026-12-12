@@ -739,7 +739,13 @@ void main() {
     // the tree would add a "Red Fox" node).
     var titleNodes = 0;
     void walk(SemanticsNode node) {
-      if (node.getSemanticsData().label.contains('Red Fox')) titleNodes++;
+      // Count only nodes exposed to TalkBack: a child
+      // merged into the card node is part of that one
+      // logical node, not a second one.
+      if (!node.isMergedIntoParent &&
+          node.getSemanticsData().label.contains('Red Fox')) {
+        titleNodes++;
+      }
       node.visitChildren((child) {
         walk(child);
         return true;
