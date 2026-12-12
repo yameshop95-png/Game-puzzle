@@ -617,10 +617,14 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   (b) `placed` có ô ngoài lưới (row hoặc column ∉ 0..n−1);
   (c) `placed` chứa id ngoài 0..n²−1;
   (d) `tray_order` thiếu một id của 0..n²−1;
-  (e) `tray_order` trùng một id;
-  (f) `tray_order` chứa id ngoài 0..n²−1.
+  (e) `tray_order` dài đúng n², trong đó một id bị thay bằng
+  bản sao của một id khác (trùng một id, thiếu một id);
+  (f) `tray_order` dài đúng n², trong đó một id bị thay bằng
+  id ngoài 0..n²−1 (ví dụ n²).
   Mọi trường khác của bản lưu đều hợp lệ; riêng `tray_order`
-  là hoán vị đầy đủ ở (a)–(c). Với mỗi biến thể: vào puzzle
+  là hoán vị đầy đủ ở (a)–(c). Ca assert tiền đề
+  `tray_order.length == n²` ở (e) và (f) trước khi ghi bản
+  lưu. Với mỗi biến thể: vào puzzle
   theo đường OP-3(a) → Continue → app mở ván mới bình
   thường của grid đã lưu (mọi mảnh ở khay, số mảnh khay =
   n²); DAO đọc (P, grid) trả rỗng, tức bản lưu hỏng đã bị
