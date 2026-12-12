@@ -42,6 +42,26 @@ class ThemeSelectScreen extends StatefulWidget {
   /// null the screen renders exactly as before.
   final VoidCallback? onSettingsSelected;
 
+  /// Data source for the Continue card (contract
+  /// UI-4 §2.1). Optional, like the AppBar
+  /// callbacks: when this or [onContinueSelected]
+  /// is null the screen renders exactly as before.
+  /// [ThemeProgressProvider] is NOT extended for
+  /// this (§1.1).
+  ///
+  /// STUB (UI-4 test stack): accepted, not read
+  /// yet; the card lands in the feat PR.
+  final ContinueProgressProvider? continueProvider;
+
+  /// Fires when the player taps the Continue card
+  /// (contract UI-4 §2.1): one tap from the Shelf
+  /// straight into the restored board, wired by
+  /// the app shell.
+  ///
+  /// STUB (UI-4 test stack): accepted, not read
+  /// yet; the card lands in the feat PR.
+  final ValueChanged<ContinueCardViewModel>? onContinueSelected;
+
   const ThemeSelectScreen({
     super.key,
     required this.provider,
@@ -49,6 +69,8 @@ class ThemeSelectScreen extends StatefulWidget {
     this.onStoreSelected,
     this.onPrivacySelected,
     this.onSettingsSelected,
+    this.continueProvider,
+    this.onContinueSelected,
   });
 
   @override

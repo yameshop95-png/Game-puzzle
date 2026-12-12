@@ -111,9 +111,18 @@ class MyApp extends StatefulWidget {
   /// default, Light.
   final ThemeMode initialThemeMode;
 
+  /// Continue-card provider override (contract UI-4
+  /// §2.1), following the [themeProvider] precedent:
+  /// tests inject a fake; when null the shell builds
+  /// the production provider from the same loader +
+  /// DAO + entitlement/config inputs as the theme
+  /// provider.
+  final ContinueProgressProvider? continueProvider;
+
   const MyApp({
     super.key,
     this.themeProvider,
+    this.continueProvider,
     this.assetLoader,
     this.dao,
     this.entitlementService,
@@ -302,6 +311,28 @@ class _MyAppState extends State<MyApp> {
             // the settings entry point, by the same
             // pattern as the store's.
             onSettingsSelected: () => _openSettings(context),
+            // UI-4 (§2.1): the Continue card's data
+            // source, built from the same inputs as
+            // the theme provider (a test override
+            // wins, by the themeProvider precedent).
+            continueProvider:
+                widget.continueProvider ??
+                AssetContinueProgressProvider(
+                  assetLoader: loader,
+                  progressDao: _dao,
+                  entitlementService: _entitlementService,
+                  entitlementId: _storeConfig.basePackEntitlementId,
+                  freeCount: _gameConfig.freePuzzlesPerTheme,
+                ),
+            // UI-4 (§2.1): one tap on the card goes
+            // straight into the restored board.
+            // STUB (UI-4 test stack): the handler
+            // lands in the feat PR.
+            onContinueSelected: (card) {
+              throw UnimplementedError(
+                'UI-4 stub: Continue tap lands in the feat PR',
+              );
+            },
           );
         },
       ),

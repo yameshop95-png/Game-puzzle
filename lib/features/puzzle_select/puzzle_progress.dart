@@ -24,7 +24,23 @@ class PuzzleCardViewModel {
     required this.position,
     required this.solved,
     required this.locked,
+    this.inProgressPercent,
+    this.solvedAt,
   });
+
+  /// Contract UI-4 §2.3: the badge percent of this
+  /// puzzle's newest in-progress save
+  /// (`inProgressPercent` of its placed map), or null
+  /// when the puzzle has no save. Display rules
+  /// (hidden on locked and on solved tiles) live in
+  /// the screen, not here.
+  final int? inProgressPercent;
+
+  /// Contract UI-4 §2.4: the first completion moment
+  /// of this puzzle across both modes (from
+  /// `ProgressDao.solvedAts`), or null when it was
+  /// never solved.
+  final DateTime? solvedAt;
 }
 
 /// Data source for the puzzle select screen
@@ -52,6 +68,13 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
   required ProgressDao progressDao,
   required bool ownsBasePack,
   required int freeCount,
+  // Contract UI-4 §2.3: the tile data inputs. Both
+  // default to empty so every existing call site
+  // compiles and behaves exactly as before (the new
+  // view-model fields stay null); the feat PR wires
+  // them into the cards.
+  List<InProgressSave> saves = const [],
+  Map<String, DateTime> solvedAts = const {},
 }) async {
   final assets = await assetLoader.load();
   final themeAssets = [
@@ -113,4 +136,15 @@ class AssetPuzzleProgressProvider implements PuzzleProgressProvider {
       freeCount: freeCount,
     );
   }
+}
+
+/// Contract UI-4 §2.4: formats a solve moment for
+/// the tile date — `d MMM yyyy` with English month
+/// abbreviations from a fixed table (no `intl`
+/// dependency, no locale lookup): the day with no
+/// leading zero, the month abbreviation, the
+/// four-digit year — "12 Dec 2026". Stub: the feat
+/// PR implements the table.
+String formatSolvedDate(DateTime date) {
+  throw UnimplementedError('UI-4 stub: formatSolvedDate lands in the feat PR');
 }
