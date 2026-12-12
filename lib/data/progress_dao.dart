@@ -206,6 +206,24 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
+  /// Contract UI-4 §2.4: the first completion moment
+  /// of every solved image — the earliest `solved_at`
+  /// across the two modes for each image that has a
+  /// progress row. Read-only (one scan of the
+  /// progress table, no migration); images with no
+  /// row are absent from the map.
+  Future<Map<String, DateTime>> solvedAts() async {
+    final rows = await select(progress).get();
+    final result = <String, DateTime>{};
+    for (final row in rows) {
+      final previous = result[row.imageId];
+      if (previous == null || row.solvedAt.isBefore(previous)) {
+        result[row.imageId] = row.solvedAt;
+      }
+    }
+    return result;
+  }
+
   /// Reads one settings key; null when the key is absent
   /// (SA-DB-3).
   Future<String?> getSetting(String key) async {

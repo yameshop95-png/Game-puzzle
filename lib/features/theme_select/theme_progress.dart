@@ -1,5 +1,6 @@
 import '../../data/progress_dao.dart';
 import '../../engine/progress/gate.dart';
+import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
 
@@ -184,5 +185,160 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
           gate: gate,
         ),
     ];
+  }
+}
+
+/// Contract UI-4 §2.1: everything the Shelf's
+/// Continue card renders, computed by
+/// [computeContinueCard] from the manifest, the
+/// in-progress saves and the accessible set.
+class ContinueCardViewModel {
+  const ContinueCardViewModel({
+    required this.imageId,
+    required this.title,
+    required this.themeId,
+    required this.themeName,
+    required this.gridSize,
+    required this.percent,
+    required this.thumbPath,
+  });
+
+  /// The save's puzzle id (the navigation target).
+  final String imageId;
+
+  /// The puzzle's manifest title.
+  final String title;
+
+  /// The theme the puzzle belongs to.
+  final String themeId;
+
+  /// The theme's display name from [themeCatalog].
+  final String themeName;
+
+  /// The grid of the save — the restored board is
+  /// dealt at exactly this size (§2.1).
+  final int gridSize;
+
+  /// `inProgressPercent` of the save's placed map.
+  final int percent;
+
+  /// The manifest thumbnail path of the puzzle.
+  final String thumbPath;
+}
+
+/// Data source for the Shelf's Continue card
+/// (contract UI-4 §2.1): an interface of its own so
+/// [ThemeProgressProvider] gains no method (the
+/// §1.2 note — about ten locked fakes implement it).
+abstract class ContinueProgressProvider {
+  Future<ContinueCardViewModel?> loadContinueCard();
+}
+
+/// Contract UI-4 §2.1: the Continue card's target —
+/// among the saves that are valid AND whose puzzle
+/// is in [accessibleIds] AND still in the manifest,
+/// the one with the greatest `updatedAt`; ties break
+/// on (imageId, gridSize) ascending. Null when no
+/// save qualifies (OP-3 (a): the Shelf then shows no
+/// card). Pure and synchronous: the caller loads the
+/// saves. The solved state never filters the card
+/// (§2.1: a surviving jigsaw save is a real
+/// in-progress board, even when the puzzle is
+/// solved in another mode or at another grid).
+ContinueCardViewModel? computeContinueCard({
+  required List<PuzzleAsset> assets,
+  required List<InProgressSave> saves,
+  required Set<String> accessibleIds,
+}) {
+  final byId = <String, PuzzleAsset>{
+    for (final asset in assets) asset.id: asset,
+  };
+  InProgressSave? best;
+  for (final save in saves) {
+    // §2.1 filters (1) and (2): the puzzle must be
+    // in the accessible set AND still in the
+    // manifest — a newer save outside the set never
+    // captures the card, it only falls through to
+    // the newest qualifying one.
+    if (!accessibleIds.contains(save.imageId)) continue;
+    if (!byId.containsKey(save.imageId)) continue;
+    final current = best;
+    if (current == null ||
+        save.updatedAt.isAfter(current.updatedAt) ||
+        (save.updatedAt.isAtSameMomentAs(current.updatedAt) &&
+            (save.imageId.compareTo(current.imageId) < 0 ||
+                (save.imageId == current.imageId &&
+                    save.gridSize < current.gridSize)))) {
+      best = save;
+    }
+  }
+  final winner = best;
+  if (winner == null) return null;
+  final asset = byId[winner.imageId]!;
+  var themeName = asset.theme;
+  for (final info in themeCatalog) {
+    if (info.id == asset.theme) {
+      themeName = info.displayName;
+      break;
+    }
+  }
+  return ContinueCardViewModel(
+    imageId: winner.imageId,
+    title: asset.title,
+    themeId: asset.theme,
+    themeName: themeName,
+    gridSize: winner.gridSize,
+    percent: inProgressPercent(winner.placed),
+    thumbPath: asset.thumbPath,
+  );
+}
+
+/// The production [ContinueProgressProvider]: loads
+/// the manifest, every valid save and the accessible
+/// set (the same inputs puzzle select computes
+/// with), then delegates to [computeContinueCard].
+/// The accessible set is the union over the catalog
+/// themes of [accessiblePuzzleIds] run per theme —
+/// the one source of "accessible" (§2.1), with the
+/// same entitlement/config inputs puzzle select
+/// uses, so the card and the tiles never disagree.
+/// The entitlement is asked on every load (the
+/// SA-ENT-5 no-cache rule).
+class AssetContinueProgressProvider implements ContinueProgressProvider {
+  AssetContinueProgressProvider({
+    required this.assetLoader,
+    required this.progressDao,
+    required this.entitlementService,
+    required this.entitlementId,
+    required this.freeCount,
+  });
+
+  final AssetLoader assetLoader;
+  final ProgressDao progressDao;
+  final EntitlementService entitlementService;
+  final String entitlementId;
+  final int freeCount;
+
+  @override
+  Future<ContinueCardViewModel?> loadContinueCard() async {
+    final assets = await assetLoader.load();
+    final owns = await entitlementService.hasEntitlement(entitlementId);
+    final accessibleIds = <String>{
+      for (final info in themeCatalog)
+        ...accessiblePuzzleIds(
+          themeAssets: [
+            for (final asset in assets)
+              if (asset.theme == info.id) asset,
+          ],
+          ownsBasePack: owns,
+          freeCount: freeCount,
+        ),
+    };
+    final saves = await progressDao.allInProgress();
+    return computeContinueCard(
+      assets: assets,
+      saves: saves,
+      accessibleIds: accessibleIds,
+    );
   }
 }

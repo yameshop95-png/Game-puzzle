@@ -24,7 +24,23 @@ class PuzzleCardViewModel {
     required this.position,
     required this.solved,
     required this.locked,
+    this.inProgressPercent,
+    this.solvedAt,
   });
+
+  /// Contract UI-4 §2.3: the badge percent of this
+  /// puzzle's newest in-progress save
+  /// (`inProgressPercent` of its placed map), or null
+  /// when the puzzle has no save. Display rules
+  /// (hidden on locked and on solved tiles) live in
+  /// the screen, not here.
+  final int? inProgressPercent;
+
+  /// Contract UI-4 §2.4: the first completion moment
+  /// of this puzzle across both modes (from
+  /// `ProgressDao.solvedAts`), or null when it was
+  /// never solved.
+  final DateTime? solvedAt;
 }
 
 /// Data source for the puzzle select screen
@@ -52,6 +68,12 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
   required ProgressDao progressDao,
   required bool ownsBasePack,
   required int freeCount,
+  // Contract UI-4 §2.3: the tile data inputs. Both
+  // default to empty so every existing call site
+  // compiles and behaves exactly as before (the new
+  // view-model fields stay null).
+  List<InProgressSave> saves = const [],
+  Map<String, DateTime> solvedAts = const {},
 }) async {
   final assets = await assetLoader.load();
   final themeAssets = [
@@ -67,15 +89,40 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
     ...await progressDao.solvedIds(ProgressModes.jigsaw),
     ...await progressDao.solvedIds(ProgressModes.word),
   };
+  // Contract UI-4 §2.3: the badge percent is the
+  // puzzle's OWN newest save — greatest `updatedAt`,
+  // ties on gridSize ascending (the §2.1 newest
+  // rule) — never a save of another puzzle, never
+  // the oldest one.
+  InProgressSave? newestSaveFor(String imageId) {
+    InProgressSave? best;
+    for (final save in saves) {
+      if (save.imageId != imageId) continue;
+      final current = best;
+      if (current == null ||
+          save.updatedAt.isAfter(current.updatedAt) ||
+          (save.updatedAt.isAtSameMomentAs(current.updatedAt) &&
+              save.gridSize < current.gridSize)) {
+        best = save;
+      }
+    }
+    return best;
+  }
+
   final cards = <PuzzleCardViewModel>[];
   for (final asset in themeAssets) {
     if (asset.level != 1) continue;
+    final newest = newestSaveFor(asset.id);
     cards.add(
       PuzzleCardViewModel(
         asset: asset,
         position: cards.length + 1,
         solved: solvedIds.contains(asset.id),
         locked: !accessible.contains(asset.id),
+        inProgressPercent: newest == null
+            ? null
+            : inProgressPercent(newest.placed),
+        solvedAt: solvedAts[asset.id],
       ),
     );
   }
@@ -105,12 +152,49 @@ class AssetPuzzleProgressProvider implements PuzzleProgressProvider {
   @override
   Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async {
     final owns = await entitlementService.hasEntitlement(entitlementId);
+    // Contract UI-4 §2.3: the tile data (saves for
+    // the badge, solve dates for the seal) is loaded
+    // HERE, inside the production provider — no new
+    // method on the [PuzzleProgressProvider]
+    // interface, whose locked fakes stay untouched.
+    final saves = await progressDao.allInProgress();
+    final ats = await progressDao.solvedAts();
     return computePuzzleCards(
       themeId,
       assetLoader: assetLoader,
       progressDao: progressDao,
       ownsBasePack: owns,
       freeCount: freeCount,
+      saves: saves,
+      solvedAts: ats,
     );
   }
+}
+
+/// Contract UI-4 §2.4: formats a solve moment for
+/// the tile date — `d MMM yyyy` with English month
+/// abbreviations from a fixed table (no `intl`
+/// dependency, no locale lookup): the day with no
+/// leading zero, the month abbreviation, the
+/// four-digit year — "12 Dec 2026". The value's own
+/// calendar fields are read as stored (drift reads
+/// `solved_at` back as a local DateTime); no
+/// timezone conversion is applied.
+String formatSolvedDate(DateTime date) {
+  const monthAbbreviations = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  final year = date.year.toString().padLeft(4, '0');
+  return '${date.day} ${monthAbbreviations[date.month - 1]} $year';
 }

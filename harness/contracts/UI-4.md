@@ -261,6 +261,20 @@ Paul trên PR contract xác nhận §0.1 + §0.2 như đã ghi.
 | UI-3 §2.4: dấu mộc hoàn thành vẽ bằng token (`disc` + vòng `tertiaryFox` + monogram "PF"), `ExcludeSemantics`, không `Image` mới, không asset nhị phân — hiện là widget riêng `_CompletionSeal` (completion_screen.dart:481, 56×56 dp) | Dấu mộc trên tile puzzle **dùng lại cùng ngôn ngữ vẽ** đó, không chế hình mộc thứ hai; kích thước trên tile do golden/widget test khóa ở chồng test/feat (chưa có nguồn số — mục chưa có nguồn #4) | Dấu mộc của màn hoàn thành không đổi |
 | Flow Maestro khóa (persistence + các flow điều hướng qua màn đầu) | Không sửa flow; feat phải giữ các nhãn/điểm chạm mà flow đang assert. Thẻ Continue đứng đầu danh sách làm lệch chỉ số/vị trí mọi thẻ theme khi có bản lưu: PR test liệt kê mọi bước trong `.maestro/` chạm/assert màn đầu theo `index`, tọa độ hoặc thứ tự (không theo nhãn), và chỉ rõ flow nào có thể tới màn đầu khi đang còn bản lưu (đặc biệt flow persistence của SAVE-1); nếu có bước như vậy, feat phải giữ nó xanh mà không sửa flow — không được thì dừng, báo Paul | Toàn bộ `.maestro/` |
 
+**Mở rộng (phân xử PR #131):** ba ca sau cũng bị D4/§2.3 chạm,
+sửa có kiểm soát cùng khuôn WID-TS-01b (đổi assert đích danh,
+giữ nhãn semantics, comment dẫn mục này, khóa lại hash, có
+trong danh sách đỏ kỳ vọng của PR test): (1)
+`test/features/app_shell/completion_flow_test.dart:324`
+(INT-CS-03); (2)
+`test/features/app_shell/word_completion_flow_test.dart:269`
+(INT-WP-03) — `find.text('1 solved')` thay bằng nhãn semantics
+"`… theme, 1 solved`" + chữ hiển thị "`1 of <M>`"; (3)
+`test/features/puzzle_select/puzzle_select_test.dart:176` —
+`find.byIcon(Icons.check_circle)` thay bằng monogram dấu mộc
+`find.text('PF')`. Không ca nào khác ngoài ba ca này được sửa
+theo mục này.
+
 ## §2 — Đặc tả
 
 Chỉ viết những gì §0 đã chốt hoặc nguồn đã có. Mọi mục ghi rõ
@@ -551,8 +565,9 @@ của app.
   widget test dựng **widget gốc của `lib/app.dart`** (không
   dựng riêng `ThemeSelectScreen` với callback tự viết — nối
   dây thật là đối tượng của ca này), tiêm provider Continue
-  giả lập có đích + DAO trên DB in-memory chứa đúng bản lưu
-  đó qua điểm tiêm ghim ở §2; một `tap` duy nhất lên thẻ →
+  giả lập có đích + DAO trên DB thật mở bằng `NativeDatabase`
+  trên file tạm (khuôn S1-02; không in-memory) chứa đúng bản
+  lưu đó qua điểm tiêm ghim ở §2; một `tap` duy nhất lên thẻ →
   `JigsawPlayScreen` mở với đúng puzzle + gridSize của bản
   lưu và trạng thái khôi phục — assert qua nhãn semantics
   từng mảnh khớp bản lưu (khuôn SAVE-1), fixture có ≥ 1 mảnh
@@ -571,7 +586,10 @@ của app.
   tường minh: theme có solvedCount = 19, puzzleCount = 25,
   và số solved level-1-sở-hữu = 12 (khác 19). Assert số hiển
   thị là "19 of 25"; rect của số **không giao** rect của fill
-  (tìm fill/track bằng Key ghim ở §2); bề rộng fill / bề rộng
+  (tìm fill/track bằng Key ghim tại đây, vá khoảng trống §2:
+  track `ValueKey('theme-progress-track-<themeId>')`, fill
+  `ValueKey('theme-progress-fill-<themeId>')`; feat bắt buộc
+  gắn đúng hai Key này, không ràng buộc loại widget); bề rộng fill / bề rộng
   track = 19/25 với dung sai ±1 dp logic. *Mutant:* số đè lên
   fill → đỏ; fill tính theo solved level-1-sở-hữu (12/25)
   thay vì solvedCount hiển thị → đỏ.
@@ -614,7 +632,7 @@ của app.
   riêng cho hàm định dạng: `DateTime(2026, 12, 12)` →
   "12 Dec 2026", `DateTime(2026, 1, 3)` → "3 Jan 2026".
   Phần ngày-trên-tile chạy qua `ProgressDao` thật trên DB
-  in-memory (không provider giả lập trả ngày sẵn), X và Y là
+  thật mở bằng `NativeDatabase` trên file tạm (khuôn S1-02) (không provider giả lập trả ngày sẵn), X và Y là
   hằng cố định năm 2025 (khác ngày chạy test). *Mutant:* đọc
   lần solved mới nhất / ngày hôm nay → đỏ; định dạng có số 0
   dẫn đầu ở ngày → đỏ.

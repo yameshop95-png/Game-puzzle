@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/asset_loader.dart';
+import '../../theme/paper_fox_tokens.dart';
 import 'puzzle_progress.dart';
 
 /// The puzzle select screen (contract S3-04,
@@ -162,20 +163,35 @@ class _PuzzleSelectScreenState extends State<PuzzleSelectScreen> {
 /// `Puzzle {n}, {title}` (SA-PS-6), plus
 /// `, solved` when solved, or the locked form
 /// `Puzzle {n}, {title}, locked` — the locked
-/// form wins when a card is both. The visible
+/// form wins when a card is both. Contract UI-4
+/// §2.3 adds one suffix after those, only when the
+/// puzzle has an in-progress save and the tile is
+/// neither locked nor solved:
+/// `, in progress, <percent> percent`. The visible
 /// band under the image carries `{n}. {title}`;
 /// the number never overlays the thumbnail
-/// (verdict D7). The badge sits top-right over
-/// the image: lock when locked, check when
-/// solved and open.
+/// (verdict D7).
+///
+/// The brightening route (contract UI-4 §2.3): a
+/// solved tile shows its picture at full
+/// brightness with the PF seal (the UI-3 §2.4
+/// language) and its completion date in the band;
+/// an unsolved tile sits dimmed under a token
+/// overlay inside a token `edge` frame — an
+/// unfilled album slot. The top-right badge is a
+/// single signal: lock when locked, the seal when
+/// solved, the percent badge when a board is in
+/// progress.
 ///
 /// A masterpiece card (contract S3-04a, SA-MP-3)
 /// adds a `Masterpiece` pill top-LEFT over the
 /// image, a 2px primary border, and a
 /// `, masterpiece` suffix right after the title
 /// in the semantics label — before the state
-/// suffix, so the locked form still wins.
-/// Ordinary cards render exactly as before.
+/// suffix, so the locked form still wins. The
+/// masterpiece keeps its distinguishing border in
+/// every state (§2.3); the seal joins it when the
+/// masterpiece is solved.
 class _PuzzleCard extends StatelessWidget {
   final PuzzleCardViewModel card;
   final ImageProvider image;
@@ -192,11 +208,14 @@ class _PuzzleCard extends StatelessWidget {
     final named = card.asset.masterpiece ? '$base, masterpiece' : base;
     if (card.locked) return '$named, locked';
     if (card.solved) return '$named, solved';
+    final percent = card.inProgressPercent;
+    if (percent != null) return '$named, in progress, $percent percent';
     return named;
   }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
     return Semantics(
       container: true,
       button: true,
@@ -205,9 +224,12 @@ class _PuzzleCard extends StatelessWidget {
       child: Card(
         key: ValueKey('puzzle-card-${card.asset.id}'),
         clipBehavior: Clip.antiAlias,
-        // SA-MP-3: only a masterpiece card carries
-        // the distinguishing border; a null shape
-        // keeps ordinary cards byte-identical.
+        // SA-MP-3: a masterpiece card carries the
+        // distinguishing border in every state.
+        // Contract UI-4 §2.3: an ordinary UNSOLVED
+        // card carries the album-slot frame (token
+        // `edge`); a solved ordinary card keeps a
+        // null shape, exactly as before.
         shape: card.asset.masterpiece
             ? RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -215,6 +237,11 @@ class _PuzzleCard extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary,
                   width: 2,
                 ),
+              )
+            : !card.solved
+            ? RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: tokens.edge, width: 1),
               )
             : null,
         child: GestureDetector(
@@ -237,6 +264,19 @@ class _PuzzleCard extends StatelessWidget {
                       // error (the ModeSelect rule).
                       errorBuilder: (_, _, _) => const SizedBox.expand(),
                     ),
+                    // Contract UI-4 §2.3: an unsolved
+                    // tile's picture sits dimmed under
+                    // a token overlay — a plain
+                    // coloured layer, never a filter
+                    // (§8 bans them on this surface).
+                    if (!card.solved)
+                      Positioned.fill(
+                        child: ExcludeSemantics(
+                          child: Container(
+                            color: tokens.surface.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ),
                     if (card.asset.masterpiece)
                       Positioned(
                         top: 8,
@@ -272,8 +312,31 @@ class _PuzzleCard extends StatelessWidget {
                       const Positioned(
                         top: 8,
                         right: 8,
+                        child: ExcludeSemantics(child: _TileSeal()),
+                      )
+                    else if (card.inProgressPercent != null)
+                      Positioned(
+                        top: 8,
+                        right: 8,
                         child: ExcludeSemantics(
-                          child: Icon(Icons.check_circle),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: tokens.disc,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${card.inProgressPercent}%',
+                              style: TextStyle(
+                                color: tokens.ink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                   ],
@@ -282,22 +345,87 @@ class _PuzzleCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: ExcludeSemantics(
-                  child: Text(
-                    '${card.position}. ${card.asset.title}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    // Contract UI-1 D3: picture titles use
-                    // the display family (Fraunces, via the
-                    // titleLarge slot); size stays default.
-                    style: TextStyle(
-                      fontFamily: Theme.of(
-                        context,
-                      ).textTheme.titleLarge?.fontFamily,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${card.position}. ${card.asset.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        // Contract UI-1 D3: picture titles use
+                        // the display family (Fraunces, via the
+                        // titleLarge slot); size stays default.
+                        style: TextStyle(
+                          fontFamily: Theme.of(
+                            context,
+                          ).textTheme.titleLarge?.fontFamily,
+                        ),
+                      ),
+                      // Contract UI-4 §2.3/§2.4: the
+                      // completion date under a solved
+                      // tile's title, in ink (the UI-1
+                      // §4 date rule).
+                      if (card.solved && card.solvedAt != null)
+                        Text(
+                          formatSolvedDate(card.solvedAt!),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.bodySmall?.copyWith(color: tokens.ink),
+                        ),
+                    ],
                   ),
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The PF seal on a solved tile (contract UI-4
+/// §2.3): the UI-3 §2.4 language at tile size — a
+/// paper disc in `disc`, a fox-coloured ring in
+/// `tertiaryFox`, the "PF" monogram at the centre.
+/// Pure decoration (the caller wraps it in
+/// ExcludeSemantics, like the badge it replaces);
+/// no new colour token, no image asset.
+class _TileSeal extends StatelessWidget {
+  const _TileSeal();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    // A bare DecoratedBox, not a Container: a
+    // decorated Container also builds a DecoratedBox
+    // inside itself, and the disc would exist twice
+    // in the tree (UI4-T1-09 counts exactly one).
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.disc,
+          border: Border.all(color: tokens.tertiaryFox, width: 2),
+          boxShadow: [
+            // No blur radius: a blurred shadow builds
+            // a blur filter at runtime (the UI-3 rule).
+            BoxShadow(color: tokens.edge, offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            'PF',
+            // The monogram lives in a fixed disc: at
+            // 200% text scale the glyphs would clip
+            // (the UI-3 seal rule).
+            textScaler: TextScaler.noScaling,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: tokens.tertiaryFox),
           ),
         ),
       ),

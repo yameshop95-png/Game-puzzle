@@ -141,7 +141,12 @@ void main() {
 
       // SA-S5-6: the solved line appears only on the theme
       // that has solves, and the card label carries it.
-      expect(find.text('1 solved'), findsOneWidget);
+      // UI-4 §1.4/§2.2 controlled edit: the D4 step
+      // replaces the "<n> solved" line on the card face
+      // with "<solved> of <count>" (the semantics label
+      // below is unchanged). This assert is RED on the
+      // UI-4 test branch until the feat lands.
+      expect(find.text('1 of 10'), findsOneWidget);
       expect(find.bySemanticsLabel('Animals theme, 1 solved'), findsOneWidget);
       expect(find.bySemanticsLabel('Space theme'), findsOneWidget);
     },
