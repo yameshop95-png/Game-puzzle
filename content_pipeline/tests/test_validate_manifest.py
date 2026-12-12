@@ -363,5 +363,181 @@ class ShortSideExceptionTests(unittest.TestCase):
             self.assertLess(entry["short_side_px"], 2048, image_id)
 
 
+class Words2Tests(unittest.TestCase):
+    """Contract WORDS-2 §4, W2-T2-01..05: the Q3 word checks
+    (V1-V4) and the creation_year century string (§0.2(A)).
+
+    Red by design at the test PR: the validator has no V1-V4
+    checks yet and the schema still forces an integer
+    creation_year, so every test below fails. The feat PR turns
+    them green by adding the checks, never by editing here.
+
+    Mechanism pinned by these tests for the feat PR:
+    - V1 (token ceiling) and V2 (terminal punctuation) are
+      per-record checks inside validate(); their error messages
+      carry the codes "V1" / "V2".
+    - V3 (duplicate en_word) is cross-record, reported by
+      validate_data() alongside check_duplicates, code "V3".
+    - V4 (reference lock) runs inside validate_data() ONLY when
+      the caller passes reference=<parsed words_final_125
+      list>; main() loads content_pipeline/words_final_125.json
+      and passes it. With reference=None, V4 stays silent so
+      the synthetic-fixture suites above keep their semantics.
+      V4 consumes the reference entries' image_id / final pair.
+    - Every "-> error Vn" assertion checks the exact code in
+      the message (contract §4 anti-greenwashing law 1), and
+      the minimal manifests of W2-T2-01..03 and 05 travel with
+      a matching temporary reference so V4 cannot fire
+      off-target (law 2).
+
+    _vd() falls back to plain validate_data() while the
+    validator does not accept the reference parameter yet, so
+    the pre-feat failures are assertion failures naming the
+    missing check instead of TypeErrors.
+    """
+
+    SENTENCE = "Every calf in the picture has its own mood."
+
+    def _vd(self, records, reference):
+        try:
+            return validate_data(records, reference=reference)
+        except TypeError:
+            return validate_data(records)
+
+    @staticmethod
+    def _ref_matching(records):
+        return [
+            {"image_id": r["image_id"], "final": r["text"]["en_word"]}
+            for r in records
+        ]
+
+    def _assert_code(self, res, code):
+        self.assertFalse(res.ok, f"expected a {code} failure, got ok")
+        self.assertTrue(
+            any(code in e for e in res.errors),
+            f"no error carrying code {code!r}: {res.errors}",
+        )
+
+    def test_w2_t2_01_token_ceiling_v1(self):
+        over = " ".join(f"w{i}" for i in range(23)) + "."
+        record = make(text__en_word=over)
+        res = self._vd([record], self._ref_matching([record]))
+        self._assert_code(res, "V1")
+
+        at = " ".join(f"w{i}" for i in range(22)) + "."
+        record = make(text__en_word=at)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_02_terminal_punctuation_v2(self):
+        cases = [
+            "A calm lake reflects the mountains at dawn",  # no mark
+            "A calm lake. The mountains reflect at dawn.",  # mark inside
+            "A calm lake reflects the mountains at dawn..",  # two marks
+        ]
+        for sentence in cases:
+            record = make(text__en_word=sentence)
+            res = self._vd([record], self._ref_matching([record]))
+            self._assert_code(res, "V2")
+
+        record = make(text__en_word="A calm lake reflects the mountains at dawn.")
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_03_duplicate_sentence_v3(self):
+        a = make(image_id="lan-001", text__en_word=self.SENTENCE)
+        b = make(
+            image_id="lan-002",
+            image__sha256="1" * 64,
+            image__phash="f" * 16,
+            text__en_word=self.SENTENCE,
+        )
+        records = [a, b]
+        res = self._vd(records, self._ref_matching(records))
+        self._assert_code(res, "V3")
+
+        b2 = make(
+            image_id="lan-002",
+            image__sha256="1" * 64,
+            image__phash="f" * 16,
+            text__en_word="A red fox sits in the tall grass.",
+        )
+        records = [a, b2]
+        res = self._vd(records, self._ref_matching(records))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_04_reference_lock_v4(self):
+        record = make(text__en_word=self.SENTENCE)
+
+        # (a) en_word differs from the reference by one character.
+        changed = self.SENTENCE[:-2] + "x."
+        res = self._vd(
+            [record], [{"image_id": "lan-001", "final": changed}]
+        )
+        self._assert_code(res, "V4")
+
+        # (b) Level 1 record missing from the reference.
+        res = self._vd([record], [])
+        self._assert_code(res, "V4")
+
+        # (c) Reference carries an image_id the manifest lacks.
+        res = self._vd(
+            [record],
+            self._ref_matching([record])
+            + [{"image_id": "lan-999", "final": self.SENTENCE}],
+        )
+        self._assert_code(res, "V4")
+
+        # (e) Reference expects a sentence the record no longer
+        # carries (en_word deleted — contract §2.3 V4(c)).
+        bare = make()
+        res = self._vd(
+            [bare], [{"image_id": "lan-001", "final": self.SENTENCE}]
+        )
+        self._assert_code(res, "V4")
+
+        # (d) Exact match: no error at all.
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_05_creation_year_century_string(self):
+        # (a) The Met century string for a1p10 (EN DASH U+2013)
+        # passes schema + cutoff on path (A) of §0.2.
+        record = make(
+            creation_year="18th\u201319th century",
+            text__en_word=self.SENTENCE,
+        )
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+        # (b) A century string outside the closed dict fails.
+        record = make(
+            creation_year="20th\u201321st century",
+            text__en_word=self.SENTENCE,
+        )
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(
+            any("creation_year" in e for e in res.errors), res.errors
+        )
+
+        # (c) null stays a schema error on path (A).
+        record = make(creation_year=None, text__en_word=self.SENTENCE)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("schema" in e for e in res.errors), res.errors)
+
+        # (d) A missing field stays a schema error, as today.
+        record = make(creation_year=_DELETE, text__en_word=self.SENTENCE)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("schema" in e for e in res.errors), res.errors)
+
+
 if __name__ == "__main__":
     unittest.main()
