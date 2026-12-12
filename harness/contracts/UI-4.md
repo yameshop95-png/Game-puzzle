@@ -83,13 +83,16 @@ Mọi điểm dưới đây đã quyết xong; PR contract này ghi chúng thàn
 Paul trên PR contract xác nhận §0.1 + §0.2 như đã ghi.
 
 1. **OP-1 — Ngữ nghĩa thẻ Continue = B (đã thi hành ở SAVE-1).**
-   Thẻ Continue trỏ **ván dở mới nhất** do SAVE-1 lưu (đích và %
-   theo định nghĩa của SAVE-1: `latestInProgress` — `updated_at`
-   lớn nhất, khóa phụ tất định (imageId, gridSize) tăng dần khi
-   hòa; % theo §2.6 của SAVE-1). Phương án A (đích suy từ lần
-   solved gần nhất) và OP-7 (quy tắc đích của A) **hết hiệu
-   lực**, chỉ giữ làm hồ sơ ở bản nháp tiền thân của contract
-   này. Chi tiết thi hành: §2.1.
+   Thẻ Continue trỏ **ván dở mới nhất** do SAVE-1 lưu **trong số
+   các bản lưu hợp lệ có `imageId` thuộc tập truy cập được của
+   §2.1** (thứ tự theo định nghĩa của SAVE-1 `latestInProgress`
+   — `updated_at` lớn nhất, khóa phụ tất định (imageId, gridSize)
+   tăng dần khi hòa — áp **sau** khi lọc theo tập truy cập được;
+   bản lưu mới hơn nhưng ngoài tập không chặn thẻ trỏ tới bản
+   hợp lệ kế tiếp; % theo §2.6 của SAVE-1). Phương án A (đích
+   suy từ lần solved gần nhất) và OP-7 (quy tắc đích của A)
+   **hết hiệu lực**, chỉ giữ làm hồ sơ ở bản nháp tiền thân của
+   contract này. Chi tiết thi hành: §2.1.
 2. **OP-2 — Skin Shelf = (iii):** skin folio áp cho **cả hai**
    màn: thẻ theme ở màn chọn theme (Shelf) **và** thẻ puzzle ở
    puzzle select; cộng widget nấc tiến độ D4 **chỉ trên thẻ
