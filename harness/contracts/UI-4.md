@@ -452,11 +452,18 @@ Bề mặt của hướng lai §0.1.8 là lưới tile của puzzle select —
   (hai trường mới = null); vẫn là hàm thuần có test gọi trực
   tiếp. Dữ kiện mới tới màn puzzle select **không** được đi
   qua method mới trên bất kỳ interface nào đã có fake
-  `implements` trong test khóa (cùng luật §1.1); nếu màn này
-  nhận dữ kiện qua interface như vậy (không xác minh được từ
-  gói — PR test kiểm bằng grep `implements` trên các file
-  trong tests.lock và ghi kết quả), dữ kiện mới đi qua
-  provider riêng, tùy chọn, null → màn dựng y hệt hiện tại.
+  `implements` trong test khóa (cùng luật §1.1). Màn này
+  nhận dữ kiện qua `PuzzleProgressProvider.loadPuzzles`
+  (PR test kiểm bằng grep `implements` trên các file trong
+  tests.lock và ghi kết quả); dữ kiện mới đi **trong giá trị
+  trả về sẵn có** của method đó — hai trường tùy chọn
+  `inProgressPercent`/`solvedAt` của `PuzzleCardViewModel` ở
+  trên — do `AssetPuzzleProgressProvider.loadPuzzles` nạp
+  (`allInProgress()` + `solvedAts()`) rồi chuyển cho
+  `computePuzzleCards`. Chữ ký interface không đổi, không
+  thêm provider thứ hai; fake trong test khóa không sửa và
+  trả hai trường null → màn dựng như với puzzle không có bản
+  lưu và không có ngày hoàn thành.
 
 ### 2.4 Hàm đọc `solved_at` + hàm định dạng ngày (OP-5 (a))
 
@@ -1051,3 +1058,22 @@ Paul/điều phối, không tự publish.
    hai bề mặt đọc hai tín hiệu khác nhau là chủ ý tạm thời,
    chưa có nguồn nào phán; mở ở PR contract nếu Paul/Opus
    muốn thống nhất khác.
+
+## Phụ lục — Ghi nhận đã duyệt (Paul, 13/12/2026)
+
+Ba ghi nhận từ verdict soát feat UI-4 phần 2, Paul đã duyệt
+chấp nhận như hạn chế đã biết / giữ nguyên hiện trạng:
+
+1. **Thẻ Continue có thể cũ sau nhánh Play again:** route bàn
+   chơi bị `pushReplacement` bằng màn hoàn thành nên
+   `_reloadThemes` chạy ngay khi tới màn hoàn thành; nếu người
+   chơi Play again rồi back, thẻ có thể thiếu/cũ cho tới lần
+   reload kế tiếp. Dữ liệu không hỏng — lúc chạm thẻ luôn đọc
+   lại bản lưu. Sửa triệt để để bước sau nếu cần.
+2. **Không hỏi lại quyền sở hữu lúc chạm Continue:** thẻ dựa
+   vào bộ lọc của provider tại thời điểm Shelf load; rủi ro
+   chỉ khi gói bị hoàn tiền giữa lúc load và lúc chạm. Chấp
+   nhận.
+3. **Tile vừa `locked` vừa `solved`:** badge và nhãn là ổ
+   khóa, ảnh không phủ mờ, không khung `edge`, dòng ngày vẫn
+   hiện (cả ba phụ thuộc `card.solved`). Giữ nguyên.
