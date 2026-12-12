@@ -49,14 +49,206 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
    ghi thẳng được** ở bất kỳ tầng nào hiện tại. Ba phương án:
    - **(A) — ĐỀ XUẤT: nới schema có kiểm soát để ghi nguyên văn Met.**
      `creation_year` thành `{"type": ["integer", "string"]}` (vẫn
-     bắt buộc); validator: nếu là string thì chỉ chấp nhận dạng thế
-     kỷ đã ghim (danh sách đóng — khởi đầu đúng một giá trị
-     `"18th–19th century"`; thế kỷ kết thúc phải < 1931 theo cùng
-     luật cutoff, kiểm bằng pytest); app loader: chấp nhận int hoặc
-     string cho riêng trường này (giá trị vẫn chỉ để kiểm tra, không
-     hiển thị — §1.3). Hệ quả: manifest mang đúng chữ của Met, không
-     năm đoán; blast radius = schema + validator + loader + fixture
-     test của loader (mục §7).
+     bắt buộc); validator: nếu là string thì tra trong một dict đóng
+     ghim trong `validate_manifest.py`, ánh xạ chuỗi → năm kết thúc
+     (int), khởi đầu đúng một mục: `"18th–19th century"` → `1900`.
+     Chuỗi so khớp tuyệt đối theo codepoint: dấu nối là EN DASH
+     U+2013, khoảng trắng là U+0020 (biến thể U+002D hoặc NBSP là
+     error). Chuỗi không có trong dict → error; năm kết thúc trong
+     dict được validator so `< CUTOFF_YEAR` bằng chính code cutoff
+     hiện có (không chỉ assert trong pytest). App loader: chỉ riêng
+     khóa `creation_year` chấp nhận int hoặc String (String phải
+     khác rỗng); mọi trường khác đang dùng `_intField` giữ nguyên ép
+     int — có test loader chứng minh `death_year`/trường int khác vẫn
+     `FormatException` khi là string. Giá trị vẫn chỉ để kiểm tra,
+     không hiển thị — §1.3. Hệ quả: manifest mang đúng chữ của Met,
+     không năm đoán; blast radius = schema + validator + loader +
+     fixture test của loader (mục §7) + mọi nơi khác đọc
+     `creation_year`: kết quả `grep -rn "creation_year\|creationYear"`
+     trên toàn repo (trừ `build/`, `.dart_tool/`) phải được dán
+     nguyên văn vào PR contract này trước khi Paul duyệt; nơi nào đọc
+     trường này như số (sắp xếp, so sánh, báo cáo, script ingest) mà
+     chưa có trong danh sách trên là điểm dừng, báo điều phối.
+
+     **Kết quả đo grep theo C3 (13/12/2026, trên worktree main
+     `ui4-step9` sau merge UI-4; lệnh:
+     `grep -rn "creation_year\|creationYear" . --exclude-dir=build
+     --exclude-dir=.dart_tool --exclude-dir=.git`) — nguyên văn:**
+
+     ```
+./content/manifest.json:3:    "creation_year": 1879,
+./content/manifest.json:41:    "creation_year": 1836,
+./content/manifest.json:80:    "creation_year": 1867,
+./content/manifest.json:119:    "creation_year": 1861,
+./content/manifest.json:158:    "creation_year": 1857,
+./content/manifest.json:197:    "creation_year": 1836,
+./content/manifest.json:236:    "creation_year": 1665,
+./content/manifest.json:275:    "creation_year": 1866,
+./content/manifest.json:314:    "creation_year": 1859,
+./content/manifest.json:353:    "creation_year": 1846,
+./content/manifest.json:392:    "creation_year": 1820,
+./content/manifest.json:431:    "creation_year": 1869,
+./content/manifest.json:470:    "creation_year": 1899,
+./content/manifest.json:509:    "creation_year": 1820,
+./content/manifest.json:548:    "creation_year": 1862,
+./content/manifest.json:587:    "creation_year": 1899,
+./content/manifest.json:626:    "creation_year": 1845,
+./content/manifest.json:665:    "creation_year": 1878,
+./content/manifest.json:704:    "creation_year": 1888,
+./content/manifest.json:743:    "creation_year": 1875,
+./content/manifest.json:782:    "creation_year": 1833,
+./content/manifest.json:821:    "creation_year": 1889,
+./content/manifest.json:860:    "creation_year": 1881,
+./content/manifest.json:899:    "creation_year": 1869,
+./content/manifest.json:938:    "creation_year": 1863,
+./content/manifest.json:978:    "creation_year": 1865,
+./content/manifest.json:1017:    "creation_year": 1660,
+./content/manifest.json:1056:    "creation_year": 1660,
+./content/manifest.json:1095:    "creation_year": 1660,
+./content/manifest.json:1134:    "creation_year": 1660,
+./content/manifest.json:1173:    "creation_year": 1660,
+./content/manifest.json:1212:    "creation_year": 1660,
+./content/manifest.json:1251:    "creation_year": 1660,
+./content/manifest.json:1290:    "creation_year": 1660,
+./content/manifest.json:1329:    "creation_year": 1660,
+./content/manifest.json:1368:    "creation_year": 1660,
+./content/manifest.json:1407:    "creation_year": 1525,
+./content/manifest.json:1446:    "creation_year": 1660,
+./content/manifest.json:1485:    "creation_year": 1660,
+./content/manifest.json:1524:    "creation_year": 1660,
+./content/manifest.json:1563:    "creation_year": 1660,
+./content/manifest.json:1602:    "creation_year": 1515,
+./content/manifest.json:1641:    "creation_year": 1660,
+./content/manifest.json:1680:    "creation_year": 1660,
+./content/manifest.json:1719:    "creation_year": 1660,
+./content/manifest.json:1758:    "creation_year": 1660,
+./content/manifest.json:1797:    "creation_year": 1660,
+./content/manifest.json:1836:    "creation_year": 1660,
+./content/manifest.json:1875:    "creation_year": 1660,
+./content/manifest.json:1914:    "creation_year": 1660,
+./content/manifest.json:1954:    "creation_year": 1660,
+./content/manifest.json:1993:    "creation_year": 1670,
+./content/manifest.json:2035:    "creation_year": 1618,
+./content/manifest.json:2077:    "creation_year": 1658,
+./content/manifest.json:2119:    "creation_year": 1869,
+./content/manifest.json:2161:    "creation_year": 1720,
+./content/manifest.json:2203:    "creation_year": 1662,
+./content/manifest.json:2245:    "creation_year": 1645,
+./content/manifest.json:2287:    "creation_year": 1590,
+./content/manifest.json:2329:    "creation_year": 1675,
+./content/manifest.json:2371:    "creation_year": 1631,
+./content/manifest.json:2413:    "creation_year": 1658,
+./content/manifest.json:2455:    "creation_year": 1646,
+./content/manifest.json:2497:    "creation_year": 1635,
+./content/manifest.json:2539:    "creation_year": 1680,
+./content/manifest.json:2581:    "creation_year": 1855,
+./content/manifest.json:2623:    "creation_year": 1690,
+./content/manifest.json:2665:    "creation_year": 1660,
+./content/manifest.json:2707:    "creation_year": 1596,
+./content/manifest.json:2749:    "creation_year": 1602,
+./content/manifest.json:2791:    "creation_year": 1685,
+./content/manifest.json:2833:    "creation_year": 1575,
+./content/manifest.json:2875:    "creation_year": 1681,
+./content/manifest.json:2917:    "creation_year": 1650,
+./content/manifest.json:2959:    "creation_year": 1630,
+./content/manifest.json:3002:    "creation_year": 1596,
+./content/manifest.json:3044:    "creation_year": 1852,
+./content/manifest.json:3083:    "creation_year": 1753,
+./content/manifest.json:3122:    "creation_year": 1826,
+./content/manifest.json:3161:    "creation_year": 1902,
+./content/manifest.json:3200:    "creation_year": 1856,
+./content/manifest.json:3239:    "creation_year": 1845,
+./content/manifest.json:3278:    "creation_year": 1820,
+./content/manifest.json:3317:    "creation_year": 1655,
+./content/manifest.json:3356:    "creation_year": 1700,
+./content/manifest.json:3395:    "creation_year": 1847,
+./content/manifest.json:3434:    "creation_year": 1630,
+./content/manifest.json:3473:    "creation_year": 1875,
+./content/manifest.json:3512:    "creation_year": 1879,
+./content/manifest.json:3551:    "creation_year": 1611,
+./content/manifest.json:3590:    "creation_year": 1568,
+./content/manifest.json:3629:    "creation_year": 1665,
+./content/manifest.json:3668:    "creation_year": 1822,
+./content/manifest.json:3707:    "creation_year": 1877,
+./content/manifest.json:3746:    "creation_year": 1828,
+./content/manifest.json:3785:    "creation_year": 1795,
+./content/manifest.json:3824:    "creation_year": 1768,
+./content/manifest.json:3863:    "creation_year": 1868,
+./content/manifest.json:3902:    "creation_year": 1830,
+./content/manifest.json:3942:    "creation_year": 1831,
+./content/manifest.json:3981:    "creation_year": 1776,
+./content/manifest.json:4020:    "creation_year": 1742,
+./content/manifest.json:4059:    "creation_year": 1761,
+./content/manifest.json:4098:    "creation_year": 1730,
+./content/manifest.json:4137:    "creation_year": 1780,
+./content/manifest.json:4176:    "creation_year": 1890,
+./content/manifest.json:4215:    "creation_year": 1884,
+./content/manifest.json:4254:    "creation_year": 1842,
+./content/manifest.json:4293:    "creation_year": 1876,
+./content/manifest.json:4332:    "creation_year": 1884,
+./content/manifest.json:4371:    "creation_year": 1831,
+./content/manifest.json:4410:    "creation_year": 1865,
+./content/manifest.json:4449:    "creation_year": 1880,
+./content/manifest.json:4488:    "creation_year": 1871,
+./content/manifest.json:4527:    "creation_year": 1831,
+./content/manifest.json:4566:    "creation_year": 1846,
+./content/manifest.json:4605:    "creation_year": 1848,
+./content/manifest.json:4644:    "creation_year": 1839,
+./content/manifest.json:4683:    "creation_year": 1839,
+./content/manifest.json:4722:    "creation_year": 1880,
+./content/manifest.json:4761:    "creation_year": 1885,
+./content/manifest.json:4800:    "creation_year": 1885,
+./content/manifest.json:4839:    "creation_year": 1916,
+./content/manifest.json:4878:    "creation_year": 1857,
+./content/manifest.json:4918:    "creation_year": 1820,
+./content_pipeline/CONTENT_PIPELINE.md:9:| Created before 1931 | `creation_year` < 1931; `publication_year` < 1931 if set |
+./content_pipeline/manifest.schema.json:7:    "image_id", "theme", "level", "title", "creator", "creation_year",
+./content_pipeline/manifest.schema.json:26:    "creation_year": { "type": "integer" },
+./content_pipeline/tests/test_validate_manifest.py:30:    "creation_year": 1889,
+./content_pipeline/tests/test_validate_manifest.py:89:    def test_creation_year_after_cutoff_fails(self):
+./content_pipeline/tests/test_validate_manifest.py:90:        self.assertError(make(creation_year=1931), "creation_year")
+./content_pipeline/validate_manifest.py:124:    if manifest["creation_year"] >= CUTOFF_YEAR:
+./content_pipeline/validate_manifest.py:126:            f"date: creation_year {manifest['creation_year']} is not before {CUTOFF_YEAR}"
+./harness/contracts/S1-01.md:103:  "creation_year": 1845,
+./harness/contracts/S1-01.md:173:   `creator`, `creation_year`, `source`, `rights`, `image`,
+./harness/contracts/S1-01.md:178:   `reviewed_on`), số nguyên (`level`, `creation_year`),
+./harness/contracts/S1-05.md:83:creator/creation_year/source/rights/image/text/
+./harness/contracts/S1-05.md:87:`creation_year` 1879 < 1931, `death_year` 1899 <
+./lib/services/asset_loader.dart:14:  'creation_year',
+./lib/services/asset_loader.dart:112:    _intField(raw, 'creation_year');
+./test/app_shell/theme_mode_startup_test.dart:49:    'creation_year': 1879,
+./test/data/asset_loader_test.dart:20:  "creation_year": 1845,
+./test/data/asset_loader_word_test.dart:24:  'creation_year': 1879,
+./test/features/app_shell/analytics_flow_test.dart:82:    'creation_year': 1879,
+./test/features/app_shell/completion_flow_test.dart:83:    'creation_year': 1879,
+./test/features/app_shell/masterpiece_flow_test.dart:37:    'creation_year': 1879,
+./test/features/app_shell/nav_guard_test.dart:38:    'creation_year': 1900,
+./test/features/app_shell/unlock_flow_test.dart:40:    'creation_year': 1900,
+./test/features/app_shell/unlock_flow_test.dart:66:    'creation_year': 1879,
+./test/features/app_shell/word_completion_flow_test.dart:87:    'creation_year': 1879,
+./test/features/jigsaw_play/jigsaw_play_test.dart:1399:    'creation_year': 1900,
+./test/features/puzzle_select/puzzle_view_model_test.dart:29:    'creation_year': 1900,
+./test/features/theme_select/shelf_continue_test.dart:157:    'creation_year': 1900,
+./test/features/theme_select/theme_view_model_test.dart:22:    'creation_year': 1900,
+./test/features/word_play/word_play_artwork_test.dart:393:    'creation_year': 1879,
+./test/fixtures/manifest_valid.json:1:[{"creation_year":1845,"creator":{"anonymous":false,"death_year":1851,"name":"John James Audubon"},"image":{"file":"animals/red-fox.jpg","phash":"a1b2c3d4e5f60718","sha256":"3f5c9a1e7b2d4a6f8e0c1b3d5a7f9e2c4b6a8d0f1e3a5c7b9d2f4a6c8e0b1d3f","short_side_px":1200},"image_id":"animals_1_01","level":1,"reviewed_by":"James","reviewed_on":"2026-11-27","rights":{"contains_identifiable_person":false,"status":"cc0","trademark_or_logo":false},"source":{"institution":"Smithsonian Institution","license_evidence_url":"https://www.si.edu/openaccess","license_text":"CC0","object_url":"https://www.si.edu/object/red-fox","record_id":"si-fox-001","retrieved_on":"2026-11-27"},"text":{"en":"A red fox sits in the grass."},"theme":"animals","title":"Red Fox"},{"creation_year":1863,"creator":{"anonymous":false,"death_year":1902,"name":"Albert Bierstadt"},"image":{"file":"landscapes/mountain-lake.jpg","phash":"b2c3d4e5f6071829","sha256":"b2c4d6e8f0a1b3c5d7e9f2a4b6c8d0e1f3a5b7c9d2e4f6a8b0c1d3e5f7a9b2c4","short_side_px":1400},"image_id":"landscapes_1_01","level":1,"reviewed_by":"James","reviewed_on":"2026-11-27","rights":{"contains_identifiable_person":false,"status":"cc0","trademark_or_logo":false},"source":{"institution":"The Metropolitan Museum of Art","license_evidence_url":"https://www.metmuseum.org/openaccess","license_text":"CC0","object_url":"https://www.metmuseum.org/art/collection/search/10101","record_id":"met-lake-002","retrieved_on":"2026-11-27"},"text":{"en":"A calm lake reflects the mountains at dawn."},"theme":"landscapes","title":"Mountain Lake at Dawn"},{"creation_year":1690,"creator":{"anonymous":false,"death_year":1687,"name":"Johannes Hevelius"},"image":{"file":"space/orion-engraving.jpg","phash":"c3d4e5f60718293a","sha256":"c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7a9b1c3d5","short_side_px":1100},"image_id":"space_1_01","level":1,"reviewed_by":"James","reviewed_on":"2026-11-27","rights":{"contains_identifiable_person":false,"status":"cc0","trademark_or_logo":false},"source":{"institution":"Library of Congress","license_evidence_url":"https://www.loc.gov/rights","license_text":"Public domain","object_url":"https://www.loc.gov/item/orion-engraving","record_id":"loc-orion-003","retrieved_on":"2026-11-27"},"text":{"en":"Stars form the hunter Orion in the night sky."},"theme":"space","title":"Orion Constellation Engraving"}]
+./test/services/masterpiece_asset_test.dart:22:      'creation_year': 1879,
+     ```
+
+     **Đọc kết quả:** ngoài ba tầng đã biết (schema
+     `manifest.schema.json:26`, validator `validate_manifest.py:124`
+     làm số học cutoff, loader `asset_loader.dart:14,112` ép int),
+     các dòng còn lại là: chính dữ liệu `content/manifest.json` (125
+     giá trị, không phải bề mặt đọc); test của validator
+     `test_validate_manifest.py:30,89-90` (fixture + ca cutoff — bề
+     mặt test của chính tầng validator); các fixture Dart trong
+     `test/` và `test/fixtures/manifest_valid.json` chỉ *cung cấp*
+     giá trị int làm đầu vào cho loader, không làm số học/so sánh/
+     sắp xếp trên trường này (int vẫn hợp lệ ở cả hai nhánh (A)/(B));
+     còn lại là chữ trong tài liệu (`CONTENT_PIPELINE.md:9`, contract
+     cũ S1-01/S1-05). **Kết luận: không có nơi nào ngoài ba tầng đã
+     biết đọc `creation_year` như số (số học, sắp xếp, so sánh, báo
+     cáo, script ingest) — không có điểm dừng ở phép đo này.**
    - **(B) Cho phép `null`:** schema thành `["integer", "null"]`,
      a1p10 ghi `creation_year: null`; niên đại Met chỉ sống trong
      contract/PR này chứ không trong dữ liệu. Loader + validator nới
@@ -71,12 +263,27 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
 3. **Cơ chế khóa 45 câu (đề xuất, chờ duyệt).** Chặt nhất khả thi
    trong pipeline hiện có — khóa hai lớp độc lập:
    - **Lớp dữ liệu (Python):** file tham chiếu ghim vào repo
-     `content_pipeline/words_final_125.json` (bản sao nguyên văn của
-     `final-125.json` tại thời điểm mở PR test — 125 mục: image_id +
-     câu cuối); `validate_manifest.py` cộng check: mọi bản ghi Level
-     1 có `en_word` phải **khớp tuyệt đối theo từng ký tự** với câu
-     ghim của chính image_id đó (cả 125, không chỉ 45 — khóa luôn 80
-     câu KEEP khỏi bị sửa lặng lẽ). CI đã chạy validator trên
+     `content_pipeline/words_final_125.json` là **bản sao nguyên byte**
+     của `final-125.json` (sha256 bắt buộc bằng
+     `a8891162836e0708c92a86a31c6d60d26b37063b1816d10cba0aba750628503f`;
+     không định dạng lại, không đổi thứ tự khóa, không cắt trường —
+     giữ đủ vế `old`, vế câu cuối, trạng thái REPLACE/KEEP, token và
+     căn cứ). Nếu sao chép không giữ được byte (vd. git đổi EOL) thì
+     DỪNG, báo điều phối — không ghim hash của bản đã biến đổi. Tên
+     trường định danh dùng để so với `image_id` của manifest được ghi
+     nguyên văn vào PR test (đo trên file thật); nếu final-125 không
+     mang trực tiếp `image_id` của manifest thì DỪNG, báo điều phối.
+     **Đã đo trên file thật (13/12/2026):** `final-125.json` là một
+     list 125 mục, mọi mục đều có khóa `image_id` (các khóa đầy đủ:
+     `image_id`, `theme`, `title`, `old`, `old_tokens`, `final`,
+     `final_tokens`, `action`, `basis`) — trường định danh là
+     `image_id`, khớp trực tiếp với `image_id` của manifest, không có
+     điểm dừng ở điểm này.
+     `validate_manifest.py` cộng check: mọi image_id có trong file
+     tham chiếu phải tồn tại trong manifest, có `text.en_word`, và
+     `en_word` **khớp tuyệt đối theo từng ký tự** với câu cuối của
+     chính image_id đó (cả 125, không chỉ 45 — khóa luôn 80 câu KEEP
+     khỏi bị sửa lặng lẽ). CI đã chạy validator trên
      `content/manifest.json` ở job Static gates nên check này chặn
      ngay ở CI.
    - **Lớp test (Dart):** test mới (§4) đọc manifest thật + file tham
@@ -103,14 +310,39 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
    PR contract này. Lưu ý blast radius ghi ở §2.2: trong story còn
    hai câu tiểu sử Hokusai khác — ngoài phạm vi hàng chờ, ghi ở
    OPEN-POINTS để Opus/Paul thấy, contract này không tự sửa.
-5. **Diễn giải quy tắc Q3 "mỗi câu một thứ tự đúng" (chờ Opus xác
-   nhận khi soát).** Phòng diễn giải thành các bất biến kiểm được:
-   (i) mỗi `en_word` là **duy nhất** trong toàn manifest (không hai
-   tranh dùng cùng một câu — đo hiện tại: 0 trùng, §1.4); (ii) mỗi
-   câu đứng đúng ở bản ghi của chính nó (đã khóa bởi cơ chế §0.3 —
-   so theo image_id, câu bị hoán đổi giữa hai tranh là đỏ). Nếu Opus
-   hiểu khác (ví dụ: ràng buộc thứ tự từ trong câu ghép), mục này mở
-   lại ở vòng soát contract.
+5. **Diễn giải quy tắc Q3 "mỗi câu một thứ tự đúng" (đã chốt sau
+   soát Opus).**
+
+**Diễn giải Q3 "mỗi câu một thứ tự đúng" (chốt sau soát Opus phần 2):**
+"Một thứ tự đúng" xét theo NGHĨA: không tồn tại hoán vị token nào khác
+cho ra một câu vừa tự nhiên vừa mô tả đúng bức tranh. Hoán vị đúng ngữ
+pháp nhưng sai nghĩa/gượng (ví dụ a1p10 "a splendid snake and a coiled
+pheasant") không vi phạm. Luật này duyệt tay, không check máy. Bất biến
+máy kiểm được:
+(a) Token lặp vô hại: AnswerValidator so chuỗi khóa chuẩn hóa
+    (Sentence.normalizeWords), hoán đổi hai token cùng khóa cho cùng
+    chuỗi khóa → vẫn chấm đúng (cơ chế hiện có, không thêm test).
+(b) 7 ID gắn cờ (maps_1_24, a1p9, landscapes_1_08, landscapes_1_17,
+    a1p7, a1p22, a1p10) đều nằm trong 45 REPLACE; câu cuối hoặc bỏ cặp
+    đổi chỗ (maps_1_24, a1p9, landscapes_1_08) hoặc neo cặp bằng tính
+    từ/đại từ để hoán đổi tạo câu sai nghĩa (a1p10, a1p22, a1p7,
+    landscapes_1_17); Paul duyệt tay 13/12.
+(c) Không khai `en_alt` ở bước này; khóa bằng W2-T1-05. Dùng alternates
+    là mục mở cho tương lai, cần contract riêng.
+
+   Ghi chú hợp nhất hai vòng soát: khối trên (verdict phần 2, mục 1)
+   là bản chốt cuối cùng và THẮNG khối diễn giải MỞ mà verdict phần 1
+   (C4) đã đề xuất cho mục này. C4 yêu cầu trước khi duyệt phải đo
+   cách màn Words chấm đáp án và đếm câu có token lặp vì lo game chấm
+   theo vị trí/định danh token; phần 2 đã phân xử xong điểm đó: game
+   chấm theo chuỗi khóa chuẩn hóa (vế (a) trên) nên token lặp vô hại,
+   và luật "một thứ tự đúng" xét theo nghĩa, duyệt tay — không viết
+   check máy cho nó. Tính duy nhất toàn manifest và câu đứng đúng bản
+   ghi của nó (diễn giải cũ của phòng) vẫn giữ nhưng thuộc V3/V4
+   (§2.3, §0.3), không tính là luật Q3 này. Phần "không có thứ tự ngữ
+   pháp thay thế hợp lệ" không kiểm máy được; coi là đã đạt qua lần
+   duyệt tay bộ câu cuối của Paul 08:32 AEDT 13/12/2026, contract
+   không viết check giả cho nó.
 6. **Phạm vi Q3 vào pipeline (đề xuất, chờ duyệt).** Đưa vào
    validator (chặn ở CI) các luật áp cho **mọi** `en_word` Level 1:
    ≤ 22 token; đúng một dấu kết câu ở cuối câu; không dấu kết câu
@@ -244,13 +476,16 @@ chờ).
 Trong bản ghi `a1p10` của `content/manifest.json`:
 
 - `creator.name`: "Katsushika Hokusai" → **"School of Katsushika
-  Hokusai"**. Giữ nguyên `anonymous: false`, `death_year: 1849`
-  (validator luật tác giả: 1849 < 1926, vẫn qua). Blast radius phải
-  kiểm ở PR feat: grep nơi tiêu thụ `creator.name` (loader chỉ đọc
-  để kiểm tra object; completion/story hiển thị story chứ không hiển
-  thị creator.name — kết luận kiểm lại bằng grep ở PR test, ghi vào
-  PR; nếu có màn nào hiển thị creator.name thì đó là thay đổi hiển
-  thị đã được Met hậu thuẫn, không phải điểm dừng).
+  Hokusai"**. `anonymous: false`, `death_year: 1849` theo quyết định
+  của Paul ở OPEN-POINTS mục 11 (mặc định đề xuất: giữ nguyên;
+  validator luật tác giả: 1849 < 1926, vẫn qua). Blast radius đo
+  NGAY trong PR contract này: kết quả `grep -rn "creator\|\.name\b"`
+  giới hạn trong `lib/` và `content_pipeline/` được dán nguyên văn
+  vào §7 trước khi Paul duyệt, liệt kê từng nơi đọc `creator.name`
+  và nơi đó có hiển thị ra UI hay không. Có màn hiển thị
+  `creator.name` thì ghi vào §7 như thay đổi hiển thị có Met hậu
+  thuẫn (không phải điểm dừng), và §6 kiểm máy phải chụp màn đó với
+  chuỗi mới.
 - `creation_year`: 1700 → theo phán §0.2: phương án (A) ghi chuỗi
   **"18th–19th century"** nguyên văn Met; phương án (B) ghi `null`.
   Không phương án nào khác được áp.
@@ -258,8 +493,13 @@ Trong bản ghi `a1p10` của `content/manifest.json`:
   Hokusai loved catching nature at exactly this tense moment, using
   only ink and colour on paper." → câu Paul duyệt ở §0.4 (bản đề
   xuất của phòng ghi ở §0.4). Mọi câu khác của story giữ nguyên văn.
-  Sau sửa story vẫn phải trong trần 40–150 từ của validator (đề xuất
-  hiện tại: 106 → ~110 từ, đạt).
+  Sau sửa story vẫn phải trong trần 40–150 từ của validator. Với câu
+  đề xuất ở §0.4 (đếm `split()`: câu cũ 19 token, câu mới 27 token
+  vì hai dấu "—" đứng riêng mỗi dấu là một token), story 106 → 114
+  từ, đạt. Nếu Paul sửa câu ở §0.4, số từ đo lại và ghi vào PR feat.
+  Câu thay phải khớp tuyệt đối theo codepoint với chữ Paul duyệt
+  (dấu "—" là EM DASH U+2014); test §4 assert story chứa nguyên văn
+  câu mới và không còn chứa câu cũ.
 - `text.en_word` của a1p10 thay theo §2.1 (nằm trong 45 REPLACE).
 
 ### 2.3 Checks Q3 vào pipeline
@@ -278,12 +518,20 @@ nếu §0.2 chọn (A)/(B)) — check mới áp cho mọi bản ghi có
   ghi khác nhau → error ở check liên bản ghi (đặt cạnh
   `check_duplicates` hiện có).
 - **V4 — khóa câu cuối (theo §0.3):** `en_word` của mỗi bản ghi
-  Level 1 phải khớp tuyệt đối với file tham chiếu
-  `content_pipeline/words_final_125.json` theo image_id; bản ghi
-  Level 1 thiếu trong file tham chiếu, hoặc file tham chiếu có
-  image_id không còn trong manifest → error. (File tham chiếu chỉ
-  khóa Level 1; bản ghi level khác — chưa tồn tại — không bị V4
-  chặn, nhưng vẫn chịu V1–V3.)
+  Level 1 phải khớp tuyệt đối với câu cuối trong file tham chiếu
+  `content_pipeline/words_final_125.json` theo image_id; các trường
+  hợp sau đều → error: (a) bản ghi Level 1 thiếu trong file tham
+  chiếu; (b) file tham chiếu có image_id không còn trong manifest;
+  (c) image_id có trong file tham chiếu nhưng bản ghi **không có**
+  `text.en_word` hoặc `en_word` không phải string (chặn xóa câu lặng
+  lẽ — luật (9) chỉ bắt masterpiece); (d) lệch dù một ký tự. (File
+  tham chiếu chỉ khóa Level 1; bản ghi level khác — chưa tồn tại —
+  không bị V4 chặn, nhưng vẫn chịu V1–V3.)
+- **Định nghĩa token thống nhất:** V1 và test Dart §4 đếm token
+  cùng một định nghĩa — Python `str.split()` (không đối số); Dart
+  `s.trim().split(RegExp(r'\s+'))` (chuỗi rỗng = 0 token). Test §4
+  phải có ít nhất một ca đối chiếu số token Dart với trường token
+  trong file tham chiếu trên cả 125 câu.
 - Nếu §0.2 chọn (A): validator cộng nhánh kiểm chuỗi thế kỷ cho
   `creation_year` dạng string (danh sách đóng ở §0.2) + schema nới
   kiểu; chọn (B): schema nới `null` + validator bỏ qua cutoff khi
@@ -333,20 +581,28 @@ các test đọc manifest thật hiện có):
   tham chiếu theo image_id; tập image_id hai phía bằng nhau. Cộng:
   sha256 của file tham chiếu (đọc byte thật) bằng hash ghim trong
   test — hash ghim lấy từ file final-125 gốc
-  `a8891162836e0708c92a86a31c6d60d26b37063b1816d10cba0aba750628503f`
-  (nếu bản sao trong repo khác byte với bản gốc vì định dạng lại,
-  hash ghim là của **bản trong repo**, tính ở PR test và ghi rõ hai
-  hash trong PR — xem OPEN-POINTS). *Mutant phải bắt:* sửa một ký tự
+  `a8891162836e0708c92a86a31c6d60d26b37063b1816d10cba0aba750628503f`;
+  file trong repo phải là bản sao **nguyên byte** của file gốc (không
+  định dạng lại, không đổi xuống dòng/BOM). Nếu không đạt được nguyên
+  byte thì DỪNG và báo điều phối, không tự ghim hash khác (điểm
+  OPEN-POINTS về hai hash đóng). *Mutant phải bắt:* sửa một ký tự
   trong `en_word` của manifest → đỏ; sửa một ký tự trong file tham
   chiếu → đỏ (hash); hoán đổi `en_word` của hai bản ghi → đỏ (so
   theo image_id).
-- **W2-T1-02 — Trần token + dấu câu toàn bộ 125.** Mọi `en_word`:
-  ≤ 22 token; kết thúc bằng đúng một dấu kết câu; không dấu kết câu
-  ở giữa. *Mutant:* nối thêm một từ vào một câu KEEP cho thành 23
+- **W2-T1-02 — Trần token + dấu câu toàn bộ 125.** Đầu ca assert số
+  bản ghi Level 1 duyệt qua == 125 (không cho vòng lặp rỗng). Mọi
+  `en_word`: ≤ 22 token; kết thúc bằng đúng một dấu kết câu; không dấu
+  kết câu ở giữa. Số token đếm hai cách — tách khoảng trắng (như
+  validator Python) và tokenizer thật của engine Words (hàm tạo token
+  mà Sentence/AnswerValidator dùng) — và assert hai số bằng nhau cho
+  từng câu. *Mutant:* nối thêm một từ vào một câu KEEP cho thành 23
   token → đỏ; bỏ dấu chấm cuối một câu → đỏ; chèn ". " vào giữa một
-  câu → đỏ.
+  câu → đỏ; xóa toàn bộ bản ghi Level 1 khỏi bản manifest đọc vào →
+  đỏ (assert 125).
 - **W2-T1-03 — Trần 20 cho tập viết mới.** Đúng 45 image_id ở Phụ
-  lục A (danh sách ghim trong test): `en_word` ≤ 20 token. *Mutant:*
+  lục A (danh sách ghim trong test; assert danh sách dài 45, không
+  trùng, và từng ID phải tìm thấy trong manifest — thiếu là đỏ, không
+  bỏ qua): `en_word` ≤ 20 token (đếm như W2-T1-02). *Mutant:*
   thay một câu trong 45 bằng một câu 21 token (vẫn ≤ 22) → ca này
   đỏ trong khi W2-T1-02 vẫn xanh — chứng minh hai trần là hai luật
   riêng.
@@ -357,10 +613,21 @@ các test đọc manifest thật hiện có):
   Hokusai"; độ dài story trong 40–150 từ. *Mutant:* trả
   `creator.name` về "Katsushika Hokusai" → đỏ; trả `creation_year`
   về 1700 → đỏ.
+- **W2-T1-05 — Không alternates (khóa Q3(c)).** Không bản ghi Level 1
+  nào có khóa `en_alt` (hoặc tên khóa manifest tương ứng
+  asset.textEnAlt — xác nhận tên khóa thật ở PR test). Xanh ngay từ
+  PR test theo thiết kế (manifest hiện không có `en_alt`). *Mutant:*
+  thêm `en_alt` cho một bản ghi → đỏ.
 
 **Test Python** — cộng vào
 `content_pipeline/tests/test_validate_manifest.py` (khuôn test def
-hiện có; cổng bước kiểm từng def theo ID như lệ S3-06):
+hiện có; cổng bước kiểm từng def theo ID như lệ S3-06). Hai luật
+chống xanh rỗng cho mọi ca W2-T2-*: (1) ca "→ lỗi Vn" phải assert có
+lỗi mang đúng mã/tiền tố "Vn" trong thông báo, không chỉ "có lỗi";
+(2) manifest tối thiểu của các ca W2-T2-01..03 và 05 đi kèm file tham
+chiếu tạm khớp từng bản ghi, để V4 không bắn lỗi ngoài ý muốn; ca
+"→ qua" assert 0 error. Validator phải in mã V1–V4 trong thông báo
+lỗi.
 
 - **W2-T2-01** — manifest tối thiểu hợp lệ có `en_word` 23 token →
   validate báo lỗi V1; đúng 22 token → qua.
@@ -368,7 +635,9 @@ hiện có; cổng bước kiểm từng def theo ID như lệ S3-06):
   câu / hai dấu kết câu → lỗi V2; một dấu ở cuối → qua.
 - **W2-T2-03** — hai bản ghi dùng chung một `en_word` → lỗi V3.
 - **W2-T2-04** — `en_word` lệch một ký tự so với file tham chiếu →
-  lỗi V4; bản ghi Level 1 thiếu trong file tham chiếu → lỗi V4.
+  lỗi V4; bản ghi Level 1 thiếu trong file tham chiếu → lỗi V4;
+  image_id có trong file tham chiếu nhưng không có trong manifest →
+  lỗi V4; khớp hoàn toàn → 0 error.
 - **W2-T2-05** — (chỉ khi §0.2 chọn (A)) `creation_year` =
   "18th–19th century" → qua schema + cutoff; chuỗi thế kỷ ngoài
   danh sách đóng (ví dụ "20th–21st century") → lỗi; (chọn (B)):
@@ -376,8 +645,10 @@ hiện có; cổng bước kiểm từng def theo ID như lệ S3-06):
   như hiện tại.
 
 **Trạng thái đỏ kỳ vọng ở PR test:** W2-T1-01/03/04 đỏ (dữ liệu chưa
-thay), W2-T1-02 đỏ (14 câu hiện vượt 22 token — §1.4), toàn bộ
-W2-T2-* đỏ (check chưa tồn tại). Các test đã khóa khác phải xanh
+thay; nếu W2-T1-03 tình cờ xanh vì 45 câu cũ đều ≤ 20 token thì ghi
+rõ vào PR test kèm mutant chứng minh), W2-T1-02 đỏ (14 câu hiện vượt
+22 token — §1.4), W2-T1-05 xanh theo thiết kế (khóa giữ nguyên trạng
+thái), toàn bộ W2-T2-* đỏ (check chưa tồn tại). Các test đã khóa khác phải xanh
 nguyên — đặc biệt test loader: nếu §0.2 đổi kiểu `creation_year`,
 fixture loader hiện dùng số nguyên vẫn hợp lệ, không sửa test khóa
 nào.
@@ -407,12 +678,16 @@ thế (ghi kết quả vào PR feat):
 - Validator chạy trên manifest sau sửa: **0 error** (lệnh CI dùng:
   `python3 content_pipeline/validate_manifest.py content/manifest.json`),
   và pytest của pipeline xanh toàn bộ.
-- Giả lập (AVD chuẩn `paperfox_api30`): cài bản build từ nhánh feat,
-  mở Words mode ở 5 tranh mẫu — a1p10 + một câu REPLACE của mỗi theme
-  còn lại (landscapes_1_18, space_1_09, maps_1_19, landmarks_1_13) —
-  câu hiện trên màn khớp Phụ lục A, ghép xong không lỗi; mở story
-  a1p10 ở màn hoàn thành, câu đã sửa hiển thị đúng. Chụp màn hình
-  lưu hồ sơ kèm PR.
+- Giả lập (AVD chuẩn `paperfox_api30`): gỡ app cũ trước (cài sạch,
+  không còn cache nội dung), cài bản build từ nhánh feat (ghi SHA
+  build vào hồ sơ), mở Words mode ở 5 tranh mẫu — a1p10 + một câu
+  REPLACE của mỗi theme còn lại (landscapes_1_18, space_1_09,
+  maps_1_19, landmarks_1_13) — câu hiện trên màn khớp Phụ lục A, số ô
+  token bằng cột Token, ghép xong không lỗi; mở story a1p10 ở màn hoàn
+  thành, câu đã sửa hiển thị đúng; mọi chỗ hiển thị tác giả/năm của
+  a1p10 hiện "School of Katsushika Hokusai" và năm theo §0.2 (với
+  (B): không hiện chữ "null" hay chuỗi rỗng lạ). Chụp màn hình lưu hồ
+  sơ kèm PR.
 - Máy thật A23: **không phải cổng merge** của bước này (không đổi
   UI/hiệu năng); nghiệm thu nội dung trên A23 là cổng phát hành
   chung trước build tester kế tiếp, theo quyết định build của
@@ -425,13 +700,98 @@ Paul là code owner duy nhất; từng PR cần lời duyệt của Paul trên
 
 | PR | Đường chạm | Paul duyệt gì |
 |---|---|---|
-| Contract | `harness/contracts/WORDS-2.md` | Lời duyệt thống nhất ở đầu §0: §0.1–§0.6 (gồm chọn (A)/(B) ở §0.2 và câu story ở §0.4) |
+| Contract | `harness/contracts/WORDS-2.md` | Lời duyệt thống nhất ở đầu §0: §0.1–§0.6 (gồm chọn (A)/(B) ở §0.2 và câu story ở §0.4). Trước khi Paul duyệt, head contract phải xóa nhánh không chọn ở mọi nơi (§2, §4 W2-T1-04/W2-T2-05, §7) — không để câu điều kiện (A)/(B) sống trong bản duyệt |
 | Test | `test/data/words_final_content_test.dart` (mới), `content_pipeline/tests/test_validate_manifest.py` (cộng W2-T2-*), `content_pipeline/words_final_125.json` (mới — file tham chiếu §0.3), `harness/tests.lock` | Danh sách đỏ kỳ vọng §4; hash ghim của file tham chiếu; danh sách đóng chuỗi thế kỷ nếu chọn (A) |
 | Feat | `content/manifest.json` (45 `en_word` + a1p10 theo §2), `content_pipeline/validate_manifest.py` (V1–V4 + nhánh §0.2), `content_pipeline/manifest.schema.json` (chỉ khi §0.2 chọn (A)/(B)), `lib/services/asset_loader.dart` (chỉ khi §0.2 chọn (A)/(B) — nới kiểm kiểu `creation_year`), `tool/check_e_step.sh` nhánh WORDS-2 + `tool/evaluate.sh` một dòng, `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml WORDS-2 áp qua web UI trên nhánh feat |
 
 - Ngoài bảng trên, feat **không** chạm: `lib/` khác (trừ loader có
   điều kiện ở trên), `test/` đã khóa, golden, `content/` ngoài
   `content/manifest.json`, DAO/DB, engine.
+- PR test lập bảng "Bề mặt tiêu thụ creation_year": grep
+  `creation_year` và `creationYear` trên toàn `lib/` và `test/`, ghi
+  mọi nơi đọc trường này theo file + dòng tại head của PR test. Bảng
+  có 3 cột: (1) file:dòng; (2) loại bề mặt (parse / model / hiển thị /
+  sắp xếp-lọc / test); (3) xử lý giá trị theo §0.2 đã chọn.
+  **Ghi chú ánh xạ nhánh (sửa chữ verdict):** verdict phần 2 (tiếp)
+  ghi nhãn hai nhánh là "(A) kiểu không đổi / (B) năm có thể vắng" —
+  nhãn đó LỆCH so với §0.2 của contract này. Đã ánh xạ lại theo §0.2
+  thật: **(A) = nới schema `creation_year` thành int|string, ghi
+  nguyên văn Met; (B) = cho phép `creation_year: null`.** Các dòng
+  dưới đây áp theo hai nhánh thật đó.
+- Với (A) (giá trị có thể là String): mỗi dòng trong bảng phải ghi
+  cách bề mặt xử lý giá trị String theo §0.2(A) — bề mặt parse/model
+  phải chấp nhận String cho riêng khóa `creation_year` (String khác
+  rỗng), không ép số gây `FormatException`; bề mặt hiển thị hoặc
+  sắp xếp-lọc (nếu có) phải ghi rõ cách trình bày/so sánh chuỗi thế
+  kỷ, không giả định giá trị là số. Feat không được thêm bề mặt mới
+  đọc `creation_year`.
+- Với (B) (giá trị có thể vắng/null): mỗi dòng trong bảng phải thuộc
+  một trong hai trường hợp, không dòng nào được bỏ ngỏ:
+  (i) đã xử lý giá trị vắng sẵn — ghi dòng code chứng minh;
+  (ii) được thêm vào bảng file feat ở trên, kèm phạm vi sửa tối thiểu.
+  Bề mặt hiển thị không được in chữ "null", chuỗi rỗng kèm dấu phân
+  cách thừa (ví dụ ", " hay " · " treo), hoặc năm 0.
+  Bề mặt sắp xếp/lọc (nếu có) phải ghi rõ vị trí của bản ghi vắng năm.
+- Mỗi dòng hiển thị trong bảng có ít nhất một ca test đi qua bản ghi
+  a1p10. Ca test có thể là test hiện có hoặc test thêm ở PR test,
+  nhưng không sửa `test/` đã khóa. Ca test khẳng định chuỗi tác giả
+  "School of Katsushika Hokusai" và phần năm đúng theo §0.2. Mutant
+  bắt buộc ghi trong PR test: trả lại tác giả cũ của a1p10 → ca đỏ;
+  với (B), in thẳng giá trị năm không qua xử lý vắng → ca đỏ.
+- Hai nhánh (A)/(B) trong mục này thuộc diện gọt theo hàng Contract
+  (mục 10): bản Paul duyệt chỉ còn nhánh đã chọn.
+
+**Đo blast radius `creator.name` (theo §2.2/C5 — đo 13/12/2026 trên
+worktree main `ui4-step9`; lệnh:
+`grep -rn "creator\|\.name\b" lib/ content_pipeline/`) — nguyên
+văn:**
+
+```
+lib/services/analytics_events.dart:23:  const AnalyticsEvent(this.name, this.parameters);
+lib/services/analytics_service.dart:72:        _sink.logEvent(event.name, event.parameters).catchError((_) {}),
+lib/services/asset_loader.dart:13:  'creator',
+lib/services/asset_loader.dart:49:  final String creator;
+lib/services/asset_loader.dart:63:    required this.creator,
+lib/services/asset_loader.dart:113:    final creator = _objectField(raw, 'creator');
+lib/services/asset_loader.dart:179:    final creatorName = _stringField(creator, 'name');
+lib/services/asset_loader.dart:193:      creator: creatorName,
+content_pipeline/CONTENT_PIPELINE.md:10:| Author died before 1926 | `creator.death_year` < 1926, unless `anonymous` |
+content_pipeline/manifest.schema.json:7:    "image_id", "theme", "level", "title", "creator", "creation_year",
+content_pipeline/manifest.schema.json:16:    "creator": {
+content_pipeline/tests/test_validate_manifest.py:29:    "creator": {"name": "Vincent van Gogh", "anonymous": False, "death_year": 1890},
+content_pipeline/tests/test_validate_manifest.py:96:        self.assertError(make(creator__death_year=1940), "death_year")
+content_pipeline/tests/test_validate_manifest.py:99:        self.assertError(make(creator__death_year=_DELETE), "death_year")
+content_pipeline/tests/test_validate_manifest.py:102:        m = make(creator__anonymous=True, creator__death_year=_DELETE)
+content_pipeline/tests/test_validate_manifest.py:258:                path = f.name
+content_pipeline/tests/test_validate_manifest.py:297:                path = f.name
+content_pipeline/validate_manifest.py:119:    creator = manifest["creator"]
+content_pipeline/validate_manifest.py:133:    if not creator["anonymous"]:
+content_pipeline/validate_manifest.py:134:        death = creator.get("death_year")
+content_pipeline/validate_manifest.py:136:            res.errors.append("creator: death_year required unless anonymous")
+content_pipeline/validate_manifest.py:139:                f"creator: death_year {death} is not before {AUTHOR_DEATH_CUTOFF}"
+```
+
+**Liệt kê nơi đọc `creator.name` và hiển thị UI:**
+
+- `lib/services/asset_loader.dart`: dòng 13 khai khóa bắt buộc
+  `creator`; dòng 113 đọc object `creator`; dòng 179 đọc
+  `creator.name` bằng `_stringField` → `creatorName`; dòng 193 gán
+  vào trường model `PuzzleAsset.creator` (khai ở dòng 49/63). Đây là
+  nơi đọc `creator.name` **duy nhất** trong `lib/`. Đối chiếu thêm
+  `grep -rn "\.creator" lib/`: ngoài chính loader, **không** nơi nào
+  tiêu thụ `PuzzleAsset.creator` — không màn nào hiển thị
+  `creator.name` ra UI (các hit `.name` ở
+  `analytics_events.dart`/`analytics_service.dart` là
+  `AnalyticsEvent.name`, không liên quan).
+- `content_pipeline/`: schema (dòng 16–…) định nghĩa object
+  `creator`; validator dòng 119, 133–139 đọc `creator` để kiểm
+  `anonymous`/`death_year` — không đọc `name` ngoài việc schema bắt
+  buộc có mặt và là string; test validator dòng 29 là fixture.
+- **Kết luận:** đổi `creator.name` của a1p10 là thay đổi dữ liệu
+  thuần, **không** có bề mặt hiển thị nào thay đổi; vì vậy không phát
+  sinh nghĩa vụ chụp màn bổ sung theo §2.2 (không có màn hiển thị
+  `creator.name`). §6 vẫn kiểm mọi chỗ hiển thị tác giả/năm của a1p10
+  như đã ghim.
 - Lưu ý CODEOWNERS như lệ WORDS-1 §7: các đường `lib/**`,
   `content/**`, `content_pipeline/**` có thể không có chủ trong
   `.github/CODEOWNERS` hiện hành — lời duyệt của Paul trên PR là
