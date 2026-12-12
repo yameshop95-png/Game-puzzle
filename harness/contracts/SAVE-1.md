@@ -555,13 +555,16 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   tiền đề này trước): assert qua overlay semantics — mảnh
   đã đặt mang nhãn "row … column …" đúng ô đã lưu, mảnh
   khay mang đúng số "Piece N" theo tray_order đã lưu, và
-  tổng số mảnh đặt + khay = n². *Mutant:*
+  tổng số mảnh đã đặt + số mảnh ở khay hiển thị (chưa đặt,
+  theo `visible` lọc trên hoán vị đầy đủ) = n². *Mutant:*
   khôi phục bằng tray xáo mới thay vì tray_order đã lưu →
   số Piece N lệch → đỏ; placed bị đảo row/col → đỏ.
 - SAV1-T1-03 — **Chơi tiếp trên ván khôi phục:** từ trạng
   thái SAV1-T1-02, đặt thêm một mảnh qua tap-to-place →
   bản lưu đọc lại chứa cả mảnh cũ lẫn mảnh mới, tray_order
-  là tray cũ bỏ đúng mảnh vừa đặt. Trước nước đi đó, sau
+  giữ nguyên hoán vị đầy đủ như bản gốc (tray_order không
+  đổi khi đặt mảnh — cái thay đổi là khay hiển thị theo
+  `visible`, mất đúng mảnh vừa đặt). Trước nước đi đó, sau
   `pumpAndSettle` và một lần gửi
   `AppLifecycleState.paused`, bản lưu đọc lại phải y nguyên
   bản gốc (placed, tray_order) — elapsed được phép tăng.
@@ -602,9 +605,10 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   schemaVersion → đỏ.
 - SAV1-T1-08 — **Dữ kiện lưu hỏng (§2.5):** chèn bản lưu
   có placed chứa hai mảnh một ô / id ngoài lưới / tray
-  không phải hoán vị / placed và tray không phân hoạch
-  tập 0..n²−1 (một mảnh vừa ở placed vừa ở tray, hoặc một
-  mảnh vắng cả hai) (bốn biến thể) → vào puzzle theo đường
+  không phải hoán vị / `tray_order` không phải hoán vị
+  đầy đủ của 0..n²−1 (thiếu id, trùng id, hoặc id ngoài
+  khoảng) hay `placed` chứa id ngoài 0..n²−1 (bốn biến
+  thể) → vào puzzle theo đường
   OP-3(a) → Continue → app mở ván mới bình thường của grid
   đã lưu, bản lưu hỏng bị xóa, không exception
   lọt ra. *Mutant:* lỗi fromMap bị nuốt nhưng bản lưu giữ
@@ -612,12 +616,15 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   sạch) → đỏ; lỗi làm crash → đỏ.
 - SAV1-T1-09 — **Đồng hồ cộng dồn (OP-2(a) đã chốt):** bản
   lưu có elapsed_ms = 600000 → khôi phục → hoàn thành
-  ván → `onCompleted` nhận elapsed_ms trong khoảng
+  ván → giá trị elapsed mà `onCompleted` mang đi, quy ra
+  mili-giây, nằm trong khoảng
   [600000 + Δ, 600000 + Δ + 2000] mili-giây với Δ là thời
   gian phiên (tính bằng mili-giây) đo bằng cơ chế điều
   khiển đồng hồ của suite hiện có (ghim ở PR test), và
-  `best_time` ghi đúng giá trị đó; một nước đi giữa phiên
-  ghi bản lưu với elapsed_ms trong cùng dạng khoảng.
+  `best_time` ghi đúng floor(giá trị mili-giây đó / 1000)
+  giây (`.inSeconds` của tổng, app.dart:644–648); một nước
+  đi giữa phiên ghi bản lưu với elapsed_ms trong cùng dạng
+  khoảng.
   *Mutant:* offset bị bỏ khi đọc (elapsed chỉ tính phiên
   khôi phục) → đỏ; offset cộng hai lần (≥ 1200000) → đỏ;
   bản lưu giữa phiên chỉ ghi thời gian phiên → đỏ.
