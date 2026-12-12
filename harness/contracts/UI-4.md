@@ -108,11 +108,15 @@ Paul trên PR contract xác nhận §0.1 + §0.2 như đã ghi.
    thẻ ẩn — trường hợp "solved hết Level 1" nằm trong đó: ván
    jigsaw đã hoàn thành không còn bản lưu (SAVE-1 §2.4 xóa bản
    lưu khi ván jigsaw solved), nên solved hết Level 1 mà
-   không còn ván dở nào thì không có thẻ. **Điểm diễn giải ghi rõ để Paul/Opus xác nhận
-   ở PR contract:** một bản lưu còn tồn tại trên puzzle thuộc
-   level đã mở khóa (ví dụ level 2 sau gate 75%) vẫn là ván dở
-   thật của người chơi — thẻ vẫn hiện cho ván đó; ẩn nó sẽ mâu
-   thuẫn chính OP-1 = B. Không trỏ sang level ngoài phạm vi,
+   không còn ván dở nào thì không có thẻ. **Diễn giải đã xác
+   nhận (verdict Opus phần A):** mọi bản lưu hợp lệ mà
+   `imageId` nằm trong tập truy cập được định nghĩa ở §2.1
+   (đúng tập `accessiblePuzzleIds` trả về tại thời điểm tính
+   thẻ) là ván dở thật của người chơi — thẻ hiện cho ván đó,
+   bất kể puzzle thuộc level nào; ẩn nó sẽ mâu thuẫn chính
+   OP-1 = B. Việc level cao hơn 1 có nằm trong tập đó hay
+   không là hành vi hiện có của `accessiblePuzzleIds`, UI-4
+   không mở rộng/thu hẹp. Không trỏ sang puzzle ngoài tập đó,
    không trỏ masterpiece làm nút "chơi lại" mặc định.
 5. **OP-5 — Dấu mộc + ngày hoàn thành = (a), làm đủ ở UI-4.**
    Puzzle đã solved mang dấu mộc (vẽ bằng token, cùng ngôn ngữ
@@ -249,10 +253,10 @@ Paul trên PR contract xác nhận §0.1 + §0.2 như đã ghi.
 | Golden `test/goldens/theme_select.png` (dòng 36) + `theme_select_dark.png` (dòng 5) | **Byte đổi** vì skin đổi màn — tạo lại theo OP-6 (§5) | Mã test golden (`theme_select_test.dart:308`, `ui2_dark_goldens_test.dart:187`) và ngưỡng so khớp không đổi |
 | 6 golden puzzle_select (tests.lock dòng 48, 67, 69, 87, 94, 95) | **Byte đổi** vì OP-2 (iii) skin thẻ puzzle — tạo lại theo §5 | Mã test golden (`puzzle_select_test.dart:271` và các ca golden cùng file) không đổi |
 | Nhãn semantics thẻ theme SA-S5-6 ("`<Name>` theme[, n solved][, locked]") | Không đổi | Một node semantics duy nhất trên thẻ |
-| Nhãn semantics thẻ puzzle ("`Puzzle {n}, {title}[, masterpiece][, locked\|, solved]`") | **Cộng có kiểm soát một hậu tố mới** (§2.3): "`, in progress, <percent> percent`" — chỉ xuất hiện khi puzzle có bản lưu ván dở. Không test khóa nào hiện có gieo bản lưu, nên không assert khóa nào đổi kết quả; hậu tố mới do test §4 gác | Thứ tự hậu tố cũ và luật "locked thắng" không đổi |
+| Nhãn semantics thẻ puzzle ("`Puzzle {n}, {title}[, masterpiece][, locked\|, solved]`") | **Cộng có kiểm soát một hậu tố mới** (§2.3): "`, in progress, <percent> percent`" — chỉ xuất hiện khi puzzle có bản lưu ván dở, không locked, không solved. Khẳng định "không test khóa nào dựng puzzle select với bản lưu" phải được PR test chứng minh bằng grep `saveInProgress\|InProgressSave\|initialSave` trên mọi file trong `harness/tests.lock` tại main `34368dfc`, dán kết quả vào PR; file nào trúng mà dựng puzzle select thì liệt kê vào bảng này trước khi sửa. Hậu tố mới do test §4 gác | Thứ tự hậu tố cũ và luật "locked thắng" không đổi |
 | UI-1 §4 luật cứng: trạng thái khóa/mở/đã giải có tín hiệu không chỉ bằng màu; icon khóa/đã giải màu `ink`; icon/dấu mộc đè thumbnail bắt buộc có đĩa `disc` lót; ngày trên dấu mộc dùng `ink` hoặc `foxTextBody` | Áp nguyên cho Shelf + puzzle select | Toàn bộ bảng token và giá trị của chúng |
 | UI-3 §2.4: dấu mộc hoàn thành vẽ bằng token (`disc` + vòng `tertiaryFox` + monogram "PF"), `ExcludeSemantics`, không `Image` mới, không asset nhị phân — hiện là widget riêng `_CompletionSeal` (completion_screen.dart:481, 56×56 dp) | Dấu mộc trên tile puzzle **dùng lại cùng ngôn ngữ vẽ** đó, không chế hình mộc thứ hai; kích thước trên tile do golden/widget test khóa ở chồng test/feat (chưa có nguồn số — mục chưa có nguồn #4) | Dấu mộc của màn hoàn thành không đổi |
-| Flow Maestro khóa (persistence + các flow điều hướng qua màn đầu) | Không sửa flow; feat phải giữ các nhãn/điểm chạm mà flow đang assert | Toàn bộ `.maestro/` |
+| Flow Maestro khóa (persistence + các flow điều hướng qua màn đầu) | Không sửa flow; feat phải giữ các nhãn/điểm chạm mà flow đang assert. Thẻ Continue đứng đầu danh sách làm lệch chỉ số/vị trí mọi thẻ theme khi có bản lưu: PR test liệt kê mọi bước trong `.maestro/` chạm/assert màn đầu theo `index`, tọa độ hoặc thứ tự (không theo nhãn), và chỉ rõ flow nào có thể tới màn đầu khi đang còn bản lưu (đặc biệt flow persistence của SAVE-1); nếu có bước như vậy, feat phải giữ nó xanh mà không sửa flow — không được thì dừng, báo Paul | Toàn bộ `.maestro/` |
 
 ## §2 — Đặc tả
 
@@ -266,16 +270,24 @@ Chỉ viết những gì §0 đã chốt hoặc nguồn đã có. Mọi mục gh
   PATTERNS.md: "đặt thành thẻ đầu Shelf"). Thẻ là bề mặt tĩnh
   trong danh sách cuộn — không popup, không nổi che màn.
 - **Đích — quy tắc chọn (ghim):** trong các bản lưu hợp lệ do
-  `allInProgress()` trả về, chỉ xét bản lưu mà puzzle của nó
-  **hiện truy cập được** (đúng kiểm tra truy cập mà đường mở
-  puzzle hiện hành áp cho puzzle đó — `accessiblePuzzleIds`
-  cho level 1 và kiểm tra gate/quyền hiện có cho level cao
-  hơn; feat nối đúng kiểm tra đó, không chế kiểm tra mới).
-  Trong tập đã lọc: chọn bản lưu có `updatedAt` lớn nhất; hòa
-  thì khóa phụ (imageId, gridSize) tăng dần — đúng quy tắc
-  của `latestInProgress()`, cộng thêm lớp lọc truy cập.
-  Không còn bản lưu nào sau lọc → **không có thẻ** (OP-3 (a) /
-  OP-4 (a), §0.2).
+  `allInProgress()` trả về, chỉ xét bản lưu thỏa **cả hai**:
+  (1) `imageId` nằm trong `accessibleIds` — bản production
+  truyền đúng tập do `accessiblePuzzleIds`
+  (`lib/services/accessible_puzzles.dart:25`) trả về với cùng
+  đầu vào entitlement/config mà puzzle select dùng để tính
+  `locked` (một nguồn duy nhất cho "truy cập được", để thẻ
+  và tile không bao giờ bất đồng); feat không chế kiểm tra
+  mới; (2) `imageId` có trong `assets` (manifest hiện tại) —
+  bản lưu trỏ tới puzzle không còn trong manifest bị bỏ qua,
+  không crash, không xóa. Trạng thái solved **không** lọc
+  thẻ: bản lưu jigsaw hợp lệ còn tồn tại là ván dở thật
+  (OP-1 = B), kể cả khi puzzle đã solved ở mode/grid khác —
+  khác với badge tile (§2.3), bất đối xứng này là chủ ý và
+  được test UI4 ghim một ca. Trong tập đã lọc: chọn bản lưu
+  có `updatedAt` lớn nhất; hòa thì khóa phụ (imageId,
+  gridSize) tăng dần — đúng quy tắc của `latestInProgress()`,
+  cộng thêm hai lớp lọc trên. Không còn bản lưu nào sau lọc →
+  **không có thẻ** (OP-3 (a) / OP-4 (a), §0.2).
 - **Hàm tính (ghim):** hàm thuần trong
   `lib/features/theme_select/theme_progress.dart`, cùng khuôn
   `computeThemeViewModel` (test gọi trực tiếp, không qua
@@ -304,19 +316,32 @@ Chỉ viết những gì §0 đã chốt hoặc nguồn đã có. Mọi mục gh
   **chưa có nguồn chốt** — không tự thêm (mục chưa có nguồn
   #2).
 - **Một chạm tới ván khôi phục (ghim — giải quyết điểm dừng
-  của nhịp 1 cho nhánh B):** chạm thẻ = app.dart đẩy thẳng
-  `JigsawPlayScreen` cho (imageId, gridSize) của bản lưu với
-  `initialSave` là chính bản lưu đó — **không qua mode
-  select, không hiện `ContinueGameDialog` lần nữa** (thẻ
-  chính là bề mặt Continue; bắt người chơi xác nhận thêm một
-  lần là 2 chạm, trượt nhịp 1 của rubric §5.2 và trái Mẫu 2
-  "1 chạm vào thẳng ván dở"). Đường mode select → popup của
-  SAVE-1 §2.3 giữ nguyên cho đường vào qua puzzle select.
+  của nhịp 1 cho nhánh B):** chạm thẻ = app.dart tra
+  `PuzzleAsset` theo `imageId` từ cùng loader manifest mà
+  home Builder đang dùng, **đọc lại**
+  `inProgressFor(imageId, gridSize)` ngay tại lúc chạm (cấm
+  dùng bản `InProgressSave` chụp lúc tải danh sách — bản đó
+  có thể đã cũ nếu ván được chơi tiếp qua đường puzzle
+  select), rồi đẩy thẳng `JigsawPlayScreen` cho (asset,
+  gridSize) với `initialSave` là kết quả đọc lại đó —
+  **không qua mode select, không hiện `ContinueGameDialog`
+  lần nữa** (thẻ chính là bề mặt Continue; bắt người chơi
+  xác nhận thêm một lần là 2 chạm, trượt nhịp 1 của rubric
+  §5.2 và trái Mẫu 2 "1 chạm vào thẳng ván dở"). Đọc lại trả
+  null (bản lưu đã bị xóa/lọc giữa lúc tải và lúc chạm) →
+  đẩy `JigsawPlayScreen` ván mới cùng (asset, gridSize) với
+  `initialSave` null, không popup, không crash, không kẹt;
+  bản lưu hỏng ở tầng màn chơi xử lý theo SAVE-1 §2.5 như
+  đường popup hiện tại. Đường mode select → popup của SAVE-1
+  §2.3 giữ nguyên cho đường vào qua puzzle select.
   `logPuzzleStart` bắn ở điểm điều hướng như mọi lần bắt đầu
-  (SAVE-1 §2.8). Nếu bản lưu đã hỏng/xóa giữa lúc tải danh
-  sách và lúc chạm: tầng khôi phục của màn chơi xử lý theo
-  SAVE-1 §2.5 như đường popup hiện tại (xóa, chia ván mới) —
-  không crash, không kẹt.
+  (SAVE-1 §2.8). **Làm tươi (ghim):** khi màn chơi được pop
+  về Shelf hoặc puzzle select, thẻ Continue và badge % được
+  nạp lại cùng lúc với dữ kiện tiến độ hiện có của màn đó
+  (cơ chế nạp lại hiện tại của hai màn không xác minh được
+  từ gói — feat dùng đúng cơ chế đó, không thêm cơ chế thứ
+  hai); test UI4 ghim một ca: chơi tiếp qua puzzle select,
+  quay về Shelf, % trên thẻ là % mới.
 - **Nhãn TalkBack (ghim):** thẻ có đúng một node semantics,
   nhãn dạng "`Continue, {title}, {percent} percent`" (khuôn
   nhãn SA-S5-6: chữ thường, số % đọc thành chữ "percent").
@@ -339,13 +364,17 @@ Chỉ viết những gì §0 đã chốt hoặc nguồn đã có. Mọi mục gh
   không `Color(0x…)`/`Colors.` trong `lib/features/**` (cổng
   UI-1 giữ nguyên).
 - **Widget nấc tiến độ D4 trên thẻ theme:** fill
-  `progressFill` trên track `progressTrack`, **số "N of 25"
-  đặt ngoài fill** (UI-1 D4 — bất biến, không phải lựa chọn);
-  tỉ lệ fill = solvedCount / puzzleCount của theme (hai số
-  đã có ở §1.3); nghĩa do số gánh, track chỉ là trang trí
-  (UI-1 §4). Dòng chữ phụ "`<n>` solved" hiện tại được widget
-  này thay thế trên mặt thẻ; nhãn semantics giữ nguyên
-  (§1.4).
+  `progressFill` trên track `progressTrack`, **số
+  "`<solvedCount>` of `<puzzleCount>`" đặt ngoài fill** (UI-1
+  D4 — bất biến, không phải lựa chọn; "19 of 25" chỉ là ví dụ
+  khi `puzzleCount` = 25, không hằng số hóa 25); tỉ lệ fill =
+  solvedCount / puzzleCount của theme (hai số đã có ở §1.3),
+  kẹp trong [0, 1], và bằng 0 khi `puzzleCount` = 0 (không
+  chia cho 0, không ném); nghĩa do số gánh, track chỉ là
+  trang trí `ExcludeSemantics` (UI-1 §4). Widget hiện cả khi
+  solvedCount = 0 ("0 of `<puzzleCount>`"). Dòng chữ phụ
+  "`<n>` solved" hiện tại được widget này thay thế trên mặt
+  thẻ; nhãn semantics giữ nguyên (§1.4).
 - Trạng thái khóa: giữ icon khóa `ink` hiện có — tín hiệu
   **không chỉ bằng màu** (UI-1 §4 + rubric §5.1).
 - Bố cục hai theme giống hệt nhau, chỉ màu token khác (bất
@@ -392,13 +421,25 @@ Bề mặt của hướng lai §0.1.8 là lưới tile của puzzle select —
   hậu tố mới ở §1.4: "`, in progress, <percent> percent`"
   (sau các hậu tố cũ, luật locked-thắng giữ nguyên).
 - **Dữ kiện cho tile (ghim):** `PuzzleCardViewModel` cộng hai
-  trường: `int? inProgressPercent` (null = không có bản lưu;
-  tên trùng hàm toàn cục là chủ ý — trường là *kết quả đã
-  tính* của hàm đó cho puzzle này) và `DateTime? solvedAt`
-  (null = chưa solved; ngày sớm nhất trong hai mode, §1.3).
-  `computePuzzleCards` (puzzle_progress.dart) nạp thêm: danh
-  sách bản lưu (`allInProgress()`) và bản đồ ngày solved
-  (§2.4) — vẫn là hàm thuần có test gọi trực tiếp.
+  trường **tham số có tên, tùy chọn, mặc định null**: `int?
+  inProgressPercent` (null = không có bản lưu; tên trùng hàm
+  toàn cục là chủ ý — trường là *kết quả đã tính* của hàm đó
+  cho puzzle này) và `DateTime? solvedAt` (null = chưa có
+  hàng trong `solvedAts()`; ngày sớm nhất trong hai mode,
+  §1.3). Nếu lớp có `==`/`hashCode`/`toString` tự viết thì
+  hai trường mới được cộng vào đó. `computePuzzleCards`
+  (puzzle_progress.dart) nhận thêm hai tham số **có tên, tùy
+  chọn**: `List<InProgressSave> saves = const []` và
+  `Map<String, DateTime> solvedAts = const {}` — mọi lời gọi
+  hiện có trong test khóa biên dịch và cho kết quả y nguyên
+  (hai trường mới = null); vẫn là hàm thuần có test gọi trực
+  tiếp. Dữ kiện mới tới màn puzzle select **không** được đi
+  qua method mới trên bất kỳ interface nào đã có fake
+  `implements` trong test khóa (cùng luật §1.1); nếu màn này
+  nhận dữ kiện qua interface như vậy (không xác minh được từ
+  gói — PR test kiểm bằng grep `implements` trên các file
+  trong tests.lock và ghi kết quả), dữ kiện mới đi qua
+  provider riêng, tùy chọn, null → màn dựng y hệt hiện tại.
 
 ### 2.4 Hàm đọc `solved_at` + hàm định dạng ngày (OP-5 (a))
 
@@ -504,34 +545,46 @@ của app.
   quá tay). *Mutant:* hiện thẻ khi không có đích → đỏ ở (a);
   ẩn thẻ khi có đích → đỏ ở (b).
 - UI4-T1-04 — **Một chạm tới ván khôi phục (I4, nhịp 1):**
-  widget test dựng màn đầu với provider Continue giả lập có
-  đích; một `tap` duy nhất lên thẻ → `JigsawPlayScreen` mở
-  với đúng puzzle + gridSize của bản lưu và trạng thái khôi
-  phục (mảnh đã đặt đúng vị trí bản lưu); assert **không**
-  qua `ModeSelectScreen`, **không** có `ContinueGameDialog`.
-  *Mutant:* chạm thẻ mở mode select → đỏ; chạm thẻ hiện
-  popup → đỏ; đẩy màn chơi ván mới (không initialSave) → đỏ.
+  widget test dựng **widget gốc của `lib/app.dart`** (không
+  dựng riêng `ThemeSelectScreen` với callback tự viết — nối
+  dây thật là đối tượng của ca này), tiêm provider Continue
+  giả lập có đích + DAO trên DB in-memory chứa đúng bản lưu
+  đó qua điểm tiêm ghim ở §2; một `tap` duy nhất lên thẻ →
+  `JigsawPlayScreen` mở với đúng puzzle + gridSize của bản
+  lưu và trạng thái khôi phục — assert qua nhãn semantics
+  từng mảnh khớp bản lưu (khuôn SAVE-1), fixture có ≥ 1 mảnh
+  đã đặt và ≥ 1 mảnh còn ở khay; assert **không** qua
+  `ModeSelectScreen`, **không** có `ContinueGameDialog`.
+  *Mutant (đều đặt ở `app.dart`):* chạm thẻ mở mode select →
+  đỏ; chạm thẻ hiện popup → đỏ; đẩy màn chơi ván mới (không
+  initialSave) → đỏ.
 - UI4-T1-05 — **Nhãn TalkBack của thẻ Continue:** thẻ có đúng
   một node semantics, nhãn đúng dạng §2.1
   ("`Continue, {title}, {percent} percent`" — dạng chính xác
   khóa ở PR test); bấm bằng semantics tap tới được ván khôi
   phục như UI4-T1-04. *Mutant:* nhãn thiếu tên puzzle hoặc
   thiếu % → đỏ; hai node semantics chồng nhau → đỏ.
-- UI4-T1-06 — **Nấc tiến độ D4 (OP-2 (iii)):** ở theme có
-  solvedCount = 19, puzzleCount = 25: assert số hiển thị là
-  "19 of 25", rect của số **không giao** rect của fill; tỉ
-  lệ bề rộng fill = 19/25 ± dung sai vẽ. *Mutant:* số đè lên
-  fill → đỏ; fill tính theo solved level-1-sở-hữu thay vì
-  solvedCount hiển thị → đỏ ở ca hai số này lệch nhau.
+- UI4-T1-06 — **Nấc tiến độ D4 (OP-2 (iii)):** fixture ghim
+  tường minh: theme có solvedCount = 19, puzzleCount = 25,
+  và số solved level-1-sở-hữu = 12 (khác 19). Assert số hiển
+  thị là "19 of 25"; rect của số **không giao** rect của fill
+  (tìm fill/track bằng Key ghim ở §2); bề rộng fill / bề rộng
+  track = 19/25 với dung sai ±1 dp logic. *Mutant:* số đè lên
+  fill → đỏ; fill tính theo solved level-1-sở-hữu (12/25)
+  thay vì solvedCount hiển thị → đỏ.
 - UI4-T1-07 — **Bất biến hai theme:** cây semantics và layout
   của Shelf (gồm thẻ Continue khi hiện) ở Sáng **bằng** Tối
   (khuôn UI2-T2-09). *Mutant:* một node/chiều cao chỉ có ở
   một theme → đỏ.
-- UI4-T1-08 — **Chữ 200% ở 320 dp:** Shelf + thẻ Continue
-  không overflow, mọi thẻ vẫn chạm được (khuôn
-  UI1-OVF/text_scale; tiền lệ thẻ theme phải cao tối thiểu
-  co giãn được — S1-06 WID-FS-01). *Mutant:* ghim chiều cao
-  cố định cho thẻ Continue → đỏ.
+- UI4-T1-08 — **Chữ 200% ở 320 dp:** (a) Shelf + thẻ Continue
+  (tên puzzle dài nhất trong manifest) và (b) puzzle select
+  có đồng thời một tile solved mang dấu mộc + ngày, một tile
+  mang badge %, một tile chưa solved — không overflow, mọi
+  thẻ/tile vẫn chạm được (khuôn UI1-OVF/text_scale; tiền lệ
+  thẻ theme phải cao tối thiểu co giãn được — S1-06
+  WID-FS-01). *Mutant:* ghim chiều cao cố định cho thẻ
+  Continue → đỏ ở (a); ghim chiều cao cố định cho vùng
+  ngày/badge của tile → đỏ ở (b).
 - UI4-T1-09 — **Tuyến sáng dần + tín hiệu solved không chỉ
   bằng màu (rubric §5.1):** ở puzzle select: tile solved có
   dấu mộc (widget mộc theo §2.3) và tile chưa solved có
@@ -539,38 +592,64 @@ của app.
   qua pixel màu; nhãn tile giữ "`, solved`" cho tile solved.
   *Mutant:* bỏ dấu mộc, chỉ đổi độ sáng → đỏ; bỏ khung viền
   ở tile chưa solved → đỏ.
-- UI4-T1-10 — **Badge % trên tile (§2.3):** puzzle có hai bản
-  lưu ở hai grid với % khác nhau → badge hiện % của bản lưu
-  mới nhất; puzzle không bản lưu → không badge; hậu tố nhãn
-  "`, in progress, <percent> percent`" xuất hiện đúng ca có
-  badge và vắng ở ca không có. *Mutant:* badge lấy bản lưu
-  cũ nhất → đỏ; % tính bằng số mảnh đã đặt (fixture có mảnh
-  sai ô) → đỏ; badge hiện trên tile locked → đỏ.
+- UI4-T1-10 — **Badge % trên tile (§2.3):** fixture ghim bốn
+  tile: (i) puzzle có hai bản lưu ở hai grid với % khác nhau
+  (bản mới nhất có mảnh đặt sai ô) → badge hiện % của bản
+  lưu mới nhất theo `inProgressPercent`; (ii) puzzle không
+  bản lưu → không badge; (iii) puzzle locked có bản lưu →
+  không badge; (iv) puzzle solved ở mode word còn bản lưu
+  jigsaw dở → không badge, có dấu mộc (đúng §2.3). Hậu tố
+  nhãn "`, in progress, <percent> percent`" xuất hiện đúng ở
+  (i) và vắng ở (ii)(iii)(iv). *Mutant:* badge lấy bản lưu
+  cũ nhất → đỏ ở (i); % tính bằng số mảnh đã đặt → đỏ ở (i);
+  badge hiện trên tile locked → đỏ ở (iii); badge hiện trên
+  tile đã solved → đỏ ở (iv).
 - UI4-T1-11 — **Ngày hoàn thành trên tile (OP-5 (a)):**
   puzzle solved ở jigsaw ngày X rồi solved ở word ngày Y
   (Y sau X) → ngày hiện là X (sớm nhất trong hai mode, đúng
   §1.3/§2.4), định dạng qua `formatSolvedDate` — ca đơn vị
   riêng cho hàm định dạng: `DateTime(2026, 12, 12)` →
   "12 Dec 2026", `DateTime(2026, 1, 3)` → "3 Jan 2026".
-  *Mutant:* đọc lần solved mới nhất / ngày hôm nay → đỏ;
-  định dạng có số 0 dẫn đầu ở ngày → đỏ.
-- UI4-T1-12 — **Golden Shelf (§5):** các ca golden của §5
-  theo đúng khuôn chụp của chúng. *Chốt chặn:* golden sinh
-  từ feat thật ở PR feat, không vẽ tay (§5).
+  Phần ngày-trên-tile chạy qua `ProgressDao` thật trên DB
+  in-memory (không provider giả lập trả ngày sẵn), X và Y là
+  hằng cố định năm 2025 (khác ngày chạy test). *Mutant:* đọc
+  lần solved mới nhất / ngày hôm nay → đỏ; định dạng có số 0
+  dẫn đầu ở ngày → đỏ.
+- UI4-T1-12 — **Golden Shelf có thẻ Continue (§5.1 mục
+  "Mới"):** đúng hai lần so golden —
+  `theme_select_continue.png` (Sáng) và
+  `theme_select_continue_dark.png` (Tối) — trong một ca test
+  duy nhất mang ID này, theo khuôn chụp của
+  `theme_select_test.dart:308`/`ui2_dark_goldens_test.dart:187`.
+  8 golden tạo lại của §5.1 do các ca có sẵn trong file test
+  cũ so, **không** được so lại ở UI4-T1-12 (cấm hai ca so một
+  PNG). *Mutant:* thẻ Continue vắng khỏi màn → đỏ. *Chốt
+  chặn:* PNG sinh bằng code feat thật, không vẽ tay; PNG +
+  hash được commit trên **nhánh test** rồi rebase nhánh feat,
+  để diff `test/` + `tests.lock` giữa hai nhánh rỗng (§9).
 - UI4-T1-13 — **DAO `solvedAts()` (§2.4)** (file
-  `test/data/solved_at_dao_test.dart`): image solved ở hai
-  mode hai ngày khác nhau → map trả ngày sớm nhất; image
-  solved một mode → ngày của mode đó; image chưa solved →
-  vắng khỏi map; gọi lại sau `markSolved` lần hai (mode
-  khác, ngày muộn hơn) → ngày không đổi. *Mutant:* trả ngày
-  muộn nhất → đỏ; ghi đè theo lần solved sau → đỏ.
+  `test/data/solved_at_dao_test.dart`): image A solved jigsaw
+  ngày X rồi word ngày Y > X → X; image B solved word ngày X
+  rồi jigsaw ngày Y > X → X (chiều ngược); image solved một
+  mode (word) → ngày của mode đó; image chưa solved → vắng
+  khỏi map; gọi lại sau `markSolved` lần hai (mode khác) →
+  ngày không đổi. Ngày gieo là hằng cố định; nếu `markSolved`
+  không nhận tham số thời điểm thì gieo ngày bằng ghi trực
+  tiếp vào bảng progress trong ca test (chỉ trong test).
+  *Mutant:* trả ngày muộn nhất → đỏ; ghi đè theo lần solved
+  sau → đỏ; luôn lấy ngày của mode jigsaw → đỏ ở image B.
 
 **Danh sách đỏ kỳ vọng ở PR test:** toàn bộ UI4-T1 đỏ vì hành
 vi chưa có (skin chưa đổi, thẻ Continue chưa tồn tại, badge/
 mộc-ngày chưa có, `solvedAts()` chưa có); cộng các mục khóa
-sửa có kiểm soát ở §1.4 nếu có ca nào đỏ vì chúng. Suite cũ
-ngoài danh sách đó phải xanh nguyên — đỏ ngoài danh sách là
-DỪNG và báo issue #2 (lệ các bước trước).
+sửa có kiểm soát ở §1.4 nếu có ca nào đỏ vì chúng; cộng đúng
+các ca golden so với 8 PNG tạo lại ở §5.1 (`theme_select.png`,
+`theme_select_dark.png`, 6 golden `puzzle_select_*`) — đỏ vì
+PNG trên nhánh test đã sinh từ code feat (§5.2) trong khi code
+nhánh test chưa có skin. PR test liệt kê tên từng ca golden
+này (file + tên ca) trong mô tả PR. Suite cũ ngoài danh sách
+đó phải xanh nguyên — đỏ ngoài danh sách là DỪNG và báo issue
+#2 (lệ các bước trước).
 
 ## §5 — Golden và tests.lock (sửa có kiểm soát, phạm vi ghim)
 
@@ -606,12 +685,28 @@ DỪNG và báo issue #2 (lệ các bước trước).
   hai golden mới; cập nhật hash của golden tạo lại và của
   file test khóa bị sửa có kiểm soát (§1.4). Không sửa mục
   nào khác.
+- Ràng buộc cho feat để không chạm file khóa ngoài §1.4: hai
+  trường mới của view model puzzle select và mọi hàm mới
+  trên interface provider phải có giá trị mặc định/cài đặt
+  mặc định sao cho các fake và fixture trong file test đã
+  khóa (`puzzle_view_model_test.dart`,
+  `ui2_dark_goldens_test.dart`, các file golden puzzle_select)
+  biên dịch và chạy không sửa. Nếu không làm được thì DỪNG và
+  báo issue #2 để mở rộng §1.4 — không tự sửa.
+- Mọi fixture golden có tile solved/ngày/% dùng hằng cố định
+  (không `DateTime.now()`); nếu fixture cũ không có ngày thì
+  mặc định ở trên phải cho ra trạng thái tất định (không hiện
+  ngày, hoặc ngày hằng) — PR test ghi rõ trạng thái nào.
 - **Golden ngoài danh sách §5.1 đổi byte = DỪNG và báo
   issue #2** (lệ WORDS-1 §8/LAND-1 §5.2).
 - Golden sinh từ feat thật bằng `--update-goldens` (chạy cả
-  file test — bài học LAND-1 về cache ảnh), đẩy qua
-  tree-sync PC như lệ (connector không đẩy được PNG); hash
-  đọc ngược đối chiếu sau khi đẩy.
+  file test — bài học LAND-1 về cache ảnh) trên checkout của
+  nhánh feat, rồi commit PNG + hash vào **nhánh test** và
+  rebase nhánh feat lên đó (giữ diff `test/` rỗng, §9); đẩy
+  qua tree-sync PC như lệ (connector không đẩy được PNG);
+  hash đọc ngược đối chiếu sau khi đẩy. Chạy cả file sẽ ghi
+  lại cả golden khác trong cùng file — mọi PNG ngoài §5.1 phải
+  ra byte y hệt, lệch là DỪNG (gạch trên).
 
 ## §6 — Giả lập và máy thật
 
@@ -634,6 +729,10 @@ DỪNG và báo issue #2 (lệ các bước trước).
   - Puzzle select của theme đó: tile của puzzle dở hiện
     badge % khớp thẻ Continue (cùng ván mới nhất của
     puzzle); tile đã solved hiện dấu mộc + ngày.
+  - Không force-stop: từ ván khôi phục đặt thêm ≥ 1 mảnh đúng
+    ô → back về Shelf → thẻ Continue hiện % mới (không phải %
+    cũ); chơi xong ván đó → về Shelf → thẻ Continue biến mất
+    hoặc trỏ ván dở mới nhất còn lại.
   - Trạng thái cài mới (xóa dữ kiện): không có thẻ Continue
     (OP-3 (a)).
   - Các màn còn lại **không hồi quy** so với bảng RESULTS.md
@@ -693,7 +792,12 @@ nghĩa đã chốt, không tự nới.)
   `test/features/theme_select/shelf_continue_test.dart` và
   `UI4-T1-13` đúng một lần trong
   `test/data/solved_at_dao_test.dart` (đếm theo khai báo ca
-  test như lệ SAVE-1 §8).
+  test như lệ SAVE-1 §8); không ID `UI4-T1-*` nào xuất hiện
+  ở file kia hay ở file nào khác dưới `test/`.
+- Giới hạn "chỉ so golden trên Linux" của UI4-T1-12 phải dùng
+  đúng cơ chế của `theme_select_test.dart:308`; nếu cơ chế đó
+  chứa `skip:` thì PR test dừng và báo để chốt ngoại lệ grep
+  cho riêng ca UI4-T1-12 — không tự nới grep.
 - Cấm `Color(0x`/`Colors.` trong `lib/features/` (cổng UI-1
   giữ nguyên); cấm
   `BackdropFilter|ImageFilter|MaskFilter.blur|ShaderMask|FragmentShader`
@@ -712,8 +816,9 @@ UI-4` OK; `verify_tests_lock` OK; **diff `test/` +
 `tests.lock` giữa nhánh test và nhánh feat rỗng** (lệ chồng
 UI-1/UI-2/UI-3/WORDS-1/LAND-1/SAVE-1); **golden ngoài §5.1
 đổi byte thì DỪNG và báo issue #2**; hai file test khóa
-theme_select (§1.4) xanh hoặc đỏ-đúng-danh-sách sửa có kiểm
-soát đã duyệt; Maestro các flow hiện có xanh không sửa; ma
+theme_select (§1.4) được phép đỏ-đúng-danh-sách sửa có kiểm
+soát đã duyệt **chỉ ở PR test**, và phải xanh toàn bộ ở PR
+feat và trên main; Maestro các flow hiện có xanh không sửa; ma
 trận giả lập §6.1 đạt chuẩn PASS và hồ sơ ghi cạnh hồ sơ
 LAND-1/SAVE-1; bước 9 trên main PASS. Hàng đợi trong
 `harness/MUSE_STEPS.md` cập nhật: UI-4 xong → cổng UI/UX
