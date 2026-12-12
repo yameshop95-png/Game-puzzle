@@ -266,6 +266,10 @@ void main() {
     await _pumpApp(tester, dao2);
 
     expect(await dao2.isSolved('a1p1', ProgressModes.word), isTrue);
-    expect(find.text('1 solved'), findsOneWidget);
+    // UI-4 §1.4 (mở rộng, PR #131): D4 thay chữ
+    // "N solved" bằng "N of M"; nhãn semantics của
+    // thẻ theme giữ "N solved" — assert cả hai.
+    expect(find.bySemanticsLabel(RegExp(r' theme, 1 solved$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^1 of \d+$')), findsOneWidget);
   });
 }

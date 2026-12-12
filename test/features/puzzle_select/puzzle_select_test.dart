@@ -173,7 +173,11 @@ void main() {
     (tester) async {
       await _pumpScreen(tester, _FakeProvider([_unownedCards()]));
       expect(find.byIcon(Icons.lock), findsNWidgets(2));
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
+      // UI-4 §1.4 (mở rộng, PR #131): §2.3 thay huy
+      // hiệu check bằng dấu mộc (monogram PF); nhãn
+      // tile giữ ", solved".
+      expect(find.text('PF'), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
 
       // A card that is both solved and locked shows the lock.
       // Unmount first: a same-shaped pumpWidget would reuse

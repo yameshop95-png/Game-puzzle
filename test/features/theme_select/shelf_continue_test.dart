@@ -66,14 +66,14 @@
 //    arrives via optional computePuzzleCards inputs
 //    and optional view-model fields), so those
 //    fakes compile unchanged.
-//  * §4 UI4-T1-06 says "the Key pinned in §2", but
-//    §2 pins no Key for the D4 fill/track. The case
-//    therefore locates fill and track by their
-//    pinned TOKEN colours (progressFill /
-//    progressTrack, §0.1 point 4) — the identity
-//    the contract does pin. Flagged for the
-//    contract owners; the case does not depend on
-//    any Key existing.
+//  * §4 UI4-T1-06 originally said "the Key pinned
+//    in §2", but §2 pinned no Key for the D4
+//    fill/track. The PR #131 review closed the gap
+//    in §4 itself: track is
+//    ValueKey('theme-progress-track-<themeId>'),
+//    fill is ValueKey('theme-progress-fill-<themeId>').
+//    The case locates fill and track by those Keys
+//    and does not constrain the widget type.
 import 'dart:convert';
 import 'dart:io';
 
@@ -445,36 +445,57 @@ void main() {
     expect(card.thumbPath, a.thumbPath);
 
     // Tie on updatedAt: (imageId, gridSize)
-    // ascending decides — imageId first.
-    final tieImage = computeContinueCard(
-      assets: assets,
-      saves: [
-        _save('animals_1_02', 3, {
-          0: [0, 0],
-        }, _t2),
-        _save('animals_1_01', 3, {
-          0: [0, 0],
-        }, _t2),
-      ],
-      accessibleIds: accessible,
-    );
-    expect(tieImage!.imageId, 'animals_1_01', reason: 'imageId ascending');
+    // ascending decides — imageId first. Every tie
+    // runs in BOTH list orders, so neither a
+    // first-wins nor a last-wins pick (no real
+    // tie-break) can pass. The imageId tie puts the
+    // winner on the LARGER grid, so a key order
+    // inverted to (gridSize, imageId) fails too.
+    final imageTieSaves = [
+      _save('animals_1_02', 3, {
+        0: [0, 0],
+      }, _t2),
+      _save('animals_1_01', 4, {
+        0: [0, 0],
+      }, _t2),
+    ];
+    for (final saves in [imageTieSaves, imageTieSaves.reversed.toList()]) {
+      final tieImage = computeContinueCard(
+        assets: assets,
+        saves: saves,
+        accessibleIds: accessible,
+      );
+      expect(
+        tieImage!.imageId,
+        'animals_1_01',
+        reason: 'imageId ascending decides before gridSize, any list order',
+      );
+      expect(tieImage.gridSize, 4);
+    }
 
     // Same image, same moment, two grids: the
-    // smaller grid wins the tie.
-    final tieGrid = computeContinueCard(
-      assets: assets,
-      saves: [
-        _save('animals_1_01', 4, {
-          0: [0, 0],
-        }, _t2),
-        _save('animals_1_01', 3, {
-          0: [0, 0],
-        }, _t2),
-      ],
-      accessibleIds: accessible,
-    );
-    expect(tieGrid!.gridSize, 3, reason: 'gridSize ascending');
+    // smaller grid wins the tie, in both list
+    // orders.
+    final gridTieSaves = [
+      _save('animals_1_01', 4, {
+        0: [0, 0],
+      }, _t2),
+      _save('animals_1_01', 3, {
+        0: [0, 0],
+      }, _t2),
+    ];
+    for (final saves in [gridTieSaves, gridTieSaves.reversed.toList()]) {
+      final tieGrid = computeContinueCard(
+        assets: assets,
+        saves: saves,
+        accessibleIds: accessible,
+      );
+      expect(
+        tieGrid!.gridSize,
+        3,
+        reason: 'gridSize ascending, any list order',
+      );
+    }
   });
 
   test('UI4-T1-02 access filter: a newer save outside the accessible '
@@ -550,9 +571,9 @@ void main() {
     // the Shelf is the five theme cards only.
     await _pumpShelf(tester, card: null);
     expect(
-      find.bySemanticsLabel(RegExp(r'^Continue,')),
+      find.bySemanticsLabel(RegExp(r'^Continue\b')),
       findsNothing,
-      reason: 'no Continue card without a target',
+      reason: 'no Continue card (nor a placeholder) without a target',
     );
     for (final name in [
       'Animals',
@@ -577,6 +598,7 @@ void main() {
   testWidgets('UI4-T1-04 one tap from the app root reaches the '
       'restored board — no mode select, no popup', (tester) async {
     final handle = tester.ensureSemantics();
+    addTearDown(handle.dispose);
     _useEmulatorSurface(tester);
     final dao = ProgressDao(openDb());
     // The save the tap must restore: piece 0 home,
@@ -660,8 +682,25 @@ void main() {
     expect(painter.board.isHome(0), isTrue);
     expect(painter.board.isPlaced(1), isTrue);
     expect(painter.board.isHome(1), isFalse);
+    // The saved tray is the full reverse
+    // permutation: a restore keeps it verbatim, a
+    // re-deal does not (the fixture's promise, now
+    // asserted).
+    expect(painter.trayOrder, const [
+      8,
+      7,
+      6,
+      5,
+      4,
+      3,
+      2,
+      1,
+      0,
+    ], reason: 'tray order restored from the save, not re-dealt');
     final n0 = painter.trayOrder.indexOf(0) + 1;
     final n1 = painter.trayOrder.indexOf(1) + 1;
+    expect(n0, 9);
+    expect(n1, 8);
     expect(
       find.bySemanticsLabel('Piece $n0, row 1 column 1, placed correctly'),
       findsOneWidget,
@@ -681,7 +720,6 @@ void main() {
       7,
     );
     expect(tester.takeException(), isNull);
-    handle.dispose();
   });
 
   testWidgets('UI4-T1-05 the Continue card carries exactly one '
@@ -696,6 +734,20 @@ void main() {
       1,
       reason: 'exactly one Continue node on the Shelf',
     );
+    // No second node repeats the card's content
+    // beside the merged one (a child Text left in
+    // the tree would add a "Red Fox" node).
+    var titleNodes = 0;
+    void walk(SemanticsNode node) {
+      if (node.getSemanticsData().label.contains('Red Fox')) titleNodes++;
+      node.visitChildren((child) {
+        walk(child);
+        return true;
+      });
+    }
+
+    walk(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+    expect(titleNodes, 1, reason: 'one node carries the card content');
     // The node is the first Shelf item, hence in
     // frame; a TalkBack tap on it selects the card
     // (lesson (b): in-frame before activation).
@@ -777,34 +829,16 @@ void main() {
     );
     expect(number, findsOneWidget);
 
-    // Fill and track are located by their pinned
-    // token colours (see the header note on the
-    // §4/§2 Key gap).
-    bool isBar(Element e, Color color) {
-      final w = e.widget;
-      if (w is ColoredBox) return w.color == color;
-      if (w is Container) {
-        final d = w.decoration;
-        return d is BoxDecoration && d.color == color;
-      }
-      if (w is DecoratedBox) {
-        final d = w.decoration;
-        return d is BoxDecoration && d.color == color;
-      }
-      return false;
-    }
-
+    // Fill and track are located by the Keys pinned
+    // in contract §4 UI4-T1-06 (filling the §2 gap);
+    // no constraint on the widget type.
     final track = find.descendant(
       of: cardFinder,
-      matching: find.byElementPredicate(
-        (e) => isBar(e, PaperFoxTokens.light.progressTrack),
-      ),
+      matching: find.byKey(const ValueKey('theme-progress-track-animals')),
     );
     final fill = find.descendant(
       of: cardFinder,
-      matching: find.byElementPredicate(
-        (e) => isBar(e, PaperFoxTokens.light.progressFill),
-      ),
+      matching: find.byKey(const ValueKey('theme-progress-fill-animals')),
     );
     expect(track, findsOneWidget, reason: 'the D4 track exists');
     expect(fill, findsOneWidget, reason: 'the D4 fill exists');
@@ -1006,8 +1040,14 @@ void main() {
     // structurally, not by pixel colour.
     bool isSealDisc(Element e) {
       final w = e.widget;
-      if (w is! Container) return false;
-      final d = w.decoration;
+      final Decoration? d;
+      if (w is Container) {
+        d = w.decoration;
+      } else if (w is DecoratedBox) {
+        d = w.decoration;
+      } else {
+        return false;
+      }
       return d is BoxDecoration &&
           d.shape == BoxShape.circle &&
           d.color == PaperFoxTokens.light.disc &&
@@ -1037,7 +1077,15 @@ void main() {
     // The unsolved tile reads as an unfilled album
     // slot: a frame (Card shape with a visible
     // border side in token `edge`) around it.
-    final plainShape = tester.widget<Card>(plainCard).shape;
+    final plainShape = tester
+        .widget<Card>(
+          find.descendant(
+            of: plainCard,
+            matching: find.byType(Card),
+            matchRoot: true,
+          ),
+        )
+        .shape;
     expect(plainShape, isNotNull, reason: 'the unsolved tile is framed');
     expect(plainShape, isA<RoundedRectangleBorder>());
     final side = (plainShape! as RoundedRectangleBorder).side;
@@ -1067,22 +1115,27 @@ void main() {
       ownsBasePack: true,
       freeCount: 2,
       saves: [
-        // animals_1_01, older save (grid 3): three
-        // home pieces → 33.
+        // animals_1_01, NEWER save (grid 3), listed
+        // FIRST: piece 1 wrong at (1,0) — home pieces
+        // only → 1/9 = 11. It is newer by updatedAt
+        // only: it is neither the last list entry
+        // nor the larger grid.
         _save('animals_1_01', 3, {
-          0: [0, 0],
-          1: [0, 1],
-          2: [0, 2],
-        }, _t1),
-        // animals_1_01, NEWER save (grid 4): piece 1
-        // wrong at (1,0) — home pieces only → 1/16
-        // = 6. Picking the older save (33) or
-        // counting placed pieces (2/16 = 12) both
-        // fail the assert below.
-        _save('animals_1_01', 4, {
           0: [0, 0],
           1: [1, 0],
         }, _t2),
+        // animals_1_01, older save (grid 4), listed
+        // LAST: four home pieces → 4/16 = 25.
+        // Picking the older save, the last list
+        // entry or the larger grid (25), or counting
+        // placed pieces (2/9 = 22), all fail the
+        // assert below.
+        _save('animals_1_01', 4, {
+          0: [0, 0],
+          1: [0, 1],
+          2: [0, 2],
+          3: [0, 3],
+        }, _t1),
         _save('animals_1_03', 3, {
           0: [0, 0],
           1: [0, 1],
@@ -1092,8 +1145,10 @@ void main() {
     );
     expect(
       cards[0].inProgressPercent,
-      6,
-      reason: 'the newest save of the puzzle',
+      11,
+      reason:
+          'the newest save of the puzzle (by updatedAt, not list '
+          'order, not grid size)',
     );
     expect(cards[1].inProgressPercent, isNull, reason: 'no save → no badge');
     expect(cards[2].inProgressPercent, 33);
@@ -1164,8 +1219,15 @@ void main() {
     // jigsaw solved at X, word solved later at Y —
     // the tile shows X. X and Y are fixed 2025
     // constants, never the run date.
-    final x = DateTime.utc(2025, 3, 5);
-    final y = DateTime.utc(2025, 9, 20);
+    // Local noon, not UTC midnight: drift reads the
+    // epoch back as a local DateTime, so a UTC
+    // midnight would show the previous day on any
+    // machine west of UTC. Local noon keeps the
+    // calendar day stable for every offset
+    // (UTC-12..UTC+14), so the tile date is the
+    // same on every CI/dev machine.
+    final x = DateTime(2025, 3, 5, 12);
+    final y = DateTime(2025, 9, 20, 12);
     final dao = ProgressDao(openDb());
     final card = await tester.runAsync(() async {
       await dao.markSolved('animals_1_01', ProgressModes.jigsaw, solvedAt: x);
