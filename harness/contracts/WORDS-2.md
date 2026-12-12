@@ -33,8 +33,11 @@ Nguồn chốt:
 ## §0 — Quyết định của Paul (chờ duyệt trên PR contract này)
 
 Lời duyệt thống nhất đề xuất cho PR contract này (dùng nguyên câu này
-ở mọi chỗ dẫn chiếu): **"Paul duyệt §0.1–§0.6 của WORDS-2"** — từng
-mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test.
+ở mọi chỗ dẫn chiếu): **"Paul duyệt §0.1–§0.6 của WORDS-2"** — câu
+này bao trọn cả §0.1–§0.8 dưới đây (§0.7 `death_year` và §0.8 mở rộng
+story a1p10 là các quyết định bổ sung Paul đã chốt 13/12/2026, được
+bao trong cùng một lời duyệt); chưa có lời duyệt PR contract thì
+chưa mở PR test.
 
 1. **Tên/đánh số bước (đề xuất, chờ duyệt).** Bước riêng tên
    **WORDS-2**, tiền tố test `W2-`, nhánh cổng
@@ -46,8 +49,12 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
    buộc có mặt**; validator làm số học với nó (phải < 1931); app nạp
    manifest cũng kiểm kiểu int (không phải int là `FormatException`,
    bản ghi không nạp được). Chuỗi "18th–19th century" của Met **không
-   ghi thẳng được** ở bất kỳ tầng nào hiện tại. Ba phương án:
-   - **(A) — ĐỀ XUẤT: nới schema có kiểm soát để ghi nguyên văn Met.**
+   ghi thẳng được** ở bất kỳ tầng nào hiện tại. Đã xét ba phương án
+   (A), (B), (C); (B) bị Paul loại ngày 13/12/2026 và đã gỡ khỏi thân
+   contract (dấu vết duy nhất là dòng quyết định cuối mục này). Còn
+   lại hai phương án ghi dưới đây:
+   - **(A) — ĐÃ CHỌN (Paul, 13/12/2026): nới schema có kiểm soát để
+     ghi nguyên văn Met.**
      `creation_year` thành `{"type": ["integer", "string"]}` (vẫn
      bắt buộc); validator: nếu là string thì tra trong một dict đóng
      ghim trong `validate_manifest.py`, ánh xạ chuỗi → năm kết thúc
@@ -244,21 +251,16 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
      mặt test của chính tầng validator); các fixture Dart trong
      `test/` và `test/fixtures/manifest_valid.json` chỉ *cung cấp*
      giá trị int làm đầu vào cho loader, không làm số học/so sánh/
-     sắp xếp trên trường này (int vẫn hợp lệ ở cả hai nhánh (A)/(B));
+     sắp xếp trên trường này (int vẫn hợp lệ theo đường (A) đã chọn);
      còn lại là chữ trong tài liệu (`CONTENT_PIPELINE.md:9`, contract
      cũ S1-01/S1-05). **Kết luận: không có nơi nào ngoài ba tầng đã
      biết đọc `creation_year` như số (số học, sắp xếp, so sánh, báo
      cáo, script ingest) — không có điểm dừng ở phép đo này.**
-   - **(B) Cho phép `null`:** schema thành `["integer", "null"]`,
-     a1p10 ghi `creation_year: null`; niên đại Met chỉ sống trong
-     contract/PR này chứ không trong dữ liệu. Loader + validator nới
-     tương tự (A). Nhược: dữ liệu mất thông tin Met đã cho; người đọc
-     manifest không biết vì sao trống.
    - **(C) Giữ integer và chọn một năm — LOẠI.** Met chỉ cho khoảng
      thế kỷ; bất kỳ năm đơn nào cũng là năm đoán, trái chỉ thị của
      Paul ở hàng chờ ("không điền năm đoán"). Ghi lại để rõ là đã xét
      và loại, không phải phương án chờ chọn.
-   Paul chọn (A) hay (B) trên PR contract này; chọn (A) thì danh sách
+   **Quyết định (13/12/2026): Paul chọn (A), (B) loại.** Danh sách
    chuỗi thế kỷ chấp nhận được khóa đúng một giá trị ở PR test.
 3. **Cơ chế khóa 45 câu (đề xuất, chờ duyệt).** Chặt nhất khả thi
    trong pipeline hiện có — khóa hai lớp độc lập:
@@ -298,18 +300,36 @@ mục dưới đây; chưa có lời duyệt PR contract thì chưa mở PR test
    file tham chiếu, không check validator) bị loại vì: hash không cho
    người duyệt đọc được câu nào đang khóa, và validator là cổng CI
    duy nhất đang chạy trên manifest.
-4. **Câu story thay thế cho a1p10 (đề xuất chờ duyệt — §2.2).** Câu
-   hiện tại trong story: "The Japanese artist Hokusai loved catching
-   nature at exactly this tense moment, using only ink and colour on
-   paper." — quy thuộc cá nhân Hokusai, lệch quy thuộc Met ("School
-   of Katsushika Hokusai"). Câu thay **đề xuất** (giữ tối đa chữ cũ,
-   chỉ sửa quy thuộc): "The school of Katsushika Hokusai — followers
-   of the Japanese master — loved catching nature at exactly this
-   tense moment, using only ink and colour on paper." **Đây là đề
-   xuất của phòng, chưa phải chữ đã duyệt**; Paul duyệt hoặc sửa trên
-   PR contract này. Lưu ý blast radius ghi ở §2.2: trong story còn
-   hai câu tiểu sử Hokusai khác — ngoài phạm vi hàng chờ, ghi ở
-   OPEN-POINTS để Opus/Paul thấy, contract này không tự sửa.
+4. **Ba câu story a1p10 sửa quy thuộc (đề xuất chờ duyệt — §2.2).**
+   Story hiện tại quy thuộc tác phẩm cho cá nhân Hokusai, lệch quy
+   thuộc Met ("School of Katsushika Hokusai"). Paul chốt 13/12/2026
+   mở rộng phạm vi theo Opus (§0.8): sửa cả ba câu dưới đây — mỗi câu
+   thay đều giữ tối đa chữ cũ, chỉ sửa quy thuộc, không thêm thông
+   tin mới ngoài quy thuộc. **Đây là đề xuất của phòng, chưa phải chữ
+   đã duyệt**; Paul duyệt hoặc sửa trên PR contract này.
+   - **Câu 1 (có từ bản đầu):** cũ — "The Japanese artist Hokusai
+     loved catching nature at exactly this tense moment, using only
+     ink and colour on paper." → mới — "The school of Katsushika
+     Hokusai — followers of the Japanese master — loved catching
+     nature at exactly this tense moment, using only ink and colour
+     on paper."
+   - **Câu 2 (mở rộng):** cũ — "Hokusai changed his artist name more
+     than thirty times during his long life." → mới — "Hokusai, the
+     master whose followers made this picture, changed his artist
+     name more than thirty times during his long life." (Chỉ cộng
+     mệnh đề quy thuộc "the master whose followers made this
+     picture", phần còn lại nguyên văn — sửa tối thiểu, không phải
+     viết lại. Lưu ý: câu cũ này trùng nguyên văn với `en_word` hiện
+     tại của a1p10; `en_word` thay theo §2.1 thuộc 45 REPLACE, độc
+     lập với câu story này.)
+   - **Câu 3 (mở rộng):** cũ — "He was still working in his late
+     eighties, always trying to draw animals and waves better than
+     before." → mới — "Hokusai himself was still working in his late
+     eighties, always trying to draw animals and waves better than
+     before." (Chỉ thay đại từ "He" bằng "Hokusai himself" để chủ
+     thể là bậc thầy mà trường phái mang tên, không phải người vẽ
+     bức này; phần còn lại nguyên văn — sửa tối thiểu, không phải
+     viết lại.)
 5. **Diễn giải quy tắc Q3 "mỗi câu một thứ tự đúng" (đã chốt sau
    soát Opus).**
 
@@ -352,6 +372,19 @@ máy kiểm được:
    riêng cho 45 câu REPLACE qua file tham chiếu (45 câu mới đo thật
    đều ≤ 20 token, §1.4) và test §4 assert riêng trần 20 cho đúng tập
    45 đó.
+7. **`death_year` của a1p10 — giữ 1849 (Paul chốt 13/12/2026).**
+   `creator.death_year: 1849` giữ nguyên sau khi `creator.name` đổi
+   thành "School of Katsushika Hokusai"; `anonymous` giữ `false`.
+   Lý do: trường phái mang tên bậc thầy Katsushika Hokusai (mất
+   1849); tác phẩm thuộc 18th–19th century theo Met; luật tác giả
+   (3) của validator qua bằng năm này (1849 < 1926) và luật (4) CC0
+   độc lập với nó. Đây là điểm OPEN-POINTS mục 11 — đã quyết, đóng.
+8. **Mở rộng phạm vi story a1p10 (Paul chốt 13/12/2026, theo
+   Opus).** Ngoài câu 1 ở §0.4, sửa thêm hai câu tiểu sử Hokusai còn
+   lại trong story (câu 2 và câu 3 ở §0.4, đặc tả ở §2.2): sau khi
+   đổi quy thuộc, hai câu đó đứng cạnh câu đã sửa sẽ thành nhận
+   định lệch về chính tác phẩm nếu giữ nguyên. Ngoài ba câu đó,
+   story a1p10 giữ nguyên văn; §3 đã cập nhật theo phạm vi này.
 
 ## §1 — Hiện trạng đo được (đo 13/12/2026 trên worktree `ui4-step9`)
 
@@ -476,8 +509,9 @@ chờ).
 Trong bản ghi `a1p10` của `content/manifest.json`:
 
 - `creator.name`: "Katsushika Hokusai" → **"School of Katsushika
-  Hokusai"**. `anonymous: false`, `death_year: 1849` theo quyết định
-  của Paul ở OPEN-POINTS mục 11 (mặc định đề xuất: giữ nguyên;
+  Hokusai"**. `anonymous: false` giữ nguyên; `death_year: 1849`
+  **giữ nguyên theo quyết định của Paul ở §0.7** (điểm OPEN-POINTS
+  mục 11 — đã quyết: trường phái mang tên bậc thầy mất 1849;
   validator luật tác giả: 1849 < 1926, vẫn qua). Blast radius đo
   NGAY trong PR contract này: kết quả `grep -rn "creator\|\.name\b"`
   giới hạn trong `lib/` và `content_pipeline/` được dán nguyên văn
@@ -486,26 +520,33 @@ Trong bản ghi `a1p10` của `content/manifest.json`:
   `creator.name` thì ghi vào §7 như thay đổi hiển thị có Met hậu
   thuẫn (không phải điểm dừng), và §6 kiểm máy phải chụp màn đó với
   chuỗi mới.
-- `creation_year`: 1700 → theo phán §0.2: phương án (A) ghi chuỗi
-  **"18th–19th century"** nguyên văn Met; phương án (B) ghi `null`.
-  Không phương án nào khác được áp.
-- Story `text.en`: thay đúng một câu — câu "The Japanese artist
-  Hokusai loved catching nature at exactly this tense moment, using
-  only ink and colour on paper." → câu Paul duyệt ở §0.4 (bản đề
-  xuất của phòng ghi ở §0.4). Mọi câu khác của story giữ nguyên văn.
-  Sau sửa story vẫn phải trong trần 40–150 từ của validator. Với câu
-  đề xuất ở §0.4 (đếm `split()`: câu cũ 19 token, câu mới 27 token
-  vì hai dấu "—" đứng riêng mỗi dấu là một token), story 106 → 114
-  từ, đạt. Nếu Paul sửa câu ở §0.4, số từ đo lại và ghi vào PR feat.
-  Câu thay phải khớp tuyệt đối theo codepoint với chữ Paul duyệt
-  (dấu "—" là EM DASH U+2014); test §4 assert story chứa nguyên văn
-  câu mới và không còn chứa câu cũ.
+- `creation_year`: 1700 → chuỗi **"18th–19th century"** nguyên
+  văn Met, theo đường (A) Paul đã chọn ở §0.2. Không phương án nào
+  khác được áp.
+- Story `text.en`: thay đúng ba câu (Paul duyệt ở §0.4; phạm vi mở
+  rộng theo §0.8):
+  1. "The Japanese artist Hokusai loved catching nature at exactly
+     this tense moment, using only ink and colour on paper." → câu 1
+     mới ở §0.4.
+  2. "Hokusai changed his artist name more than thirty times during
+     his long life." → câu 2 mới ở §0.4.
+  3. "He was still working in his late eighties, always trying to
+     draw animals and waves better than before." → câu 3 mới ở §0.4.
+  Mọi câu khác của story giữ nguyên văn. Sau sửa story vẫn phải
+  trong trần 40–150 từ của validator. Đếm `split()` trên story thật:
+  story hiện tại 106 từ; ba câu thay cộng ròng +16 từ (câu 1:
+  19 → 27 token, vì hai dấu "—" đứng riêng mỗi dấu là một token;
+  câu 2: 13 → 20; câu 3: 18 → 19) → story sau sửa **122 từ**, đạt.
+  Nếu Paul sửa chữ ở §0.4, số từ đo lại và ghi vào PR feat. Các câu
+  thay phải khớp tuyệt đối theo codepoint với chữ Paul duyệt (dấu
+  "—" là EM DASH U+2014); test §4 assert story chứa nguyên văn ba
+  câu mới và không còn chứa ba câu cũ.
 - `text.en_word` của a1p10 thay theo §2.1 (nằm trong 45 REPLACE).
 
 ### 2.3 Checks Q3 vào pipeline
 
 **Vào validator** (`content_pipeline/validate_manifest.py` + schema
-nếu §0.2 chọn (A)/(B)) — check mới áp cho mọi bản ghi có
+theo §0.2(A)) — check mới áp cho mọi bản ghi có
 `text.en_word` (hiện 125/125 bản ghi đều có):
 
 - **V1 — trần 22 token:** `len(en_word.split()) > 22` → error
@@ -532,10 +573,9 @@ nếu §0.2 chọn (A)/(B)) — check mới áp cho mọi bản ghi có
   `s.trim().split(RegExp(r'\s+'))` (chuỗi rỗng = 0 token). Test §4
   phải có ít nhất một ca đối chiếu số token Dart với trường token
   trong file tham chiếu trên cả 125 câu.
-- Nếu §0.2 chọn (A): validator cộng nhánh kiểm chuỗi thế kỷ cho
+- Theo §0.2(A): validator cộng nhánh kiểm chuỗi thế kỷ cho
   `creation_year` dạng string (danh sách đóng ở §0.2) + schema nới
-  kiểu; chọn (B): schema nới `null` + validator bỏ qua cutoff khi
-  `null`. Cả hai đều có pytest phủ (§4).
+  kiểu. Có pytest phủ (§4).
 
 **Vào test Dart** (không vào validator): trần **20 token cho đúng
 tập 45 REPLACE** (luật "câu viết mới" — khóa theo danh sách ID ghim
@@ -551,10 +591,10 @@ KEEP 22 token đã duyệt.
 
 - Không sửa UI, engine Words, màn chơi, golden nào (bước này là dữ
   liệu + pipeline thuần; §5).
-- Không sửa 80 câu KEEP, không sửa story nào ngoài đúng một câu của
+- Không sửa 80 câu KEEP, không sửa story nào ngoài đúng ba câu của
   a1p10 ở §2.2, không sửa trường nào khác của a1p10 ngoài
-  `creator.name`, `creation_year`, câu story đó và `en_word` (theo
-  §2.1).
+  `creator.name`, `creation_year`, ba câu story đó và `en_word`
+  (theo §2.1).
 - Không đụng danh sách ghi nhận ở §9 (8 lệch năm, space_1_16,
   maps_1_17) — kể cả khi check mới tình cờ chạm tới chúng: V1–V4 chỉ
   kiểm `en_word` và dạng dữ liệu, không kiểm nội dung story.
@@ -607,12 +647,14 @@ các test đọc manifest thật hiện có):
   đỏ trong khi W2-T1-02 vẫn xanh — chứng minh hai trần là hai luật
   riêng.
 - **W2-T1-04 — a1p10 theo Met.** Bản ghi a1p10: `creator.name` ==
-  "School of Katsushika Hokusai"; `creation_year` == giá trị §0.2 đã
-  phán ((A): chuỗi "18th–19th century"; (B): null); story chứa câu
-  đã duyệt ở §0.4 và **không còn** chuỗi "The Japanese artist
-  Hokusai"; độ dài story trong 40–150 từ. *Mutant:* trả
-  `creator.name` về "Katsushika Hokusai" → đỏ; trả `creation_year`
-  về 1700 → đỏ.
+  "School of Katsushika Hokusai"; `creation_year` == chuỗi
+  "18th–19th century" (§0.2(A)); story chứa nguyên văn ba câu mới
+  đã duyệt ở §0.4 và **không còn** ba câu cũ (không còn chuỗi "The
+  Japanese artist Hokusai", không còn "Hokusai changed his artist
+  name", không còn câu bắt đầu "He was still working"); độ dài
+  story trong 40–150 từ. *Mutant:* trả `creator.name` về
+  "Katsushika Hokusai" → đỏ; trả `creation_year` về 1700 → đỏ; trả
+  bất kỳ câu nào trong ba câu story về câu cũ → đỏ.
 - **W2-T1-05 — Không alternates (khóa Q3(c)).** Không bản ghi Level 1
   nào có khóa `en_alt` (hoặc tên khóa manifest tương ứng
   asset.textEnAlt — xác nhận tên khóa thật ở PR test). Xanh ngay từ
@@ -638,20 +680,20 @@ lỗi.
   lỗi V4; bản ghi Level 1 thiếu trong file tham chiếu → lỗi V4;
   image_id có trong file tham chiếu nhưng không có trong manifest →
   lỗi V4; khớp hoàn toàn → 0 error.
-- **W2-T2-05** — (chỉ khi §0.2 chọn (A)) `creation_year` =
-  "18th–19th century" → qua schema + cutoff; chuỗi thế kỷ ngoài
-  danh sách đóng (ví dụ "20th–21st century") → lỗi; (chọn (B)):
-  `creation_year: null` → qua; thiếu hẳn trường → vẫn lỗi schema
-  như hiện tại.
+- **W2-T2-05** — `creation_year` = "18th–19th century" → qua
+  schema + cutoff; chuỗi thế kỷ ngoài danh sách đóng (ví dụ
+  "20th–21st century") → lỗi; `creation_year: null` → lỗi schema
+  (đường (A) không cho phép null); thiếu hẳn trường → vẫn lỗi
+  schema như hiện tại.
 
 **Trạng thái đỏ kỳ vọng ở PR test:** W2-T1-01/03/04 đỏ (dữ liệu chưa
 thay; nếu W2-T1-03 tình cờ xanh vì 45 câu cũ đều ≤ 20 token thì ghi
 rõ vào PR test kèm mutant chứng minh), W2-T1-02 đỏ (14 câu hiện vượt
 22 token — §1.4), W2-T1-05 xanh theo thiết kế (khóa giữ nguyên trạng
 thái), toàn bộ W2-T2-* đỏ (check chưa tồn tại). Các test đã khóa khác phải xanh
-nguyên — đặc biệt test loader: nếu §0.2 đổi kiểu `creation_year`,
-fixture loader hiện dùng số nguyên vẫn hợp lệ, không sửa test khóa
-nào.
+nguyên — đặc biệt test loader: §0.2(A) đổi kiểu `creation_year`
+thành int|string, fixture loader hiện dùng số nguyên vẫn hợp lệ,
+không sửa test khóa nào.
 
 ## §5 — Golden và tests.lock
 
@@ -684,10 +726,10 @@ thế (ghi kết quả vào PR feat):
   REPLACE của mỗi theme còn lại (landscapes_1_18, space_1_09,
   maps_1_19, landmarks_1_13) — câu hiện trên màn khớp Phụ lục A, số ô
   token bằng cột Token, ghép xong không lỗi; mở story a1p10 ở màn hoàn
-  thành, câu đã sửa hiển thị đúng; mọi chỗ hiển thị tác giả/năm của
-  a1p10 hiện "School of Katsushika Hokusai" và năm theo §0.2 (với
-  (B): không hiện chữ "null" hay chuỗi rỗng lạ). Chụp màn hình lưu hồ
-  sơ kèm PR.
+  thành, các câu đã sửa hiển thị đúng; mọi chỗ hiển thị tác giả/năm
+  của a1p10 hiện "School of Katsushika Hokusai" và niên đại
+  "18th–19th century" theo §0.2(A) (không hiện số 1700, không hiện
+  chữ "null" hay chuỗi rỗng lạ). Chụp màn hình lưu hồ sơ kèm PR.
 - Máy thật A23: **không phải cổng merge** của bước này (không đổi
   UI/hiệu năng); nghiệm thu nội dung trên A23 là cổng phát hành
   chung trước build tester kế tiếp, theo quyết định build của
@@ -700,46 +742,36 @@ Paul là code owner duy nhất; từng PR cần lời duyệt của Paul trên
 
 | PR | Đường chạm | Paul duyệt gì |
 |---|---|---|
-| Contract | `harness/contracts/WORDS-2.md` | Lời duyệt thống nhất ở đầu §0: §0.1–§0.6 (gồm chọn (A)/(B) ở §0.2 và câu story ở §0.4). Trước khi Paul duyệt, head contract phải xóa nhánh không chọn ở mọi nơi (§2, §4 W2-T1-04/W2-T2-05, §7) — không để câu điều kiện (A)/(B) sống trong bản duyệt |
-| Test | `test/data/words_final_content_test.dart` (mới), `content_pipeline/tests/test_validate_manifest.py` (cộng W2-T2-*), `content_pipeline/words_final_125.json` (mới — file tham chiếu §0.3), `harness/tests.lock` | Danh sách đỏ kỳ vọng §4; hash ghim của file tham chiếu; danh sách đóng chuỗi thế kỷ nếu chọn (A) |
-| Feat | `content/manifest.json` (45 `en_word` + a1p10 theo §2), `content_pipeline/validate_manifest.py` (V1–V4 + nhánh §0.2), `content_pipeline/manifest.schema.json` (chỉ khi §0.2 chọn (A)/(B)), `lib/services/asset_loader.dart` (chỉ khi §0.2 chọn (A)/(B) — nới kiểm kiểu `creation_year`), `tool/check_e_step.sh` nhánh WORDS-2 + `tool/evaluate.sh` một dòng, `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml WORDS-2 áp qua web UI trên nhánh feat |
+| Contract | `harness/contracts/WORDS-2.md` | Lời duyệt thống nhất ở đầu §0: §0.1–§0.8 (§0.2 đã gọt còn đường (A) — Paul chọn 13/12/2026; §0.4 ba câu story; §0.7 death_year; §0.8 mở rộng story). Bản duyệt không còn câu điều kiện hai nhánh ở bất kỳ đâu (§2, §4 W2-T1-04/W2-T2-05, §7) |
+| Test | `test/data/words_final_content_test.dart` (mới), `content_pipeline/tests/test_validate_manifest.py` (cộng W2-T2-*), `content_pipeline/words_final_125.json` (mới — file tham chiếu §0.3), `harness/tests.lock` | Danh sách đỏ kỳ vọng §4; hash ghim của file tham chiếu; danh sách đóng chuỗi thế kỷ theo §0.2(A) |
+| Feat | `content/manifest.json` (45 `en_word` + a1p10 theo §2), `content_pipeline/validate_manifest.py` (V1–V4 + nhánh §0.2), `content_pipeline/manifest.schema.json` (nới kiểu theo §0.2(A)), `lib/services/asset_loader.dart` (nới kiểm kiểu `creation_year` theo §0.2(A)), `tool/check_e_step.sh` nhánh WORDS-2 + `tool/evaluate.sh` một dòng, `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml WORDS-2 áp qua web UI trên nhánh feat |
 
-- Ngoài bảng trên, feat **không** chạm: `lib/` khác (trừ loader có
-  điều kiện ở trên), `test/` đã khóa, golden, `content/` ngoài
+- Ngoài bảng trên, feat **không** chạm: `lib/` khác (trừ loader
+  theo §0.2(A) ở trên), `test/` đã khóa, golden, `content/` ngoài
   `content/manifest.json`, DAO/DB, engine.
 - PR test lập bảng "Bề mặt tiêu thụ creation_year": grep
   `creation_year` và `creationYear` trên toàn `lib/` và `test/`, ghi
   mọi nơi đọc trường này theo file + dòng tại head của PR test. Bảng
   có 3 cột: (1) file:dòng; (2) loại bề mặt (parse / model / hiển thị /
   sắp xếp-lọc / test); (3) xử lý giá trị theo §0.2 đã chọn.
-  **Ghi chú ánh xạ nhánh (sửa chữ verdict):** verdict phần 2 (tiếp)
-  ghi nhãn hai nhánh là "(A) kiểu không đổi / (B) năm có thể vắng" —
-  nhãn đó LỆCH so với §0.2 của contract này. Đã ánh xạ lại theo §0.2
-  thật: **(A) = nới schema `creation_year` thành int|string, ghi
-  nguyên văn Met; (B) = cho phép `creation_year: null`.** Các dòng
-  dưới đây áp theo hai nhánh thật đó.
-- Với (A) (giá trị có thể là String): mỗi dòng trong bảng phải ghi
-  cách bề mặt xử lý giá trị String theo §0.2(A) — bề mặt parse/model
-  phải chấp nhận String cho riêng khóa `creation_year` (String khác
-  rỗng), không ép số gây `FormatException`; bề mặt hiển thị hoặc
-  sắp xếp-lọc (nếu có) phải ghi rõ cách trình bày/so sánh chuỗi thế
-  kỷ, không giả định giá trị là số. Feat không được thêm bề mặt mới
-  đọc `creation_year`.
-- Với (B) (giá trị có thể vắng/null): mỗi dòng trong bảng phải thuộc
-  một trong hai trường hợp, không dòng nào được bỏ ngỏ:
-  (i) đã xử lý giá trị vắng sẵn — ghi dòng code chứng minh;
-  (ii) được thêm vào bảng file feat ở trên, kèm phạm vi sửa tối thiểu.
-  Bề mặt hiển thị không được in chữ "null", chuỗi rỗng kèm dấu phân
-  cách thừa (ví dụ ", " hay " · " treo), hoặc năm 0.
-  Bề mặt sắp xếp/lọc (nếu có) phải ghi rõ vị trí của bản ghi vắng năm.
+  **Ghi chú:** verdict phần 2 (tiếp) từng ghi nhãn hai nhánh lệch
+  so với §0.2 của contract này; bản này đã ánh xạ lại theo §0.2 thật
+  và gọt còn đường (A) đã chọn — xem dòng quyết định ở §0.2.
+- Theo đường (A) đã chọn (giá trị có thể là String): mỗi dòng trong
+  bảng phải ghi cách bề mặt xử lý giá trị String theo §0.2(A) — bề
+  mặt parse/model phải chấp nhận String cho riêng khóa
+  `creation_year` (String khác rỗng), không ép số gây
+  `FormatException`; bề mặt hiển thị hoặc sắp xếp-lọc (nếu có) phải
+  ghi rõ cách trình bày/so sánh chuỗi thế kỷ, không giả định giá
+  trị là số. Feat không được thêm bề mặt mới đọc `creation_year`.
 - Mỗi dòng hiển thị trong bảng có ít nhất một ca test đi qua bản ghi
   a1p10. Ca test có thể là test hiện có hoặc test thêm ở PR test,
   nhưng không sửa `test/` đã khóa. Ca test khẳng định chuỗi tác giả
   "School of Katsushika Hokusai" và phần năm đúng theo §0.2. Mutant
   bắt buộc ghi trong PR test: trả lại tác giả cũ của a1p10 → ca đỏ;
-  với (B), in thẳng giá trị năm không qua xử lý vắng → ca đỏ.
-- Hai nhánh (A)/(B) trong mục này thuộc diện gọt theo hàng Contract
-  (mục 10): bản Paul duyệt chỉ còn nhánh đã chọn.
+  ghi `creation_year` của a1p10 thành số 1700 thay cho chuỗi thế kỷ
+  → ca đỏ.
+- Mục này đã gọt theo hàng Contract: chỉ còn đường (A) đã chọn.
 
 **Đo blast radius `creator.name` (theo §2.2/C5 — đo 13/12/2026 trên
 worktree main `ui4-step9`; lệnh:
