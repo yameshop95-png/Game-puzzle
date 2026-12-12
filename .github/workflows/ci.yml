@@ -107,6 +107,7 @@ jobs:
           bash tool/check_e_step.sh UI-3
           bash tool/check_e_step.sh WORDS-1
           bash tool/check_e_step.sh LAND-1
+          bash tool/check_e_step.sh SAVE-1
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |

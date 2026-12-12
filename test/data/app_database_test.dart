@@ -314,10 +314,13 @@ void main() {
     },
   );
 
-  test('UNIT-DB-15 schemaVersion is 1', () async {
+  // SAVE-1 controlled edit (contract SAVE-1 §2.8,
+  // OP-6(a)): the pinned schema version rises 1 → 2 with
+  // the in-progress table; no other UNIT-DB case changes.
+  test('UNIT-DB-15 schemaVersion is 2', () async {
     final db = openDb();
     addTearDown(db.close);
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 2);
   });
 
   test('UNIT-DB-16 the dumped v1 schema matches both tables', () {

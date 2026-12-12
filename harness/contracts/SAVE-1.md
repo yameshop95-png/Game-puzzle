@@ -599,17 +599,36 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   *Mutant:* khóa chỉ theo image_id (grid 6 đè grid 3) →
   đỏ; "mới nhất" tính theo image_id thay vì updated_at →
   đỏ.
-- SAV1-T1-07 — **Migration (OP-6(a) đã chốt):** tạo DB
-  file ở schema 1 với sẵn dòng progress + settings, dựng
-  **không qua AppDatabase**: SQL thô chép nguyên DDL các
-  bảng schema 1 từ `lib/data/app_database.g.dart` của main
-  tại head trước SAVE-1 (DDL dán thành hằng trong file
-  test, kèm SHA nguồn), đặt `PRAGMA user_version = 1` →
-  mở bằng AppDatabase của code đang test → schema lên 2,
-  dòng progress/settings **nguyên vẹn từng trường**, bảng
-  ván dở tồn tại và rỗng. *Mutant:* migration viết dạng
-  drop-and-recreate → đỏ ở assert dòng cũ; quên nâng
-  schemaVersion → đỏ.
+- SAV1-T1-07 — **Migration 1→2 giữ nguyên dữ liệu cũ
+  (OP-6(a) đã chốt).** Dựng file schema 1 THẬT bằng SQL
+  thô, không qua AppDatabase (khi feat tồn tại,
+  AppDatabase đã là version 2, không còn tạo được file
+  v1): mở `NativeDatabase(file)` với một
+  `QueryExecutorUser` có `schemaVersion == 1` và
+  `beforeOpen` rỗng; chạy DDL của hai bảng `progress`,
+  `settings` chép nguyên từ `lib/data/app_database.g.dart`
+  tại main commit `3ac621159c8aad0236585d398ed5436dba559d2f`
+  (sha256 file đó ghi trong comment test); chèn 2 hàng
+  `progress` (một hàng `best_time` = 95, một hàng
+  `best_time` NULL, mode khác nhau) và 2 hàng `settings`.
+  Tiền đề bắt buộc assert trước khi đóng: `PRAGMA
+  user_version` của file = 1. Đóng executor thô.
+  Mở `AppDatabase(NativeDatabase(file))`, rồi assert:
+  (1) mọi hàng `progress`/`settings` cũ đọc lại đúng
+  từng trường (`solved_at` so theo epoch, `best_time`
+  NULL giữ NULL);
+  (2) bảng `in_progress` tồn tại, rỗng, nhận một insert
+  và đọc lại được;
+  (3) `PRAGMA user_version` đọc qua `customSelect` của
+  chính AppDatabase = 2 (KHÔNG dùng getter
+  `schemaVersion` làm bằng chứng — getter là hằng);
+  (4) đóng, mở lại cùng file bằng AppDatabase:
+  `user_version` vẫn = 2, hàng `in_progress` vừa ghi còn
+  nguyên, hàng cũ còn nguyên.
+  *Mutant phải đỏ:* migration drop-and-recreate (mất
+  hàng cũ); migration không tạo `in_progress` (insert
+  lỗi); migration chạy lại/xóa `in_progress` ở mỗi lần
+  mở (bước 4); không nâng version file (bước 3/4).
 - SAV1-T1-08 — **Dữ kiện lưu hỏng (§2.5):** một `testWidgets`
   duy nhất, lặp qua sáu biến thể. Mỗi vòng lặp dùng DB file
   mới và `addTearDown` đóng DB. Các biến thể:
@@ -625,11 +644,14 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   là hoán vị đầy đủ ở (a)–(c). Ca assert tiền đề
   `tray_order.length == n²` ở (e) và (f) trước khi ghi bản
   lưu. Với mỗi biến thể: vào puzzle
-  theo đường OP-3(a) → Continue → app mở ván mới bình
+  theo đường OP-3(a) với chip đặt đúng grid đã lưu →
+  Continue → app mở ván mới bình
   thường của grid đã lưu (mọi mảnh ở khay, số mảnh khay =
   n²); DAO đọc (P, grid) trả rỗng, tức bản lưu hỏng đã bị
   xóa; không exception lọt ra (`tester.takeException()` là
-  null). Sau đó thoát và vào lại puzzle đó lần hai: không
+  null). Sau đó thoát và vào lại puzzle đó lần hai, chip
+  vẫn đặt đúng grid đã lưu (theo §2.3, chip grid khác thì
+  không có popup dù bản lưu còn — ca sẽ xanh rỗng): không
   có popup Continue, không exception. *Mutant:* lỗi fromMap
   bị nuốt nhưng bản lưu giữ lại → lần mở thứ hai vẫn có
   bản lưu hỏng → đỏ; lỗi làm crash → đỏ; validator chỉ
@@ -649,27 +671,40 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   *Mutant:* offset bị bỏ khi đọc (elapsed chỉ tính phiên
   khôi phục) → đỏ; offset cộng hai lần (≥ 1200000) → đỏ;
   bản lưu giữa phiên chỉ ghi thời gian phiên → đỏ.
-- SAV1-T1-10 — **Đường vào có/không có ván dở (OP-3):**
-  widget test ở tầng app/mode select: (a) puzzle có bản
-  lưu → bề mặt OP-3 đã chốt xuất hiện (popup theo OP-3(a):
-  có Continue + New game; Continue vào ván khôi phục
-  đúng grid đã lưu kể cả khi chip đang chọn grid khác;
-  New game xóa bản lưu và vào ván mới; popup hiện tên
-  puzzle và % theo §2.6; đóng popup bằng back/chạm ngoài
-  không xóa bản lưu và không vào ván); (b) puzzle không
-  có bản lưu → đường vào **y hệt hiện tại**, không popup,
-  không bước thêm — (a) và (b) chung một `testWidgets`.
-  *Mutant:* đóng popup xóa bản lưu → đỏ; popup thiếu % → đỏ;
-  popup hiện cả khi không có
-  bản lưu → đỏ ở (b); Continue mở grid đang chọn trên chip
-  thay vì grid của bản lưu → đỏ ở (a).
+- SAV1-T1-10 — **Đường vào có/không có ván dở (OP-3, quy
+  tắc §2.3):** widget test ở tầng app/mode select, một
+  `testWidgets` duy nhất gồm bốn phần, mỗi phần dùng DB file
+  mới; G1, G2 là hai phần tử khác nhau của
+  `GameConfig.gridSizes`, P và Q là puzzle không phải
+  Masterpiece. (a) P có bản lưu (P, G1), chip đặt G1, bấm
+  Jigsaw → popup OP-3(a) xuất hiện: có Continue + New game,
+  hiện tên puzzle và % theo §2.6; đóng popup bằng back →
+  bản lưu (P, G1) còn nguyên từng trường và không vào ván;
+  mở lại popup, chạm ngoài → như back; mở lại, Continue →
+  vào ván khôi phục grid G1 (mảnh đã đặt mang nhãn
+  "row … column …" đúng ô đã lưu). (b) P có bản lưu (P, G1)
+  và (P, G2), chip đặt G1, bấm Jigsaw → popup → New game →
+  (P, G1) bị xóa, (P, G2) còn nguyên từng trường, vào ván
+  mới grid G1 (không mảnh nào mang nhãn "row … column …").
+  (c) P chỉ có bản lưu (P, G1), chip đặt G2, bấm Jigsaw →
+  không popup, vào thẳng ván mới grid G2 (không mảnh nào
+  mang nhãn "row … column …"), bản lưu (P, G1) còn nguyên
+  từng trường. (d) Q không có bản lưu nào → đường vào
+  **y hệt hiện tại**, không popup, không bước thêm.
+  *Mutant:* đóng popup xóa bản lưu → đỏ ở (a); popup thiếu
+  % → đỏ ở (a); Continue mở ván mới thay vì khôi phục → đỏ
+  ở (a); New game xóa mọi bản lưu của puzzle (bỏ qua grid)
+  → đỏ ở (b); popup tra bản lưu theo image_id bỏ qua grid
+  (hiện popup cho bản G1 khi chip đặt G2) → đỏ ở (c); popup
+  hiện cả khi không có bản lưu → đỏ ở (d).
 - SAV1-T1-11 — **% tiến độ (§2.6, OP-5):** unit test hàm
   %: lưới 3 (9 mảnh) với 1 mảnh isHome + 2 mảnh đặt sai ô
   → % = 11 (floor(100/9)); 0 mảnh home → 0; đủ 9 home
   không xảy ra trên bản lưu thật (đã solved = đã xóa)
   nhưng hàm vẫn trả 100 cho đầu vào tổng quát. *Mutant:*
   tử số đếm mọi mảnh đã đặt (ra 33) → đỏ; làm tròn lên
-  thay vì xuống (ra 12) → đỏ.
+  thay vì xuống (ra 12) → đỏ; làm tròn gần nhất → 56
+  (ở fixture 5/9 của PR test) → đỏ.
 - SAV1-T1-12 — **Không lưu ván rỗng (OP-7(a)):** mở ván,
   không đặt mảnh nào, rời màn (và một lần
   `AppLifecycleState.paused` trước đó) → không có bản lưu;

@@ -246,6 +246,12 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 - Kiểm chứng: LAN-T1-01..10 (22 ca); 2 golden ngang mới (`jigsaw_play_landscape.png` ở 844×390 + `jigsaw_play_landscape_tablet.png` ở 1191×711, sinh từ feat thật bằng `--update-goldens`; golden dọc `jigsaw_play_dark.png` không đổi byte); cổng `check_e_step.sh LAND-1`; Paul áp dòng ci.yml LAND-1. Ma trận giả lập §6.1 (chuẩn PASS: jigsaw ngang 5/5) và nghiệm thu A23 §6.2 chạy sau merge.
 - Hàng đợi sau bước này (thứ tự đã chốt: LAND-1 → UI-4): **UI-4** — Shelf + thẻ Continue; **mode select** — §0.5(b) đã TÁCH khỏi WORDS-1 (giữ nguyên vị trí trong hàng đợi); **trần cache + evict** — §0.5(c) đã TÁCH (giữ nguyên vị trí trong hàng đợi).
 
+
+**SAVE-1. Lưu/khôi phục ván Jigsaw đang dở: ghi theo nước đi, vào lại đúng 100%**
+- Bảng mới `in_progress` (khóa (image_id, grid_size)) + `schemaVersion` 2 + migration cộng thêm (OP-6(a)); bản lưu giữ trọn `Board.toMap()` + hoán vị khay đầy đủ `TrayOrder.toList()` + `elapsed_ms` cộng dồn qua phiên (OP-2(a)); ghi nguyên tử theo chuỗi tuần tự duy nhất tại hai điểm đổi bàn + khi pause/rời màn, chặn ghi sau khi hoàn thành (cờ từ `_fireCompleted`), xóa khi solved ở khối try riêng; dữ kiện hỏng (mọi exception + 5 kiểm chéo §2.5) thì xóa bản lưu và mở ván mới; popup Continue/New game ở mode select hỏi DAO theo đúng (asset.id, grid đã xác nhận) (§2.3), % = mảnh đúng ô nhà / tổng, làm tròn xuống (OP-5).
+- Kiểm chứng: SAV1-T1-01..13 (13 ca ở 2 file: DAO + restore) + SAV1-G-01/02 (2 golden popup `mode_select_continue.png` + `mode_select_continue_dark.png`, dữ kiện ghim §5.1); UNIT-DB-15 sửa literal schemaVersion 1 → 2; cổng `check_e_step.sh SAVE-1`; Paul áp dòng ci.yml SAVE-1. Ma trận giả lập §6.1 (chuẩn PASS: force-stop → khôi phục đúng từng ô trên 2 thiết bị) và nghiệm thu A23 §6.2 chạy sau merge.
+- Hàng đợi sau bước này (thứ tự đã chốt: SAVE-1 → UI-4): **UI-4** — Shelf skin + thẻ Continue (nay đã có dữ kiện ván dở: `latestInProgress` + % §2.6); **UI-3.1** — tranh hoàn thành ~50% chiều cao màn + dấu mộc PF nhỏ lại; **mode select** — §0.5(b) đã TÁCH khỏi WORDS-1 (giữ nguyên vị trí trong hàng đợi); **trần cache + evict** — §0.5(c) đã TÁCH (giữ nguyên vị trí trong hàng đợi).
+
 **Rủi ro S4:** lộ keystore. Tên sự kiện analytics không thống nhất. Tên sự kiện phải chốt trong contract.
 
 ---

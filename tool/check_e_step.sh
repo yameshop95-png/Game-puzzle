@@ -2309,6 +2309,115 @@ if [ "$STEP" = "LAND-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# SAVE-1 branch (contract SAVE-1 §8): in-progress
+# jigsaw save/restore (table + DAO, play-screen save
+# points, mode-select Continue popup). Checks,
+# exactly as the contract defines them:
+#   - the step's files exist (database, DAO, the
+#     three new test files, both §5.1 goldens);
+#   - no skipped tests in the new test files;
+#   - every SAV1-T1-01..13 ID is declared exactly
+#     once, in the §4 file the contract pins it to
+#     (01/05/06/07/11 in the DAO file, the rest in
+#     the restore file);
+#   - schemaVersion is 2, with MigrationStrategy,
+#     onUpgrade and createTable in app_database.dart;
+#     no deleteTable / DROP TABLE there;
+#   - harness/tests.lock carries every new test
+#     file and golden;
+#   - the branch diff touches none of lib/engine/,
+#     content/, config/, .maestro/, CODEOWNERS,
+#     harness/ux_rubric.md, harness/thresholds.yaml;
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate);
+#   - no filter/shader under the new surface
+#     directory lib/features/mode_select/ (UI-3 C4
+#     rule);
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "SAVE-1" ]; then
+  sv_files="lib/data/app_database.dart lib/data/progress_dao.dart test/data/in_progress_dao_test.dart test/features/jigsaw_play/jigsaw_restore_test.dart test/features/mode_select/mode_select_continue_golden_test.dart test/goldens/mode_select_continue.png test/goldens/mode_select_continue_dark.png"
+  for sv_f in $sv_files; do
+    if [ ! -f "$sv_f" ]; then
+      echo "FAIL: $sv_f does not exist"
+      exit 1
+    fi
+  done
+  sv_tests="test/data/in_progress_dao_test.dart test/features/jigsaw_play/jigsaw_restore_test.dart test/features/mode_select/mode_select_continue_golden_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $sv_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $sv_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the SAVE-1 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for sv_id in 01 05 06 07 11; do
+    sv_n=$(grep -cE "(test|testWidgets)\('SAV1-T1-$sv_id" test/data/in_progress_dao_test.dart || true)
+    if [ "$sv_n" != "1" ]; then
+      echo "FAIL: SAV1-T1-$sv_id declared $sv_n times in in_progress_dao_test.dart (contract SAVE-1 §8: exactly once, in this file)"
+      exit 1
+    fi
+    sv_n=$(grep -cE "(test|testWidgets)\('SAV1-T1-$sv_id" test/features/jigsaw_play/jigsaw_restore_test.dart || true)
+    if [ "$sv_n" != "0" ]; then
+      echo "FAIL: SAV1-T1-$sv_id also declared in jigsaw_restore_test.dart (contract SAVE-1 §4 pins it to the DAO file)"
+      exit 1
+    fi
+  done
+  for sv_id in 02 03 04 08 09 10 12 13; do
+    sv_n=$(grep -cE "(test|testWidgets)\('SAV1-T1-$sv_id" test/features/jigsaw_play/jigsaw_restore_test.dart || true)
+    if [ "$sv_n" != "1" ]; then
+      echo "FAIL: SAV1-T1-$sv_id declared $sv_n times in jigsaw_restore_test.dart (contract SAVE-1 §8: exactly once, in this file)"
+      exit 1
+    fi
+    sv_n=$(grep -cE "(test|testWidgets)\('SAV1-T1-$sv_id" test/data/in_progress_dao_test.dart || true)
+    if [ "$sv_n" != "0" ]; then
+      echo "FAIL: SAV1-T1-$sv_id also declared in in_progress_dao_test.dart (contract SAVE-1 §4 pins it to the restore file)"
+      exit 1
+    fi
+  done
+  if ! grep -qE "schemaVersion => 2" lib/data/app_database.dart; then
+    echo "FAIL: schemaVersion is not 2 in app_database.dart (contract SAVE-1 §8)"
+    exit 1
+  fi
+  for sv_sign in MigrationStrategy onUpgrade createTable; do
+    if ! grep -q "$sv_sign" lib/data/app_database.dart; then
+      echo "FAIL: $sv_sign missing from app_database.dart (contract SAVE-1 §8)"
+      exit 1
+    fi
+  done
+  if grep -nE "deleteTable|DROP TABLE" lib/data/app_database.dart; then
+    echo "FAIL: deleteTable / DROP TABLE in app_database.dart (contract SAVE-1 §8: the migration only adds the new table)"
+    exit 1
+  fi
+  for sv_f in test/data/in_progress_dao_test.dart test/features/jigsaw_play/jigsaw_restore_test.dart test/features/mode_select/mode_select_continue_golden_test.dart test/goldens/mode_select_continue.png test/goldens/mode_select_continue_dark.png; do
+    if ! grep -q "$sv_f" harness/tests.lock; then
+      echo "FAIL: $sv_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  sv_diff=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
+  if [ -n "$sv_diff" ]; then
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" || true)
+    if [ -n "$sv_bad" ]; then
+      echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
+      echo "$sv_bad"
+      exit 1
+    fi
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/mode_select/; then
+    echo "FAIL: forbidden filter/shader under lib/features/mode_select/ (contract SAVE-1 §8, UI-3 C4 rule)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test

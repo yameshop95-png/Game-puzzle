@@ -6,6 +6,7 @@ part of 'progress_dao.dart';
 mixin _$ProgressDaoMixin on DatabaseAccessor<AppDatabase> {
   $ProgressTable get progress => attachedDatabase.progress;
   $SettingsTable get settings => attachedDatabase.settings;
+  $InProgressTable get inProgress => attachedDatabase.inProgress;
   ProgressDaoManager get managers => ProgressDaoManager(this);
 }
 
@@ -16,4 +17,6 @@ class ProgressDaoManager {
       $$ProgressTableTableManager(_db.attachedDatabase, _db.progress);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db.attachedDatabase, _db.settings);
+  $$InProgressTableTableManager get inProgress =>
+      $$InProgressTableTableManager(_db.attachedDatabase, _db.inProgress);
 }

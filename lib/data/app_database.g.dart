@@ -530,17 +530,435 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $InProgressTable extends InProgress
+    with TableInfo<$InProgressTable, InProgressData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InProgressTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _imageIdMeta = const VerificationMeta(
+    'imageId',
+  );
+  @override
+  late final GeneratedColumn<String> imageId = GeneratedColumn<String>(
+    'image_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _gridSizeMeta = const VerificationMeta(
+    'gridSize',
+  );
+  @override
+  late final GeneratedColumn<int> gridSize = GeneratedColumn<int>(
+    'grid_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placedMeta = const VerificationMeta('placed');
+  @override
+  late final GeneratedColumn<String> placed = GeneratedColumn<String>(
+    'placed',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trayOrderMeta = const VerificationMeta(
+    'trayOrder',
+  );
+  @override
+  late final GeneratedColumn<String> trayOrder = GeneratedColumn<String>(
+    'tray_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _elapsedMsMeta = const VerificationMeta(
+    'elapsedMs',
+  );
+  @override
+  late final GeneratedColumn<int> elapsedMs = GeneratedColumn<int>(
+    'elapsed_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    imageId,
+    gridSize,
+    placed,
+    trayOrder,
+    elapsedMs,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'in_progress';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InProgressData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('image_id')) {
+      context.handle(
+        _imageIdMeta,
+        imageId.isAcceptableOrUnknown(data['image_id']!, _imageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imageIdMeta);
+    }
+    if (data.containsKey('grid_size')) {
+      context.handle(
+        _gridSizeMeta,
+        gridSize.isAcceptableOrUnknown(data['grid_size']!, _gridSizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gridSizeMeta);
+    }
+    if (data.containsKey('placed')) {
+      context.handle(
+        _placedMeta,
+        placed.isAcceptableOrUnknown(data['placed']!, _placedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_placedMeta);
+    }
+    if (data.containsKey('tray_order')) {
+      context.handle(
+        _trayOrderMeta,
+        trayOrder.isAcceptableOrUnknown(data['tray_order']!, _trayOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trayOrderMeta);
+    }
+    if (data.containsKey('elapsed_ms')) {
+      context.handle(
+        _elapsedMsMeta,
+        elapsedMs.isAcceptableOrUnknown(data['elapsed_ms']!, _elapsedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_elapsedMsMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {imageId, gridSize};
+  @override
+  InProgressData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InProgressData(
+      imageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_id'],
+      )!,
+      gridSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grid_size'],
+      )!,
+      placed: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}placed'],
+      )!,
+      trayOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tray_order'],
+      )!,
+      elapsedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}elapsed_ms'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $InProgressTable createAlias(String alias) {
+    return $InProgressTable(attachedDatabase, alias);
+  }
+}
+
+class InProgressData extends DataClass implements Insertable<InProgressData> {
+  final String imageId;
+  final int gridSize;
+  final String placed;
+  final String trayOrder;
+  final int elapsedMs;
+  final DateTime updatedAt;
+  const InProgressData({
+    required this.imageId,
+    required this.gridSize,
+    required this.placed,
+    required this.trayOrder,
+    required this.elapsedMs,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['image_id'] = Variable<String>(imageId);
+    map['grid_size'] = Variable<int>(gridSize);
+    map['placed'] = Variable<String>(placed);
+    map['tray_order'] = Variable<String>(trayOrder);
+    map['elapsed_ms'] = Variable<int>(elapsedMs);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  InProgressCompanion toCompanion(bool nullToAbsent) {
+    return InProgressCompanion(
+      imageId: Value(imageId),
+      gridSize: Value(gridSize),
+      placed: Value(placed),
+      trayOrder: Value(trayOrder),
+      elapsedMs: Value(elapsedMs),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory InProgressData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InProgressData(
+      imageId: serializer.fromJson<String>(json['imageId']),
+      gridSize: serializer.fromJson<int>(json['gridSize']),
+      placed: serializer.fromJson<String>(json['placed']),
+      trayOrder: serializer.fromJson<String>(json['trayOrder']),
+      elapsedMs: serializer.fromJson<int>(json['elapsedMs']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'imageId': serializer.toJson<String>(imageId),
+      'gridSize': serializer.toJson<int>(gridSize),
+      'placed': serializer.toJson<String>(placed),
+      'trayOrder': serializer.toJson<String>(trayOrder),
+      'elapsedMs': serializer.toJson<int>(elapsedMs),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  InProgressData copyWith({
+    String? imageId,
+    int? gridSize,
+    String? placed,
+    String? trayOrder,
+    int? elapsedMs,
+    DateTime? updatedAt,
+  }) => InProgressData(
+    imageId: imageId ?? this.imageId,
+    gridSize: gridSize ?? this.gridSize,
+    placed: placed ?? this.placed,
+    trayOrder: trayOrder ?? this.trayOrder,
+    elapsedMs: elapsedMs ?? this.elapsedMs,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  InProgressData copyWithCompanion(InProgressCompanion data) {
+    return InProgressData(
+      imageId: data.imageId.present ? data.imageId.value : this.imageId,
+      gridSize: data.gridSize.present ? data.gridSize.value : this.gridSize,
+      placed: data.placed.present ? data.placed.value : this.placed,
+      trayOrder: data.trayOrder.present ? data.trayOrder.value : this.trayOrder,
+      elapsedMs: data.elapsedMs.present ? data.elapsedMs.value : this.elapsedMs,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InProgressData(')
+          ..write('imageId: $imageId, ')
+          ..write('gridSize: $gridSize, ')
+          ..write('placed: $placed, ')
+          ..write('trayOrder: $trayOrder, ')
+          ..write('elapsedMs: $elapsedMs, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(imageId, gridSize, placed, trayOrder, elapsedMs, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InProgressData &&
+          other.imageId == this.imageId &&
+          other.gridSize == this.gridSize &&
+          other.placed == this.placed &&
+          other.trayOrder == this.trayOrder &&
+          other.elapsedMs == this.elapsedMs &&
+          other.updatedAt == this.updatedAt);
+}
+
+class InProgressCompanion extends UpdateCompanion<InProgressData> {
+  final Value<String> imageId;
+  final Value<int> gridSize;
+  final Value<String> placed;
+  final Value<String> trayOrder;
+  final Value<int> elapsedMs;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const InProgressCompanion({
+    this.imageId = const Value.absent(),
+    this.gridSize = const Value.absent(),
+    this.placed = const Value.absent(),
+    this.trayOrder = const Value.absent(),
+    this.elapsedMs = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  InProgressCompanion.insert({
+    required String imageId,
+    required int gridSize,
+    required String placed,
+    required String trayOrder,
+    required int elapsedMs,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : imageId = Value(imageId),
+       gridSize = Value(gridSize),
+       placed = Value(placed),
+       trayOrder = Value(trayOrder),
+       elapsedMs = Value(elapsedMs),
+       updatedAt = Value(updatedAt);
+  static Insertable<InProgressData> custom({
+    Expression<String>? imageId,
+    Expression<int>? gridSize,
+    Expression<String>? placed,
+    Expression<String>? trayOrder,
+    Expression<int>? elapsedMs,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (imageId != null) 'image_id': imageId,
+      if (gridSize != null) 'grid_size': gridSize,
+      if (placed != null) 'placed': placed,
+      if (trayOrder != null) 'tray_order': trayOrder,
+      if (elapsedMs != null) 'elapsed_ms': elapsedMs,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  InProgressCompanion copyWith({
+    Value<String>? imageId,
+    Value<int>? gridSize,
+    Value<String>? placed,
+    Value<String>? trayOrder,
+    Value<int>? elapsedMs,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return InProgressCompanion(
+      imageId: imageId ?? this.imageId,
+      gridSize: gridSize ?? this.gridSize,
+      placed: placed ?? this.placed,
+      trayOrder: trayOrder ?? this.trayOrder,
+      elapsedMs: elapsedMs ?? this.elapsedMs,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (imageId.present) {
+      map['image_id'] = Variable<String>(imageId.value);
+    }
+    if (gridSize.present) {
+      map['grid_size'] = Variable<int>(gridSize.value);
+    }
+    if (placed.present) {
+      map['placed'] = Variable<String>(placed.value);
+    }
+    if (trayOrder.present) {
+      map['tray_order'] = Variable<String>(trayOrder.value);
+    }
+    if (elapsedMs.present) {
+      map['elapsed_ms'] = Variable<int>(elapsedMs.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InProgressCompanion(')
+          ..write('imageId: $imageId, ')
+          ..write('gridSize: $gridSize, ')
+          ..write('placed: $placed, ')
+          ..write('trayOrder: $trayOrder, ')
+          ..write('elapsedMs: $elapsedMs, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ProgressTable progress = $ProgressTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $InProgressTable inProgress = $InProgressTable(this);
   late final ProgressDao progressDao = ProgressDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [progress, settings];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    progress,
+    settings,
+    inProgress,
+  ];
 }
 
 typedef $$ProgressTableCreateCompanionBuilder =
@@ -875,6 +1293,234 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$InProgressTableCreateCompanionBuilder =
+    InProgressCompanion Function({
+      required String imageId,
+      required int gridSize,
+      required String placed,
+      required String trayOrder,
+      required int elapsedMs,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$InProgressTableUpdateCompanionBuilder =
+    InProgressCompanion Function({
+      Value<String> imageId,
+      Value<int> gridSize,
+      Value<String> placed,
+      Value<String> trayOrder,
+      Value<int> elapsedMs,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$InProgressTableFilterComposer
+    extends Composer<_$AppDatabase, $InProgressTable> {
+  $$InProgressTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get imageId => $composableBuilder(
+    column: $table.imageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gridSize => $composableBuilder(
+    column: $table.gridSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placed => $composableBuilder(
+    column: $table.placed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trayOrder => $composableBuilder(
+    column: $table.trayOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get elapsedMs => $composableBuilder(
+    column: $table.elapsedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InProgressTableOrderingComposer
+    extends Composer<_$AppDatabase, $InProgressTable> {
+  $$InProgressTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get imageId => $composableBuilder(
+    column: $table.imageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gridSize => $composableBuilder(
+    column: $table.gridSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placed => $composableBuilder(
+    column: $table.placed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trayOrder => $composableBuilder(
+    column: $table.trayOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get elapsedMs => $composableBuilder(
+    column: $table.elapsedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InProgressTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InProgressTable> {
+  $$InProgressTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get imageId =>
+      $composableBuilder(column: $table.imageId, builder: (column) => column);
+
+  GeneratedColumn<int> get gridSize =>
+      $composableBuilder(column: $table.gridSize, builder: (column) => column);
+
+  GeneratedColumn<String> get placed =>
+      $composableBuilder(column: $table.placed, builder: (column) => column);
+
+  GeneratedColumn<String> get trayOrder =>
+      $composableBuilder(column: $table.trayOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get elapsedMs =>
+      $composableBuilder(column: $table.elapsedMs, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$InProgressTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InProgressTable,
+          InProgressData,
+          $$InProgressTableFilterComposer,
+          $$InProgressTableOrderingComposer,
+          $$InProgressTableAnnotationComposer,
+          $$InProgressTableCreateCompanionBuilder,
+          $$InProgressTableUpdateCompanionBuilder,
+          (
+            InProgressData,
+            BaseReferences<_$AppDatabase, $InProgressTable, InProgressData>,
+          ),
+          InProgressData,
+          PrefetchHooks Function()
+        > {
+  $$InProgressTableTableManager(_$AppDatabase db, $InProgressTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$InProgressTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$InProgressTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$InProgressTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> imageId = const Value.absent(),
+                Value<int> gridSize = const Value.absent(),
+                Value<String> placed = const Value.absent(),
+                Value<String> trayOrder = const Value.absent(),
+                Value<int> elapsedMs = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => InProgressCompanion(
+                imageId: imageId,
+                gridSize: gridSize,
+                placed: placed,
+                trayOrder: trayOrder,
+                elapsedMs: elapsedMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String imageId,
+                required int gridSize,
+                required String placed,
+                required String trayOrder,
+                required int elapsedMs,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => InProgressCompanion.insert(
+                imageId: imageId,
+                gridSize: gridSize,
+                placed: placed,
+                trayOrder: trayOrder,
+                elapsedMs: elapsedMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$InProgressTable, InProgressData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $InProgressTable,
+                    InProgressData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InProgressTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InProgressTable,
+      InProgressData,
+      $$InProgressTableFilterComposer,
+      $$InProgressTableOrderingComposer,
+      $$InProgressTableAnnotationComposer,
+      $$InProgressTableCreateCompanionBuilder,
+      $$InProgressTableUpdateCompanionBuilder,
+      (
+        InProgressData,
+        BaseReferences<_$AppDatabase, $InProgressTable, InProgressData>,
+      ),
+      InProgressData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -883,4 +1529,6 @@ class $AppDatabaseManager {
       $$ProgressTableTableManager(_db, _db.progress);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$InProgressTableTableManager get inProgress =>
+      $$InProgressTableTableManager(_db, _db.inProgress);
 }

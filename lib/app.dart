@@ -8,6 +8,7 @@ import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
+import 'features/mode_select/continue_game_dialog.dart';
 import 'features/mode_select/mode_select_screen.dart';
 import 'features/privacy/privacy_policy_screen.dart';
 import 'features/settings/settings_screen.dart';
@@ -537,39 +538,101 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
+/// Guards [_startJigsaw] across its async gap (the
+/// save query and the popup): a second grid confirm
+/// while one start is in flight is ignored, so a
+/// double tap never raises two popups or pushes two
+/// boards.
+bool _jigsawStartInFlight = false;
+
 /// Starts a jigsaw game at the grid size chosen on
 /// the mode select screen (contract S2-03 §2,
 /// SA-J3-1): pushes a play screen for [asset] at
 /// [gridSize] on top of the mode select.
-void _startJigsaw(
+///
+/// Contract SAVE-1 §2.3 (OP-3(a)): before the push,
+/// the save of exactly (asset.id, gridSize) is asked
+/// — the grid the player just confirmed. A save
+/// there raises the Continue/New game popup: Continue
+/// enters the restored board, New game deletes that
+/// one save and deals fresh, and dismissing the popup
+/// (back or tap outside) deletes nothing and opens
+/// no board. No save — or a save that cannot even be
+/// read (§2.5: deleted, then dealt fresh) — goes
+/// straight to the board, exactly as before SAVE-1.
+/// The start event below fires for a restored board
+/// too (§2.8): Continue is an ordinary start.
+Future<void> _startJigsaw(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
   double tolerance,
   int gridSize,
   AnalyticsService analytics,
-) {
-  // Contract S4-01 (SA-AN-5): the start event
-  // fires at the navigation point, not in the
-  // route builder.
-  analytics.logPuzzleStart(
-    imageId: asset.id,
-    themeId: asset.theme,
-    mode: ProgressModes.jigsaw,
-    gridSize: gridSize,
-  );
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => _playScreen(
-        context,
-        dao,
-        asset,
-        tolerance,
-        analytics,
-        gridSize: gridSize,
+) async {
+  if (_jigsawStartInFlight) return;
+  _jigsawStartInFlight = true;
+  try {
+    InProgressSave? save;
+    try {
+      save = await dao.inProgressFor(asset.id, gridSize);
+    } catch (e) {
+      debugPrint('inProgressFor failed for ${asset.id}: $e');
+      try {
+        await dao.deleteInProgress(asset.id, gridSize);
+      } catch (_) {
+        // The fresh deal below stands either way.
+      }
+      save = null;
+    }
+    if (save != null) {
+      if (!context.mounted) return;
+      final restore = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => ContinueGameDialog(
+          puzzleTitle: asset.title.isNotEmpty ? asset.title : asset.theme,
+          image: _thumbImage(asset),
+          percent: inProgressPercent(save!.placed),
+          onContinue: () => Navigator.of(dialogContext).pop(true),
+          onNewGame: () => Navigator.of(dialogContext).pop(false),
+        ),
+      );
+      if (restore == null) return;
+      if (!restore) {
+        try {
+          await dao.deleteInProgress(asset.id, gridSize);
+        } catch (e) {
+          debugPrint('deleteInProgress failed for ${asset.id}: $e');
+        }
+        save = null;
+      }
+    }
+    if (!context.mounted) return;
+    // Contract S4-01 (SA-AN-5): the start event
+    // fires at the navigation point, not in the
+    // route builder.
+    analytics.logPuzzleStart(
+      imageId: asset.id,
+      themeId: asset.theme,
+      mode: ProgressModes.jigsaw,
+      gridSize: gridSize,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _playScreen(
+          context,
+          dao,
+          asset,
+          tolerance,
+          analytics,
+          gridSize: gridSize,
+          initialSave: save,
+        ),
       ),
-    ),
-  );
+    );
+  } finally {
+    _jigsawStartInFlight = false;
+  }
 }
 
 /// The thumb provider the mode select header uses
@@ -596,6 +659,7 @@ JigsawPlayScreen _playScreen(
   double tolerance,
   AnalyticsService analytics, {
   int gridSize = 3,
+  InProgressSave? initialSave,
 }) {
   return JigsawPlayScreen(
     asset: asset,
@@ -603,6 +667,13 @@ JigsawPlayScreen _playScreen(
     rng: _seededRng(),
     snapToleranceRatio: tolerance,
     gridSize: gridSize,
+    // Contract SAVE-1 §2.2/§2.3: the screen always
+    // gets the shell's DAO (its save points persist
+    // the board) and, on the Continue path only, the
+    // save to restore. Play again passes no save —
+    // always a fresh board (§1.3).
+    progressDao: dao,
+    initialSave: initialSave,
     onCompleted: (elapsed) => _onPuzzleCompleted(
       context,
       dao,
@@ -649,6 +720,17 @@ Future<void> _onPuzzleCompleted(
     );
   } catch (e) {
     debugPrint('markSolved failed for ${asset.id}: $e');
+  }
+  // Contract SAVE-1 §2.4(1): solved ends the save —
+  // the (asset.id, gridSize) in-progress row is
+  // deleted in its OWN try, independent of the
+  // markSolved outcome above in both directions; a
+  // failed delete is only debug-logged and never
+  // blocks the completion screen.
+  try {
+    await dao.deleteInProgress(asset.id, gridSize);
+  } catch (e) {
+    debugPrint('deleteInProgress failed for ${asset.id}: $e');
   }
   if (!context.mounted) return;
   Navigator.of(context).pushReplacement(
