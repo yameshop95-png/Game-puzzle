@@ -321,7 +321,11 @@ void main() {
     final dao2 = ProgressDao(openDb());
     await _pumpApp(tester, dao2);
 
-    expect(find.text('1 solved'), findsOneWidget);
+    // UI-4 §1.4 (mở rộng, PR #131): D4 thay chữ
+    // "N solved" bằng "N of M"; nhãn semantics của
+    // thẻ theme giữ "N solved" — assert cả hai.
+    expect(find.bySemanticsLabel(RegExp(r' theme, 1 solved$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^1 of \d+$')), findsOneWidget);
     // S3-04 (SA-PS-9, the stack's one semantic change,
     // verdict 7336324883): unowned, the gate runs on
     // (0, 0), so the card now also carries the lock.
