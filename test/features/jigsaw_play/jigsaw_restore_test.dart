@@ -175,18 +175,71 @@ Future<void> _pumpReal(WidgetTester tester) async {
 Future<void> _placeViaSemantics(WidgetTester tester, int pieceId) async {
   final painter = _painter(tester);
   final number = painter.trayOrder.indexOf(pieceId) + 1;
+  expect(number, greaterThan(0), reason: 'piece $pieceId is in the tray');
   final home = painter.board.homeOf(pieceId);
-  tester.semantics.tap(
-    find.semantics.byLabel('Piece $number, in tray, not placed'),
+  final trayLabel = 'Piece $number, in tray, not placed';
+  final placedBefore = painter.board.placedCount;
+  final screen =
+      Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
+  final dragStart = Offset(screen.width / 2, _trayCenterY(tester));
+  // Before activating a tray node, its rect must lie
+  // fully inside the frame — scroll the tray with a real
+  // pointer gesture until it does (LAND-1 rule:
+  // activating an off-frame node is a broken test, not a
+  // pass).
+  Offset? step;
+  var drags = 0;
+  var rect = tester.getRect(find.bySemanticsLabel(trayLabel));
+  while (drags < 40 && !_fullyInFrame(screen, rect)) {
+    step ??= rect.right > screen.right
+        ? const Offset(-120, 0)
+        : const Offset(0, -120);
+    await tester.dragFrom(dragStart, step);
+    await tester.pump();
+    drags++;
+    rect = tester.getRect(find.bySemanticsLabel(trayLabel));
+  }
+  expect(
+    _fullyInFrame(screen, rect),
+    isTrue,
+    reason: 'tray node "$trayLabel" fully in frame before activation',
   );
+  expect(
+    _painter(tester).board.placedCount,
+    placedBefore,
+    reason: 'scrolling the tray placed nothing',
+  );
+  tester.semantics.tap(find.semantics.byLabel(trayLabel));
   await tester.pump();
+  expect(_painter(tester).selectedPieceId, pieceId);
   tester.semantics.tap(
     find.semantics.byLabel(
       'Empty cell, row ${home.row + 1} column ${home.col + 1}',
     ),
   );
   await tester.pump();
+  expect(
+    _painter(tester).board.isPlaced(pieceId),
+    isTrue,
+    reason: 'piece $pieceId placed via semantics',
+  );
+  // Return the tray to its start so the drag helpers'
+  // `_trayScroll == 0` assumption holds again (extra
+  // reverse drags are clamped at the start).
+  if (step != null) {
+    for (var i = 0; i < drags + 2; i++) {
+      await tester.dragFrom(dragStart, -step);
+      await tester.pump();
+    }
+  }
+  _trayScroll = 0;
 }
+
+bool _fullyInFrame(Rect frame, Rect rect) =>
+    rect.left >= frame.left &&
+    rect.top >= frame.top &&
+    rect.right <= frame.right &&
+    rect.bottom <= frame.bottom;
 
 // Physical-drag helpers for the cases that exercise
 // them (SAV1-T1-12 unplace, SAV1-T1-13 drag placement),
@@ -276,14 +329,26 @@ String _twoPuzzleManifest() {
 
 Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
   _trayScroll = 0;
+  // A fresh key unmounts any previous MyApp subtree
+  // (navigator stack included) — each call is a real
+  // cold start over the same database, not a rebuild
+  // that keeps the previous part's routes on top.
   await tester.pumpWidget(
-    MyApp(
-      dao: dao,
-      assetLoader: AssetLoader(loadString: (_) async => _twoPuzzleManifest()),
-      entitlementService: FakeEntitlementService(const {}),
+    KeyedSubtree(
+      key: UniqueKey(),
+      child: MyApp(
+        dao: dao,
+        assetLoader: AssetLoader(loadString: (_) async => _twoPuzzleManifest()),
+        entitlementService: FakeEntitlementService(const {}),
+      ),
     ),
   );
   await _pumpReal(tester);
+  expect(
+    find.byType(JigsawPlayScreen),
+    findsNothing,
+    reason: 'cold start shows no play screen from a previous part',
+  );
 }
 
 /// Theme screen → puzzle card → mode select.
@@ -391,13 +456,22 @@ void main() {
         reason: 'tray piece id $id carries its saved number $number',
       );
     }
-    // Count the tray nodes actually present in the
-    // semantics tree — not a loop counter.
-    final trayFinder = find.semantics.byLabel(
-      RegExp(r'^Piece \d+, in tray, not placed$'),
-    );
+    // Count the tray nodes actually built by the overlay
+    // (widget tree, off-frame slots included) — not a loop
+    // counter. The assembled semantics tree only carries
+    // the in-frame slots (the test surface fits at most
+    // four), so it is checked for presence, not for the
+    // total.
+    final trayPattern = RegExp(r'^Piece \d+, in tray, not placed$');
+    final trayFinder = find.bySemanticsLabel(trayPattern);
     expect(trayFinder, findsExactly(7));
     expect(painter.board.placedCount + trayFinder.evaluate().length, 9);
+    final inFrameTrayNodes = find.semantics
+        .byLabel(trayPattern)
+        .evaluate()
+        .length;
+    expect(inFrameTrayNodes, greaterThan(0));
+    expect(inFrameTrayNodes, lessThanOrEqualTo(7));
     handle.dispose();
   });
 
@@ -951,6 +1025,12 @@ void main() {
     // anchor). Unplace it: the save is gone
     // immediately, before leaving the screen.
     await _pumpPlayScreen(tester, dao: dao);
+    // The binding is still in the `paused` state sent
+    // above; a player tapping pieces means the app is
+    // foregrounded again, so say so — otherwise the
+    // (correctly) paused screen ignores the tap.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
     final piece = _painter(tester).trayOrder.order.first;
     await _placeViaSemantics(tester, piece);
     await _pumpReal(tester);
