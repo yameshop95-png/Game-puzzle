@@ -37,7 +37,25 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Progress, Settings], daos: [ProgressDao])
+/// One in-progress jigsaw board (contract SAVE-1 §2.1,
+/// OP-6(a)): at most one save per (image_id, grid_size).
+/// `placed` holds the Board.toMap() JSON and `tray_order`
+/// the TrayOrder.toList() JSON — the physical encoding is
+/// the SAVE-1 feat's choice (§2.1); the columns and the
+/// key are pinned by the contract.
+class InProgress extends Table {
+  TextColumn get imageId => text().named('image_id')();
+  IntColumn get gridSize => integer().named('grid_size')();
+  TextColumn get placed => text()();
+  TextColumn get trayOrder => text().named('tray_order')();
+  IntColumn get elapsedMs => integer().named('elapsed_ms')();
+  DateTimeColumn get updatedAt => dateTime().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {imageId, gridSize};
+}
+
+@DriftDatabase(tables: [Progress, Settings, InProgress], daos: [ProgressDao])
 class AppDatabase extends _$AppDatabase {
   /// Opens the database on an executor supplied by the
   /// caller — tests pass a NativeDatabase on a real file
@@ -51,5 +69,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.production() : super(driftDatabase(name: 'game_puzzle'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  /// The app's first migration (contract SAVE-1 §2.8,
+  /// OP-6(a) pinned mechanism): onUpgrade only ADDS the
+  /// in-progress table; progress/settings are never
+  /// touched, dropped or recreated.
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(inProgress);
+      }
+    },
+  );
 }

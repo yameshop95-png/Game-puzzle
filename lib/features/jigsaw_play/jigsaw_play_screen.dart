@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
+import '../../data/progress_dao.dart';
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
@@ -74,6 +75,21 @@ class JigsawPlayScreen extends StatefulWidget {
   /// carrying the measured solve time (S1-05, SA-S5-4).
   final void Function(Duration elapsed)? onCompleted;
 
+  /// The saved board to restore in initState (contract
+  /// SAVE-1 §2.3): when present, the board and tray are
+  /// rebuilt from it instead of dealt fresh, and the
+  /// solve timer carries its elapsedMs as the session
+  /// offset (OP-2(a)). A save that fails the §2.5
+  /// cross-checks is deleted and a fresh board is dealt.
+  final InProgressSave? initialSave;
+
+  /// The DAO the screen writes saves through at the
+  /// §2.2 save points (contract SAVE-1 §2.2/§2.4).
+  /// Null in surfaces that never persist (the locked
+  /// pre-SAVE-1 suites): every save point is then a
+  /// no-op and the fresh-board behaviour is untouched.
+  final ProgressDao? progressDao;
+
   const JigsawPlayScreen({
     super.key,
     required this.asset,
@@ -82,15 +98,34 @@ class JigsawPlayScreen extends StatefulWidget {
     this.snapToleranceRatio = 0.2,
     this.gridSize = 3,
     this.onCompleted,
+    this.initialSave,
+    this.progressDao,
   });
 
   @override
   State<JigsawPlayScreen> createState() => _JigsawPlayScreenState();
 }
 
-class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
+class _JigsawPlayScreenState extends State<JigsawPlayScreen>
+    with WidgetsBindingObserver {
   late final Board _board;
   late final TrayOrder _trayOrder;
+
+  /// Play time accumulated by earlier sessions of this
+  /// board (contract SAVE-1 §2.1/§2.3, OP-2(a)): the
+  /// restored save's elapsedMs, or zero for a fresh
+  /// board. Every elapsed read — the value onCompleted
+  /// carries and every save write — is this offset plus
+  /// the running stopwatch.
+  int _restoredElapsedMs = 0;
+
+  /// The one sequential chain every save/delete of
+  /// this screen runs on (contract SAVE-1 §2.2): each
+  /// operation is appended to the previous one's
+  /// future, a failed operation never blocks the next,
+  /// and gesture handlers only append — they never
+  /// await (invariant I4).
+  Future<void> _saveChain = Future<void>.value();
 
   /// Piece silhouettes for this puzzle (contract S3-08
   /// §3/§5.6): derived once from the asset id and grid
@@ -170,13 +205,106 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _stopwatch = Stopwatch();
-    _board = Board.square(widget.gridSize);
-    _trayOrder = TrayOrder.shuffled(
-      pieceCount: _board.totalPieces,
-      rng: widget.rng ?? Random(),
-    );
+    // Contract SAVE-1 §2.3: with a save, the board and
+    // tray are rebuilt from it (Board.fromMap /
+    // TrayOrder.fromList through the §2.5 checks) and
+    // the clock carries its elapsedMs as the offset;
+    // a corrupt save is deleted and the fresh deal
+    // below runs exactly as if there were no save.
+    // Without a save the fresh deal is byte-for-byte
+    // the pre-SAVE-1 behaviour (invariant I1).
+    final save = widget.initialSave;
+    final restored = save == null
+        ? null
+        : tryDecodeInProgressSave(save, gridSize: widget.gridSize);
+    if (save != null && restored == null) {
+      _enqueueDelete();
+    }
+    if (restored != null) {
+      _board = restored.board;
+      _trayOrder = restored.trayOrder;
+      _restoredElapsedMs = save!.elapsedMs;
+    } else {
+      _board = Board.square(widget.gridSize);
+      _trayOrder = TrayOrder.shuffled(
+        pieceCount: _board.totalPieces,
+        rng: widget.rng ?? Random(),
+      );
+    }
     _pieceShapes = PieceShapeMap.forPuzzle(widget.asset.id, widget.gridSize);
+  }
+
+  /// Total play time of this board (contract SAVE-1
+  /// §2.1, OP-2(a)): the restored offset plus this
+  /// session's stopwatch.
+  Duration get _elapsedTotal =>
+      Duration(milliseconds: _restoredElapsedMs) + _stopwatch.elapsed;
+
+  /// Appends one save point to the chain (contract
+  /// SAVE-1 §2.2): a snapshot of the board as it stands
+  /// NOW is written under this puzzle's (imageId,
+  /// gridSize) key — or deleted instead when no piece
+  /// is placed (the §2.2 invariant: a write with an
+  /// empty placed map IS the delete of OP-7(a)). No
+  /// write is ever issued after completion: from the
+  /// moment the board is complete — and once
+  /// [_fireCompleted] has run — every save point is
+  /// skipped, so a late write (the final move's, a
+  /// pause's, dispose's) can never resurrect the save
+  /// the app deletes on solve (§2.4, invariant I3).
+  /// Write failures are only debug-logged (invariant
+  /// I4, the markSolved precedent in app.dart).
+  void _enqueueSavePoint() {
+    final dao = widget.progressDao;
+    if (dao == null) return;
+    if (_completedFired || _board.isComplete) return;
+    final snapshot = InProgressSave(
+      imageId: widget.asset.id,
+      gridSize: widget.gridSize,
+      placed: _board.toMap(),
+      trayOrder: _trayOrder.toList(),
+      elapsedMs: _elapsedTotal.inMilliseconds,
+      updatedAt: DateTime.now(),
+    );
+    final delete = _board.placedCount == 0;
+    _saveChain = _saveChain.then((_) async {
+      try {
+        if (delete) {
+          await dao.deleteInProgress(snapshot.imageId, snapshot.gridSize);
+        } else {
+          await dao.saveInProgress(snapshot);
+        }
+      } catch (e) {
+        debugPrint('in-progress save failed for ${snapshot.imageId}: $e');
+      }
+    });
+  }
+
+  /// Appends a bare delete of this puzzle's save to
+  /// the chain (the corrupt-save path of §2.5, run
+  /// from initState before any save point can exist).
+  void _enqueueDelete() {
+    final dao = widget.progressDao;
+    if (dao == null) return;
+    final imageId = widget.asset.id;
+    final gridSize = widget.gridSize;
+    _saveChain = _saveChain.then((_) async {
+      try {
+        await dao.deleteInProgress(imageId, gridSize);
+      } catch (e) {
+        debugPrint('in-progress delete failed for $imageId: $e');
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Contract SAVE-1 §2.2 (OP-1(a)): the pause point
+    // refreshes the save so elapsed_ms never goes
+    // stale — the write carries the board as it stands.
+    if (state == AppLifecycleState.paused) _enqueueSavePoint();
   }
 
   @override
@@ -206,6 +334,14 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
 
   @override
   void dispose() {
+    // Contract SAVE-1 §2.2 (OP-1(a)): leaving the
+    // screen is a save point (it catches the clock).
+    // The write is appended to the chain, never
+    // awaited — the chain outlives the State, the DAO
+    // is the app's. After completion the point is
+    // skipped inside _enqueueSavePoint (§2.4, I3).
+    _enqueueSavePoint();
+    WidgetsBinding.instance.removeObserver(this);
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
@@ -411,6 +547,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
       // (contract S1-04 Đ6): no command is applied.
       UnplacePiece(pieceId).apply(_board);
       _boardVersion++;
+      // Contract SAVE-1 §2.2: the unplace changed the
+      // board — a save point (an emptied board turns
+      // the write into the OP-7(a) delete inside
+      // _enqueueSavePoint).
+      _enqueueSavePoint();
     }
     setState(() {
       _dragPieceId = null;
@@ -430,7 +571,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     if (_completedFired) return;
     _completedFired = true;
     _stopwatch.stop();
-    widget.onCompleted?.call(_stopwatch.elapsed);
+    // Contract SAVE-1 §2.3 (OP-2(a)): the callback
+    // carries the TOTAL play time — the restored
+    // offset plus this session — so best_time is
+    // written from the accumulated clock.
+    widget.onCompleted?.call(_elapsedTotal);
   }
 
   /// The one placement resolution for both entry paths
@@ -462,6 +607,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen> {
     if (result.justCompleted) {
       _announce('Puzzle completed');
     }
+    // Contract SAVE-1 §2.2: the placement changed the
+    // board — a save point. For the completing move
+    // the point is skipped inside _enqueueSavePoint
+    // (the board is complete), so no write can race
+    // the app's delete-on-solved (§2.4, invariant I3).
+    _enqueueSavePoint();
     return result.justCompleted;
   }
 
