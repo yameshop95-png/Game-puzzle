@@ -191,13 +191,17 @@ void main() {
     );
     // Puzzle A = animals_1_02 (grids 3 and 6), puzzle
     // B = animals_1_01 (grid 3). The newest save
-    // (B @ 3, _t3) is deliberately NOT the largest
-    // image_id, NOT the last-inserted row and NOT the
-    // largest grid, so a "latest" keyed on any of
-    // those picks another row.
-    await db.progressDao.saveInProgress(save('animals_1_01', 3, _t3));
-    await db.progressDao.saveInProgress(save('animals_1_02', 3, _t2));
-    await db.progressDao.saveInProgress(save('animals_1_02', 6, _t1));
+    // (A @ 3, _t3) is deliberately the MIDDLE insert
+    // (neither first nor last rowid) and is never the
+    // sole extreme of image_id or grid, while the
+    // first-inserted row (B @ 3) is also the smallest
+    // image_id and the oldest. So a "latest" with no
+    // ORDER BY (rowid or PK-index scan), by insertion
+    // order either way, by updated_at ASC, by smallest
+    // image_id or by largest grid picks another row.
+    await db.progressDao.saveInProgress(save('animals_1_01', 3, _t1));
+    await db.progressDao.saveInProgress(save('animals_1_02', 3, _t3));
+    await db.progressDao.saveInProgress(save('animals_1_02', 6, _t2));
     await db.close();
     opened.remove(db);
 
@@ -212,20 +216,22 @@ void main() {
       'animals_1_02@3',
       'animals_1_02@6',
     });
-    // Mutant guard: "latest" by image_id, by insertion
-    // order or by grid picks an animals_1_02 row.
+    // Mutant guard: a missing ORDER BY, insertion
+    // order, updated_at ASC or smallest image_id picks
+    // animals_1_01@3; last insert, largest grid or
+    // updated_at-of-grid-6 picks animals_1_02@6.
     final latest = await dao.latestInProgress();
     expect(latest, isNotNull);
-    expect(latest!.imageId, 'animals_1_01');
+    expect(latest!.imageId, 'animals_1_02');
     expect(latest.gridSize, 3);
     expect(latest.updatedAt.millisecondsSinceEpoch, _t3.millisecondsSinceEpoch);
-    final a3 = await dao.inProgressFor('animals_1_02', 3);
-    expect(a3, isNotNull);
-    expect(a3!.updatedAt.millisecondsSinceEpoch, _t2.millisecondsSinceEpoch);
+    final b3 = await dao.inProgressFor('animals_1_01', 3);
+    expect(b3, isNotNull);
+    expect(b3!.updatedAt.millisecondsSinceEpoch, _t1.millisecondsSinceEpoch);
     final a6 = await dao.inProgressFor('animals_1_02', 6);
     expect(a6, isNotNull);
     expect(a6!.trayOrder, hasLength(36));
-    expect(a6.updatedAt.millisecondsSinceEpoch, _t1.millisecondsSinceEpoch);
+    expect(a6.updatedAt.millisecondsSinceEpoch, _t2.millisecondsSinceEpoch);
   });
 
   test('SAV1-T1-07 migration: a raw-SQL schema-1 file opens at '
