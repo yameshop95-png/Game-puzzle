@@ -549,16 +549,23 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   elapsed_ms không ghi/ghi 0 → đỏ.
 - SAV1-T1-02 — **Khôi phục đúng vị trí trên màn chơi:** dựng
   màn chơi với bản lưu có sẵn (mảnh ở ô nhà, mảnh ở ô sai
-  tại ô row ≠ column, mảnh còn ở khay; tray_order đã lưu
-  được chọn **khác** thứ tự khay mà rng gieo hạt của test
-  sinh cho ván mới cùng puzzle/grid — ca assert điều kiện
-  tiền đề này trước): assert qua overlay semantics — mảnh
-  đã đặt mang nhãn "row … column …" đúng ô đã lưu, mảnh
-  khay mang đúng số "Piece N" theo tray_order đã lưu, và
-  tổng số mảnh đã đặt + số mảnh ở khay hiển thị (chưa đặt,
-  theo `visible` lọc trên hoán vị đầy đủ) = n². *Mutant:*
-  khôi phục bằng tray xáo mới thay vì tray_order đã lưu →
-  số Piece N lệch → đỏ; placed bị đảo row/col → đỏ.
+  tại ô row ≠ column, mảnh còn ở khay). `tray_order` của bản
+  lưu là **hoán vị đầy đủ 0..n²−1, chứa cả id các mảnh đã
+  đặt** (đúng §2: đặt mảnh không đổi tray_order). Dãy khay
+  hiển thị kỳ vọng = tray_order đã lưu lọc bỏ id có trong
+  placed (`visible`). Dãy này được chọn **khác** dãy khay
+  hiển thị mà rng gieo hạt của test sinh cho ván mới cùng
+  puzzle/grid, sau khi lọc cùng tập placed. Ca assert điều
+  kiện tiền đề này trước, so trên dãy đã lọc, không so trên
+  hoán vị thô. Assert qua overlay semantics: mảnh đã đặt
+  mang nhãn "row … column …" đúng ô đã lưu; dãy "Piece N"
+  ở khay, theo thứ tự hiển thị, bằng đúng dãy khay hiển thị
+  kỳ vọng (so bằng cả dãy); không mảnh đã đặt nào xuất hiện
+  trong khay; tổng số mảnh đã đặt + số mảnh ở khay hiển
+  thị = n². *Mutant:* khôi phục bằng tray xáo mới thay vì
+  tray_order đã lưu → dãy Piece N lệch → đỏ; placed bị đảo
+  row/col → đỏ; khay hiển thị hoán vị đầy đủ không lọc
+  `visible` → mảnh đã đặt lộ ở khay, tổng > n² → đỏ.
 - SAV1-T1-03 — **Chơi tiếp trên ván khôi phục:** từ trạng
   thái SAV1-T1-02, đặt thêm một mảnh qua tap-to-place →
   bản lưu đọc lại chứa cả mảnh cũ lẫn mảnh mới, tray_order
@@ -603,17 +610,27 @@ suite hiện có; mọi ca đổi bề mặt/textScale phải
   ván dở tồn tại và rỗng. *Mutant:* migration viết dạng
   drop-and-recreate → đỏ ở assert dòng cũ; quên nâng
   schemaVersion → đỏ.
-- SAV1-T1-08 — **Dữ kiện lưu hỏng (§2.5):** chèn bản lưu
-  có placed chứa hai mảnh một ô / id ngoài lưới / tray
-  không phải hoán vị / `tray_order` không phải hoán vị
-  đầy đủ của 0..n²−1 (thiếu id, trùng id, hoặc id ngoài
-  khoảng) hay `placed` chứa id ngoài 0..n²−1 (bốn biến
-  thể) → vào puzzle theo đường
-  OP-3(a) → Continue → app mở ván mới bình thường của grid
-  đã lưu, bản lưu hỏng bị xóa, không exception
-  lọt ra. *Mutant:* lỗi fromMap bị nuốt nhưng bản lưu giữ
-  lại (lần mở sau hỏng tiếp — assert lần mở thứ hai vẫn
-  sạch) → đỏ; lỗi làm crash → đỏ.
+- SAV1-T1-08 — **Dữ kiện lưu hỏng (§2.5):** một `testWidgets`
+  duy nhất, lặp qua sáu biến thể. Mỗi vòng lặp dùng DB file
+  mới và `addTearDown` đóng DB. Các biến thể:
+  (a) `placed` có hai mảnh cùng một ô;
+  (b) `placed` có ô ngoài lưới (row hoặc column ∉ 0..n−1);
+  (c) `placed` chứa id ngoài 0..n²−1;
+  (d) `tray_order` thiếu một id của 0..n²−1;
+  (e) `tray_order` trùng một id;
+  (f) `tray_order` chứa id ngoài 0..n²−1.
+  Mọi trường khác của bản lưu đều hợp lệ; riêng `tray_order`
+  là hoán vị đầy đủ ở (a)–(c). Với mỗi biến thể: vào puzzle
+  theo đường OP-3(a) → Continue → app mở ván mới bình
+  thường của grid đã lưu (mọi mảnh ở khay, số mảnh khay =
+  n²); DAO đọc (P, grid) trả rỗng, tức bản lưu hỏng đã bị
+  xóa; không exception lọt ra (`tester.takeException()` là
+  null). Sau đó thoát và vào lại puzzle đó lần hai: không
+  có popup Continue, không exception. *Mutant:* lỗi fromMap
+  bị nuốt nhưng bản lưu giữ lại → lần mở thứ hai vẫn có
+  bản lưu hỏng → đỏ; lỗi làm crash → đỏ; validator chỉ
+  kiểm độ dài `tray_order` (bỏ sót trùng/ngoài khoảng) →
+  (e) hoặc (f) đỏ.
 - SAV1-T1-09 — **Đồng hồ cộng dồn (OP-2(a) đã chốt):** bản
   lưu có elapsed_ms = 600000 → khôi phục → hoàn thành
   ván → giá trị elapsed mà `onCompleted` mang đi, quy ra
