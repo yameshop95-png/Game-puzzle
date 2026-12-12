@@ -40,12 +40,25 @@ final _onePixelPng = Uri.parse(
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 ).data!.contentAsBytes();
 
-/// The first record of the shipped manifest — the
-/// §5.1 fixture puzzle.
-PuzzleAsset _firstAsset() {
+/// One provider instance shared by the widget and the
+/// precache call, so the decoded frame is a cache hit.
+final _image = MemoryImage(_onePixelPng);
+
+/// Root capture boundary: the PNG is always the whole
+/// 390x844 surface, independent of any RepaintBoundary
+/// the implementation may or may not add.
+const _shotKey = ValueKey<String>('sav1-golden-root');
+
+/// The §5.1 fixture puzzle: the shipped manifest record
+/// with image_id a1p1, selected by id (never by manifest
+/// order). firstWhere throws StateError if a1p1 is
+/// missing, so a content change fails loudly here.
+PuzzleAsset _fixtureAsset() {
   final body = File('content/manifest.json').readAsStringSync();
   final records = jsonDecode(body) as List<dynamic>;
-  final record = records.first as Map<String, dynamic>;
+  final record = records.cast<Map<String, dynamic>>().firstWhere(
+    (r) => r['image_id'] == 'a1p1',
+  );
   final text = record['text'] as Map<String, dynamic>;
   return PuzzleAsset(
     id: record['image_id'] as String,
@@ -77,34 +90,51 @@ void main() {
   Future<void> shot(WidgetTester tester, {required bool dark}) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final asset = _firstAsset();
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final asset = _fixtureAsset();
     await tester.pumpWidget(
-      MaterialApp(
-        theme: buildPaperFoxTheme(
-          dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
-        ),
-        home: Scaffold(
-          body: Center(
-            child: ContinueGameDialog(
-              puzzleTitle: asset.title,
-              image: MemoryImage(_onePixelPng),
-              percent: 33,
-              onContinue: () {},
-              onNewGame: () {},
+      RepaintBoundary(
+        key: _shotKey,
+        child: MaterialApp(
+          theme: buildPaperFoxTheme(
+            dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+          ),
+          home: Scaffold(
+            body: Center(
+              child: ContinueGameDialog(
+                puzzleTitle: asset.title,
+                image: _image,
+                percent: 33,
+                onContinue: () {},
+                onNewGame: () {},
+              ),
             ),
           ),
         ),
       ),
     );
-    await tester.pump();
+    // §5.1: decode the thumbnail for real (codec runs
+    // outside fake async) before capture — a bare pump()
+    // can paint the frame without the image.
+    await tester.runAsync(
+      () => precacheImage(
+        _image,
+        tester.element(find.byType(ContinueGameDialog)),
+      ),
+    );
+    // Settle the image-arrival rebuild and any entrance
+    // animation; an endless animation must time out here
+    // rather than be captured mid-flight.
+    await tester.pumpAndSettle();
   }
 
   testWidgets('SAV1-G-01 mode_select_continue (light)', (tester) async {
     await shot(tester, dark: false);
     await expectLater(
-      find.byType(ContinueGameDialog),
+      find.byKey(_shotKey),
       matchesGoldenFile('../../goldens/mode_select_continue.png'),
     );
   });
@@ -112,7 +142,7 @@ void main() {
   testWidgets('SAV1-G-02 mode_select_continue_dark', (tester) async {
     await shot(tester, dark: true);
     await expectLater(
-      find.byType(ContinueGameDialog),
+      find.byKey(_shotKey),
       matchesGoldenFile('../../goldens/mode_select_continue_dark.png'),
     );
   });

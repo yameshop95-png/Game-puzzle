@@ -178,8 +178,7 @@ void main() {
 
   test('SAV1-T1-06 parallel saves per (puzzle, grid); latest is by '
       'updated_at', () async {
-    final db = openDb();
-    final dao = db.progressDao;
+    var db = openDb();
     InProgressSave save(String id, int grid, DateTime at) => InProgressSave(
       imageId: id,
       gridSize: grid,
@@ -190,37 +189,51 @@ void main() {
       elapsedMs: 500,
       updatedAt: at,
     );
-    await dao.saveInProgress(save('animals_1_01', 3, _t2));
-    await dao.saveInProgress(save('animals_1_01', 6, _t1));
-    await dao.saveInProgress(save('animals_1_02', 3, _t3));
+    // Puzzle A = animals_1_02 (grids 3 and 6), puzzle
+    // B = animals_1_01 (grid 3). The newest save
+    // (B @ 3, _t3) is deliberately NOT the largest
+    // image_id, NOT the last-inserted row and NOT the
+    // largest grid, so a "latest" keyed on any of
+    // those picks another row.
+    await db.progressDao.saveInProgress(save('animals_1_01', 3, _t3));
+    await db.progressDao.saveInProgress(save('animals_1_02', 3, _t2));
+    await db.progressDao.saveInProgress(save('animals_1_02', 6, _t1));
+    await db.close();
+    opened.remove(db);
 
+    db = openDb();
+    final dao = db.progressDao;
     // Mutant guard: a key of image_id alone lets the
-    // grid-6 write clobber the grid-3 save.
+    // grid-6 write clobber the grid-3 save of A.
     final all = await dao.allInProgress();
     expect(all, hasLength(3));
     expect(all.map((s) => '${s.imageId}@${s.gridSize}').toSet(), {
       'animals_1_01@3',
-      'animals_1_01@6',
       'animals_1_02@3',
+      'animals_1_02@6',
     });
-    // Mutant guard: "latest" picked by anything but
-    // updated_at (here the last-inserted row is the
-    // newest too, so the middle assertion also pins
-    // the grid-3 animals_1_01 row kept its own _t2).
+    // Mutant guard: "latest" by image_id, by insertion
+    // order or by grid picks an animals_1_02 row.
     final latest = await dao.latestInProgress();
     expect(latest, isNotNull);
-    expect(latest!.imageId, 'animals_1_02');
+    expect(latest!.imageId, 'animals_1_01');
     expect(latest.gridSize, 3);
     expect(latest.updatedAt.millisecondsSinceEpoch, _t3.millisecondsSinceEpoch);
-    final a3 = await dao.inProgressFor('animals_1_01', 3);
+    final a3 = await dao.inProgressFor('animals_1_02', 3);
+    expect(a3, isNotNull);
     expect(a3!.updatedAt.millisecondsSinceEpoch, _t2.millisecondsSinceEpoch);
+    final a6 = await dao.inProgressFor('animals_1_02', 6);
+    expect(a6, isNotNull);
+    expect(a6!.trayOrder, hasLength(36));
+    expect(a6.updatedAt.millisecondsSinceEpoch, _t1.millisecondsSinceEpoch);
   });
 
   test('SAV1-T1-07 migration: a raw-SQL schema-1 file opens at '
       'schema 2 with every old row intact', () async {
     // The schema-1 DDL, transcribed as constants from
     // the schema definition in lib/data/app_database.g.dart
-    // of main BEFORE SAVE-1 (sha256 of that file:
+    // of main at commit 3ac621159c8aad0236585d398ed5436dba559d2f, the last
+    // commit BEFORE SAVE-1 (sha256 of that file:
     // 2ef23f167f367135819ba565e422105826e3b75de5459e2d07e07413db554015;
     // drift_schemas/drift_schema_v1.json carries the
     // same two tables). DateTime columns are INTEGER
@@ -263,10 +276,10 @@ void main() {
     expect(versionRows.single['user_version'], 1);
     await raw.close();
 
-    final db = openDb();
-    expect(db.schemaVersion, 2);
+    var db = openDb();
     // Mutant guard: a drop-and-recreate migration
-    // loses these rows.
+    // loses these rows. (This first query also opens
+    // the file and runs the migration.)
     final progress = await db.select(db.progress).get();
     expect(progress, hasLength(2));
     final byId = {for (final r in progress) r.imageId: r};
@@ -298,6 +311,24 @@ void main() {
     final written = await db.select(db.inProgress).get();
     expect(written, hasLength(1));
     expect(written.single.imageId, 'animals_1_01');
+    // The FILE is stamped 2 — read from the file via
+    // the app's own connection, never via the
+    // schemaVersion getter (a constant).
+    final v2 = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(v2.read<int>('user_version'), 2);
+    await db.close();
+    opened.remove(db);
+
+    // Mutant guard: a migration that re-runs or wipes
+    // in_progress on every open loses the row here.
+    db = openDb();
+    final again = await db.customSelect('PRAGMA user_version').getSingle();
+    expect(again.read<int>('user_version'), 2);
+    final kept = await db.select(db.inProgress).get();
+    expect(kept, hasLength(1));
+    expect(kept.single.imageId, 'animals_1_01');
+    expect(await db.select(db.progress).get(), hasLength(2));
+    expect(await db.progressDao.getSetting('theme_mode'), 'dark');
   });
 
   test('SAV1-T1-11 percent: home pieces only, rounded down', () {
@@ -312,6 +343,13 @@ void main() {
     // 33; rounding up gives 12. The pinned value is
     // floor(100 x 1 / 9) = 11.
     expect(inProgressPercent(mixed), 11);
+    // Mutant guard: round-to-nearest agrees with floor
+    // at 11.1, so pin a fraction >= .5: 5 of 9 home is
+    // 55.5…; floor 55, round and ceil 56.
+    final fiveHome = _placedMap(3, {
+      for (var id = 0; id < 5; id++) id: [id ~/ 3, id % 3],
+    });
+    expect(inProgressPercent(fiveHome), 55);
     final noneHome = _placedMap(3, {
       0: [1, 1],
     });

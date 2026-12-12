@@ -20,13 +20,12 @@
 //
 // Two contract readings pinned by this file, for the
 // feat to honour (both flagged in the PR report):
-//  * SAV1-T1-10 follows §4's letter: the popup appears
-//    for the puzzle's save even when the selected chip
-//    is a different grid, and Continue enters the
-//    SAVE's grid. (§2.3's per-confirmed-grid query is
-//    the narrower reading; §4's mutant "Continue opens
-//    the chip grid instead of the save's grid" only has
-//    meaning under §4's scenario.)
+//  * SAV1-T1-10 follows §2.3 (the API-Opus ruling on
+//    PR #128: §2.3 beats §4's first draft, and §4 was
+//    rewritten to match): the popup is queried for the
+//    CONFIRMED grid only — a save at another grid shows
+//    no popup, and Continue restores the save of the
+//    grid the chip selected.
 //  * SAV1-T1-09's Δ (the session time in the contract's
 //    window) is measured by a test-side Stopwatch
 //    started right after the restore pump — the decode
@@ -48,6 +47,7 @@ import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
+import 'package:game_puzzle/features/mode_select/continue_game_dialog.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
@@ -383,7 +383,6 @@ void main() {
     // No placed piece leaks into the tray.
     expect(find.bySemanticsLabel('Piece 9, in tray, not placed'), findsNothing);
     expect(find.bySemanticsLabel('Piece 8, in tray, not placed'), findsNothing);
-    var trayNodes = 0;
     for (var id = 2; id < 9; id++) {
       final number = save.trayOrder.indexOf(id) + 1;
       expect(
@@ -391,10 +390,14 @@ void main() {
         findsOneWidget,
         reason: 'tray piece id $id carries its saved number $number',
       );
-      trayNodes++;
     }
-    expect(trayNodes, 7);
-    expect(painter.board.placedCount + trayNodes, 9);
+    // Count the tray nodes actually present in the
+    // semantics tree — not a loop counter.
+    final trayFinder = find.semantics.byLabel(
+      RegExp(r'^Piece \d+, in tray, not placed$'),
+    );
+    expect(trayFinder, findsExactly(7));
+    expect(painter.board.placedCount + trayFinder.evaluate().length, 9);
     handle.dispose();
   });
 
@@ -502,6 +505,13 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await _pumpReal(tester);
     expect(await dao.inProgressFor('a1p1', 3), isNull);
+
+    // Leaving the app (dispose of every screen) must
+    // not resurrect the save either.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpReal(tester);
+    expect(await dao.inProgressFor('a1p1', 3), isNull);
+    expect(tester.takeException(), isNull);
 
     // And the deletion survives a reopen.
     final db = dao.attachedDatabase;
@@ -633,6 +643,11 @@ void main() {
       );
       expect(find.byType(JigsawPlayScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // Unmount before closing this variant's DB, so a
+      // dispose-time save point never hits a closed DB.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpReal(tester);
+      expect(tester.takeException(), isNull);
       await vDb.close();
       opened.remove(vDb);
     }
@@ -680,7 +695,7 @@ void main() {
     );
     final dBeforeFinal = watch.elapsedMilliseconds;
     await _placeViaSemantics(tester, 8);
-    await tester.pump();
+    await _pumpReal(tester);
     expect(captured, isNotNull);
     expect(
       captured!.inMilliseconds,
@@ -734,59 +749,135 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('SAV1-T1-10 entry path: popup with a save (Continue, New '
-      'game, dismiss), plain entry without one', (tester) async {
+  testWidgets('SAV1-T1-10 entry path: the OP-3 popup is keyed to the '
+      'confirmed grid (§2.3)', (tester) async {
     final handle = tester.ensureSemantics();
     _useEmulatorSurface(tester);
-    final dao = ProgressDao(openDb());
-    // The save sits at grid 6 while the mode-select
-    // chip starts at 3 (the §4 scenario — see the
-    // file header's pinned reading).
-    InProgressSave saveAt6() => InProgressSave(
+
+    // P = a1p1, Q = a1p2; G1 = 3, G2 = 6 (two distinct
+    // elements of GameConfig.gridSizes). The grid-3
+    // fixture has 3 pieces home of 9, so its §2.6
+    // percent is 33.
+    InProgressSave saveP3() => InProgressSave(
       imageId: 'a1p1',
-      gridSize: 6,
-      placed: _placedMap(6, {
-        for (var id = 0; id < 9; id++) id: [id ~/ 6, id % 6],
+      gridSize: 3,
+      placed: _placedMap(3, {
+        0: [0, 0],
+        1: [0, 1],
+        2: [0, 2],
       }),
-      trayOrder: [for (var i = 0; i < 36; i++) i],
+      trayOrder: const [0, 1, 2, 3, 4, 5, 6, 7, 8],
       elapsedMs: 5000,
       updatedAt: _t1,
     );
-    await dao.saveInProgress(saveAt6());
-
-    // (a1) Continue: popup shows title + §2.6 percent
-    // (9 home of 36 = 25%), and Continue enters the
-    // RESTORED board at the save's grid, not the
-    // chip's.
-    await _pumpApp(tester, dao);
-    await _openModeSelect(tester, 'a1p1');
-    final chip3 = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, '3×3'),
+    InProgressSave saveP6() => InProgressSave(
+      imageId: 'a1p1',
+      gridSize: 6,
+      placed: _placedMap(6, {
+        0: [0, 0],
+      }),
+      trayOrder: [for (var i = 0; i < 36; i++) i],
+      elapsedMs: 1000,
+      updatedAt: _t1,
     );
-    expect(chip3.selected, isTrue);
+
+    void expectSaveFields(InProgressSave? read, InProgressSave want) {
+      expect(read, isNotNull);
+      expect(read!.imageId, want.imageId);
+      expect(read.gridSize, want.gridSize);
+      expect(read.placed, want.placed);
+      expect(read.trayOrder, want.trayOrder);
+      expect(read.elapsedMs, want.elapsedMs);
+      expect(
+        read.updatedAt.millisecondsSinceEpoch,
+        want.updatedAt.millisecondsSinceEpoch,
+      );
+    }
+
+    Future<void> openPopup(ProgressDao dao) async {
+      await _pumpApp(tester, dao);
+      await _openModeSelect(tester, 'a1p1');
+      await tester.tap(find.text('Jigsaw'));
+      await _pumpReal(tester);
+    }
+
+    // (a) Save at (P, G1), chip on G1: the popup shows
+    // the puzzle name and the §2.6 percent, scoped to
+    // the dialog itself; back and tap-outside dismiss
+    // it without touching the save; Continue restores
+    // the G1 board.
+    final dbA = AppDatabase(NativeDatabase(File('${dir.path}/t110_a.sqlite')));
+    opened.add(dbA);
+    final daoA = ProgressDao(dbA);
+    final fixtureA = saveP3();
+    await daoA.saveInProgress(fixtureA);
+    await openPopup(daoA);
+    final dialog = find.byType(ContinueGameDialog);
+    expect(dialog, findsOneWidget);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
+    expect(inDialog('Continue'), findsOneWidget);
+    expect(inDialog('New game'), findsOneWidget);
+    expect(inDialog('Weaning the Calves'), findsOneWidget);
+    expect(inDialog('33%'), findsOneWidget);
+
+    // (a-back) Dismiss by system back: nothing is
+    // deleted and no board opens.
+    await tester.binding.handlePopRoute();
+    await _pumpReal(tester);
+    expect(find.byType(ContinueGameDialog), findsNothing);
+    expect(find.byType(ModeSelectScreen), findsOneWidget);
+    expect(find.byType(JigsawPlayScreen), findsNothing);
+    expectSaveFields(await daoA.inProgressFor('a1p1', 3), fixtureA);
+
+    // (a-outside) Dismiss by tapping outside: same.
     await tester.tap(find.text('Jigsaw'));
     await _pumpReal(tester);
-    expect(find.text('Continue'), findsOneWidget);
-    expect(find.text('New game'), findsOneWidget);
-    expect(find.text('Weaning the Calves'), findsWidgets);
-    expect(find.text('25%'), findsOneWidget);
-    await tester.tap(find.text('Continue'));
+    expect(find.byType(ContinueGameDialog), findsOneWidget);
+    await tester.tapAt(const Offset(20, 20));
+    await _pumpReal(tester);
+    expect(find.byType(ContinueGameDialog), findsNothing);
+    expect(find.byType(ModeSelectScreen), findsOneWidget);
+    expect(find.byType(JigsawPlayScreen), findsNothing);
+    expectSaveFields(await daoA.inProgressFor('a1p1', 3), fixtureA);
+
+    // (a-continue) Continue enters the restored board
+    // at grid G1; the placed piece carries its saved
+    // cell label.
+    await tester.tap(find.text('Jigsaw'));
+    await _pumpReal(tester);
+    expect(find.byType(ContinueGameDialog), findsOneWidget);
+    await tester.tap(inDialog('Continue'));
     await _pumpReal(tester);
     expect(find.byType(JigsawPlayScreen), findsOneWidget);
     expect(
       tester.widget<JigsawPlayScreen>(find.byType(JigsawPlayScreen)).gridSize,
-      6,
+      3,
     );
-    expect(_painter(tester).board.placedCount, 9);
+    expect(_painter(tester).board.placedCount, 3);
+    expect(
+      find.bySemanticsLabel('Piece 1, row 1 column 1, placed correctly'),
+      findsOneWidget,
+    );
 
-    // (a2) New game: the save is deleted and a fresh
-    // board opens at the chip's grid.
-    await _pumpApp(tester, dao);
-    await _openModeSelect(tester, 'a1p1');
-    await tester.tap(find.text('Jigsaw'));
-    await _pumpReal(tester);
-    expect(find.text('Continue'), findsOneWidget);
-    await tester.tap(find.text('New game'));
+    // (b) Saves at (P, G1) and (P, G2), chip on G1:
+    // New game deletes ONLY the (P, G1) save, leaves
+    // (P, G2) intact field for field, and deals a
+    // fresh board at grid G1.
+    final dbB = AppDatabase(NativeDatabase(File('${dir.path}/t110_b.sqlite')));
+    opened.add(dbB);
+    final daoB = ProgressDao(dbB);
+    await daoB.saveInProgress(saveP3());
+    final fixtureB6 = saveP6();
+    await daoB.saveInProgress(fixtureB6);
+    await openPopup(daoB);
+    expect(find.byType(ContinueGameDialog), findsOneWidget);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ContinueGameDialog),
+        matching: find.text('New game'),
+      ),
+    );
     await _pumpReal(tester);
     expect(find.byType(JigsawPlayScreen), findsOneWidget);
     expect(
@@ -794,34 +885,49 @@ void main() {
       3,
     );
     expect(_painter(tester).board.placedCount, 0);
-    expect(await dao.inProgressFor('a1p1', 6), isNull);
+    expect(
+      find.semantics.byLabel(RegExp(r'^Piece \d+, row \d+ column \d+')),
+      findsNothing,
+    );
+    expect(await daoB.inProgressFor('a1p1', 3), isNull);
+    expectSaveFields(await daoB.inProgressFor('a1p1', 6), fixtureB6);
 
-    // (a3) Dismiss (tap outside): nothing is deleted
-    // and no board opens.
-    await dao.saveInProgress(saveAt6());
-    await _pumpApp(tester, dao);
+    // (c) Save only at (P, G1), chip set to G2: NO
+    // popup — entry goes straight to a fresh board at
+    // grid G2, and the (P, G1) save is untouched.
+    final dbC = AppDatabase(NativeDatabase(File('${dir.path}/t110_c.sqlite')));
+    opened.add(dbC);
+    final daoC = ProgressDao(dbC);
+    final fixtureC = saveP3();
+    await daoC.saveInProgress(fixtureC);
+    await _pumpApp(tester, daoC);
     await _openModeSelect(tester, 'a1p1');
+    await tester.tap(find.widgetWithText(ChoiceChip, '6×6'));
+    await _pumpReal(tester);
     await tester.tap(find.text('Jigsaw'));
     await _pumpReal(tester);
-    expect(find.text('Continue'), findsOneWidget);
-    await tester.tapAt(const Offset(20, 20));
-    await _pumpReal(tester);
-    expect(find.text('Continue'), findsNothing);
-    expect(find.byType(ModeSelectScreen), findsOneWidget);
-    expect(find.byType(JigsawPlayScreen), findsNothing);
-    expect(await dao.inProgressFor('a1p1', 6), isNotNull);
+    expect(find.byType(ContinueGameDialog), findsNothing);
+    expect(find.byType(JigsawPlayScreen), findsOneWidget);
+    expect(
+      tester.widget<JigsawPlayScreen>(find.byType(JigsawPlayScreen)).gridSize,
+      6,
+    );
+    expect(_painter(tester).board.placedCount, 0);
+    expect(
+      find.semantics.byLabel(RegExp(r'^Piece \d+, row \d+ column \d+')),
+      findsNothing,
+    );
+    expectSaveFields(await daoC.inProgressFor('a1p1', 3), fixtureC);
 
-    // (b) No save: the entry path is exactly today's
-    // — no popup, no extra step. (a) and (b) share
-    // this one testWidgets, per §4.
-    final dbB = AppDatabase(NativeDatabase(File('${dir.path}/t110_b.sqlite')));
-    opened.add(dbB);
-    await _pumpApp(tester, ProgressDao(dbB));
+    // (d) Q has no save at all: the entry path is
+    // exactly today's — no popup, no extra step.
+    final dbD = AppDatabase(NativeDatabase(File('${dir.path}/t110_d.sqlite')));
+    opened.add(dbD);
+    await _pumpApp(tester, ProgressDao(dbD));
     await _openModeSelect(tester, 'a1p2');
     await tester.tap(find.text('Jigsaw'));
     await _pumpReal(tester);
-    expect(find.text('Continue'), findsNothing);
-    expect(find.text('New game'), findsNothing);
+    expect(find.byType(ContinueGameDialog), findsNothing);
     expect(find.byType(JigsawPlayScreen), findsOneWidget);
     handle.dispose();
   });
@@ -883,8 +989,15 @@ void main() {
     // the screen.
     await _placeViaSemantics(tester, pieceA);
     final homeB = _painter(tester).board.homeOf(pieceB);
+    // Tray slots are STABLE (E3 decision 3.4): a placed
+    // piece leaves its slot empty, so pieceB — order[1]
+    // — still sits in slot 1. (The PR #128 part-2
+    // verdict's Mục 1 assumed visible-filtered slots;
+    // the painter/overlay geometry is indexOf-based —
+    // see the round report.)
     await _dragFromTray(tester, 1, _cellCenter(tester, homeB.row, homeB.col));
     expect(_painter(tester).board.isPlaced(pieceB), isTrue);
+    expect(_painter(tester).board.isHome(pieceB), isTrue);
     await _pumpReal(tester);
     final afterMoves = await dao.inProgressFor('animals_1_01', 3);
     expect(afterMoves, isNotNull);
