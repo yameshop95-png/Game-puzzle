@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/paper_fox_tokens.dart';
 import 'theme_progress.dart';
 
 /// The theme select screen (contract S1-03): five
@@ -42,6 +43,20 @@ class ThemeSelectScreen extends StatefulWidget {
   /// null the screen renders exactly as before.
   final VoidCallback? onSettingsSelected;
 
+  /// Data source for the Continue card (contract
+  /// UI-4 §2.1). Optional, like the AppBar
+  /// callbacks: when this or [onContinueSelected]
+  /// is null the screen renders exactly as before.
+  /// [ThemeProgressProvider] is NOT extended for
+  /// this (§1.1).
+  final ContinueProgressProvider? continueProvider;
+
+  /// Fires when the player taps the Continue card
+  /// (contract UI-4 §2.1): one tap from the Shelf
+  /// straight into the restored board, wired by
+  /// the app shell.
+  final ValueChanged<ContinueCardViewModel>? onContinueSelected;
+
   const ThemeSelectScreen({
     super.key,
     required this.provider,
@@ -49,6 +64,8 @@ class ThemeSelectScreen extends StatefulWidget {
     this.onStoreSelected,
     this.onPrivacySelected,
     this.onSettingsSelected,
+    this.continueProvider,
+    this.onContinueSelected,
   });
 
   @override
@@ -58,15 +75,30 @@ class ThemeSelectScreen extends StatefulWidget {
 class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   late Future<List<ThemeViewModel>> _themes;
 
+  /// The Continue card's future (contract UI-4
+  /// §2.1): started alongside the themes when the
+  /// shell wired the card, null when it did not —
+  /// the Shelf then renders exactly as before.
+  Future<ContinueCardViewModel?>? _continueCard;
+
+  bool get _continueWired =>
+      widget.continueProvider != null && widget.onContinueSelected != null;
+
   @override
   void initState() {
     super.initState();
     _themes = widget.provider.loadThemes();
+    if (_continueWired) {
+      _continueCard = widget.continueProvider!.loadContinueCard();
+    }
   }
 
   void _retry() {
     setState(() {
       _themes = widget.provider.loadThemes();
+      if (_continueWired) {
+        _continueCard = widget.continueProvider!.loadContinueCard();
+      }
     });
   }
 
@@ -145,21 +177,49 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
               );
             }
             final themes = snapshot.data ?? const <ThemeViewModel>[];
-            return ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: themes.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final theme = themes[index];
-                return _ThemeCard(
-                  theme: theme,
-                  onTap: () => widget.onThemeSelected(theme.themeId),
-                );
+            if (!_continueWired) {
+              return _shelfList(themes, null);
+            }
+            // The card's own future: until it lands
+            // the Shelf is the five theme cards; a
+            // null answer keeps it that way (OP-3
+            // (a) / OP-4 (a) — no placeholder card).
+            return FutureBuilder<ContinueCardViewModel?>(
+              future: _continueCard,
+              builder: (context, cardSnapshot) {
+                return _shelfList(themes, cardSnapshot.data);
               },
             );
           },
         ),
       ),
+    );
+  }
+
+  /// The Shelf list: the Continue card first when
+  /// there is a target (contract UI-4 §2.1), then
+  /// the theme cards in catalog order.
+  Widget _shelfList(List<ThemeViewModel> themes, ContinueCardViewModel? card) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: themes.length + (card == null ? 0 : 1),
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        if (card != null) {
+          if (index == 0) {
+            return _ContinueCard(
+              card: card,
+              onTap: () => widget.onContinueSelected!(card),
+            );
+          }
+          index -= 1;
+        }
+        final theme = themes[index];
+        return _ThemeCard(
+          theme: theme,
+          onTap: () => widget.onThemeSelected(theme.themeId),
+        );
+      },
     );
   }
 }
@@ -168,19 +228,20 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
 /// card's tap target: "`<Name>` theme" (SA-S5-6 of
 /// S1-05), plus ", `<n>` solved" when the theme has
 /// solves, plus the SA-UI-7 ", locked" suffix while
-/// the next level's gate is closed. The card shows
-/// the solved count as a small secondary line under
-/// the name, only when it is above zero (SA-S5-6).
-/// The lock badge is an overlay in the top-right
-/// corner and never covers the name (SA-UI-1).
+/// the next level's gate is closed — the label is
+/// unchanged by the UI-4 skin (§1.4). The face
+/// carries the D4 progress step (contract UI-4
+/// §2.2) under the name: the "`<n>` solved" line is
+/// replaced by "`<solved>` of `<count>`" beside the
+/// fill. The lock badge is an overlay in the
+/// top-right corner and never covers the name
+/// (SA-UI-1).
 ///
 /// The card is at least 72 dp tall but grows with
 /// its content (contract S1-06 §6 appendix): a
 /// fixed 72 dp height overflowed by 16 px at 200%
 /// text when the solved line was present
-/// (WID-FS-01). At 100% text the content is shorter
-/// than 72 dp, so the rendered height — and the
-/// WID-TS-10 golden — is unchanged.
+/// (WID-FS-01).
 class _ThemeCard extends StatelessWidget {
   final ThemeViewModel theme;
   final VoidCallback onTap;
@@ -196,6 +257,7 @@ class _ThemeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locked = theme.nextLevelLocked;
+    final tokens = PaperFoxTokens.of(context);
     // The Semantics widget is the card's only
     // semantics node (label + tap action together, so
     // the labeled-tap-target guideline sees one
@@ -210,6 +272,14 @@ class _ThemeCard extends StatelessWidget {
       onTap: onTap,
       child: Card(
         clipBehavior: Clip.antiAlias,
+        // Contract UI-4 §2.2: the folio skin — the
+        // paper surface comes from the card theme,
+        // the paper edge is a token border instead
+        // of the default Material shadow line.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: tokens.edge, width: 1),
+        ),
         child: GestureDetector(
           onTap: onTap,
           excludeFromSemantics: true,
@@ -220,14 +290,16 @@ class _ThemeCard extends StatelessWidget {
               // The inner Center sizes to its content
               // when the height is unbounded, so the
               // stack centres it within the min-height
-              // box (keeps the 100% layout identical
-              // to the old fixed-height card).
+              // box.
               alignment: Alignment.center,
               children: [
                 Center(
                   child: ExcludeSemantics(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -235,16 +307,8 @@ class _ThemeCard extends StatelessWidget {
                             theme.displayName,
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          if (theme.solvedCount > 0)
-                            Text(
-                              '${theme.solvedCount} solved',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                            ),
+                          const SizedBox(height: 8),
+                          _ProgressStep(theme: theme),
                         ],
                       ),
                     ),
@@ -257,6 +321,169 @@ class _ThemeCard extends StatelessWidget {
                     child: ExcludeSemantics(child: Icon(Icons.lock)),
                   ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The D4 progress step on a theme card (contract
+/// UI-1 D4, built by UI-4 §2.2): a `progressFill`
+/// bar on a `progressTrack`, with the number
+/// "`<solvedCount>` of `<puzzleCount>`" OUTSIDE the
+/// fill — the number carries the meaning, the bar
+/// is decoration (the whole step sits inside the
+/// card's ExcludeSemantics; the card's one
+/// semantics node already speaks the solved count).
+/// The step renders at solvedCount 0 too ("0 of
+/// `<puzzleCount>`"); the ratio is clamped to [0, 1]
+/// and is 0 when the theme has no puzzles yet, so
+/// nothing ever divides by zero. Track and fill
+/// carry the Keys pinned by contract §4 UI4-T1-06.
+class _ProgressStep extends StatelessWidget {
+  final ThemeViewModel theme;
+
+  const _ProgressStep({required this.theme});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    final total = theme.puzzleCount;
+    final ratio = total <= 0
+        ? 0.0
+        : (theme.solvedCount / total).clamp(0.0, 1.0).toDouble();
+    return Row(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              return SizedBox(
+                height: 8,
+                child: Stack(
+                  children: [
+                    Container(
+                      key: ValueKey('theme-progress-track-${theme.themeId}'),
+                      width: width,
+                      decoration: BoxDecoration(
+                        color: tokens.progressTrack,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    Container(
+                      key: ValueKey('theme-progress-fill-${theme.themeId}'),
+                      width: width * ratio,
+                      decoration: BoxDecoration(
+                        color: tokens.progressFill,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          '${theme.solvedCount} of ${theme.puzzleCount}',
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: tokens.ink),
+        ),
+      ],
+    );
+  }
+}
+
+/// The Continue card at the head of the Shelf
+/// (contract UI-4 §2.1, Mẫu 2): the target puzzle's
+/// thumbnail, its title and the percent in large
+/// type. Exactly one semantics node, labelled
+/// "Continue, {title}, {percent} percent" (§2.1);
+/// the visible content is excluded from semantics,
+/// by the _ThemeCard pattern, so no second node
+/// repeats it. One tap fires [onTap] — the shell
+/// re-reads the save and pushes the restored board
+/// directly (I4). No sub-label and no grid line on
+/// the face: neither has a settled source (§2.6).
+class _ContinueCard extends StatelessWidget {
+  final ContinueCardViewModel card;
+  final VoidCallback onTap;
+
+  const _ContinueCard({required this.card, required this.onTap});
+
+  String get _label => 'Continue, ${card.title}, ${card.percent} percent';
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    return Semantics(
+      container: true,
+      button: true,
+      label: _label,
+      onTap: onTap,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        // The same folio skin as the theme cards
+        // (§2.2): the card belongs to the Shelf.
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: tokens.edge, width: 1),
+        ),
+        child: GestureDetector(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          behavior: HitTestBehavior.opaque,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: ExcludeSemantics(
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: Image(
+                        // The same thumb expression as
+                        // the shell's `_thumbImage`
+                        // (§2.1): 600px under content/.
+                        image: ResizeImage(
+                          AssetImage('content/${card.thumbPath}'),
+                          width: 600,
+                        ),
+                        fit: BoxFit.cover,
+                        // A missing thumb renders an
+                        // empty box, never an error
+                        // (the _PuzzleCard rule).
+                        errorBuilder: (_, _, _) => const SizedBox.expand(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            card.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          Text(
+                            '${card.percent}%',
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

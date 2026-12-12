@@ -111,9 +111,18 @@ class MyApp extends StatefulWidget {
   /// default, Light.
   final ThemeMode initialThemeMode;
 
+  /// Continue-card provider override (contract UI-4
+  /// §2.1), following the [themeProvider] precedent:
+  /// tests inject a fake; when null the shell builds
+  /// the production provider from the same loader +
+  /// DAO + entitlement/config inputs as the theme
+  /// provider.
+  final ContinueProgressProvider? continueProvider;
+
   const MyApp({
     super.key,
     this.themeProvider,
+    this.continueProvider,
     this.assetLoader,
     this.dao,
     this.entitlementService,
@@ -302,10 +311,123 @@ class _MyAppState extends State<MyApp> {
             // the settings entry point, by the same
             // pattern as the store's.
             onSettingsSelected: () => _openSettings(context),
+            // UI-4 (§2.1): the Continue card's data
+            // source, built from the same inputs as
+            // the theme provider (a test override
+            // wins, by the themeProvider precedent).
+            continueProvider:
+                widget.continueProvider ??
+                AssetContinueProgressProvider(
+                  assetLoader: loader,
+                  progressDao: _dao,
+                  entitlementService: _entitlementService,
+                  entitlementId: _storeConfig.basePackEntitlementId,
+                  freeCount: _gameConfig.freePuzzlesPerTheme,
+                ),
+            // UI-4 (§2.1): one tap on the card goes
+            // straight into the restored board.
+            onContinueSelected: (card) => _openContinue(context, loader, card),
           );
         },
       ),
     );
+  }
+
+  /// Opens the Continue card's board (contract UI-4
+  /// §2.1): the asset is looked up in the same
+  /// manifest the home Builder loads from, the save
+  /// is RE-READ at tap time (never the snapshot the
+  /// card was computed from — the board may have
+  /// been played on through puzzle select since),
+  /// and the play screen is pushed straight away:
+  /// no mode select, no second Continue popup (the
+  /// card IS the Continue surface; rhythm 1, I4).
+  /// A re-read that returns null (the save was
+  /// deleted or filtered in between) deals a fresh
+  /// board at the card's grid; a save that cannot
+  /// even be read follows the _startJigsaw §2.5
+  /// path (deleted, then dealt fresh), and a
+  /// corrupt save that reads fine is the play
+  /// screen's own §2.5 business, exactly as on the
+  /// popup path. The mode select → popup path of
+  /// SAVE-1 §2.3 stays as it is for entries through
+  /// puzzle select. When the play route pops, the
+  /// theme list reloads (the SA-PS-5 mechanism), so
+  /// the card comes back with the fresh percent.
+  Future<void> _openContinue(
+    BuildContext context,
+    AssetLoader loader,
+    ContinueCardViewModel card,
+  ) async {
+    // Contract S3-09 (S3-09b): the Continue card is
+    // a navigation entry like a theme or puzzle tap,
+    // so it shares the shell guard — a second tap
+    // (or a theme tap) landing in the awaits below
+    // is dropped, never queued. The flag is released
+    // on every early exit and before the pushed
+    // route is awaited.
+    if (_navInFlight) return;
+    _navInFlight = true;
+    PuzzleAsset? found;
+    try {
+      final assets = await loader.load();
+      for (final candidate in assets) {
+        if (candidate.id == card.imageId) {
+          found = candidate;
+          break;
+        }
+      }
+    } catch (_) {
+      found = null;
+    }
+    if (!context.mounted || found == null) {
+      _navInFlight = false;
+      return;
+    }
+    final asset = found;
+    InProgressSave? save;
+    try {
+      save = await _dao.inProgressFor(card.imageId, card.gridSize);
+    } catch (e) {
+      debugPrint('inProgressFor failed for ${card.imageId}: $e');
+      try {
+        await _dao.deleteInProgress(card.imageId, card.gridSize);
+      } catch (_) {
+        // The fresh deal below stands either way.
+      }
+      save = null;
+    }
+    final tolerance = await _snapToleranceRatio();
+    if (!context.mounted) {
+      _navInFlight = false;
+      return;
+    }
+    // Contract S4-01 (SA-AN-5) via SAVE-1 §2.8: the
+    // start event fires at the navigation point,
+    // for a restored board too — Continue is an
+    // ordinary start.
+    _analytics.logPuzzleStart(
+      imageId: asset.id,
+      themeId: asset.theme,
+      mode: ProgressModes.jigsaw,
+      gridSize: card.gridSize,
+    );
+    final route = Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _playScreen(
+          context,
+          _dao,
+          asset,
+          tolerance,
+          _analytics,
+          gridSize: card.gridSize,
+          initialSave: save,
+        ),
+      ),
+    );
+    _navInFlight = false;
+    await route;
+    _reloadThemes();
   }
 
   /// Opens the store screen with the shell's shared

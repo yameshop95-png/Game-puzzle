@@ -2418,6 +2418,102 @@ if [ "$STEP" = "SAVE-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-4 branch (contract UI-4 §8): Shelf skin +
+# Continue card (folio theme cards + D4 step, the
+# one-tap Continue card, the brightening route on
+# puzzle select, the solvedAts() DAO read).
+# Checks, exactly as the contract defines them:
+#   - the step's files exist (the two theme_select
+#     files, the two puzzle_select files, the two
+#     new test files, every §5.1 golden);
+#   - no skipped tests in the two new test files;
+#   - every UI4-T1-01..12 ID is declared in
+#     shelf_continue_test.dart and UI4-T1-13 in
+#     solved_at_dao_test.dart, counted by test
+#     declaration as in the SAVE-1 branch. Three
+#     IDs carry the two halves §4 itself defines
+#     (06: unit + widget; 08: halves (a) + (b);
+#     10: unit + widget) and are declared twice;
+#     every other ID exactly once. No UI4-T1-*
+#     declaration appears in the other new file or
+#     in any other file under test/;
+#   - no raw colour literals under lib/features/
+#     (the UI-1 grep gate);
+#   - no BackdropFilter / ImageFilter /
+#     MaskFilter.blur / ShaderMask / FragmentShader
+#     under lib/features/theme_select/ or
+#     lib/features/puzzle_select/ (the UI-3 C4
+#     rule, opened to both touched directories);
+#   - harness/tests.lock carries the two new test
+#     files and each §5.1 golden;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "UI-4" ]; then
+  u4_files="lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/puzzle_select/puzzle_progress.dart test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png"
+  for u4_f in $u4_files; do
+    if [ ! -f "$u4_f" ]; then
+      echo "FAIL: $u4_f does not exist"
+      exit 1
+    fi
+  done
+  u4_tests="test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $u4_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $u4_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-4 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for u4_id in 01 02 03 04 05 07 09 11 12; do
+    u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-$u4_id" test/features/theme_select/shelf_continue_test.dart || true)
+    if [ "$u4_n" != "1" ]; then
+      echo "FAIL: UI4-T1-$u4_id declared $u4_n times in shelf_continue_test.dart (contract UI-4 §8: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for u4_id in 06 08 10; do
+    u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-$u4_id" test/features/theme_select/shelf_continue_test.dart || true)
+    if [ "$u4_n" != "2" ]; then
+      echo "FAIL: UI4-T1-$u4_id declared $u4_n times in shelf_continue_test.dart (contract UI-4 §4: the case's two halves, in this file)"
+      exit 1
+    fi
+  done
+  u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-13" test/data/solved_at_dao_test.dart || true)
+  if [ "$u4_n" != "1" ]; then
+    echo "FAIL: UI4-T1-13 declared $u4_n times in solved_at_dao_test.dart (contract UI-4 §8: exactly once, in this file)"
+    exit 1
+  fi
+  u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-13" test/features/theme_select/shelf_continue_test.dart || true)
+  if [ "$u4_n" != "0" ]; then
+    echo "FAIL: UI4-T1-13 also declared in shelf_continue_test.dart (contract UI-4 §4 pins it to the DAO file)"
+    exit 1
+  fi
+  u4_others=$(grep -rlE "(test|testWidgets)\('UI4-T1-" test/ | grep -v "test/features/theme_select/shelf_continue_test.dart" | grep -v "test/data/solved_at_dao_test.dart" || true)
+  if [ -n "$u4_others" ]; then
+    echo "FAIL: UI4-T1-* declared outside the two pinned files:"
+    echo "$u4_others"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/ lib/features/puzzle_select/; then
+    echo "FAIL: forbidden filter/shader under lib/features/theme_select/ or lib/features/puzzle_select/ (contract UI-4 §8, UI-3 C4 rule)"
+    exit 1
+  fi
+  for u4_f in test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png; do
+    if ! grep -q "$u4_f" harness/tests.lock; then
+      echo "FAIL: $u4_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
