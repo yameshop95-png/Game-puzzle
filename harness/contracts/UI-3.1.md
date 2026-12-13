@@ -727,8 +727,12 @@ nộp soát — lệ UI-4 §4).
   định: (a) tại mốc pump = 50% thời lượng nghi thức của nấc
   đang dựng, cây widget dưới mộc có lớp vòng sáng (Key
   vòng sáng có mặt; số lớp Transform/Opacity trên mộc nhiều
-  hơn đúng số lớp của mộc thường ở cùng mốc — số cụ thể ghim
-  ở PR test); (b) pump `ritual_masterpiece_max_ms` (đọc từ
+  hơn đúng số lớp của mộc thường ở cùng mốc — số cụ thể đã
+  ghim: số lớp của mộc masterpiece bằng số lớp của mộc
+  thường CỘNG ĐÚNG 1 (hiệu = 1, không hơn không kém), và
+  lớp cộng thêm duy nhất đó là lớp vòng sáng mang Key
+  `completion-seal-glow` (xem "Glow layer key" dưới đây);
+  (b) pump `ritual_masterpiece_max_ms` (đọc từ
   thresholds) → trạng thái cuối, sau đó không còn frame hẹn
   (như UI3-T1-07); mộc ở trạng thái cuối là biến thể vàng
   (Key masterpiece); (c) ở trạng thái cuối, mọi `RichText`
@@ -738,6 +742,11 @@ nộp soát — lệ UI-4 §4).
   (b) (còn frame hẹn sau pump trần); masterpiece chạy nghi
   thức thường không vòng sáng → đỏ ở (a); tên/chữ trên màn
   hoàn thành tô `masterpieceGold` → đỏ ở (c).
+  **Glow layer key (pinned by UI-3.1 test PR #137, binding on feat).**
+  - The masterpiece glow layer MUST carry `Key('completion-seal-glow')`.
+  - When `isMasterpiece == true`: at the 50% pump mark of UI31-T1-08(a), exactly one widget with that key exists, as a descendant of the seal (`Key('completion-seal')`).
+  - When `isMasterpiece == false`: at every pump mark of UI31-T1-08 (a) and (b), zero widgets with that key exist.
+  - Layer count means the number of Transform/Opacity widgets under the seal, counted as in UI31-T1-08(a) at the same pump mark. The masterpiece seal's layer count equals the normal seal's layer count + 1; the extra layer lies within the keyed glow subtree and nothing else. Any change to the key name or the +1 difference requires a contract amendment, not only a test edit.
 - **UI31-T1-09 — Ba nấc masterpiece cùng đích:** tiêm ba nấc
   qua `debugRitualTierOverride` với `isMasterpiece: true`:
   mỗi nấc settle được và trạng thái cuối giống hệt nhau
