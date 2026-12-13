@@ -981,6 +981,21 @@ sơ; việc hạ nấc crossFade → sealOnly trong phiên không
 có hiệu lực; `configuredTier` = crossFade; cổng phát
 hành UI-3.1 chưa đạt.
 
+Kết quả phiên cổng chính thức theo §0.5(6): phiên
+§6.2 ngày 14/12/2026 (main `64006a26`, A23) HỢP LỆ —
+khối đối chứng đầu phiên đạt (trung vị build 14,579 ms,
+rasterizer 11,784 ms) và khối đối chứng cuối phiên đạt
+(trung vị build 13,850 ms, rasterizer 13,082 ms), cả
+hai trên mã đối chứng `742d8612` theo phương án A.
+PERF-05 đạt ở `crossFade` (trung vị build 10,108 ms,
+rasterizer 9,689 ms); PERF-04 đo lại đạt ở `crossFade`
+(trung vị build 13,514 ms, rasterizer 12,342 ms).
+Không kích hoạt hạ nấc; `configuredTier` khóa =
+crossFade (đúng giá trị main đang mang, không đổi
+code). Cổng phát hành §6.2 của UI-3.1 ĐẠT. Hồ sơ:
+`ui31-gatesession-2026-12-14/` (báo cáo
+GATE-SESSION-REPORT.md kèm 22 summary + drive log).
+
 ## §7 — Phạm vi file theo PR + nhánh cổng UI-3.1
 
 Paul là code owner duy nhất; lời duyệt tính cho đúng head
