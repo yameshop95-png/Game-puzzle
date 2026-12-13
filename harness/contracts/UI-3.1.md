@@ -265,6 +265,39 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
   nhiệt độ pin vào §6 rồi trình Paul quyết. Cổng phát hành
   của UI-3.1 giữ trạng thái trượt tới khi có quyết định của
   Paul.
+  (6) Hiệu lực môi trường của phiên đo (bổ sung theo phán
+  quyết §6.2 UI-3.1, Paul phê chuẩn). Một phiên đo cổng
+  PERF-04/PERF-05 chỉ hợp lệ khi có đối chứng cùng phiên:
+  chạy kịch bản PERF-04 đã khóa trên mã đối chứng — SHA
+  `742d86124b3549f5ffc299a05ad271a8d975f0d2`, dùng chính
+  file test của SHA đó và driver đã khóa (hoặc mã đối
+  chứng khác do Paul chỉ định bằng văn bản) — đúng phương
+  án A (5 lượt renderer mặc định, trung vị tính riêng
+  build p90 và rasterizer p90, nghỉ ≥ 3 phút giữa mọi
+  lượt, ghi nhiệt độ pin); một khối đối chứng ở đầu phiên
+  trước lượt đo cổng đầu tiên và một khối ở cuối phiên sau
+  lượt đo cổng cuối cùng, trên cùng máy chuẩn, cùng PC,
+  cùng toolchain.
+  Phiên HỢP LỆ khi và chỉ khi cả hai khối đối chứng đều
+  có hai trung vị ≤ `perf_04_p90_ms`. Nếu một khối đối
+  chứng trượt hoặc thiếu, phiên là KHÔNG HỢP LỆ DO MÔI
+  TRƯỜNG, và:
+    (a) mọi số đo của phiên vẫn ghi đủ vào §6, không được
+    xóa hay bỏ bớt;
+    (b) phiên không tạo kết quả ĐẠT, không tạo kết quả
+    TRƯỢT, không kích hoạt hạ nấc và không khóa nấc nào;
+    `configuredTier` giữ nguyên giá trị trước phiên;
+    (c) cổng phát hành giữ nguyên trạng thái trước phiên
+    và trình Paul.
+  Mỗi phiên (hợp lệ hay không) ghi kèm vân tay môi
+  trường: `ro.build.fingerprint` và bản vá bảo mật của
+  máy, `flutter --version` (framework + engine), chế độ
+  tần số quét màn hình, trạng thái tiết kiệm pin/hiệu
+  năng.
+  Điều (6) không thay đổi `perf_04_p90_ms`, không thay
+  đổi thang nấc §2.5, không cho tách nấc riêng cho
+  masterpiece; mọi điều cấm ở bước (5) giữ nguyên hiệu
+  lực.
 - Nghi thức masterpiece áp cho **cả hai đường hoàn thành**
   (jigsaw và words): cờ lấy từ bản ghi puzzle, không theo
   mode (mặc định của lời duyệt §0; hậu tố "masterpiece chỉ
@@ -938,6 +971,15 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   công: nhãn tile masterpiece + màn hoàn thành đọc đúng
   (rubric §5.3). Nhận xét của Paul là chốt cuối cho phần
   nhìn (như lệ UI-3).
+
+Phân loại theo §0.5(6): phiên §6.2 ngày 13/12/2026 (main
+`75b8d07f`) KHÔNG HỢP LỆ DO MÔI TRƯỜNG — không có khối
+đối chứng cùng phiên; mã đối chứng `742d8612` chạy cùng
+ngày trên cùng máy trượt (trung vị rasterizer 63,164 ms
+so với 14,954 ms ngày 11/12). Số đo giữ nguyên trong hồ
+sơ; việc hạ nấc crossFade → sealOnly trong phiên không
+có hiệu lực; `configuredTier` = crossFade; cổng phát
+hành UI-3.1 chưa đạt.
 
 ## §7 — Phạm vi file theo PR + nhánh cổng UI-3.1
 
