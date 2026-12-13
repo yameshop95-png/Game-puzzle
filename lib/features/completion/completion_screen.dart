@@ -66,6 +66,19 @@ class CompletionScreen extends StatefulWidget {
   /// is a separate cleanup step, if ever wanted.
   final int? bestSeconds;
 
+  /// Whether the finished puzzle is a masterpiece
+  /// (contract UI-3.1 §2.5): the shell passes
+  /// `PuzzleAsset.masterpiece` at both call sites.
+  /// Optional, default false, so existing callers
+  /// and locked tests keep compiling — the same
+  /// precedent as [bestSeconds]. STUB for the
+  /// UI-3.1 test stack: the parameter is accepted
+  /// and stored, but the gold seal variant and the
+  /// masterpiece ritual land in the feat PR; this
+  /// screen still runs the UI-3 ritual for every
+  /// picture until then.
+  final bool isMasterpiece;
+
   /// Supplied by the app shell (SA-S5-3/SA-S5-5): pops
   /// this screen and pushes a new play screen for the
   /// same asset. Optional so the widget stands alone in
@@ -89,6 +102,7 @@ class CompletionScreen extends StatefulWidget {
     required this.puzzleName,
     required this.elapsed,
     this.bestSeconds,
+    this.isMasterpiece = false,
     this.onPlayAgain,
     this.image,
     this.story,

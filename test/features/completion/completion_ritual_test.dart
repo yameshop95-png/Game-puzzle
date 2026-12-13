@@ -376,9 +376,13 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Broken image: the errorBuilder branch keeps
-    // the 240dp box but stamps NO seal on an empty
-    // frame (contract §2.4). The codec failure is
-    // real async, so let it land before asserting.
+    // the artwork box (240dp under UI-3 §2.2; the
+    // box law changes to 50% of the scroll region
+    // under contract UI-3.1 §2.1 — this case does
+    // not measure the box) but stamps NO seal on
+    // an empty frame (contract §2.4). The codec
+    // failure is real async, so let it land before
+    // asserting.
     await _pumpScreen(tester, brokenImage: true, disableAnimations: true);
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
