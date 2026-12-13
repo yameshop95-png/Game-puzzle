@@ -381,4 +381,24 @@ void main() {
       );
     });
   });
+
+  // Contract UI-3.1 §2.6/§0.4, added under the
+  // controlled-amendment list (§4.3 item 5): the
+  // masterpiece gold value and its UI-class
+  // contrast in the DARK set. Contrast asserts
+  // run first, the value pin last, so each lock
+  // is reachable by its own mutant.
+  test('UI31-T1-16 masterpiece gold value and contrast (dark)', () {
+    expect(
+      _ratio(d.masterpieceGold, d.disc),
+      greaterThanOrEqualTo(_ui),
+      reason: 'gold on disc must clear the UI class',
+    );
+    expect(
+      _ratio(d.masterpieceGold, d.surface),
+      greaterThanOrEqualTo(_ui),
+      reason: 'gold on surface must clear the UI class',
+    );
+    expect(d.masterpieceGold, const Color(0xFFE3B341));
+  });
 }

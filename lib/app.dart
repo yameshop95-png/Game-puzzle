@@ -871,6 +871,7 @@ Future<void> _onPuzzleCompleted(
           width: 1080,
         ),
         story: asset.textEn,
+        isMasterpiece: asset.masterpiece,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event
@@ -970,6 +971,7 @@ Future<void> _onWordCompleted(
           width: 1080,
         ),
         story: asset.textEn,
+        isMasterpiece: asset.masterpiece,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event
