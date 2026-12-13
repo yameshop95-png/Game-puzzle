@@ -87,6 +87,34 @@ PuzzleAsset _realAsset(String imageId) {
   throw StateError('$imageId not found in the manifest');
 }
 
+/// WORDS-2 controlled lock edit: the pre-WORDS-2 en_word of
+/// space_1_09 (31 tokens), frozen verbatim so the "long sentence
+/// scrolls at the pinned surface" premise of WAF-T1-01/03/04/07/08c
+/// no longer depends on manifest content. Source:
+/// git show e224e7a:content/manifest.json, record space_1_09.
+const String _kLongWordSentence31 =
+    'Tycho Brahe was the greatest sky-watcher of his age, and he lost part of his nose in a duel over mathematics, wearing a metal one for the rest of his life.';
+
+/// space_1_09's real record with [_kLongWordSentence31] as its word
+/// sentence. Alternates are cleared: the real en_alt list belongs to
+/// the new WORDS-2 sentence, not to the frozen one.
+PuzzleAsset _longSentenceAsset() {
+  final real = _realAsset('space_1_09');
+  return PuzzleAsset(
+    id: real.id,
+    theme: real.theme,
+    level: real.level,
+    title: real.title,
+    textEn: real.textEn,
+    textEnWord: _kLongWordSentence31,
+    textEnAlt: const [],
+    playPath: real.playPath,
+    thumbPath: real.thumbPath,
+    creator: real.creator,
+    institution: real.institution,
+  );
+}
+
 /// Every real L1 record that carries a word sentence.
 List<PuzzleAsset> _allWordAssets() {
   final body = File('content/manifest.json').readAsStringSync();
@@ -441,7 +469,15 @@ void main() {
     (tester) async {
       final handle = tester.ensureSemantics();
       _setSurface(tester, 390, 844);
-      final asset = _realAsset('space_1_09');
+      final asset = _longSentenceAsset();
+      // Premise guard (WORDS-2 controlled lock edit): the frozen
+      // fixture must stay a 31-token sentence under the engine's
+      // own tokenizer, or the scroll premise below is vacuous.
+      expect(
+        Sentence.parse(_kLongWordSentence31).length,
+        31,
+        reason: 'the frozen fixture must stay a 31-token sentence',
+      );
       final image = await _imageOf(tester, 1262, 1000);
       await _pumpWords(tester, asset: asset, image: image);
 
@@ -602,7 +638,7 @@ void main() {
     (tester) async {
       final handle = tester.ensureSemantics();
       _setSurface(tester, 390, 844);
-      final asset = _realAsset('space_1_09');
+      final asset = _longSentenceAsset();
       final image = await _imageOf(tester, 1262, 1000);
       await _pumpWords(tester, asset: asset, image: image);
 
@@ -650,10 +686,17 @@ void main() {
       final fake = _FakeStopwatch();
       WordPlayScreen.debugStopwatchOverride = fake;
       addTearDown(() => WordPlayScreen.debugStopwatchOverride = null);
-      // space_1_09 (31 tokens): at 390x844 its text region really
-      // scrolls. With a1p1 (11 tokens) it does not — the offset
-      // clamps to 0 and the case can never pass.
-      final asset = _realAsset('space_1_09');
+      // maps_1_01 is the real shipped record (22 tokens): the case
+      // solves the real sentence, with its real alternates. At
+      // 390x844 its text region must really scroll (asserted
+      // below); with a1p1 (11 tokens) it does not — the offset
+      // clamps to 0 and the case can never pass. space_1_09 (20
+      // tokens since WORDS-2) no longer scrolls at this surface
+      // (measured offset 0), so the case moved to maps_1_01 per the
+      // WAF-T1-04 adjudication. If a content change stops it
+      // scrolling, switch to another real record: never drop the
+      // scroll assertion.
+      final asset = _realAsset('maps_1_01');
       final image = await _imageOf(tester, 1262, 1000);
       final completions = <Duration>[];
       await _pumpWords(
@@ -670,17 +713,22 @@ void main() {
 
       // A full but wrong row (the last two tokens swapped) raises
       // the notice: the zoom must keep the notice too.
-      for (final i in [for (var k = 0; k < 29; k++) k, 30, 29]) {
+      for (final i in [for (var k = 0; k < 20; k++) k, 21, 20]) {
         await _tapPool(tester, i);
       }
+      // Pin the real sentence length: a content change must fail
+      // here, loudly, not somewhere in the taps below.
+      expect(find.byKey(const ValueKey('answer_21')), findsOneWidget);
+      expect(find.byKey(const ValueKey('answer_22')), findsNothing);
       expect(find.text(_notice), findsOneWidget);
+      expect(completions, isEmpty);
       final position = _scrollState(tester).position;
       position.jumpTo(position.maxScrollExtent / 2);
       await tester.pump();
       final offsetBefore = position.pixels;
       expect(offsetBefore, greaterThan(0));
       Map<int, Rect> answerRects() => {
-        for (var i = 0; i < 31; i++)
+        for (var i = 0; i < 22; i++)
           i: tester.getRect(find.byKey(ValueKey('answer_$i'))),
       };
       final rowBefore = answerRects();
@@ -713,10 +761,10 @@ void main() {
 
       // Put the last two back in order: exactly one completion,
       // carrying that elapsed.
-      await _tapAnswer(tester, 29);
-      await _tapAnswer(tester, 30);
-      await _tapPool(tester, 29);
-      await _tapPool(tester, 30);
+      await _tapAnswer(tester, 20);
+      await _tapAnswer(tester, 21);
+      await _tapPool(tester, 20);
+      await _tapPool(tester, 21);
       expect(completions, [e0 + const Duration(seconds: 5)]);
       handle.dispose();
     },
@@ -1089,7 +1137,7 @@ void main() {
       // Pinned stress fixture (contract §4): the 31-token
       // sentence of space_1_09 under the longest title in the
       // data (landscapes_1_10, 145 characters).
-      final sentenceAsset = _realAsset('space_1_09');
+      final sentenceAsset = _longSentenceAsset();
       final titleAsset = _realAsset('landscapes_1_10');
       final stress = PuzzleAsset(
         id: sentenceAsset.id,
@@ -1322,7 +1370,7 @@ void main() {
       // space_1_09 (31 tokens): the right column really scrolls at
       // both phone-landscape sizes, so "chips reachable" and
       // "scrolling does not drag the artwork" are not vacuous.
-      final asset = _realAsset('space_1_09');
+      final asset = _longSentenceAsset();
       final image = await _imageOf(tester, 1262, 1000);
 
       // 568x320 and 844x390 (the h < 480 branch), each at 100% and

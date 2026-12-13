@@ -32,6 +32,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test deps
+        run: pip install pytest jsonschema
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -109,6 +114,7 @@ jobs:
           bash tool/check_e_step.sh LAND-1
           bash tool/check_e_step.sh SAVE-1
           bash tool/check_e_step.sh UI-4
+          bash tool/check_e_step.sh WORDS-2
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |

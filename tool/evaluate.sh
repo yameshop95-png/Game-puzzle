@@ -77,6 +77,7 @@ precheck_s4() {
   bash tool/check_e_step.sh LAND-1 || rc=1
   bash tool/check_e_step.sh SAVE-1 || rc=1
   bash tool/check_e_step.sh UI-4 || rc=1
+  bash tool/check_e_step.sh WORDS-2 || rc=1
   return $rc
 }
 case "$SPRINT" in

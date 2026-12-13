@@ -82,19 +82,35 @@ void main() {
       expect(storyHook('   ', null), isNull);
     });
 
-    test('ENG-H-08 the real 125 stories give 119 hooks and 6 hidden', () {
+    // Re-pinned by WORDS-2 (controlled lock edit): the approved
+    // sentence replacements make sentence one of the story equal
+    // en_word for 8 records (shown -> hidden, S4-05 rule 3) and
+    // stop it matching for space_1_09 (hidden -> shown).
+    // Before WORDS-2: 119 shown / 6 hidden.
+    test('ENG-H-08 the real 125 stories give 112 hooks and 13 hidden', () {
       final body = File('content/manifest.json').readAsStringSync();
       final records = jsonDecode(body) as List<dynamic>;
       expect(records, hasLength(125));
 
       const hiddenIds = {
+        // Unchanged since S4-05.
         'landscapes_1_10',
         'landscapes_1_19',
-        'space_1_09',
         'space_1_13',
         'space_1_15',
         'maps_1_14',
+        // Flipped shown -> hidden by WORDS-2.
+        'a1p3',
+        'a1p4',
+        'a1p5',
+        'a1p20',
+        'landscapes_1_03',
+        'landscapes_1_04',
+        'landscapes_1_07',
+        'landscapes_1_23',
       };
+      // Flipped hidden -> shown by WORDS-2; must not be hidden.
+      const unhiddenIds = {'space_1_09'};
       var shown = 0;
       final hiddenSeen = <String>{};
       for (final raw in records) {
@@ -119,8 +135,10 @@ void main() {
           );
         }
       }
-      expect(shown, 119);
+      expect(shown, 112);
       expect(hiddenSeen, hiddenIds);
+      expect(hiddenSeen.intersection(unhiddenIds), isEmpty);
+      expect(shown + hiddenSeen.length, 125);
     });
   });
 }

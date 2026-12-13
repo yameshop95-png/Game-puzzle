@@ -23,6 +23,24 @@ SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 # Public-domain cutoffs (US rule for 2026: works published through 1930).
 CUTOFF_YEAR = 1931  # creation and publication year must be < 1931
 AUTHOR_DEATH_CUTOFF = 1926  # author must have died before 1926
+
+# Closed dict of accepted century strings for `creation_year`
+# (contract WORDS-2 §0.2(A)): a museum sometimes records only a
+# century range (The Met, object 57278, for a1p10) instead of a
+# year. A string creation_year is looked up here — EXACT
+# codepoint match, so the dash must be EN DASH U+2013 and the
+# spaces U+0020 — and maps to the END year of the range, which
+# is then compared against CUTOFF_YEAR by the ordinary date
+# check. A string outside this dict is an error; adding an
+# entry needs a new gate decision.
+CENTURY_END_YEARS = {
+    "18th\u201319th century": 1900,
+}
+
+# Q3 word-sentence ceiling (contract WORDS-2 §2.3, V1): every
+# Level 1 en_word is at most this many whitespace-split tokens.
+MAX_EN_WORD_TOKENS = 22
+EN_WORD_TERMINAL_MARKS = ".!?"
 MIN_SHORT_SIDE_PX = 2048
 TEXT_MIN_WORDS = 40
 TEXT_MAX_WORDS = 150
@@ -120,8 +138,25 @@ def validate(manifest: dict) -> Result:
     img = manifest["image"]
     words = len(manifest["text"]["en"].split())
 
-    # 2. Dates: created and published before the cutoff.
-    if manifest["creation_year"] >= CUTOFF_YEAR:
+    # 2. Dates: created and published before the cutoff. A
+    # string creation_year (contract WORDS-2 §0.2(A)) is a
+    # museum century range: resolve it through the closed
+    # CENTURY_END_YEARS dict and compare its END year with the
+    # same cutoff; an unlisted string is an error.
+    creation_year = manifest["creation_year"]
+    if isinstance(creation_year, str):
+        end_year = CENTURY_END_YEARS.get(creation_year)
+        if end_year is None:
+            res.errors.append(
+                f"date: creation_year {creation_year!r} is not a "
+                "recognized century string (contract WORDS-2 §0.2(A))"
+            )
+        elif end_year >= CUTOFF_YEAR:
+            res.errors.append(
+                f"date: creation_year {creation_year!r} ends in "
+                f"{end_year}, not before {CUTOFF_YEAR}"
+            )
+    elif creation_year >= CUTOFF_YEAR:
         res.errors.append(
             f"date: creation_year {manifest['creation_year']} is not before {CUTOFF_YEAR}"
         )
@@ -208,6 +243,33 @@ def validate(manifest: dict) -> Result:
     if manifest.get("masterpiece") and not manifest["text"].get("en_word"):
         res.errors.append("masterpiece: text.en_word is required for a masterpiece")
 
+    # 10. Q3 word-sentence shape (contract WORDS-2 §2.3),
+    # per record whenever text.en_word is present:
+    #   V1 — at most MAX_EN_WORD_TOKENS whitespace-split
+    #        tokens;
+    #   V2 — exactly one terminal mark (. ! ?), at the very
+    #        end and nowhere before it.
+    # The duplicate-sentence law (V3) and the reference lock
+    # (V4) are cross-record and live in validate_data().
+    en_word = manifest["text"].get("en_word")
+    if isinstance(en_word, str) and en_word:
+        tokens = len(en_word.split())
+        if tokens > MAX_EN_WORD_TOKENS:
+            res.errors.append(
+                f"words: [V1] en_word has {tokens} tokens, "
+                f"max {MAX_EN_WORD_TOKENS} (Q3)"
+            )
+        if en_word[-1] not in EN_WORD_TERMINAL_MARKS:
+            res.errors.append(
+                "words: [V2] en_word does not end with a "
+                "terminal mark (. ! ?)"
+            )
+        elif any(mark in en_word[:-1] for mark in EN_WORD_TERMINAL_MARKS):
+            res.errors.append(
+                "words: [V2] en_word has a terminal mark "
+                "(. ! ?) before the end of the sentence"
+            )
+
     return res
 
 
@@ -230,6 +292,94 @@ def check_duplicates(manifests: list[dict]) -> list[str]:
                 errors.append(f"duplicate: {iid} has same sha256 as {seen_sha[sh]}")
             else:
                 seen_sha[sh] = iid
+    return errors
+
+
+def check_duplicate_sentences(manifests: list[dict]) -> list[str]:
+    """V3 (contract WORDS-2 §2.3): no two records may share
+    the same en_word sentence — each Words puzzle needs its
+    own sentence. Cross-record, reported by validate_data()
+    alongside check_duplicates()."""
+    errors: list[str] = []
+    seen: dict[str, str] = {}
+    for m in manifests:
+        text = m.get("text")
+        en_word = text.get("en_word") if isinstance(text, dict) else None
+        if isinstance(en_word, str) and en_word:
+            iid = m.get("image_id", "?")
+            if en_word in seen:
+                errors.append(
+                    f"words: [V3] en_word of {iid} duplicates {seen[en_word]}"
+                )
+            else:
+                seen[en_word] = iid
+    return errors
+
+
+def check_reference_lock(
+    manifests: list[dict], reference: list[dict]
+) -> list[str]:
+    """V4 (contract WORDS-2 §0.3/§2.3): every Level 1
+    record's en_word must match, character for character, the
+    locked final sentence in the reference file
+    (content_pipeline/words_final_125.json) for its image_id.
+    Errors: a Level 1 record missing from the reference; a
+    reference image_id with no LEVEL 1 manifest record (a
+    record moved out of Level 1 does not escape the lock); a
+    duplicate or malformed reference entry; a record whose
+    en_word is missing or not a string (blocks silently
+    deleting a sentence); any single-character difference.
+    Non-Level-1 records are not locked. Runs only when the
+    caller passes a parsed reference (see validate_data())."""
+    errors: list[str] = []
+    ref_by_id: dict[str, str] = {}
+    for entry in reference:
+        rid = entry.get("image_id") if isinstance(entry, dict) else None
+        final = entry.get("final") if isinstance(entry, dict) else None
+        if not isinstance(rid, str) or not isinstance(final, str):
+            errors.append(
+                "words: [V4] reference entry is missing a string "
+                "image_id or final"
+            )
+            continue
+        if rid in ref_by_id:
+            errors.append(
+                f"words: [V4] {rid}: duplicate image_id in the "
+                "reference file"
+            )
+            continue
+        ref_by_id[rid] = final
+    manifest_ids = {
+        m.get("image_id") for m in manifests if m.get("level") == 1
+    }
+    for m in manifests:
+        if m.get("level") != 1:
+            continue
+        iid = m.get("image_id", "?")
+        if iid not in ref_by_id:
+            errors.append(
+                f"words: [V4] {iid}: Level 1 record is missing "
+                "from the reference file"
+            )
+            continue
+        text = m.get("text")
+        en_word = text.get("en_word") if isinstance(text, dict) else None
+        if not isinstance(en_word, str):
+            errors.append(
+                f"words: [V4] {iid}: text.en_word is missing "
+                "or not a string"
+            )
+        elif en_word != ref_by_id[iid]:
+            errors.append(
+                f"words: [V4] {iid}: en_word differs from the "
+                "locked final sentence in the reference file"
+            )
+    for iid in ref_by_id:
+        if iid not in manifest_ids:
+            errors.append(
+                f"words: [V4] {iid}: reference image_id has no "
+                "Level 1 manifest record"
+            )
     return errors
 
 
@@ -299,7 +449,7 @@ def check_masterpiece_complete(manifests: list[dict]) -> list[str]:
     return errors
 
 
-def validate_data(data) -> Result:
+def validate_data(data, reference: list[dict] | None = None) -> Result:
     """Validate parsed manifest JSON.
 
     A manifest file holds either a single record (the
@@ -309,6 +459,13 @@ def validate_data(data) -> Result:
     with validate() and then run the duplicate check
     across the whole list. validate(dict) itself is
     unchanged; the pipeline test suite uses it directly.
+
+    `reference` (contract WORDS-2 §0.3/§2.3, V4): the parsed
+    words_final_125 list. When passed, the Level 1 en_word
+    sentences are locked against it; when None, V4 stays
+    silent so synthetic-fixture suites keep their semantics.
+    main() loads the reference for the app manifest (see
+    _reference_for()).
     """
     if isinstance(data, list):
         res = Result()
@@ -323,16 +480,43 @@ def validate_data(data) -> Result:
             res.errors.extend(f"{iid}: {e}" for e in r.errors)
             res.warnings.extend(r.warnings)
         res.errors.extend(check_duplicates(records))
+        res.errors.extend(check_duplicate_sentences(records))
         res.errors.extend(check_masterpiece(records))
+        if reference is not None:
+            res.errors.extend(check_reference_lock(records, reference))
         return res
-    return validate(data)
+    res = validate(data)
+    if reference is not None and isinstance(data, dict):
+        res.errors.extend(check_reference_lock([data], reference))
+    return res
+
+
+def _reference_for(manifest_path: str) -> list[dict] | None:
+    """The V4 reference for a manifest validated by path.
+
+    The reference lives at
+    <repo>/content_pipeline/words_final_125.json, beside the
+    app manifest at <repo>/content/manifest.json, so it is
+    derived from the manifest's location: a manifest two
+    levels under the repo root gets the lock; ad-hoc files
+    elsewhere (unit-test fixtures in temp dirs) find no
+    reference and V4 stays silent for them.
+    """
+    candidate = (
+        Path(manifest_path).resolve().parent.parent
+        / "content_pipeline"
+        / "words_final_125.json"
+    )
+    if candidate.is_file():
+        return json.loads(candidate.read_text(encoding="utf-8"))
+    return None
 
 
 def main(paths: list[str]) -> int:
     failed = 0
     for p in paths:
         manifest = json.loads(Path(p).read_text(encoding="utf-8"))
-        res = validate_data(manifest)
+        res = validate_data(manifest, reference=_reference_for(p))
         if isinstance(manifest, list):
             # Completeness law lives on the main() path only
             # (contract S3-06, SA-CI-3).

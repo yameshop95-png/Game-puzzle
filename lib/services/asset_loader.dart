@@ -109,7 +109,7 @@ class AssetLoader {
     _stringField(raw, 'reviewed_by');
     _stringField(raw, 'reviewed_on');
     final level = _intField(raw, 'level');
-    _intField(raw, 'creation_year');
+    _creationYearField(raw);
     final creator = _objectField(raw, 'creator');
     final source = _objectField(raw, 'source');
     _objectField(raw, 'rights');
@@ -209,6 +209,22 @@ class AssetLoader {
       throw FormatException('manifest field "$key" must be an integer');
     }
     return value;
+  }
+
+  /// Riêng khóa `creation_year` (contract WORDS-2 §0.2(A)):
+  /// chấp nhận int như cũ HOẶC chuỗi thế kỷ khác rỗng — The
+  /// Met ghi "18th–19th century" cho a1p10 thay vì một năm.
+  /// Giá trị chỉ để kiểm tra, không hiển thị (PuzzleAsset
+  /// không mang theo). Mọi trường int khác vẫn ép int qua
+  /// [_intField].
+  void _creationYearField(Map<String, dynamic> record) {
+    final value = record['creation_year'];
+    if (value is int) return;
+    if (value is String && value.isNotEmpty) return;
+    throw const FormatException(
+      'manifest field "creation_year" must be an integer or a '
+      'non-empty string',
+    );
   }
 
   Map<String, dynamic> _objectField(Map<String, dynamic> record, String key) {

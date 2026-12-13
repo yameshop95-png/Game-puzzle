@@ -2514,6 +2514,66 @@ if [ "$STEP" = "UI-4" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# WORDS-2 branch (contract WORDS-2 §7): the final
+# Level 1 word sentences locked into the pipeline
+# (45 replaced sentences + the a1p10 Met fix + Q3
+# checks V1-V4 in the validator). Checks, exactly as
+# the contract defines them:
+#   - the step's files exist (contract, the new Dart
+#     test file, the pinned reference file);
+#   - every W2-T1-01..04 ID is declared in the Dart
+#     test file; every W2-T2-01..05 def is declared
+#     in the pipeline test file;
+#   - no skipped tests in the new test files;
+#   - the validator passes on the real manifest
+#     (0 errors, V4 reference lock included);
+#   - the pipeline pytest suite is green;
+#   - harness/tests.lock carries the new Dart test
+#     file.
+if [ "$STEP" = "WORDS-2" ]; then
+  w2_files="harness/contracts/WORDS-2.md test/data/words_final_content_test.dart content_pipeline/words_final_125.json"
+  for w2_f in $w2_files; do
+    if [ ! -f "$w2_f" ]; then
+      echo "FAIL: $w2_f does not exist"
+      exit 1
+    fi
+  done
+  for w2_id in W2-T1-01 W2-T1-02 W2-T1-03 W2-T1-04; do
+    if ! grep -q "$w2_id" test/data/words_final_content_test.dart; then
+      echo "FAIL: $w2_id missing from words_final_content_test.dart"
+      exit 1
+    fi
+  done
+  for w2_def in test_w2_t2_01 test_w2_t2_02 test_w2_t2_03 test_w2_t2_04 test_w2_t2_05; do
+    if ! grep -q "def $w2_def" content_pipeline/tests/test_validate_manifest.py; then
+      echo "FAIL: $w2_def missing from test_validate_manifest.py"
+      exit 1
+    fi
+  done
+  w2_tests="test/data/words_final_content_test.dart content_pipeline/tests/test_validate_manifest.py"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $w2_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(|skipTest\(" $w2_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the WORDS-2 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  ci_val=$(python3 content_pipeline/validate_manifest.py content/manifest.json 2>&1) || {
+    echo "FAIL: validator does not pass on content/manifest.json:"
+    echo "$ci_val"
+    exit 1
+  }
+  if ! (cd content_pipeline && python3 -m pytest tests -q); then
+    echo "FAIL: content pipeline pytest suite is not green"
+    exit 1
+  fi
+  if ! grep -q "test/data/words_final_content_test.dart" harness/tests.lock; then
+    echo "FAIL: test/data/words_final_content_test.dart missing from harness/tests.lock"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
