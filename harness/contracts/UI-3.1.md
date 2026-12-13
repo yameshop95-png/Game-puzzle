@@ -41,15 +41,26 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
    đều gọi qua `bash tool/…`, script không có bit thực thi).
 2. **Phần gốc là góp ý nghiệm thu của chính Paul** (trên) —
    không phải đề xuất của phòng: tranh to ~50% chiều cao màn,
-   mộc nhỏ lại, chữ cuộn đọc sau. UI-3 §2.2/§2.4 bị sửa bởi
-   bước này đúng ở hai điểm đó (hộp 240 dp và mộc 56×56 neo
-   góc hộp), theo đúng cơ chế UI-3 từng sửa S4-05: contract
-   sau ghi rõ điều khoản trước thay bằng gì (§1.5).
+   mộc nhỏ lại, chữ cuộn đọc sau. Theo đúng cơ chế UI-3 từng
+   sửa S4-05 (contract sau ghi rõ điều khoản trước thay bằng
+   gì), UI-3.1 thay ĐÚNG các điều khoản sau và không điều
+   khoản đã khóa nào khác:
+   (i) UI-3 §2.2 — hộp tranh 240 dp → hộp 50% vùng cuộn (§2.1);
+   (ii) UI-3 §2.4 — mộc 56×56 neo góc hộp inset 10 → mộc 36×36
+   neo rect render inset 8 (§2.2), cộng biến thể vàng cho
+   masterpiece (§2.4);
+   (iii) UI-3 §2.3 — trần 2.500 ms chỉ còn áp cho bức thường;
+   masterpiece theo trần `ritual_masterpiece_max_ms` (§2.5);
+   (iv) UI-4 §2.3 — `_TileSeal` thường chỉ còn áp cho tile
+   không masterpiece; tile masterpiece solved mang mộc vàng
+   (§2.4);
+   (v) S3-04a SA-MP-3 — màu viền/pill `colorScheme.primary`
+   → bộ màu §2.3 (hình thức, vị trí, nhãn giữ nguyên).
 3. **Nguồn sự thật "là masterpiece"** đã có sẵn và duy nhất:
    cờ `masterpiece` trong manifest (xem §1.3) — UI-3.1 không
    định nghĩa cách nhận biết thứ hai (không suy từ vị trí,
    không suy từ tên/ảnh).
-4. **Bất biến UI-3 giữ nguyên** trừ hai điểm ở mục 2: thứ tự
+4. **Bất biến UI-3 giữ nguyên** trừ các điểm (i)–(iii) ở mục 2: thứ tự
    cuộn tranh → tên → truyện → Time; không "Best"; một node
    `Completed`; hai nút ghim đáy bấm được từ khung đầu; chạm
    để bỏ qua; `disableAnimations`/TalkBack → trạng thái cuối
@@ -70,12 +81,17 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
   khả dụng** của màn hoàn thành — tức chiều cao của vùng
   `Expanded` chứa `SingleChildScrollView` (màn trừ AppBar và
   trừ khối hai nút ghim đáy), đo bằng `LayoutBuilder` trên
-  chính vùng đó. Hộp **rộng bằng bề ngang nội dung** (màn trừ
+  chính vùng đó: `boxHeight = constraints.maxHeight * 0.5`,
+  không làm tròn; test so với tolerance 0,5 dp. Vì đo trên
+  vùng thật nên mọi thứ làm vùng co lại (status bar/SafeArea
+  trên máy, khối nút cao lên ở textScaler 2,0) đều làm hộp co
+  theo — đó là hành vi đúng, không phải lỗi. Hộp **rộng bằng bề ngang nội dung** (màn trừ
   padding 24 dp hai bên như hiện tại); tranh vẽ
   `BoxFit.contain` trong hộp; **rect tranh render thật** suy
   từ tỉ lệ khung hình của ảnh đã giải mã và rect hộp theo
   đúng phép contain (rộng-hay-cao chạm biên trước).
-- Hệ quả đọc được ngay: điện thoại dọc 390×844 → hộp ≈ 330 dp
+- Hệ quả đọc được ngay (số ước lượng trên bề mặt test không
+  padding hệ thống; số chốt do test hình học PR test đo): điện thoại dọc 390×844 → hộp ≈ 330 dp
   (so với 240 dp hiện tại); iPad dọc 834×1112 → hộp ≈ 480 dp;
   bề ngang là biên chạm trước với tranh ngang rộng, chiều cao
   là biên chạm trước với tranh dọc — rect render thật khác
@@ -85,7 +101,7 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
   stress 320×568 hộp ≈ 215 dp (nhỏ hơn 240 dp hiện tại một
   chút — chấp nhận được vì đó là bề mặt stress chữ 200%,
   không phải bề mặt ngắm tranh); ở ngang điện thoại (cao
-  ~390 dp) hộp ≈ 150 dp và tranh bị biên ngang/ghiều cao
+  ~390 dp) hộp ≈ 150 dp và tranh bị biên chiều cao
   contain giới hạn — người chơi vẫn cuộn được tới chữ. Nếu
   Paul muốn sàn tối thiểu, chốt số ở lời duyệt và ghi vào §2.1
   trước PR test.
@@ -118,9 +134,13 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
   cộng vào cả hai bộ Sáng/Tối + `copyWith` + `lerp`).
 - **Luật dùng (theo luật UI-1 §4 cho `tertiaryFox`):** vàng là
   màu **đồ họa/UI** — viền, vòng mộc, nền pill không mang chữ
-  nhỏ trực tiếp trên vàng. Pill "Masterpiece" theo §2.3 giữ
-  chữ đọc được bằng cặp đã kiểm chứng (xem dưới), không đặt
-  chữ nhỏ lên nền vàng đặc.
+  nhỏ trực tiếp trên vàng. Pill "Masterpiece" theo §2.3 đổi
+  sang nền `disc` + viền `masterpieceGold` 1,5 px + chữ `ink`
+  (cặp `ink`/`disc` được PR test ghim bằng ca contrast
+  `contrast_body` ở cả hai bộ token), không đặt chữ nhỏ lên
+  nền vàng đặc. Ngoài cặp với `disc`, PR test cộng ca contrast
+  `masterpieceGold` với token nền mà viền tile 2 px thực sự
+  nằm trên ở puzzle select, ngưỡng `contrast_ui` cả hai bộ.
 - **Giá trị đề xuất** (phòng tính tỉ lệ WCAG tại máy theo đúng
   công thức thresholds dùng; số chốt cuối ghim ở PR test bằng
   các ca contrast trong file token test — §4):
@@ -167,9 +187,18 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
   giữ nguyên; chỉ Transform/Opacity, cấm filter như UI-3) →
   lắng 2.500–2.800 đứng yên trước trần. Ba nấc hạ cấp tương
   ứng ba nấc UI-3 (pageTurn/crossFade/sealOnly) áp cho cả hai
-  loại bức; trạng thái cuối của masterpiece **giống hệt nhau
-  ở mọi nấc** và khác trạng thái cuối bức thường đúng ở mộc
-  vàng + hộp tranh (hộp tranh đổi cho cả hai loại).
+  loại bức; masterpiece dùng CHUNG `configuredTier` với bức
+  thường (hiện `crossFade`) — không có tier riêng. Lớp vòng
+  vàng "sáng lên" có mặt ở cả ba nấc (chỉ Transform scale trên
+  vòng kép, không đổi theo nấc); nấc chỉ đổi lớp ép phẳng và
+  đường lộ truyện như UI-3. Trạng thái cuối của masterpiece
+  **giống hệt nhau ở mọi nấc** và khác trạng thái cuối bức
+  thường đúng một điểm: biến thể mộc (vàng/thường).
+- **Đo lại PERF-04 cho bức thường (đề xuất):** vì hộp tranh
+  lớn hơn đổi tải raster của nghi thức thường, §6 chạy lại
+  PERF-04 ở `configuredTier` hiện hành với hộp §2.1 theo đúng
+  luật phương án A; trượt → hạ một nấc theo luật UI-3 §2.3,
+  không nới trần.
 - **Cổng hiệu năng riêng (PERF-05)** đo lại ở §6.2 theo đúng
   luật cổng phương án A của PERF-04 (Paul quyết 16:52 AEDT
   11/12/2026, §0.8 của UI-3): renderer mặc định (Impeller
@@ -189,7 +218,8 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
   S3-04a SA-MP-3); hậu tố semantics giữ nguyên
   "`, masterpiece`" ngay sau tiêu đề, trước hậu tố trạng thái
   (luật locked-thắng giữ nguyên). UI-3.1 **không** đổi một ký
-  tự nhãn nào — chỉ đổi màu viền/pill sang vàng (§2.3) và mộc
+  tự nhãn nào — chỉ đổi màu viền sang vàng, đổi bộ màu pill
+  theo §2.3 (nền `disc`, viền vàng, chữ `ink`) và mộc
   solved sang biến thể vàng (§2.4). Mọi nhãn đã khóa của
   UI-4/S3-04a giữ nguyên.
 
@@ -403,7 +433,11 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   hình học, không bằng pixel).
 - Rect render thật: khi ảnh đã giải mã, tỉ lệ
   `aspect = imageWidth / imageHeight` từ ImageStream
-  (§1.6); rect render = phép `BoxFit.contain` của (hộp, aspect)
+  (§1.6). Điều kiện tiên quyết: `ResizeImage` ở hai call site
+  `lib/app.dart:860,960` chỉ ghim MỘT chiều (hoặc dùng policy
+  giữ tỉ lệ) để ảnh giải mã giữ đúng tỉ lệ gốc; PR feat kiểm
+  call site và PR test cộng ca khẳng định aspect giải mã bằng
+  aspect file nguồn ở một ảnh không vuông. Rect render = phép `BoxFit.contain` của (hộp, aspect)
   — cài bằng hàm thuần có test đơn vị (cùng khuôn
   `wordPlayUsesTwoColumns`/`jigsawLayoutFor` của các bước
   trước): đầu vào (Size hộp, double aspect) → Rect tương đối
@@ -411,11 +445,23 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   render = toàn hộp (trạng thái tạm — mộc chỉ hiện khi có ảnh
   và chưa lỗi, theo luật `showSeal` hiện tại; khi aspect tới,
   mộc về đúng vị trí render trong cùng khung rebuild).
+- **Kiểm điều kiện tiên quyết tại main `dac76aa` (khi áp
+  verdict soát contract): ĐÃ THỎA.** Cả hai call site truyền
+  đúng một chiều, nguyên văn: `lib/app.dart:869–872` —
+  `ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080)`
+  và `lib/app.dart:968–971` — cùng biểu thức `width: 1080`;
+  không truyền `height`, không truyền `policy` ở cả hai nơi.
+  Chỉ ghim một chiều nên ảnh giải mã giữ tỉ lệ gốc bất kể
+  policy mặc định — điều kiện tiên quyết đã thỏa tại
+  `dac76aa`, PR feat không phải sửa call site; PR test chỉ
+  cộng ca khẳng định aspect như trên.
 - Vị trí mộc: góc dưới-phải của **rect render**, inset 8 dp
   từ mỗi cạnh của rect render (thay `Positioned(right: 10,
-  bottom: 10)` theo hộp). Mọi thứ khác của mộc giữ nguyên:
+  bottom: 10)` theo hộp). Monogram "PF" đổi kiểu chữ sang
+  `titleMedium` `TextScaler.noScaling` — trùng `_TileSeal`
+  36×36, một kích thước một kiểu chữ mộc duy nhất. Mọi thứ khác của mộc giữ nguyên:
   Key `completion-seal`, `ExcludeSemantics`, đĩa `disc`,
-  vòng `tertiaryFox`, monogram "PF", bóng không blur, lớp
+  vòng `tertiaryFox`, bóng không blur, lớp
   opacity/scale của nghi thức.
 
 ### 2.3 Nhận diện masterpiece trước khi chơi (Masterpiece 1)
@@ -423,16 +469,14 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
 - Bề mặt: **puzzle select** (bề mặt duy nhất có tile puzzle;
   §0.7 cho Shelf). Giữ nguyên toàn bộ hình thức SA-MP-3 —
   pill "Masterpiece" trên-trái, viền 2 px mọi trạng thái,
-  hậu tố semantics — **chỉ đổi màu**: viền 2 px và nền pill
-  từ `colorScheme.primary` sang token `masterpieceGold`
-  (§0.4). Chữ pill: giữ cặp chữ đọc được — pill đổi thành
-  **nền `disc` + viền vàng 1,5 px + chữ `ink`** (cặp `ink`
-  trên `disc` là cặp chữ thân chuẩn của cả hai theme, đã qua
-  `contrast_body` ở các bước trước), thay cho chữ `onPrimary`
-  trên nền primary. Lý do đổi cả cặp: chữ nhỏ 12 dp trên nền
-  vàng đặc không đạt chuẩn chữ thân của dự án với bất kỳ màu
-  chữ nào đã có (số đo §0.4) — vàng làm nền chữ là dùng sai
-  lớp màu đồ họa.
+  hậu tố semantics, vị trí, kích thước chữ 12 dp w600, padding
+  8×4, bo 999 — chỉ đổi màu và cộng viền pill: viền tile 2 px
+  từ `colorScheme.primary` sang `masterpieceGold`; pill đổi
+  thành **nền `disc` + viền `masterpieceGold` 1,5 px + chữ
+  `ink`**, thay cho chữ `onPrimary` trên nền primary. Lý do:
+  theo luật UI-1 §4, `masterpieceGold` là màu đồ họa/UI,
+  không làm nền chữ nhỏ (§0.4); cặp `ink`/`disc` được PR test
+  ghim contrast `contrast_body` ở cả hai bộ token.
 - Tile thường: **không đổi một byte hình thức** (khung `edge`
   1 px khi chưa solved, không pill, mộc thường khi solved).
 - Mode select: không đổi (SA-MP-4 là hành vi khóa lưới).
@@ -449,11 +493,14 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
     tiêu đề giữ nguyên (UI-4 §2.3).
   - **Trên màn hoàn thành:** `_CompletionSeal` của
     masterpiece dùng cùng biến thể vàng (vòng kép tỉ lệ theo
-    đĩa 36: ngoài 3, trong 1,5 — số khóa ở PR test), cùng Key
-    `completion-seal` cộng Key phân biệt
-    `ValueKey('completion-seal-masterpiece')` trên widget
-    biến thể để test phân biệt được hai biến thể mà không đọc
-    pixel.
+    đĩa 36: vòng ngoài 3, khe giấy 2 dp, vòng trong 1,5).
+    Widget ngoài cùng giữ `ValueKey('completion-seal')` (mọi
+    test hiện có tìm mộc vẫn trúng); con trực tiếp của nó mang
+    `ValueKey('completion-seal-masterpiece')` chỉ ở biến thể
+    vàng. Tương tự trên tile: mộc vàng mang
+    `ValueKey('tile-seal-masterpiece')`, `_TileSeal` thường
+    không mang Key này — test phân biệt hai biến thể bằng Key,
+    không đọc pixel.
 - Quan hệ: **thay thế, không chồng** — một tile/màn chỉ mang
   một mộc: vàng nếu `PuzzleAsset.masterpiece`, thường nếu
   không. Mộc vàng là vĩnh viễn theo cùng nghĩa UI-4: nó suy
@@ -478,7 +525,10 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   truyện 700 → vòng vàng sáng lên 600 → lắng 300), trần
   `ritual_masterpiece_max_ms = 3000` (thresholds, §0.5).
   Lớp "sáng lên" chỉ gồm Transform scale trên vòng kép +
-  Opacity — cấm filter như UI-3 §2.3. Ba nấc hạ cấp áp song
+  Opacity — cấm filter như UI-3 §2.3. Masterpiece dùng chung
+  `configuredTier` (hiện `crossFade`) và chung điểm tiêm
+  `debugRitualTierOverride`; lớp "sáng lên" có ở cả ba nấc.
+  Ba nấc hạ cấp áp song
   song: nấc chỉ đổi đường đi; **trạng thái cuối của
   masterpiece giống hệt ở ba nấc** (mộc vàng đứng yên, hộp
   §2.1, truyện/Time đủ). Hạ nấc chỉ theo bằng chứng PERF-05
@@ -754,11 +804,13 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   (và bản `--no-enable-impeller`), cộng `--no-dds` như lệ
   AVD. Số AVD chỉ indicative; chỉ số A23 mới có hiệu lực
   cổng và mới là căn cứ hạ nấc (§2.5).
-- **PERF-04 chạy lại** indicative trên AVD từ main mới (hộp
-  tranh đổi có thể đổi chi phí raster của màn hoàn thành
-  thường) — ghi số trong hồ sơ §6; cổng PERF-04 trên máy
-  chuẩn đã PASS ở UI-3, không đo lại trừ khi số AVD lệch
-  hẳn, khi đó báo issue #2 xin quyết định riêng.
+- **Đo lại PERF-04 cho bức thường (theo đề xuất §0.5):**
+  vì hộp tranh §2.1 lớn hơn đổi tải raster của nghi thức
+  thường, PERF-04 chạy lại trên máy chuẩn ở `configuredTier`
+  hiện hành với hộp mới, theo đúng luật phương án A (trung vị
+  5 lượt, mỗi trung vị build/rasterizer p90 ≤
+  `perf_04_p90_ms`); trượt → hạ một nấc theo luật UI-3 §2.3,
+  không nới trần. Số AVD trước đó chỉ indicative.
 - **Nghiệm thu của Paul trên A23** (cổng phát hành, không
   chặn merge): hoàn thành một bức thường + một masterpiece
   ở cả hai theme — tranh đủ to để ngắm, mộc không che tranh,
