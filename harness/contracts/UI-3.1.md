@@ -1,0 +1,1001 @@
+# Contract UI-3.1 — Màn hoàn thành: tranh lớn ~50% + mộc nhỏ neo theo tranh render + bộ ba Masterpiece
+
+Bước **UI-3.1** gồm hai phần đã chốt nguồn riêng:
+
+- **Phần gốc** — góp ý của Paul khi nghiệm thu UI-3 trên máy thật
+  (22:03–22:06 AEDT 11/12/2026): dấu mộc PF **quá to, che tranh**;
+  tranh hoàn thành phải **to hơn — cỡ nửa màn hình** — để người
+  chơi ngắm tranh rồi cuộn xuống đọc. Paul quyết 22:06 AEDT
+  11/12/2026: việc này để sau UI-4, thành bước UI-3.1 (hàng đợi
+  ghi ở `harness/MUSE_STEPS.md` sau UI-4 và sau WORDS-2:
+  "UI-3.1 — tranh hoàn thành ~50% chiều cao màn + dấu mộc PF
+  nhỏ lại").
+- **Phần Masterpiece** — Paul chốt 07:55 AEDT 13/12/2026 qua
+  chat điều phối (bản ghi phạm vi:
+  `~/workspace/puzze-game/queue-ui31-scope.md`): bức vị trí 24
+  mỗi theme là "special one" với ba điểm — (1) nhận diện trước
+  khi chơi bằng dấu hiệu riêng, (2) mộc vàng kim riêng theo tile
+  vĩnh viễn sau khi hoàn thành, (3) nghi thức hoàn thành riêng
+  ấn tượng hơn, có **trần riêng** và **cổng hiệu năng riêng** —
+  không tự phá trần 2.500 ms của bức thường khi chưa qua cổng.
+
+Mọi số/code trong contract này audit tại main
+`dac76aa29df51e743af6e735b4223e7373e54d50` (WORDS-2 đã merge,
+PR #135; worktree ui31-contract). UI-3 đã đóng (PR #117, main
+`0b022280`), UI-4 đã đóng (PR #132, main `efef6e8`), SAVE-1 đã
+đóng (PR #129, main `34368dfc`). Những gì chưa có nguồn nằm ở
+§9.3 và **không** được viết thành đặc tả trong §2.
+
+## §0 — Quyết định trình Paul
+
+Lời duyệt thống nhất đề xuất cho PR contract này:
+**"Paul duyệt §0.1–§0.8 của UI-3.1"** — bao trọn các mục dưới
+đây. Chưa có lời duyệt thì chưa mở PR test.
+
+### 0.1 Đã chốt từ trước (không mở lại)
+
+1. **Tên/đánh số bước:** UI-3.1, tiền tố test `UI31-`, nhánh
+   cổng `check_e_step.sh UI-3.1`, một dòng ci.yml UI-3.1 do
+   Paul áp qua web UI như lệ (dạng `bash tool/check_e_step.sh
+   UI-3.1` — bài học WORDS-2: mọi dòng trong khối S4 pre-checks
+   đều gọi qua `bash tool/…`, script không có bit thực thi).
+2. **Phần gốc là góp ý nghiệm thu của chính Paul** (trên) —
+   không phải đề xuất của phòng: tranh to ~50% chiều cao màn,
+   mộc nhỏ lại, chữ cuộn đọc sau. UI-3 §2.2/§2.4 bị sửa bởi
+   bước này đúng ở hai điểm đó (hộp 240 dp và mộc 56×56 neo
+   góc hộp), theo đúng cơ chế UI-3 từng sửa S4-05: contract
+   sau ghi rõ điều khoản trước thay bằng gì (§1.5).
+3. **Nguồn sự thật "là masterpiece"** đã có sẵn và duy nhất:
+   cờ `masterpiece` trong manifest (xem §1.3) — UI-3.1 không
+   định nghĩa cách nhận biết thứ hai (không suy từ vị trí,
+   không suy từ tên/ảnh).
+4. **Bất biến UI-3 giữ nguyên** trừ hai điểm ở mục 2: thứ tự
+   cuộn tranh → tên → truyện → Time; không "Best"; một node
+   `Completed`; hai nút ghim đáy bấm được từ khung đầu; chạm
+   để bỏ qua; `disableAnimations`/TalkBack → trạng thái cuối
+   từ khung đầu; cấm `BackdropFilter`/`ImageFilter`/
+   `MaskFilter.blur`/`ShaderMask`/`FragmentShader` trong
+   `lib/features/completion/`; không token màu mới **ngoài**
+   token vàng ở §0.4; không `Color(0x…)`/`Colors.` trong
+   `lib/features/**`.
+5. **Máy chuẩn:** Galaxy A23 của Paul (thresholds.yaml
+   `reference_device`: SM-A235F/DS, Android 14, RAM 4 GB);
+   nghiệm thu máy thật theo §6 là cổng phát hành, không chặn
+   merge (rubric §5.3) — trừ cổng hiệu năng nghi thức
+   masterpiece ở §0.3/§6.2 là cổng có luật riêng như PERF-04.
+
+### 0.2 Tỉ lệ hộp tranh 50% — định nghĩa đề xuất
+
+- **Đề xuất:** chiều cao hộp tranh = **50% chiều cao vùng cuộn
+  khả dụng** của màn hoàn thành — tức chiều cao của vùng
+  `Expanded` chứa `SingleChildScrollView` (màn trừ AppBar và
+  trừ khối hai nút ghim đáy), đo bằng `LayoutBuilder` trên
+  chính vùng đó. Hộp **rộng bằng bề ngang nội dung** (màn trừ
+  padding 24 dp hai bên như hiện tại); tranh vẽ
+  `BoxFit.contain` trong hộp; **rect tranh render thật** suy
+  từ tỉ lệ khung hình của ảnh đã giải mã và rect hộp theo
+  đúng phép contain (rộng-hay-cao chạm biên trước).
+- Hệ quả đọc được ngay: điện thoại dọc 390×844 → hộp ≈ 330 dp
+  (so với 240 dp hiện tại); iPad dọc 834×1112 → hộp ≈ 480 dp;
+  bề ngang là biên chạm trước với tranh ngang rộng, chiều cao
+  là biên chạm trước với tranh dọc — rect render thật khác
+  rect hộp ở các ca đó, và đó chính là lý do §0.3 neo mộc theo
+  rect render.
+- **Không** ghim sàn/trần dp phụ trong đề xuất này: ở bề mặt
+  stress 320×568 hộp ≈ 215 dp (nhỏ hơn 240 dp hiện tại một
+  chút — chấp nhận được vì đó là bề mặt stress chữ 200%,
+  không phải bề mặt ngắm tranh); ở ngang điện thoại (cao
+  ~390 dp) hộp ≈ 150 dp và tranh bị biên ngang/ghiều cao
+  contain giới hạn — người chơi vẫn cuộn được tới chữ. Nếu
+  Paul muốn sàn tối thiểu, chốt số ở lời duyệt và ghi vào §2.1
+  trước PR test.
+
+### 0.3 Dấu mộc thường — kích thước và neo mới (đề xuất)
+
+- **Kích thước: 56 → 36 dp** (bằng đúng mộc trên tile của
+  UI-4 `_TileSeal` 36×36 — một kích thước mộc duy nhất trong
+  app, tỉ lệ trên tranh 330 dp ≈ 11% chiều cao, so với 23%
+  hiện tại trên tranh 240 dp).
+- **Neo: theo rect tranh render thật**, không theo hộp: mộc
+  nằm **bên trong** góc dưới-phải của rect render, cách hai
+  cạnh của rect render **8 dp**. Khi tranh chạm biên hộp ở cả
+  hai chiều (tỉ lệ khớp hộp) thì vị trí trùng cách neo cũ trừ
+  kích thước; khi letterbox thì mộc đi theo tranh, không bám
+  góc hộp trống.
+- Key giữ nguyên `ValueKey('completion-seal')`;
+  `ExcludeSemantics`; vẫn không `Image` mới (WID-CP-09 đếm
+  đúng một `Image`); thiếu ảnh/ảnh lỗi → không mộc (luật
+  UI-3 §2.4 giữ nguyên), hộp lỗi giữ chiều cao theo §0.2.
+
+### 0.4 Token vàng + hình mộc vàng — đề xuất (Paul chọn)
+
+Hiện **không có màu vàng nào** trong `PaperFoxTokens` (20
+trường; xem §1.4): viền/pill masterpiece hiện tại dùng
+`colorScheme.primary` (xanh mực sâu ở Sáng, xanh nhạt ở Tối)
+— không phải vàng. Bước này cần **một token mới**:
+
+- **Tên:** `masterpieceGold` (trường 21 của `PaperFoxTokens`,
+  cộng vào cả hai bộ Sáng/Tối + `copyWith` + `lerp`).
+- **Luật dùng (theo luật UI-1 §4 cho `tertiaryFox`):** vàng là
+  màu **đồ họa/UI** — viền, vòng mộc, nền pill không mang chữ
+  nhỏ trực tiếp trên vàng. Pill "Masterpiece" theo §2.3 giữ
+  chữ đọc được bằng cặp đã kiểm chứng (xem dưới), không đặt
+  chữ nhỏ lên nền vàng đặc.
+- **Giá trị đề xuất** (phòng tính tỉ lệ WCAG tại máy theo đúng
+  công thức thresholds dùng; số chốt cuối ghim ở PR test bằng
+  các ca contrast trong file token test — §4):
+  - Sáng: `0xFFA97A0F` — tỉ lệ với `disc` Sáng (`0xFFFAF5EA`)
+    = **3,53** (qua `contrast_ui: 3.0`).
+  - Tối: `0xFFE3B341` — tỉ lệ với `disc` Tối (`0xFF241C14`)
+    = **8,62**.
+  - Ứng viên bị loại có số đo: `0xFFB8860B` ở Sáng chỉ đạt
+    2,99 với disc — dưới ngưỡng 3.0, không dùng.
+- **Hình mộc vàng — hai phương án, phòng đề xuất (a):**
+  - **(a) Chữ (đề xuất):** giữ nguyên ngôn ngữ mộc UI-3/UI-4
+    (đĩa `disc` + vòng + monogram "PF"), đổi vòng và monogram
+    sang `masterpieceGold`, cộng **một vòng trong mỏng thứ
+    hai** cùng màu vàng (vòng kép) làm dấu phân biệt hình học
+    ngoài màu — vẽ bằng hai `BoxDecoration` lồng nhau, không
+    CustomPaint, không asset. Tín hiệu không chỉ bằng màu:
+    tile masterpiece solved khác tile thường ở **vòng kép +
+    pill + viền tile**, tile thường giữ vòng đơn.
+  - **(b) Vòng nguyệt quế:** mộc vàng vẽ bằng `CustomPainter`
+    (hai nhánh lá đối xứng quanh đĩa). Đẹp hơn nhưng là
+    painter mới: golden nhạy từng pixel, rủi ro raster riêng
+    phải đo lại, và không có tiền lệ painter trang trí nào
+    trong app. Chỉ chọn khi Paul muốn rõ rệt; nếu chọn (b),
+    PR test phải ghim đặc tả hình học nguyệt quế (số lá, góc,
+    bán kính) thành số trước khi viết test.
+- Quan hệ hai mộc (ghim nếu duyệt (a)): mộc vàng **thay thế**
+  mộc thường trên cùng một vị trí tín hiệu — tile solved
+  masterpiece mang mộc vàng (không chồng cả hai); màn hoàn
+  thành của masterpiece mang mộc vàng ở cùng Key/vị trí neo
+  §0.3. Bức thường giữ mộc thường ở mọi bề mặt.
+
+### 0.5 Trần nghi thức masterpiece + luật cổng (đề xuất)
+
+- **Trần riêng đề xuất: 3.000 ms** — khóa mới trong
+  `harness/thresholds.yaml`: `ritual_masterpiece_max_ms:
+  3000` (PR test cộng, dẫn lời duyệt §0 này). Trần bức thường
+  `ritual_max_ms: 2500` **không đổi**; controller bức thường
+  giữ 1.800 ms.
+- **Cấu trúc đề xuất** (một `AnimationController` riêng cho
+  masterpiece, tổng 2.800 ms, trong trần 3.000): ép phẳng
+  0–600 (như thường) → mộc vàng đóng 600–1.200 → truyện lộ
+  1.200–1.900 → **lớp riêng: vòng vàng "sáng lên"**
+  1.900–2.500 (scale vòng kép 1,0 → 1,10 → 1,0 + opacity đĩa
+  giữ nguyên; chỉ Transform/Opacity, cấm filter như UI-3) →
+  lắng 2.500–2.800 đứng yên trước trần. Ba nấc hạ cấp tương
+  ứng ba nấc UI-3 (pageTurn/crossFade/sealOnly) áp cho cả hai
+  loại bức; trạng thái cuối của masterpiece **giống hệt nhau
+  ở mọi nấc** và khác trạng thái cuối bức thường đúng ở mộc
+  vàng + hộp tranh (hộp tranh đổi cho cả hai loại).
+- **Cổng hiệu năng riêng (PERF-05)** đo lại ở §6.2 theo đúng
+  luật cổng phương án A của PERF-04 (Paul quyết 16:52 AEDT
+  11/12/2026, §0.8 của UI-3): renderer mặc định (Impeller
+  bật), **trung vị của 5 lượt** đo xác nhận — tính riêng cho
+  build p90 và rasterizer p90 — mỗi trung vị ≤
+  `perf_04_p90_ms` (16 ms); ≥ 1 lượt Impeller tắt đo/ghi/
+  phân pha, không chặn; nghỉ ≥ 3 phút giữa mọi lượt, ghi
+  nhiệt độ pin. Trượt cổng → hạ một nấc theo thang §2.5,
+  không tự nới trần.
+- Nghi thức masterpiece áp cho **cả hai đường hoàn thành**
+  (jigsaw và words): cờ lấy từ bản ghi puzzle, không theo
+  mode (đề xuất — Paul xác nhận ở §0).
+
+### 0.6 Nhãn "Masterpiece" + semantics (giữ nguyên văn)
+
+- Nhãn pill giữ nguyên văn **`Masterpiece`** (đã ship từ
+  S3-04a SA-MP-3); hậu tố semantics giữ nguyên
+  "`, masterpiece`" ngay sau tiêu đề, trước hậu tố trạng thái
+  (luật locked-thắng giữ nguyên). UI-3.1 **không** đổi một ký
+  tự nhãn nào — chỉ đổi màu viền/pill sang vàng (§2.3) và mộc
+  solved sang biến thể vàng (§2.4). Mọi nhãn đã khóa của
+  UI-4/S3-04a giữ nguyên.
+
+### 0.7 Bề mặt Shelf (chọn theme) — không cộng dấu masterpiece
+
+Shelf là màn chọn theme: chỉ có thẻ theme + thẻ Continue,
+**không tồn tại tile puzzle** trên màn này (§1.4). Đề xuất:
+UI-3.1 **không** cộng dấu masterpiece lên thẻ theme (không có
+bề mặt tile để gắn, và theme nào cũng có đúng một masterpiece
+nên dấu trên thẻ theme không mang thông tin phân biệt). Nhận
+diện trước khi chơi sống ở puzzle select như hiện tại. Nếu
+Paul muốn dấu trên thẻ theme, đó là tín hiệu mới cần chốt
+riêng — ghi mở ở §9.3.
+
+### 0.8 Ngoài §0
+
+Âm thanh/haptic cho nghi thức (kể cả masterpiece) vẫn ngoài
+phạm vi — SOUND-1 là bước riêng sau khi xong hết UI (Paul
+chốt 13/12/2026). Đổi lưới/engine, Daily/Mystery, publish —
+ngoài phạm vi (§3).
+
+## §1 — Hiện trạng đo thật (main `dac76aa`)
+
+### 1.1 Màn hoàn thành hiện tại
+
+File duy nhất: `lib/features/completion/completion_screen.dart`
+(526 dòng). Cấu trúc: `Semantics(container, 'Completed')` →
+`Scaffold` (AppBar rỗng) → `Column` [ `Expanded`(`Listener`
+chạm-bỏ-qua → `SingleChildScrollView` → `Column` [khối tranh,
+tên, truyện, `Time: m:ss`]) , khối hai nút ghim đáy ngoài vùng
+cuộn ]. Constructor giữ `bestSeconds` deprecated không render
+(UI-3 §2.1); hai call site ở `lib/app.dart:860` (đường jigsaw)
+và `lib/app.dart:960` (đường words) — cả hai đều có `asset`
+trong tầm vực, đều truyền `image` (ResizeImage 1080 của
+`asset.playPath`) + `story` (`asset.textEn`).
+
+- **Hộp tranh 240 dp:** `_artworkBlock` (dòng 380–415):
+  `Image(height: 240, fit: BoxFit.contain)`,
+  `errorBuilder` → `SizedBox(height: 240)`. Hộp là chính
+  widget `Image` (chỉ ghim chiều cao; bề ngang do tỉ lệ ảnh
+  quyết định qua RenderImage) bọc trong `Stack`; lớp ép phẳng
+  là `Transform.scale` quanh cả Stack (trừ nấc sealOnly).
+- **Mộc PF hiện tại:** `_CompletionSeal` (dòng 481–526):
+  56×56 dp, `ValueKey('completion-seal')`, đĩa `disc`, vòng
+  `tertiaryFox` dày 3, monogram "PF" (`titleLarge`,
+  `TextScaler.noScaling`), bóng `edge` offset (0,2) không
+  blur. Neo bằng `Positioned(right: 10, bottom: 10)` trong
+  Stack — tức **neo theo góc hộp widget ảnh**, inset 10 dp;
+  trên tranh cao 240 dp, mộc chiếm ~23% chiều cao tranh.
+  `showSeal = image != null && !imageFailed`; luồng ảnh lỗi
+  được theo dõi qua `_trackImage` (dòng ~230–262) — listener
+  hiện **dispose `imageInfo` ngay** mà không đọc kích thước.
+- **Cuộn hiện tại:** toàn bộ nội dung (tranh + tên + truyện +
+  Time) nằm trong một `SingleChildScrollView`; hai nút ngoài
+  vùng cuộn. Paul's góp ý "cuộn xuống đọc" đã đúng cơ chế
+  hiện tại — phần đổi là tỉ lệ tranh trong vùng cuộn (§0.2).
+
+### 1.2 Nghi thức hiện tại
+
+- Một `AnimationController`, `ritualTotalMs = 1800` (dòng 27):
+  ép phẳng 0–600 (scale 1,04→1,0), mộc 600–1.100 (opacity
+  0→1, scale 1,25→1,0), truyện 1.100–1.800 (opacity + affine
+  2D tùy nấc). Trần bất biến `ritual_max_ms: 2500`
+  (thresholds.yaml, Paul xác nhận ở PR #115).
+- Ba nấc `CompletionRitualTier { pageTurn, crossFade,
+  sealOnly }`; `configuredTier = crossFade` (hạ nấc ngày
+  11/12/2026 sau khi PERF-04 trên A23 trượt rasterizer p90 ở
+  cả hai chế độ Impeller — hồ sơ ở UI-3 §2.3/progress);
+  điểm tiêm test `debugRitualTierOverride`
+  (`@visibleForTesting`).
+- Bất biến: chạm nội dung → nhảy trạng thái cuối;
+  `disableAnimations`/`accessibleNavigation` → trạng thái
+  cuối từ khung đầu; opacity luôn
+  `alwaysIncludeSemantics: true`; trạng thái cuối giống hệt
+  ở ba nấc (UI3-T1-12 khóa).
+
+### 1.3 Nguồn sự thật masterpiece — ĐÃ CÓ, ghim một nguồn duy nhất
+
+- **Manifest:** trường tùy chọn `masterpiece` (boolean) ở cấp
+  bản ghi — `content_pipeline/manifest.schema.json:28`
+  (`"masterpiece": { "type": "boolean" }`). Tại main
+  `dac76aa` có **đúng 5 bản ghi** mang `masterpiece: true`,
+  mỗi bản ghi đứng **vị trí 24** trong thứ tự manifest của
+  theme mình: `a1p24` (animals), `landscapes_1_06`
+  (landscapes), `space_1_24` (space), `maps_1_24` (maps),
+  `landmarks_1_24` (landmarks). Không bản ghi nào mang khóa
+  với giá trị khác `true`.
+- **Validator** (`content_pipeline/validate_manifest.py`):
+  `check_masterpiece` (SA-MP-2, dòng 386): mỗi nhóm
+  (theme, level) **tối đa một** cờ, và cờ phải ở vị trí 24;
+  `check_masterpiece_complete` (SA-CI-3): nhóm đủ 25 bản ghi
+  phải có **đúng một** cờ ở vị trí 24
+  (`MASTERPIECE_POSITION = 24`, dòng 60). Vị trí là chỉ số
+  1-based trong nhóm theo thứ tự manifest — cùng `position`
+  mà puzzle select hiển thị.
+- **Loader/model:** `PuzzleAsset.masterpiece`
+  (`lib/services/asset_loader.dart:42–46`, nạp tại
+  :167–190): vắng khóa → `false`; có mặt mà không phải bool
+  → `FormatException`. Đây là trường mà mode select
+  (`lib/app.dart:603` truyền `isMasterpiece: asset.masterpiece`)
+  và puzzle select (`card.asset.masterpiece`) đang đọc.
+- **GHIM:** cả ba điểm của phần Masterpiece (nhận diện tile,
+  mộc vàng, nghi thức riêng) chỉ đọc **`PuzzleAsset.masterpiece`**.
+  Cấm suy từ vị trí 24, cấm suy từ image_id/tên. Vị trí 24 là
+  luật dữ liệu do validator gác, không phải nguồn nhận diện
+  lúc chạy.
+
+### 1.4 Bề mặt masterpiece + mộc hiện có (S3-04a, UI-4)
+
+- **Puzzle select** (`lib/features/puzzle_select/puzzle_select_screen.dart`,
+  `_PuzzleCard` dòng ~186–390; Key `puzzle-card-<imageId>`):
+  - SA-MP-3 (S3-04a): tile masterpiece có **pill "Masterpiece"**
+    ở góc trên-trái (nền `colorScheme.primary`, chữ
+    `onPrimary` 12 dp w600, padding 8×4, bo 999) +
+    **viền 2 px `colorScheme.primary` ở mọi trạng thái** +
+    hậu tố semantics "`, masterpiece`" ngay sau tiêu đề.
+    Nhãn đầy đủ: "`Puzzle {n}, {title}[, masterpiece][,
+    locked|, solved][, in progress, <percent> percent]`"
+    (UI-4 §2.3 cộng hậu tố cuối).
+  - Tile solved (UI-4 §2.3): ảnh sáng đầy đủ + **`_TileSeal`**
+    36×36 ở góc trên-phải (đĩa `disc`, vòng `tertiaryFox`
+    dày 2, "PF" `titleMedium` noScaling — cùng ngôn ngữ
+    UI-3 §2.4) + ngày hoàn thành dưới tiêu đề
+    (`formatSolvedDate`, `ink`). Tile chưa solved: lớp phủ
+    `surface` alpha 0,45 + khung `edge` 1 px (masterpiece
+    giữ viền riêng 2 px thay khung này). Badge % ở góc
+    trên-phải khi có ván dở (không locked, không solved).
+  - **Chưa có gì là vàng:** `colorScheme.primary` của Sáng là
+    `0xFF2E4C54` (xanh mực sâu), của Tối là `0xFFB0C29D`
+    (xanh nhạt) — qua `PaperFoxTokens.primary` (dòng 50).
+- **Mode select** (SA-MP-4): masterpiece bị khóa lưới ở cỡ
+  lớn nhất (chip khác bị disable) — hành vi, **không** có
+  dấu hiệu vàng/hình riêng. UI-3.1 không đụng bề mặt này.
+- **Shelf / chọn theme** (`lib/features/theme_select/`): chỉ
+  thẻ theme (skin UI-4 + nấc D4) và thẻ Continue (thumbnail
+  của puzzle dở) — **không có tile puzzle**, không bề mặt nào
+  mang cờ masterpiece (§0.7).
+- **Token:** `PaperFoxTokens` có 20 trường màu/bool
+  (`lib/theme/paper_fox_tokens.dart`); không trường vàng.
+  Hằng tĩnh `hintInner = 0xFFFFD600` là hằng **bàn chơi** đã
+  khóa từ S2-02 (viền gợi ý), không phải token theme và
+  không được dùng làm vàng masterpiece. Hai file test token
+  đã khóa (`test/theme/paper_fox_tokens_test.dart`,
+  tests.lock dòng 21; `test/theme/paper_fox_tokens_dark_test.dart`,
+  dòng 77) ghim từng giá trị của hai bộ + các ca contrast kiểu
+  UI1-T1-20/21.
+
+### 1.5 Test UI3 đã khóa bị đụng + golden hiện có
+
+`harness/tests.lock` hiện 106 dòng. Các mục liên quan trực
+tiếp (sửa có kiểm soát ở PR test theo §4.3, không sửa lặng):
+
+| File / ca | Ghim hiện tại | Bị đụng vì |
+|---|---|---|
+| `test/features/completion/completion_ritual_test.dart` (lock dòng 20) — UI3-T1-01..12 | Thứ tự F2, mộc có mặt từ khung đầu + opacity cuối = 1 (helper "resting state" dòng ~206–236), T1-02 vùng ~379 bình luận "240dp box" + ca ảnh lỗi không mộc, T1-07 pump `ritual_max_ms`, T1-11 golden Sáng, T1-12 ba nấc cùng trạng thái cuối | Hộp 240 → ~50% (§2.1), mộc 56 → 36 + neo render (§2.2): assert nào đo rect/kích thước hộp/mộc hoặc chụp golden sẽ đỏ đúng danh sách §4.3 |
+| `test/theme/ui2_dark_goldens_test.dart` — UI2-T5-12 `completion_dark` (dòng 364) | Golden `completion_dark.png` ở trạng thái cuối | Byte đổi vì hộp + mộc đổi → tạo lại (§4.3) |
+| `test/theme/ui2_dark_goldens_test.dart` — UI2-T5-04 `puzzle_select_masterpiece_dark` (dòng 239) | Golden tile masterpiece Tối | Byte đổi vì viền/pill sang vàng → tạo lại |
+| `test/features/puzzle_select/masterpiece_card_test.dart` (S3-04a) | Pill + viền + nhãn masterpiece; golden `puzzle_select_masterpiece.png` (dòng 169); `find.text('PF')` cho tile solved (dòng 179) | Viền/pill đổi màu → golden tạo lại; mộc solved của masterpiece thành biến thể vàng — assert `find.text('PF')` còn đúng nếu phương án (a) giữ monogram "PF" |
+| `test/features/puzzle_select/puzzle_select_test.dart` (UI4) | `_TileSeal` thường + badge + nhãn (WID-PS-03 `find.text('PF')`, UI4-T1-09/10) | Chỉ tile masterpiece đổi; tile thường giữ nguyên — ca nào dựng masterpiece solved phải liệt kê ở PR test nếu đỏ |
+| `test/features/completion/completion_screen_test.dart` (lock dòng 87) + `completion_story_test.dart` (dòng 37) | Bố cục S1-05/S4-05, `errorBuilder` hộp 240, truyện dài nhất cuộn tới Time | Hộp lỗi theo luật chiều cao mới (§2.1); ca nào ghim 240 sẽ liệt kê ở PR test |
+| `test/theme/paper_fox_tokens_test.dart` + `paper_fox_tokens_dark_test.dart` (lock dòng 21, 77) | Ghim mọi giá trị token hai bộ + contrast | Cộng trường `masterpieceGold` → cộng assert giá trị + contrast có kiểm soát (§4.2) |
+
+**Golden completion hiện có (toàn bộ):**
+`test/goldens/completion_light.png` (UI3-T1-11, lock dòng
+22) và `test/goldens/completion_dark.png` (UI2-T5-12, lock
+dòng 99) — cả hai **tạo lại** ở PR feat. Golden tile
+masterpiece: `puzzle_select_masterpiece.png` +
+`puzzle_select_masterpiece_dark.png` — **tạo lại**. Golden
+ngoài danh sách này đổi byte = DỪNG và báo issue #2 (lệ
+UI-3 §8/UI-4 §5.2).
+
+### 1.6 Dữ kiện cho neo theo tranh render
+
+Manifest **không** mang chiều rộng/cao của ảnh (trường
+`image` chỉ có file/phash/sha256/short_side_px) — tỉ lệ khung
+hình chỉ có từ ảnh đã giải mã. Màn hoàn thành đã có sẵn luồng
+theo dõi ảnh (`_trackImage`, ImageStream) nhưng đang dispose
+`imageInfo` ngay; feat giữ lại `imageInfo.image.width/height`
+để tính rect render (§2.2) — không thêm phụ thuộc dữ liệu
+nào, không đọc file ảnh trực tiếp.
+
+## §2 — Đặc tả
+
+Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc nguồn
+đã có. Mọi số chưa có nguồn nằm ở §9.3.
+
+### 2.1 Hộp tranh ~50% (phần gốc)
+
+- `CompletionScreen` tính chiều cao hộp tranh từ
+  `LayoutBuilder` trên vùng cuộn khả dụng (vùng `Expanded`
+  hiện tại): `boxHeight = 0.5 × viewportHeight` của vùng đó
+  (§0.2). Hộp rộng bằng bề ngang nội dung (sau padding 24 dp
+  hai bên). `Image` vẽ `BoxFit.contain` trong hộp
+  (`SizedBox`/`Container` ghim cả hai chiều thay cho
+  `height: 240` hiện tại).
+- `errorBuilder` giữ hộp cùng kích thước (thay
+  `SizedBox(height: 240)` bằng hộp theo luật trên); thiếu ảnh
+  (tham số `image == null`) giữ bố cục S1-05 như UI-3 §2.2.
+- Thứ tự cuộn, nút ghim đáy, vùng chạm, semantics: **không
+  đổi** (UI-3 §2.2 giữ nguyên). Tranh lớn hơn đẩy tên/truyện/
+  Time xuống dưới nếp cuộn ở bề mặt điện thoại — đúng ý Paul
+  (ngắm tranh trước, cuộn xuống đọc); `SingleChildScrollView`
+  hiện tại đã gánh việc này, không đổi cơ chế cuộn.
+- Luật này áp cho **mọi** bức (thường và masterpiece, cả hai
+  đường jigsaw/words).
+
+### 2.2 Mộc thường nhỏ lại + neo theo rect render (phần gốc)
+
+- Kích thước mộc hoàn thành: **36×36 dp** (§0.3), vòng dày 3
+  giữ nguyên tỉ lệ trên đĩa 36 (PR test khóa rect bằng test
+  hình học, không bằng pixel).
+- Rect render thật: khi ảnh đã giải mã, tỉ lệ
+  `aspect = imageWidth / imageHeight` từ ImageStream
+  (§1.6); rect render = phép `BoxFit.contain` của (hộp, aspect)
+  — cài bằng hàm thuần có test đơn vị (cùng khuôn
+  `wordPlayUsesTwoColumns`/`jigsawLayoutFor` của các bước
+  trước): đầu vào (Size hộp, double aspect) → Rect tương đối
+  trong hộp. Trước khi ảnh giải mã xong (hoặc ảnh lỗi): rect
+  render = toàn hộp (trạng thái tạm — mộc chỉ hiện khi có ảnh
+  và chưa lỗi, theo luật `showSeal` hiện tại; khi aspect tới,
+  mộc về đúng vị trí render trong cùng khung rebuild).
+- Vị trí mộc: góc dưới-phải của **rect render**, inset 8 dp
+  từ mỗi cạnh của rect render (thay `Positioned(right: 10,
+  bottom: 10)` theo hộp). Mọi thứ khác của mộc giữ nguyên:
+  Key `completion-seal`, `ExcludeSemantics`, đĩa `disc`,
+  vòng `tertiaryFox`, monogram "PF", bóng không blur, lớp
+  opacity/scale của nghi thức.
+
+### 2.3 Nhận diện masterpiece trước khi chơi (Masterpiece 1)
+
+- Bề mặt: **puzzle select** (bề mặt duy nhất có tile puzzle;
+  §0.7 cho Shelf). Giữ nguyên toàn bộ hình thức SA-MP-3 —
+  pill "Masterpiece" trên-trái, viền 2 px mọi trạng thái,
+  hậu tố semantics — **chỉ đổi màu**: viền 2 px và nền pill
+  từ `colorScheme.primary` sang token `masterpieceGold`
+  (§0.4). Chữ pill: giữ cặp chữ đọc được — pill đổi thành
+  **nền `disc` + viền vàng 1,5 px + chữ `ink`** (cặp `ink`
+  trên `disc` là cặp chữ thân chuẩn của cả hai theme, đã qua
+  `contrast_body` ở các bước trước), thay cho chữ `onPrimary`
+  trên nền primary. Lý do đổi cả cặp: chữ nhỏ 12 dp trên nền
+  vàng đặc không đạt chuẩn chữ thân của dự án với bất kỳ màu
+  chữ nào đã có (số đo §0.4) — vàng làm nền chữ là dùng sai
+  lớp màu đồ họa.
+- Tile thường: **không đổi một byte hình thức** (khung `edge`
+  1 px khi chưa solved, không pill, mộc thường khi solved).
+- Mode select: không đổi (SA-MP-4 là hành vi khóa lưới).
+
+### 2.4 Mộc vàng trên tile + màn hoàn thành (Masterpiece 2)
+
+- Theo phương án §0.4 được duyệt (mặc định (a) khi Paul duyệt
+  §0): biến thể vàng của cùng ngôn ngữ mộc —
+  - **Trên tile** (thay `_TileSeal` cho tile masterpiece
+    solved): đĩa `disc` 36×36, **vòng kép** vàng (vòng ngoài
+    dày 2 + vòng trong dày 1, cùng `masterpieceGold`, cách
+    nhau 2 dp giấy), monogram "PF" màu `masterpieceGold`.
+    Vị trí giữ nguyên góc trên-phải; ngày hoàn thành dưới
+    tiêu đề giữ nguyên (UI-4 §2.3).
+  - **Trên màn hoàn thành:** `_CompletionSeal` của
+    masterpiece dùng cùng biến thể vàng (vòng kép tỉ lệ theo
+    đĩa 36: ngoài 3, trong 1,5 — số khóa ở PR test), cùng Key
+    `completion-seal` cộng Key phân biệt
+    `ValueKey('completion-seal-masterpiece')` trên widget
+    biến thể để test phân biệt được hai biến thể mà không đọc
+    pixel.
+- Quan hệ: **thay thế, không chồng** — một tile/màn chỉ mang
+  một mộc: vàng nếu `PuzzleAsset.masterpiece`, thường nếu
+  không. Mộc vàng là vĩnh viễn theo cùng nghĩa UI-4: nó suy
+  từ (cờ masterpiece × solved) mỗi lần dựng, không lưu thêm
+  trạng thái nào (không migration, không cột mới).
+- Phân biệt không chỉ bằng màu (luật UI-1 §4): vòng kép là
+  dấu hình học; pill + viền tile là hai tín hiệu cộng thêm.
+
+### 2.5 Nghi thức masterpiece (Masterpiece 3)
+
+- `CompletionScreen` cộng tham số tùy chọn
+  `isMasterpiece` (mặc định `false`) — cùng tiền lệ
+  `bestSeconds` (UI-3 §2.1): cộng tham số tùy chọn không phá
+  5 file test khóa đang dựng màn này. Hai call site
+  `lib/app.dart:860,960` truyền `isMasterpiece:
+  asset.masterpiece`.
+- Khi `isMasterpiece == false`: nghi thức **y nguyên** UI-3
+  (controller 1.800 ms, `configuredTier = crossFade`, trần
+  2.500 ms).
+- Khi `isMasterpiece == true`: controller riêng tổng
+  **2.800 ms** theo §0.5 (ép phẳng 600 → mộc vàng 600 →
+  truyện 700 → vòng vàng sáng lên 600 → lắng 300), trần
+  `ritual_masterpiece_max_ms = 3000` (thresholds, §0.5).
+  Lớp "sáng lên" chỉ gồm Transform scale trên vòng kép +
+  Opacity — cấm filter như UI-3 §2.3. Ba nấc hạ cấp áp song
+  song: nấc chỉ đổi đường đi; **trạng thái cuối của
+  masterpiece giống hệt ở ba nấc** (mộc vàng đứng yên, hộp
+  §2.1, truyện/Time đủ). Hạ nấc chỉ theo bằng chứng PERF-05
+  trên máy chuẩn (§6.2) — cùng luật UI-3 §2.3, gồm phép phân
+  pha trước khi hạ.
+- Bất biến UI-3 áp nguyên cho cả hai loại: chạm bỏ qua,
+  reduced-motion/TalkBack → trạng thái cuối từ khung đầu,
+  `Completed` + `Play again` có từ khung đầu, không sự kiện
+  analytics mới, `markSolved` trước push giữ nguyên.
+
+### 2.6 Token vàng
+
+- `PaperFoxTokens` cộng trường `masterpieceGold` (trường 21)
+  vào constructor + `copyWith` + `lerp` + cả hai bộ hằng;
+  giá trị theo §0.4 được duyệt, ghim ở PR test bằng assert
+  giá trị + contrast (gold với `disc` và với `surface` của
+  chính bộ ≥ `contrast_ui` 3.0; gold không được dùng làm màu
+  chữ — cổng grep §7 kiểm không có `color: tokens.masterpieceGold`
+  trên widget `Text` trong hai thư mục bị chạm, theo đúng
+  cách cổng UI-1 gác `tertiaryFox` là màu đồ họa).
+- Ngoài trường này: không token mới, không đổi giá trị token
+  nào đã khóa.
+
+## §3 — Phạm vi / không phạm vi
+
+**Trong phạm vi:** `lib/features/completion/completion_screen.dart`
+(hộp, mộc, nghi thức), `lib/features/puzzle_select/puzzle_select_screen.dart`
+(viền/pill vàng, mộc tile vàng), `lib/theme/paper_fox_tokens.dart`
+(trường vàng), `lib/app.dart` (hai dòng truyền cờ), thresholds
+(khóa trần masterpiece ở PR test), test + golden theo §4/§4.3,
+nhánh cổng UI-3.1, PERF-05 (§6.2).
+
+**Ngoài phạm vi:**
+- Shelf/chọn theme (không cộng dấu masterpiece — §0.7); thẻ
+  Continue; mode select (kể cả SA-MP-4); màn chơi jigsaw/words.
+- Đổi dữ liệu/manifest/validator (cờ masterpiece đã đủ —
+  §1.3); migration DB; analytics; RevenueCat.
+- Âm thanh/haptic (SOUND-1, bước riêng); RAMP-1; Daily/
+  Mystery/v1.1; publish/build phát hành.
+- **Nợ test nhánh từ chối của `_creationYearField`** (chuỗi
+  rỗng/bool/double — ghi nhận ở verdict gói chốt WORDS-2):
+  **không thuộc bước này**, giữ nguyên vị trí hàng đợi riêng.
+- Sửa `harness/ux_rubric.md`; sửa thresholds ngoài khóa
+  `ritual_masterpiece_max_ms`.
+
+## §4 — Test viết trước (tiền tố UI31-)
+
+### 4.1 File mới
+
+- `test/features/completion/completion_layout_test.dart` —
+  UI31-T1-01..04 (hộp + mộc thường).
+- `test/features/completion/completion_masterpiece_test.dart` —
+  UI31-T1-05..11 (bộ ba masterpiece + nghi thức).
+- `test/features/puzzle_select/masterpiece_gold_test.dart` —
+  UI31-T1-12..14 (tile vàng trước/sau chơi). (Tên file chốt
+  ở đây; PR test không tự đổi tên.)
+- Cộng có kiểm soát vào hai file token test đã khóa:
+  UI31-T1-15 (Sáng) trong `paper_fox_tokens_test.dart`,
+  UI31-T1-16 (Tối) trong `paper_fox_tokens_dark_test.dart`.
+- `integration_test/perf_masterpiece_test.dart` — PERF-05
+  (§6.2), thuộc PR test như PERF-04 của UI-3 (giữ
+  `reportKey: 'timeline'`, không sửa driver đã khóa).
+
+Mọi ca đặt bề mặt/DPR/textScale phải `addTearDown` trả lại
+(lệ WORDS-1/LAND-1 §4). **Mỗi ca ghi mutant nó phải bắt**
+(§5 tóm thành bảng; ca không nêu mutant là ca chưa đạt để
+nộp soát — lệ UI-4 §4).
+
+### 4.2 Danh sách ca
+
+- **UI31-T1-01 — Hộp = 50% vùng cuộn:** dựng màn hoàn thành
+  (bức thường, có ảnh) ở 390×844 và 834×1112: rect khối tranh
+  có chiều cao = 0,5 × chiều cao vùng cuộn khả dụng (dung sai
+  ±1 dp), bề ngang = bề ngang nội dung; thứ tự tranh → tên →
+  truyện → Time giữ nguyên. *Mutant:* giữ 240 dp → đỏ ở cả
+  hai bề mặt; tính theo chiều cao toàn màn (gồm AppBar/nút)
+  → đỏ ở ít nhất một bề mặt.
+- **UI31-T1-02 — Mộc neo theo rect render:** hai fixture ảnh
+  tỉ lệ khác nhau (ngang rộng 2:1 và dọc 1:2, ảnh test sinh
+  tại chỗ như khuôn UI3): ở trạng thái cuối, rect mộc nằm
+  trọn trong rect tranh render thật, cách cạnh phải và cạnh
+  dưới của rect render đúng 8 dp (±1), và **không** trùng vị
+  trí neo theo hộp ở ca letterbox. Kích thước mộc = 36×36.
+  *Mutant:* neo theo hộp → đỏ ở ca letterbox; giữ 56 dp → đỏ.
+- **UI31-T1-03 — Thiếu ảnh / ảnh lỗi:** không mộc; hộp lỗi
+  giữ đúng chiều cao §2.1; bố cục tên → truyện → Time không
+  lỗi ở 320×568. *Mutant:* hộp lỗi quay về 240 → đỏ.
+- **UI31-T1-04 — Bức thường không hồi quy nghi thức:** bức
+  thường settle trong `ritual_max_ms` (đọc từ thresholds như
+  UI3-T1-07), trạng thái cuối có mộc thường (Key
+  `completion-seal`, không có Key masterpiece), ba nấc cho
+  cùng trạng thái cuối như UI3-T1-12. *Mutant:* bức thường
+  mà chạy controller masterpiece 2.800 ms → đỏ ở pump trần.
+- **UI31-T1-05 — Nhận diện tile trước khi chơi:** puzzle
+  select với fixture có masterpiece chưa solved: viền tile
+  có màu đúng token `masterpieceGold` của theme đang dựng
+  (đọc qua cây widget — BorderSide của Card), pill
+  "Masterpiece" có mặt với chữ `ink` trên nền `disc` + viền
+  vàng; nhãn semantics đúng dạng đã khóa (hậu tố
+  "`, masterpiece`" đúng vị trí). *Mutant:* giữ primary → đỏ;
+  bỏ hậu tố → đỏ.
+- **UI31-T1-06 — Tile thường không đổi:** tile thường chưa
+  solved: khung `edge` 1 px, không pill, không viền vàng;
+  tile thường solved: mộc thường (vòng đơn, "PF"
+  `tertiaryFox`), ngày hiện như UI-4. *Mutant:* áp vàng cho
+  mọi tile → đỏ.
+- **UI31-T1-07 — Mộc vàng sau hoàn thành (tile):** masterpiece
+  solved → tile mang biến thể vàng (widget mộc có vòng kép —
+  assert cấu trúc hai vòng, không đọc pixel), ngày hoàn
+  thành vẫn hiện; masterpiece chưa solved → không mộc nào.
+  *Mutant:* solved mà vẫn mộc thường → đỏ; chưa solved mà có
+  mộc vàng → đỏ.
+- **UI31-T1-08 — Nghi thức masterpiece trong trần riêng:**
+  dựng `CompletionScreen(isMasterpiece: true)`: pump
+  `ritual_masterpiece_max_ms` (đọc từ thresholds) → trạng
+  thái cuối, sau đó không còn frame hẹn (như UI3-T1-07);
+  mộc ở trạng thái cuối là biến thể vàng (Key masterpiece).
+  *Mutant:* dùng trần 2.500 cho masterpiece → ca đỏ ở mốc
+  pump giữa 2.500–3.000 khi nghi thức chưa xong; bỏ lớp
+  vòng sáng → đỏ ở assert lớp (đếm lớp Transform/Opacity
+  trên mộc giữa nghi thức — dạng assert khóa ở PR test).
+- **UI31-T1-09 — Ba nấc masterpiece cùng đích:** tiêm ba nấc
+  qua `debugRitualTierOverride` với `isMasterpiece: true`:
+  mỗi nấc settle được và trạng thái cuối giống hệt nhau
+  (thứ tự dọc, cây semantics, mộc vàng ở trạng thái cuối) —
+  khuôn UI3-T1-12. *Mutant:* một nấc cho trạng thái cuối
+  khác (thiếu mộc vàng) → đỏ.
+- **UI31-T1-10 — Reduced motion / TalkBack:** `disableAnimations`
+  và `accessibleNavigation` với masterpiece → trạng thái
+  cuối từ khung đầu, mộc vàng có mặt, nút bấm được (khuôn
+  UI3-T1-05/06). *Mutant:* vẫn chạy controller → đỏ.
+- **UI31-T1-11 — Golden hoàn thành masterpiece:** hai golden
+  mới `completion_masterpiece.png` (Sáng) +
+  `completion_masterpiece_dark.png` (Tối) ở trạng thái cuối,
+  khuôn chụp UI3-T1-11 (390×844, dpr 1,0, font thật,
+  `pumpAndSettle` sau `shot(...)`). *Mutant:* dựng bằng bức
+  thường → đỏ (mộc vàng vắng).
+- **UI31-T1-12 — Chữ 200% ở 320 dp:** màn hoàn thành (thường
+  + masterpiece) và puzzle select có tile masterpiece: không
+  overflow, nút/tile vẫn chạm được (khuôn UI3-T1-08/09,
+  UI4-T1-08). *Mutant:* ghim chiều cao hộp cố định thay luật
+  50% → đỏ ở ca tràn.
+- **UI31-T1-13 — Hai theme cùng hình học:** cây semantics +
+  layout (rect hộp, rect mộc, rect tile masterpiece) Sáng =
+  Tối trừ màu token (khuôn UI2-T2-09/UI4-T1-07). *Mutant:*
+  một rect chỉ có ở một theme → đỏ.
+- **UI31-T1-14 — Đường words cũng là masterpiece:** dựng màn
+  hoàn thành với cờ masterpiece qua cùng constructor (điểm
+  tiêm là widget, hai call site đọc cùng cờ — ca này ghim
+  hành vi widget; nối dây app.dart do ca flow hiện có +
+  grep ở cổng §7 gác). *Mutant:* chỉ đường jigsaw truyền cờ
+  → cổng §7 đỏ (grep hai call site).
+- **UI31-T1-15/16 — Token vàng ghim giá trị + contrast:**
+  Sáng `masterpieceGold == 0xFFA97A0F`, Tối `== 0xFFE3B341`
+  (hoặc giá trị Paul duyệt ở §0.4 nếu khác — PR test ghim
+  đúng giá trị đã duyệt); tỉ lệ gold/disc và gold/surface
+  của chính bộ ≥ 3,0 tính bằng cùng hàm contrast các ca
+  UI1-T1 đang dùng. *Mutant:* dùng lại `0xFFB8860B` ở Sáng
+  → đỏ ở assert contrast (2,99 < 3,0).
+
+**Danh sách đỏ kỳ vọng ở PR test:** toàn bộ UI31-T1 đỏ vì
+hành vi chưa có (hộp vẫn 240, chưa token vàng, chưa biến thể
+mộc, chưa nghi thức masterpiece); cộng các ca khóa ở §4.3
+đỏ đúng danh sách đó. Suite cũ ngoài danh sách phải xanh
+nguyên — đỏ ngoài danh sách là DỪNG và báo issue #2.
+
+### 4.3 Sửa khóa có kiểm soát + golden (phạm vi ghim)
+
+Đúng các mục sau, không hơn; mọi sửa nằm trong cùng chồng,
+khóa lại hash, Paul duyệt PR test:
+
+1. `completion_ritual_test.dart`: chỉ các assert bị §2.1/§2.2
+   làm lệch (kích thước/neo mộc, bình luận + ca "240dp box"
+   ở T1-02, golden T1-11) — PR test liệt kê từng assert sửa
+   kèm dòng; assert không liên quan giữ nguyên byte.
+2. `ui2_dark_goldens_test.dart`: không sửa mã; golden
+   `completion_dark.png` + `puzzle_select_masterpiece_dark.png`
+   tạo lại ở PR feat rồi tree-sync vào nhánh test như lệ.
+3. `masterpiece_card_test.dart`: không sửa mã trừ khi assert
+   màu viền/pill tồn tại (audit §1.5: ca này ghim pill/viền/
+   nhãn + golden, không ghim mã màu) — golden
+   `puzzle_select_masterpiece.png` tạo lại.
+4. `completion_screen_test.dart` / `completion_story_test.dart`:
+   chỉ ca ghim hộp lỗi 240 nếu có (PR test grep `240` và
+   liệt kê trước khi sửa).
+5. Hai file token test: cộng UI31-T1-15/16 (§4.2), không sửa
+   assert cũ.
+6. `harness/thresholds.yaml`: cộng
+   `ritual_masterpiece_max_ms: 3000` kèm chú thích dẫn lời
+   duyệt §0.5 (chỉ khi Paul duyệt đúng số này; số khác thì
+   ghi số đã duyệt).
+7. Golden tạo lại/mới (toàn bộ danh sách): `completion_light.png`,
+   `completion_dark.png`, `puzzle_select_masterpiece.png`,
+   `puzzle_select_masterpiece_dark.png` (tạo lại);
+   `completion_masterpiece.png`, `completion_masterpiece_dark.png`
+   (mới, UI31-T1-11). Sinh bằng `--update-goldens` chạy **cả
+   file test** trên checkout nhánh feat (bài học LAND-1),
+   PNG qua tree-sync PC, hash đọc ngược đối chiếu.
+8. `harness/tests.lock`: cộng file test mới + golden mới +
+   `integration_test/perf_masterpiece_test.dart`; cập nhật
+   hash các mục ở trên. Không xóa mục nào khác.
+
+## §5 — Mutant bắt buộc (tóm tắt theo ca)
+
+| Ca | Mutant phải bắt (đặt ở feat, ca phải đỏ) |
+|---|---|
+| UI31-T1-01 | Giữ hộp 240 dp; hoặc tính 50% theo toàn màn thay vì vùng cuộn |
+| UI31-T1-02 | Neo mộc theo hộp thay vì rect render; giữ mộc 56 dp |
+| UI31-T1-03 | Hộp lỗi quay về `SizedBox(height: 240)` |
+| UI31-T1-04 | Bức thường chạy controller masterpiece 2.800 ms |
+| UI31-T1-05 | Viền/pill masterpiece giữ `colorScheme.primary`; bỏ hậu tố semantics |
+| UI31-T1-06 | Áp vàng cho mọi tile |
+| UI31-T1-07 | Masterpiece solved vẫn mộc thường; chưa solved đã có mộc vàng |
+| UI31-T1-08 | Trần masterpiece = trần thường 2.500; bỏ lớp vòng sáng |
+| UI31-T1-09 | Một nấc masterpiece cho trạng thái cuối khác (thiếu mộc vàng) |
+| UI31-T1-10 | Masterpiece vẫn chạy controller khi reduced-motion/TalkBack |
+| UI31-T1-11 | Golden dựng bằng bức thường (mộc vàng vắng) |
+| UI31-T1-12 | Ghim chiều cao hộp cố định thay luật 50% |
+| UI31-T1-13 | Rect/hình học chỉ đúng ở một theme |
+| UI31-T1-14 | Chỉ một call site ở app.dart truyền cờ masterpiece (cổng grep §7 bắt) |
+| UI31-T1-15/16 | Giá trị vàng trượt contrast (`0xFFB8860B` ở Sáng) hoặc sai hex đã duyệt |
+
+Ngoài bảng: mutant **suy masterpiece từ vị trí 24** thay vì
+đọc `PuzzleAsset.masterpiece` — PR test cộng một fixture
+asset có cờ `false` ở vị trí 24 và một asset có cờ `true`
+không ở vị trí 24 vào UI31-T1-05/08 (vị trí trong fixture là
+do fixture dựng, không theo manifest thật): hành vi phải
+theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
+
+## §6 — Cổng máy thật
+
+### 6.1 Giả lập (sau merge, khuôn UI-4 §6.1/LAND-1 §6)
+
+- 5 AVD như các lượt trước (paperfox_api30, paperfox_test,
+  điện thoại nhỏ 360×800, Tab A11, Tab S12 Ultra); APK
+  profile + `--dart-define=GAME_SEED=42` build từ main chứa
+  UI-3.1 (chỉ phục vụ cổng, ghi rõ); Maestro theo nhãn
+  semantics + `adb screencap`, cả hai hướng.
+- **Chuẩn PASS:**
+  - Hoàn thành một bức thường (seed có puzzle miễn phí):
+    hộp tranh chiếm ~50% vùng cuộn (đo trên screencap bằng
+    dump bounds), mộc nhỏ ở góc dưới-phải của tranh render,
+    cuộn xuống đọc được tên/truyện/Time, hai nút bấm được.
+  - Hoàn thành một masterpiece (đường fake-store như lệ
+    §6 của WORDS-2 vì masterpiece nằm ngoài puzzle miễn
+    phí): nghi thức vàng chạy, mộc vàng ở trạng thái cuối;
+    về puzzle select: tile mang mộc vàng + ngày; tile
+    masterpiece chưa solved có viền vàng + pill ở cả hai
+    theme.
+  - Các màn còn lại không hồi quy so với hồ sơ LAND-1/UI-4.
+
+### 6.2 Máy thật A23 — PERF-05 + nghiệm thu (cổng phát hành)
+
+- **PERF-05 (hiệu năng nghi thức masterpiece)** — file mới
+  `integration_test/perf_masterpiece_test.dart` (PR test;
+  giữ `reportKey: 'timeline'`, dùng driver đã khóa
+  `test_driver/perf_driver.dart` như PERF-04 — reportKey
+  khác sẽ không sinh `timeline_summary.json`). Nội dung:
+  trace nghi thức masterpiece trọn vẹn (giải 3×3 của một
+  masterpiece → màn hoàn thành → trạng thái cuối), profile
+  mode. **Luật cổng = phương án A của PERF-04** (§0.5):
+  cổng tính ở renderer mặc định (Impeller bật) bằng **trung
+  vị của 5 lượt** đo xác nhận — trung vị tính riêng cho
+  build p90 và rasterizer p90, mỗi trung vị ≤
+  `perf_04_p90_ms` (16 ms); 5 lượt mới, cùng commit, cùng
+  phiên, lấy 5 lượt hợp lệ đầu tiên; ≥ 1 lượt Impeller tắt
+  đo + ghi số + phân pha, không chặn; nghỉ ≥ 3 phút giữa
+  mọi lượt; ghi nhiệt độ pin từng lượt; mỗi lượt một file
+  summary riêng (đổi tên sau từng lượt như PERF-04). Lệnh
+  theo khuôn PERF-04: `flutter drive --profile
+  --enable-impeller --driver=test_driver/perf_driver.dart
+  --target=integration_test/perf_masterpiece_test.dart`
+  (và bản `--no-enable-impeller`), cộng `--no-dds` như lệ
+  AVD. Số AVD chỉ indicative; chỉ số A23 mới có hiệu lực
+  cổng và mới là căn cứ hạ nấc (§2.5).
+- **PERF-04 chạy lại** indicative trên AVD từ main mới (hộp
+  tranh đổi có thể đổi chi phí raster của màn hoàn thành
+  thường) — ghi số trong hồ sơ §6; cổng PERF-04 trên máy
+  chuẩn đã PASS ở UI-3, không đo lại trừ khi số AVD lệch
+  hẳn, khi đó báo issue #2 xin quyết định riêng.
+- **Nghiệm thu của Paul trên A23** (cổng phát hành, không
+  chặn merge): hoàn thành một bức thường + một masterpiece
+  ở cả hai theme — tranh đủ to để ngắm, mộc không che tranh,
+  nghi thức vàng "đủ ấn tượng" theo mắt Paul; TalkBack thủ
+  công: nhãn tile masterpiece + màn hoàn thành đọc đúng
+  (rubric §5.3). Nhận xét của Paul là chốt cuối cho phần
+  nhìn (như lệ UI-3).
+
+## §7 — Phạm vi file theo PR + nhánh cổng UI-3.1
+
+Paul là code owner duy nhất; lời duyệt tính cho đúng head
+lúc đăng (lệ đứng yên).
+
+| PR | Đường chạm chính | Paul duyệt gì |
+|---|---|---|
+| Contract | `harness/contracts/UI-3.1.md` (file này) | §0.1–§0.8 theo lời duyệt thống nhất §0 |
+| Test | 3 file test mới §4.1 + `integration_test/perf_masterpiece_test.dart`; cộng có kiểm soát vào 2 file token test (UI31-T1-15/16); sửa khóa §4.3 (completion_ritual_test, completion_screen/story nếu có, thresholds.yaml khóa trần); golden §4.3 qua tree-sync PC; `harness/tests.lock` | Danh sách đỏ kỳ vọng §4.2 + phạm vi sửa khóa §4.3 + giá trị vàng đã ghim |
+| Feat | `lib/features/completion/completion_screen.dart` (hộp §2.1, mộc §2.2/§2.4, nghi thức §2.5, hàm thuần rect render — đặt trong cùng file hoặc file riêng cùng thư mục), `lib/features/puzzle_select/puzzle_select_screen.dart` (viền/pill §2.3, mộc tile vàng §2.4), `lib/theme/paper_fox_tokens.dart` (trường `masterpieceGold`), `lib/app.dart` (hai dòng `isMasterpiece:` ở :860/:960); `tool/check_e_step.sh` nhánh UI-3.1 (dưới đây) + `tool/evaluate.sh` một dòng, `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml UI-3.1 áp qua web UI (phòng gửi file hoàn chỉnh + link edit đúng nhánh, kiểm thụt lề + tiền tố `bash tool/` theo bài học WORDS-2) |
+
+Không PR nào của bước này sửa `.github/CODEOWNERS`,
+`harness/ux_rubric.md`, `content/`, `config/`, DAO/DB,
+`lib/engine/**`, `.maestro/`, `integration_test/perf_test.dart`,
+`integration_test/perf_ritual_test.dart`,
+`test_driver/perf_driver.dart`.
+
+**Nhánh `check_e_step.sh UI-3.1`** (feat cài đúng định nghĩa
+này, không tự nới — cùng khuôn nhánh UI-3/UI-4):
+
+- File phải tồn tại: `lib/features/completion/completion_screen.dart`,
+  `lib/features/puzzle_select/puzzle_select_screen.dart`,
+  `lib/theme/paper_fox_tokens.dart`, 3 file test mới §4.1,
+  `integration_test/perf_masterpiece_test.dart`, và mọi
+  golden nêu tên ở §4.3.
+- Không test bị skip trong 3 file test mới và
+  `perf_masterpiece_test.dart` (grep `skip:`/`@Skip(`/`markTestSkipped(`
+  như lệ).
+- Mọi ID `UI31-T1-01`..`UI31-T1-14` có mặt đúng một lần
+  trong đúng file §4.1 của chúng; `UI31-T1-15`/`UI31-T1-16`
+  đúng một lần trong đúng file token test của chúng;
+  `PERF-05` có mặt trong `perf_masterpiece_test.dart`.
+- Cả hai call site `CompletionScreen(` trong `lib/app.dart`
+  đều truyền `isMasterpiece` (grep đếm = 2).
+- Cấm `Color(0x`/`Colors.` trong `lib/features/` (cổng UI-1);
+  cấm `BackdropFilter|ImageFilter|MaskFilter.blur|ShaderMask|FragmentShader`
+  trong `lib/features/completion/` (C4 của UI-3 giữ nguyên).
+- `masterpieceGold` xuất hiện trong `lib/theme/paper_fox_tokens.dart`
+  và không xuất hiện dạng màu chữ của `Text` trong
+  `lib/features/completion/` + `lib/features/puzzle_select/`
+  (luật §2.6 — kiểm bằng grep mẫu `color: tokens.masterpieceGold`
+  trong hai thư mục; cách kiểm chính xác chốt ở PR feat
+  theo cấu trúc code thật, không nới sang cấm dùng làm
+  vòng/viền).
+- `harness/tests.lock` có mục cho 3 file test mới,
+  `perf_masterpiece_test.dart` và mọi golden §4.3.
+- `harness/thresholds.yaml` có khóa
+  `ritual_masterpiece_max_ms` (grep).
+- Xanh thì in đúng `check_e_step: OK for UI-3.1`.
+
+## §8 — Điều kiện merge / xong bước
+
+Theo luồng merge của dự án tại thời điểm chạy chồng (Claude
+merge, hoặc ủy quyền tạm khi còn hiệu lực — ba khóa: Opus OK
+trên đúng head, Paul duyệt code owner trên đúng head, CI
+5/5 trên head đó):
+
+- CI 5/5 trên PR feat và trên main sau merge;
+  `check_e_step.sh UI-3.1` OK; `verify_tests_lock` OK.
+- **Diff `test/` + `tests.lock` giữa nhánh test và nhánh
+  feat rỗng** (lệ chồng UI-1..UI-4/WORDS-1/LAND-1/SAVE-1) —
+  trừ đúng các mục sửa khóa §4.3 đã duyệt ở PR test mà cả
+  hai nhánh cùng mang.
+- **Golden ngoài danh sách §4.3 đổi byte thì DỪNG và báo
+  issue #2.**
+- Toàn suite tại máy xanh (số ca ghi trong PR); validator
+  manifest 0 error (bước này không đụng dữ liệu — chạy để
+  chứng minh không hồi quy pipeline).
+- Maestro các flow hiện có xanh không sửa một byte.
+- Bước 9 trên main PASS; §6.1 giả lập đạt chuẩn PASS và có
+  hồ sơ; §6.2 là cổng phát hành (PERF-05 trên A23 + nghiệm
+  thu Paul), không chặn merge — trừ khi Paul quyết khác khi
+  duyệt §0.
+- Hàng đợi `harness/MUSE_STEPS.md` cập nhật: UI-3.1 xong →
+  kế tiếp **RAMP-1**; mode select §0.5(b) và trần cache
+  §0.5(c) của WORDS-1 giữ nguyên vị trí; SOUND-1 sau khi
+  xong hết UI.
+
+## §9 — Ghi nhận
+
+### 9.1 Kiểm xung đột với điểm ghim của UI-4 (kiểm lại khi viết)
+
+Đánh giá trước của phòng (queue-ui31-scope) là **không xung
+đột**; kiểm lại từng điểm ghim của UI-4 tại main `dac76aa`:
+
+1. **UI-4 §2.3 — "Masterpiece vị trí 24 là đích cuối tuyến:
+   giữ nguyên pill "Masterpiece" + viền phân biệt hiện có
+   (S3-04a); khi solved mang dấu mộc + ngày như mọi tile
+   solved."** UI-3.1 giữ nguyên *hình thức và sự hiện diện*
+   của cả ba tín hiệu (pill, viền, mộc + ngày) và chỉ đổi
+   **màu** của viền/pill (primary → vàng) và **biến thể**
+   của mộc khi solved (thường → vàng). §2.3 của UI-4 không
+   ghim mã màu của viền/pill (màu primary đến từ code
+   S3-04a, không phải chữ của UI-4), và §1.4 của UI-4 ghi
+   mộc tile "dùng lại cùng ngôn ngữ UI-3 §2.4" — biến thể
+   vàng của UI-3.1 là cùng ngôn ngữ đó (đĩa + vòng +
+   monogram), cộng vòng kép. **Kết luận: không xung đột
+   trực tiếp với chữ đã ghim của UI-4**; đây là lớp bổ sung
+   của bước sau trên nền UI-4 đã merge, đúng như đánh giá ở
+   queue. Hệ quả thực tế duy nhất: 2 golden tile masterpiece
+   đổi byte — đã kê ở §4.3 theo cơ chế tạo lại có kiểm soát,
+   không phải sửa contract UI-4.
+2. **UI-4 §1.4 — nhãn semantics tile:** UI-3.1 không đổi một
+   ký tự (§0.6) → không xung đột; hậu tố "`, in progress…`"
+   và luật locked-thắng giữ nguyên.
+3. **UI-4 §2.5 I1 (không đổi dữ liệu):** UI-3.1 không
+   migration, không đổi schema/manifest → không xung đột.
+4. **Phụ lục UI-4 (3 ghi nhận Paul duyệt 13/12/2026):** cả
+   ba (thẻ Continue có thể cũ sau Play again; không hỏi lại
+   quyền sở hữu lúc chạm Continue; tile vừa locked vừa
+   solved giữ hiển thị) — UI-3.1 không đụng thẻ Continue và
+   không đổi luật hiển thị locked/solved (tile locked
+   masterpiece vẫn là ổ khóa thắng; mộc vàng chỉ khi solved
+   và không locked theo đúng thứ tự tín hiệu hiện tại) →
+   không xung đột.
+5. **UI-3 §2.4 (mộc hoàn thành là điểm ghim của UI-3, được
+   UI-4 §1.4 dẫn lại):** UI-3.1 sửa kích thước + neo của
+   chính mộc này — đây là **mục đích gốc của bước** theo
+   góp ý nghiệm thu của Paul (§0.1.2), thực hiện bằng
+   contract mới của bước sau, không phải sửa lặng UI-3.
+
+### 9.2 Nợ và việc không thuộc bước này (giữ nguyên hàng đợi)
+
+- Nợ test nhánh từ chối của `_creationYearField` (WORDS-2):
+  không thuộc UI-3.1 (§3).
+- Nợ test chạm đúp thẻ Continue (UI-4) và hai khoản nợ
+  SAVE-1 (khe đua chuỗi-ghi/xóa-khi-giải; test toàn trị
+  `inProgressPercent`): không thuộc bước này.
+- Guard §8 của SAVE-1 trong `check_e_step.sh` qua trống
+  trên CI vì checkout nông (phát hiện ở WORDS-2): không
+  thuộc bước này; nhánh UI-3.1 không dựa vào guard đó.
+- Test nhánh từ chối của loader cho cờ `masterpiece` (có
+  mặt mà không phải bool → FormatException, SA-MP-1) đã có
+  từ S3-04a — UI-3.1 không mở lại.
+
+### 9.3 Chưa có nguồn — cấm tự điền
+
+1. **Số dp phụ của skin tile** ngoài những gì §2 ghim (bo
+   góc pill vàng, độ dày vòng trong của mộc tile ngoài tỉ
+   lệ đã nêu): không nguồn số — golden + test hình học khóa
+   ở chồng test/feat, contract không bịa thêm.
+2. **Hình học nguyệt quế** nếu Paul chọn phương án (b) ở
+   §0.4: chưa có đặc tả số nào (số lá/góc/bán kính) — phải
+   chốt thành số trong §0 trước PR test, không để feat tự vẽ.
+3. **Sàn chiều cao hộp tranh** cho bề mặt ngang/thấp: §0.2
+   đề xuất không sàn; nếu Paul muốn, số phải đến từ lời
+   duyệt của Paul.
+4. **Dấu masterpiece trên thẻ theme (Shelf):** §0.7 đề xuất
+   không làm; một tín hiệu như vậy chưa có nguồn chốt —
+   không tự cộng.
+5. **Âm thanh/haptic cho nghi thức masterpiece:** thuộc
+   SOUND-1, chưa có chốt cho bước này — không cài.
+
+### 9.4 Hồ sơ lý do (5 trường, rubric §5.2(c))
+
+- **Quyết định:** hộp tranh hoàn thành theo luật 50% vùng
+  cuộn cho mọi bức; mộc thường thu còn 36 dp và neo theo
+  rect tranh render thật; masterpiece thành biến thể vàng
+  xuyên suốt (viền/pill tile, mộc tile, mộc + nghi thức màn
+  hoàn thành) với token vàng mới và trần nghi thức riêng
+  3.000 ms + cổng PERF-05.
+- **Lý do:** nghiệm thu máy thật của Paul cho thấy mộc 56 dp
+  trên tranh 240 dp che mất phần thưởng chính của màn (bức
+  tranh), và UI-4 đã biến puzzle select thành tuyến sáng
+  dần tới masterpiece ở vị trí 24 — nhưng đích của tuyến
+  hiện chỉ khác tile thường bằng một pill màu xanh mực, và
+  khoảnh khắc hoàn thành masterpiece không khác gì bức
+  thường. Vàng + nghi thức riêng làm đích của tuyến xứng
+  đáng mà không đổi mô hình album đã chốt.
+- **Nguyên tắc tâm lý theo số:** **P4** (tranh + truyện là
+  phần thưởng — tranh to lên, mộc lùi lại), **P6** (khớp kỳ
+  vọng: "special one" phải nhìn khác hẳn từ trước khi chơi
+  tới lúc hoàn thành; tín hiệu không chỉ bằng màu — vòng
+  kép + pill + viền), **P1** (không điểm số/streak: nghi
+  thức dài hơn là nghi lễ, không phải áp lực; trần riêng có
+  cổng đo, không phá trần của bức thường), **P7** (chữ pill
+  giữ cặp tương phản chuẩn; reduced-motion/TalkBack về
+  trạng thái cuối như mọi nghi thức).
+- **Nhịp phiên:** nhịp 4 (kết phiên trên khoảnh khắc hoàn
+  thành) cho cả hai phần; phần nhận diện tile thuộc nhịp 2
+  (chọn puzzle — đích tuyến phải nhìn thấy từ lúc chọn).
+- **Phương án đã loại:** neo mộc theo hộp với hộp 50% (mộc
+  lạc vào vùng letterbox trống — đúng lỗi Paul bắt ở UI-3
+  theo dạng mới); mộc vàng chồng thêm cạnh mộc thường (hai
+  tín hiệu solved trên một tile — trái luật một-tín-hiệu
+  của UI-4 §2.3); chữ nhỏ trên nền vàng đặc (không đạt
+  chuẩn chữ thân — §2.3); dùng `hintInner` 0xFFFFD600 làm
+  vàng (hằng bàn chơi đã khóa của S2-02, sai lớp token);
+  suy masterpiece từ vị trí 24 lúc chạy (vị trí là luật dữ
+  liệu của validator, nguồn chạy duy nhất là cờ —
+  §1.3); phá trần 2.500 ms chung cho mọi bức (Paul yêu cầu
+  trần riêng cho masterpiece, bức thường giữ nguyên).
+
+### 9.5 Sự kiện đã kiểm chứng (sự kiện → nguồn)
+
+1. Góp ý gốc (mộc to/che tranh, tranh ~nửa màn) + quyết
+   để sau UI-4 → Paul, phòng build 22:03–22:06 AEDT
+   11/12/2026; hàng đợi ở `harness/MUSE_STEPS.md` (mục
+   UI-4, dòng 259; mục WORDS-2, dòng 265).
+2. Bộ ba Masterpiece + trần riêng + đo lại cổng riêng →
+   Paul chốt 07:55 AEDT 13/12/2026 qua điều phối;
+   `~/workspace/puzze-game/queue-ui31-scope.md`.
+3. Hộp 240 dp + mộc 56×56 neo góc hộp + nghi thức 1.800 ms
+   ba nấc → `lib/features/completion/completion_screen.dart`
+   (dòng 27, 380–415, 481–526) tại main `dac76aa`; contract
+   UI-3 §2.2/§2.3/§2.4.
+4. Cờ masterpiece: schema `manifest.schema.json:28`;
+   validator SA-MP-2/SA-CI-3 (`validate_manifest.py:60,
+   386`); loader `asset_loader.dart:42–46, 167–190`; đúng
+   5 bản ghi `true` tại vị trí 24 (đếm trực tiếp trên
+   `content/manifest.json` tại main `dac76aa`).
+5. Nhận diện tile hiện tại (pill + viền primary + hậu tố
+   semantics) → S3-04a SA-MP-3; code
+   `puzzle_select_screen.dart` (`_PuzzleCard`, dòng
+   ~186–390) tại main `dac76aa`; mộc tile `_TileSeal`
+   36×36 cùng file (dòng ~395–434); UI-4 §2.3.
+6. Không có token vàng; primary Sáng/Tối không phải vàng →
+   `lib/theme/paper_fox_tokens.dart` (20 trường; bộ Sáng
+   `primary 0xFF2E4C54`, bộ Tối `primary 0xFFB0C29D`).
+   Tỉ lệ WCAG ở §0.4 do phòng tính tại máy theo công thức
+   chuẩn (ghi rõ là số tính, chốt cuối ở PR test).
+7. Shelf không có tile puzzle → `lib/features/theme_select/`
+   trọn thư mục tại main `dac76aa` (chỉ thẻ theme + thẻ
+   Continue).
+8. Test/golden đã khóa bị đụng → `harness/tests.lock` (106
+   dòng; các dòng 20, 21, 22, 37, 77, 87, 99) + grep trực
+   tiếp các file ở §1.5 tại main `dac76aa`.
+9. Luật cổng PERF phương án A → UI-3 §0.8/§6;
+   `harness/thresholds.yaml` (`perf_04_p90_ms: 16`,
+   `ritual_max_ms: 2500`).
+10. SOUND-1 sau khi xong hết UI → Paul chốt 13/12/2026;
+    `~/workspace/puzze-game/queue-sound-1.md`.
