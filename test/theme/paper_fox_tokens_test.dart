@@ -202,12 +202,15 @@ void main() {
   // masterpiece gold value and its UI-class
   // contrast in the LIGHT set. The gold is a
   // graphics/UI colour, so it is pinned against
-  // disc and surface at the UI class (3.0) — the
-  // rejected candidate 0xFFB8860B measures 2.99
-  // against disc and must fail the contrast
-  // assert (the §5 mutant for this case).
+  // disc and surface at the UI class (3.0).
+  // Order matters: the contrast asserts run
+  // FIRST so the §5 mutant 0xFFB8860B (2.99
+  // against disc) goes red at the contrast lock;
+  // the value pin runs last and is proven by a
+  // second mutant that clears contrast (e.g.
+  // 0xFFA97A10) and must go red at the value
+  // assert.
   test('UI31-T1-15 masterpiece gold value and contrast (light)', () {
-    expect(t.masterpieceGold, const Color(0xFFA97A0F));
     expect(
       _ratio(t.masterpieceGold, t.disc),
       greaterThanOrEqualTo(_ui),
@@ -218,5 +221,6 @@ void main() {
       greaterThanOrEqualTo(_ui),
       reason: 'gold on surface must clear the UI class',
     );
+    expect(t.masterpieceGold, const Color(0xFFA97A0F));
   });
 }

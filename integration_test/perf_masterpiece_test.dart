@@ -21,12 +21,18 @@
 // lib/app.dart, mirrored here by hand.
 //
 // Trace window (contract §6.2, unlike PERF-04):
-// ONLY the completion ritual is traced — the
-// first 8 pieces are placed OUTSIDE the trace,
-// and `traceAction` wraps the last placement,
-// the completion screen's mount and the ritual
-// running to its final state (pumpAndSettle only
-// returns once the finite controller is done).
+// ONLY the completion screen is traced — all 9
+// placements (including the last one and its
+// snap) run OUTSIDE the trace; onCompleted only
+// records the elapsed time, and `traceAction`
+// wraps exactly the completion screen's push
+// (its mount and route transition) and the
+// ritual running to its final state
+// (pumpAndSettle only returns once the finite
+// controller is done). Deferring the push out
+// of onCompleted is the one deliberate
+// deviation from the shell's wiring; it is what
+// pins the window start at the mount.
 // The gate law is PERF-04's Option A, judged on
 // the real reference device from the timeline
 // summary (median of 5 runs, build p90 and
@@ -204,46 +210,51 @@ void main() {
   testWidgets(
     'PERF-05 traced masterpiece 3x3 solve into the gold ritual final state',
     (tester) async {
-      late NavigatorState nav;
       var completions = 0;
+      Duration? completedElapsed;
       await _pumpPlay(
         tester,
         onCompleted: (elapsed) {
           completions++;
-          nav.push(
-            MaterialPageRoute<void>(
-              builder: (_) => CompletionScreen(
-                puzzleName: _asset.title,
-                elapsed: elapsed,
-                image: const ResizeImage(
-                  AssetImage('content/packs/animals/1/a1p24/play.webp'),
-                  width: 1080,
-                ),
-                story: _asset.textEn,
-                isMasterpiece: _asset.masterpiece,
-                onPlayAgain: () {},
-              ),
-            ),
-          );
+          completedElapsed = elapsed;
         },
       );
-      nav = tester.state<NavigatorState>(find.byType(Navigator));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
       await _waitForImage(tester);
       expect(_painter(tester).image, isNotNull);
       final order = _painter(tester).trayOrder.order;
 
-      // Untraced: the first 8 pieces go home
-      // outside the measured window (§6.2).
-      for (var piece = 0; piece < 8; piece++) {
+      // Untraced: all 9 pieces go home outside
+      // the measured window (§6.2), and the play
+      // screen is pumped until completion fires.
+      for (var piece = 0; piece < 9; piece++) {
         await _placeHome(tester, piece, order);
       }
+      for (var i = 0; i < 200 && completions == 0; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(completions, 1);
+      expect(completedElapsed, isNotNull);
 
-      // Traced: the last placement, the
-      // completion screen mounting, and the
-      // masterpiece ritual running to its final
-      // state — the whole PERF-05 window.
+      // Traced: the completion screen mounting
+      // and the masterpiece ritual running to its
+      // final state — the whole PERF-05 window.
       await binding.traceAction(() async {
-        await _placeHome(tester, 8, order);
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) => CompletionScreen(
+              puzzleName: _asset.title,
+              elapsed: completedElapsed!,
+              image: const ResizeImage(
+                AssetImage('content/packs/animals/1/a1p24/play.webp'),
+                width: 1080,
+              ),
+              story: _asset.textEn,
+              isMasterpiece: _asset.masterpiece,
+              onPlayAgain: () {},
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
       }, reportKey: 'timeline');
 
