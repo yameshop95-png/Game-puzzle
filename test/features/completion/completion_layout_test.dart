@@ -239,16 +239,17 @@ void main() {
         36,
       );
       final seal = tester.getRect(find.byKey(_seal));
-      expect(seal.width, closeTo(36, 1), reason: 'seal is 36dp wide');
-      expect(seal.height, closeTo(36, 1), reason: 'seal is 36dp high');
+      // Contract §4.2 oracle tolerance: 0.5dp.
+      expect(seal.width, closeTo(36, 0.5), reason: 'seal is 36dp wide');
+      expect(seal.height, closeTo(36, 0.5), reason: 'seal is 36dp high');
       expect(
         seal.left,
-        closeTo(expected.left, 1),
+        closeTo(expected.left, 0.5),
         reason: 'seal left follows the rendered rect (aspect $aspect)',
       );
       expect(
         seal.top,
-        closeTo(expected.top, 1),
+        closeTo(expected.top, 0.5),
         reason: 'seal top follows the rendered rect (aspect $aspect)',
       );
       // And NOT the box anchor: on the letterboxed
@@ -305,10 +306,15 @@ void main() {
     tester,
   ) async {
     _useSurface(tester, 800, 1200);
+    // Never inherit or leak the static tier override.
+    CompletionScreen.debugRitualTierOverride = null;
+    addTearDown(() => CompletionScreen.debugRitualTierOverride = null);
     // The ordinary cap, read from thresholds like
     // the locked ritual tests do (never hard-coded).
+    // Anchored so a key such as masterpiece_ritual_max_ms
+    // can never be picked up instead.
     final cap = int.parse(
-      RegExp(r'ritual_max_ms:\s*(\d+)')
+      RegExp(r'^\s*ritual_max_ms:\s*(\d+)', multiLine: true)
           .firstMatch(File('harness/thresholds.yaml').readAsStringSync())!
           .group(1)!,
     );
@@ -329,13 +335,41 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // Contract §4.2 order: picture -> name -> story -> Time.
+    final picY = tester.getTopLeft(find.byType(Image)).dy;
+    final nameY = tester.getTopLeft(find.text('Niagara')).dy;
+    final storyY = tester.getTopLeft(find.text(_story)).dy;
+    final timeY = tester.getTopLeft(find.text('Time: 4:58')).dy;
+    expect(picY < nameY, isTrue, reason: 'picture above name');
+    expect(nameY < storyY, isTrue, reason: 'name above story');
+    expect(storyY < timeY, isTrue, reason: 'story above Time');
+    expect(
+      find.textContaining('Best'),
+      findsNothing,
+      reason: 'an ordinary picture never shows Best',
+    );
+    expect(
+      _semanticsLabels(tester).any((l) => l.contains('Best')),
+      isFalse,
+      reason: 'no Best in semantics either',
+    );
+
     // All three tiers land on the identical final
     // state (the UI3-T1-12 invariant, kept).
     final snapshots = <CompletionRitualTier, (List<Offset>, List<String>)>{};
     for (final tier in CompletionRitualTier.values) {
       CompletionScreen.debugRitualTierOverride = tier;
+      // Tear the tree down so the new tier is really
+      // read by a fresh State, not a retained one.
+      await tester.pumpWidget(const SizedBox.shrink());
       await _pumpScreen(tester, image: MemoryImage(_onePixelPng));
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(_sealMasterpiece),
+        findsNothing,
+        reason: '$tier never grows the gold seal',
+      );
+      expect(find.textContaining('Best'), findsNothing, reason: '$tier Best');
       snapshots[tier] = (
         <Offset>[
           tester.getTopLeft(find.byType(Image)),
@@ -348,6 +382,18 @@ void main() {
       );
     }
     final reference = snapshots[CompletionRitualTier.pageTurn]!;
+    // Opus's draft asserted a label containing
+    // 'Niagara'; measured on the real screen the
+    // semantics labels are [Completed, <story>,
+    // Play again, Back to themes] — the puzzle name
+    // carries no semantics label (verified by a
+    // diagnostic run, 13/12/2026). The non-vacuous
+    // check therefore pins the 'Completed' label.
+    expect(
+      reference.$2.any((l) => l.contains('Completed')),
+      isTrue,
+      reason: 'semantics snapshot must not be vacuously empty',
+    );
     for (final tier in CompletionRitualTier.values) {
       expect(snapshots[tier]!.$1, reference.$1, reason: '$tier layout');
       expect(snapshots[tier]!.$2, reference.$2, reason: '$tier semantics');

@@ -386,8 +386,22 @@ void main() {
       isFalse,
       reason: 'the masterpiece ritual must finish inside its own cap',
     );
+    // The final state is reached AT the cap, not after a settle.
+    _expectGoldSeal();
+    final monogram = find
+        .descendant(of: find.byKey(_seal), matching: find.byType(RichText))
+        .first;
+    final atCap = tester.renderObject<RenderBox>(monogram).getTransformTo(null);
+    // Nothing may move after the cap: a ticker-free
+    // (Timer-driven) late phase is caught here.
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester.renderObject<RenderBox>(monogram).getTransformTo(null),
+      atCap,
+      reason: 'the seal is already at rest at the cap',
+    );
+    expect(tester.hasRunningAnimations, isFalse);
     await tester.pumpAndSettle();
-    expect(tester.binding.hasScheduledFrame, isFalse);
     _expectGoldSeal();
 
     // (c) No gold text anywhere on the screen.
@@ -550,6 +564,18 @@ void main() {
       isTrue,
       reason: 'the pill text must lie inside the pill at 200%',
     );
+    // RenderParagraph is sized by its constraints, so the
+    // containment above holds even when a fixed-height pill
+    // clips the glyphs; the text must also get its full
+    // laid-out height at its own width.
+    final paragraph = tester.renderObject<RenderBox>(pillText);
+    expect(
+      paragraph.size.height,
+      greaterThanOrEqualTo(
+        paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
+      ),
+      reason: 'a fixed-height pill must not squeeze the 200% text',
+    );
     // The tile itself is still tappable.
     var selected = 0;
     await _pumpTiles(
@@ -624,6 +650,7 @@ void main() {
     );
     await tester.pump(Duration(milliseconds: cap));
     expect(tester.hasRunningAnimations, isFalse);
+    _expectGoldSeal();
     await tester.pumpAndSettle();
     _expectGoldSeal();
     expect(find.text('The words path story for the same record.'), findsOneWidget);
