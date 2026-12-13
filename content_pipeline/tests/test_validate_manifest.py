@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from validate_manifest import check_duplicates, main, validate, validate_data  # noqa: E402
+from validate_manifest import check_duplicates, check_reference_lock, main, validate, validate_data  # noqa: E402
 
 TEXT_60_WORDS = " ".join(
     ["Van Gogh painted this field in the summer of 1889, while he was staying at the asylum in Saint-Remy."]
@@ -361,6 +361,212 @@ class ShortSideExceptionTests(unittest.TestCase):
         for image_id, entry in self._exceptions().items():
             self.assertGreaterEqual(entry["long_side_px"], 1600, image_id)
             self.assertLess(entry["short_side_px"], 2048, image_id)
+
+
+class Words2Tests(unittest.TestCase):
+    """Contract WORDS-2 §4, W2-T2-01..05: the Q3 word checks
+    (V1-V4) and the creation_year century string (§0.2(A)).
+
+    Red by design at the test PR: the validator has no V1-V4
+    checks yet and the schema still forces an integer
+    creation_year, so every test below fails. The feat PR turns
+    them green by adding the checks, never by editing here.
+
+    Mechanism pinned by these tests for the feat PR:
+    - V1 (token ceiling) and V2 (terminal punctuation) are
+      per-record checks inside validate(); their error messages
+      carry the codes "V1" / "V2".
+    - V3 (duplicate en_word) is cross-record, reported by
+      validate_data() alongside check_duplicates, code "V3".
+    - V4 (reference lock) runs inside validate_data() ONLY when
+      the caller passes reference=<parsed words_final_125
+      list>; main() loads content_pipeline/words_final_125.json
+      and passes it. With reference=None, V4 stays silent so
+      the synthetic-fixture suites above keep their semantics.
+      V4 consumes the reference entries' image_id / final pair.
+    - Every "-> error Vn" assertion checks the exact code in
+      the message (contract §4 anti-greenwashing law 1), and
+      the minimal manifests of W2-T2-01..03 and 05 travel with
+      a matching temporary reference so V4 cannot fire
+      off-target (law 2).
+
+    _vd() never falls back: if validate_data() has no
+    "reference" parameter it calls self.fail() naming the
+    missing V4 lock, and any TypeError raised inside the
+    validator propagates as a test error. Mutant check for the
+    feat PR: renaming the parameter must turn all five tests
+    red, not only W2-T2-04.
+    """
+
+    SENTENCE = "Every calf in the picture has its own mood."
+
+    def _vd(self, records, reference):
+        import inspect
+
+        params = inspect.signature(validate_data).parameters
+        if "reference" not in params:
+            self.fail(
+                "validate_data() has no 'reference' parameter "
+                "(contract WORDS-2 §4: V4 reference lock missing)"
+            )
+        return validate_data(records, reference=reference)
+
+    @staticmethod
+    def _ref_matching(records):
+        return [
+            {"image_id": r["image_id"], "final": r["text"]["en_word"]}
+            for r in records
+        ]
+
+    def _assert_code(self, res, code):
+        self.assertFalse(res.ok, f"expected a {code} failure, got ok")
+        self.assertTrue(
+            any(code in e for e in res.errors),
+            f"no error carrying code {code!r}: {res.errors}",
+        )
+
+    def test_w2_t2_01_token_ceiling_v1(self):
+        over = " ".join(f"w{i}" for i in range(23)) + "."
+        record = make(text__en_word=over)
+        res = self._vd([record], self._ref_matching([record]))
+        self._assert_code(res, "V1")
+
+        at = " ".join(f"w{i}" for i in range(22)) + "."
+        record = make(text__en_word=at)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_02_terminal_punctuation_v2(self):
+        cases = [
+            "A calm lake reflects the mountains at dawn",  # no mark
+            "A calm lake. The mountains reflect at dawn.",  # mark inside
+            "A calm lake reflects the mountains at dawn..",  # two marks
+        ]
+        for sentence in cases:
+            record = make(text__en_word=sentence)
+            res = self._vd([record], self._ref_matching([record]))
+            self._assert_code(res, "V2")
+
+        record = make(text__en_word="A calm lake reflects the mountains at dawn.")
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_03_duplicate_sentence_v3(self):
+        a = make(image_id="lan-001", text__en_word=self.SENTENCE)
+        b = make(
+            image_id="lan-002",
+            image__sha256="1" * 64,
+            image__phash="f" * 16,
+            text__en_word=self.SENTENCE,
+        )
+        records = [a, b]
+        res = self._vd(records, self._ref_matching(records))
+        self._assert_code(res, "V3")
+
+        b2 = make(
+            image_id="lan-002",
+            image__sha256="1" * 64,
+            image__phash="f" * 16,
+            text__en_word="A red fox sits in the tall grass.",
+        )
+        records = [a, b2]
+        res = self._vd(records, self._ref_matching(records))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_04_reference_lock_v4(self):
+        record = make(text__en_word=self.SENTENCE)
+
+        # (a) en_word differs from the reference by one character.
+        changed = self.SENTENCE[:-2] + "x."
+        res = self._vd(
+            [record], [{"image_id": "lan-001", "final": changed}]
+        )
+        self._assert_code(res, "V4")
+
+        # (b) Level 1 record missing from the reference.
+        res = self._vd([record], [])
+        self._assert_code(res, "V4")
+
+        # (c) Reference carries an image_id the manifest lacks.
+        res = self._vd(
+            [record],
+            self._ref_matching([record])
+            + [{"image_id": "lan-999", "final": self.SENTENCE}],
+        )
+        self._assert_code(res, "V4")
+
+        # (e) Reference expects a sentence the record no longer
+        # carries (en_word deleted — contract §2.3 V4(c)).
+        bare = make()
+        res = self._vd(
+            [bare], [{"image_id": "lan-001", "final": self.SENTENCE}]
+        )
+        self._assert_code(res, "V4")
+
+        # (d) Exact match: no error at all.
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+    def test_w2_t2_05_creation_year_century_string(self):
+        # (a) The Met century string for a1p10 (EN DASH U+2013)
+        # passes schema + cutoff on path (A) of §0.2.
+        record = make(
+            creation_year="18th\u201319th century",
+            text__en_word=self.SENTENCE,
+        )
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+
+        # (b) A century string outside the closed dict fails.
+        record = make(
+            creation_year="20th\u201321st century",
+            text__en_word=self.SENTENCE,
+        )
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(
+            any("creation_year" in e for e in res.errors), res.errors
+        )
+
+        # (c) null stays a schema error on path (A).
+        record = make(creation_year=None, text__en_word=self.SENTENCE)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("schema" in e for e in res.errors), res.errors)
+
+        # (d) A missing field stays a schema error, as today.
+        record = make(creation_year=_DELETE, text__en_word=self.SENTENCE)
+        res = self._vd([record], self._ref_matching([record]))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("schema" in e for e in res.errors), res.errors)
+
+
+def test_w2_t2_moved_out_of_level1_is_error():
+    # Bản ghi bị đổi level 1 -> 2 không được thoát khóa V4.
+    reference = [{"image_id": "x1", "final": "A fox sleeps."}]
+    manifests = [
+        {"image_id": "x1", "level": 2, "text": {"en_word": "A fox sleeps."}}
+    ]
+    errors = check_reference_lock(manifests, reference)
+    assert any("[V4] x1" in e and "Level 1 manifest record" in e for e in errors)
+
+
+def test_w2_t2_duplicate_reference_id_is_error():
+    # Reference trùng image_id: entry sau không được đè im lặng.
+    reference = [
+        {"image_id": "x1", "final": "A fox sleeps."},
+        {"image_id": "x1", "final": "A fox runs."},
+    ]
+    manifests = [
+        {"image_id": "x1", "level": 1, "text": {"en_word": "A fox sleeps."}}
+    ]
+    errors = check_reference_lock(manifests, reference)
+    assert any("duplicate image_id" in e for e in errors)
 
 
 if __name__ == "__main__":

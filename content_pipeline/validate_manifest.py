@@ -324,14 +324,34 @@ def check_reference_lock(
     locked final sentence in the reference file
     (content_pipeline/words_final_125.json) for its image_id.
     Errors: a Level 1 record missing from the reference; a
-    reference image_id with no manifest record; a record
-    whose en_word is missing or not a string (blocks silently
+    reference image_id with no LEVEL 1 manifest record (a
+    record moved out of Level 1 does not escape the lock); a
+    duplicate or malformed reference entry; a record whose
+    en_word is missing or not a string (blocks silently
     deleting a sentence); any single-character difference.
     Non-Level-1 records are not locked. Runs only when the
     caller passes a parsed reference (see validate_data())."""
     errors: list[str] = []
-    ref_by_id = {entry["image_id"]: entry["final"] for entry in reference}
-    manifest_ids = {m.get("image_id") for m in manifests}
+    ref_by_id: dict[str, str] = {}
+    for entry in reference:
+        rid = entry.get("image_id") if isinstance(entry, dict) else None
+        final = entry.get("final") if isinstance(entry, dict) else None
+        if not isinstance(rid, str) or not isinstance(final, str):
+            errors.append(
+                "words: [V4] reference entry is missing a string "
+                "image_id or final"
+            )
+            continue
+        if rid in ref_by_id:
+            errors.append(
+                f"words: [V4] {rid}: duplicate image_id in the "
+                "reference file"
+            )
+            continue
+        ref_by_id[rid] = final
+    manifest_ids = {
+        m.get("image_id") for m in manifests if m.get("level") == 1
+    }
     for m in manifests:
         if m.get("level") != 1:
             continue
@@ -358,7 +378,7 @@ def check_reference_lock(
         if iid not in manifest_ids:
             errors.append(
                 f"words: [V4] {iid}: reference image_id has no "
-                "manifest record"
+                "Level 1 manifest record"
             )
     return errors
 
