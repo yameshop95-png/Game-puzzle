@@ -2574,6 +2574,136 @@ if [ "$STEP" = "WORDS-2" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-3.1 branch (contract UI-3.1 §7): the 50%
+# artwork box, the 36dp seal on the rendered rect,
+# and the gold masterpiece treatment (token,
+# double-ring seals, the 2,800ms masterpiece
+# ritual under its own 3,000ms cap). Checks,
+# exactly as the contract defines them:
+#   - the step's lib files, the three new test
+#     files, the PERF-05 file and the six §4.3
+#     goldens exist;
+#   - no skipped tests in the new test files;
+#   - every UI31-T1-01..16 test ID is declared
+#     exactly once, in its pinned file, and
+#     nowhere else under test/;
+#   - PERF-05 is declared in the masterpiece perf
+#     file;
+#   - both CompletionScreen call sites in
+#     lib/app.dart pass the asset's own masterpiece
+#     flag, and no isMasterpiece literal exists
+#     anywhere under lib/ (contract §7(a));
+#   - masterpieceGold never styles text in the two
+#     feature folders (§7(a): the gold monogram
+#     goes through the text theme);
+#   - no raw colour literals under lib/features/
+#     and no filter/shader under
+#     lib/features/completion/ (§7(b));
+#   - harness/thresholds.yaml carries the
+#     masterpiece ritual cap key;
+#   - harness/tests.lock carries the step's test
+#     files and goldens;
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "UI-3.1" ]; then
+  u31_files="harness/contracts/UI-3.1.md lib/features/completion/completion_screen.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/theme/paper_fox_tokens.dart test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png"
+  for u31_f in $u31_files; do
+    if [ ! -f "$u31_f" ]; then
+      echo "FAIL: $u31_f does not exist"
+      exit 1
+    fi
+  done
+  u31_tests="test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $u31_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(|skipTest\(" $u31_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-3.1 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  for u31_id in 01 02 03 04; do
+    u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-$u31_id" test/features/completion/completion_layout_test.dart || true)
+    if [ "$u31_n" != "1" ]; then
+      echo "FAIL: UI31-T1-$u31_id declared $u31_n times in completion_layout_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for u31_id in 05 06 07; do
+    u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-$u31_id" test/features/puzzle_select/masterpiece_gold_test.dart || true)
+    if [ "$u31_n" != "1" ]; then
+      echo "FAIL: UI31-T1-$u31_id declared $u31_n times in masterpiece_gold_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for u31_id in 08 09 10 11 12 13 14; do
+    u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-$u31_id" test/features/completion/completion_masterpiece_test.dart || true)
+    if [ "$u31_n" != "1" ]; then
+      echo "FAIL: UI31-T1-$u31_id declared $u31_n times in completion_masterpiece_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-15" test/theme/paper_fox_tokens_test.dart || true)
+  if [ "$u31_n" != "1" ]; then
+    echo "FAIL: UI31-T1-15 declared $u31_n times in paper_fox_tokens_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+    exit 1
+  fi
+  u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-16" test/theme/paper_fox_tokens_dark_test.dart || true)
+  if [ "$u31_n" != "1" ]; then
+    echo "FAIL: UI31-T1-16 declared $u31_n times in paper_fox_tokens_dark_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+    exit 1
+  fi
+  u31_others=$(grep -rlE "(test|testWidgets)\('UI31-T1-" test/ | grep -v "test/features/completion/completion_layout_test.dart" | grep -v "test/features/puzzle_select/masterpiece_gold_test.dart" | grep -v "test/features/completion/completion_masterpiece_test.dart" | grep -v "test/theme/paper_fox_tokens_test.dart" | grep -v "test/theme/paper_fox_tokens_dark_test.dart" || true)
+  if [ -n "$u31_others" ]; then
+    echo "FAIL: UI31-T1-* declared outside the five pinned files:"
+    echo "$u31_others"
+    exit 1
+  fi
+  if ! grep -q "PERF-05" integration_test/perf_masterpiece_test.dart; then
+    echo "FAIL: PERF-05 missing from integration_test/perf_masterpiece_test.dart"
+    exit 1
+  fi
+  u31_calls=$(awk '
+    /CompletionScreen\(/ { inblock=1; passed=0 }
+    inblock && /\.masterpiece/ { passed=1 }
+    inblock && /onPlayAgain/ { if (passed) n++; inblock=0 }
+    END { print n+0 }
+  ' lib/app.dart)
+  if [ "$u31_calls" != "2" ]; then
+    echo "FAIL: $u31_calls CompletionScreen call sites pass the asset masterpiece flag in lib/app.dart (contract UI-3.1 §7(a): exactly 2)"
+    exit 1
+  fi
+  if grep -rnE "isMasterpiece:[[:space:]]*(true|false)" lib/; then
+    echo "FAIL: hardcoded isMasterpiece literal under lib/ (contract UI-3.1 §7(a): the flag comes from the asset)"
+    exit 1
+  fi
+  if grep -rn "masterpieceGold" lib/features/completion/ lib/features/puzzle_select/ | grep "TextStyle"; then
+    echo "FAIL: masterpieceGold used in a TextStyle in the completion/puzzle_select features (contract UI-3.1 §7(a): gold text goes through the text theme)"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/completion/; then
+    echo "FAIL: forbidden filter/shader under lib/features/completion/ (contract UI-3.1 §7(b))"
+    exit 1
+  fi
+  if ! grep -qE "^[[:space:]]*ritual_masterpiece_max_ms:" harness/thresholds.yaml; then
+    echo "FAIL: ritual_masterpiece_max_ms missing from harness/thresholds.yaml (contract UI-3.1 §0.5)"
+    exit 1
+  fi
+  for u31_f in test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/theme/paper_fox_tokens_test.dart test/theme/paper_fox_tokens_dark_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png; do
+    if ! grep -q "$u31_f" harness/tests.lock; then
+      echo "FAIL: $u31_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test

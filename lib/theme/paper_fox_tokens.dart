@@ -31,6 +31,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     required this.isDark,
     required this.onSnackbar,
     required this.selectInnerThemed,
+    required this.masterpieceGold,
   });
 
   /// Page background (warm paper).
@@ -113,6 +114,14 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   /// for the UI-1 tests.
   final Color selectInnerThemed;
 
+  /// Masterpiece gold (contract UI-3.1 §2.6,
+  /// §0.4; field 21): a graphics/UI colour ONLY —
+  /// tile borders, seal rings, the pill outline.
+  /// Never body text and never a fill behind small
+  /// text (the UI-1 §4 colour-class rule, as for
+  /// [tertiaryFox]).
+  final Color masterpieceGold;
+
   /// The approved tier-1 LIGHT set (contract
   /// UI-1 §4; palette verdicts 7516429042,
   /// 7522492383, 7527186574).
@@ -137,6 +146,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     isDark: false,
     onSnackbar: Color(0xFFFAF5EA),
     selectInnerThemed: Color(0xFF1565C0),
+    masterpieceGold: Color(0xFFA97A0F),
   );
 
   /// The approved tier-1 DARK set (contract UI-2
@@ -166,6 +176,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     isDark: true,
     onSnackbar: Color(0xFFF1E6CF),
     selectInnerThemed: Color(0xFF64B5F6),
+    masterpieceGold: Color(0xFFE3B341),
   );
 
   // The six board constants, locked verbatim by
@@ -211,6 +222,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     bool? isDark,
     Color? onSnackbar,
     Color? selectInnerThemed,
+    Color? masterpieceGold,
   }) {
     return PaperFoxTokens(
       surface: surface ?? this.surface,
@@ -233,6 +245,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
       isDark: isDark ?? this.isDark,
       onSnackbar: onSnackbar ?? this.onSnackbar,
       selectInnerThemed: selectInnerThemed ?? this.selectInnerThemed,
+      masterpieceGold: masterpieceGold ?? this.masterpieceGold,
     );
   }
 
@@ -268,6 +281,11 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
       selectInnerThemed: Color.lerp(
         selectInnerThemed,
         other.selectInnerThemed,
+        t,
+      )!,
+      masterpieceGold: Color.lerp(
+        masterpieceGold,
+        other.masterpieceGold,
         t,
       )!,
     );
