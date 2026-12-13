@@ -546,9 +546,11 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   giá trị theo §0.4 được duyệt, ghim ở PR test bằng assert
   giá trị + contrast (gold với `disc` và với `surface` của
   chính bộ ≥ `contrast_ui` 3.0; gold không được dùng làm màu
-  chữ — cổng grep §7 kiểm không có `color: tokens.masterpieceGold`
-  trên widget `Text` trong hai thư mục bị chạm, theo đúng
-  cách cổng UI-1 gác `tertiaryFox` là màu đồ họa).
+  chữ — luật chính là assert chạy thật UI31-T1-08(c) +
+  pill-chữ-`ink` ở UI31-T1-05; cổng grep §7 là lớp phụ, mẫu
+  ghim ở §7 là `TextStyle\(.*masterpieceGold` trong hai thư
+  mục bị chạm, theo đúng cách cổng UI-1 gác `tertiaryFox`
+  là màu đồ họa).
 - Ngoài trường này: không token mới, không đổi giá trị token
   nào đã khóa.
 
@@ -580,11 +582,13 @@ nhánh cổng UI-3.1, PERF-05 (§6.2).
 
 - `test/features/completion/completion_layout_test.dart` —
   UI31-T1-01..04 (hộp + mộc thường).
-- `test/features/completion/completion_masterpiece_test.dart` —
-  UI31-T1-05..11 (bộ ba masterpiece + nghi thức).
 - `test/features/puzzle_select/masterpiece_gold_test.dart` —
-  UI31-T1-12..14 (tile vàng trước/sau chơi). (Tên file chốt
-  ở đây; PR test không tự đổi tên.)
+  UI31-T1-05..07 (tile vàng trước/sau chơi).
+- `test/features/completion/completion_masterpiece_test.dart` —
+  UI31-T1-08..14 (nghi thức + mộc vàng màn hoàn thành; T1-12
+  và T1-13 dựng cả puzzle select trong cùng file này vì ca
+  phủ hai màn — mỗi ID vẫn chỉ ở đúng một file). (Tên file
+  và phân bổ ID chốt ở đây; PR test không tự đổi.)
 - Cộng có kiểm soát vào hai file token test đã khóa:
   UI31-T1-15 (Sáng) trong `paper_fox_tokens_test.dart`,
   UI31-T1-16 (Tối) trong `paper_fox_tokens_dark_test.dart`.
@@ -638,18 +642,27 @@ nộp soát — lệ UI-4 §4).
 - **UI31-T1-07 — Mộc vàng sau hoàn thành (tile):** masterpiece
   solved → tile mang biến thể vàng (widget mộc có vòng kép —
   assert cấu trúc hai vòng, không đọc pixel), ngày hoàn
-  thành vẫn hiện; masterpiece chưa solved → không mộc nào.
-  *Mutant:* solved mà vẫn mộc thường → đỏ; chưa solved mà có
+  thành vẫn hiện; masterpiece chưa solved → không mộc nào;
+  masterpiece vừa locked vừa solved → ổ khóa thắng, không mộc
+  vàng (phụ lục UI-4). *Mutant:* solved mà vẫn mộc thường →
+  đỏ; chưa solved mà có mộc vàng → đỏ; locked+solved hiện
   mộc vàng → đỏ.
 - **UI31-T1-08 — Nghi thức masterpiece trong trần riêng:**
-  dựng `CompletionScreen(isMasterpiece: true)`: pump
-  `ritual_masterpiece_max_ms` (đọc từ thresholds) → trạng
-  thái cuối, sau đó không còn frame hẹn (như UI3-T1-07);
-  mộc ở trạng thái cuối là biến thể vàng (Key masterpiece).
-  *Mutant:* dùng trần 2.500 cho masterpiece → ca đỏ ở mốc
-  pump giữa 2.500–3.000 khi nghi thức chưa xong; bỏ lớp
-  vòng sáng → đỏ ở assert lớp (đếm lớp Transform/Opacity
-  trên mộc giữa nghi thức — dạng assert khóa ở PR test).
+  dựng `CompletionScreen(isMasterpiece: true)` ở nấc mặc
+  định: (a) tại mốc pump = 50% thời lượng nghi thức của nấc
+  đang dựng, cây widget dưới mộc có lớp vòng sáng (Key
+  vòng sáng có mặt; số lớp Transform/Opacity trên mộc nhiều
+  hơn đúng số lớp của mộc thường ở cùng mốc — số cụ thể ghim
+  ở PR test); (b) pump `ritual_masterpiece_max_ms` (đọc từ
+  thresholds) → trạng thái cuối, sau đó không còn frame hẹn
+  (như UI3-T1-07); mộc ở trạng thái cuối là biến thể vàng
+  (Key masterpiece); (c) ở trạng thái cuối, mọi `RichText`
+  trên màn (duyệt toàn bộ span) không có màu bằng
+  `masterpieceGold` của theme đang dựng (luật §2.6).
+  *Mutant:* nghi thức masterpiece kéo dài 3.200 ms → đỏ ở
+  (b) (còn frame hẹn sau pump trần); masterpiece chạy nghi
+  thức thường không vòng sáng → đỏ ở (a); tên/chữ trên màn
+  hoàn thành tô `masterpieceGold` → đỏ ở (c).
 - **UI31-T1-09 — Ba nấc masterpiece cùng đích:** tiêm ba nấc
   qua `debugRitualTierOverride` với `isMasterpiece: true`:
   mỗi nấc settle được và trạng thái cuối giống hệt nhau
@@ -664,13 +677,16 @@ nộp soát — lệ UI-4 §4).
   mới `completion_masterpiece.png` (Sáng) +
   `completion_masterpiece_dark.png` (Tối) ở trạng thái cuối,
   khuôn chụp UI3-T1-11 (390×844, dpr 1,0, font thật,
-  `pumpAndSettle` sau `shot(...)`). *Mutant:* dựng bằng bức
-  thường → đỏ (mộc vàng vắng).
+  `pumpAndSettle` sau `shot(...)`). *Mutant (ở feat):* trạng
+  thái cuối masterpiece vẽ mộc thường → golden đỏ.
 - **UI31-T1-12 — Chữ 200% ở 320 dp:** màn hoàn thành (thường
   + masterpiece) và puzzle select có tile masterpiece: không
   overflow, nút/tile vẫn chạm được (khuôn UI3-T1-08/09,
-  UI4-T1-08). *Mutant:* ghim chiều cao hộp cố định thay luật
-  50% → đỏ ở ca tràn.
+  UI4-T1-08); cộng assert hình học: rect chữ "Masterpiece"
+  nằm trọn trong rect pill, và nút cuối màn hoàn thành cuộn
+  tới được (`scrollUntilVisible` rồi tap). *Mutant:* màn hoàn
+  thành bỏ cuộn (Column thường) → đỏ do overflow; pill bọc
+  chiều cao cố định → đỏ ở assert rect chữ trong pill.
 - **UI31-T1-13 — Hai theme cùng hình học:** cây semantics +
   layout (rect hộp, rect mộc, rect tile masterpiece) Sáng =
   Tối trừ màu token (khuôn UI2-T2-09/UI4-T1-07). *Mutant:*
@@ -707,10 +723,10 @@ khóa lại hash, Paul duyệt PR test:
 2. `ui2_dark_goldens_test.dart`: không sửa mã; golden
    `completion_dark.png` + `puzzle_select_masterpiece_dark.png`
    tạo lại ở PR feat rồi tree-sync vào nhánh test như lệ.
-3. `masterpiece_card_test.dart`: không sửa mã trừ khi assert
-   màu viền/pill tồn tại (audit §1.5: ca này ghim pill/viền/
-   nhãn + golden, không ghim mã màu) — golden
-   `puzzle_select_masterpiece.png` tạo lại.
+3. `masterpiece_card_test.dart`: không sửa mã (audit §1.5:
+   ca này ghim pill/viền/nhãn + golden, không ghim mã màu);
+   nếu ở PR test ca này đỏ ngoài golden thì DỪNG và báo
+   issue #2 — golden `puzzle_select_masterpiece.png` tạo lại.
 4. `completion_screen_test.dart` / `completion_story_test.dart`:
    chỉ ca ghim hộp lỗi 240 nếu có (PR test grep `240` và
    liệt kê trước khi sửa).
@@ -741,14 +757,14 @@ khóa lại hash, Paul duyệt PR test:
 | UI31-T1-04 | Bức thường chạy controller masterpiece 2.800 ms |
 | UI31-T1-05 | Viền/pill masterpiece giữ `colorScheme.primary`; bỏ hậu tố semantics |
 | UI31-T1-06 | Áp vàng cho mọi tile |
-| UI31-T1-07 | Masterpiece solved vẫn mộc thường; chưa solved đã có mộc vàng |
-| UI31-T1-08 | Trần masterpiece = trần thường 2.500; bỏ lớp vòng sáng |
+| UI31-T1-07 | Masterpiece solved vẫn mộc thường; chưa solved đã có mộc vàng; locked+solved hiện mộc vàng |
+| UI31-T1-08 | Nghi thức masterpiece 3.200 ms (vượt trần); masterpiece chạy nghi thức thường không vòng sáng; chữ trên màn hoàn thành tô `masterpieceGold` |
 | UI31-T1-09 | Một nấc masterpiece cho trạng thái cuối khác (thiếu mộc vàng) |
 | UI31-T1-10 | Masterpiece vẫn chạy controller khi reduced-motion/TalkBack |
-| UI31-T1-11 | Golden dựng bằng bức thường (mộc vàng vắng) |
-| UI31-T1-12 | Ghim chiều cao hộp cố định thay luật 50% |
+| UI31-T1-11 | Feat dựng trạng thái cuối masterpiece bằng mộc thường (một vòng, không vàng) → golden lệch byte |
+| UI31-T1-12 | Màn hoàn thành bỏ cuộn; pill masterpiece chiều cao cố định |
 | UI31-T1-13 | Rect/hình học chỉ đúng ở một theme |
-| UI31-T1-14 | Chỉ một call site ở app.dart truyền cờ masterpiece (cổng grep §7 bắt) |
+| UI31-T1-14 | Một call site ở app.dart truyền hằng `false`/bỏ đọc `.masterpiece` (cổng grep §7 bắt) |
 | UI31-T1-15/16 | Giá trị vàng trượt contrast (`0xFFB8860B` ở Sáng) hoặc sai hex đã duyệt |
 
 Ngoài bảng: mutant **suy masterpiece từ vị trí 24** thay vì
@@ -787,9 +803,13 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   giữ `reportKey: 'timeline'`, dùng driver đã khóa
   `test_driver/perf_driver.dart` như PERF-04 — reportKey
   khác sẽ không sinh `timeline_summary.json`). Nội dung:
-  trace nghi thức masterpiece trọn vẹn (giải 3×3 của một
-  masterpiece → màn hoàn thành → trạng thái cuối), profile
-  mode. **Luật cổng = phương án A của PERF-04** (§0.5):
+  giải 3×3 của một masterpiece (đường vào masterpiece — cấp
+  quyền qua fake-store hoặc cơ chế tiêm sẵn có — PR test ghi
+  rõ và không sửa `lib/`), rồi **chỉ** bọc trong
+  `traceAction` đoạn từ lúc màn hoàn thành mount tới trạng
+  thái cuối (cùng cửa sổ trace với PERF-04, không gồm khung
+  gameplay), profile mode. **Luật cổng = phương án A của
+  PERF-04** (§0.5):
   cổng tính ở renderer mặc định (Impeller bật) bằng **trung
   vị của 5 lượt** đo xác nhận — trung vị tính riêng cho
   build p90 và rasterizer p90, mỗi trung vị ≤
@@ -801,9 +821,13 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   theo khuôn PERF-04: `flutter drive --profile
   --enable-impeller --driver=test_driver/perf_driver.dart
   --target=integration_test/perf_masterpiece_test.dart`
-  (và bản `--no-enable-impeller`), cộng `--no-dds` như lệ
-  AVD. Số AVD chỉ indicative; chỉ số A23 mới có hiệu lực
-  cổng và mới là căn cứ hạ nấc (§2.5).
+  (và bản `--no-enable-impeller`), giữ đúng bộ cờ của lệnh
+  PERF-04 đã ghi hồ sơ trên A23 (kể cả có/không `--no-dds`).
+  Số AVD chỉ indicative; chỉ số A23 mới có hiệu lực cổng và
+  mới là căn cứ hạ nấc (§2.5). Vì masterpiece và bức thường
+  dùng chung `configuredTier`: PERF-05 hoặc PERF-04 đo lại
+  trượt → hạ một nấc chung, rồi đo lại **cả hai** ở nấc mới
+  theo cùng luật; cổng chỉ đạt khi cả hai đạt ở cùng một nấc.
 - **Đo lại PERF-04 cho bức thường (theo đề xuất §0.5):**
   vì hộp tranh §2.1 lớn hơn đổi tải raster của nghi thức
   thường, PERF-04 chạy lại trên máy chuẩn ở `configuredTier`
@@ -852,17 +876,20 @@ này, không tự nới — cùng khuôn nhánh UI-3/UI-4):
   đúng một lần trong đúng file token test của chúng;
   `PERF-05` có mặt trong `perf_masterpiece_test.dart`.
 - Cả hai call site `CompletionScreen(` trong `lib/app.dart`
-  đều truyền `isMasterpiece` (grep đếm = 2).
+  truyền cờ đọc từ asset: grep
+  `isMasterpiece: *[A-Za-z_][A-Za-z0-9_.?!]*\.masterpiece\b`
+  đếm = 2, và grep `isMasterpiece: *(true|false)\b` trong
+  `lib/` đếm = 0.
 - Cấm `Color(0x`/`Colors.` trong `lib/features/` (cổng UI-1);
   cấm `BackdropFilter|ImageFilter|MaskFilter.blur|ShaderMask|FragmentShader`
   trong `lib/features/completion/` (C4 của UI-3 giữ nguyên).
-- `masterpieceGold` xuất hiện trong `lib/theme/paper_fox_tokens.dart`
-  và không xuất hiện dạng màu chữ của `Text` trong
-  `lib/features/completion/` + `lib/features/puzzle_select/`
-  (luật §2.6 — kiểm bằng grep mẫu `color: tokens.masterpieceGold`
-  trong hai thư mục; cách kiểm chính xác chốt ở PR feat
-  theo cấu trúc code thật, không nới sang cấm dùng làm
-  vòng/viền).
+- `masterpieceGold` xuất hiện trong `lib/theme/paper_fox_tokens.dart`;
+  trong `lib/features/completion/` + `lib/features/puzzle_select/`
+  không có dòng nào khớp `TextStyle\(.*masterpieceGold` (grep
+  phụ). Luật §2.6 được gác chính bởi assert chạy thật
+  UI31-T1-08(c) và pill-chữ-`ink` ở UI31-T1-05; cổng không
+  nới sang cấm dùng vàng làm vòng/viền, và PR feat không đổi
+  mẫu grep này.
 - `harness/tests.lock` có mục cho 3 file test mới,
   `perf_masterpiece_test.dart` và mọi golden §4.3.
 - `harness/thresholds.yaml` có khóa
