@@ -1,6 +1,9 @@
 /// CompletionScreen — the end-of-puzzle screen (contract
 /// S1-05 §4, decision SA-S5-3; display and layout amended
-/// by contract S4-05 §2/§3 and contract UI-3 §1/§2, which
+/// by contract S4-05 §2/§3, contract UI-3 §1/§2 and
+/// contract UI-3.1 §2 — the 50% artwork box, the 36dp
+/// seal anchored to the rendered artwork rect, and the
+/// gold masterpiece variant with its own ritual — which
 /// keep the constructor shape, the callbacks, the
 /// 'Completed' Semantics label and the push timing of
 /// the original clauses).
@@ -29,6 +32,37 @@ import '../../theme/paper_fox_tokens.dart';
 /// layers, always inside the `ritual_max_ms` cap of
 /// `harness/thresholds.yaml` (contract UI-3 §2.3).
 const int ritualTotalMs = 1800;
+
+/// The MASTERPIECE ritual's total length (contract
+/// UI-3.1 §2.5): 600 flatten + 600 seal + 700 story
+/// + 600 gold brighten + 300 settle = 2800 ms,
+/// always inside the separate
+/// `ritual_masterpiece_max_ms` cap (3000) of
+/// `harness/thresholds.yaml`. Ordinary pictures
+/// keep [ritualTotalMs] and the 2500 cap untouched.
+const int masterpieceRitualTotalMs = 2800;
+
+/// The rendered rect of an artwork with the given
+/// decoded [aspect] (width / height) inside [box],
+/// under `BoxFit.contain` (contract UI-3.1 §2.2):
+/// the pure geometry the completion seal anchors
+/// to. Returned relative to the box's top-left.
+/// The seal oracle of contract §0.3 is this rect's
+/// bottom-right corner, inset 8dp.
+Rect completionRenderRect(Size box, double aspect) {
+  var renderWidth = box.width;
+  var renderHeight = renderWidth / aspect;
+  if (renderHeight > box.height) {
+    renderHeight = box.height;
+    renderWidth = renderHeight * aspect;
+  }
+  return Rect.fromLTWH(
+    (box.width - renderWidth) / 2,
+    (box.height - renderHeight) / 2,
+    renderWidth,
+    renderHeight,
+  );
+}
 
 /// The three downgrade tiers of the ritual (contract
 /// UI-3 §2.3, C6). The tier only changes the path,
@@ -66,6 +100,18 @@ class CompletionScreen extends StatefulWidget {
   /// is a separate cleanup step, if ever wanted.
   final int? bestSeconds;
 
+  /// Whether the finished puzzle is a masterpiece
+  /// (contract UI-3.1 §2.5): the shell passes
+  /// `PuzzleAsset.masterpiece` at both call sites.
+  /// Optional, default false, so existing callers
+  /// and locked tests keep compiling — the same
+  /// precedent as [bestSeconds]. A masterpiece runs
+  /// its own ritual (2800 ms inside the
+  /// `ritual_masterpiece_max_ms` cap) and carries
+  /// the gold seal variant; an ordinary picture
+  /// keeps the UI-3 ritual exactly.
+  final bool isMasterpiece;
+
   /// Supplied by the app shell (SA-S5-3/SA-S5-5): pops
   /// this screen and pushes a new play screen for the
   /// same asset. Optional so the widget stands alone in
@@ -89,6 +135,7 @@ class CompletionScreen extends StatefulWidget {
     required this.puzzleName,
     required this.elapsed,
     this.bestSeconds,
+    this.isMasterpiece = false,
     this.onPlayAgain,
     this.image,
     this.story,
@@ -137,9 +184,20 @@ class _CompletionScreenState extends State<CompletionScreen>
   late final Animation<double> _sealScale;
   late final Animation<double> _storyOpacity;
   late final Animation<double> _storyReveal;
+  late final Animation<double> _glowScale;
 
   bool _started = false;
   bool _imageFailed = false;
+
+  /// The decoded artwork's aspect (width / height),
+  /// kept from the image stream (contract UI-3.1
+  /// §1.6/§2.2): the seal anchors to the RENDERED
+  /// rect, which only exists once the aspect is
+  /// known. Null until the image decodes — the
+  /// render rect is then the whole box (the §2.2
+  /// interim state).
+  double? _imageAspect;
+
   ImageStream? _imageStream;
   ImageStreamListener? _imageListener;
 
@@ -150,23 +208,27 @@ class _CompletionScreenState extends State<CompletionScreen>
   @override
   void initState() {
     super.initState();
+    // One controller per picture kind (contract
+    // UI-3.1 §2.5): the ordinary ritual totals
+    // 1800 ms (UI-3 §2.3), the masterpiece ritual
+    // 2800 ms inside its own cap.
+    final masterpiece = widget.isMasterpiece;
+    final total = masterpiece ? masterpieceRitualTotalMs : ritualTotalMs;
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: ritualTotalMs),
+      duration: Duration(milliseconds: total),
     );
     // Layer boundaries as fractions of the one
-    // controller: 600 / 500 / 700 ms (contract §2.3).
-    Animation<double> layer(
-      double fromMs,
-      double toMs,
-      Tween<double> tween,
-    ) {
+    // controller (contract UI-3 §2.3 for the
+    // ordinary totals, UI-3.1 §2.5 for the
+    // masterpiece totals).
+    Animation<double> layer(double fromMs, double toMs, Tween<double> tween) {
       return tween
           .chain(
             CurveTween(
               curve: Interval(
-                fromMs / ritualTotalMs,
-                toMs / ritualTotalMs,
+                fromMs / total,
+                toMs / total,
                 curve: Curves.easeOut,
               ),
             ),
@@ -175,10 +237,51 @@ class _CompletionScreenState extends State<CompletionScreen>
     }
 
     _flattenScale = layer(0, 600, Tween<double>(begin: 1.04, end: 1.0));
-    _sealOpacity = layer(600, 1100, Tween<double>(begin: 0.0, end: 1.0));
-    _sealScale = layer(600, 1100, Tween<double>(begin: 1.25, end: 1.0));
-    _storyOpacity = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
-    _storyReveal = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
+    if (masterpiece) {
+      // Masterpiece phases (§2.5): flatten 0–600,
+      // gold seal 600–1200, story 1200–1900, the
+      // gold decoration brightens 1900–2500, then
+      // 300 ms of settle inside the 3000 cap.
+      _sealOpacity = layer(600, 1200, Tween<double>(begin: 0.0, end: 1.0));
+      _sealScale = layer(600, 1200, Tween<double>(begin: 1.25, end: 1.0));
+      _storyOpacity = layer(1200, 1900, Tween<double>(begin: 0.0, end: 1.0));
+      _storyReveal = layer(1200, 1900, Tween<double>(begin: 0.0, end: 1.0));
+      // The brighten layer: the gold decoration
+      // scales 1.0 -> 1.10 -> 1.0 across its phase
+      // and rests at 1.0 — the final state is the
+      // same on every tier (§2.5).
+      _glowScale =
+          TweenSequence<double>([
+                TweenSequenceItem(
+                  tween: Tween<double>(begin: 1.0, end: 1.10),
+                  weight: 1,
+                ),
+                TweenSequenceItem(
+                  tween: Tween<double>(begin: 1.10, end: 1.0),
+                  weight: 1,
+                ),
+              ])
+              .chain(
+                CurveTween(
+                  curve: Interval(
+                    1900 / total,
+                    2500 / total,
+                    curve: Curves.easeInOut,
+                  ),
+                ),
+              )
+              .animate(_controller);
+    } else {
+      _sealOpacity = layer(600, 1100, Tween<double>(begin: 0.0, end: 1.0));
+      _sealScale = layer(600, 1100, Tween<double>(begin: 1.25, end: 1.0));
+      _storyOpacity = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
+      _storyReveal = layer(1100, 1800, Tween<double>(begin: 0.0, end: 1.0));
+      // No brighten layer on an ordinary picture:
+      // the animation exists only so the field is
+      // always assigned; the ordinary seal never
+      // reads it.
+      _glowScale = Tween<double>(begin: 1.0, end: 1.0).animate(_controller);
+    }
   }
 
   @override
@@ -207,6 +310,7 @@ class _CompletionScreenState extends State<CompletionScreen>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.image != widget.image) {
       _imageFailed = false;
+      _imageAspect = null;
       _trackImage();
     }
   }
@@ -215,7 +319,10 @@ class _CompletionScreenState extends State<CompletionScreen>
   /// load drops the seal: there is no picture to
   /// stamp on the errorBuilder's empty box (contract
   /// §2.4). The seal otherwise exists from the first
-  /// frame, before the image has decoded.
+  /// frame, before the image has decoded. The
+  /// decoded size is KEPT (contract UI-3.1 §1.6):
+  /// its aspect is what the seal's rendered-rect
+  /// anchor reads (§2.2).
   void _trackImage() {
     final provider = widget.image;
     if (_imageListener != null && _imageStream != null) {
@@ -224,19 +331,28 @@ class _CompletionScreenState extends State<CompletionScreen>
     _imageStream = null;
     _imageListener = null;
     if (provider == null) {
+      _imageAspect = null;
       return;
     }
     final listener = ImageStreamListener(
-      (imageInfo, synchronousCall) => imageInfo.dispose(),
+      (imageInfo, synchronousCall) {
+        final aspect = imageInfo.image.width / imageInfo.image.height;
+        imageInfo.dispose();
+        if (synchronousCall) {
+          // The build that follows this call reads
+          // the field directly; no rebuild to mark.
+          _imageAspect = aspect;
+        } else if (mounted) {
+          setState(() => _imageAspect = aspect);
+        }
+      },
       onError: (error, stackTrace) {
         if (mounted && !_imageFailed) {
           setState(() => _imageFailed = true);
         }
       },
     );
-    final stream = provider.resolve(
-      createLocalImageConfiguration(context),
-    );
+    final stream = provider.resolve(createLocalImageConfiguration(context));
     _imageListener = listener;
     _imageStream = stream;
     stream.addListener(listener);
@@ -280,63 +396,84 @@ class _CompletionScreenState extends State<CompletionScreen>
               // it, so a tap on a button is always the
               // button's own behaviour (contract §2.3).
               // A Listener adds no semantics node.
-              child: Listener(
-                onPointerDown: (_) => _skip(),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                    child: AnimatedBuilder(
-                      animation: _controller,
-                      builder: (context, _) {
-                        return Column(
-                          children: [
-                            if (art != null) ...[
-                              _artworkBlock(context, art, tier, showSeal),
-                              const SizedBox(height: 16),
-                            ],
-                            // The plain texts are excluded from
-                            // semantics (the theme card's SA-UI-7
-                            // pattern): otherwise they merge into
-                            // the 'Completed' container label. The
-                            // buttons keep their own nodes.
-                            ExcludeSemantics(
-                              child: Text(
-                                widget.puzzleName,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
-                                textAlign: TextAlign.center,
-                              ),
-                            ),
-                            if (tale != null) ...[
-                              const SizedBox(height: 24),
-                              // No artwork to stamp (absent,
-                              // or its load failed): the story
-                              // rests from the first frame
-                              // instead of hiding for the
-                              // flatten + seal layers and
-                              // turning in alone (verdict
-                              // 7585734969, C3).
-                              _storyBlock(
-                                tale,
-                                art == null || _imageFailed
-                                    ? CompletionRitualTier.sealOnly
-                                    : tier,
-                              ),
-                            ],
-                            const SizedBox(height: 16),
-                            ExcludeSemantics(
-                              child: Text(
-                                'Time: '
-                                '${CompletionScreen.formatClock(widget.elapsed)}',
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // The artwork box law (contract UI-3.1
+                  // §2.1/§0.2), measured HERE, where the
+                  // scroll region's own constraints live:
+                  // half the region's height, unrounded,
+                  // and the content width (the region
+                  // minus the scroll padding of 24 on
+                  // each side inside the view below).
+                  final artworkBox = Size(
+                    constraints.maxWidth - 48,
+                    constraints.maxHeight * 0.5,
+                  );
+                  return Listener(
+                    onPointerDown: (_) => _skip(),
+                    child: SingleChildScrollView(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                        child: AnimatedBuilder(
+                          animation: _controller,
+                          builder: (context, _) {
+                            return Column(
+                              children: [
+                                if (art != null) ...[
+                                  _artworkBlock(
+                                    context,
+                                    art,
+                                    tier,
+                                    showSeal,
+                                    artworkBox,
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                                // The plain texts are excluded from
+                                // semantics (the theme card's SA-UI-7
+                                // pattern): otherwise they merge into
+                                // the 'Completed' container label. The
+                                // buttons keep their own nodes.
+                                ExcludeSemantics(
+                                  child: Text(
+                                    widget.puzzleName,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                                if (tale != null) ...[
+                                  const SizedBox(height: 24),
+                                  // No artwork to stamp (absent,
+                                  // or its load failed): the story
+                                  // rests from the first frame
+                                  // instead of hiding for the
+                                  // flatten + seal layers and
+                                  // turning in alone (verdict
+                                  // 7585734969, C3).
+                                  _storyBlock(
+                                    tale,
+                                    art == null || _imageFailed
+                                        ? CompletionRitualTier.sealOnly
+                                        : tier,
+                                  ),
+                                ],
+                                const SizedBox(height: 16),
+                                ExcludeSemantics(
+                                  child: Text(
+                                    'Time: '
+                                    '${CompletionScreen.formatClock(widget.elapsed)}',
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
             // The two buttons are pinned at the bottom,
@@ -377,45 +514,69 @@ class _CompletionScreenState extends State<CompletionScreen>
     );
   }
 
-  /// The artwork in its 240dp box (contract §2.2),
-  /// layer 1's flatten transform, and the seal
-  /// overlaid at the box's fixed bottom-right corner
-  /// (§2.4): the seal takes no space in the scroll
-  /// column and never moves the layout.
+  /// The artwork in its box (contract UI-3.1 §2.1:
+  /// the content width by half the scroll region's
+  /// height, measured by the LayoutBuilder in
+  /// [build]), layer 1's flatten transform, and the
+  /// seal overlaid at the bottom-right corner of
+  /// the RENDERED artwork rect (§2.2, oracle §0.3):
+  /// the seal takes no space in the scroll column
+  /// and never moves the layout.
   Widget _artworkBlock(
     BuildContext context,
     ImageProvider art,
     CompletionRitualTier tier,
     bool showSeal,
+    Size box,
   ) {
     final image = Image(
       image: art,
-      height: 240,
+      width: box.width,
+      height: box.height,
       fit: BoxFit.contain,
       excludeFromSemantics: true,
       // A missing image must never break the reward
-      // screen: hold the layout with a fixed-height
-      // box instead (contract S4-05 §2, the mode
-      // select's anti-breakage pattern).
-      errorBuilder: (_, _, _) => const SizedBox(height: 240),
+      // screen: hold the layout with a box of the
+      // same §2.1 size instead (contract S4-05 §2,
+      // the mode select's anti-breakage pattern).
+      errorBuilder: (_, _, _) => SizedBox(width: box.width, height: box.height),
     );
-    final boxed = Stack(
-      children: [
-        image,
-        if (showSeal)
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: FadeTransition(
-              opacity: _sealOpacity,
-              alwaysIncludeSemantics: true,
-              child: ScaleTransition(
-                scale: _sealScale,
-                child: const _CompletionSeal(),
+    // The rendered rect inside the box (§2.2):
+    // before the image decodes (or if it never
+    // does) it is the whole box; once the aspect
+    // arrives the seal moves to the picture itself
+    // in the same rebuild.
+    final render = _imageAspect == null
+        ? Offset.zero & box
+        : completionRenderRect(box, _imageAspect!);
+    final boxed = SizedBox(
+      width: box.width,
+      height: box.height,
+      child: Stack(
+        children: [
+          image,
+          if (showSeal)
+            Positioned(
+              // §0.3 oracle: inside the rendered
+              // rect's bottom-right corner, 8dp from
+              // each of its edges, the seal 36x36.
+              left: render.right - 8 - 36,
+              top: render.bottom - 8 - 36,
+              child: FadeTransition(
+                opacity: _sealOpacity,
+                alwaysIncludeSemantics: true,
+                child: ScaleTransition(
+                  scale: _sealScale,
+                  child: _CompletionSeal(
+                    masterpiece: widget.isMasterpiece,
+                    glowScale: _glowScale.value,
+                    showGlow: tier != CompletionRitualTier.sealOnly,
+                  ),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
     if (tier == CompletionRitualTier.sealOnly) {
       // Tier 2: the artwork rests from frame one;
@@ -469,17 +630,37 @@ class _CompletionScreenState extends State<CompletionScreen>
   }
 }
 
-/// The completion seal, v1 drawn from theme tokens
-/// (contract UI-3 §2.4, Paul's decision §0.3): a
-/// paper disc in `disc`, a fox-coloured ring in
-/// `tertiaryFox`, a short monogram at the centre.
-/// No new colour token, no `Image`/`ImageProvider`
-/// (WID-CP-09 counts exactly one Image on this
-/// screen), and pure decoration — ExcludeSemantics,
-/// no semantics node, identical geometry on both
-/// themes.
+/// The completion seal, drawn from theme tokens
+/// (contract UI-3 §2.4 as amended by UI-3.1 §2.2/
+/// §2.4): a 36dp paper disc in `disc` with the
+/// monogram at the centre — a single fox-coloured
+/// ring in `tertiaryFox` for an ordinary picture,
+/// the gold double ring for a masterpiece. No
+/// `Image`/`ImageProvider` (WID-CP-09 counts
+/// exactly one Image on this screen), and pure
+/// decoration — ExcludeSemantics, no semantics
+/// node, identical geometry on both themes.
 class _CompletionSeal extends StatelessWidget {
-  const _CompletionSeal();
+  const _CompletionSeal({
+    required this.masterpiece,
+    required this.glowScale,
+    required this.showGlow,
+  });
+
+  /// Whether this seal is the gold masterpiece
+  /// variant (contract UI-3.1 §2.4).
+  final bool masterpiece;
+
+  /// The brighten layer's current scale (contract
+  /// UI-3.1 §2.5); read only by the gold variant.
+  final double glowScale;
+
+  /// Whether the brighten layer is in the tree at
+  /// all: it is present on the pageTurn and
+  /// crossFade tiers and OMITTED on sealOnly,
+  /// where the gold decoration rests at scale 1.0
+  /// (§2.5).
+  final bool showGlow;
 
   @override
   Widget build(BuildContext context) {
@@ -487,12 +668,19 @@ class _CompletionSeal extends StatelessWidget {
     return ExcludeSemantics(
       child: Container(
         key: const ValueKey('completion-seal'),
-        width: 56,
-        height: 56,
+        width: 36,
+        height: 36,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: tokens.disc,
-          border: Border.all(color: tokens.tertiaryFox, width: 3),
+          // The ordinary seal draws its ring as the
+          // disc's own border; the gold variant
+          // draws BOTH rings inside the brighten
+          // layer instead, so the layer can scale
+          // the whole decoration (§2.5).
+          border: masterpiece
+              ? null
+              : Border.all(color: tokens.tertiaryFox, width: 3),
           boxShadow: [
             // No blur radius: a blurred shadow builds
             // a blur filter at runtime, which the
@@ -502,17 +690,106 @@ class _CompletionSeal extends StatelessWidget {
           ],
         ),
         alignment: Alignment.center,
-        child: Text(
-          'PF',
-          // The monogram lives in a fixed 56dp disc:
-          // at 200% text scale the glyphs would clip
-          // (verdict 7585734969, C1).
-          textScaler: TextScaler.noScaling,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: tokens.tertiaryFox,
+        child: masterpiece
+            ? _GoldSealFace(
+                key: const ValueKey('completion-seal-masterpiece'),
+                glowScale: glowScale,
+                showGlow: showGlow,
+              )
+            : Text(
+                'PF',
+                // The monogram lives in a fixed 36dp
+                // disc: at 200% text scale the glyphs
+                // would clip (verdict 7585734969, C1).
+                // One seal size, one monogram style:
+                // titleMedium, the tile seal's own
+                // (contract UI-3.1 §2.2).
+                textScaler: TextScaler.noScaling,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: tokens.tertiaryFox),
+              ),
+      ),
+    );
+  }
+}
+
+/// The gold seal's face (contract UI-3.1 §2.4,
+/// option (a) as approved): the double gold ring —
+/// outer 3, a 2dp paper gap, inner 1.5, at the
+/// completion seal's 36dp proportions — around the
+/// gold monogram. This widget is the keyed seal's
+/// DIRECT child and carries
+/// `ValueKey('completion-seal-masterpiece')`
+/// itself (§2.4), so tests tell the two variants
+/// apart by key, never by pixel.
+///
+/// The rings sit inside the brighten layer: a
+/// Transform keyed `completion-seal-glow` that is
+/// in the tree from the first frame (an
+/// Interval-driven layer of the one controller,
+/// §2.5) and scales ONLY the decoration — the disc
+/// and the monogram never move with it. On the
+/// sealOnly tier the layer is omitted and the
+/// rings rest statically at scale 1.0.
+class _GoldSealFace extends StatelessWidget {
+  const _GoldSealFace({
+    super.key,
+    required this.glowScale,
+    required this.showGlow,
+  });
+
+  final double glowScale;
+  final bool showGlow;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    final gold = tokens.masterpieceGold;
+    final rings = Stack(
+      alignment: Alignment.center,
+      children: [
+        SizedBox(
+          width: 36,
+          height: 36,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: gold, width: 3),
+            ),
           ),
         ),
-      ),
+        // The inner ring: 36 - 2*(3 ring + 2 gap)
+        // = 26 across, its 1.5 border inside that.
+        SizedBox(
+          width: 26,
+          height: 26,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: gold, width: 1.5),
+            ),
+          ),
+        ),
+      ],
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        if (showGlow)
+          Transform.scale(
+            key: const ValueKey('completion-seal-glow'),
+            scale: glowScale,
+            alignment: Alignment.center,
+            child: rings,
+          )
+        else
+          rings,
+        Text(
+          'PF',
+          textScaler: TextScaler.noScaling,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: gold),
+        ),
+      ],
     );
   }
 }

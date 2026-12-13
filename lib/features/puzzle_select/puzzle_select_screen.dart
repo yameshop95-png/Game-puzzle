@@ -185,13 +185,19 @@ class _PuzzleSelectScreenState extends State<PuzzleSelectScreen> {
 ///
 /// A masterpiece card (contract S3-04a, SA-MP-3)
 /// adds a `Masterpiece` pill top-LEFT over the
-/// image, a 2px primary border, and a
+/// image, a 2px border, and a
 /// `, masterpiece` suffix right after the title
 /// in the semantics label — before the state
 /// suffix, so the locked form still wins. The
 /// masterpiece keeps its distinguishing border in
-/// every state (§2.3); the seal joins it when the
-/// masterpiece is solved.
+/// every state; the seal joins it when the
+/// masterpiece is solved. Contract UI-3.1 §2.3/
+/// §2.4 recolours the SA-MP-3 signals gold: the
+/// border reads `masterpieceGold`, the pill is
+/// `disc` with a 1.5dp gold border and `ink` text
+/// (never small text on a gold fill), and a solved
+/// masterpiece carries the gold double-ring seal
+/// instead of the ordinary one.
 class _PuzzleCard extends StatelessWidget {
   final PuzzleCardViewModel card;
   final ImageProvider image;
@@ -233,10 +239,9 @@ class _PuzzleCard extends StatelessWidget {
         shape: card.asset.masterpiece
             ? RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.primary,
-                  width: 2,
-                ),
+                // Contract UI-3.1 §2.3: the SA-MP-3
+                // distinguishing border turns gold.
+                side: BorderSide(color: tokens.masterpieceGold, width: 2),
               )
             : !card.solved
             ? RoundedRectangleBorder(
@@ -287,14 +292,24 @@ class _PuzzleCard extends StatelessWidget {
                               horizontal: 8,
                               vertical: 4,
                             ),
+                            // Contract UI-3.1 §2.3: gold
+                            // is a graphics/UI colour, so
+                            // the pill is the paper disc
+                            // with a 1.5dp gold outline
+                            // and ink text — never small
+                            // text on a gold fill.
                             decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.primary,
+                              color: tokens.disc,
+                              border: Border.all(
+                                color: tokens.masterpieceGold,
+                                width: 1.5,
+                              ),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               'Masterpiece',
                               style: TextStyle(
-                                color: Theme.of(context).colorScheme.onPrimary,
+                                color: tokens.ink,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -309,10 +324,14 @@ class _PuzzleCard extends StatelessWidget {
                         child: ExcludeSemantics(child: Icon(Icons.lock)),
                       )
                     else if (card.solved)
-                      const Positioned(
+                      Positioned(
                         top: 8,
                         right: 8,
-                        child: ExcludeSemantics(child: _TileSeal()),
+                        child: ExcludeSemantics(
+                          child: card.asset.masterpiece
+                              ? const _TileSealMasterpiece()
+                              : const _TileSeal(),
+                        ),
                       )
                     else if (card.inProgressPercent != null)
                       Positioned(
@@ -426,6 +445,70 @@ class _TileSeal extends StatelessWidget {
             style: Theme.of(
               context,
             ).textTheme.titleMedium?.copyWith(color: tokens.tertiaryFox),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The gold seal on a SOLVED masterpiece tile
+/// (contract UI-3.1 §2.4): the [_TileSeal] language
+/// in its gold variant — a paper disc in `disc`, a
+/// DOUBLE ring in `masterpieceGold` (outer 2dp, a
+/// 2dp paper gap, inner 1dp: the geometric signal
+/// that tells it apart beyond colour, UI-1 §4),
+/// the "PF" monogram in gold. It REPLACES the
+/// ordinary seal on a masterpiece tile, never
+/// stacks on it, and carries
+/// `ValueKey('tile-seal-masterpiece')` so tests
+/// tell the variants apart by key. Bare
+/// DecoratedBoxes, like the ordinary seal: a
+/// decorated Container would build a second
+/// DecoratedBox and the ring count would double.
+class _TileSealMasterpiece extends StatelessWidget {
+  const _TileSealMasterpiece();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    final gold = tokens.masterpieceGold;
+    return SizedBox(
+      key: const ValueKey('tile-seal-masterpiece'),
+      width: 36,
+      height: 36,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.disc,
+          border: Border.all(color: gold, width: 2),
+          boxShadow: [
+            // No blur radius: a blurred shadow builds
+            // a blur filter at runtime (the UI-3 rule).
+            BoxShadow(color: tokens.edge, offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Center(
+          // The inner ring: 36 - 2*(2 ring + 2 gap)
+          // = 28 across, its 1dp border inside that.
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: gold, width: 1),
+              ),
+              child: Center(
+                child: Text(
+                  'PF',
+                  textScaler: TextScaler.noScaling,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium?.copyWith(color: gold),
+                ),
+              ),
+            ),
           ),
         ),
       ),
