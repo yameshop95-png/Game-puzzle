@@ -30,7 +30,18 @@ PR #135; worktree ui31-contract). UI-3 đã đóng (PR #117, main
 
 Lời duyệt thống nhất đề xuất cho PR contract này:
 **"Paul duyệt §0.1–§0.8 của UI-3.1"** — bao trọn các mục dưới
-đây. Chưa có lời duyệt thì chưa mở PR test.
+đây theo **các mặc định ghim sẵn** sau, Paul không cần nêu
+thêm: (1) mộc vàng phương án **(a) chữ, vòng kép** (§0.4);
+(2) **không** sàn dp cho hộp tranh (§0.2); (3) nghi thức
+masterpiece áp cho **cả hai đường hoàn thành** jigsaw và words
+(§0.5). Muốn khác mặc định, Paul dùng lời duyệt kèm hậu tố
+tường minh, mỗi hậu tố thay đúng một mặc định:
+**"…, mộc vàng (b)"**, **"…, sàn hộp N dp"** (N là số),
+**"…, masterpiece chỉ jigsaw"** — có thể ghép nhiều hậu tố.
+Phòng ghi lựa chọn vào §2 tương ứng (§2.4 / §2.1 / §2.5)
+trước PR test. Lời duyệt không khớp nguyên văn một trong các
+dạng trên thì coi như chưa duyệt và hỏi lại. Chưa có lời duyệt
+thì chưa mở PR test.
 
 ### 0.1 Đã chốt từ trước (không mở lại)
 
@@ -73,7 +84,9 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
    `reference_device`: SM-A235F/DS, Android 14, RAM 4 GB);
    nghiệm thu máy thật theo §6 là cổng phát hành, không chặn
    merge (rubric §5.3) — trừ cổng hiệu năng nghi thức
-   masterpiece ở §0.3/§6.2 là cổng có luật riêng như PERF-04.
+   masterpiece (PERF-05) và lượt đo lại PERF-04 cho bức thường
+   ở §0.5/§6.2: đây là các cổng có luật riêng theo phương án A
+   của PERF-04, hạ nấc theo luật hạ nấc chung §0.5.
 
 ### 0.2 Tỉ lệ hộp tranh 50% — định nghĩa đề xuất
 
@@ -102,9 +115,10 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
   chút — chấp nhận được vì đó là bề mặt stress chữ 200%,
   không phải bề mặt ngắm tranh); ở ngang điện thoại (cao
   ~390 dp) hộp ≈ 150 dp và tranh bị biên chiều cao
-  contain giới hạn — người chơi vẫn cuộn được tới chữ. Nếu
-  Paul muốn sàn tối thiểu, chốt số ở lời duyệt và ghi vào §2.1
-  trước PR test.
+  contain giới hạn — người chơi vẫn cuộn được tới chữ. Mặc
+  định của lời duyệt §0 là **không sàn**; nếu Paul muốn sàn
+  tối thiểu, dùng hậu tố "sàn hộp N dp" của lời duyệt §0 và
+  phòng ghi số N vào §2.1 trước PR test.
 
 ### 0.3 Dấu mộc thường — kích thước và neo mới (đề xuất)
 
@@ -115,15 +129,20 @@ Lời duyệt thống nhất đề xuất cho PR contract này:
 - **Neo: theo rect tranh render thật**, không theo hộp: mộc
   nằm **bên trong** góc dưới-phải của rect render, cách hai
   cạnh của rect render **8 dp**. Khi tranh chạm biên hộp ở cả
-  hai chiều (tỉ lệ khớp hộp) thì vị trí trùng cách neo cũ trừ
-  kích thước; khi letterbox thì mộc đi theo tranh, không bám
-  góc hộp trống.
+  hai chiều (tỉ lệ khớp hộp) thì rect render trùng rect hộp và
+  mộc nằm trong góc dưới-phải của hộp, cách hai cạnh hộp 8 dp
+  — vị trí này **khác** neo cũ (UI-3 §2.4: 56×56, inset 10),
+  không suy từ toạ độ cũ. Khi letterbox thì mộc đi theo tranh,
+  không bám góc hộp trống. Oracle test duy nhất: `sealRect =
+  Rect.fromLTWH(render.right - 8 - 36, render.bottom - 8 - 36,
+  36, 36)`, với `render` là rect render thật theo phép contain
+  §0.2, tolerance 0,5 dp.
 - Key giữ nguyên `ValueKey('completion-seal')`;
   `ExcludeSemantics`; vẫn không `Image` mới (WID-CP-09 đếm
   đúng một `Image`); thiếu ảnh/ảnh lỗi → không mộc (luật
   UI-3 §2.4 giữ nguyên), hộp lỗi giữ chiều cao theo §0.2.
 
-### 0.4 Token vàng + hình mộc vàng — đề xuất (Paul chọn)
+### 0.4 Token vàng + hình mộc vàng — đề xuất (mặc định (a), đổi bằng hậu tố lời duyệt §0)
 
 Hiện **không có màu vàng nào** trong `PaperFoxTokens` (20
 trường; xem §1.4): viền/pill masterpiece hiện tại dùng
@@ -150,7 +169,8 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
     = **8,62**.
   - Ứng viên bị loại có số đo: `0xFFB8860B` ở Sáng chỉ đạt
     2,99 với disc — dưới ngưỡng 3.0, không dùng.
-- **Hình mộc vàng — hai phương án, phòng đề xuất (a):**
+- **Hình mộc vàng — hai phương án; mặc định (a) theo lời duyệt
+  §0, chỉ dùng (b) khi lời duyệt mang hậu tố "mộc vàng (b)":**
   - **(a) Chữ (đề xuất):** giữ nguyên ngôn ngữ mộc UI-3/UI-4
     (đĩa `disc` + vòng + monogram "PF"), đổi vòng và monogram
     sang `masterpieceGold`, cộng **một vòng trong mỏng thứ
@@ -166,11 +186,22 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
     trong app. Chỉ chọn khi Paul muốn rõ rệt; nếu chọn (b),
     PR test phải ghim đặc tả hình học nguyệt quế (số lá, góc,
     bán kính) thành số trước khi viết test.
-- Quan hệ hai mộc (ghim nếu duyệt (a)): mộc vàng **thay thế**
-  mộc thường trên cùng một vị trí tín hiệu — tile solved
-  masterpiece mang mộc vàng (không chồng cả hai); màn hoàn
-  thành của masterpiece mang mộc vàng ở cùng Key/vị trí neo
-  §0.3. Bức thường giữ mộc thường ở mọi bề mặt.
+- Quan hệ hai mộc (ghim cho **cả (a) và (b)**): mộc vàng
+  **thay thế** mộc thường trên cùng một vị trí tín hiệu — tile
+  solved masterpiece mang mộc vàng (không chồng cả hai); màn
+  hoàn thành của masterpiece mang mộc vàng ở cùng Key/vị trí
+  neo §0.3. Bức thường giữ mộc thường ở mọi bề mặt. Ở cả hai
+  phương án, mộc vàng chiếm đúng hộp layout 36×36 như mộc
+  thường (§0.3; tile theo UI-4 §2.3) — trang trí vàng không
+  làm đổi kích thước layout hay vị trí neo.
+- **"Trang trí vàng"** (thuật ngữ dùng ở §0.5/§2.4/§2.5) là
+  phần hình học vàng phân biệt mộc vàng với mộc thường ngoài
+  màu: ở (a) là **vòng trong thứ hai** (vòng kép, hai
+  `BoxDecoration` lồng nhau); ở (b) là **vành nguyệt quế**
+  (`CustomPainter`, hình học ghim số theo §0.4 (b)). Tín hiệu
+  không chỉ bằng màu áp cho cả hai: tile masterpiece solved
+  khác tile thường ở **trang trí vàng + pill + viền tile**;
+  tile thường giữ mộc vòng đơn.
 
 ### 0.5 Trần nghi thức masterpiece + luật cổng (đề xuất)
 
@@ -182,23 +213,32 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
 - **Cấu trúc đề xuất** (một `AnimationController` riêng cho
   masterpiece, tổng 2.800 ms, trong trần 3.000): ép phẳng
   0–600 (như thường) → mộc vàng đóng 600–1.200 → truyện lộ
-  1.200–1.900 → **lớp riêng: vòng vàng "sáng lên"**
-  1.900–2.500 (scale vòng kép 1,0 → 1,10 → 1,0 + opacity đĩa
-  giữ nguyên; chỉ Transform/Opacity, cấm filter như UI-3) →
-  lắng 2.500–2.800 đứng yên trước trần. Ba nấc hạ cấp tương
-  ứng ba nấc UI-3 (pageTurn/crossFade/sealOnly) áp cho cả hai
-  loại bức; masterpiece dùng CHUNG `configuredTier` với bức
-  thường (hiện `crossFade`) — không có tier riêng. Lớp vòng
-  vàng "sáng lên" có mặt ở cả ba nấc (chỉ Transform scale trên
-  vòng kép, không đổi theo nấc); nấc chỉ đổi lớp ép phẳng và
+  1.200–1.900 → **lớp riêng: trang trí vàng "sáng lên"**
+  1.900–2.500 → lắng 2.500–2.800 đứng yên trước trần.
+  Lớp "sáng lên" = scale **trang trí vàng** (§0.4: vòng kép ở
+  (a), vành nguyệt quế ở (b)) 1,0 → 1,10 → 1,0, opacity đĩa
+  giữ nguyên; chỉ `Transform`/`Opacity` bọc ngoài, cấm filter
+  như UI-3. Ở (b), painter nguyệt quế **không** nhận giá trị
+  animation làm tham số (không truyền `repaint:`,
+  `shouldRepaint` trả `false` khi tham số hình học không đổi)
+  — chuyển động chỉ đến từ `Transform` bọc ngoài. Scale 1,10
+  được tràn hình ảnh khỏi hộp 36×36 nhưng không đổi layout/
+  vị trí neo. Ba nấc hạ cấp tương ứng ba nấc UI-3
+  (pageTurn/crossFade/sealOnly) áp cho cả hai loại bức;
+  masterpiece dùng CHUNG `configuredTier` với bức thường
+  (hiện `crossFade`) — không có tier riêng. Lớp "sáng lên" có
+  mặt ở `pageTurn` và `crossFade`, **bị bỏ ở `sealOnly`** (ở
+  `sealOnly` trang trí vàng hiện tĩnh ở scale 1,0 cùng lúc mộc
+  vàng đóng); ngoài lớp này, nấc chỉ đổi lớp ép phẳng và
   đường lộ truyện như UI-3. Trạng thái cuối của masterpiece
-  **giống hệt nhau ở mọi nấc** và khác trạng thái cuối bức
-  thường đúng một điểm: biến thể mộc (vàng/thường).
+  **giống hệt nhau ở mọi nấc** (scale trang trí vàng kết thúc
+  ở 1,0 ở mọi nấc) và khác trạng thái cuối bức thường đúng một
+  điểm: biến thể mộc (vàng/thường).
 - **Đo lại PERF-04 cho bức thường (đề xuất):** vì hộp tranh
   lớn hơn đổi tải raster của nghi thức thường, §6 chạy lại
   PERF-04 ở `configuredTier` hiện hành với hộp §2.1 theo đúng
-  luật phương án A; trượt → hạ một nấc theo luật UI-3 §2.3,
-  không nới trần.
+  luật phương án A; trượt → áp **luật hạ nấc chung** (gạch
+  đầu dòng cuối của mục này), không nới trần.
 - **Cổng hiệu năng riêng (PERF-05)** đo lại ở §6.2 theo đúng
   luật cổng phương án A của PERF-04 (Paul quyết 16:52 AEDT
   11/12/2026, §0.8 của UI-3): renderer mặc định (Impeller
@@ -206,11 +246,30 @@ trường; xem §1.4): viền/pill masterpiece hiện tại dùng
   build p90 và rasterizer p90 — mỗi trung vị ≤
   `perf_04_p90_ms` (16 ms); ≥ 1 lượt Impeller tắt đo/ghi/
   phân pha, không chặn; nghỉ ≥ 3 phút giữa mọi lượt, ghi
-  nhiệt độ pin. Trượt cổng → hạ một nấc theo thang §2.5,
-  không tự nới trần.
+  nhiệt độ pin. Trượt cổng → áp **luật hạ nấc chung** (gạch
+  đầu dòng dưới), theo thang §2.5, không tự nới trần.
+- **Luật hạ nấc chung (một `configuredTier` cho hai cổng):**
+  (1) chạy PERF-04 (bức thường) và PERF-05 (masterpiece) ở
+  cùng `configuredTier` hiện hành; (2) nếu **một trong hai**
+  trượt → hạ `configuredTier` đúng một nấc. Việc hạ áp cho
+  **cả hai** loại bức, kể cả loại đang đạt — đây là hệ quả
+  chấp nhận của việc không có tier riêng; báo cáo §6 ghi rõ
+  cổng nào kéo nấc xuống; (3) sau mỗi lần hạ, chạy lại **cả
+  hai** cổng ở nấc mới — không mang số đạt của nấc cũ sang;
+  (4) lặp tới khi cả hai cổng đạt ở cùng một nấc; nấc đó là
+  `configuredTier` chốt; (5) **nấc cuối:** nếu ở `sealOnly`
+  cổng nào vẫn trượt thì **dừng**. Không có nấc dưới
+  `sealOnly`, và không được: nới trần, tự cắt thêm hiệu ứng
+  ngoài thang §2.5, hay tách tier riêng cho masterpiece. Ghi
+  đủ số 5 lượt, lượt Impeller tắt, phân pha build/raster và
+  nhiệt độ pin vào §6 rồi trình Paul quyết. Cổng phát hành
+  của UI-3.1 giữ trạng thái trượt tới khi có quyết định của
+  Paul.
 - Nghi thức masterpiece áp cho **cả hai đường hoàn thành**
   (jigsaw và words): cờ lấy từ bản ghi puzzle, không theo
-  mode (đề xuất — Paul xác nhận ở §0).
+  mode (mặc định của lời duyệt §0; hậu tố "masterpiece chỉ
+  jigsaw" đổi thành chỉ áp cho đường jigsaw, đường words giữ
+  nghi thức bức thường).
 
 ### 0.6 Nhãn "Masterpiece" + semantics (giữ nguyên văn)
 
@@ -508,6 +567,14 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   trạng thái nào (không migration, không cột mới).
 - Phân biệt không chỉ bằng màu (luật UI-1 §4): vòng kép là
   dấu hình học; pill + viền tile là hai tín hiệu cộng thêm.
+- Nhánh theo lời duyệt §0: nếu lời duyệt mang hậu tố "mộc vàng
+  (b)", trang trí vàng là vành nguyệt quế vẽ bằng `CustomPainter`
+  nằm trong hộp layout 36×36; trước khi viết test, PR test ghim
+  thành số: số lá mỗi nhánh, góc quét mỗi nhánh (độ), bán kính
+  trong/ngoài của vành (dp), độ dày nét (px) — và dùng các số
+  này làm khẳng định của test hình học/golden. Nếu không có
+  hậu tố, trang trí vàng là vòng trong thứ hai (vòng kép) bằng
+  hai `BoxDecoration` lồng nhau, không `CustomPaint`, không asset.
 
 ### 2.5 Nghi thức masterpiece (Masterpiece 3)
 
@@ -522,18 +589,26 @@ Chỉ viết những gì §0 đã chốt/đề xuất được duyệt hoặc ng
   2.500 ms).
 - Khi `isMasterpiece == true`: controller riêng tổng
   **2.800 ms** theo §0.5 (ép phẳng 600 → mộc vàng 600 →
-  truyện 700 → vòng vàng sáng lên 600 → lắng 300), trần
+  truyện 700 → trang trí vàng sáng lên 600 → lắng 300), trần
   `ritual_masterpiece_max_ms = 3000` (thresholds, §0.5).
-  Lớp "sáng lên" chỉ gồm Transform scale trên vòng kép +
-  Opacity — cấm filter như UI-3 §2.3. Masterpiece dùng chung
+  Lớp "sáng lên" = scale **trang trí vàng** (§0.4: vòng kép ở
+  (a), vành nguyệt quế ở (b)) 1,0 → 1,10 → 1,0, opacity đĩa
+  giữ nguyên; chỉ `Transform`/`Opacity` bọc ngoài, cấm filter
+  như UI-3 §2.3. Masterpiece dùng chung
   `configuredTier` (hiện `crossFade`) và chung điểm tiêm
-  `debugRitualTierOverride`; lớp "sáng lên" có ở cả ba nấc.
+  `debugRitualTierOverride`; lớp "sáng lên" có mặt ở
+  `pageTurn` và `crossFade`, **bị bỏ ở `sealOnly`** (ở
+  `sealOnly` trang trí vàng hiện tĩnh ở scale 1,0 cùng lúc mộc
+  vàng đóng).
   Ba nấc hạ cấp áp song
   song: nấc chỉ đổi đường đi; **trạng thái cuối của
   masterpiece giống hệt ở ba nấc** (mộc vàng đứng yên, hộp
-  §2.1, truyện/Time đủ). Hạ nấc chỉ theo bằng chứng PERF-05
-  trên máy chuẩn (§6.2) — cùng luật UI-3 §2.3, gồm phép phân
-  pha trước khi hạ.
+  §2.1, truyện/Time đủ). Hạ nấc theo **luật hạ nấc chung
+  §0.5** (một `configuredTier` cho cả hai loại bức; hạ do bất
+  kỳ cổng nào trượt; đo lại cả hai cổng sau mỗi lần hạ; dừng
+  và trình Paul nếu `sealOnly` vẫn trượt). Ở `sealOnly`, lớp
+  "sáng lên" của trang trí vàng bị bỏ (trang trí vàng tĩnh ở
+  scale 1,0).
 - Bất biến UI-3 áp nguyên cho cả hai loại: chạm bỏ qua,
   reduced-motion/TalkBack → trạng thái cuối từ khung đầu,
   `Completed` + `Play again` có từ khung đầu, không sự kiện
@@ -828,6 +903,18 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   dùng chung `configuredTier`: PERF-05 hoặc PERF-04 đo lại
   trượt → hạ một nấc chung, rồi đo lại **cả hai** ở nấc mới
   theo cùng luật; cổng chỉ đạt khi cả hai đạt ở cùng một nấc.
+- **Thủ tục nấc:** ghi `configuredTier` đang đo ở đầu mỗi lượt.
+  Khi PERF-04 hoặc PERF-05 trượt: hạ một nấc, rồi chạy lại cả
+  PERF-04 và PERF-05 (mỗi cổng 5 lượt Impeller bật + ≥ 1 lượt
+  Impeller tắt, nghỉ ≥ 3 phút giữa lượt, ghi nhiệt độ pin).
+  Bảng kết quả có một hàng cho mỗi (nấc × cổng), cột "cổng kéo
+  nấc". Nếu ở `sealOnly` vẫn trượt: dừng, không hạ thêm nấc,
+  không nới ngưỡng PERF-04/PERF-05, không tắt hiệu ứng ngoài
+  phạm vi nấc. Ghi hàng `sealOnly` vào bảng với kết quả trượt,
+  đánh dấu cổng trượt ở cột "cổng kéo nấc" và đính kèm số liệu
+  thô của từng lượt. Báo Paul kèm bảng đầy đủ và nêu giả
+  thuyết nguyên nhân. Paul quyết định bước tiếp; người thực
+  thi không tự mở bước sửa.
 - **Đo lại PERF-04 cho bức thường (theo đề xuất §0.5):**
   vì hộp tranh §2.1 lớn hơn đổi tải raster của nghi thức
   thường, PERF-04 chạy lại trên máy chuẩn ở `configuredTier`
