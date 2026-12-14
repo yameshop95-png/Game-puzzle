@@ -1374,8 +1374,12 @@ cấm sửa**
   PR feat của erratum-2 chỉ **cộng** assert hiện
   diện cho T1-21..23 (mỗi ID đúng một lần, trong
   đúng file §4.5 này) và cho T1-24 (đúng một lần,
-  trong file riêng của nó) + các dòng băm mới
-  trong tests.lock (hai file test, hai golden) —
+  trong file riêng của nó) + một assert grep:
+  `lib/features/completion/completion_screen.dart`
+  chứa chuỗi `completionLandscapeBoxSize(` ít nhất
+  2 lần (khai báo + lời gọi từ nhánh ngang) + các
+  dòng băm mới trong tests.lock (hai file test, hai
+  golden) —
   không nới hay đổi assert cũ (đúng khuôn §4.4 của
   erratum trên).
 
@@ -1461,7 +1465,8 @@ cấm sửa**
   *Mutant:* hộp theo luật erratum trên (cao 152) →
   đỏ; masterpiece ngang vẽ mộc thường → đỏ.
 - **UI31-T1-23 — Tranh vuông ở ngang (856×384):**
-  fixture 1:1: render = 288×288 (±1 dp), tâm hộp
+  fixture 1:1: hộp = 404×288 (±1 dp); render =
+  288×288 (±1 dp), tâm hộp
   theo chiều ngang (lệch trái trong hộp = 58 ± 1
   dp), cạnh dưới render = cạnh dưới hộp. Ghim tuyên
   bố "gần nửa màn hình" cho tranh vuông — dạng
@@ -1477,7 +1482,7 @@ cấm sửa**
   | Hộp theo luật cũ (cao 152) | cao hộp = 288 (±1 dp) |
   | Tranh căn trái trong hộp thay vì căn giữa | lệch trái của tranh vuông trong hộp = (404 − 288)/2 = 58 (±1 dp) |
   | Hộp không trừ padding dọc 40 (cao 328) | cao hộp = 288 (±1 dp) |
-  | Render tranh không giữ tỉ lệ 1600/1216 | rộng render = 378,9 (±1 dp) khi cao 288 |
+  | Render tranh vuông không giữ tỉ lệ 1:1 (kéo giãn lấp hộp 404×288) | rộng render = 288 (±1 dp) — fixture của ca là 1:1; số 378,9 của tranh 1600×1216 do T1-17/T1-22 ghim |
 - **UI31-T1-24 — hàm thuần
   `completionLandscapeBoxSize`** (file test riêng
   `test/ui/completion_landscape_box_size_test.dart`;
@@ -1487,8 +1492,11 @@ cấm sửa**
   Đầu vào `body` là phần thân màn sau AppBar, đã trừ
   padding ngang. Hàm trả về rộng = `body.width × 0,5`
   và cao = `max(0, body.height − 40)`. Widget ngang
-  **phải** gọi hàm này để lấy kích thước hộp; T1-23
-  gián tiếp khóa việc gọi.
+  **phải** gọi hàm này để lấy kích thước hộp. Test
+  widget (T1-17/22/23) chỉ khóa số, không phân biệt
+  được widget gọi hàm hay tự tính lại; việc gọi do
+  assert grep trong `tool/check_e_step.sh` khóa
+  (§4.5-B).
   Bảng chân trị (±0,01):
 
   | `body` | Kỳ vọng |
@@ -1504,8 +1512,9 @@ cấm sửa**
   T1-24 vào danh sách đỏ với đúng lý do đó.
 
 **Danh sách đỏ kỳ vọng ở PR test của erratum-2:**
-T1-17 (số mới), T1-18 (assert 800×220), T1-21,
-T1-22, T1-23 đỏ;
+
+- T1-17 (số mới), T1-18 (assert 800×220), T1-21,
+  T1-22, T1-23 — đỏ.
 - **UI31-T1-19** — đỏ trên main **vì** PR test đã
   khóa lại golden ngang theo bố cục mới (cột phải
   hai tầng, nút ghim đáy cột phải), trong khi code
@@ -1513,7 +1522,8 @@ T1-22, T1-23 đỏ;
   ngang), nên ảnh lệch golden. Nếu golden chưa được
   khóa lại thì T1-19 sẽ xanh trên main. Khi đó PR
   test bị coi là thiếu và không được merge.
-T1-24 đỏ trên main do thiếu hàm (lỗi biên dịch);
+- T1-24 — đỏ trên main do thiếu hàm (lỗi biên dịch).
+
 T1-20 và mọi ca đã khóa khác xanh nguyên; golden
 dọc giữ byte. Đỏ ngoài danh sách là DỪNG và báo
 issue #2 (lệ §4.2).
@@ -1563,7 +1573,7 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
 | UI31-T1-19 (khóa lại) | Masterpiece ngang vẽ mộc thường; hộp ngang theo luật erratum trên (cả hai golden lệch byte) |
 | UI31-T1-21 (mới) | Cụm nút là dải toàn bề ngang dưới vùng; nút trong vùng cuộn cột phải; nút trong lớp `Listener` bỏ qua nghi thức; `Listener` thu hẹp khỏi hộp tranh hoặc tầng chữ |
 | UI31-T1-22 (mới) | Hộp theo luật erratum trên (cao 152); masterpiece ngang vẽ mộc thường |
-| UI31-T1-23 (mới) | Hộp theo luật cũ (cao 152); tranh căn trái trong hộp thay vì căn giữa; hộp không trừ padding dọc 40 (cao 328); render tranh không giữ tỉ lệ 1600/1216 (bảng đầy đủ ở §4.5-C) |
+| UI31-T1-23 (mới) | Hộp theo luật cũ (cao 152); tranh căn trái trong hộp thay vì căn giữa; hộp không trừ padding dọc 40 (cao 328); render tranh vuông không giữ tỉ lệ 1:1 — kéo giãn lấp hộp (bảng đầy đủ ở §4.5-C) |
 | UI31-T1-24 (mới) | Bỏ sàn `max(0, …)` (dòng 752×34 ra −6); nhân 0,5 sai; trừ hằng khác 40 |
 
 ## §6 — Cổng máy thật
@@ -1794,7 +1804,9 @@ này, không tự nới — cùng khuôn nhánh UI-3/UI-4):
   (chỉ nhánh ngang + điều kiện dựng dải nút theo
   nhánh + hàm thuần `completionLandscapeBoxSize`)
   + `tool/check_e_step.sh` (cộng assert hiện diện
-  T1-21..24 theo §4.5-B) + `harness/MUSE_STEPS.md`
+  T1-21..24 và assert grep lời gọi
+  `completionLandscapeBoxSize` theo §4.5-B)
+  + `harness/MUSE_STEPS.md`
   + `harness/progress.md` + bộ test/lock/golden
   mang nguyên văn từ PR test. Diff `test/` +
   tests.lock giữa PR test và PR feat phải RỖNG
