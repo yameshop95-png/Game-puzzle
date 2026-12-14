@@ -234,7 +234,9 @@ Future<void> _pumpApp(
 Future<void> _openModeSelect(WidgetTester tester) async {
   await tester.tap(find.text('Animals'));
   await _pumpReal(tester);
-  expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+  // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+  expect(find.byType(PuzzleSelectScreen), findsNothing);
+  expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
