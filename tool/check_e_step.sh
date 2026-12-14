@@ -2782,7 +2782,7 @@ if [ "$STEP" = "RAMP-1" ]; then
       exit 1
     fi
   done
-  r1_defs=$(grep -rnE "^int\? positionInLevel\(" lib/ || true)
+  r1_defs=$(grep -rnE "^[[:space:]]*([A-Za-z_][A-Za-z0-9_<>?,]*[[:space:]]+)+positionInLevel[[:space:]]*\(" lib/ | grep -vE "(^|[^A-Za-z0-9_])(return|await|yield)[[:space:]]+positionInLevel" || true)
   r1_nd=$(printf '%s\n' "$r1_defs" | grep -c "positionInLevel" || true)
   if [ "$r1_nd" != "1" ] || ! printf '%s' "$r1_defs" | grep -q "lib/features/puzzle_select/puzzle_progress.dart"; then
     echo "FAIL: positionInLevel must be defined exactly once in lib/, in puzzle_progress.dart (contract RAMP-1 §7); found:"
