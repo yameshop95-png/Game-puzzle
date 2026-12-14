@@ -49,6 +49,23 @@ class PuzzleAsset {
   final String creator;
   final String institution;
 
+  /// Focal point for cover crops (contract UI-5 §2.8):
+  /// the record's optional `focal: [x, y]`, each axis
+  /// in [-1, 1], mapped to `Alignment(x, y)`. Absent
+  /// record field → centre (0, 0); a present value
+  /// outside [-1, 1] is clamped to the edge at load
+  /// (the validator rejects it in the manifest
+  /// itself — the clamp is the second line of
+  /// defence, §2.8.2).
+  final double focalX;
+  final double focalY;
+
+  /// The creation year as display text (contract
+  /// UI-5 §2.2/§2.8): an integer `creation_year`
+  /// becomes its decimal string, a string stays
+  /// verbatim, anything else is empty.
+  final String creationYearText;
+
   const PuzzleAsset({
     required this.id,
     required this.theme,
@@ -62,6 +79,9 @@ class PuzzleAsset {
     required this.thumbPath,
     required this.creator,
     required this.institution,
+    this.focalX = 0,
+    this.focalY = 0,
+    this.creationYearText = '',
   });
 }
 
@@ -109,7 +129,9 @@ class AssetLoader {
     _stringField(raw, 'reviewed_by');
     _stringField(raw, 'reviewed_on');
     final level = _intField(raw, 'level');
-    _creationYearField(raw);
+    final creationYearText = _creationYearField(raw);
+    final focal = _focalField(raw);
+    final (focalX, focalY) = focal;
     final creator = _objectField(raw, 'creator');
     final source = _objectField(raw, 'source');
     _objectField(raw, 'rights');
@@ -192,7 +214,36 @@ class AssetLoader {
       thumbPath: 'packs/$theme/$level/$id/thumb.webp',
       creator: creatorName,
       institution: institution,
+      focalX: focalX,
+      focalY: focalY,
+      creationYearText: creationYearText,
     );
+  }
+
+  /// The optional `focal: [x, y]` field (contract
+  /// UI-5 §2.8.2, the `masterpiece` pattern): absent
+  /// → the centre default (0, 0); present it must be
+  /// a list of exactly two numbers — any other shape
+  /// throws [FormatException]. Values outside
+  /// [-1, 1] are clamped to the edge.
+  (double, double) _focalField(Map<String, dynamic> record) {
+    if (!record.containsKey('focal')) return (0, 0);
+    final value = record['focal'];
+    if (value is! List || value.length != 2) {
+      throw const FormatException(
+        'manifest field "focal" must be an array of two numbers',
+      );
+    }
+    final parsed = <double>[];
+    for (final element in value) {
+      if (element is! num) {
+        throw const FormatException(
+          'manifest field "focal" must contain only numbers',
+        );
+      }
+      parsed.add(element.toDouble().clamp(-1.0, 1.0).toDouble());
+    }
+    return (parsed[0], parsed[1]);
   }
 
   String _stringField(Map<String, dynamic> record, String key) {
@@ -214,13 +265,14 @@ class AssetLoader {
   /// Riêng khóa `creation_year` (contract WORDS-2 §0.2(A)):
   /// chấp nhận int như cũ HOẶC chuỗi thế kỷ khác rỗng — The
   /// Met ghi "18th–19th century" cho a1p10 thay vì một năm.
-  /// Giá trị chỉ để kiểm tra, không hiển thị (PuzzleAsset
-  /// không mang theo). Mọi trường int khác vẫn ép int qua
-  /// [_intField].
-  void _creationYearField(Map<String, dynamic> record) {
+  /// Mọi trường int khác vẫn ép int qua [_intField].
+  /// Contract UI-5 §2.8.2: the validated value is also
+  /// the Desk's plate-line text — an int becomes its
+  /// decimal string, a string stays verbatim.
+  String _creationYearField(Map<String, dynamic> record) {
     final value = record['creation_year'];
-    if (value is int) return;
-    if (value is String && value.isNotEmpty) return;
+    if (value is int) return '$value';
+    if (value is String && value.isNotEmpty) return value;
     throw const FormatException(
       'manifest field "creation_year" must be an integer or a '
       'non-empty string',

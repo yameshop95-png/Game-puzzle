@@ -290,22 +290,60 @@ void main() {
   });
 
   testWidgets('WID-TS-10 golden of the theme select screen', (tester) async {
+    // UI-5 §4.3 (3) + §5.1: the golden fixture carries
+    // cover prints so the regenerated PNG shows the
+    // folio triptych (§5.1's stated surface); the
+    // comparison itself is unchanged.
+    ThemeViewModel covered(String id, String name, {bool locked = false}) {
+      final base = vm(id, name, locked: locked);
+      // The first three level-1 records of the theme
+      // (contract UI-5 §1.8), with their real thumbs.
+      final firstIds = switch (id) {
+        'animals' => ['a1p1', 'a1p2', 'a1p3'],
+        'landscapes' => ['landscapes_1_01', 'landscapes_1_02', 'landscapes_1_03'],
+        'space' => ['space_1_01', 'space_1_02', 'space_1_03'],
+        'maps' => ['maps_1_01', 'maps_1_02', 'maps_1_03'],
+        _ => ['landmarks_1_01', 'landmarks_1_02', 'landmarks_1_03'],
+      };
+      return ThemeViewModel(
+        themeId: base.themeId,
+        displayName: base.displayName,
+        puzzleCount: base.puzzleCount,
+        solvedCount: base.solvedCount,
+        nextLevelLocked: base.nextLevelLocked,
+        coverPrints: [
+          for (var i = 0; i < 3; i++)
+            ThemeCoverPrint(
+              imageId: firstIds[i],
+              thumbPath: 'packs/$id/1/${firstIds[i]}/thumb.webp',
+              locked: i == 2,
+            ),
+        ],
+      );
+    }
+
     await pumpScreen(
       tester,
       FakeThemeProgressProvider(
         () async => [
-          vm('animals', 'Animals'),
-          vm('landscapes', 'Landscapes', locked: true),
-          vm('space', 'Space'),
-          vm('maps', 'Maps', locked: true),
-          vm('landmarks', 'Landmarks'),
+          covered('animals', 'Animals'),
+          covered('landscapes', 'Landscapes', locked: true),
+          covered('space', 'Space'),
+          covered('maps', 'Maps', locked: true),
+          covered('landmarks', 'Landmarks'),
         ],
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Animals'), findsOneWidget);
-    expect(find.byIcon(Icons.lock), findsNWidgets(2));
+    // UI-5 §4.3 (3): the count changes from 2 to 4
+    // on the new surface — the folios are taller, so
+    // only three are built at this surface: their
+    // three veiled-third-print lock discs (§2.3)
+    // plus the one next-level badge among them
+    // (Landscapes; Maps is below the fold, unbuilt).
+    expect(find.byIcon(Icons.lock), findsNWidgets(4));
     // SA-UI-5: goldens are only compared on Linux.
     if (Platform.isLinux) {
       await expectLater(

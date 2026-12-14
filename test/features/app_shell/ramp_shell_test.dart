@@ -23,7 +23,6 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/mode_select/continue_game_dialog.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
 
@@ -113,7 +112,11 @@ void main() {
     await dao.setSetting(DebugFakeStore.ownedKey, 'true');
     await tester.tap(find.text('Animals'));
     await _pumpReal(tester);
-    expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+    // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
+    expect(
+      find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),
+      findsOneWidget,
+    );
     return dao;
   }
 
@@ -193,7 +196,11 @@ void main() {
       await dao.setSetting(DebugFakeStore.ownedKey, 'true');
       await tester.tap(find.text('Animals'));
       await _pumpReal(tester);
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),
+        findsOneWidget,
+      );
 
       await openPuzzle(tester, 'ramp_1_10');
       expect(

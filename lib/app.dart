@@ -13,7 +13,6 @@ import 'features/mode_select/mode_select_screen.dart';
 import 'features/privacy/privacy_policy_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/puzzle_select/puzzle_progress.dart';
-import 'features/puzzle_select/puzzle_select_screen.dart';
 import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
@@ -41,26 +40,57 @@ final int? _gameSeed = _seedEnv.isEmpty ? null : int.tryParse(_seedEnv);
 
 Random? _seededRng() => _gameSeed == null ? null : Random(_gameSeed);
 
-/// One puzzle-select route's lifetime, as seen
-/// by the navigation guard (contract S3-09,
-/// S3-09b): _openTheme creates one session per
-/// select route and flips [alive] to false the
-/// moment that route pops, before disposing the
-/// route's refresh signal. _openPuzzle checks
-/// the session after every await — the theme
-/// screen's context stays mounted after the
-/// select route pops, so context.mounted alone
-/// cannot stand a late guard down.
+/// One Shelf lifetime, as seen by the navigation
+/// guard (contract S3-09/S3-09b, carried to the
+/// folio drawers by UI-5 §2.7): the shell creates
+/// one session per Shelf screen and flips [alive]
+/// to false the moment that screen is replaced
+/// (a reload) or the open drawer changes.
+/// _openPuzzleFromShelf checks the session after
+/// every await — the theme screen's context stays
+/// mounted across those changes, so
+/// context.mounted alone cannot stand a late
+/// guard down.
 class _PuzzleSelectSession {
   bool alive = true;
 }
 
+/// The drawer's tile source as the shell wires
+/// it (UI-5 §2.4): the production provider,
+/// behind the empty-theme short-circuit the old
+/// _openTheme guard carried (main, S1-04): a
+/// theme with no level-1 record in the manifest
+/// has no cards, whatever the store or the
+/// database would say, so its drawer opens
+/// empty without consulting either. WID-JP-12's
+/// bare-shell pump depends on that order — it
+/// wires neither a store nor a database fake,
+/// and the production database never answers
+/// there.
+class _DrawerPuzzleProvider implements PuzzleProgressProvider {
+  _DrawerPuzzleProvider({required this.loader, required this.inner});
+
+  final AssetLoader loader;
+  final PuzzleProgressProvider inner;
+
+  @override
+  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async {
+    final assets = await loader.load();
+    final hasLevel1 = assets.any(
+      (asset) => asset.theme == themeId && asset.level == 1,
+    );
+    if (!hasLevel1) return const [];
+    return inner.loadPuzzles(themeId);
+  }
+}
+
 /// The app shell (contract S1-04 §5): a [MaterialApp]
-/// whose home is the theme select screen, wired so
-/// tapping a theme opens that theme's puzzle select
-/// screen (contract S3-04, SA-PS-1) — or an empty
-/// screen when the theme has no level-1 content
-/// yet. Wiring lives here, not in the screens
+/// whose home is the Shelf (the theme select
+/// screen), wired so tapping a folio opens its
+/// puzzle drawer in place and tapping a tile runs
+/// the shell's guard (contract UI-5 §2.7; the
+/// drawer replaced the old puzzle select route of
+/// S3-04). Wiring lives here, not in the screens
 /// (contract S1-03 SA-UI-4).
 ///
 /// S1-05 (SA-S5-5): the shell owns ONE [ProgressDao]
@@ -150,8 +180,8 @@ class _MyAppState extends State<MyApp> {
   /// operations (loadProduct, purchase, restore),
   /// which run solely when the store opens
   /// (contract S3-04, SA-PS-5); entitlement reads
-  /// are asked earlier — at theme load, puzzle
-  /// select load and the _openPuzzle guard —
+  /// are asked earlier — at theme load, drawer
+  /// load and the tile guard —
   /// and are never cached (SA-ENT-5).
   late final StoreConfig _storeConfig =
       widget.storeConfig ?? const StoreConfig();
@@ -206,22 +236,41 @@ class _MyAppState extends State<MyApp> {
   /// changing at all.
   int _themeListVersion = 0;
 
+  /// The theme whose folio drawer the Shelf shows
+  /// open (contract UI-5 §2.7): null on a cold
+  /// start (every drawer closed, Q3.1); the deep
+  /// returns (E3/E5/E6/E7) set it to the returned
+  /// puzzle's theme before the reload below, and
+  /// the screen keeps it in sync through
+  /// onOpenThemeChanged as the player opens and
+  /// closes drawers by hand.
+  String? _openThemeId;
+
+  /// The live Shelf session (see [_PuzzleSelectSession]):
+  /// rotated at every reload and every
+  /// player-driven drawer change, so a guard that
+  /// outlives either stands down.
+  _PuzzleSelectSession _shelfSession = _PuzzleSelectSession();
+
+  void _rotateShelfSession() {
+    _shelfSession.alive = false;
+    _shelfSession = _PuzzleSelectSession();
+  }
+
   /// The shell navigation guard (contract S3-09,
-  /// S3-09b): true while _openTheme or
-  /// _openPuzzle is in its guard phase (the
-  /// awaits before its route is pushed). A tap
-  /// landing in that window is dropped, never
-  /// queued — without it, a fast second tap
-  /// re-enters the guard and pushes a second
-  /// route. The flag covers only the guard
-  /// phase: it is released before the pushed
-  /// route is awaited, or _openPuzzle, called
-  /// from inside the route _openTheme pushed,
-  /// would be blocked by its own parent.
+  /// S3-09b): true while a navigation entry is in
+  /// its guard phase (the awaits before its route
+  /// is pushed). A tap landing in that window is
+  /// dropped, never queued — without it, a fast
+  /// second tap re-enters the guard and pushes a
+  /// second route. The flag covers only the guard
+  /// phase: it is released before the pushed route
+  /// is awaited.
   bool _navInFlight = false;
 
   void _reloadThemes() {
     if (mounted) {
+      _rotateShelfSession();
       setState(() => _themeListVersion++);
     }
   }
@@ -286,13 +335,18 @@ class _MyAppState extends State<MyApp> {
                 entitlementService: _entitlementService,
                 entitlementId: _storeConfig.basePackEntitlementId,
                 threshold: _gameConfig.gateThreshold,
+                freeCount: _gameConfig.freePuzzlesPerTheme,
               );
           return ThemeSelectScreen(
             key: ValueKey(_themeListVersion),
             provider: provider,
+            // Contract UI-5 §2.7: a folio tap opens
+            // the drawer in place — the selection
+            // event is the only shell-side effect
+            // (the screen owns the drawer state and
+            // reports it through onOpenThemeChanged).
             onThemeSelected: (themeId) {
               _analytics.logThemeSelected(themeId);
-              _openTheme(context, loader, themeId);
             },
             // S3-02 (SA-ST-4/SA-ST-8): the shell
             // always wires the store entry point.
@@ -327,6 +381,46 @@ class _MyAppState extends State<MyApp> {
             // UI-4 (§2.1): one tap on the card goes
             // straight into the restored board.
             onContinueSelected: (card) => _openContinue(context, loader, card),
+            // UI-5 (§2.2): the Desk's suggested
+            // state, built from the same inputs as
+            // the theme provider — there is no test
+            // override for it (UI5-T1-09 pins the
+            // production wiring).
+            suggestedProvider: AssetSuggestedProgressProvider(
+              assetLoader: loader,
+              progressDao: _dao,
+              entitlementService: _entitlementService,
+              entitlementId: _storeConfig.basePackEntitlementId,
+              freeCount: _gameConfig.freePuzzlesPerTheme,
+            ),
+            onSuggestedSelected: (asset) =>
+                _openPuzzleFromShelf(context, loader, asset, _shelfSession),
+            // UI-5 (§2.4): the folio drawers' tile
+            // source, one provider for the Shelf.
+            puzzleProvider: _DrawerPuzzleProvider(
+              loader: loader,
+              inner: AssetPuzzleProgressProvider(
+                assetLoader: loader,
+                progressDao: _dao,
+                entitlementService: _entitlementService,
+                entitlementId: _storeConfig.basePackEntitlementId,
+                freeCount: _gameConfig.freePuzzlesPerTheme,
+              ),
+            ),
+            onPuzzleSelected: (asset) =>
+                _openPuzzleFromShelf(context, loader, asset, _shelfSession),
+            // UI-5 (§2.7): the drawer the deep
+            // returns reopen, and the screen's sync
+            // of the player's own drawer changes. A
+            // player change also retires the live
+            // session, so a tile guard still in
+            // flight for the previous drawer stands
+            // down (the INT-NG-03 back case).
+            openThemeId: _openThemeId,
+            onOpenThemeChanged: (themeId) {
+              _openThemeId = themeId;
+              _rotateShelfSession();
+            },
           );
         },
       ),
@@ -427,6 +521,9 @@ class _MyAppState extends State<MyApp> {
     );
     _navInFlight = false;
     await route;
+    // Contract UI-5 §2.7 (E6): the Shelf comes back
+    // with the Desk puzzle's theme drawer open.
+    _openThemeId = card.themeId;
     _reloadThemes();
   }
 
@@ -435,7 +532,7 @@ class _MyAppState extends State<MyApp> {
   /// first moment any StoreService operation
   /// (loadProduct, purchase, restore) can happen;
   /// entitlement reads may already have happened
-  /// (theme load, the _openPuzzle guard — SA-PS-5).
+  /// (theme load, the tile guard — SA-PS-5).
   /// Returns when the store route pops, so callers
   /// can refresh what sits underneath (SA-PS-5).
   Future<void> _openStore(BuildContext context) async {
@@ -456,100 +553,24 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  /// Opens one theme (contract S3-04, SA-PS-1):
-  /// its puzzle select screen, or the empty screen
-  /// when the theme has no level-1 puzzle in the
-  /// manifest (the pre-S3-04 behaviour for a theme
-  /// without content). A manifest that fails to
-  /// load is treated as "no content" — the empty
-  /// screen, never a crash. When the puzzle select
-  /// route pops, the theme list reloads (SA-PS-5):
-  /// solves and purchases inside may have changed
-  /// a card.
-  Future<void> _openTheme(
-    BuildContext context,
-    AssetLoader loader,
-    String themeId,
-  ) async {
-    if (_navInFlight) return;
-    _navInFlight = true;
-    var hasLevel1 = false;
-    try {
-      final assets = await loader.load();
-      hasLevel1 = assets.any(
-        (asset) => asset.theme == themeId && asset.level == 1,
-      );
-    } catch (_) {
-      hasLevel1 = false;
-    }
-    if (!context.mounted) {
-      _navInFlight = false;
-      return;
-    }
-    if (!hasLevel1) {
-      _navInFlight = false;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const JigsawEmptyScreen()),
-      );
-      return;
-    }
-    var displayName = themeId;
-    for (final info in themeCatalog) {
-      if (info.id == themeId) {
-        displayName = info.displayName;
-        break;
-      }
-    }
-    final refresh = ValueNotifier<int>(0);
-    final session = _PuzzleSelectSession();
-    final provider = AssetPuzzleProgressProvider(
-      assetLoader: loader,
-      progressDao: _dao,
-      entitlementService: _entitlementService,
-      entitlementId: _storeConfig.basePackEntitlementId,
-      freeCount: _gameConfig.freePuzzlesPerTheme,
-    );
-    final route = Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PuzzleSelectScreen(
-          themeId: themeId,
-          displayName: displayName,
-          provider: provider,
-          refreshSignal: refresh,
-          onPuzzleSelected: (asset) =>
-              _openPuzzle(context, loader, asset, refresh, session),
-        ),
-      ),
-    );
-    _navInFlight = false;
-    await route;
-    // Contract S3-09 (S3-09b): the session dies
-    // BEFORE the refresh signal is disposed, so
-    // a guard still awaiting somewhere below
-    // sees the dead session and stands down
-    // instead of pushing onto the theme screen
-    // or bumping a disposed notifier.
-    session.alive = false;
-    refresh.dispose();
-    _reloadThemes();
-  }
-
-  /// The single guard (contract S3-04, SA-PS-2):
-  /// every puzzle card tap in the app comes
-  /// through here, and the entitlement is asked
-  /// at tap time — never trusted from what the
-  /// list happens to display. An accessible asset
-  /// opens the mode select screen; anything else
-  /// opens the store (through [_openStore], so
-  /// the paywall view fires exactly once). When
-  /// the pushed route pops, the puzzle list
-  /// underneath reloads via its refresh signal
-  /// (SA-PS-5).
-  Future<void> _openPuzzle(
+  /// The single guard (contract S3-04, SA-PS-2,
+  /// carried to the Shelf by UI-5 §2.7): every tile
+  /// tap and every Desk suggested tap comes through
+  /// here, and the entitlement is asked at tap
+  /// time — never trusted from what the drawer
+  /// happens to display. An accessible asset opens
+  /// the mode select screen; anything else opens
+  /// the store (through [_openStore], so the
+  /// paywall view fires exactly once). Whichever
+  /// route was pushed, when it pops the Shelf
+  /// reloads with the tapped puzzle's theme drawer
+  /// open (E5 for the mode select, E7 for the
+  /// store), so the player lands back on the very
+  /// drawer they left.
+  Future<void> _openPuzzleFromShelf(
     BuildContext context,
     AssetLoader loader,
     PuzzleAsset asset,
-    ValueNotifier<int> refresh,
     _PuzzleSelectSession session,
   ) async {
     if (_navInFlight) return;
@@ -574,11 +595,11 @@ class _MyAppState extends State<MyApp> {
       accessible = false;
     }
     // Contract S3-09 (S3-09b): context.mounted
-    // cannot see a popped puzzle-select route
-    // (the context belongs to the theme screen),
-    // so the session is checked alongside it.
-    // A dead session stands the guard down: no
-    // push, no refresh bump — and the flag is
+    // cannot see a Shelf whose drawer has closed
+    // or changed underneath the guard (the context
+    // belongs to the app root), so the session is
+    // checked alongside it. A dead session stands
+    // the guard down: no push — and the flag is
     // still released.
     if (!context.mounted || !session.alive) {
       _navInFlight = false;
@@ -587,7 +608,11 @@ class _MyAppState extends State<MyApp> {
     if (!accessible) {
       _navInFlight = false;
       await _openStore(context);
-      if (session.alive) refresh.value++;
+      if (!context.mounted) return;
+      // E7: back from the store, the locked tile's
+      // drawer is still open.
+      _openThemeId = asset.theme;
+      _reloadThemes();
       return;
     }
     final tolerance = await _snapToleranceRatio();
@@ -638,7 +663,11 @@ class _MyAppState extends State<MyApp> {
     );
     _navInFlight = false;
     await route;
-    if (session.alive) refresh.value++;
+    if (!context.mounted) return;
+    // E5: back on the Shelf with this tile's theme
+    // drawer open and its counts fresh.
+    _openThemeId = asset.theme;
+    _reloadThemes();
   }
 
   /// Opens the settings screen (contract UI-2 §2
@@ -1034,6 +1063,13 @@ Future<double> _snapToleranceRatio() async {
 /// (contract §5): a plain scaffold, never a crash. The
 /// Semantics label is the exact wording the contract
 /// pins; the visible text stays English.
+///
+/// Contract UI-5 §0.5.1: the class is KEPT (the
+/// §0.5.1 deletion condition does not hold — the
+/// locked WID-JP-12 case still names the type), but
+/// nothing pushes it any more: an empty theme now
+/// opens its folio drawer with no tiles instead of
+/// a separate route.
 class JigsawEmptyScreen extends StatelessWidget {
   const JigsawEmptyScreen({super.key});
 

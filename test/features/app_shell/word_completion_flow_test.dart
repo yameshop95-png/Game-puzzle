@@ -24,7 +24,6 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
@@ -154,7 +153,8 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
 Future<void> _openWordMode(WidgetTester tester) async {
   await tester.tap(find.text('Animals'));
   await _pumpReal(tester);
-  expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+  // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+  expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);

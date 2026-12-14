@@ -32,7 +32,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -273,12 +272,17 @@ void main() {
       _useSmallSurface(tester);
       await tester.pumpWidget(
         _themedApp(
-          PuzzleSelectScreen(
-            themeId: 'landscapes',
-            displayName: 'Landscapes',
-            provider: _FakePuzzleProvider(),
+          // UI-5 §1.5 group B: the surface is now
+          // the Shelf with the Landscapes drawer
+          // open over the same tile grid (the
+          // Shelf has no imageFor: tile images
+          // arrive through the production path).
+          ThemeSelectScreen(
+            provider: _FakeThemeProvider(),
+            onThemeSelected: (_) {},
+            puzzleProvider: _FakePuzzleProvider(),
             onPuzzleSelected: (_) {},
-            imageFor: (_) => MemoryImage(_onePixelPng),
+            openThemeId: 'landscapes',
           ),
         ),
       );

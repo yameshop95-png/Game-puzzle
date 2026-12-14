@@ -19,7 +19,6 @@ import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -160,7 +159,8 @@ void main() {
   Future<void> openAnimals(WidgetTester tester) async {
     await tester.tap(find.text('Animals'));
     await _pumpReal(tester);
-    expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+    expect(find.bySemanticsLabel(RegExp(r'^Puzzle 1, ')), findsOneWidget);
   }
 
   Future<void> buyViaThemeStore(WidgetTester tester) async {
@@ -439,7 +439,8 @@ void main() {
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.pageBack();
       await _pumpReal(tester);
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       expect(
         find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
         findsOneWidget,

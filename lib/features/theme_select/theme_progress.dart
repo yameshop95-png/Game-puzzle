@@ -26,6 +26,31 @@ const List<ThemeInfo> themeCatalog = [
   ThemeInfo('landmarks', 'Landmarks'),
 ];
 
+/// One cover print of a theme's folio triptych
+/// (contract UI-5 §2.3): plain data computed by
+/// [computeThemeViewModel] alongside the card data.
+class ThemeCoverPrint {
+  final String imageId;
+  final String thumbPath;
+
+  /// Locked by the purchase predicate — the same set
+  /// and function [computePuzzleCards] uses (X4).
+  final bool locked;
+
+  /// Focal point for the cover crop (UI-5 §2.8);
+  /// centre (0, 0) when the record carries none.
+  final double focalX;
+  final double focalY;
+
+  const ThemeCoverPrint({
+    required this.imageId,
+    required this.thumbPath,
+    required this.locked,
+    this.focalX = 0,
+    this.focalY = 0,
+  });
+}
+
 /// Display data for one theme card, fully computed
 /// by [computeThemeViewModel].
 class ThemeViewModel {
@@ -44,12 +69,31 @@ class ThemeViewModel {
   /// still closed (contract §2).
   final bool nextLevelLocked;
 
+  /// The folio triptych prints (contract UI-5 §2.3):
+  /// up to the theme's first three level-1 records in
+  /// manifest order. Optional with an empty default
+  /// (UI-5 §0.5.9) so locked fixtures keep compiling;
+  /// an empty list renders the label block only.
+  final List<ThemeCoverPrint> coverPrints;
+
+  /// Title of the theme's masterpiece record, or
+  /// null when the theme has none (contract UI-5
+  /// §2.3).
+  final String? masterpieceTitle;
+
+  /// Whether the theme's masterpiece is solved
+  /// (contract UI-5 §2.3).
+  final bool masterpieceSolved;
+
   const ThemeViewModel({
     required this.themeId,
     required this.displayName,
     required this.puzzleCount,
     required this.solvedCount,
     required this.nextLevelLocked,
+    this.coverPrints = const [],
+    this.masterpieceTitle,
+    this.masterpieceSolved = false,
   });
 }
 
@@ -103,6 +147,13 @@ Future<ThemeViewModel> computeThemeViewModel(
   required bool ownsBasePack,
   required double threshold,
   GateCheck gate = isUnlocked,
+  // Contract UI-5 §2.3: the free-window size the
+  // cover prints' locked flags are computed with.
+  // Production passes the config value
+  // (freePuzzlesPerTheme); no literal default in lib
+  // (§0.4, SA-ENT-7). Null (locked fixtures,
+  // §0.5.9) → no cover prints are computed.
+  int? freeCount,
 }) async {
   ThemeInfo? info;
   for (final entry in themeCatalog) {
@@ -140,12 +191,59 @@ Future<ThemeViewModel> computeThemeViewModel(
     totalOwned = 0;
   }
 
+  // Contract UI-5 §2.3: the folio triptych — the
+  // theme's first three level-1 records in manifest
+  // order, each print's locked flag from the SAME
+  // accessiblePuzzleIds call the tiles use (X4: one
+  // predicate for every shelf surface).
+  final themeAssets = [
+    for (final asset in assets)
+      if (asset.theme == themeId) asset,
+  ];
+  final coverPrints = <ThemeCoverPrint>[];
+  if (freeCount != null) {
+    final accessibleIds = accessiblePuzzleIds(
+      themeAssets: themeAssets,
+      ownsBasePack: ownsBasePack,
+      freeCount: freeCount,
+    );
+    for (final asset in themeAssets) {
+      if (asset.level != 1) continue;
+      if (coverPrints.length >= 3) break;
+      coverPrints.add(
+        ThemeCoverPrint(
+          imageId: asset.id,
+          thumbPath: asset.thumbPath,
+          locked: !accessibleIds.contains(asset.id),
+          focalX: asset.focalX,
+          focalY: asset.focalY,
+        ),
+      );
+    }
+  }
+  // The theme's masterpiece line (§2.3): the one
+  // level-1 record carrying the masterpiece flag
+  // (one flag per (theme, level), §0.2 C7), and
+  // whether it is solved in either mode.
+  String? masterpieceTitle;
+  var masterpieceSolved = false;
+  for (final asset in themeAssets) {
+    if (asset.level != 1) continue;
+    if (!asset.masterpiece) continue;
+    masterpieceTitle = asset.title;
+    masterpieceSolved = solvedIds.contains(asset.id);
+    break;
+  }
+
   return ThemeViewModel(
     themeId: themeId,
     displayName: info.displayName,
     puzzleCount: themeIds.length,
     solvedCount: solvedCount,
     nextLevelLocked: !gate(solvedOwned, totalOwned, threshold),
+    coverPrints: coverPrints,
+    masterpieceTitle: masterpieceTitle,
+    masterpieceSolved: masterpieceSolved,
   );
 }
 
@@ -162,6 +260,14 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
   final double threshold;
   final GateCheck gate;
 
+  /// The free-window size for the cover prints'
+  /// locked flags (contract UI-5 §2.3): the shell
+  /// supplies `freePuzzlesPerTheme` from the game
+  /// config, by the puzzle/Continue provider
+  /// precedent. Null only in locked fixtures
+  /// (§0.5.9) — no literal default in lib (§0.4).
+  final int? freeCount;
+
   const AssetThemeProgressProvider({
     required this.assetLoader,
     required this.progressDao,
@@ -169,6 +275,7 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
     required this.entitlementId,
     required this.threshold,
     this.gate = isUnlocked,
+    this.freeCount,
   });
 
   @override
@@ -183,6 +290,7 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
           ownsBasePack: owns,
           threshold: threshold,
           gate: gate,
+          freeCount: freeCount,
         ),
     ];
   }
@@ -201,7 +309,32 @@ class ContinueCardViewModel {
     required this.gridSize,
     required this.percent,
     required this.thumbPath,
+    this.creatorName = '',
+    this.creationYearText = '',
+    this.masterpiece = false,
+    this.focalX = 0,
+    this.focalY = 0,
   });
+
+  /// The Desk's plate line data (contract UI-5 §2.2):
+  /// the target record's creator name and creation
+  /// year text. Optional with empty defaults (UI-5
+  /// §0.5.9) so locked fixtures keep compiling.
+  final String creatorName;
+  final String creationYearText;
+
+  /// Whether the target record is the theme's
+  /// masterpiece (contract UI-5 §2.2/§0.3.2): the
+  /// Desk then wears the gold frame, the pill and
+  /// the label segment. Optional with a false
+  /// default (§0.5.9).
+  final bool masterpiece;
+
+  /// The target record's focal point for the Desk
+  /// crop (contract UI-5 §2.8); centre (0, 0) when
+  /// the record carries none.
+  final double focalX;
+  final double focalY;
 
   /// The save's puzzle id (the navigation target).
   final String imageId;
@@ -290,6 +423,14 @@ ContinueCardViewModel? computeContinueCard({
     gridSize: winner.gridSize,
     percent: inProgressPercent(winner.placed),
     thumbPath: asset.thumbPath,
+    // Contract UI-5 §2.2: the plate line and the
+    // masterpiece dress read the target record
+    // itself — the same asset the card points at.
+    creatorName: asset.creator,
+    creationYearText: asset.creationYearText,
+    masterpiece: asset.masterpiece,
+    focalX: asset.focalX,
+    focalY: asset.focalY,
   );
 }
 
@@ -339,6 +480,86 @@ class AssetContinueProgressProvider implements ContinueProgressProvider {
       assets: assets,
       saves: saves,
       accessibleIds: accessibleIds,
+    );
+  }
+}
+
+/// Contract UI-5 §2.2: the Reading Desk's suggested
+/// print when no game is in progress — the first
+/// level-1 record, in catalog order (theme by
+/// [themeCatalog], then manifest order), that is in
+/// [accessibleIds] and not in [solvedIds]. The
+/// Level-2 gate never filters candidates (UI-5
+/// §0.5.2). Null when no candidate exists, and the
+/// Desk then does not render at all.
+PuzzleAsset? computeSuggestedPrint({
+  required List<PuzzleAsset> assets,
+  required Set<String> accessibleIds,
+  required Set<String> solvedIds,
+}) {
+  for (final info in themeCatalog) {
+    for (final asset in assets) {
+      if (asset.theme != info.id) continue;
+      if (asset.level != 1) continue;
+      if (!accessibleIds.contains(asset.id)) continue;
+      if (solvedIds.contains(asset.id)) continue;
+      return asset;
+    }
+  }
+  return null;
+}
+
+/// Data source for the Desk's suggested state
+/// (contract UI-5 §2.2): an interface of its own so
+/// [ThemeProgressProvider] gains no method.
+abstract class SuggestedProgressProvider {
+  Future<PuzzleAsset?> loadSuggestedPrint();
+}
+
+/// The production [SuggestedProgressProvider]
+/// (contract UI-5 §2.2): loads the manifest, the
+/// entitlement, the accessible union over the
+/// catalog themes and the either-mode solved set,
+/// then delegates to [computeSuggestedPrint]. The
+/// entitlement is asked on every load (SA-ENT-5).
+class AssetSuggestedProgressProvider implements SuggestedProgressProvider {
+  AssetSuggestedProgressProvider({
+    required this.assetLoader,
+    required this.progressDao,
+    required this.entitlementService,
+    required this.entitlementId,
+    required this.freeCount,
+  });
+
+  final AssetLoader assetLoader;
+  final ProgressDao progressDao;
+  final EntitlementService entitlementService;
+  final String entitlementId;
+  final int freeCount;
+
+  @override
+  Future<PuzzleAsset?> loadSuggestedPrint() async {
+    final assets = await assetLoader.load();
+    final owns = await entitlementService.hasEntitlement(entitlementId);
+    final accessibleIds = <String>{
+      for (final info in themeCatalog)
+        ...accessiblePuzzleIds(
+          themeAssets: [
+            for (final asset in assets)
+              if (asset.theme == info.id) asset,
+          ],
+          ownsBasePack: owns,
+          freeCount: freeCount,
+        ),
+    };
+    final solvedIds = <String>{
+      ...await progressDao.solvedIds(ProgressModes.jigsaw),
+      ...await progressDao.solvedIds(ProgressModes.word),
+    };
+    return computeSuggestedPrint(
+      assets: assets,
+      accessibleIds: accessibleIds,
+      solvedIds: solvedIds,
     );
   }
 }

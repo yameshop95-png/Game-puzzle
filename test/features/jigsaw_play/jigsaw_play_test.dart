@@ -26,7 +26,6 @@ import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
@@ -1141,7 +1140,11 @@ void main() {
         // tap now lands on the puzzle select screen
         // before that — one extra tap on the puzzle
         // card; the final assertion is unchanged.
-        expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+        // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+        expect(
+          find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+          findsOneWidget,
+        );
         await tester.tap(
           find.byKey(const ValueKey('puzzle-card-animals_1_01')),
         );
@@ -1171,8 +1174,27 @@ void main() {
         await tester.tap(find.text('Animals'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(JigsawEmptyScreen), findsOneWidget);
-        expect(find.bySemanticsLabel('Chưa có câu đố'), findsOneWidget);
+        // UI-5 §4.3: assert điều hướng → bề mặt ngăn (ngăn mở, không tile).
+        // Không ghim sự vắng mặt của nhãn 'Chưa có câu đố': trạng thái
+        // rỗng của ngăn là hành vi feat, không phải đích điều hướng
+        // (§4.3(1) chỉ cho đổi đích, không cho khóa hành vi mới).
+        expect(find.byType(JigsawEmptyScreen), findsNothing);
+        // SỬA-KHÓA UI-5 E1 (§4.3, luật B2-thay): ca này không có
+        // assert bề mặt ngăn dương (theme rỗng, không tile) nên
+        // assert bị thay bằng dòng đầu ngăn rỗng đã ghim ở
+        // WID-PS-06 — xóa trắng sẽ xanh rỗng.
+        expect(find.text('0 of 0 solved'), findsOneWidget);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget.key is ValueKey<String> &&
+                (widget.key as ValueKey<String>).value.startsWith(
+                  'puzzle-card-',
+                ),
+          ),
+          findsNothing,
+        );
+        expect(find.text('Animals'), findsOneWidget);
       },
     );
   });

@@ -10,8 +10,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
+import 'package:game_puzzle/features/theme_select/theme_progress.dart';
+import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/paper_fox_theme.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 PuzzleAsset _asset(String id, String title) => PuzzleAsset(
   id: id,
@@ -58,7 +61,7 @@ List<PuzzleCardViewModel> _ownedCards() => [
 ];
 
 /// A provider returning a fixed list and counting its
-/// loads, so WID-PS-05 can watch the refresh signal.
+/// loads, so WID-PS-05 can watch the reload on remount.
 class _FakeProvider implements PuzzleProgressProvider {
   _FakeProvider(this.results);
 
@@ -72,6 +75,30 @@ class _FakeProvider implements PuzzleProgressProvider {
     return results[index];
   }
 }
+
+/// UI-5 §1.5 group B: the tiles now live in the
+/// Animals drawer of the Shelf, so the theme fake
+/// mirrors the card fixture's counts (the folio's
+/// D4 step reads them) and never raises the folio's
+/// own level-gate lock (the tiles' locks are the
+/// only lock icons under test).
+class _FakeThemeProvider implements ThemeProgressProvider {
+  _FakeThemeProvider(this.themes);
+
+  final List<ThemeViewModel> themes;
+
+  @override
+  Future<List<ThemeViewModel>> loadThemes() async => themes;
+}
+
+ThemeViewModel _animalsTheme(List<PuzzleCardViewModel> cards) =>
+    ThemeViewModel(
+      themeId: 'animals',
+      displayName: 'Animals',
+      puzzleCount: cards.length,
+      solvedCount: cards.where((c) => c.solved).length,
+      nextLevelLocked: false,
+    );
 
 /// A deterministic image generated in memory, exactly
 /// like the word_play tests do: no PNG fixture lives
@@ -106,8 +133,6 @@ Future<void> _pumpScreen(
   WidgetTester tester,
   PuzzleProgressProvider provider, {
   void Function(PuzzleAsset asset)? onSelected,
-  ValueNotifier<int>? refreshSignal,
-  MemoryImage? image,
 }) async {
   // A tall surface so the whole 2x2 fixture grid is
   // built and visible (the goldens frame all 4 cards).
@@ -115,16 +140,26 @@ Future<void> _pumpScreen(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-  final testImage = image ?? (await tester.runAsync(_testImage))!;
+  // UI-5 §1.5 group B: the surface is now the Shelf
+  // (ThemeSelectScreen) wired to the drawer, with
+  // the Animals drawer open over the same tile grid.
+  // Tile images arrive through the production path
+  // (the imageFor parameter is gone entirely). The
+  // Shelf takes no refreshSignal (§2.7.2); WID-PS-05
+  // exercises the reload by remounting instead
+  // (sửa-khóa UI-5 E3, §4.3-E3).
+  final cards = provider is _FakeProvider
+      ? provider.results.first
+      : const <PuzzleCardViewModel>[];
   await tester.pumpWidget(
     MaterialApp(
-      home: PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: provider,
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      home: ThemeSelectScreen(
+        provider: _FakeThemeProvider([_animalsTheme(cards)]),
+        onThemeSelected: (_) {},
+        puzzleProvider: provider,
         onPuzzleSelected: onSelected ?? (_) {},
-        imageFor: (_) => testImage,
-        refreshSignal: refreshSignal,
+        openThemeId: 'animals',
       ),
     ),
   );
@@ -202,7 +237,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final image = (await tester.runAsync(_testImage))!;
+      // The generated image is still produced so
+      // the fixture's decode step stays exercised;
+      // the Shelf surface takes no imageFor.
+      await tester.runAsync(_testImage);
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) {
@@ -213,12 +251,14 @@ void main() {
               child: child!,
             );
           },
-          home: PuzzleSelectScreen(
-            themeId: 'animals',
-            displayName: 'Animals',
-            provider: _FakeProvider([_unownedCards()]),
+          home: ThemeSelectScreen(
+            provider: _FakeThemeProvider([
+              _animalsTheme(_unownedCards()),
+            ]),
+            onThemeSelected: (_) {},
+            puzzleProvider: _FakeProvider([_unownedCards()]),
             onPuzzleSelected: (_) {},
-            imageFor: (_) => image,
+            openThemeId: 'animals',
           ),
         ),
       );
@@ -233,15 +273,19 @@ void main() {
   testWidgets('WID-PS-05 bumping the refresh signal reloads the cards', (
     tester,
   ) async {
-    final signal = ValueNotifier<int>(0);
-    addTearDown(signal.dispose);
+    // SỬA-KHÓA UI-5 E3 (§4.3-E3): the Shelf has no
+    // refresh signal (§2.7.2). Its refresh is the
+    // shell's reload — a fresh screen whose open
+    // drawer loads its cards again from the same
+    // provider (§2.4.2/§2.7.3): unmount, then pump
+    // the Shelf again (the WID-PS-03 form).
     final provider = _FakeProvider([_unownedCards(), _ownedCards()]);
-    await _pumpScreen(tester, provider, refreshSignal: signal);
+    await _pumpScreen(tester, provider);
     expect(find.byIcon(Icons.lock), findsNWidgets(2));
     expect(provider.calls, 1);
 
-    signal.value++;
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await _pumpScreen(tester, provider);
 
     expect(provider.calls, 2);
     expect(find.byIcon(Icons.lock), findsNothing);
@@ -261,7 +305,7 @@ void main() {
     await _pumpScreen(tester, _FakeProvider([_unownedCards()]));
     if (Platform.isLinux) {
       await expectLater(
-        find.byType(PuzzleSelectScreen),
+        find.byType(ThemeSelectScreen),
         matchesGoldenFile('../../goldens/puzzle_select_unowned.png'),
       );
     }
@@ -271,7 +315,7 @@ void main() {
     await _pumpScreen(tester, _FakeProvider([_ownedCards()]));
     if (Platform.isLinux) {
       await expectLater(
-        find.byType(PuzzleSelectScreen),
+        find.byType(ThemeSelectScreen),
         matchesGoldenFile('../../goldens/puzzle_select_owned.png'),
       );
     }

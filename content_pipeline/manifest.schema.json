@@ -26,6 +26,7 @@
     "creation_year": { "type": ["integer", "string"], "minLength": 1 },
     "publication_year": { "type": ["integer", "null"] },
     "masterpiece": { "type": "boolean" },
+    "focal": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number", "minimum": -1, "maximum": 1}},
     "source": {
       "type": "object",
       "required": ["institution", "object_url", "record_id", "license_text", "license_evidence_url", "retrieved_on"],

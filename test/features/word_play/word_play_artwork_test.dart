@@ -40,7 +40,6 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/word/sentence.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_layout.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -574,7 +573,8 @@ void main() {
       await pumpReal();
       await tester.tap(find.text('Animals'));
       await pumpReal();
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
       await pumpReal();
       expect(find.byType(ModeSelectScreen), findsOneWidget);

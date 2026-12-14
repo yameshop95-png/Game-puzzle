@@ -2850,6 +2850,152 @@ if [ "$STEP" = "RAMP-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# UI-5 branch (contract UI-5 §7): the Reading
+# Desk & Folios shelf. Checks, exactly as the
+# contract defines them:
+#   - the step's three lib files, the four new
+#     test files and every §5.1 golden exist;
+#   - no skipped tests in the four new files;
+#     no skip/xfail in the pipeline test file;
+#   - every UI5-T1-01..31 ID is declared exactly
+#     once, in its pinned §4.1 file (the joined-
+#     line count, as the RAMP-1 branch), and no
+#     UI5-T1-* ID appears in any other file
+#     under test/; UI5-T2-01/02 are declared in
+#     the pipeline test file;
+#   - PuzzleSelectScreen no longer appears in
+#     lib/ (the replacement is total, §1.5);
+#     completionUsesTwoColumns is CALLED in
+#     lib/features/theme_select/ and the literal
+#     condition `height < 480` appears nowhere
+#     there (no copying the predicate, Q6.1);
+#   - no raw colour literals under lib/features/
+#     (the UI-1 gate); no filter/shader tokens
+#     under lib/features/theme_select/; no
+#     hardcoded \b(125|25)\b in the step's
+#     three lib files outside comment lines
+#     (X3);
+#   - harness/tests.lock carries the four new
+#     test files and every §5.1 golden;
+#   - no hardcoded price in lib (standing gate);
+#   - the manifest validator passes and the
+#     content pipeline pytest suite is green
+#     (the focal data is in, §2.8).
+if [ "$STEP" = "UI-5" ]; then
+  u5_files="lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/theme_select/shelf_layout.dart test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/theme_select_drawer.png test/goldens/theme_select_drawer_dark.png test/goldens/theme_select_landscape.png"
+  for u5_f in $u5_files; do
+    if [ ! -f "$u5_f" ]; then
+      echo "FAIL: $u5_f does not exist"
+      exit 1
+    fi
+  done
+  u5_tests="test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $u5_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $u5_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the UI-5 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  if grep -nE "pytest\.mark\.skip|pytest\.skip\(|xfail" content_pipeline/tests/test_validate_manifest.py; then
+    echo "FAIL: skip/xfail found in the pipeline test file (contract UI-5 §7)"
+    exit 1
+  fi
+  u5_count() {
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'UI5-T1-$1" || true
+  }
+  for u5_id in 01 02 03 04 05 06 07 08 09 10 11; do
+    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_desk_test.dart)
+    if [ "$u5_n" != "1" ]; then
+      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_desk_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for u5_id in 12 13 14 15 16 17 18 19 20 21 22 23 24; do
+    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_folio_test.dart)
+    if [ "$u5_n" != "1" ]; then
+      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_folio_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for u5_id in 25 26 27 28 29 30; do
+    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_layout_test.dart)
+    if [ "$u5_n" != "1" ]; then
+      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_layout_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  u5_n=$(u5_count "31" test/services/focal_asset_test.dart)
+  if [ "$u5_n" != "1" ]; then
+    echo "FAIL: UI5-T1-31 declared $u5_n times in focal_asset_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+    exit 1
+  fi
+  u5_stray=$(grep -rl "UI5-T1-" test/ | grep -vE "^test/features/theme_select/(shelf_desk_test|shelf_folio_test|shelf_layout_test)\.dart$" | grep -vE "^test/services/focal_asset_test\.dart$" || true)
+  if [ -n "$u5_stray" ]; then
+    echo "FAIL: a UI5-T1-* ID appears outside its §4.1 files:"
+    echo "$u5_stray"
+    exit 1
+  fi
+  for u5_t2 in UI5-T2-01 UI5-T2-02; do
+    if ! grep -q "$u5_t2" content_pipeline/tests/test_validate_manifest.py; then
+      echo "FAIL: $u5_t2 missing from test_validate_manifest.py (contract UI-5 §4.1)"
+      exit 1
+    fi
+  done
+  if grep -rn "PuzzleSelectScreen" lib/; then
+    echo "FAIL: PuzzleSelectScreen still appears in lib/ (contract UI-5 §7: the replacement is total)"
+    exit 1
+  fi
+  if ! grep -rq "completionUsesTwoColumns(" lib/features/theme_select/; then
+    echo "FAIL: completionUsesTwoColumns is never called in lib/features/theme_select/ (contract UI-5 §7/Q6.1)"
+    exit 1
+  fi
+  if grep -rn "height < 480" lib/features/theme_select/; then
+    echo "FAIL: the literal condition 'height < 480' appears in lib/features/theme_select/ (contract UI-5 §7: never copy the predicate)"
+    exit 1
+  fi
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    exit 1
+  fi
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/; then
+    echo "FAIL: filter/shader token under lib/features/theme_select/ (contract UI-5 §2.1)"
+    exit 1
+  fi
+  u5_hard=$( { grep -nE "\b(125|25)\b" lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/theme_select/shelf_layout.dart || true; } | grep -vE ":[[:space:]]*//" || true)
+  if [ -n "$u5_hard" ]; then
+    echo "FAIL: hardcoded 125/25 in the UI-5 lib files outside comment lines (contract UI-5 §7/X3):"
+    echo "$u5_hard"
+    exit 1
+  fi
+  for u5_f in test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/theme_select_drawer.png test/goldens/theme_select_drawer_dark.png test/goldens/theme_select_landscape.png; do
+    if ! grep -q "$u5_f" harness/tests.lock; then
+      echo "FAIL: $u5_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  u5_val=$(python3 content_pipeline/validate_manifest.py content/manifest.json 2>&1) || {
+    echo "FAIL: validator does not pass on content/manifest.json:"
+    echo "$u5_val"
+    exit 1
+  }
+  if ! (cd content_pipeline && python3 -m pytest tests -q); then
+    echo "FAIL: content pipeline pytest suite is not green"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test

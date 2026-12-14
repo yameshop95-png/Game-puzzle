@@ -257,6 +257,13 @@ kiểm lại.
    con số đã có trên folio (nấc D4 "N of M") của chính
    theme đang mở — mang sang là trùng tín hiệu (đúng
    tiền lệ UI-4 §0.2 OP-2 về việc không nhân đôi nấc).
+   **Phán quyết E4(a) (Paul, 07:25 AEDT 15/12/2026,
+   theo khuyến nghị Opus ở verdict `7712660668`):
+   GIỮ dòng đếm ở đầu ngăn** — năm assert đã khóa
+   (WID-PS-01/06, INT-UL-01/06, WID-JP-12) ghim dòng
+   "`<solved>` of `<total>` solved" của theme đang mở
+   ở đầu ngăn và PR feat đã cài giữ dòng này; điểm
+   tự quyết trên được thay bằng phán quyết này.
 6. **Diễn giải Q4.4:** cổng viết "theme chưa qua cổng
    Level 2: hiển thị theo lý do khóa Level 2, không
    dùng vạch mua". Theo mô hình hiện hành, cổng Level 2
@@ -722,19 +729,22 @@ của UI-4. Cấu trúc (trên xuống):
      fixture (chưa mua và đã mua). Khi khóa: phủ
      token `surface` của theme hiện hành ở alpha
      `shelfLockVeilAlpha` (hằng 0.75 trong
-     `shelf_layout.dart`), cộng đĩa tròn khóa ở giữa ô (đĩa `disc`,
-     icon khóa `ink`). Khi predicate trả mở: ảnh
+     `shelf_layout.dart`), cộng đĩa tròn khóa ở giữa ô (đĩa `ink`, icon khóa
+     `surface` — đảo vai, erratum §4.3-E2). Khi predicate trả mở: ảnh
      thật như ô 1/2, không phủ, không đĩa.
    - Theme có ít hơn 3 bản ghi level 1: ô thiếu
      không dựng (dải chia theo số ô thực có — luật
      fixture ở UI5-T1-27).
    - Độ tương phản của đĩa khóa được kiểm ở cả
      Light và Dark (Q2.4). UI5-T1-14 tính từ token:
-     (i) `ink` trên `disc`; (ii) `disc` trên màu hợp
+     (i) `surface` trên `ink`; (ii) `ink` trên màu hợp
      của `surface`@`shelfLockVeilAlpha` phủ lên #000000 và phủ lên
      #FFFFFF (hai nền cực trị, lấy giá trị nhỏ hơn).
      Cả hai phải ≥ ngưỡng tương phản phi-chữ 3.0
-     của thresholds/ux_rubric.
+     của thresholds/ux_rubric. (Erratum §4.3-E2:
+     `disc` ≡ `surface` ở cả hai bộ token nên vế (ii)
+     cũ bất khả với mọi alpha; token `disc`, ngưỡng
+     3.0 và `shelfLockVeilAlpha` = 0.75 không đổi.)
 3. **Khối nhãn** (dưới dải ảnh, padding như thẻ
    hiện hành):
    - Dòng 1: tên theme (Fraunces/`titleLarge` như
@@ -991,10 +1001,11 @@ int shelfDecodeWidth({
    lỗi đọc → coi như khóa, fail-closed như hiện
    hành): mở được → push `ModeSelectScreen` (các
    đường từ mode select đi tiếp không đổi); khóa →
-   `_openStore`. `_PuzzleSelectSession` và
-   `refreshSignal` của route cũ bỏ theo route;
-   guard chống chạm đúp dùng lại `_navInFlight`
-   hiện hành của shell.
+   `_openStore`. `refreshSignal` của route cũ bỏ
+   theo route; guard chống chạm đúp dùng lại
+   `_navInFlight` hiện hành của shell; lớp phiên
+   giữ tên `_PuzzleSelectSession` (cổng S3-09)
+   nhưng sống theo kệ (erratum §4.3-E3(b)).
 3. **Reload + mở sẵn ngăn sau các đường quay về**
    (E3/E4/E5/E6/E7): cơ chế ghim —
    `ThemeSelectScreen` cộng tham số tùy chọn
@@ -1273,7 +1284,7 @@ minh trong từng ca.
   luôn center → đỏ ở nửa đầu.
 - UI5-T1-14 — **Tương phản đĩa khóa (Q2.4):** tính
   từ `PaperFoxTokens.light`/`.dark`: tương phản
-  (i) `ink`-trên-`disc` ≥ 3.0; (ii) `disc`-trên-nền-hợp
+  (i) `surface`-trên-`ink` ≥ 3.0; (ii) `ink`-trên-nền-hợp
   ≥ 3.0, với nền hợp = token `surface` của theme
   đang xét ở alpha `shelfLockVeilAlpha` phủ lên
   #000000 và phủ lên #FFFFFF, lấy tương phản nhỏ
@@ -1283,10 +1294,17 @@ minh trong từng ca.
   giá trị 0.75), không viết số trong test; nửa
   widget: ô 3 khóa có lớp phủ mang màu token
   `surface` của theme hiện hành với `alpha` =
-  `shelfLockVeilAlpha` (±0.01).
-  *Mutant:* hằng đổi thành 0.35 → đỏ ở (ii);
-  lớp phủ dùng alpha cứng khác hằng, hoặc token
-  khác `surface` → đỏ ở nửa widget.
+  `shelfLockVeilAlpha` (±0.01); đĩa của ô 3 khóa
+  mang màu token `ink` và icon khóa trong đĩa mang
+  màu token `surface` (đảo vai, erratum §4.3-E2).
+  *Mutant (bắt buộc đỏ):* hằng đổi thành 0.35 →
+  đỏ ở (ii); lớp phủ dùng alpha cứng khác hằng,
+  hoặc token khác `surface` → đỏ ở nửa widget; đĩa
+  dùng token `disc` → đỏ; icon dùng token `ink` →
+  đỏ. *Mutant tương đương (không tính, ghi
+  progress):* icon hoặc lớp phủ dùng token `disc`
+  thay `surface` (trùng giá trị ở cả hai bộ token
+  — assert so màu không phân biệt được).
 - UI5-T1-15 — **Accordion một ngăn + neo cuộn:**
   (i) ở kích thước màn dọc của AVD §6.1, mọi ngăn
   đóng, chạm mở ngăn Animals → rect tile đầu tiên
@@ -1515,6 +1533,57 @@ hash sau khi sửa:
    và báo issue #2 để phòng chính phán lại.
 4. **Golden** theo §5.
 
+### 4.3-E1 — Sửa-khóa bổ sung tại PR feat: các assert ghim bề mặt
+màn chọn tranh cũ (phân xử Opus, 2026-12-14)
+
+Lỗi gốc nằm ở PR test: stub feat giữ lớp `PuzzleSelectScreen` nên
+bốn assert ghim hành vi cũ (đẩy route) vẫn xanh trong khi contract
+yêu cầu thay hẳn bề mặt (OP của Paul: thay hẳn màn chọn tranh cũ).
+Sửa test, không sửa lib cho hợp test. Phạm vi sửa-khóa này chỉ gồm:
+
+- **Nhóm A** (viết lại theo bề mặt ngăn, mẫu của ca UI5 đã khóa
+  INT-NG-02): `nav_guard_test.dart` INT-NG-05 (hai assert
+  `find.byType(PuzzleSelectScreen), findsOneWidget` sau khi chạm
+  theme), INT-NG-06 (một assert cùng dạng), và
+  `ramp_shell_test.dart` dòng 116 và dòng 196 (cùng dạng). Mỗi
+  assert viết lại thành assert ngăn-mở của theme vừa chạm trên
+  cùng fixture, chép nguyên văn biểu thức của INT-NG-02 đã khóa.
+- **Nhóm B** (mọi tham chiếu `PuzzleSelectScreen` còn lại trong
+  chín file của chồng test): chỉ theo ba luật — B1: import chỉ
+  phục vụ lớp này thì xóa dòng import; B2:
+  `expect(find.byType(PuzzleSelectScreen), findsNothing)` thì xóa
+  dòng nếu cùng test đã có assert bề mặt ngăn kiểu INT-NG-02, chưa
+  có thì thay bằng assert đó; B3: đọc thuộc tính của lớp thì thay
+  bằng assert ngăn mở của đúng theme id đó, kiểu INT-NG-02. Ngoài
+  A + B1–B3 không được đụng dòng nào; ca không khớp ba luật thì
+  DỪNG, trả về phân xử.
+
+Điều kiện khóa lại của E1: (1) `grep -rn "PuzzleSelectScreen"
+lib/ test/` = 0 dòng; (2) mutant M-E1 — handler chạm theme đổi
+thành đẩy route `Placeholder` — làm mọi assert Nhóm A và mọi
+assert thay thế ở B2/B3 ĐỎ, ghi log đỏ vào progress; (3) tính lại
+hash khóa cho đúng các file bị sửa; bảng progress liệt kê
+file:dòng, nguyên văn Cũ → Mới, luật áp dụng (A/B1/B2/B3), hash
+cũ → mới.
+
+### 4.3-E2 — Đảo vai token đĩa khóa ô triptych (phân xử Opus,
+2026-12-14)
+
+Q2.4 cũ (đĩa `disc`, icon `ink`) không đạt được ngưỡng 3.0 ở vế
+(ii): `disc` ≡ `surface` ở cả hai bộ token (Light `0xFFFAF5EA`,
+Dark `0xFF241C14`) nên vế (ii) xấp xỉ 1 với mọi alpha — bất khả,
+không phải lỗi cài đặt. Sửa-khóa này đảo vai: **đĩa dùng token
+`ink`, icon khóa dùng token `surface`**, ở cả hai theme. Không
+thêm token mới; token `disc`, ngưỡng 3.0 trong
+thresholds/ux_rubric và hằng `shelfLockVeilAlpha` = 0.75 đều
+không đổi. Thân ca UI5-T1-14 và đoạn Q2.4 ở §2.3 sửa theo đảo vai
+này (nguyên văn ở phân xử). Sửa test T1-14 chỉ trong file chứa ca
+đó, đúng ba thay đổi: cặp token ở vế (i), cặp token ở vế (ii),
+thêm hai assert màu đĩa = `ink` / màu icon = `surface` trong nửa
+widget (lặp cho cả hai theme nếu nửa widget hiện chỉ chạy một
+theme). Hash khóa tính lại một lần sau cả E1 và E2, ghi rõ từng
+file thuộc E1 hay E2.
+
 ## §5 — Golden và tests.lock (sửa có kiểm soát, phạm vi ghim)
 
 ### 5.1 Golden
@@ -1725,6 +1794,14 @@ UI-4):
 - Validator manifest chạy sạch (0 error) trong
   cổng này (dữ kiện focal đã vào — §2.8).
 - Xanh thì in đúng `check_e_step: OK for UI-5`.
+- [ ] §4.3-E1 thi hành đủ: grep `PuzzleSelectScreen` trong `lib/`
+  và `test/` = 0 dòng; mutant M-E1 đỏ ở mọi assert Nhóm A và mọi
+  assert thay thế ở B2/B3; bảng Cũ → Mới và hash cũ → mới của
+  mọi file E1 có trong progress.md.
+- [ ] §4.3-E2 thi hành đủ: đĩa ô khóa dùng token `ink`, icon dùng
+  token `surface` ở cả hai theme; T1-14 xanh với 8 số tương phản
+  máy đo ghi trong progress.md; các mutant bắt buộc đỏ, mutant
+  tương đương ghi "tương đương, loại".
 
 ## §8 — Điều kiện merge / xong bước
 

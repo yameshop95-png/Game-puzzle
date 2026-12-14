@@ -569,5 +569,72 @@ def test_w2_t2_duplicate_reference_id_is_error():
     assert any("duplicate image_id" in e for e in errors)
 
 
+class Ui5FocalTests(unittest.TestCase):
+    """Contract UI-5 §4.2, UI5-T2-01..02: the optional
+    record-level `focal: [x, y]` field (§2.8).
+
+    Red by design at the test PR: the schema has no
+    `focal` property yet (additionalProperties stays
+    false), so a record carrying a valid focal is
+    rejected as an unknown field, and the shipped
+    manifest carries no focal data. The feat PR turns
+    both tests green by adding the schema property
+    pinned verbatim in contract §2.8.1 and the §2.8.4
+    front-15 data, never by editing here.
+
+    Mutants (contract §4.2): a schema that forgets
+    `focal` in properties fails the valid half of
+    UI5-T2-01; a focal set on the shipped manifest
+    that differs from the §1.8 front-15 set fails
+    UI5-T2-02 (set comparison, not a count).
+    """
+
+    FRONT_15 = {
+        "a1p1",
+        "a1p2",
+        "a1p3",
+        "landscapes_1_01",
+        "landscapes_1_02",
+        "landscapes_1_03",
+        "space_1_01",
+        "space_1_02",
+        "space_1_03",
+        "maps_1_01",
+        "maps_1_02",
+        "maps_1_03",
+        "landmarks_1_01",
+        "landmarks_1_02",
+        "landmarks_1_03",
+    }
+
+    def assertSchemaError(self, manifest):
+        res = validate(manifest)
+        self.assertFalse(res.ok, "expected a schema failure")
+        self.assertTrue(
+            any("schema" in e for e in res.errors),
+            f"no error containing 'schema': {res.errors}",
+        )
+
+    def test_ui5_t2_01_focal_schema(self):
+        res = validate(make(focal=[0.5, -0.5]))
+        self.assertTrue(res.ok, res.errors)
+        self.assertSchemaError(make(focal=[1.5, 0]))
+        self.assertSchemaError(make(focal="x"))
+        self.assertSchemaError(make(focal=[0.1, 0.2, 0.3]))
+        # additionalProperties stays shut (contract §2.8.1).
+        self.assertSchemaError(make(extra_field="x"))
+
+    def test_ui5_t2_02_shipped_manifest_focal_set(self):
+        manifest_path = (
+            Path(__file__).resolve().parents[2] / "content" / "manifest.json"
+        )
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+        res = validate_data(data)
+        self.assertTrue(res.ok, res.errors)
+        self.assertEqual(res.errors, [])
+        focal_ids = {r["image_id"] for r in data if "focal" in r}
+        self.assertEqual(focal_ids, self.FRONT_15)
+
+
 if __name__ == "__main__":
     unittest.main()

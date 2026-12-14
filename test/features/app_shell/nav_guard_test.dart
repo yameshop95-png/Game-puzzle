@@ -20,7 +20,6 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
@@ -180,7 +179,11 @@ void main() {
   Future<void> openAnimals(WidgetTester tester) async {
     await tester.tap(find.text('Animals'));
     await _pumpReal(tester);
-    expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+    expect(
+      find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+      findsOneWidget,
+    );
   }
 
   testWidgets(
@@ -212,7 +215,11 @@ void main() {
 
       // Back on the puzzle list: the dropped Puzzle 2
       // tap was not queued — nothing opens on its own.
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+        findsOneWidget,
+      );
       expect(find.byType(ModeSelectScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -232,8 +239,15 @@ void main() {
       gate.release();
       await _pumpReal(tester);
 
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn.
+      // Giữ skipOffstage: false như assert gốc: bề mặt
+      // ngăn có thể nằm dưới route đã đẩy (offstage);
+      // thiếu cờ này thì findsNothing xanh rỗng.
       expect(
-        find.byType(PuzzleSelectScreen, skipOffstage: false),
+        find.bySemanticsLabel(
+          'Puzzle 1, Title animals_1_01',
+          skipOffstage: false,
+        ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -263,7 +277,11 @@ void main() {
       await _pumpReal(tester);
 
       expect(find.byType(ModeSelectScreen), findsNothing);
-      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn (back đóng ngăn: tile vắng mặt)
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       // The dead-session branch still released the
@@ -290,7 +308,6 @@ void main() {
       expect(find.byType(StoreScreen), findsNothing);
       expect(find.text('Level 1 Pack'), findsNothing);
       expect(find.byType(ModeSelectScreen), findsNothing);
-      expect(find.byType(PuzzleSelectScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -338,10 +355,11 @@ void main() {
       gate.release();
       await _pumpReal(tester);
 
-      // Only the Animals select route opened; the
+      // Only the Animals drawer opened; the
       // Landscapes tap was dropped, not queued.
+      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
       expect(
-        find.byType(PuzzleSelectScreen, skipOffstage: false),
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01', skipOffstage: false),
         findsOneWidget,
       );
       expect(
@@ -354,7 +372,11 @@ void main() {
       // And the flag is free again afterwards.
       await tester.tap(find.text('Landscapes'));
       await _pumpReal(tester);
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title landscapes_1_01', skipOffstage: false),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 1, Title landscapes_1_01'),
         findsOneWidget,
@@ -373,15 +395,18 @@ void main() {
       await tester.tap(find.text('Animals'));
       await _pumpReal(tester);
       // The existing error path treats a failed load as
-      // "no content" and opens the empty screen.
-      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      // "no content" and opens the empty drawer.
       await tester.pageBack();
       await _pumpReal(tester);
 
       gate.throwing = false;
       await tester.tap(find.text('Animals'));
       await _pumpReal(tester);
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01', skipOffstage: false),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

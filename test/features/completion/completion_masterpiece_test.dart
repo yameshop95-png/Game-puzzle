@@ -49,7 +49,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
+import 'package:game_puzzle/features/theme_select/theme_progress.dart';
+import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
@@ -283,6 +284,23 @@ Future<MemoryImage> _tileImage() async {
   return MemoryImage(data!.buffer.asUint8List());
 }
 
+/// UI-5 §1.5 group B: the tile surface inside
+/// this completion harness is now the Shelf with
+/// the Animals drawer open over the same tile
+/// grid. The theme fake mirrors the card fixture's
+/// counts and leaves the folio's optional
+/// masterpiece fields at their defaults, so the
+/// only "Masterpiece" pill on the surface is the
+/// tile's own.
+class _FakeThemeProvider implements ThemeProgressProvider {
+  _FakeThemeProvider(this.themes);
+
+  final List<ThemeViewModel> themes;
+
+  @override
+  Future<List<ThemeViewModel>> loadThemes() async => themes;
+}
+
 Future<void> _pumpTiles(
   WidgetTester tester,
   List<PuzzleCardViewModel> cards, {
@@ -303,15 +321,34 @@ Future<void> _pumpTiles(
                 ? const TextScaler.linear(2.0)
                 : MediaQuery.of(context).textScaler,
           ),
-          child: PuzzleSelectScreen(
-            themeId: 'animals',
-            displayName: 'Animals',
-            provider: _FakeProvider(cards),
+          child: ThemeSelectScreen(
+            provider: _FakeThemeProvider([
+              ThemeViewModel(
+                themeId: 'animals',
+                displayName: 'Animals',
+                puzzleCount: cards.length,
+                solvedCount: cards.where((c) => c.solved).length,
+                nextLevelLocked: false,
+              ),
+            ]),
+            onThemeSelected: (_) {},
+            puzzleProvider: _FakeProvider(cards),
             onPuzzleSelected: onSelected ?? (_) {},
-            imageFor: (_) => testImage,
+            openThemeId: 'animals',
           ),
         ),
       ),
+    ),
+  );
+  // The Shelf has no imageFor: tile images arrive
+  // through the production path. The generated
+  // image is still precached against the Shelf
+  // element so the fixture's decode step stays
+  // exercised, as on the old surface.
+  await tester.runAsync(
+    () => precacheImage(
+      testImage,
+      tester.element(find.byType(ThemeSelectScreen)),
     ),
   );
   await tester.pumpAndSettle();
