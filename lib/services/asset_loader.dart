@@ -131,6 +131,7 @@ class AssetLoader {
     final level = _intField(raw, 'level');
     final creationYearText = _creationYearField(raw);
     final focal = _focalField(raw);
+    final (focalX, focalY) = focal;
     final creator = _objectField(raw, 'creator');
     final source = _objectField(raw, 'source');
     _objectField(raw, 'rights');
@@ -213,8 +214,8 @@ class AssetLoader {
       thumbPath: 'packs/$theme/$level/$id/thumb.webp',
       creator: creatorName,
       institution: institution,
-      focalX: focal.$1,
-      focalY: focal.$2,
+      focalX: focalX,
+      focalY: focalY,
       creationYearText: creationYearText,
     );
   }

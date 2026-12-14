@@ -19,32 +19,31 @@
 //
 // Known green-by-mechanism halves on this branch,
 // named per the house rule:
-//  * UI5-T1-14, token half (i): ink-on-disc contrast
-//    is computed from the already-shipped token sets,
-//    so (i) passes on this branch (measured 13.66
-//    Light / 13.55 Dark). Half (ii), asserted exactly
-//    as §2.3/§4.2 pin it, does NOT pass on the
-//    shipped tokens: measured at the test run on
-//    this branch, disc on the veiled composite is
-//    1.02 (Light, over #FFFFFF) / 1.08 (Dark, over
-//    #000000) against the pinned 3.0 — in both token
-//    sets `disc` equals `surface`, so the composite
-//    over the matching extreme sits close to the
-//    disc itself. The case is therefore red on this
-//    branch at half (ii) AND at the widget half (the
-//    veil on cell 3, at the production alpha, has no
-//    surface to read on the stub — there is no
-//    triptych at all). The assert is written
-//    verbatim from the contract; if (ii) is to pass
-//    on the feat branch, the contract or the token
-//    reading must change there — this file does not
-//    loosen it.
+//  * UI5-T1-14 (SỬA-KHÓA UI-5 E2, §4.3-E2): as
+//    originally locked, half (ii) read disc on the
+//    veiled composite — impossible on the shipped
+//    tokens, because `disc` equals `surface` in
+//    both sets, so the composite over the matching
+//    extreme sits close to the disc itself
+//    (measured 1.02 Light / 1.08 Dark against the
+//    pinned 3.0). The feat adjudication swapped
+//    the roles instead: the disc is `ink`, the
+//    lock icon is `surface`; half (i) now reads
+//    surface-on-ink and half (ii) ink on the
+//    composite, and the widget half asserts the
+//    disc/icon colours in both themes. The veil
+//    token, the 3.0 threshold and
+//    `shelfLockVeilAlpha` = 0.75 are unchanged.
 //  * UI5-T1-17 / UI5-T1-22 / UI5-T1-24 ride the old
 //    navigation on the stub (theme tap pushes the
 //    old puzzle select screen); each case carries an
-//    explicit "no PuzzleSelectScreen, still on the
+//    explicit "no pushed select screen, still on the
 //    Shelf" assert so the old road cannot satisfy it
-//    by accident.
+//    by accident. (SỬA-KHÓA UI-5 E1: tên lớp cũ bị
+//    gỡ khỏi file này theo điều kiện grep = 0 của
+//    §4.3-E1; các assert vắng mặt tương ứng đã bị
+//    xóa theo luật B2 vì mỗi ca đều có assert bề mặt
+//    ngăn đi kèm.)
 //
 // SDK pin for UI5-T1-21 (contract §4.2 requires the
 // file:line of the semantics API used):
@@ -85,7 +84,6 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/shelf_layout.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
@@ -896,72 +894,102 @@ void main() {
     }
   });
 
-  testWidgets('UI5-T1-14 lock disc contrast (Q2.4): ink on disc and disc on '
-      'the veiled composite reach 3.0 in Light and Dark, computed '
+  testWidgets('UI5-T1-14 lock disc contrast (Q2.4): surface on ink and ink '
+      'on the veiled composite reach 3.0 in Light and Dark, computed '
       'from the tokens and the production veil alpha; the widget '
-      'veil on cell 3 is the surface token at that alpha', (tester) async {
-    // Token half (§2.3): (i) ink on disc; (ii) disc
-    // on the composite of the theme's surface at
+      'veil on cell 3 is the surface token at that alpha, the disc '
+      'is ink and its lock icon is surface', (tester) async {
+    // Token half (§2.3, erratum §4.3-E2 — the disc
+    // and the icon swapped roles): (i) surface on
+    // ink (the icon on the disc); (ii) ink on the
+    // composite of the theme's surface at
     // shelfLockVeilAlpha over #000000 and over
-    // #FFFFFF, the smaller ratio of the two. The
-    // alpha is the production constant, never a
-    // literal restated here — a mutant that moves
-    // the constant to 0.35 fails (ii).
+    // #FFFFFF, the smaller ratio of the two (the
+    // disc on the veiled cell). The alpha is the
+    // production constant, never a literal restated
+    // here — a mutant that moves the constant to
+    // 0.35 fails (ii).
     for (final tokens in [PaperFoxTokens.light, PaperFoxTokens.dark]) {
       expect(
-        _contrast(tokens.ink, tokens.disc),
+        _contrast(tokens.surface, tokens.ink),
         greaterThanOrEqualTo(3.0),
-        reason: 'ink on disc (${tokens.isDark ? 'dark' : 'light'})',
+        reason: 'surface on ink (${tokens.isDark ? 'dark' : 'light'})',
       );
       final veil = tokens.surface.withValues(alpha: shelfLockVeilAlpha);
       final overBlack = Color.alphaBlend(veil, const Color(0xFF000000));
       final overWhite = Color.alphaBlend(veil, const Color(0xFFFFFFFF));
       final smaller = math.min(
-        _contrast(tokens.disc, overBlack),
-        _contrast(tokens.disc, overWhite),
+        _contrast(tokens.ink, overBlack),
+        _contrast(tokens.ink, overWhite),
       );
       expect(
         smaller,
         greaterThanOrEqualTo(3.0),
         reason:
-            'disc on the veiled composite, worst extreme '
+            'ink on the veiled composite, worst extreme '
             '(${tokens.isDark ? 'dark' : 'light'})',
       );
     }
 
     // Widget half: on the rendered folio, cell 3's
     // veil is a surface painted with the surface
-    // token at alpha == shelfLockVeilAlpha (±0.01).
-    // A veil painted with a hard-coded alpha or a
-    // different token fails here even when the
-    // constant itself is untouched.
-    await _pumpShelf(
-      tester,
-      themes: _catalog(
-        animals: _themeVm(
-          'animals',
-          'Animals',
-          puzzles: 4,
-          coverPrints: [
-            _cover('animals_1_01'),
-            _cover('animals_1_02'),
-            _cover('animals_1_03', locked: true),
-          ],
+    // token at alpha == shelfLockVeilAlpha (±0.01),
+    // its disc is painted with the ink token and
+    // the lock icon inside it with the surface
+    // token (erratum §4.3-E2), in Light and in
+    // Dark. A veil painted with a hard-coded alpha
+    // or a different token fails here even when the
+    // constant itself is untouched; a disc painted
+    // with disc or an icon painted with ink fails
+    // the colour asserts.
+    for (final dark in [false, true]) {
+      final tokens = dark ? PaperFoxTokens.dark : PaperFoxTokens.light;
+      await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+      await _pumpShelf(
+        tester,
+        dark: dark,
+        themes: _catalog(
+          animals: _themeVm(
+            'animals',
+            'Animals',
+            puzzles: 4,
+            coverPrints: [
+              _cover('animals_1_01'),
+              _cover('animals_1_02'),
+              _cover('animals_1_03', locked: true),
+            ],
+          ),
         ),
-      ),
-    );
-    final folio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
-    expect(folio, findsOneWidget);
-    expect(
-      find.descendant(
-        of: folio,
-        matching: find.byElementPredicate(
-          (e) => _isVeil(e, PaperFoxTokens.light),
+      );
+      final folio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
+      expect(folio, findsOneWidget);
+      expect(
+        find.descendant(
+          of: folio,
+          matching: find.byElementPredicate((e) => _isVeil(e, tokens)),
         ),
-      ),
-      findsWidgets,
-      reason: 'cell 3 carries the surface veil at the production alpha',
-    );
+        findsWidgets,
+        reason: 'cell 3 carries the surface veil at the production alpha',
+      );
+      expect(
+        find.descendant(
+          of: folio,
+          matching: find.byElementPredicate(
+            (e) => _paintsColor(e, (color) => color == tokens.ink),
+          ),
+        ),
+        findsWidgets,
+        reason: 'the lock disc is painted with the ink token (E2)',
+      );
+      final lockIcon = tester.widget<Icon>(
+        find.descendant(of: folio, matching: find.byIcon(Icons.lock)),
+      );
+      expect(
+        lockIcon.color,
+        tokens.surface,
+        reason: 'the lock icon is painted with the surface token (E2)',
+      );
+    }
 
     // Control: the same folio with no locked cover
     // carries no veil at all — a veil painted on
@@ -1145,11 +1173,6 @@ void main() {
     // Open the Animals drawer. This is the drawer
     // in the Shelf, not a pushed screen.
     await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
-    expect(
-      find.byType(PuzzleSelectScreen),
-      findsNothing,
-      reason: 'opening a folio no longer pushes the puzzle select screen',
-    );
     expect(
       find.byKey(const ValueKey('puzzle-card-a1p1')),
       findsOneWidget,
@@ -1522,11 +1545,6 @@ void main() {
     ];
     expect(themeEvents(), isEmpty);
     await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
-    expect(
-      find.byType(PuzzleSelectScreen),
-      findsNothing,
-      reason: 'the folio tap opens the drawer in place (§2.7 E1)',
-    );
     expect(themeEvents(), hasLength(1));
     expect(themeEvents().single.parameters, {'theme_id': 'animals'});
     // Opening a second theme while the first is
@@ -1620,7 +1638,6 @@ void main() {
     await tester.tap(find.text('Back to themes'));
     await _pumpReal(tester);
     expect(find.byType(ThemeSelectScreen), findsOneWidget);
-    expect(find.byType(PuzzleSelectScreen), findsNothing);
     expect(
       find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
       findsOneWidget,
@@ -1705,11 +1722,6 @@ void main() {
     // Unowned, freeCount 2: tile 3 is the locked
     // one. Open the Animals drawer in the Shelf.
     await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
-    expect(
-      find.byType(PuzzleSelectScreen),
-      findsNothing,
-      reason: 'the drawer opened in the Shelf, not on a pushed screen',
-    );
     expect(
       find.bySemanticsLabel('Puzzle 3, Ducks Resting in Sunshine, locked'),
       findsOneWidget,

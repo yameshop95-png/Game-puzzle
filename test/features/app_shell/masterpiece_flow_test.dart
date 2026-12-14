@@ -19,7 +19,6 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
 
@@ -120,7 +119,6 @@ void main() {
       await tester.tap(find.text('Animals'));
       await _pumpReal(tester);
       // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-      expect(find.byType(PuzzleSelectScreen), findsNothing);
       expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       expect(find.text('Masterpiece'), findsOneWidget);
       expect(

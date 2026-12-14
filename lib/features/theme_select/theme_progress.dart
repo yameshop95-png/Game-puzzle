@@ -151,8 +151,7 @@ Future<ThemeViewModel> computeThemeViewModel(
   // cover prints' locked flags are computed with.
   // Production always passes the config value; the
   // default mirrors config/game_config.json by the
-  // StoreConfig precedent. STUB (UI-5 test stack):
-  // accepted, not yet read.
+  // StoreConfig precedent.
   int freeCount = 2,
 }) async {
   ThemeInfo? info;
@@ -191,12 +190,55 @@ Future<ThemeViewModel> computeThemeViewModel(
     totalOwned = 0;
   }
 
+  // Contract UI-5 §2.3: the folio triptych — the
+  // theme's first three level-1 records in manifest
+  // order, each print's locked flag from the SAME
+  // accessiblePuzzleIds call the tiles use (X4: one
+  // predicate for every shelf surface).
+  final themeAssets = [
+    for (final asset in assets)
+      if (asset.theme == themeId) asset,
+  ];
+  final accessibleIds = accessiblePuzzleIds(
+    themeAssets: themeAssets,
+    ownsBasePack: ownsBasePack,
+    freeCount: freeCount,
+  );
+  final coverPrints = <ThemeCoverPrint>[];
+  for (final asset in themeAssets) {
+    if (asset.level != 1) continue;
+    if (coverPrints.length >= 3) break;
+    coverPrints.add(
+      ThemeCoverPrint(
+        imageId: asset.id,
+        thumbPath: asset.thumbPath,
+        locked: !accessibleIds.contains(asset.id),
+        focalX: asset.focalX,
+        focalY: asset.focalY,
+      ),
+    );
+  }
+  // The theme's masterpiece line (§2.3): the one
+  // record carrying the masterpiece flag, and
+  // whether it is solved in either mode.
+  String? masterpieceTitle;
+  var masterpieceSolved = false;
+  for (final asset in themeAssets) {
+    if (!asset.masterpiece) continue;
+    masterpieceTitle = asset.title;
+    masterpieceSolved = solvedIds.contains(asset.id);
+    break;
+  }
+
   return ThemeViewModel(
     themeId: themeId,
     displayName: info.displayName,
     puzzleCount: themeIds.length,
     solvedCount: solvedCount,
     nextLevelLocked: !gate(solvedOwned, totalOwned, threshold),
+    coverPrints: coverPrints,
+    masterpieceTitle: masterpieceTitle,
+    masterpieceSolved: masterpieceSolved,
   );
 }
 
@@ -213,6 +255,13 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
   final double threshold;
   final GateCheck gate;
 
+  /// The free-window size for the cover prints'
+  /// locked flags (contract UI-5 §2.3): the shell
+  /// supplies `freePuzzlesPerTheme` from the game
+  /// config, by the puzzle/Continue provider
+  /// precedent.
+  final int freeCount;
+
   const AssetThemeProgressProvider({
     required this.assetLoader,
     required this.progressDao,
@@ -220,6 +269,7 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
     required this.entitlementId,
     required this.threshold,
     this.gate = isUnlocked,
+    this.freeCount = 2,
   });
 
   @override
@@ -234,6 +284,7 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
           ownsBasePack: owns,
           threshold: threshold,
           gate: gate,
+          freeCount: freeCount,
         ),
     ];
   }
@@ -254,6 +305,9 @@ class ContinueCardViewModel {
     required this.thumbPath,
     this.creatorName = '',
     this.creationYearText = '',
+    this.masterpiece = false,
+    this.focalX = 0,
+    this.focalY = 0,
   });
 
   /// The Desk's plate line data (contract UI-5 §2.2):
@@ -262,6 +316,19 @@ class ContinueCardViewModel {
   /// §0.5.9) so locked fixtures keep compiling.
   final String creatorName;
   final String creationYearText;
+
+  /// Whether the target record is the theme's
+  /// masterpiece (contract UI-5 §2.2/§0.3.2): the
+  /// Desk then wears the gold frame, the pill and
+  /// the label segment. Optional with a false
+  /// default (§0.5.9).
+  final bool masterpiece;
+
+  /// The target record's focal point for the Desk
+  /// crop (contract UI-5 §2.8); centre (0, 0) when
+  /// the record carries none.
+  final double focalX;
+  final double focalY;
 
   /// The save's puzzle id (the navigation target).
   final String imageId;
@@ -350,6 +417,14 @@ ContinueCardViewModel? computeContinueCard({
     gridSize: winner.gridSize,
     percent: inProgressPercent(winner.placed),
     thumbPath: asset.thumbPath,
+    // Contract UI-5 §2.2: the plate line and the
+    // masterpiece dress read the target record
+    // itself — the same asset the card points at.
+    creatorName: asset.creator,
+    creationYearText: asset.creationYearText,
+    masterpiece: asset.masterpiece,
+    focalX: asset.focalX,
+    focalY: asset.focalY,
   );
 }
 
@@ -411,15 +486,20 @@ class AssetContinueProgressProvider implements ContinueProgressProvider {
 /// Level-2 gate never filters candidates (UI-5
 /// §0.5.2). Null when no candidate exists, and the
 /// Desk then does not render at all.
-///
-/// STUB (UI-5 test stack): pinned surface only —
-/// always returns null here; the feat stack carries
-/// the real selection law.
 PuzzleAsset? computeSuggestedPrint({
   required List<PuzzleAsset> assets,
   required Set<String> accessibleIds,
   required Set<String> solvedIds,
 }) {
+  for (final info in themeCatalog) {
+    for (final asset in assets) {
+      if (asset.theme != info.id) continue;
+      if (asset.level != 1) continue;
+      if (!accessibleIds.contains(asset.id)) continue;
+      if (solvedIds.contains(asset.id)) continue;
+      return asset;
+    }
+  }
   return null;
 }
 
@@ -436,9 +516,6 @@ abstract class SuggestedProgressProvider {
 /// catalog themes and the either-mode solved set,
 /// then delegates to [computeSuggestedPrint]. The
 /// entitlement is asked on every load (SA-ENT-5).
-///
-/// STUB (UI-5 test stack): pinned surface only —
-/// always returns null here.
 class AssetSuggestedProgressProvider implements SuggestedProgressProvider {
   AssetSuggestedProgressProvider({
     required this.assetLoader,
@@ -456,6 +533,27 @@ class AssetSuggestedProgressProvider implements SuggestedProgressProvider {
 
   @override
   Future<PuzzleAsset?> loadSuggestedPrint() async {
-    return null;
+    final assets = await assetLoader.load();
+    final owns = await entitlementService.hasEntitlement(entitlementId);
+    final accessibleIds = <String>{
+      for (final info in themeCatalog)
+        ...accessiblePuzzleIds(
+          themeAssets: [
+            for (final asset in assets)
+              if (asset.theme == info.id) asset,
+          ],
+          ownsBasePack: owns,
+          freeCount: freeCount,
+        ),
+    };
+    final solvedIds = <String>{
+      ...await progressDao.solvedIds(ProgressModes.jigsaw),
+      ...await progressDao.solvedIds(ProgressModes.word),
+    };
+    return computeSuggestedPrint(
+      assets: assets,
+      accessibleIds: accessibleIds,
+      solvedIds: solvedIds,
+    );
   }
 }
