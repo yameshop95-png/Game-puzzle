@@ -113,10 +113,16 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
   for (final asset in themeAssets) {
     if (asset.level != 1) continue;
     final newest = newestSaveFor(asset.id);
+    // Contract RAMP-1 §2.3: the card position IS
+    // the shared definition — never a second
+    // count kept in step by hand. The asset is in
+    // themeAssets at level 1, so the lookup
+    // cannot miss here.
+    final position = positionInLevel(themeAssets, asset.id, 1);
     cards.add(
       PuzzleCardViewModel(
         asset: asset,
-        position: cards.length + 1,
+        position: position!,
         solved: solvedIds.contains(asset.id),
         locked: !accessible.contains(asset.id),
         inProgressPercent: newest == null
@@ -127,6 +133,59 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
     );
   }
   return cards;
+}
+
+/// The levels the position ramp of contract
+/// RAMP-1 §2.4 applies to. Widening this set is a
+/// decision of Paul's alone, taken per level. The
+/// name itself is pinned by §2.4, hence the
+/// targeted lint exemption below.
+// ignore: constant_identifier_names
+const Set<int> RAMP_LEVELS = {1};
+
+/// The 1-based position of the asset [puzzleId]
+/// among the assets of [themeAssets] whose level
+/// equals [level], counted in the order given (the
+/// manifest order the loader returns); null when
+/// no such asset exists (contract RAMP-1 §2.3).
+/// This is the ONLY position definition in the
+/// app: [computePuzzleCards] and the app shell
+/// both call it.
+int? positionInLevel(
+  List<PuzzleAsset> themeAssets,
+  String puzzleId,
+  int level,
+) {
+  var position = 0;
+  for (final asset in themeAssets) {
+    if (asset.level != level) continue;
+    position++;
+    if (asset.id == puzzleId) return position;
+  }
+  return null;
+}
+
+/// The grid size the mode select screen opens
+/// preselected for a level-[level] puzzle at
+/// [position] (contract RAMP-1 §2.4): the band
+/// size of §2.1 when it is offered, otherwise the
+/// first entry of [gridSizes]; null for an empty
+/// list (the fail-closed config).
+int? rampDefaultGridSize({
+  required int level,
+  required int? position,
+  required List<int> gridSizes,
+}) {
+  if (gridSizes.isEmpty) return null;
+  if (!RAMP_LEVELS.contains(level) || position == null) {
+    return gridSizes.first;
+  }
+  final target = position <= 8
+      ? 3
+      : position <= 17
+      ? 4
+      : 6;
+  return gridSizes.contains(target) ? target : gridSizes.first;
 }
 
 /// The production [PuzzleProgressProvider]: asks

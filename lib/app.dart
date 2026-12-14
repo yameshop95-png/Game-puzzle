@@ -555,9 +555,10 @@ class _MyAppState extends State<MyApp> {
     if (_navInFlight) return;
     _navInFlight = true;
     var accessible = false;
+    var themeAssets = <PuzzleAsset>[];
     try {
       final assets = await loader.load();
-      final themeAssets = [
+      themeAssets = [
         for (final candidate in assets)
           if (candidate.theme == asset.theme) candidate,
       ];
@@ -594,6 +595,19 @@ class _MyAppState extends State<MyApp> {
       _navInFlight = false;
       return;
     }
+    // Contract RAMP-1 §2.5: the position ramp
+    // default for THIS puzzle, computed fresh on
+    // every open from the manifest order — the
+    // screen only receives the resolved size,
+    // never the position. A masterpiece asset
+    // gets the value too; the screen's SA-MP-4
+    // branch ignores it (§2.2).
+    final position = positionInLevel(themeAssets, asset.id, asset.level);
+    final resolved = rampDefaultGridSize(
+      level: asset.level,
+      position: position,
+      gridSizes: _gameConfig.gridSizes,
+    );
     final route = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ModeSelectScreen(
@@ -601,6 +615,7 @@ class _MyAppState extends State<MyApp> {
           image: _thumbImage(asset),
           gridSizes: _gameConfig.gridSizes,
           isMasterpiece: asset.masterpiece,
+          defaultGridSize: resolved,
           onJigsawSelected: (gs) =>
               _startJigsaw(context, _dao, asset, tolerance, gs, _analytics),
           onWordsSelected: () {

@@ -2704,6 +2704,138 @@ if [ "$STEP" = "UI-3.1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# RAMP-1 branch (contract RAMP-1 §7): the mode
+# select opens at the grid size of the puzzle's
+# position band. Checks, exactly as the contract
+# defines them:
+#   - the step's three lib files and three new
+#     test files exist;
+#   - no skipped tests in the three new files;
+#   - every RAMP-T1-01..14 ID is declared exactly
+#     once, in its pinned §4.1 file (declarations
+#     wrap onto the next line in these files, so
+#     the count runs on a joined view, the same
+#     trick as the engine branch below);
+#   - positionInLevel is defined exactly once in
+#     lib/, in puzzle_progress.dart;
+#   - the computePuzzleCards body calls
+#     positionInLevel, no longer counts
+#     length + 1 itself, and assigns the card
+#     position from that call (body extraction:
+#     from the declaration line to the first
+#     line that is exactly "}" — the contract's
+#     ^} recipe read as a whole line, because
+#     the multi-line signature itself contains
+#     a line starting with "}" (`}) async {`),
+#     which would end the extraction inside the
+#     signature; the feat PR records this);
+#   - rampDefaultGridSize and RAMP_LEVELS appear
+#     in puzzle_progress.dart;
+#   - defaultGridSize appears in
+#     mode_select_screen.dart and none of the
+#     three ramp identifiers do;
+#   - harness/tests.lock carries the three new
+#     test files.
+if [ "$STEP" = "RAMP-1" ]; then
+  r1_files="lib/features/puzzle_select/puzzle_progress.dart lib/app.dart lib/features/mode_select/mode_select_screen.dart test/features/puzzle_select/ramp_position_test.dart test/features/mode_select/ramp_mode_select_test.dart test/features/app_shell/ramp_shell_test.dart"
+  for r1_f in $r1_files; do
+    if [ ! -f "$r1_f" ]; then
+      echo "FAIL: $r1_f does not exist"
+      exit 1
+    fi
+  done
+  r1_tests="test/features/puzzle_select/ramp_position_test.dart test/features/mode_select/ramp_mode_select_test.dart test/features/app_shell/ramp_shell_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $r1_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $r1_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the RAMP-1 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  r1_count() {
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'RAMP-T1-$1" || true
+  }
+  for r1_id in 01 02 03 04 07 08 09 12 14; do
+    r1_n=$(r1_count "$r1_id" test/features/puzzle_select/ramp_position_test.dart)
+    if [ "$r1_n" != "1" ]; then
+      echo "FAIL: RAMP-T1-$r1_id declared $r1_n times in ramp_position_test.dart (contract RAMP-1 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for r1_id in 05 06 10; do
+    r1_n=$(r1_count "$r1_id" test/features/mode_select/ramp_mode_select_test.dart)
+    if [ "$r1_n" != "1" ]; then
+      echo "FAIL: RAMP-T1-$r1_id declared $r1_n times in ramp_mode_select_test.dart (contract RAMP-1 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  for r1_id in 11 13; do
+    r1_n=$(r1_count "$r1_id" test/features/app_shell/ramp_shell_test.dart)
+    if [ "$r1_n" != "1" ]; then
+      echo "FAIL: RAMP-T1-$r1_id declared $r1_n times in ramp_shell_test.dart (contract RAMP-1 §4.1: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  r1_defs=$(grep -rnE "^int\? positionInLevel\(" lib/ || true)
+  r1_nd=$(printf '%s\n' "$r1_defs" | grep -c "positionInLevel" || true)
+  if [ "$r1_nd" != "1" ] || ! printf '%s' "$r1_defs" | grep -q "lib/features/puzzle_select/puzzle_progress.dart"; then
+    echo "FAIL: positionInLevel must be defined exactly once in lib/, in puzzle_progress.dart (contract RAMP-1 §7); found:"
+    echo "$r1_defs"
+    exit 1
+  fi
+  r1_body=$(awk '/computePuzzleCards\(/ {inbody=1} inbody {print} inbody && /^}$/ {exit}' lib/features/puzzle_select/puzzle_progress.dart)
+  if ! printf '%s' "$r1_body" | grep -q "positionInLevel("; then
+    echo "FAIL: computePuzzleCards does not call positionInLevel (contract RAMP-1 §7)"
+    exit 1
+  fi
+  if printf '%s' "$r1_body" | grep -qE "length[[:space:]]*\+[[:space:]]*1"; then
+    echo "FAIL: computePuzzleCards still counts length + 1 itself (contract RAMP-1 §7)"
+    exit 1
+  fi
+  r1_assign=0
+  if printf '%s' "$r1_body" | grep -qE "position:[[:space:]]*positionInLevel\("; then
+    r1_assign=1
+  else
+    r1_var=$(printf '%s' "$r1_body" | grep -oE "[A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*positionInLevel\(" | head -1 | sed -E 's/[[:space:]]*=.*$//')
+    if [ -n "$r1_var" ] && printf '%s' "$r1_body" | grep -qE "position:[[:space:]]*$r1_var([^A-Za-z0-9_]|$)"; then
+      r1_assign=1
+    fi
+  fi
+  if [ "$r1_assign" != "1" ]; then
+    echo "FAIL: the card position field is not assigned from the positionInLevel call in computePuzzleCards (contract RAMP-1 §7)"
+    exit 1
+  fi
+  if ! grep -q "rampDefaultGridSize" lib/features/puzzle_select/puzzle_progress.dart; then
+    echo "FAIL: rampDefaultGridSize missing from puzzle_progress.dart (contract RAMP-1 §7)"
+    exit 1
+  fi
+  if ! grep -q "RAMP_LEVELS" lib/features/puzzle_select/puzzle_progress.dart; then
+    echo "FAIL: RAMP_LEVELS missing from puzzle_progress.dart (contract RAMP-1 §7)"
+    exit 1
+  fi
+  if ! grep -q "defaultGridSize" lib/features/mode_select/mode_select_screen.dart; then
+    echo "FAIL: defaultGridSize missing from mode_select_screen.dart (contract RAMP-1 §7)"
+    exit 1
+  fi
+  if grep -qE "positionInLevel|rampDefaultGridSize|RAMP_LEVELS" lib/features/mode_select/mode_select_screen.dart; then
+    echo "FAIL: a ramp identifier appears in mode_select_screen.dart (contract RAMP-1 §7: the screen never knows the ramp)"
+    exit 1
+  fi
+  for r1_f in test/features/puzzle_select/ramp_position_test.dart test/features/mode_select/ramp_mode_select_test.dart test/features/app_shell/ramp_shell_test.dart; do
+    if ! grep -q "$r1_f" harness/tests.lock; then
+      echo "FAIL: $r1_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # UI-2 branch (contract UI-2 §6): dark token set +
 # theme switch + Settings screen. Checks:
 #   - the step's lib files and the five new test
