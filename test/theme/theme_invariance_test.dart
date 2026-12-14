@@ -23,7 +23,6 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
@@ -258,11 +257,15 @@ void main() {
     await checkInvariant(
       tester,
       'UI2-T2-02',
-      () => PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _FakePuzzleProvider(),
+      // UI-5 §1.5 group B: the compared surface is
+      // now the Shelf with the Animals drawer open
+      // over the same tile grid.
+      () => ThemeSelectScreen(
+        provider: _FakeThemeProvider(),
+        onThemeSelected: (_) {},
+        puzzleProvider: _FakePuzzleProvider(),
         onPuzzleSelected: (_) {},
+        openThemeId: 'animals',
       ),
     );
   });
