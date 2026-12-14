@@ -61,7 +61,7 @@ List<PuzzleCardViewModel> _ownedCards() => [
 ];
 
 /// A provider returning a fixed list and counting its
-/// loads, so WID-PS-05 can watch the refresh signal.
+/// loads, so WID-PS-05 can watch the reload on remount.
 class _FakeProvider implements PuzzleProgressProvider {
   _FakeProvider(this.results);
 
@@ -133,7 +133,6 @@ Future<void> _pumpScreen(
   WidgetTester tester,
   PuzzleProgressProvider provider, {
   void Function(PuzzleAsset asset)? onSelected,
-  ValueNotifier<int>? refreshSignal,
 }) async {
   // A tall surface so the whole 2x2 fixture grid is
   // built and visible (the goldens frame all 4 cards).
@@ -146,17 +145,9 @@ Future<void> _pumpScreen(
   // the Animals drawer open over the same tile grid.
   // Tile images arrive through the production path
   // (the imageFor parameter is gone entirely). The
-  // Shelf takes no refreshSignal: a case that still
-  // passes one would go green (or stay red) without
-  // exercising the reload it was written for, so it
-  // fails loudly here and goes to issue #2 instead —
-  // §4.3(1) does not cover dropping a behaviour.
-  if (refreshSignal != null) {
-    fail(
-      'UI-5: ThemeSelectScreen has no refreshSignal; '
-      'this case needs a ruling on issue #2.',
-    );
-  }
+  // Shelf takes no refreshSignal (§2.7.2); WID-PS-05
+  // exercises the reload by remounting instead
+  // (sửa-khóa UI-5 E3, §4.3-E3).
   final cards = provider is _FakeProvider
       ? provider.results.first
       : const <PuzzleCardViewModel>[];
@@ -282,15 +273,19 @@ void main() {
   testWidgets('WID-PS-05 bumping the refresh signal reloads the cards', (
     tester,
   ) async {
-    final signal = ValueNotifier<int>(0);
-    addTearDown(signal.dispose);
+    // SỬA-KHÓA UI-5 E3 (§4.3-E3): the Shelf has no
+    // refresh signal (§2.7.2). Its refresh is the
+    // shell's reload — a fresh screen whose open
+    // drawer loads its cards again from the same
+    // provider (§2.4.2/§2.7.3): unmount, then pump
+    // the Shelf again (the WID-PS-03 form).
     final provider = _FakeProvider([_unownedCards(), _ownedCards()]);
-    await _pumpScreen(tester, provider, refreshSignal: signal);
+    await _pumpScreen(tester, provider);
     expect(find.byIcon(Icons.lock), findsNWidgets(2));
     expect(provider.calls, 1);
 
-    signal.value++;
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox());
+    await _pumpScreen(tester, provider);
 
     expect(provider.calls, 2);
     expect(find.byIcon(Icons.lock), findsNothing);

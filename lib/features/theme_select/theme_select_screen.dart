@@ -398,9 +398,14 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     // back by the hairline.
     final isFirst = _lastThemes.isNotEmpty &&
         _lastThemes.first.themeId == theme.themeId;
-    if (!_jumpToFolioHead(theme.themeId, exact: isFirst)) {
-      _anchorFolio(theme.themeId);
-    }
+    _jumpToFolioHead(theme.themeId, exact: isFirst);
+    // Re-anchor on the rebuilt layout as well: a
+    // drawer ABOVE this folio closes in this same
+    // tap and moves the head up after the jump, and
+    // a cached drawer has no load completion to
+    // re-anchor it. The drift guard makes this a
+    // no-op when the jump already landed.
+    _anchorFolio(theme.themeId);
   }
 
   @override
@@ -706,8 +711,12 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
               ),
             ),
             const SizedBox(height: 10),
+            // The rule spans the masthead (§2.1.2):
+            // the whole line is the `edge` token, the
+            // solved share is drawn over it in `ink`.
             ExcludeSemantics(
               child: Container(
+                width: double.infinity,
                 height: 3,
                 decoration: BoxDecoration(
                   color: tokens.edge,

@@ -994,10 +994,11 @@ int shelfDecodeWidth({
    lỗi đọc → coi như khóa, fail-closed như hiện
    hành): mở được → push `ModeSelectScreen` (các
    đường từ mode select đi tiếp không đổi); khóa →
-   `_openStore`. `_PuzzleSelectSession` và
-   `refreshSignal` của route cũ bỏ theo route;
-   guard chống chạm đúp dùng lại `_navInFlight`
-   hiện hành của shell.
+   `_openStore`. `refreshSignal` của route cũ bỏ
+   theo route; guard chống chạm đúp dùng lại
+   `_navInFlight` hiện hành của shell; lớp phiên
+   giữ tên `_PuzzleSelectSession` (cổng S3-09)
+   nhưng sống theo kệ (erratum §4.3-E3(b)).
 3. **Reload + mở sẵn ngăn sau các đường quay về**
    (E3/E4/E5/E6/E7): cơ chế ghim —
    `ThemeSelectScreen` cộng tham số tùy chọn

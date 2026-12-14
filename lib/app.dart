@@ -51,7 +51,7 @@ Random? _seededRng() => _gameSeed == null ? null : Random(_gameSeed);
 /// mounted across those changes, so
 /// context.mounted alone cannot stand a late
 /// guard down.
-class _ShelfSession {
+class _PuzzleSelectSession {
   bool alive = true;
 }
 
@@ -246,15 +246,15 @@ class _MyAppState extends State<MyApp> {
   /// closes drawers by hand.
   String? _openThemeId;
 
-  /// The live Shelf session (see [_ShelfSession]):
+  /// The live Shelf session (see [_PuzzleSelectSession]):
   /// rotated at every reload and every
   /// player-driven drawer change, so a guard that
   /// outlives either stands down.
-  _ShelfSession _shelfSession = _ShelfSession();
+  _PuzzleSelectSession _shelfSession = _PuzzleSelectSession();
 
   void _rotateShelfSession() {
     _shelfSession.alive = false;
-    _shelfSession = _ShelfSession();
+    _shelfSession = _PuzzleSelectSession();
   }
 
   /// The shell navigation guard (contract S3-09,
@@ -571,7 +571,7 @@ class _MyAppState extends State<MyApp> {
     BuildContext context,
     AssetLoader loader,
     PuzzleAsset asset,
-    _ShelfSession session,
+    _PuzzleSelectSession session,
   ) async {
     if (_navInFlight) return;
     _navInFlight = true;
