@@ -31,7 +31,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
+import 'package:game_puzzle/features/theme_select/theme_progress.dart';
+import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
@@ -80,6 +81,30 @@ class _FakeProvider implements PuzzleProgressProvider {
   Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => cards;
 }
 
+/// UI-5 §1.5 group B: the tiles now live in the
+/// Animals drawer of the Shelf. The theme fake
+/// mirrors the card fixture's counts and leaves
+/// the folio's optional masterpiece fields at
+/// their defaults, so the only masterpiece
+/// signals on the surface are the tiles' own.
+class _FakeThemeProvider implements ThemeProgressProvider {
+  _FakeThemeProvider(this.themes);
+
+  final List<ThemeViewModel> themes;
+
+  @override
+  Future<List<ThemeViewModel>> loadThemes() async => themes;
+}
+
+ThemeViewModel _animalsTheme(List<PuzzleCardViewModel> cards) =>
+    ThemeViewModel(
+      themeId: 'animals',
+      displayName: 'Animals',
+      puzzleCount: cards.length,
+      solvedCount: cards.where((c) => c.solved).length,
+      nextLevelLocked: false,
+    );
+
 Future<MemoryImage> _testImage() async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -101,17 +126,30 @@ Future<void> _pumpScreen(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  // UI-5 §1.5 group B: the surface is now the
+  // Shelf with the Animals drawer open over the
+  // same tile grid; tile images arrive through
+  // the production path (no imageFor on the
+  // Shelf). The generated image is still
+  // precached against the Shelf element so the
+  // fixture's decode step stays exercised.
   final testImage = (await tester.runAsync(_testImage))!;
   await tester.pumpWidget(
     MaterialApp(
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
-      home: PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _FakeProvider(cards),
+      home: ThemeSelectScreen(
+        provider: _FakeThemeProvider([_animalsTheme(cards)]),
+        onThemeSelected: (_) {},
+        puzzleProvider: _FakeProvider(cards),
         onPuzzleSelected: (_) {},
-        imageFor: (_) => testImage,
+        openThemeId: 'animals',
       ),
+    ),
+  );
+  await tester.runAsync(
+    () => precacheImage(
+      testImage,
+      tester.element(find.byType(ThemeSelectScreen)),
     ),
   );
   await tester.pumpAndSettle();
