@@ -340,6 +340,14 @@ void main() {
       greaterThan(0),
       reason: 'the ~760-character story overflows the column',
     );
+    expect(
+      find.descendant(
+        of: find.byKey(_textScroll),
+        matching: find.text(_storyLong),
+      ),
+      findsOneWidget,
+      reason: 'the story lives inside the right column scroll view',
+    );
     final storyRect = tester.getRect(find.text(_storyLong));
     final lineHeight = _firstLineHeight(tester, find.text(_storyLong));
     expect(
@@ -415,7 +423,7 @@ void main() {
         twoColumns ? findsOneWidget : findsNothing,
         reason: '${width}x$height text scroll: $twoColumns',
       );
-      if (!twoColumns && height > 480) {
+      if (!twoColumns && height >= 480) {
         // The single-column surfaces keep the §2.1
         // box law exactly: half the scroll region.
         final regionHeight = tester
