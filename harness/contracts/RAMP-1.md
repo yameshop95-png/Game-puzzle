@@ -253,18 +253,22 @@ Với bức **jigsaw, không phải masterpiece**, thuộc
 
 ### 2.4 Hàm thuần `rampDefaultGridSize` + `RAMP_LEVELS`
 
-- Chữ ký: `int rampDefaultGridSize({required int level,
+- Chữ ký (ghim cứng; PR test và PR feat không được đổi):
+  `int? rampDefaultGridSize({required int level,
   required int? position, required List<int> gridSizes})`
-  — dạng tham số đặt tên hay vị trí do PR test ghim theo
-  chữ ký này về *ngữ nghĩa*; tên hàm và hằng là ghim.
-  (Nếu PR test chọn dạng vị trí `rampDefaultGridSize(level,
-  position, gridSizes)` đúng như verdict Q3 thì theo PR
-  test; hai dạng không được cùng tồn tại.)
+  — tham số **đặt tên**, kiểu trả `int?`. Ký pháp
+  `rampDefaultGridSize(level, position, gridSizes) → int`
+  ở verdict Q3 là ký pháp ngữ nghĩa, không ghim dạng tham
+  số; contract chọn tham số đặt tên vì `level` và
+  `position` cùng kiểu `int`, gọi theo vị trí thì tráo đối
+  số vẫn biên dịch được. Kiểu trả `int?` để danh sách rỗng
+  có giá trị định nghĩa (mục 1 dưới). Trong `lib/` chỉ tồn
+  tại đúng một hàm tên này; tên hàm và hằng là ghim.
 - Hằng `RAMP_LEVELS = {1}` đặt cùng file §2.3.
 - Ngữ nghĩa, theo thứ tự:
-  1. `gridSizes` rỗng → không áp ramp (hành vi
-     fail-closed hiện tại giữ nguyên; xem §2.5 về cách
-     shell truyền trong trường hợp này).
+  1. `gridSizes` rỗng → trả `null` (giữ fail-closed hiện
+     tại: shell truyền thẳng `null` làm `defaultGridSize`,
+     màn giữ `_gridSize = null`, nút Jigsaw disable).
   2. `level ∉ RAMP_LEVELS` hoặc `position == null` →
      `gridSizes.first`.
   3. Ngược lại, cỡ đích theo bảng §2.1 (1–8 → 3;
@@ -293,8 +297,10 @@ Với bức **jigsaw, không phải masterpiece**, thuộc
   `resolved = rampDefaultGridSize(level: asset.level,
   position: position, gridSizes: _gameConfig.gridSizes)`
   và truyền `defaultGridSize: resolved` khi push
-  ModeSelectScreen. Khi `gridSizes` rỗng, truyền `null`
-  (giữ fail-closed hiện tại).
+  ModeSelectScreen — kể cả khi asset có cờ masterpiece
+  (màn bỏ qua giá trị này ở nhánh masterpiece, §2.2). Khi
+  `gridSizes` rỗng hàm trả `null` (§2.4 mục 1) nên shell
+  truyền thẳng kết quả, không rẽ nhánh riêng.
 - ModeSelectScreen **không** nhận position, **không**
   import/gọi `positionInLevel`, `rampDefaultGridSize`
   hay `RAMP_LEVELS` (cổng tĩnh §7 gác bằng grep).
@@ -372,32 +378,36 @@ test theo §4/§4.3, nhánh cổng RAMP-1 trong
 | `test/features/app_shell/ramp_shell_test.dart` (mới) | Luồng shell `_openPuzzle` → ModeSelectScreen: RAMP-T1-11/13 |
 
 PR test mang **stub tối thiểu** để suite biên dịch sạch
-(theo lệ UI-3.1): hai hàm thuần trả fallback
-(`positionInLevel` → null; `rampDefaultGridSize` →
-`gridSizes.first` khi danh sách không rỗng) và tham số
-`defaultGridSize` chưa được dùng trong `initState`.
-Đỏ thiết kế kỳ vọng: các ca khẳng định hành vi ramp
-(01/02/03/04/06/10/11/13 và phần mặc định của 05) đỏ;
-các ca fallback/hồi quy (07/08/09/12/14) xanh ngay trên
-stub. PR test ghi rõ danh sách đỏ này; lệch danh sách
-thì dừng và báo.
+(theo lệ UI-3.1): `positionInLevel` → luôn `null`;
+`rampDefaultGridSize` → `gridSizes.isEmpty ? null :
+gridSizes.first`; `RAMP_LEVELS = {1}`; tham số
+`defaultGridSize` có trên ModeSelectScreen nhưng chưa
+được dùng trong `initState`. PR test **không** sửa thân
+`computePuzzleCards` và không sửa `lib/app.dart`; việc
+tách hàm và nối shell thuộc PR feat.
+Đỏ thiết kế kỳ vọng: 01 (tổ hợp gridSizes [6, 4, 3]),
+02, 03, 04, 06, 10, 11, 12, 13 đỏ; 05, 07, 08, 09, 14
+xanh ngay trên stub (05 xanh vì nhánh masterpiece của
+`initState` hiện có đã đúng — ca này ghim ưu tiên, bị
+giết bởi mutant §5). PR test ghi rõ danh sách đỏ này;
+lệch danh sách thì dừng và báo.
 
 ### 4.2 Danh sách ca (14 ca bắt buộc theo Q6 của verdict)
 
 | ID | Ca | Kỳ vọng |
 |---|---|---|
-| RAMP-T1-01 | Vị trí 1 và 8 (unit) | Mặc định 3 |
+| RAMP-T1-01 | Vị trí 1 và 8, mỗi vị trí với gridSizes [3, 4, 6] và với gridSizes [6, 4, 3] (unit) | Mặc định 3 ở cả bốn tổ hợp — tổ hợp [6, 4, 3] để ca phân biệt được ramp với `gridSizes.first` |
 | RAMP-T1-02 | Vị trí 9 và 17 (unit) | Mặc định 4 |
 | RAMP-T1-03 | Vị trí 18 và 25 (unit) | Mặc định 6 |
 | RAMP-T1-04 | Vị trí > 25 (unit, theme Level 1 có 27 bức dựng giả) | Mặc định 6 |
-| RAMP-T1-05 | Asset có cờ masterpiece đặt ở vị trí thuộc dải 3 (vd. vị trí 2) | Mở ở cỡ lớn nhất, chip khác disabled — cờ thắng vị trí (SA-MP-4); WID-MP-03 vẫn là ca gốc, ca này ghim *ưu tiên theo cờ* ở đường shell/màn |
+| RAMP-T1-05 | Widget: bơm ModeSelectScreen với `isMasterpiece: true`, `gridSizes: [3, 4, 6]`, `defaultGridSize: 3` (giá trị shell sẽ tính cho asset có cờ ở vị trí 2) | Mở ở 6 (cỡ lớn nhất), chip 3 và 4 disabled — cờ thắng mặc định ramp (SA-MP-4); WID-MP-03 vẫn là ca gốc, ca này ghim *ưu tiên theo cờ* khi màn nhận `defaultGridSize` khác cỡ lớn nhất |
 | RAMP-T1-06 | Bức thường vị trí 18 (widget) | 6 selected, **mọi chip enabled và đổi được** sang 3 rồi vào ván ở 3 |
-| RAMP-T1-07 | Bức level ≠ 1 (unit) | `gridSizes.first` |
+| RAMP-T1-07 | `level: 2` với `position: 10` và `position: 20`, gridSizes [3, 4, 6] (unit) | 3 (`gridSizes.first`) cả hai — vị trí được chọn để kết quả nếu áp ramp (4, 6) khác `gridSizes.first` |
 | RAMP-T1-08 | `puzzleId` không có trong `themeAssets` (unit) | `positionInLevel` → null; mặc định `gridSizes.first` |
-| RAMP-T1-09 | Config thiếu cỡ đích — gridSizes [3, 6] ở vị trí 10; gridSizes [3, 4] ở vị trí 20 (unit) | `gridSizes.first` cả hai |
+| RAMP-T1-09 | Config thiếu cỡ đích, `level: 1` (unit) — bốn tổ hợp: gridSizes [3, 6] ở vị trí 10; gridSizes [6, 3] ở vị trí 10; gridSizes [3, 4] ở vị trí 20; gridSizes [4, 3] ở vị trí 20 | `gridSizes.first` ở cả bốn, tức lần lượt 3, 6, 3, 4 — tổ hợp [6, 3] và [4, 3] để ca phân biệt được `gridSizes.first` với hằng 3 và với "cỡ có mặt gần đích nhất" |
 | RAMP-T1-10 | SA-J3-3: mở bức vị trí 10 → đổi chip sang 3 → đóng → mở lại cùng bức (widget) | Lần mở lại chọn sẵn 4 |
 | RAMP-T1-11 | Qua shell: mở bức vị trí 5 rồi đóng, mở bức vị trí 20 (shell) | Lần lượt 3 rồi 6 selected; không rò trạng thái giữa hai lần mở |
-| RAMP-T1-12 | `themeAssets` có asset Level 2 xen giữa các asset Level 1 (unit) | Vị trí Level 1 không bị đếm lệch; `positionInLevel(..., level: 2)` đếm dãy riêng đúng |
+| RAMP-T1-12 | `themeAssets` theo thứ tự [A (L1), B (L1), C (L2), D (L1), E (L2)] (unit; gọi đúng dạng vị trí §2.3) | `positionInLevel(themeAssets, 'D', 1) == 3`; `positionInLevel(themeAssets, 'E', 2) == 2`; `positionInLevel(themeAssets, 'B', 1) == 2` — asset Level 2 xen giữa không làm lệch dãy Level 1, Level 2 đếm dãy riêng |
 | RAMP-T1-13 | Bức vị trí 10 có save dở ở cỡ 3 (shell) | Mode select mở ở 4; save cỡ 3 không bị đụng; người chơi chọn lại 3 thì vào đúng nhánh save hiện tại (popup Continue/New game như hôm nay) |
 | RAMP-T1-14 | `computePuzzleCards` sau khi tách hàm (unit) | Dãy `position` và mọi trường card y hệt trước khi tách (đối chiếu với kỳ vọng đã ghim từ hành vi hiện tại) |
 
@@ -420,13 +430,14 @@ kèm ghi rõ vào PR test; ngoài danh sách này, file test
   `analytics_flow_test.dart`, `word_play_test.dart` —
   chỉ đúng những dòng assert bị hành vi mới làm đỏ
   thật, PR test liệt kê từng dòng và lý do).
-- **Golden `mode_select_dark.png`: KHÔNG kỳ vọng đổi**
-  — asset chụp `space_1_07` ở vị trí 7 (dải 1–8) và ca
-  golden bơm trực tiếp không qua shell (§1.5, §2.5).
-  Chỉ khi PR test chứng minh được ảnh phải đổi vì lý
-  do khác thì mới sinh lại qua tree-sync PC, và commit
-  phải ghi rõ lý do; đổi byte ngoài giải thích này thì
-  DỪNG (§8).
+- **Golden `mode_select_dark.png`: KHÔNG được đổi một
+  byte** — asset chụp `space_1_07` ở vị trí 7 (dải 1–8)
+  và ca golden bơm trực tiếp ModeSelectScreen không qua
+  shell, không truyền `defaultGridSize` (§1.5, §2.5),
+  nên mọi thay đổi byte là hồi quy. Bước này không sinh
+  lại golden vì bất kỳ lý do nào; golden đỏ hoặc file
+  ảnh đổi byte ở PR test hay PR feat thì DỪNG và báo
+  Paul (§8).
 
 **TUYỆT ĐỐI không sửa:** WID-MP-03 và toàn bộ
 `masterpiece_mode_select_test.dart` ngoài WID-MP-05 có
@@ -447,20 +458,61 @@ Android integration tests; Release AAB trial build.
 (nhánh cổng §7).
 
 **Mutant bắt buộc** (test xanh mà mutant sống thì ca
-coi như rỗng — luật §12): PR feat phải tự chạy và ghi
-kết quả trong PR —
+coi như rỗng — luật §12): PR feat phải tự chạy **từng
+mutant riêng lẻ** (mỗi lần đúng một đột biến, trên cùng
+head feat), ghi trong PR bảng: mã mutant → diff đột biến
+→ ca đỏ thực tế. Ca được nêu dưới đây phải đỏ; mutant
+nào sống thì DỪNG và báo. Biên viết theo dạng `<=`; nếu
+code feat dùng phép so sánh khác thì mutant là dịch đúng
+biên đó ±1 cho ra cùng hệ quả ghi trong ngoặc.
 
-- Đổi biên 8 → 7 hoặc 17 → 18 trong
-  `rampDefaultGridSize`: RAMP-T1-01/02/03 phải đỏ.
-- Bỏ lọc `level == level` trong `positionInLevel`:
-  RAMP-T1-12 phải đỏ.
-- Đảo thứ tự ưu tiên (ramp trước masterpiece):
-  RAMP-T1-05 phải đỏ.
-- Shell truyền `gridSizes.first` thay vì kết quả ramp:
-  RAMP-T1-11/13 phải đỏ.
-- `computePuzzleCards` tự đếm lại thay vì gọi
-  `positionInLevel`: cổng tĩnh §7 (grep) phải bắt;
+- M-B1 — biên dải 1 `<= 8` → `<= 7` (vị trí 8 ra 4):
+  RAMP-T1-01 phải đỏ.
+- M-B2 — biên dải 1 `<= 8` → `<= 9` (vị trí 9 ra 3):
+  RAMP-T1-02 phải đỏ.
+- M-B3 — biên dải 2 `<= 17` → `<= 16` (vị trí 17 ra 6):
+  RAMP-T1-02 phải đỏ.
+- M-B4 — biên dải 2 `<= 17` → `<= 18` (vị trí 18 ra 4):
+  RAMP-T1-03 phải đỏ.
+- M-04a — trong `rampDefaultGridSize`, thay giá trị trả
+  về ở nhánh mà RAMP-T1-04 khẳng định bằng
+  `gridSizes.first`: RAMP-T1-04 phải đỏ.
+- M-04b — cùng nhánh đó, trả cỡ của dải kề (dải 3 ↔ 4,
+  dải 4 ↔ 6): RAMP-T1-04 phải đỏ. PR feat ghi rõ dòng
+  của nhánh đã đột biến.
+- M-06a — thay giá trị trả về ở nhánh mà RAMP-T1-06
+  khẳng định bằng `gridSizes.first`: RAMP-T1-06 phải đỏ.
+- M-06b — cùng nhánh đó, trả cỡ của dải kề: RAMP-T1-06
+  phải đỏ. PR feat ghi rõ dòng của nhánh đã đột biến.
+- M-07 — bỏ kiểm `RAMP_LEVELS` (áp ramp cho mọi level):
+  RAMP-T1-07 phải đỏ.
+- M-09a — thiếu cỡ đích thì trả cỡ lớn nhất của
+  `gridSizes`: RAMP-T1-09 phải đỏ.
+- M-09b — thiếu cỡ đích thì trả hằng `3`: RAMP-T1-09
+  phải đỏ.
+- M-09c — thiếu cỡ đích thì trả cỡ có mặt gần đích
+  nhất: RAMP-T1-09 phải đỏ.
+- M-10 — màn khởi `_gridSize` từ cỡ người chơi chọn lần
+  trước (biến static/singleton) thay vì
+  `defaultGridSize`: RAMP-T1-10 phải đỏ.
+- M-12 — bỏ lọc `level == level` trong
+  `positionInLevel`: RAMP-T1-12 phải đỏ.
+- M-05 — đảo thứ tự ưu tiên trong `initState` (dùng
+  `defaultGridSize` trước nhánh masterpiece):
+  RAMP-T1-05 phải đỏ (ca bơm `defaultGridSize: 3` theo
+  §4.2).
+- M-11a — shell truyền `gridSizes.first` thay vì kết quả
+  ramp: RAMP-T1-11 và RAMP-T1-13 phải đỏ.
+- M-11b — shell tính `resolved` một lần rồi dùng lại cho
+  lần mở sau: RAMP-T1-11 phải đỏ.
+- M-13 — shell truyền cỡ của save dở làm
+  `defaultGridSize` khi bức có save: RAMP-T1-13 phải đỏ.
+- M-14a — `computePuzzleCards` tự đếm lại thay vì gọi
+  `positionInLevel`: cổng tĩnh §7 (grep) phải FAIL;
   RAMP-T1-14 giữ xanh là chưa đủ.
+- M-14b — `computePuzzleCards` gọi `positionInLevel`
+  nhưng gán `position` lệch 1 (kết quả − 1): RAMP-T1-14
+  phải đỏ.
 
 ## §6 — Cổng máy thật + nghiệm thu
 
@@ -507,7 +559,7 @@ head lúc đăng (lệ đứng yên).
 | PR | Đường chạm chính | Paul duyệt gì |
 |---|---|---|
 | Contract | `harness/contracts/RAMP-1.md` (file này) | §0.1–§0.4 theo lời duyệt thống nhất §0 |
-| Test | 3 file test mới §4.1; sửa khóa §4.3 (chỉ các mục đã liệt kê); stub tối thiểu §4.1; `harness/tests.lock` | Danh sách đỏ kỳ vọng §4.1 + 14 ca §4.2 + phạm vi sửa khóa §4.3 |
+| Test | 3 file test mới §4.1; sửa khóa §4.3 (chỉ các mục đã liệt kê); stub tối thiểu §4.1 chỉ ở `lib/features/puzzle_select/puzzle_progress.dart` (thêm `positionInLevel`, `rampDefaultGridSize`, `RAMP_LEVELS` dạng stub; không sửa thân `computePuzzleCards`) và `lib/features/mode_select/mode_select_screen.dart` (thêm tham số `defaultGridSize`, không đọc trong `initState`); không chạm `lib/app.dart`; `harness/tests.lock` | Danh sách đỏ kỳ vọng §4.1 + 14 ca §4.2 + phạm vi sửa khóa §4.3 + đúng hai file stub nêu ở cột trái |
 | Feat | `lib/features/puzzle_select/puzzle_progress.dart` (§2.3/§2.4), `lib/app.dart` (§2.5), `lib/features/mode_select/mode_select_screen.dart` (§2.5); `tool/check_e_step.sh` nhánh RAMP-1 (dưới đây) + `tool/evaluate.sh` một dòng, `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract; một dòng ci.yml RAMP-1 theo lệ ci.yml hiện hành (phòng tự dán + commit qua Chrome của Paul, đọc lại hash khớp byte) |
 
 Không PR nào của bước này sửa `.github/CODEOWNERS`,
@@ -529,9 +581,22 @@ nghĩa này, không tự nới):
 - Mọi ID `RAMP-T1-01`..`RAMP-T1-14` có mặt đúng một
   lần trong đúng file §4.1 của chúng.
 - `positionInLevel` được định nghĩa đúng một lần
-  trong `lib/` và `computePuzzleCards` gọi nó (grep
-  trong puzzle_progress.dart: định nghĩa 1, lời gọi
-  trong thân `computePuzzleCards` ≥ 1).
+  trong `lib/` (grep định nghĩa trên toàn `lib/`: đúng
+  1 kết quả, nằm ở puzzle_progress.dart).
+- Thân `computePuzzleCards` (trích bằng awk từ dòng khai
+  báo `computePuzzleCards(` tới dòng đầu tiên khớp `^}`
+  sau đó — hàm top-level) phải thỏa cả ba:
+  (i) có ≥ 1 lời gọi `positionInLevel(`;
+  (ii) không còn khớp `length\s*\+\s*1`;
+  (iii) trường `position:` của card được gán từ kết quả
+  lời gọi đó: hoặc có dòng khớp
+  `position:\s*positionInLevel\(`, hoặc lấy tên biến
+  `X` từ dòng khớp `(\w+)\s*=\s*positionInLevel\(` và có
+  dòng khớp `position:\s*X\b`.
+  Thiếu bất kỳ điều kiện nào → FAIL. Nếu khai báo
+  `computePuzzleCards` không phải hàm top-level thì
+  nhánh cổng phải trích thân theo cặp ngoặc tương ứng
+  và PR feat ghi rõ cách trích.
 - `rampDefaultGridSize` và `RAMP_LEVELS` xuất hiện
   trong puzzle_progress.dart.
 - `defaultGridSize` xuất hiện trong
