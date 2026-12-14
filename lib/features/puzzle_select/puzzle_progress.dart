@@ -129,6 +129,49 @@ Future<List<PuzzleCardViewModel>> computePuzzleCards(
   return cards;
 }
 
+/// The levels the position ramp of contract
+/// RAMP-1 §2.4 applies to. Widening this set is a
+/// decision of Paul's alone, taken per level. The
+/// name itself is pinned by §2.4, hence the
+/// targeted lint exemption below.
+// ignore: constant_identifier_names
+const Set<int> RAMP_LEVELS = {1};
+
+/// The 1-based position of the asset [puzzleId]
+/// among the assets of [themeAssets] whose level
+/// equals [level], counted in the order given (the
+/// manifest order the loader returns); null when
+/// no such asset exists (contract RAMP-1 §2.3).
+///
+/// STUB for the RAMP-1 test PR (contract §4.1):
+/// always reports "not found". The real counting
+/// — and the [computePuzzleCards] refactor onto
+/// this function — land with the feat PR, so the
+/// cases pinning real positions are red by design
+/// on this branch.
+int? positionInLevel(
+  List<PuzzleAsset> themeAssets,
+  String puzzleId,
+  int level,
+) => null;
+
+/// The grid size the mode select screen opens
+/// preselected for a level-[level] puzzle at
+/// [position] (contract RAMP-1 §2.4): the band
+/// size of §2.1 when it is offered, otherwise the
+/// first entry of [gridSizes]; null for an empty
+/// list (the fail-closed config).
+///
+/// STUB for the RAMP-1 test PR (contract §4.1):
+/// always the fallback. The band logic lands
+/// with the feat PR, so the cases pinning a band
+/// size are red by design on this branch.
+int? rampDefaultGridSize({
+  required int level,
+  required int? position,
+  required List<int> gridSizes,
+}) => gridSizes.isEmpty ? null : gridSizes.first;
+
 /// The production [PuzzleProgressProvider]: asks
 /// the entitlement service on EVERY load (no
 /// cache — the SA-ENT-5 rule), so a purchase, a

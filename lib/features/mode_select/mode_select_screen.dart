@@ -57,6 +57,15 @@ class ModeSelectScreen extends StatefulWidget {
   /// largest entry of [gridSizes]. Defaults to
   /// false — the SA-PS-7 behaviour.
   final bool isMasterpiece;
+
+  /// The default grid size the shell computed
+  /// for this puzzle (contract RAMP-1 §2.5).
+  /// Null — every direct caller today — keeps
+  /// the SA-PS-7 behaviour. STUB for the RAMP-1
+  /// test PR (contract §4.1): the parameter
+  /// exists but initState deliberately does not
+  /// read it yet; the feat PR wires it.
+  final int? defaultGridSize;
   final void Function(int gridSize) onJigsawSelected;
   final VoidCallback onWordsSelected;
 
@@ -66,6 +75,7 @@ class ModeSelectScreen extends StatefulWidget {
     required this.image,
     required this.gridSizes,
     this.isMasterpiece = false,
+    this.defaultGridSize,
     required this.onJigsawSelected,
     required this.onWordsSelected,
   });
