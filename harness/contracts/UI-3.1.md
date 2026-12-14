@@ -541,8 +541,11 @@ dưới đây, §2.1 gốc giữ nguyên.
   semantics: **không đổi ở nhánh cột đơn** (UI-3 §2.2
   giữ nguyên). Ở nhánh ngang, thứ tự đọc giữ nguyên
   tranh → tên → truyện → Time nhưng cơ chế cuộn tách
-  theo khoản (3); nút ghim đáy, vùng chạm và semantics
-  không đổi ở cả hai nhánh."
+  theo khoản (3); nút ghim đáy, vùng chạm, nhãn
+  semantics và thứ tự đọc semantics (tranh → tên →
+  truyện → Time → nút) không đổi ở cả hai nhánh; khác
+  biệt duy nhất được phép ở nhánh ngang là cây semantics
+  có thêm vùng cuộn của cột phải."
 - Mới (gạch 4): "Luật hộp 50% áp cho **mọi** bức
   (thường và masterpiece, cả hai đường jigsaw/words)
   **ở nhánh cột đơn**; ở nhánh ngang, cùng các bức đó
@@ -562,7 +565,16 @@ mặt test hiện hữu của màn hoàn thành là dọc hoặc có
 chiều cao ≥ 480). Hàm quyết định là hàm thuần có test
 đơn vị (cùng khuôn `wordPlayUsesTwoColumns`/
 `jigsawLayoutFor` của các bước trước), ghim ở
-UI31-T1-18. Lưu ý đo: ngưỡng 480 so trên chiều cao
+UI31-T1-18, chữ ký chốt:
+`bool completionUsesTwoColumns(Size screenSize)`,
+public, khai báo trong
+`lib/features/completion/completion_screen.dart`.
+Khóa widget chốt cho nhánh ngang: `Row` hai cột mang
+`Key('completion-landscape-row')`;
+`SingleChildScrollView` của cột phải mang
+`Key('completion-landscape-text-scroll')`. Nhánh cột
+đơn không mang hai khóa này. PR test/feat không tự
+đổi tên (lệ §4.1). Lưu ý đo: ngưỡng 480 so trên chiều cao
 **màn hình**, không so trên chiều cao vùng cuộn —
 vùng cuộn ở 800×600 chỉ cao ~408 dp, so ở đó sẽ lật
 bề mặt mặc định và phá tính an toàn của ngưỡng.
@@ -570,9 +582,11 @@ bề mặt mặc định và phá tính an toàn của ngưỡng.
 (3) **Bố cục nhánh ngang (ghim):** trong vùng cuộn
 (cùng padding hiện tại: 24 dp hai bên, 24 trên, 16
 dưới), một `Row`:
-- **Cột trái = hộp tranh:** `boxHeight = regionHeight − 40`
+- **Cột trái = hộp tranh:** `boxHeight = max(0, regionHeight − 40)`
   (regionHeight = chiều cao vùng cuộn; −40 là padding
-  dọc 24 + 16), `boxWidth = (regionWidth − 48) × 0.5`
+  dọc 24 + 16; sàn 0 bắt buộc vì nhánh ngang không có
+  sàn chiều cao màn và chrome tăng theo textScale),
+  `boxWidth = max(0, (regionWidth − 48) × 0.5)`
   (một nửa bề ngang nội dung sau padding). Tranh vẽ
   `BoxFit.contain` trong hộp như §2.1 gốc; rect render
   thật suy theo §2.2 như mọi nhánh.
@@ -989,19 +1003,30 @@ khóa lại hash, Paul duyệt PR test:
   (±1 dp, biên chiều cao chạm trước); rect mộc = oracle
   §0.3 áp trên rect render ngang (mộc nằm trọn trong
   rect render, cách cạnh phải và cạnh dưới đúng 8 dp);
-  dòng đầu của truyện nằm trong khung nhìn của cột phải
-  **không cần cuộn** (top của truyện ≥ top vùng cuộn và
-  < đáy vùng cuộn). *Mutant:* giữ cột đơn ở ngang → đỏ
-  (render còn ~126×96, truyện ngoài khung); boxWidth
+  dòng đầu của truyện nằm trọn trong khung nhìn của cột
+  phải **không cần cuộn**: với vị trí cuộn của
+  `Key('completion-landscape-text-scroll')` bằng 0, top
+  của truyện ≥ top vùng cuộn và top của truyện +
+  (fontSize × height của TextStyle truyện thật) ≤ đáy
+  vùng cuộn; cột phải cuộn độc lập: maxScrollExtent của
+  cột phải > 0 với truyện fixture ~760 ký tự, và sau
+  `tester.drag` cột phải lên 100 dp thì rect hộp tranh
+  không đổi (±0,5 dp). *Mutant:* giữ cột đơn ở ngang →
+  đỏ (render còn ~126×96, truyện ngoài khung); boxWidth
   không trừ padding (ra 428) → đỏ; boxHeight theo 50%
-  vùng cuộn (ra 96) → đỏ.
+  vùng cuộn (ra 96) → đỏ; cột trái nằm chung một
+  `SingleChildScrollView` với cột phải → đỏ (hộp dịch
+  khi kéo).
 - **UI31-T1-18 — Biên ngưỡng 480 (hàm thuần + widget):**
   800×479 → hai cột; 800×480 → cột đơn và hộp đúng luật
   50% của vùng cuộn; 1180×834 → cột đơn, hộp đúng luật
-  50%; 400×479 (rộng < cao, cao < 480) → cột đơn.
+  50%; 400×479 (rộng < cao, cao < 480) → cột đơn;
+  800×220 → hai cột, `tester.takeException()` là null,
+  rect hộp cao đúng 0.
   *Mutant:* bỏ vế `height < 480` → đỏ ở 800×480 và
   1180×834; bỏ vế `width > height` → đỏ ở 400×479;
-  ngưỡng `<= 480` → đỏ ở 800×480.
+  ngưỡng `<= 480` → đỏ ở 800×480; bỏ sàn `max(0, …)`
+  → đỏ ở 800×220.
 - **UI31-T1-19 — Golden ngang:** hai golden mới ở
   856×384, trạng thái cuối, khuôn chụp UI31-T1-11 (dpr
   1,0, font thật, `pumpAndSettle` sau `shot(...)`):
@@ -1077,8 +1102,8 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
 
 | Ca | Mutant phải bắt (đặt ở feat, ca phải đỏ) |
 |---|---|
-| UI31-T1-17 | Giữ cột đơn ở ngang; boxWidth không trừ padding 48 (ra 428); boxHeight theo 50% vùng cuộn (ra 96) |
-| UI31-T1-18 | Bỏ vế `height < 480`; bỏ vế `width > height`; ngưỡng `<= 480` |
+| UI31-T1-17 | Giữ cột đơn ở ngang; boxWidth không trừ padding 48 (ra 428); boxHeight theo 50% vùng cuộn (ra 96); cột trái cuộn chung với cột phải |
+| UI31-T1-18 | Bỏ vế `height < 480`; bỏ vế `width > height`; ngưỡng `<= 480`; bỏ sàn `max(0, …)` của boxHeight |
 | UI31-T1-19 | Masterpiece ngang vẽ mộc thường; hộp ngang theo luật cũ (cả hai golden lệch byte) |
 | UI31-T1-20 | Ở ngang bỏ nghi thức; lớp truyện không chạy trong cột phải |
 
