@@ -42,33 +42,70 @@ class _AdaptiveThumbImageState extends State<AdaptiveThumbImage> {
 
   AssetImage get _raw => AssetImage('content/${widget.thumbPath}');
 
+  bool _resolved = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_stream != null) return;
+    if (_resolved) return;
+    _resolveSource();
+  }
+
+  @override
+  void didUpdateWidget(AdaptiveThumbImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.thumbPath != widget.thumbPath) {
+      _stopListening();
+      _sourceAspect = null;
+      _resolveSource();
+    }
+  }
+
+  /// Reads the source aspect once (§0.5.8, the
+  /// completion screen's _trackImage precedent): the
+  /// frame handle the stream hands over is disposed
+  /// at once, and the listener is dropped as soon as
+  /// the aspect is known, so the un-resized decode is
+  /// not held live beside the formula-width one.
+  void _resolveSource() {
+    _resolved = true;
     final stream = _raw.resolve(createLocalImageConfiguration(context));
     final listener = ImageStreamListener(
-      (info, _) {
-        if (!mounted || _sourceAspect != null) return;
+      (info, synchronousCall) {
         final image = info.image;
-        if (image.height == 0) return;
-        setState(() => _sourceAspect = image.width / image.height);
+        final aspect = image.height == 0 ? null : image.width / image.height;
+        info.dispose();
+        if (aspect == null || _sourceAspect != null) return;
+        if (synchronousCall) {
+          _sourceAspect = aspect;
+        } else if (mounted) {
+          setState(() => _sourceAspect = aspect);
+        }
+        _stopListening();
       },
       onError: (_, _) {
         // The Image's own errorBuilder renders the
         // empty box; there is no aspect to learn.
       },
     );
-    stream.addListener(listener);
     _stream = stream;
     _listener = listener;
+    stream.addListener(listener);
+  }
+
+  void _stopListening() {
+    final stream = _stream;
+    final listener = _listener;
+    _stream = null;
+    _listener = null;
+    if (stream != null && listener != null) {
+      stream.removeListener(listener);
+    }
   }
 
   @override
   void dispose() {
-    if (_stream != null && _listener != null) {
-      _stream!.removeListener(_listener!);
-    }
+    _stopListening();
     super.dispose();
   }
 
