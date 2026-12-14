@@ -950,7 +950,7 @@ void main() {
         ),
       ),
     );
-    final folio = find.bySemanticsLabel('Animals theme');
+    final folio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
     expect(folio, findsOneWidget);
     expect(
       find.descendant(
@@ -982,9 +982,16 @@ void main() {
         ),
       ),
     );
+    final controlFolio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
+    expect(
+      controlFolio,
+      findsOneWidget,
+      reason: 'the control folio is on screen, so findsNothing below '
+          'is not vacuous',
+    );
     expect(
       find.descendant(
-        of: find.bySemanticsLabel('Animals theme'),
+        of: controlFolio,
         matching: find.byElementPredicate(
           (e) => _isVeil(e, PaperFoxTokens.light),
         ),
