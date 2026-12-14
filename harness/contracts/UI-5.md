@@ -1104,8 +1104,13 @@ int shelfDecodeWidth({
   không đổi schema DB, không đổi `markSolved`/gate
   75%/tầng lưu SAVE-1/RAMP-1 (cỡ lưới mặc định —
   bước riêng đang chạy; kệ không đọc cỡ lưới).
-- **I4 — Nhãn cũ là tiền tố nhãn mới** (§0.3.1) và
-  flow Maestro khóa chạy không sửa (§1.5 nhóm C).
+- **I4 — Nhãn folio giữ nguyên từng byte UI-4**
+  (§0.3.1): chuỗi nhãn "`{Name} theme[, {n} solved][, locked]`"
+  không đổi ở mọi cấu hình kệ, không cộng chữ trạng
+  thái ngăn; trạng thái mở/đóng chỉ đi qua thuộc
+  tính semantics `expanded` (chỉ khi kệ nối dây
+  ngăn); flow Maestro khóa chạy không sửa (§1.5
+  nhóm C).
 - **I5 — Không hứa quá (P6):** Bàn đọc không bao
   giờ hiện tranh khóa làm gợi ý; folio không cộng
   dấu masterpiece lên bề mặt nào ngoài dòng kiệt
@@ -1324,16 +1329,20 @@ minh trong từng ca.
   *Mutant:* ngưỡng đặt ở `scale(28)/28` hoặc ở
   1.3 → đỏ ở fixture biên 1.4/1.3 tương ứng.
 - UI5-T1-21 — **Nhãn folio + thuộc tính expanded
-  (§0.3.1):** folio nối dây ngăn: đóng →
-  "`Animals theme, 1 solved, locked, collapsed`"
-  và `expanded == false`; mở → hậu tố
-  `, expanded` + `expanded == true`; cả hai dạng
-  đều có dạng cũ làm tiền tố (assert
-  `startsWith` trên nhãn khóa cũ tương ứng). Ở
-  pump không nối dây ngăn: nhãn đúng dạng cũ,
-  không hậu tố. *Mutant:* hậu tố đặt trước đoạn
-  `, locked` → đỏ ở assert tiền tố; expanded
-  đảo ngược → đỏ.
+  (§0.3.1):** folio nối dây ngăn: đóng → nhãn
+  bằng đúng (so sánh bằng, không `startsWith`)
+  "`Animals theme, 1 solved, locked`" và node
+  mang thuộc tính `expanded == false`; chạm folio
+  → nhãn vẫn bằng đúng chuỗi đó từng byte và
+  `expanded == true`; chạm lại → `expanded ==
+  false`, nhãn không đổi. Ở pump không nối dây
+  ngăn: nhãn bằng đúng dạng UI-4 và node không
+  mang trạng thái expanded. *Mutant:* cộng chữ
+  trạng thái (`, collapsed`/`, expanded`) vào
+  nhãn → đỏ ở assert bằng; expanded đảo ngược →
+  đỏ; expanded gắn cứng không đổi theo chạm →
+  đỏ ở lần chạm; pump không nối dây vẫn gắn
+  expanded → đỏ.
 - UI5-T1-22 — **Đường quay về sâu (app-shell):**
   widget gốc app.dart: mở ngăn Animals → chạm
   tile → chơi xong một puzzle qua đường flow
@@ -1345,7 +1354,9 @@ minh trong từng ca.
 - UI5-T1-23 — **Mở app tươi: mọi ngăn đóng kể cả
   khi có ván dở:** DB có bản lưu của Animals →
   pump app tươi → Bàn đọc hiện ván dở, ngăn
-  Animals vẫn đóng (nhãn mang `, collapsed`).
+  Animals vẫn đóng (node folio Animals mang
+  `expanded == false`; không tile nào của ngăn
+  được dựng).
   *Mutant:* tự mở ngăn của theme có ván dở → đỏ.
 - UI5-T1-24 — **Tile khóa trong ngăn → Store;
   quay về giữ ngăn mở:** chưa mua, mở ngăn, chạm
@@ -1607,10 +1618,13 @@ Theo ràng buộc 14 của cổng, kiểm trên A23 thật
   thu của dữ kiện focal.
 - **Nghiệm thu của Paul:** kệ mới ở cả hai
   theme, cả hai hướng; TalkBack thủ công: đọc
-  đúng nhãn folio (gồm trạng thái expanded/
-  collapsed), Bàn đọc, dòng lưu trữ (rubric
-  §5.3). Nhận xét của Paul là chốt cuối cho
-  phần nhìn như lệ UI-3/UI-4.
+  đúng nhãn folio nguyên dạng UI-4, và TalkBack
+  tự thông báo trạng thái mở/đóng của ngăn từ
+  thuộc tính semantics `expanded` (không phải
+  chữ trong nhãn), đổi đúng sau mỗi chạm; Bàn
+  đọc, dòng lưu trữ (rubric §5.3). Nhận xét của
+  Paul là chốt cuối cho phần nhìn như lệ
+  UI-3/UI-4.
 - Sau phiên: khôi phục A23 về bản app gốc (cài
   lại base.apk đã sao lưu, kiểm sha256 khớp —
   lệ các phiên UI-3.1).
@@ -1816,8 +1830,9 @@ OK trên đúng head, Paul duyệt code owner trên
   khóa); **P7 — Công thái học** (vùng chạm ≥ 48
   dp, chữ 200% ở mọi bề mặt cổng, một ngăn mở
   duy nhất để người lớn tuổi không lạc trong
-  cuộn dài, nhãn TalkBack có trạng thái
-  expanded/collapsed).
+  cuộn dài, trạng thái mở/đóng của ngăn báo cho
+  TalkBack qua thuộc tính semantics `expanded`,
+  nhãn folio giữ nguyên dạng UI-4).
 - **Nhịp phiên:** nhịp 1 (0–30 giây): mở app
   thấy ngay tranh đang dở + một chạm chơi tiếp;
   người mới thấy ngay một tranh lớn để bắt đầu.
