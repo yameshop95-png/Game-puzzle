@@ -24,7 +24,6 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
@@ -205,16 +204,17 @@ void main() {
   testWidgets('UI2-T5-02 puzzle_select_owned_dark', (tester) async {
     await shot(
       tester,
-      PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _SolvedPuzzleProvider(),
+      ThemeSelectScreen(
+        provider: _FakeThemeProvider(),
+        onThemeSelected: (_) {},
+        puzzleProvider: _SolvedPuzzleProvider(),
         onPuzzleSelected: (_) {},
+        openThemeId: 'animals',
       ),
       dark: true,
     );
     await expectLater(
-      find.byType(PuzzleSelectScreen),
+      find.byType(ThemeSelectScreen),
       matchesGoldenFile('../goldens/puzzle_select_owned_dark.png'),
     );
   });
@@ -222,16 +222,17 @@ void main() {
   testWidgets('UI2-T5-03 puzzle_select_unowned_dark', (tester) async {
     await shot(
       tester,
-      PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _LockedPuzzleProvider(),
+      ThemeSelectScreen(
+        provider: _FakeThemeProvider(),
+        onThemeSelected: (_) {},
+        puzzleProvider: _LockedPuzzleProvider(),
         onPuzzleSelected: (_) {},
+        openThemeId: 'animals',
       ),
       dark: true,
     );
     await expectLater(
-      find.byType(PuzzleSelectScreen),
+      find.byType(ThemeSelectScreen),
       matchesGoldenFile('../goldens/puzzle_select_unowned_dark.png'),
     );
   });
@@ -239,16 +240,17 @@ void main() {
   testWidgets('UI2-T5-04 puzzle_select_masterpiece_dark', (tester) async {
     await shot(
       tester,
-      PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _MasterpiecePuzzleProvider(),
+      ThemeSelectScreen(
+        provider: _FakeThemeProvider(),
+        onThemeSelected: (_) {},
+        puzzleProvider: _MasterpiecePuzzleProvider(),
         onPuzzleSelected: (_) {},
+        openThemeId: 'animals',
       ),
       dark: true,
     );
     await expectLater(
-      find.byType(PuzzleSelectScreen),
+      find.byType(ThemeSelectScreen),
       matchesGoldenFile('../goldens/puzzle_select_masterpiece_dark.png'),
     );
   });

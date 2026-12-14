@@ -12,8 +12,11 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
+import 'package:game_puzzle/features/theme_select/theme_progress.dart';
+import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/paper_fox_theme.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 PuzzleAsset _asset(String id, String title, {bool masterpiece = false}) =>
     PuzzleAsset(
@@ -64,6 +67,30 @@ class _FakeProvider implements PuzzleProgressProvider {
   Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => cards;
 }
 
+/// UI-5 §1.5 group B: the tiles now live in the
+/// Animals drawer of the Shelf. The theme fake
+/// mirrors the card fixture's counts and leaves
+/// the folio's optional masterpiece fields at
+/// their defaults, so the only masterpiece
+/// signals on the surface are the tiles' own.
+class _FakeThemeProvider implements ThemeProgressProvider {
+  _FakeThemeProvider(this.themes);
+
+  final List<ThemeViewModel> themes;
+
+  @override
+  Future<List<ThemeViewModel>> loadThemes() async => themes;
+}
+
+ThemeViewModel _animalsTheme(List<PuzzleCardViewModel> cards) =>
+    ThemeViewModel(
+      themeId: 'animals',
+      displayName: 'Animals',
+      puzzleCount: cards.length,
+      solvedCount: cards.where((c) => c.solved).length,
+      nextLevelLocked: false,
+    );
+
 Future<MemoryImage> _testImage() async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
@@ -99,14 +126,21 @@ Future<MemoryImage> _pumpScreen(
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   final testImage = (await tester.runAsync(_testImage))!;
+  // UI-5 §1.5 group B + §5.1: the surface is now
+  // the Shelf with the Animals drawer open over
+  // the same tile grid (the golden's surface
+  // changes with it). Tile images arrive through
+  // the production path; testImage is still
+  // returned for the golden case's precache.
   await tester.pumpWidget(
     MaterialApp(
-      home: PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _FakeProvider(cards),
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      home: ThemeSelectScreen(
+        provider: _FakeThemeProvider([_animalsTheme(cards)]),
+        onThemeSelected: (_) {},
+        puzzleProvider: _FakeProvider(cards),
         onPuzzleSelected: (_) {},
-        imageFor: (_) => testImage,
+        openThemeId: 'animals',
       ),
     ),
   );
@@ -160,12 +194,12 @@ void main() {
     // the capture; an undecoded image goldens blank.
     await tester.runAsync(
       () =>
-          precacheImage(image, tester.element(find.byType(PuzzleSelectScreen))),
+          precacheImage(image, tester.element(find.byType(ThemeSelectScreen))),
     );
     await tester.pumpAndSettle();
     if (Platform.isLinux) {
       await expectLater(
-        find.byType(PuzzleSelectScreen),
+        find.byType(ThemeSelectScreen),
         matchesGoldenFile('../../goldens/puzzle_select_masterpiece.png'),
       );
     }

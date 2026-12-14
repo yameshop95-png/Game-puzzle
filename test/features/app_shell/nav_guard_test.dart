@@ -180,7 +180,12 @@ void main() {
   Future<void> openAnimals(WidgetTester tester) async {
     await tester.tap(find.text('Animals'));
     await _pumpReal(tester);
-    expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+    expect(find.byType(PuzzleSelectScreen), findsNothing);
+    expect(
+      find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+      findsOneWidget,
+    );
   }
 
   testWidgets(
@@ -212,7 +217,12 @@ void main() {
 
       // Back on the puzzle list: the dropped Puzzle 2
       // tap was not queued — nothing opens on its own.
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+        findsOneWidget,
+      );
       expect(find.byType(ModeSelectScreen), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -232,8 +242,10 @@ void main() {
       gate.release();
       await _pumpReal(tester);
 
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byType(PuzzleSelectScreen), findsNothing);
       expect(
-        find.byType(PuzzleSelectScreen, skipOffstage: false),
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -263,7 +275,12 @@ void main() {
       await _pumpReal(tester);
 
       expect(find.byType(ModeSelectScreen), findsNothing);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn (back đóng ngăn: tile vắng mặt)
       expect(find.byType(PuzzleSelectScreen), findsNothing);
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
 
       // The dead-session branch still released the

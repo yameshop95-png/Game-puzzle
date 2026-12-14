@@ -49,6 +49,22 @@ class PuzzleAsset {
   final String creator;
   final String institution;
 
+  /// Focal point for cover crops (contract UI-5 §2.8):
+  /// the record's optional `focal: [x, y]`, each axis
+  /// in [-1, 1], mapped to `Alignment(x, y)`. Absent
+  /// record field → centre (0, 0). STUB (UI-5 test
+  /// stack): the loader does not parse `focal` yet —
+  /// the fields always carry their defaults here.
+  final double focalX;
+  final double focalY;
+
+  /// The creation year as display text (contract
+  /// UI-5 §2.2/§2.8): an integer `creation_year`
+  /// becomes its decimal string, a string stays
+  /// verbatim, anything else is empty. STUB (UI-5
+  /// test stack): not populated by the loader yet.
+  final String creationYearText;
+
   const PuzzleAsset({
     required this.id,
     required this.theme,
@@ -62,6 +78,9 @@ class PuzzleAsset {
     required this.thumbPath,
     required this.creator,
     required this.institution,
+    this.focalX = 0,
+    this.focalY = 0,
+    this.creationYearText = '',
   });
 }
 

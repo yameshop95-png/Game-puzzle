@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
+import '../puzzle_select/puzzle_progress.dart';
 import 'theme_progress.dart';
 
 /// The theme select screen (contract S1-03): five
@@ -57,6 +59,49 @@ class ThemeSelectScreen extends StatefulWidget {
   /// the app shell.
   final ValueChanged<ContinueCardViewModel>? onContinueSelected;
 
+  /// Data source for the Reading Desk's suggested
+  /// state (contract UI-5 §2.2). Optional: when this
+  /// or [onSuggestedSelected] is null there is no
+  /// suggested state. STUB (UI-5 test stack):
+  /// accepted, not read yet.
+  final SuggestedProgressProvider? suggestedProvider;
+
+  /// Fires when the player taps the Desk in its
+  /// suggested state (contract UI-5 §2.2): the shell
+  /// wires it to the same guard handler as a tile
+  /// tap. STUB (UI-5 test stack): accepted, not
+  /// read yet.
+  final ValueChanged<PuzzleAsset>? onSuggestedSelected;
+
+  /// Data source for the folio drawers' tile grids
+  /// (contract UI-5 §2.4). Optional: when this or
+  /// [onPuzzleSelected] is null the folios cannot
+  /// open and a folio tap only fires
+  /// [onThemeSelected], exactly as before. STUB
+  /// (UI-5 test stack): accepted, not read yet.
+  final PuzzleProgressProvider? puzzleProvider;
+
+  /// Fires when the player taps a tile inside an
+  /// open drawer (contract UI-5 §2.4/§2.7). STUB
+  /// (UI-5 test stack): accepted, not read yet.
+  final ValueChanged<PuzzleAsset>? onPuzzleSelected;
+
+  /// The theme whose drawer starts open (contract
+  /// UI-5 §2.7): set by the shell on the deep-return
+  /// paths; null (or an unknown id) starts with
+  /// every drawer closed. Initialising from it
+  /// fires neither [onThemeSelected] nor
+  /// [onOpenThemeChanged]. STUB (UI-5 test stack):
+  /// accepted, not read yet.
+  final String? openThemeId;
+
+  /// Fires when the PLAYER changes which drawer is
+  /// open by tapping (contract UI-5 §2.7), so the
+  /// shell can keep its own copy in sync across
+  /// reloads. STUB (UI-5 test stack): accepted, not
+  /// read yet.
+  final ValueChanged<String?>? onOpenThemeChanged;
+
   const ThemeSelectScreen({
     super.key,
     required this.provider,
@@ -66,6 +111,12 @@ class ThemeSelectScreen extends StatefulWidget {
     this.onSettingsSelected,
     this.continueProvider,
     this.onContinueSelected,
+    this.suggestedProvider,
+    this.onSuggestedSelected,
+    this.puzzleProvider,
+    this.onPuzzleSelected,
+    this.openThemeId,
+    this.onOpenThemeChanged,
   });
 
   @override

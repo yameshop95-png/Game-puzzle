@@ -1141,7 +1141,12 @@ void main() {
         // tap now lands on the puzzle select screen
         // before that — one extra tap on the puzzle
         // card; the final assertion is unchanged.
-        expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+        // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+        expect(find.byType(PuzzleSelectScreen), findsNothing);
+        expect(
+          find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+          findsOneWidget,
+        );
         await tester.tap(
           find.byKey(const ValueKey('puzzle-card-animals_1_01')),
         );
@@ -1171,8 +1176,21 @@ void main() {
         await tester.tap(find.text('Animals'));
         await tester.pumpAndSettle();
 
-        expect(find.byType(JigsawEmptyScreen), findsOneWidget);
-        expect(find.bySemanticsLabel('Chưa có câu đố'), findsOneWidget);
+        // UI-5 §4.3: assert điều hướng → bề mặt ngăn (ngăn mở, không tile, không màn rỗng)
+        expect(find.byType(JigsawEmptyScreen), findsNothing);
+        expect(find.byType(PuzzleSelectScreen), findsNothing);
+        expect(find.bySemanticsLabel('Chưa có câu đố'), findsNothing);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget.key is ValueKey<String> &&
+                (widget.key as ValueKey<String>).value.startsWith(
+                  'puzzle-card-',
+                ),
+          ),
+          findsNothing,
+        );
+        expect(find.text('Animals'), findsOneWidget);
       },
     );
   });

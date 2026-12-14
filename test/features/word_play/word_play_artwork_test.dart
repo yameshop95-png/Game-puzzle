@@ -574,7 +574,9 @@ void main() {
       await pumpReal();
       await tester.tap(find.text('Animals'));
       await pumpReal();
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
       await pumpReal();
       expect(find.byType(ModeSelectScreen), findsOneWidget);
