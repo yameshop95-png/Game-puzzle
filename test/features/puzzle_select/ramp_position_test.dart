@@ -177,6 +177,17 @@ void main() {
         ),
         3,
       );
+      expect(
+        rampDefaultGridSize(
+          level: 1,
+          position: null,
+          gridSizes: const [6, 4, 3],
+        ),
+        6,
+        reason:
+            'no position falls back to the FIRST entry — '
+            'never a constant 3 and never the first band',
+      );
     },
   );
 

@@ -221,6 +221,17 @@ void main() {
       final save = await dao.inProgressFor('ramp_1_10', 3);
       expect(save, isNotNull);
       expect(save!.gridSize, 3);
+      expect(
+        save.elapsedMs,
+        60000,
+        reason: 'the waiting size-3 save keeps its own clock',
+      );
+      expect(save.trayOrder, const [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(
+        await dao.inProgressFor('ramp_1_10', 4),
+        isNull,
+        reason: 'opening at the ramp default 4 creates no save',
+      );
     },
   );
 }
