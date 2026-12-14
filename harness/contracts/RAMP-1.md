@@ -480,7 +480,7 @@ biên đó ±1 cho ra cùng hệ quả ghi trong ngoặc.
 - M-04b — cùng nhánh đó, trả cỡ của dải kề (dải 3 ↔ 4,
   dải 4 ↔ 6): RAMP-T1-04 phải đỏ. PR feat ghi rõ dòng
   của nhánh đã đột biến.
-- M-06a — thay giá trị trả về ở nhánh dải 18–25 (nhánh
+- M-06a — thay giá trị trả về ở nhánh dải ≥ 18 (nhánh
   mà RAMP-T1-03 và RAMP-T1-06 khẳng định) bằng
   `gridSizes.first`: RAMP-T1-03 phải đỏ. RAMP-T1-06 chỉ
   được tính là ca giết mutant này nếu ca 06 lấy
