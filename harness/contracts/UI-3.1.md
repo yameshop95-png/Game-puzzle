@@ -642,6 +642,213 @@ dọc. UI31-T1-01 không sửa một chữ (mọi bề mặt nó bơm
 Golden dọc đổi byte ở bất kỳ PR nào của erratum này
 là DỪNG và báo issue #2 (theo §8).
 
+**Erratum-2 14/12/2026 — tranh ngang to hơn: cụm nút
+vào đáy cột phải (sửa khoản (1) và (3) của erratum
+trên, cộng §4.5, hàng mutant §5, bổ sung §6.2, phạm
+vi §7, ghi nhận §9.7).** Nguồn: Paul nghiệm thu §6.2
+bổ sung của erratum trên trên A23 thật (phiên
+14/12/2026, main `e5961161`; hồ sơ
+`ui31-landfix-accept-2026-12-14/RESULT.md`): nhánh
+ngang ĐẠT luật erratum trên nhưng tranh vẫn chưa đủ
+lớn. **Paul quyết 21:35 AEDT 14/12/2026: ở ngang,
+tranh phải "to hơn nữa, gần bằng nửa màn hình".**
+Chẩn đoán (số đo thật): ở bề mặt A23 ngang 856×384,
+chiều cao bị ăn theo tầng — AppBar 56 + cụm nút ghim
+đáy toàn bề ngang 136 → vùng nội dung (vùng cuộn
+theo erratum trên) chỉ còn 192 dp; hộp theo khoản
+(3) của erratum trên = 192 − 40 = **152 dp**; tranh
+phong cảnh tỉ lệ 1.3158 (1600×1216) render contain =
+**200×152 dp** — đúng luật, nhưng chỉ chiếm 23% bề
+ngang màn và 40% chiều cao màn nên mắt thường vẫn
+thấy nhỏ. Cụm nút ghim đáy là phần chrome duy nhất
+còn thu hồi được ở nhánh ngang: nó không cần toàn
+bề ngang, vì cột phải đang trống đúng vị trí đó.
+Cổng thiết kế (Opus qua API) soát bản thảo
+erratum-2: verdict **CHỈNH** với 9 mục C1–C9 + phán
+4 điểm mở (a)–(d) của bản thảo — toàn bộ đã áp vào
+các khoản dưới đây và §4.5/§5/§6.2/§7 (hồ sơ cổng:
+`api-review-ui31-landfix2-gate/`, workspace phòng).
+Ngoài các khoản dưới đây, erratum trên và toàn bộ
+contract này giữ nguyên.
+
+(1) **Cụm nút ở nhánh ngang (sửa gạch 3 của khoản
+(1) erratum trên, Cũ → Mới).**
+- Cũ (một phần của "Mới (gạch 3)" ở khoản (1)
+  erratum trên): "Ở nhánh ngang, thứ tự đọc giữ
+  nguyên tranh → tên → truyện → Time nhưng cơ chế
+  cuộn tách theo khoản (3); **nút ghim đáy**, vùng
+  chạm, nhãn semantics và thứ tự đọc semantics
+  (tranh → tên → truyện → Time → nút) **không đổi ở
+  cả hai nhánh**; khác biệt duy nhất được phép ở
+  nhánh ngang là cây semantics có thêm vùng cuộn
+  của cột phải."
+- Mới: "Ở nhánh ngang, thứ tự đọc giữ nguyên tranh →
+  tên → truyện → Time nhưng cơ chế cuộn tách theo
+  khoản (3); vùng chạm, nhãn, callback và thứ tự đọc
+  semantics (tranh → tên → truyện → Time → nút)
+  không đổi ở cả hai nhánh. **Cụm nút là khác biệt
+  vị trí duy nhất được phép cộng thêm ở nhánh
+  ngang:** ở nhánh cột đơn, cụm nút giữ nguyên là
+  dải ghim đáy toàn bề ngang, ngoài vùng cuộn (luật
+  S4-05, không đổi một byte); ở nhánh ngang, cùng
+  cụm nút đó — cùng hai widget, cùng thứ tự Play
+  again → Back to themes, cùng callback — **ghim ở
+  đáy cột phải** theo khoản (3) của erratum-2, không
+  còn dải toàn bề ngang. Cây semantics ở nhánh ngang
+  vì vậy khác nhánh cột đơn ở đúng hai điểm: vùng
+  cuộn của cột phải, và cụm nút nằm trong cây con
+  của cột phải (thứ tự tài liệu nút vẫn sau truyện,
+  như dump §6.2 phiên 14/12/2026 đã ghi: [Completed]
+  → [Back] → [story] → [Play again] → [Back to
+  themes])."
+
+(2) **Điều kiện kích hoạt: KHÔNG ĐỔI.** Predicate
+`completionUsesTwoColumns(Size screenSize)` của
+khoản (2) erratum trên giữ nguyên từng ký tự — chữ
+ký, ngưỡng, và bảng chân trị đã khóa ở UI31-T1-18
+không đụng. Hai khóa `completion-landscape-row` /
+`completion-landscape-text-scroll` giữ nguyên tên
+và vị trí. Erratum-2 chỉ đổi **bố cục bên trong**
+nhánh ngang và **định nghĩa regionHeight** mà công
+thức hộp đọc.
+
+(3) **Bố cục nhánh ngang mới (sửa khoản (3) của
+erratum trên, Cũ → Mới từng gạch).**
+- Cũ (gạch đầu): "trong vùng cuộn (cùng padding
+  hiện tại: 24 dp hai bên, 24 trên, 16 dưới), một
+  `Row`".
+  Mới: "trong vùng nội dung (cùng padding hiện tại:
+  24 dp hai bên, 24 trên, 16 dưới), một `Row`. **Vùng
+  nội dung ở nhánh ngang là toàn bộ chiều cao dưới
+  AppBar** — vì cụm nút không còn nằm dưới vùng
+  (khoản (1)), `regionHeight` trong công thức hộp
+  của nhánh ngang là chiều cao của vùng `Expanded`
+  thân màn, tại bề mặt chuẩn 856×384 = 384 − 56 =
+  **328 dp** (luật cũ: 192 dp, sau khi trừ
+  tiếp 136 dp của dải nút). Định nghĩa này là phần
+  Cũ → Mới cốt lõi của erratum-2: công thức hộp
+  không đổi một ký tự, số đầu vào của nó đổi vì
+  chrome đã dọn."
+- Cũ (gạch cột trái): "`boxHeight = max(0,
+  regionHeight − 40)`, `boxWidth = max(0,
+  (regionWidth − 48) × 0.5)`".
+  Mới: giữ nguyên công thức, đọc với regionHeight
+  mới của gạch trên: tại 856×384, hộp = **404×288**
+  (erratum trên: 404×152). Tranh vẽ `BoxFit.contain`
+  trong hộp như §2.1 gốc; rect render thật suy theo
+  §2.2 như mọi nhánh. Kích thước hộp lấy từ hàm
+  thuần `completionLandscapeBoxSize` (UI31-T1-24,
+  §4.5): widget ngang **phải** gọi hàm này để lấy
+  kích thước hộp.
+- Cũ (gạch cột phải): "**Cột phải = phần còn lại**
+  (`Expanded`): tên → truyện → Time trong
+  `SingleChildScrollView` **riêng của cột phải**,
+  cuộn độc lập với cột trái; cột trái không cuộn."
+  Mới: "**Cột phải = phần còn lại** (`Expanded`), là
+  một cột dọc hai tầng: **tầng trên** là tên →
+  truyện → Time trong `SingleChildScrollView`
+  **riêng của cột phải** (khóa
+  `completion-landscape-text-scroll` giữ nguyên),
+  là con `Expanded` của cột nên nhận toàn bộ chiều
+  cao còn lại sau tầng dưới (được phép co tới 0 dp),
+  cuộn độc lập với cột trái và với tầng dưới; **tầng
+  dưới là cụm nút** (Play again, khoảng 8 dp, Back
+  to themes — đúng cây widget của dải ghim đáy hiện
+  tại, gồm cả thứ tự và callback; không mang theo
+  đệm 8/24 của dải toàn bề ngang), ghim ở **đáy cột
+  phải**: cạnh dưới của Back to themes trùng cạnh
+  dưới của vùng nội dung sau padding dưới 16 dp
+  (±1 dp) — khi có ảnh, cạnh này trùng cạnh dưới
+  hộp tranh. Cụm nút **không nằm trong** vùng cuộn
+  của cột phải, nên cuộn truyện không kéo nút đi.
+  Cụm nút cũng **không nằm trong lớp `Listener` bỏ
+  qua nghi thức**; đây là bất biến của luật nút hiện
+  tại: chạm nút là hành vi của nút, không kèm bỏ qua
+  nghi thức. Hộp tranh và tầng trên (tên → truyện →
+  Time) vẫn nằm trong `Listener`, nên chạm vào đó
+  vẫn bỏ qua nghi thức như hiện hành. Cụm nút luôn
+  hiện trọn trong cột và không phát sinh lỗi tràn ở
+  đúng ba tổ hợp: 856×384 với textScale 1,0; 856×384
+  với textScale 2,0; 800×220 với textScale 1,0. Khi
+  tầng trên còn ít chỗ thì nó cuộn, còn cụm nút giữ
+  nguyên kích thước. Chiều cao tầng cuộn = chiều cao
+  cột − chiều cao cụm nút. Số này không phải số
+  contract (chiều cao nút theo theme) và được khóa
+  hình thức bằng golden UI31-T1-19 mới. Cột trái
+  không cuộn. Cột phải rộng bằng phần còn lại sau
+  hộp và khoảng giữa hai cột. Khoảng giữa hai cột
+  giữ đúng như erratum-1 khoản (3): **không phải số
+  contract**, và không test nào được assert giá trị
+  tuyệt đối của khoảng này hay của bề rộng cột
+  phải."
+- Cũ (gạch cụm nút): "**Cụm nút ghim đáy:** giữ
+  nguyên toàn bề ngang, ngoài vùng cuộn — không
+  đụng luật nút ghim đáy đã khóa của S4-05."
+  Mới: "**Cụm nút:** ở nhánh ngang, theo gạch cột
+  phải ở trên (ghim đáy cột phải, ngoài vùng cuộn
+  của cột phải). Luật nút ghim đáy của S4-05 giữ
+  nguyên ở nhánh cột đơn và giữ nguyên về nội dung
+  ở cả hai nhánh: hai nút luôn hiện, luôn bấm được,
+  nhãn và callback không đổi. S4-05 không có luật
+  nào ghim *vị trí toàn bề ngang* cho nhánh ngang —
+  vị trí đó là hệ quả của cây thân cột đơn, không
+  phải luật riêng; erratum-2 ghi rõ điểm này theo
+  bản thảo đã qua cổng."
+- **Số kỳ vọng mới (bề mặt 856×384, regionHeight
+  328):** hộp = **404×288**; tranh tỉ lệ 1.3158
+  (1600×1216, `landscapes_1_02`) render contain ≈
+  **379×288** (288 × 1600/1216 = 378,9; biên chiều
+  cao chạm trước) — hộp chiếm 47,2% bề ngang màn,
+  render chiếm 44,3% bề ngang và **75% chiều cao
+  màn** (erratum trên: 200×152 = 23% × 40%). Tranh
+  vuông 1:1 render **288×288**, tâm hộp (lệch trái
+  trong hộp = (404 − 288)/2 = 58 dp). UI31-T1-17
+  (sửa khóa) và UI31-T1-22/23 (ca mới) ghim các số
+  này; UI31-T1-24 ghim công thức hộp.
+
+(4) **Mộc ở nhánh ngang: KHÔNG ĐỔI cơ chế.**
+§2.2/§2.4 giữ nguyên: mộc thường 36 dp / mộc vàng
+masterpiece neo theo **rect render thật** bằng
+oracle §0.3, chỉ khác hộp đầu vào (lớn hơn). Hình
+học mộc trên rect render mới được ghim lần đầu
+bằng assert số (trước đây chỉ có golden) ở
+UI31-T1-22.
+
+(5) **Nghi thức ở nhánh ngang: KHÔNG ĐỔI.** Khoản
+(5) của erratum trên giữ nguyên: nghi thức chạy y
+hệt nhánh cột đơn ở mọi nấc `configuredTier`
+(thường 1.800 ms / trần 2.500 ms; masterpiece
+2.800 ms / trần `ritual_masterpiece_max_ms`, gồm
+lớp `completion-seal-glow`); lớp truyện chạy trong
+tầng cuộn của cột phải; trạng thái cuối giống hệt.
+UI31-T1-20 giữ nguyên không sửa một chữ và phải
+xanh lại ở feat. Bất biến nút ngoài `Listener` và
+rào chạm hộp tranh/tầng chữ vẫn bỏ qua nghi thức
+do UI31-T1-21 khóa (§4.5).
+
+(6) **Hộp lỗi / thiếu ảnh ở nhánh ngang.** Khoản
+(6) của erratum trên áp với kích thước hộp mới
+của khoản (3): `errorBuilder` giữ hộp 404×288 tại
+bề mặt chuẩn; cột phải vẫn là tên → truyện → Time.
+Khi `image == null`: cột trái giữ nguyên bề rộng
+50% vùng nội dung nhưng không vẽ hộp tranh. Cụm
+nút vẫn ghim đáy cột phải, với cạnh dưới của Back
+to themes trùng cạnh dưới vùng nội dung sau
+padding dưới 16 dp (±1 dp). Đây là cùng mốc với
+nhánh có ảnh, không suy ra từ hộp tranh.
+UI31-T1-21 khóa mốc này ở cả hai nhánh
+`image != null` và `image == null`.
+
+(7) **Hành vi dọc là ràng buộc cứng: GIỮ NGUYÊN.**
+Mọi bề mặt không thỏa khoản (2) giữ bố cục, hình
+học, cụm nút dải đáy toàn bề ngang, và **golden
+dọc đã khóa nguyên từng byte** — Paul đã nghiệm
+thu dọc. Ở nhánh cột đơn, `regionHeight` vẫn là
+chiều cao vùng cuộn sau khi trừ dải nút (luật 50%
+gốc không đổi). Golden dọc đổi byte ở bất kỳ PR
+nào của erratum-2 là DỪNG và báo issue #2 (theo
+§8). UI31-T1-01..16 không sửa một chữ.
+
 ### 2.2 Mộc thường nhỏ lại + neo theo rect render (phần gốc)
 
 - Kích thước mộc hoàn thành: **36×36 dp** (§0.3), vòng dày 3
@@ -1071,6 +1278,256 @@ khóa lại hash, Paul duyệt PR test:
   đã khóa xanh nguyên và golden dọc giữ byte. Đỏ ngoài
   danh sách là DỪNG và báo issue #2 (lệ §4.2).
 
+### 4.5 Erratum-2 14/12/2026 — ca ngang sửa khóa + ca mới (tranh to hơn)
+
+File bị đụng: `test/features/completion/completion_landscape_test.dart`
+(T1-17, T1-18 sửa khóa; T1-21..23 cộng mới) + file
+mới riêng `test/ui/completion_landscape_box_size_test.dart`
+(T1-24) + `harness/tests.lock` cho đúng các dòng
+đổi. **Diện sửa-khóa-có-kiểm-soát chốt ở đây: đúng
+hai ca sửa (T1-17, T1-18) + bốn ca cộng mới
+(T1-21..24) trong diện này + hai golden ngang khóa
+lại.** Ngoài diện này là DỪNG và báo issue #2. Mọi
+ca đặt bề mặt/DPR/textScale phải `addTearDown` trả
+lại (lệ §4.1); mỗi ca ghi mutant nó phải bắt (§5
+cộng hàng tương ứng).
+
+**A. Assert đã khóa BỊ ẢNH HƯỞNG — phải sửa theo
+diện trên**
+
+- **UI31-T1-17 (hình học ngang 856×384) — SỬA các
+  số sau, giữ nguyên mọi assert còn lại của ca:**
+  - `box.height closeTo(152, 1)` → `closeTo(288, 1)`.
+    (box.width 404 giữ nguyên — công thức bề ngang
+    không đổi, regionWidth không đổi.)
+  - Render kỳ vọng: `render.width closeTo(200, 1)` →
+    `closeTo(379, 1)` (378,9 tính từ oracle
+    `_containRect`); `render.height closeTo(152, 1)`
+    → `closeTo(288, 1)`.
+  - Các assert mộc (oracle §0.3 suy từ rect render)
+    và assert dòng đầu truyện trong khung cột phải,
+    assert cuộn độc lập sau `drag`: **không đổi một
+    chữ** — chúng suy từ rect/hộp nên tự chạy theo
+    số mới; feat phải xanh mà không nới. (Viewport
+    tầng cuộn của cột phải cao hơn trước — 288 trừ
+    cụm nút — nên assert dòng đầu càng thỏa;
+    `maxScrollExtent > 0` với truyện ~1.530 ký tự
+    vẫn thỏa ở bề ngang cột phải.)
+  - Comment đầu ca liệt kê mutant: cập nhật số trong
+    ngoặc (152 → 96 thành 288 → 152 theo luật
+    erratum trên; xem bảng mutant §5) — sửa comment
+    là một phần của diện sửa khóa này, ghi rõ trong
+    thân PR test.
+- **UI31-T1-18 (biên ngưỡng 480) — SỬA đúng một
+  assert:**
+  - Bảng chân trị hàm thuần (7 bề mặt) và assert
+    hiện diện nhánh ở 5 bề mặt: **không đổi**
+    (§2.1 erratum-2 khoản (2)).
+  - Assert ở 800×480 và 1180×834 (cột đơn, hộp =
+    50% vùng cuộn, vùng đo động từ chính
+    `SingleChildScrollView`): **không đổi** — ở cột
+    đơn dải nút vẫn trừ khỏi vùng như cũ.
+  - Assert ở 800×220: `box.height closeTo(0, 0.5)` →
+    **`closeTo(124, 1)`** (regionHeight mới =
+    220 − 56 = 164; 164 − 40 = 124; sàn `max(0, …)`
+    không còn chạm ở bề mặt này). `takeException()
+    isNull` giữ nguyên; việc ghim không-tràn ở bề
+    mặt này theo đúng tổ hợp của khoản (3) erratum-2
+    do gạch không-tràn của UI31-T1-21 gánh (§4.5-C).
+  - Hệ quả mutant: mutant "bỏ sàn `max(0, …)`"
+    **không còn chết ở 800×220** (164 − 40 > 0 nên
+    bỏ sàn không đổi kết quả). Mutant này chuyển
+    sang UI31-T1-24 (hàm thuần, mục C) theo phán
+    quyết cổng. Hướng cộng bề mặt widget cực trị
+    800×90 vào ca này bị cổng loại: ở 800×90, thân
+    màn chỉ cao 34 dp và cột phải cao 0 dp, cụm nút
+    ~104 dp sẽ tràn với *cả* code đúng, nên
+    `takeException()` không thể null và không phân
+    biệt được mutant.
+- **UI31-T1-19 (golden ngang) — KHÓA LẠI cả hai
+  golden:** `completion_landscape.png` và
+  `completion_masterpiece_landscape.png` đổi byte
+  theo bố cục mới (tranh 288 cao, cụm nút trong cột
+  phải). Sinh lại theo **lệ môi trường golden** đã
+  ghim ở MUSE_STEPS (sinh ở môi trường mà toàn bộ
+  golden đã khóa đang xanh — VM worktree của phòng,
+  khớp CI; PC Paul chỉ đẩy nhị phân qua git,
+  worktree `core.autocrlf=false`/`core.eol=lf`;
+  sau đẩy, `verify_tests_lock` trên blob remote
+  phải OK). Golden dọc và mọi golden khác: nguyên
+  byte, không tạo lại, không tree-sync đè. Assert
+  của ca không đổi một chữ. Khóa lại ngay trong PR
+  test theo diện này, sau khi proto-feat chứng minh
+  số đo của T1-17/22/23 (đúng tiền lệ phân xử
+  golden của erratum trên).
+
+**B. Assert đã khóa KHÔNG ảnh hưởng — giữ nguyên,
+cấm sửa**
+
+- **UI31-T1-20** (nghi thức ở ngang): không assert
+  nào đọc số hình học hay vị trí nút; giữ nguyên
+  từng chữ, feat phải xanh nguyên.
+- **UI31-T1-01..16** và toàn bộ golden dọc: giữ
+  nguyên (§2.1 erratum-2 khoản (7)).
+- Các assert cổng trong `tool/check_e_step.sh`
+  nhánh UI-3.1 đã khóa cho T1-17..20: giữ nguyên;
+  PR feat của erratum-2 chỉ **cộng** assert hiện
+  diện cho T1-21..23 (mỗi ID đúng một lần, trong
+  đúng file §4.5 này) và cho T1-24 (đúng một lần,
+  trong file riêng của nó) + một assert grep:
+  `lib/features/completion/completion_screen.dart`
+  chứa chuỗi `completionLandscapeBoxSize(` ít nhất
+  2 lần (khai báo + lời gọi từ nhánh ngang) + các
+  dòng băm mới trong tests.lock (hai file test, hai
+  golden) —
+  không nới hay đổi assert cũ (đúng khuôn §4.4 của
+  erratum trên).
+
+**C. Ca mới (ID chốt ở đây — PR test không tự đổi)**
+
+- **UI31-T1-21 — Cụm nút ở đáy cột phải (856×384):**
+  - Cả hai nút là hậu duệ của
+    `completion-landscape-row` và **không** là hậu
+    duệ của `completion-landscape-text-scroll`.
+  - **Quan hệ hai cột (không số tuyệt đối).** Ở
+    856×384, textScale 1,0, `image != null`: assert
+    cạnh trái cột phải **lớn hơn hẳn** cạnh phải hộp
+    tranh (hai cột không chồng nhau và có khoảng hở
+    > 0). Assert cạnh phải cột phải ≤ bề rộng màn.
+    Không assert giá trị khoảng hở hay bề rộng cột
+    phải, vì theo erratum-1 khoản (3) hai đại lượng
+    này không phải số contract.
+  - Cạnh dưới của Back to themes trùng cạnh dưới
+    của vùng nội dung sau padding dưới 16 dp
+    (±1 dp) — khóa ở cả hai nhánh `image != null`
+    và `image == null` (§2.1 erratum-2 khoản (6));
+    Play again ở trên Back to themes, khoảng cách
+    dương.
+  - Kéo cột chữ 100 dp: rect hai nút và rect hộp
+    tranh không đổi (±0,5 dp).
+  - **Chạm nút không bỏ qua nghi thức (có đối
+    chứng).** Ở 856×384, textScale 1,0,
+    `image != null`, ngay sau khi màn hoàn thành
+    hiện ra và nghi thức đang chạy:
+    1. Ca nút: tap Play again (callback stub đếm lần
+       gọi), rồi `pump(const Duration(milliseconds: 16))`.
+       Assert callback được gọi đúng 1 lần **và** giá
+       trị animation của nghi thức (đọc từ
+       `AnimationController`/widget chuyển cảnh mà
+       `_skip()` đẩy tới cuối) **< 1,0**. Chỉ assert
+       "còn frame được lên lịch" thì không đạt, vì
+       ink splash của nút cũng tạo frame. Tên khóa
+       hoặc widget dùng để đọc giá trị không xác
+       minh được từ gói; feat ghi rõ trong PR test.
+    2. Lặp ca 1 với Back to themes.
+    3. Ca đối chứng (rào): dựng lại màn, tap vào
+       giữa hộp tranh, rồi `pump(16 ms)`. Assert
+       cùng giá trị animation **= 1,0** (đã bỏ qua).
+    4. Ca đối chứng (rào): dựng lại màn, tap vào
+       tầng chữ (khóa
+       `completion-landscape-text-scroll`), rồi
+       `pump(16 ms)`. Assert **= 1,0**.
+    5. Lặp ca 3 và 4 khi `image == null`: bỏ ca 3
+       (không có hộp tranh), giữ ca 4.
+
+    Ca 3 và ca 4 bắt mutant thu hẹp `Listener` khỏi
+    hộp tranh hoặc tầng chữ. Ca 1 và ca 2 bắt mutant
+    đặt cụm nút vào trong `Listener`. Nếu ca 3 hoặc
+    4 không đạt 1,0 trên code đúng thì cách đọc giá
+    trị animation sai, và test bị coi là hỏng, không
+    được nới.
+  - **Không tràn, nút hiện trọn.** Với từng tổ hợp
+    (856×384, textScale 1,0), (856×384, textScale
+    2,0), (800×220, textScale 1,0), cả
+    `image != null` lẫn `image == null`: sau
+    `pumpAndSettle`, assert `tester.takeException()`
+    là `null`. Assert rect của Play again và Back
+    to themes nằm trọn trong rect cột phải. Assert
+    cạnh dưới Back to themes = cạnh dưới vùng nội
+    dung sau padding dưới 16 dp (±1 dp). Assert rect
+    cụm nút không giao rect của tầng chữ.
+  - *Mutant:* cụm nút vẫn là dải toàn bề ngang dưới
+    vùng (cây erratum trên) → đỏ; nút nằm trong
+    vùng cuộn cột phải → đỏ ở assert hậu duệ +
+    assert rect sau kéo; nút nằm trong lớp
+    `Listener` → đỏ ở ca 1–2 của gạch chạm nút; thu
+    hẹp `Listener` khỏi hộp tranh hoặc tầng chữ →
+    đỏ ở ca đối chứng 3–4.
+- **UI31-T1-22 — Hình học masterpiece ở ngang
+  (856×384):** fixture 1600×1216, `isMasterpiece`:
+  hộp = 404×288 (±1 dp); render ≈ 379×288 (±1 dp);
+  rect mộc vàng (`completion-seal-masterpiece`) =
+  oracle §0.3 áp trên rect render mới (36×36,
+  inset 8 dp từ cạnh phải/dưới của rect render,
+  ±0,5 dp); mộc thường vắng mặt. (Đây là assert số
+  đầu tiên cho mộc vàng ở ngang — trước đây chỉ
+  golden T1-19 phủ.)
+  *Mutant:* hộp theo luật erratum trên (cao 152) →
+  đỏ; masterpiece ngang vẽ mộc thường → đỏ.
+- **UI31-T1-23 — Tranh vuông ở ngang (856×384):**
+  fixture 1:1: hộp = 404×288 (±1 dp); render =
+  288×288 (±1 dp), tâm hộp
+  theo chiều ngang (lệch trái trong hộp = 58 ± 1
+  dp), cạnh dưới render = cạnh dưới hộp. Ghim tuyên
+  bố "gần nửa màn hình" cho tranh vuông — dạng
+  tranh mà render theo luật erratum trên chỉ đạt
+  152×152.
+  Bảng mutant của ca (mỗi dòng phải có ít nhất một
+  assert riêng làm đỏ mutant đó; dòng 1 và dòng 3
+  dùng chung assert cao = 288, nhưng là hai mutant
+  khác nhau nên được giữ cả hai):
+
+  | Mutant | Assert bắt |
+  |---|---|
+  | Hộp theo luật cũ (cao 152) | cao hộp = 288 (±1 dp) |
+  | Tranh căn trái trong hộp thay vì căn giữa | lệch trái của tranh vuông trong hộp = (404 − 288)/2 = 58 (±1 dp) |
+  | Hộp không trừ padding dọc 40 (cao 328) | cao hộp = 288 (±1 dp) |
+  | Render tranh vuông không giữ tỉ lệ 1:1 (kéo giãn lấp hộp 404×288) | rộng render = 288 (±1 dp) — fixture của ca là 1:1; số 378,9 của tranh 1600×1216 do T1-17/T1-22 ghim |
+- **UI31-T1-24 — hàm thuần
+  `completionLandscapeBoxSize`** (file test riêng
+  `test/ui/completion_landscape_box_size_test.dart`;
+  không import vào file chứa T1-17..20, để lỗi biên
+  dịch trên main chỉ làm đỏ file này).
+  Hợp đồng hàm: `Size completionLandscapeBoxSize(Size body)`.
+  Đầu vào `body` là phần thân màn sau AppBar, đã trừ
+  padding ngang. Hàm trả về rộng = `body.width × 0,5`
+  và cao = `max(0, body.height − 40)`. Widget ngang
+  **phải** gọi hàm này để lấy kích thước hộp. Test
+  widget (T1-17/22/23) chỉ khóa số, không phân biệt
+  được widget gọi hàm hay tự tính lại; việc gọi do
+  assert grep trong `tool/check_e_step.sh` khóa
+  (§4.5-B).
+  Bảng chân trị (±0,01):
+
+  | `body` | Kỳ vọng |
+  |---|---|
+  | 808 × 328 (màn 856×384) | 404 × 288 |
+  | 752 × 164 (màn 800×220) | 376 × 124 |
+  | 752 × 34 (màn 800×90) | 376 × 0 |
+  | 752 × 40 | 376 × 0 |
+
+  Mutant phải đỏ: bỏ sàn `max(0, …)` (dòng 3 ra
+  −6); nhân 0,5 sai; trừ hằng khác 40. Trên main,
+  file này đỏ do thiếu hàm (lỗi biên dịch); ghi
+  T1-24 vào danh sách đỏ với đúng lý do đó.
+
+**Danh sách đỏ kỳ vọng ở PR test của erratum-2:**
+
+- T1-17 (số mới), T1-18 (assert 800×220), T1-21,
+  T1-22, T1-23 — đỏ.
+- **UI31-T1-19** — đỏ trên main **vì** PR test đã
+  khóa lại golden ngang theo bố cục mới (cột phải
+  hai tầng, nút ghim đáy cột phải), trong khi code
+  main vẫn vẽ bố cục cũ (dải nút ghim đáy toàn bề
+  ngang), nên ảnh lệch golden. Nếu golden chưa được
+  khóa lại thì T1-19 sẽ xanh trên main. Khi đó PR
+  test bị coi là thiếu và không được merge.
+- T1-24 — đỏ trên main do thiếu hàm (lỗi biên dịch).
+
+T1-20 và mọi ca đã khóa khác xanh nguyên; golden
+dọc giữ byte. Đỏ ngoài danh sách là DỪNG và báo
+issue #2 (lệ §4.2).
+
 ## §5 — Mutant bắt buộc (tóm tắt theo ca)
 
 | Ca | Mutant phải bắt (đặt ở feat, ca phải đỏ) |
@@ -1106,6 +1563,18 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
 | UI31-T1-18 | Bỏ vế `height < 480`; bỏ vế `width > height`; ngưỡng `<= 480`; bỏ sàn `max(0, …)` của boxHeight |
 | UI31-T1-19 | Masterpiece ngang vẽ mộc thường; hộp ngang theo luật cũ (cả hai golden lệch byte) |
 | UI31-T1-20 | Ở ngang bỏ nghi thức; lớp truyện không chạy trong cột phải |
+
+**Erratum-2 14/12/2026 — mutant cho ca ngang sửa/mới (§4.5):**
+
+| Ca | Mutant phải bắt (đặt ở feat, ca phải đỏ) |
+|---|---|
+| UI31-T1-17 (sửa) | Giữ cột đơn ở ngang; boxWidth không trừ padding 48 (ra 428); boxHeight theo luật erratum trên — vùng trừ dải nút (ra 152); cột trái cuộn chung với cột phải |
+| UI31-T1-18 (sửa) | Bỏ vế `height < 480`; bỏ vế `width > height`; ngưỡng `<= 480`; bỏ sàn `max(0, …)` — bề mặt bắt chuyển sang UI31-T1-24 |
+| UI31-T1-19 (khóa lại) | Masterpiece ngang vẽ mộc thường; hộp ngang theo luật erratum trên (cả hai golden lệch byte) |
+| UI31-T1-21 (mới) | Cụm nút là dải toàn bề ngang dưới vùng; nút trong vùng cuộn cột phải; nút trong lớp `Listener` bỏ qua nghi thức; `Listener` thu hẹp khỏi hộp tranh hoặc tầng chữ |
+| UI31-T1-22 (mới) | Hộp theo luật erratum trên (cao 152); masterpiece ngang vẽ mộc thường |
+| UI31-T1-23 (mới) | Hộp theo luật cũ (cao 152); tranh căn trái trong hộp thay vì căn giữa; hộp không trừ padding dọc 40 (cao 328); render tranh vuông không giữ tỉ lệ 1:1 — kéo giãn lấp hộp (bảng đầy đủ ở §4.5-C) |
+| UI31-T1-24 (mới) | Bỏ sàn `max(0, …)` (dòng 752×34 ra −6); nhân 0,5 sai; trừ hằng khác 40 |
 
 ## §6 — Cổng máy thật
 
@@ -1204,6 +1673,43 @@ theo cờ, không theo vị trí. Mutant này bắt ở cả hai ca.
   chỉ đổi cây layout của vùng cuộn, không thêm bề mặt
   vẽ nặng hơn, nên erratum này không mở lại cổng §6.2,
   không đo lại và không kích hoạt hạ nấc.
+- **Nghiệm thu ngang trên A23 — bổ sung lần hai theo
+  erratum-2 14/12/2026 (cộng vào mục nghiệm thu
+  ngang ở trên, không thay kết quả đã ghi của
+  erratum trên):** sau khi feat erratum-2 merge,
+  nghiệm thu lại trên A23 thật ở chiều ngang — một
+  bức thường + một masterpiece (cả hai đường
+  jigsaw/words như lệ): tranh render đạt khổ mới
+  (phong cảnh ≈ 379×288 trên màn 856×384 — không
+  còn khổ 200×152 của erratum trên), truyện hiện
+  trong tầng cuộn cột phải và cuộn đọc được, cụm
+  nút ở đáy cột phải bấm được cả hai nút, mộc
+  thường/vàng đúng góc dưới-phải của rect render.
+  Nhận xét của Paul là chốt cuối cho phần nhìn ở
+  ngang (như lệ). Bề rộng tablet vẫn là audit code
+  theo predicate §2.1 erratum-2 khoản (2) — không
+  render thật thì nói rõ là audit. **Cổng PERF
+  không mở lại:** PERF-04/PERF-05 giữ nguyên luật,
+  bề mặt đo (dọc) và kết quả ĐẠT của phiên
+  14/12/2026; erratum-2 không đổi controller hay
+  các lớp nghi thức — nhưng diện tích raster ở
+  ngang tăng (hộp cao 152 → 288; render ngang ≈
+  109k dp², vượt vùng tranh dọc mà PERF đã đo) nên
+  cổng cộng một lượt spot-check theo gạch dưới đây
+  (phán quyết cổng về điểm mở (d) của bản thảo
+  erratum-2).
+- **Spot-check PERF ngang (cộng thêm, không mở lại
+  cổng).** Trên máy A23, build profile, xoay ngang,
+  vào màn hoàn thành với tranh 1600×1216 (render ≈
+  379×288 dp, ≈ 109k dp², lớn hơn vùng tranh dọc mà
+  PERF đã đo). Ghi số frame build và raster trong
+  suốt nghi thức theo đúng cách đo và ngưỡng PERF
+  hiện hành của bước dọc. Ngưỡng cụ thể không xác
+  minh được từ gói; dùng nguyên ngưỡng đã ghi trong
+  PERF. Dán số vào PR. Nếu đạt ngưỡng thì xong,
+  không cần lượt soát lại. Nếu vượt ngưỡng thì dừng
+  merge và báo Paul; không tự hạ chất lượng ảnh hay
+  cắt nghi thức.
 
 Phân loại theo §0.5(6): phiên §6.2 ngày 13/12/2026 (main
 `75b8d07f`) KHÔNG HỢP LỆ DO MÔI TRƯỜNG — không có khối
@@ -1281,6 +1787,30 @@ này, không tự nới — cùng khuôn nhánh UI-3/UI-4):
 - `harness/thresholds.yaml` có khóa
   `ritual_masterpiece_max_ms` (grep).
 - Xanh thì in đúng `check_e_step: OK for UI-3.1`.
+
+**Erratum-2 14/12/2026 — phạm vi file cộng:**
+
+- PR contract (erratum-2): chỉ file này (cộng
+  erratum-2) + `harness/progress.md`.
+- PR test: `test/features/completion/completion_landscape_test.dart`
+  (diện §4.5) + file mới
+  `test/ui/completion_landscape_box_size_test.dart`
+  (UI31-T1-24) + hai golden ngang khóa lại +
+  `harness/tests.lock` (đúng các dòng: hai file
+  test, hai golden) + `harness/progress.md`. Không
+  dòng ci.yml mới (nhánh cổng UI-3.1 đã có trên
+  main).
+- PR feat: `lib/features/completion/completion_screen.dart`
+  (chỉ nhánh ngang + điều kiện dựng dải nút theo
+  nhánh + hàm thuần `completionLandscapeBoxSize`)
+  + `tool/check_e_step.sh` (cộng assert hiện diện
+  T1-21..24 và assert grep lời gọi
+  `completionLandscapeBoxSize` theo §4.5-B)
+  + `harness/MUSE_STEPS.md`
+  + `harness/progress.md` + bộ test/lock/golden
+  mang nguyên văn từ PR test. Diff `test/` +
+  tests.lock giữa PR test và PR feat phải RỖNG
+  (lệ §8).
 
 ## §8 — Điều kiện merge / xong bước
 
@@ -1516,3 +2046,90 @@ trên đúng head, Paul duyệt code owner trên đúng head, CI
   toàn thân, không cỡ theo phân số chiều cao), word
   zoom (lấp đầy). Màn hoàn thành là màn duy nhất chưa
   từng qua cổng thiết kế ngang.
+
+### 9.7 Erratum-2 14/12/2026 — tranh ngang to hơn (cụm nút vào đáy cột phải)
+
+- **Sự kiện:** Paul nghiệm thu §6.2 bổ sung của
+  erratum trên trên A23 thật 14/12/2026 (main
+  `e5961161`; hồ sơ
+  `ui31-landfix-accept-2026-12-14/RESULT.md`): nhánh
+  ngang ĐẠT luật erratum trên ở cả hai mục chính
+  (bức thường + masterpiece, tranh hai cột, mộc neo
+  đúng rect render), nhưng tranh vẫn chưa đủ lớn
+  theo mắt Paul. **Paul quyết 21:35 AEDT
+  14/12/2026: ở ngang, tranh phải "to hơn nữa, gần
+  bằng nửa màn hình".** Luật sửa là §2.1 erratum-2
+  khoản (1)–(7) + §4.5 + hàng mutant §5 + bổ sung
+  §6.2 + phạm vi §7 của erratum-2.
+- **Chẩn đoán:** ở bề mặt A23 ngang 856×384, chiều
+  cao bị ăn theo tầng: AppBar 56 + cụm nút ghim đáy
+  toàn bề ngang 136 = 192 dp chrome → vùng nội dung
+  còn 192 dp; hộp theo erratum trên = 192 − 40 =
+  152 dp; tranh 1.3158 render contain = 200×152 dp
+  (23% bề ngang màn, 40% chiều cao màn). Cụm nút
+  ghim đáy là phần chrome duy nhất còn thu hồi
+  được ở nhánh ngang — nó không cần toàn bề ngang
+  vì cột phải đang trống đúng vị trí đó. Dời cụm
+  nút vào đáy cột phải trả lại 136 dp cho vùng nội
+  dung: regionHeight 192 → 328, hộp 404×152 →
+  404×288, render 200×152 → ≈379×288 (44,3% bề
+  ngang, 75% chiều cao màn).
+- **Cổng thiết kế:** bản thảo erratum-2 qua cổng
+  Opus (API) — verdict **CHỈNH** 9 mục C1–C9, đã
+  áp toàn bộ: C1 gạch cột phải viết lại (mốc neo
+  đáy nút theo vùng nội dung sau padding dưới 16
+  dp; tầng chữ là con `Expanded` co tới 0; khoảng
+  giữa hai cột không phải số contract); C2 tên
+  biến `image == null` thống nhất + mốc neo khi
+  không có ảnh; C3 assert chạm nút của T1-21 viết
+  lại có đối chứng (đọc giá trị animation, không
+  dựa "còn frame"); C4 cụm textScale mơ hồ thay
+  bằng đúng ba tổ hợp ghim không-tràn; C5 assert
+  khoảng cột của T1-21 đổi sang quan hệ không số
+  tuyệt đối; C6 lý do đỏ của T1-19 sửa lại (đỏ vì
+  golden đã khóa lại theo bố cục mới); C7 bảng
+  mutant T1-23 viết lại (bỏ mutant trùng, cộng
+  mutant căn trái + không trừ 40 + không giữ tỉ
+  lệ); C8 mutant sàn chuyển sang hàm thuần
+  `completionLandscapeBoxSize` + UI31-T1-24 ở file
+  test riêng; C9 §6.2 cộng spot-check PERF ngang.
+  Phán 4 điểm mở của bản thảo: (a) **giữ bất biến**
+  nút ngoài `Listener`, cộng rào chạm hộp
+  tranh/tầng chữ vẫn bỏ qua nghi thức ở T1-21;
+  (b) **không luật sàn**, không biến thể nút một
+  hàng (thiết kế mới, ngoài quyết định của Paul) —
+  tầng chữ là `Expanded` co tới 0, ghim không-tràn
+  ở đúng ba tổ hợp (856×384 textScale 1,0; 856×384
+  textScale 2,0; 800×220 textScale 1,0); (c) duyệt
+  mục tiêu bắt mutant sàn, **loại** hướng bề mặt
+  widget 800×90 (tràn cả với code đúng nên
+  `takeException()` không phân biệt được), chuyển
+  sang T1-24; (d) cổng PERF **không mở lại**, cộng
+  một lượt spot-check PERF ở ngang vì diện tích
+  raster ngang (≈109k dp²) vượt vùng tranh dọc mà
+  PERF đã đo, trên máy chuẩn cấu hình thấp. Hồ sơ
+  cổng: `api-review-ui31-landfix2-gate/verdict-1.md`
+  + `verdict-2-continuation.md` (workspace phòng).
+- **Điểm mở (e) của bản thảo** (số render 379 so
+  với "~378" trong quyết định): quyết của Paul là
+  định tính ("gần bằng nửa màn hình"); số ghim ở
+  khoản (3) suy từ công thức (288 × 1600/1216 =
+  378,9 → assert 379 ± 1). Không cần Paul phán
+  lại — ghi để truy vết.
+- **Blast radius:** chốt trong `CompletionScreen`,
+  chỉ nhánh ngang: predicate, mộc, nghi thức, hộp
+  lỗi, Shelf, tile, mode select không đổi. UI-5
+  dùng chung hàm `completionUsesTwoColumns` — chữ
+  ký và ngữ nghĩa không đổi nên không phát sinh
+  phụ thuộc mới. **Rủi ro chính là rò rỉ sang
+  nhánh cột đơn:** cây thân hiện tại dựng dải nút
+  một lần cho cả hai nhánh; feat phải điều kiện
+  hoá vị trí dải nút theo nhánh mà không đổi một
+  byte hình học dọc — hàng rào là UI31-T1-01..16 +
+  golden dọc nguyên byte + T1-18 ở các bề mặt cột
+  đơn. **Semantics:** thứ tự tài liệu phải giữ
+  story → Play again → Back to themes như dump
+  §6.2 phiên 14/12/2026; kiểm lại bằng uiautomator
+  dump ở nghiệm thu §6.2 bổ sung lần hai (TalkBack
+  thủ công vẫn là việc của Paul, treo như các bước
+  trước).
