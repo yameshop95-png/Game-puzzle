@@ -144,12 +144,19 @@ Future<void> _pumpScreen(
   // UI-5 §1.5 group B: the surface is now the Shelf
   // (ThemeSelectScreen) wired to the drawer, with
   // the Animals drawer open over the same tile grid.
-  // The Shelf has no refreshSignal / imageFor: the
-  // drawer reloads with the Shelf and tile images
-  // arrive through the production path, so the
-  // refreshSignal parameter is accepted for
-  // call-site compatibility and no longer forwarded
-  // (the imageFor parameter is gone entirely).
+  // Tile images arrive through the production path
+  // (the imageFor parameter is gone entirely). The
+  // Shelf takes no refreshSignal: a case that still
+  // passes one would go green (or stay red) without
+  // exercising the reload it was written for, so it
+  // fails loudly here and goes to issue #2 instead —
+  // §4.3(1) does not cover dropping a behaviour.
+  if (refreshSignal != null) {
+    fail(
+      'UI-5: ThemeSelectScreen has no refreshSignal; '
+      'this case needs a ruling on issue #2.',
+    );
+  }
   final cards = provider is _FakeProvider
       ? provider.results.first
       : const <PuzzleCardViewModel>[];

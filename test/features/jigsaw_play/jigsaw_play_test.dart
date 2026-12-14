@@ -1176,10 +1176,12 @@ void main() {
         await tester.tap(find.text('Animals'));
         await tester.pumpAndSettle();
 
-        // UI-5 §4.3: assert điều hướng → bề mặt ngăn (ngăn mở, không tile, không màn rỗng)
+        // UI-5 §4.3: assert điều hướng → bề mặt ngăn (ngăn mở, không tile).
+        // Không ghim sự vắng mặt của nhãn 'Chưa có câu đố': trạng thái
+        // rỗng của ngăn là hành vi feat, không phải đích điều hướng
+        // (§4.3(1) chỉ cho đổi đích, không cho khóa hành vi mới).
         expect(find.byType(JigsawEmptyScreen), findsNothing);
         expect(find.byType(PuzzleSelectScreen), findsNothing);
-        expect(find.bySemanticsLabel('Chưa có câu đố'), findsNothing);
         expect(
           find.byWidgetPredicate(
             (widget) =>

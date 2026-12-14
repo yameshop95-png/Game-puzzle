@@ -242,10 +242,19 @@ void main() {
       gate.release();
       await _pumpReal(tester);
 
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn.
+      // Giữ skipOffstage: false như assert gốc: bề mặt
+      // ngăn có thể nằm dưới route đã đẩy (offstage);
+      // thiếu cờ này thì findsNothing xanh rỗng.
       expect(
-        find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
+        find.byType(PuzzleSelectScreen, skipOffstage: false),
+        findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Puzzle 1, Title animals_1_01',
+          skipOffstage: false,
+        ),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);

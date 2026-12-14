@@ -693,7 +693,18 @@ void main() {
         reason: 'the triptych carries the first three level-1 records',
       );
       for (var i = 0; i < 3; i++) {
+        expect(
+          vm.coverPrints[i].imageId,
+          'animals_1_0${i + 1}',
+          reason: 'cell ${i + 1} is manifest record ${i + 1}',
+        );
         expect(vm.coverPrints[i].imageId, cards[i].asset.id);
+        expect(
+          vm.coverPrints[i].locked,
+          !owned && i == 2,
+          reason: 'freeCount 2: only cell 3 is locked, and only unowned '
+              '(owned=$owned)',
+        );
         expect(
           vm.coverPrints[i].locked,
           cards[i].locked,
@@ -723,7 +734,7 @@ void main() {
       ),
     );
     await _pumpShelf(tester, themes: fixture(owned: false));
-    final folio = find.bySemanticsLabel('Animals theme');
+    final folio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
     expect(folio, findsOneWidget);
     final images = tester.widgetList<Image>(
       find.descendant(of: folio, matching: find.byType(Image)),
@@ -737,20 +748,46 @@ void main() {
       ],
       reason: 'cells in manifest order, thumbs of records 1-3',
     );
-    expect(
-      find.descendant(
-        of: folio,
-        matching: find.byElementPredicate(
-          (e) => _isVeil(e, PaperFoxTokens.light),
-        ),
+    final cellImages = find.descendant(of: folio, matching: find.byType(Image));
+    final cellRects = [
+      for (var i = 0; i < 3; i++) tester.getRect(cellImages.at(i)),
+    ];
+    final veils = find.descendant(
+      of: folio,
+      matching: find.byElementPredicate(
+        (e) => _isVeil(e, PaperFoxTokens.light),
       ),
+    );
+    expect(
+      veils,
       findsWidgets,
       reason: 'cell 3 is veiled while its record is locked',
     );
+    final veilCount = veils.evaluate().length;
+    for (var v = 0; v < veilCount; v++) {
+      final veilRect = tester.getRect(veils.at(v));
+      expect(
+        veilRect.contains(cellRects[2].center),
+        isTrue,
+        reason: 'the veil covers cell 3',
+      );
+      expect(
+        veilRect.contains(cellRects[0].center),
+        isFalse,
+        reason: 'cell 1 is not veiled',
+      );
+      expect(
+        veilRect.contains(cellRects[1].center),
+        isFalse,
+        reason: 'cell 2 is not veiled',
+      );
+    }
+    final disc = find.descendant(of: folio, matching: find.byIcon(Icons.lock));
+    expect(disc, findsOneWidget, reason: 'the lock disc sits on cell 3');
     expect(
-      find.descendant(of: folio, matching: find.byIcon(Icons.lock)),
-      findsOneWidget,
-      reason: 'the lock disc sits on cell 3',
+      cellRects[2].contains(tester.getCenter(disc)),
+      isTrue,
+      reason: 'the lock disc is centred inside cell 3',
     );
 
     // Widget half, owned: cell 3 is a plain print —
@@ -832,6 +869,23 @@ void main() {
       hasLength(greaterThanOrEqualTo(2)),
       reason: 'the focal record renders on the Desk and on cell 1',
     );
+    final folio = find.bySemanticsLabel(RegExp(r'^Animals theme(,|$)'));
+    expect(folio, findsOneWidget);
+    final inFolio = tester
+        .widgetList<Image>(
+          find.descendant(of: folio, matching: find.byType(Image)),
+        )
+        .where(
+          (image) =>
+              _imageAssetName(image) == 'content/packs/animals_1_01/thumb.webp',
+        )
+        .length;
+    expect(inFolio, 1, reason: 'cell 1 of the triptych is the focal record');
+    expect(
+      byAsset['content/packs/animals_1_01/thumb.webp']!.length - inFolio,
+      greaterThanOrEqualTo(1),
+      reason: 'the Desk renders the focal record outside the folio',
+    );
     for (final alignment in byAsset['content/packs/animals_1_01/thumb.webp']!) {
       expect(alignment, const Alignment(0.5, -0.5));
     }
@@ -908,6 +962,36 @@ void main() {
       findsWidgets,
       reason: 'cell 3 carries the surface veil at the production alpha',
     );
+
+    // Control: the same folio with no locked cover
+    // carries no veil at all — a veil painted on
+    // every cell regardless of the lock fails here.
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await _pumpShelf(
+      tester,
+      themes: _catalog(
+        animals: _themeVm(
+          'animals',
+          'Animals',
+          puzzles: 4,
+          coverPrints: [
+            _cover('animals_1_01'),
+            _cover('animals_1_02'),
+            _cover('animals_1_03'),
+          ],
+        ),
+      ),
+    );
+    expect(
+      find.descendant(
+        of: find.bySemanticsLabel('Animals theme'),
+        matching: find.byElementPredicate(
+          (e) => _isVeil(e, PaperFoxTokens.light),
+        ),
+      ),
+      findsNothing,
+      reason: 'no veil when no cover is locked',
+    );
   });
 
   testWidgets('UI5-T1-15 accordion: (i) at the small-phone AVD size the first '
@@ -962,6 +1046,18 @@ void main() {
       find.byKey(const ValueKey('puzzle-card-animals_1_01')),
       findsNothing,
       reason: 'drawer A closed when B opened',
+    );
+    // A tile merely scrolled out of a lazy list is
+    // also absent; the folio's own expanded state
+    // proves A is closed, not just off screen.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Animals theme, locked')),
+      isSemantics(
+        label: 'Animals theme, locked',
+        hasExpandedState: true,
+        isExpanded: false,
+      ),
+      reason: 'folio A states collapsed once B is open',
     );
     expect(
       find.byKey(const ValueKey('puzzle-card-landscapes_1_01')),
@@ -1054,9 +1150,16 @@ void main() {
     );
 
     // First back: the drawer closes, the Shelf
-    // stays.
-    await tester.binding.handlePopRoute();
+    // stays, and the back is consumed — its result
+    // differs from the control shot (a back that
+    // closes the drawer AND still exits fails).
+    final firstResult = await tester.binding.handlePopRoute();
     await _pumpReal(tester);
+    expect(
+      firstResult,
+      isNot(controlResult),
+      reason: 'the first back is handled by the drawer, not the root',
+    );
     expect(
       find.byType(ThemeSelectScreen),
       findsOneWidget,
@@ -1445,6 +1548,7 @@ void main() {
     // open (§2.7.3).
     var themeCalls = 0;
     var openChangedCalls = 0;
+    String? lastOpenChanged;
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     await _pumpShelf(
       tester,
@@ -1457,7 +1561,10 @@ void main() {
       onPuzzle: (_) {},
       onTheme: (_) => themeCalls++,
       openThemeId: 'landscapes',
-      onOpenChanged: (_) => openChangedCalls++,
+      onOpenChanged: (id) {
+        openChangedCalls++;
+        lastOpenChanged = id;
+      },
     );
     expect(
       find.byKey(const ValueKey('puzzle-card-landscapes_1_01')),
@@ -1470,6 +1577,17 @@ void main() {
       0,
       reason: 'no onOpenThemeChanged for an initial open',
     );
+    // Positive control: both callbacks are wired —
+    // a user tap on another folio does fire them,
+    // so the zeros above are not vacuous.
+    await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
+    expect(themeCalls, 1, reason: 'a user opening tap reports the theme');
+    expect(
+      openChangedCalls,
+      greaterThanOrEqualTo(1),
+      reason: 'a user opening tap reports the open change',
+    );
+    expect(lastOpenChanged, 'animals');
 
     // (iii) The completion road (the
     // completion_flow_test pattern): open the

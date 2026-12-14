@@ -56,25 +56,27 @@
 // UI5-T1-09 note (decision recorded for the PR
 // description): the contract asks for the tap on
 // Desk state (b) at the app root (MyApp), through
-// the shell guard to ModeSelectScreen. On this
-// branch MyApp has NO suggested override and does
-// not wire a suggested provider into the Shelf at
-// all (app.dart builds ThemeSelectScreen with only
-// the theme/continue providers), so the suggested
-// state cannot be constructed at the app root
-// without editing lib/app.dart, which this PR must
-// not do. The case is therefore written at the
-// closest constructible level: the standalone
-// ThemeSelectScreen pumped with a fake
-// SuggestedProgressProvider, asserting the Desk
-// (b) display verbatim and that one tap fires
+// the shell guard to ModeSelectScreen. MyApp has
+// NO suggested override on this branch, and none
+// is needed: the app-root half drives the
+// PRODUCTION wiring through the MyApp parameters
+// UI5-T1-08 already uses (real database with no
+// save and no solve, the two-puzzle manifest, an
+// unowned entitlement, a Continue provider that
+// answers null), so the feat PR must build the
+// shell's suggested provider from MyApp's own
+// dao/assetLoader/entitlementService. On this
+// branch that half is RED through missing
+// behaviour (no Desk (b) node at the app root),
+// never through a compile error, and lib/app.dart
+// is not edited. The case has two halves: the
+// standalone ThemeSelectScreen with a fake
+// SuggestedProgressProvider locks the Desk (b)
+// display verbatim and that one tap fires
 // `onSuggestedSelected` with exactly the suggested
-// asset (the callback the shell wires to the same
-// guard handler as a tile tap, §2.2/§2.7). The
-// app-root half (tap → ModeSelectScreen of that
-// puzzle, never the board, never the Store) remains
-// owed by the feat PR's wiring and is NOT asserted
-// here by a harness this test builds itself.
+// asset; the app-root half locks the destination
+// (tap → ModeSelectScreen, never the board, never
+// the Store).
 //
 // Fixture conventions follow shelf_continue_test
 // (the UI-4 precedent): fake providers, app pumps
@@ -472,14 +474,15 @@ void main() {
       'the other themes\' progress', (tester) async {
     // Pure half: landscapes carries NO solves at
     // all (the lowest progress of the fixture) and
-    // animals carries one — a lowest-progress-theme
+    // animals carries one (position 2, so position 1
+    // stays a candidate) — a lowest-progress-theme
     // mutant picks Land One and fails; the catalog
     // order picks Alpha One.
     final assets = _pureCatalog();
     final picked = computeSuggestedPrint(
       assets: assets,
       accessibleIds: _ids(assets),
-      solvedIds: const {'space_1_01'},
+      solvedIds: const {'animals_1_02'},
     );
     expect(picked, isNotNull);
     expect(
@@ -636,7 +639,9 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'^Suggested print,')), findsNothing);
     expect(find.text('Suggested Print'), findsNothing);
     expect(find.text('Begin'), findsNothing);
-    final seen = <String>[];
+    final scrollable = find.byType(Scrollable).first;
+    final seen = <String>{};
+    final contentTops = <double>[];
     for (final name in [
       'Animals',
       'Landscapes',
@@ -644,16 +649,23 @@ void main() {
       'Maps',
       'Landmarks',
     ]) {
-      await tester.scrollUntilVisible(
-        find.bySemanticsLabel('$name theme'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      final head = find.bySemanticsLabel('$name theme');
+      await tester.scrollUntilVisible(head, 200, scrollable: scrollable);
       await tester.pumpAndSettle();
-      expect(find.bySemanticsLabel('$name theme'), findsOneWidget);
+      expect(head, findsOneWidget);
+      final pixels = tester.state<ScrollableState>(scrollable).position.pixels;
+      contentTops.add(tester.getRect(head).top + pixels);
       seen.add(name);
     }
-    expect(seen, ['Animals', 'Landscapes', 'Space', 'Maps', 'Landmarks']);
+    expect(seen.length, 5, reason: 'five distinct folio heads reached');
+    for (var i = 1; i < contentTops.length; i++) {
+      expect(
+        contentTops[i],
+        greaterThan(contentTops[i - 1]),
+        reason: 'folio heads lie in catalog (manifest) order down the '
+            'scroll content',
+      );
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -847,20 +859,15 @@ void main() {
 
   testWidgets('UI5-T1-09 a tap on Desk state (b) fires the '
       'suggested selection with exactly the suggested asset '
-      '(screen level — see the header note on the app-root '
-      'half)', (tester) async {
-    // The suggested print is a FREE print: in the
-    // shell this callback is the tile guard handler
-    // (§2.2), so a free print goes to its mode
-    // select — never straight to the board (mutant:
-    // tap deals a board) and never to the Store
-    // (mutant: tap opens the Store for a free print).
-    // Those two destinations live in the shell
-    // wiring, which cannot be constructed at the app
-    // root on this branch (header note); what this
-    // level CAN lock is that the Desk's tap reports
-    // exactly this asset through onSuggestedSelected
-    // and nothing else fires.
+      '(screen level), and at the app root goes through the '
+      'shell guard to the mode select of that free print — '
+      'never the board, never the Store', (tester) async {
+    final handle = tester.ensureSemantics();
+
+    // Screen half: the Desk's tap reports exactly
+    // this asset through onSuggestedSelected and
+    // nothing else fires (the identity lock — the
+    // app-root half below locks the destination).
     final suggested = _asset(
       'animals_1_01',
       'animals',
@@ -891,6 +898,77 @@ void main() {
     expect(tapped!.theme, 'animals');
     expect(continueTaps, 0, reason: 'the Continue path never fires');
     expect(tester.takeException(), isNull);
+
+    // App-root half: the PRODUCTION shell wiring
+    // (MyApp builds the suggested provider from its
+    // own dao/assetLoader/entitlementService — no
+    // suggested override, no edit of lib/app.dart).
+    // No save and no solve in the real database, the
+    // Continue provider answers null, the account is
+    // unowned: the suggestion is a1p1, position 1 of
+    // the first catalog theme, a FREE print. The tap
+    // must stop at its mode select (the tile guard
+    // handler, §2.2/§2.7): a mutant that deals a
+    // board shows JigsawPlayScreen, a mutant that
+    // opens the Store shows no ModeSelectScreen.
+    _useEmulatorSurface(tester);
+    final dao = ProgressDao(openDb());
+    final asset = _realAsset('a1p1');
+    final continueFake = _FakeContinueProvider(null);
+    // Cold start: a fresh subtree key unmounts the
+    // screen-half app, navigator included.
+    await tester.pumpWidget(
+      KeyedSubtree(
+        key: UniqueKey(),
+        child: MyApp(
+          dao: dao,
+          assetLoader: AssetLoader(
+            loadString: (_) async => _twoPuzzleManifest(),
+          ),
+          entitlementService: FakeEntitlementService(const {}),
+          continueProvider: continueFake,
+        ),
+      ),
+    );
+    await _pumpReal(tester);
+
+    final label = 'Suggested print, ${asset.title}';
+    expect(
+      find.bySemanticsLabel(label),
+      findsOneWidget,
+      reason: 'the app root shows Desk state (b) for the first free '
+          'unsolved print (red driver on this branch: the shell '
+          'never wires a suggested provider)',
+    );
+    expect(find.text('Suggested Print'), findsOneWidget);
+    expect(find.text('Begin'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Continue,')),
+      findsNothing,
+      reason: 'no save, so no Continue state',
+    );
+
+    await tester.tap(find.bySemanticsLabel(label));
+    await _pumpReal(tester);
+
+    expect(
+      find.byType(ModeSelectScreen),
+      findsOneWidget,
+      reason: 'a free suggested print goes through the guard to its '
+          'mode select (mutant: tap opens the Store)',
+    );
+    expect(
+      find.byType(JigsawPlayScreen),
+      findsNothing,
+      reason: 'never straight to the board (mutant: tap deals a board)',
+    );
+    expect(
+      find.byType(ContinueGameDialog),
+      findsNothing,
+      reason: 'no save exists, so no continue popup',
+    );
+    expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 
   testWidgets('UI5-T1-10 Desk state (a) on a masterpiece: gold '
@@ -950,17 +1028,20 @@ void main() {
       reason: 'the pill, in the tile pill\'s form (mutant: no pill)',
     );
     expect(find.text('Maker One, 1900'), findsOneWidget);
-    // The gold border: some bordered decoration or
-    // card shape on the Desk carries the token —
-    // asserted structurally from the token, never by
-    // pixel (the UI4-T1-09 precedent). No other
-    // surface in this pump uses masterpieceGold.
+    // The gold border: a bordered decoration or card
+    // shape that ENCLOSES the Desk's plate line
+    // carries the token — asserted structurally from
+    // the token, never by pixel (the UI4-T1-09
+    // precedent). Scoped as an ancestor of the plate
+    // line so a gold-ringed Masterpiece pill (which
+    // does not enclose the plate line) cannot satisfy
+    // it on a plain frame.
     final gold = PaperFoxTokens.light.masterpieceGold;
     bool hasGoldBorder(Element e) {
       final w = e.widget;
       if (w is Card) {
         final shape = w.shape;
-        return shape is RoundedRectangleBorder && shape.side.color == gold;
+        return shape is OutlinedBorder && shape.side.color == gold;
       }
       final Decoration? d;
       if (w is Container) {
@@ -974,10 +1055,13 @@ void main() {
     }
 
     expect(
-      find.byElementPredicate(hasGoldBorder),
+      find.ancestor(
+        of: find.text('Maker One, 1900'),
+        matching: find.byElementPredicate(hasGoldBorder),
+      ),
       findsWidgets,
-      reason: 'the Desk frame is ringed in masterpieceGold '
-          '(mutant: the plain frame)',
+      reason: 'the Desk frame around the plate line is ringed in '
+          'masterpieceGold (mutant: the plain frame)',
     );
     expect(tester.takeException(), isNull);
   });

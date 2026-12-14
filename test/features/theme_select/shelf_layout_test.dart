@@ -426,8 +426,24 @@ void main() {
       );
       // Dragging the right column scrolls it alone:
       // the Desk's rect does not move (±0.5 dp).
+      // The right column's position is captured
+      // first so the drag is proven to scroll —
+      // otherwise the Desk check below is vacuous.
+      final rightPosition = tester
+          .state<ScrollableState>(
+            find
+                .ancestor(of: folio, matching: find.byType(Scrollable))
+                .first,
+          )
+          .position;
+      final pixelsBefore = rightPosition.pixels;
       await tester.drag(folio, const Offset(0, -160));
       await tester.pumpAndSettle();
+      expect(
+        rightPosition.pixels,
+        greaterThan(pixelsBefore + 50),
+        reason: 'the right folio column really scrolled under the drag',
+      );
       final deskAfter = tester.getRect(desk);
       expect((deskAfter.left - deskRect.left).abs(), lessThanOrEqualTo(0.5));
       expect((deskAfter.top - deskRect.top).abs(), lessThanOrEqualTo(0.5));
@@ -461,6 +477,12 @@ void main() {
       await _pumpShelf(tester);
       final folio3 = tester.getRect(
         find.bySemanticsLabel('Animals theme, locked'),
+      );
+      final desk3 = tester.getRect(find.bySemanticsLabel(_deskLabel));
+      expect(
+        desk3.bottom,
+        lessThanOrEqualTo(folio3.top + 1),
+        reason: 'one column at 1180x834: the Desk stacks above the folios',
       );
       expect(
         folio3.width,
@@ -582,7 +604,17 @@ void main() {
         devicePixelRatio: 1,
       ),
       1,
-      reason: 'the floor is 1, never 0',
+      reason: 'ceil(max(0.2, 0.1) * 1) = 1',
+    );
+    expect(
+      shelfDecodeWidth(
+        cellWidth: 0,
+        cellHeight: 0,
+        imageAspect: 0.5,
+        devicePixelRatio: 1,
+      ),
+      1,
+      reason: 'ceil(0) = 0 -> the floor is 1, never 0',
     );
 
     // Widget half — fixture with known aspects:
@@ -625,7 +657,11 @@ void main() {
       double? aspect;
       await tester.runAsync(() async {
         final completer = Completer<ImageInfo>();
-        final stream = provider.resolve(ImageConfiguration.empty);
+        // The SOURCE aspect (§0.5.8): resolve the
+        // un-resized provider the ResizeImage wraps —
+        // the resized decode rounds its derived
+        // height and could shift the width by 1.
+        final stream = resize.imageProvider.resolve(ImageConfiguration.empty);
         late ImageStreamListener listener;
         listener = ImageStreamListener(
           (info, _) {
