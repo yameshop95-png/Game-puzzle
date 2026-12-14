@@ -303,6 +303,9 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 
 Quyền truy cập và CODEOWNERS do người thiết lập. Không agent nào tự mở quyền cho agent khác.
 
+**Môi trường sinh golden (lệ từ erratum UI-3.1, 14/12/2026)**
+Golden chỉ được sinh (và chỉ được dùng làm bằng chứng cổng cho ca golden/so ảnh) trong môi trường mà TOÀN BỘ golden đã khóa của repo đang xanh tại thời điểm sinh — hiện là VM worktree của phòng, khớp CI. Trước khi sinh: chạy toàn bộ ca golden hiện có trong môi trường đó, phải xanh hết; ghi vào progress `flutter --version`, máy sinh, sha256 file proto. PC Paul chỉ dùng để đẩy nhị phân qua git (worktree `core.autocrlf=false`, `core.eol=lf`); kết quả chạy golden trên PC không có giá trị bằng chứng. Sau khi đẩy: `verify_tests_lock` trên head remote phải OK (xác nhận blob remote khớp băm đã khóa).
+
 ---
 
 ## 4. Những việc Muse KHÔNG được làm
