@@ -64,6 +64,31 @@ Rect completionRenderRect(Size box, double aspect) {
   );
 }
 
+/// Whether the completion screen uses its two-column
+/// landscape branch for a screen of [screenSize]
+/// (contract UI-3.1 erratum of 2026-12-14, §2.1
+/// clause (2)): the decision reads the SCREEN size —
+/// `screenSize.width > screenSize.height &&
+/// screenSize.height < 480`.
+///
+/// Stub for the erratum's test stack: the branch
+/// itself lands with the feat PR. Until then this
+/// returns false for every size, so the screen keeps
+/// the single-column layout everywhere and the new
+/// landscape cases are red by design.
+bool completionUsesTwoColumns(Size screenSize) => false;
+
+/// The pinned widget keys of the landscape branch
+/// (contract UI-3.1 erratum §2.1 clause (2)): the
+/// two-column `Row` and the right column's own
+/// scroll view. Declared with the stub above; the
+/// feat wires them into the branch. The
+/// single-column layout never carries either key.
+const completionLandscapeRowKey = ValueKey('completion-landscape-row');
+const completionLandscapeTextScrollKey = ValueKey(
+  'completion-landscape-text-scroll',
+);
+
 /// The three downgrade tiers of the ritual (contract
 /// UI-3 §2.3, C6). The tier only changes the path,
 /// never the destination: the final state — layout,
