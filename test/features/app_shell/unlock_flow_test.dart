@@ -160,7 +160,9 @@ void main() {
   Future<void> openAnimals(WidgetTester tester) async {
     await tester.tap(find.text('Animals'));
     await _pumpReal(tester);
-    expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+    expect(find.byType(PuzzleSelectScreen), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'^Puzzle 1, ')), findsOneWidget);
   }
 
   Future<void> buyViaThemeStore(WidgetTester tester) async {
@@ -439,7 +441,9 @@ void main() {
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.pageBack();
       await _pumpReal(tester);
-      expect(find.byType(PuzzleSelectScreen), findsOneWidget);
+      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
+      expect(find.byType(PuzzleSelectScreen), findsNothing);
+      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       expect(
         find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
         findsOneWidget,
