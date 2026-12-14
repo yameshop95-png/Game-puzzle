@@ -15,7 +15,9 @@
 #     embedded python3, no readelf dependency);
 #   - download size via build-apks + get-size total:
 #     FAIL when MAX > 150 MB;
-#   - libapp.so on all 3 ABIs: 'No puzzles yet' >= 1,
+#   - libapp.so on all 3 ABIs: 'The Level 1 Pack unlocks
+#     all remaining prints' >= 1 (sentinel swapped from
+#     'No puzzles yet' by the E4(b) ruling, S4-03 §8),
 #     'FAKE STORE' == 0; proguard.map present (R8 ran).
 set -u
 cd "$(dirname "$0")/.."
@@ -165,14 +167,14 @@ for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
         errors.append(f"{path} is missing from the bundle")
         continue
     data = z.read(path)
-    real = data.count(b"No puzzles yet")
+    real = data.count(b"The Level 1 Pack unlocks all remaining prints")
     fake = data.count(b"FAKE STORE")
     if real < 1:
-        errors.append(f"{path}: 'No puzzles yet' found {real} times, expected >= 1 (wrong app build?)")
+        errors.append(f"{path}: 'The Level 1 Pack unlocks all remaining prints' found {real} times, expected >= 1 (wrong app build?)")
     if fake != 0:
         errors.append(f"{path}: 'FAKE STORE' found {fake} times, expected 0 (debug fake store leaked into release)")
     if real >= 1 and fake == 0:
-        print(f"OK: {path} strings ('No puzzles yet' x{real}, 'FAKE STORE' x0)")
+        print(f"OK: {path} strings ('The Level 1 Pack unlocks all remaining prints' x{real}, 'FAKE STORE' x0)")
 
 for name in sorted(n for n in names if n.endswith(".so")):
     data = z.read(name)

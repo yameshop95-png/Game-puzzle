@@ -257,6 +257,13 @@ kiểm lại.
    con số đã có trên folio (nấc D4 "N of M") của chính
    theme đang mở — mang sang là trùng tín hiệu (đúng
    tiền lệ UI-4 §0.2 OP-2 về việc không nhân đôi nấc).
+   **Phán quyết E4(a) (Paul, 07:25 AEDT 15/12/2026,
+   theo khuyến nghị Opus ở verdict `7712660668`):
+   GIỮ dòng đếm ở đầu ngăn** — năm assert đã khóa
+   (WID-PS-01/06, INT-UL-01/06, WID-JP-12) ghim dòng
+   "`<solved>` of `<total>` solved" của theme đang mở
+   ở đầu ngăn và PR feat đã cài giữ dòng này; điểm
+   tự quyết trên được thay bằng phán quyết này.
 6. **Diễn giải Q4.4:** cổng viết "theme chưa qua cổng
    Level 2: hiển thị theo lý do khóa Level 2, không
    dùng vạch mua". Theo mô hình hiện hành, cổng Level 2
