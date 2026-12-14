@@ -10,16 +10,19 @@
 /// config/game_config.json, read by the GameConfig
 /// loader. The selected size starts at the FIRST
 /// entry of that list — with the shipped config
-/// that is the 3×3 of SA-J3-1. An empty list (a
-/// fail-closed config) shows no chips and disables
-/// Jigsaw. The grid size applies to Jigsaw only —
-/// Words ignores it. Words is disabled when the
-/// asset has no word sentence
+/// that is the 3×3 of SA-J3-1 — unless the caller
+/// passes a [ModeSelectScreen.defaultGridSize]
+/// (contract RAMP-1: the shell's position ramp),
+/// which then opens the picker instead. An empty
+/// list (a fail-closed config) shows no chips and
+/// disables Jigsaw. The grid size applies to
+/// Jigsaw only — Words ignores it. Words is
+/// disabled when the asset has no word sentence
 /// (`PuzzleAsset.textEnWord == null`, SA-WP-2): an
 /// asset without an edited word sentence simply
 /// does not offer word mode. The chosen size is
-/// NOT persisted (SA-J3-3): this screen always
-/// opens at the first size. Navigation itself
+/// NOT persisted (SA-J3-3): every open starts
+/// from the default again. Navigation itself
 /// lives in the app shell — this screen only
 /// reports the choice through its callbacks.
 ///
@@ -57,6 +60,15 @@ class ModeSelectScreen extends StatefulWidget {
   /// largest entry of [gridSizes]. Defaults to
   /// false — the SA-PS-7 behaviour.
   final bool isMasterpiece;
+
+  /// The default grid size the shell computed
+  /// for this puzzle (contract RAMP-1 §2.5):
+  /// the ordinary opening selection when it is
+  /// one of the offered [gridSizes]. Null —
+  /// every direct caller — keeps the SA-PS-7
+  /// behaviour. The masterpiece lock ignores
+  /// this value (SA-MP-4 wins, §2.2).
+  final int? defaultGridSize;
   final void Function(int gridSize) onJigsawSelected;
   final VoidCallback onWordsSelected;
 
@@ -66,6 +78,7 @@ class ModeSelectScreen extends StatefulWidget {
     required this.image,
     required this.gridSizes,
     this.isMasterpiece = false,
+    this.defaultGridSize,
     required this.onJigsawSelected,
     required this.onWordsSelected,
   });
@@ -75,10 +88,12 @@ class ModeSelectScreen extends StatefulWidget {
 }
 
 class _ModeSelectScreenState extends State<ModeSelectScreen> {
-  /// The selected grid size; starts at the first
-  /// entry of the caller's list (SA-PS-7), or null
-  /// when the list is empty. A masterpiece starts
-  /// at the largest entry instead (SA-MP-4).
+  /// The selected grid size; starts at the
+  /// caller's default (contract RAMP-1 §2.5) or
+  /// the first entry of the caller's list
+  /// (SA-PS-7), or null when the list is empty.
+  /// A masterpiece starts at the largest entry
+  /// instead (SA-MP-4).
   int? _gridSize;
 
   /// The largest offered size, or null when the
@@ -90,11 +105,21 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
   @override
   void initState() {
     super.initState();
-    _gridSize = widget.isMasterpiece
-        ? _largestSize
-        : widget.gridSizes.isEmpty
-        ? null
-        : widget.gridSizes.first;
+    if (widget.isMasterpiece) {
+      // SA-MP-4 first (contract RAMP-1 §2.2): the
+      // lock beats any shell-supplied default.
+      _gridSize = _largestSize;
+    } else if (widget.gridSizes.isEmpty) {
+      _gridSize = null;
+    } else {
+      // Contract RAMP-1 §2.5: the shell's default
+      // opens the picker when it is actually
+      // offered; anything else keeps SA-PS-7.
+      final requested = widget.defaultGridSize;
+      _gridSize = requested != null && widget.gridSizes.contains(requested)
+          ? requested
+          : widget.gridSizes.first;
+    }
   }
 
   @override
