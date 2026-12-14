@@ -234,6 +234,29 @@ class _FakePuzzleProvider implements PuzzleProgressProvider {
   }
 }
 
+/// A puzzle provider whose FIRST load for
+/// [failTheme] throws, counting calls per theme
+/// (the feat-review A1a C-1 case: a failed drawer
+/// load must be released when the player switches
+/// folios, so the theme's next open loads again).
+class _FlakyPuzzleProvider implements PuzzleProgressProvider {
+  _FlakyPuzzleProvider(this.byTheme, {required this.failTheme});
+
+  final Map<String, List<PuzzleCardViewModel>> byTheme;
+  final String failTheme;
+  final Map<String, int> callsByTheme = {};
+
+  @override
+  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async {
+    final n = (callsByTheme[themeId] ?? 0) + 1;
+    callsByTheme[themeId] = n;
+    if (themeId == failTheme && n == 1) {
+      throw StateError('drawer load failed once');
+    }
+    return byTheme[themeId] ?? const [];
+  }
+}
+
 class _FakeSuggestedProvider implements SuggestedProgressProvider {
   _FakeSuggestedProvider(this.asset);
 
@@ -1292,7 +1315,8 @@ void main() {
   });
 
   testWidgets('UI5-T1-19 the ink line follows the data: after the last free '
-      'tile at freeCount 2 and at freeCount 3, absent when owned', (
+      'tile at freeCount 2 and at freeCount 3, absent when owned, '
+      'present at freeCount 0', (
     tester,
   ) async {
     const inkLabel = 'The Level 1 Pack unlocks all remaining prints';
@@ -1360,6 +1384,80 @@ void main() {
       findsNothing,
       reason: 'no lock badge in an owned drawer',
     );
+
+    // (iv) freeCount 0, unowned: no free tile at
+    // all — the line still appears, ahead of the
+    // first locked tile (SỬA-KHÓA CÓ KIỂM SOÁT,
+    // soát feat A1b Mục 1: the line's condition
+    // is locked tiles existing, not a free band
+    // before them; the pre-fix code gated the
+    // line on a non-empty free band, so this
+    // part is red there).
+    await pumpWith(_fourTiles(locked: const [true, true, true, true]));
+    expect(
+      line,
+      findsOneWidget,
+      reason: 'the ink line appears even when no tile is free',
+    );
+    final lineRect0 = tester.getRect(line);
+    expect(
+      lineRect0.bottom,
+      lessThanOrEqualTo(tileRect(1).top + 0.5),
+      reason: 'at freeCount 0 the line precedes the first (locked) tile',
+    );
+  });
+
+  testWidgets('UI5-FIX-A1a-C1 switching folios after a failed drawer load '
+      'releases the failed theme: its next open loads again', (
+    tester,
+  ) async {
+    // SỬA-KHÓA CÓ KIỂM SOÁT (soát feat A1a, mục
+    // C-1): the case the review asked for. A
+    // failed load is cached as an empty drawer;
+    // the close-and-reopen road releases it
+    // (INT-NG-06), but switching straight to
+    // another folio never passed through the
+    // close path, so the failed theme stayed
+    // empty for the screen's whole life.
+    final provider = _FlakyPuzzleProvider(
+      {
+        'animals': _fourTiles(locked: const [false, false, false, false]),
+        'landscapes': [_tile('landscapes_1_01', 'landscapes', 'First', 1)],
+      },
+      failTheme: 'animals',
+    );
+    await _pumpShelf(
+      tester,
+      themes: _catalog(animals: _themeVm('animals', 'Animals', puzzles: 4)),
+      puzzleProvider: provider,
+      onPuzzle: (_) {},
+    );
+    // Open Animals: the first load fails, the
+    // drawer shows empty.
+    await _tapInFrame(tester, find.bySemanticsLabel('Animals theme'));
+    expect(provider.callsByTheme['animals'], 1);
+    expect(
+      find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+      findsNothing,
+      reason: 'the failed load leaves the drawer empty',
+    );
+    // Switch straight to Landscapes (no close).
+    await _tapInFrame(tester, find.bySemanticsLabel('Landscapes theme'));
+    expect(provider.callsByTheme['landscapes'], 1);
+    // Reopen Animals: the failure was released
+    // on the switch, so the load runs again and
+    // the tiles land.
+    await _tapInFrame(tester, find.bySemanticsLabel('Animals theme'));
+    expect(
+      provider.callsByTheme['animals'],
+      2,
+      reason: 'the next open of a failed theme loads again',
+    );
+    expect(
+      find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('UI5-T1-20 the drawer drops 2 columns to 1 at text ratio 1.4 '

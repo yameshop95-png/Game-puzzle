@@ -149,10 +149,11 @@ Future<ThemeViewModel> computeThemeViewModel(
   GateCheck gate = isUnlocked,
   // Contract UI-5 §2.3: the free-window size the
   // cover prints' locked flags are computed with.
-  // Production always passes the config value; the
-  // default mirrors config/game_config.json by the
-  // StoreConfig precedent.
-  int freeCount = 2,
+  // Production passes the config value
+  // (freePuzzlesPerTheme); no literal default in lib
+  // (§0.4, SA-ENT-7). Null (locked fixtures,
+  // §0.5.9) → no cover prints are computed.
+  int? freeCount,
 }) async {
   ThemeInfo? info;
   for (final entry in themeCatalog) {
@@ -199,31 +200,35 @@ Future<ThemeViewModel> computeThemeViewModel(
     for (final asset in assets)
       if (asset.theme == themeId) asset,
   ];
-  final accessibleIds = accessiblePuzzleIds(
-    themeAssets: themeAssets,
-    ownsBasePack: ownsBasePack,
-    freeCount: freeCount,
-  );
   final coverPrints = <ThemeCoverPrint>[];
-  for (final asset in themeAssets) {
-    if (asset.level != 1) continue;
-    if (coverPrints.length >= 3) break;
-    coverPrints.add(
-      ThemeCoverPrint(
-        imageId: asset.id,
-        thumbPath: asset.thumbPath,
-        locked: !accessibleIds.contains(asset.id),
-        focalX: asset.focalX,
-        focalY: asset.focalY,
-      ),
+  if (freeCount != null) {
+    final accessibleIds = accessiblePuzzleIds(
+      themeAssets: themeAssets,
+      ownsBasePack: ownsBasePack,
+      freeCount: freeCount,
     );
+    for (final asset in themeAssets) {
+      if (asset.level != 1) continue;
+      if (coverPrints.length >= 3) break;
+      coverPrints.add(
+        ThemeCoverPrint(
+          imageId: asset.id,
+          thumbPath: asset.thumbPath,
+          locked: !accessibleIds.contains(asset.id),
+          focalX: asset.focalX,
+          focalY: asset.focalY,
+        ),
+      );
+    }
   }
   // The theme's masterpiece line (§2.3): the one
-  // record carrying the masterpiece flag, and
+  // level-1 record carrying the masterpiece flag
+  // (one flag per (theme, level), §0.2 C7), and
   // whether it is solved in either mode.
   String? masterpieceTitle;
   var masterpieceSolved = false;
   for (final asset in themeAssets) {
+    if (asset.level != 1) continue;
     if (!asset.masterpiece) continue;
     masterpieceTitle = asset.title;
     masterpieceSolved = solvedIds.contains(asset.id);
@@ -259,8 +264,9 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
   /// locked flags (contract UI-5 §2.3): the shell
   /// supplies `freePuzzlesPerTheme` from the game
   /// config, by the puzzle/Continue provider
-  /// precedent.
-  final int freeCount;
+  /// precedent. Null only in locked fixtures
+  /// (§0.5.9) — no literal default in lib (§0.4).
+  final int? freeCount;
 
   const AssetThemeProgressProvider({
     required this.assetLoader,
@@ -269,7 +275,7 @@ class AssetThemeProgressProvider implements ThemeProgressProvider {
     required this.entitlementId,
     required this.threshold,
     this.gate = isUnlocked,
-    this.freeCount = 2,
+    this.freeCount,
   });
 
   @override

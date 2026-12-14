@@ -201,4 +201,39 @@ void main() {
       expect(themes.first.solvedCount, 0);
     },
   );
+
+  test(
+    'UI5-FIX-A2-CH2 the folio masterpiece line reads the level-1 flag: '
+    'a level-2 masterpiece record earlier in the manifest is ignored',
+    () async {
+      // SỬA-KHÓA CÓ KIỂM SOÁT (soát feat UI-5
+      // phần A2, mục CH-2): one masterpiece flag
+      // exists per (theme, level) (§0.2 C7), so a
+      // theme with several levels carries several
+      // flagged records; the folio line is the
+      // level-1 one (§2.3). The level-2 record is
+      // placed FIRST in the manifest, so dropping
+      // the level filter in computeThemeViewModel
+      // turns this case red.
+      Map<String, dynamic> flagged(String id, int level) => {
+        ...record(id, 'animals'),
+        'level': level,
+        'masterpiece': true,
+      };
+      final loader = loaderFor([
+        flagged('animals_2_24', 2),
+        record('animals_1_01', 'animals'),
+        flagged('animals_1_24', 1),
+      ]);
+      final vm = await computeThemeViewModel(
+        'animals',
+        assetLoader: loader,
+        progressDao: dao,
+        ownsBasePack: true,
+        threshold: 0.75,
+      );
+      expect(vm.masterpieceTitle, 'Title animals_1_24');
+      expect(vm.masterpieceSolved, isFalse);
+    },
+  );
 }

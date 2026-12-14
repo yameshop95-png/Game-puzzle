@@ -213,7 +213,6 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     return const _DeskContent();
   }
 
-
   void _retry() {
     setState(() {
       _themes = widget.provider.loadThemes();
@@ -358,6 +357,14 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
       _closeDrawer();
       return;
     }
+    // Switching drawers closes the previous one
+    // without passing through _closeDrawer: a
+    // failed load there must be released the same
+    // way, so its next open retries (§2.4.2).
+    final previous = _openThemeId;
+    if (previous != null && _drawerFailed.remove(previous)) {
+      _drawerCards.remove(previous);
+    }
     setState(() => _openThemeId = theme.themeId);
     widget.onThemeSelected(theme.themeId);
     widget.onOpenThemeChanged?.call(theme.themeId);
@@ -395,7 +402,6 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
       _anchorFolio(theme.themeId);
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -704,7 +710,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
               child: Container(
                 height: 3,
                 decoration: BoxDecoration(
-                  color: tokens.progressTrack,
+                  color: tokens.edge,
                   borderRadius: BorderRadius.circular(2),
                 ),
                 child: FractionallySizedBox(
@@ -782,7 +788,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     }
     final asset = desk.suggested!;
     return _DeskCard(
-        compact: compact,
+      compact: compact,
       title: asset.title,
       thumbPath: asset.thumbPath,
       focalX: asset.focalX,
@@ -983,8 +989,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
                   ? gridOf(freeTiles)
                   : wrapOf(freeTiles),
             if (lockedTiles.isNotEmpty) ...[
-              if (freeTiles.isNotEmpty)
-                Semantics(
+              Semantics(
                   container: true,
                   label: 'The Level 1 Pack unlocks all remaining prints',
                   child: ExcludeSemantics(
