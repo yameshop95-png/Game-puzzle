@@ -459,9 +459,9 @@ một byte):**
   nguyên từng byte (§0.3.1) nên hai nhãn assert đầu/cuối
   khớp toàn chuỗi; chạm thẻ theme mở ngăn tại chỗ và kệ
   **cuộn để tile đầu tiên của ngăn nằm trọn trong khung
-  nhìn** (ghim ở §2.7; UI5-T1 kiểm tile đầu tiên có
-  rect nằm trong viewport sau chạm mở, ở kích thước giả
-  lập §6.1) nên bước chạm tile tiếp theo không phụ thuộc
+  nhìn** (ghim ở §2.4.1; UI5-T1-15 (i) kiểm tile đầu
+  tiên có rect nằm trọn trong viewport sau chạm mở, ở
+  kích thước giả lập §6.1) nên bước chạm tile tiếp theo không phụ thuộc
   cách Maestro xử lý node ngoài khung nhìn. Flow chạy
   lại ở §6.1 trên giả lập; **flow đỏ ở §6.1 là DỪNG
   và báo Paul — không tự sửa flow** (khác các bước
@@ -481,7 +481,7 @@ UI31/RAMP/WORDS/LAND/SAVE đã khóa.
 
 | # | Lối vào | Code hiện tại | Sau UI-5 (§2.7) |
 |---|---|---|---|
-| E1 | Chạm thẻ theme ở kệ | `onThemeSelected` (app.dart:293–296: log `theme_selected` + `_openTheme`) → `_openTheme` (app.dart:466–535) push `PuzzleSelectScreen` (:512–523); theme không có level 1 → push `JigsawEmptyScreen` (:491–494) | Không push nữa: ngăn mở tại chỗ trong kệ. `theme_selected` bắn **đúng một lần mỗi chạm làm ngăn của theme đó chuyển đóng→mở** (kể cả chạm mở theme B khi ngăn A đang mở — chỉ bắn cho B); **không** bắn khi chạm đóng ngăn, **không** bắn khi ngăn được mở sẵn bởi đường quay về E3/E5/E6/E7 (§2.7); payload giữ nguyên bảng S4-01. Gác bằng một ca UI5-T1 đếm sự kiện qua chuỗi chạm mở A → mở B → đóng B → quay về từ bàn chơi |
+| E1 | Chạm thẻ theme ở kệ | `onThemeSelected` (app.dart:293–296: log `theme_selected` + `_openTheme`) → `_openTheme` (app.dart:466–535) push `PuzzleSelectScreen` (:512–523); theme không có level 1 → push `JigsawEmptyScreen` (:491–494) | Không push nữa: ngăn mở tại chỗ trong kệ. `theme_selected` bắn **đúng một lần mỗi chạm làm ngăn của theme đó chuyển đóng→mở** (kể cả chạm mở theme B khi ngăn A đang mở — chỉ bắn cho B); **không** bắn khi chạm đóng ngăn, **không** bắn khi ngăn được mở sẵn bởi đường quay về E3/E5/E6/E7 (§2.7); payload giữ nguyên bảng S4-01. Gác bằng UI5-T1-22 (i)+(ii) |
 | E2 | Chạm tile ở màn chọn tranh | `_openPuzzle` (app.dart:549–633): guard SA-PS-2 (hỏi entitlement tại lúc chạm qua `accessiblePuzzleIds` :576–580) → mở được thì push `ModeSelectScreen` (:597–628), khóa thì `_openStore` (:592) | Cùng guard, cùng hai đích — chỉ đổi nơi phát: tile nằm trong ngăn của kệ; session guard của route chọn tranh (`_PuzzleSelectSession`) bỏ theo route (§2.7) |
 | E3 | Màn hoàn thành → "Back to themes" | `popUntil((route) => route.isFirst)` (completion_screen.dart:503–506) — đã về route gốc | Vẫn về route gốc = kệ; khi chồng route phía trên kệ pop hết, kệ nạp lại dữ kiện + ngăn của theme vừa chơi mở sẵn (§2.7) |
 | E4 | Màn hoàn thành → "Play again" | `pushReplacement` sang bàn chơi mới cùng puzzle (app.dart:885–899 jigsaw, :984–998 word) | Không đổi hành vi chơi lại; các lần back sau đó về kệ theo E3/E5 |
@@ -721,7 +721,8 @@ của UI-4. Cấu trúc (trên xuống):
      computePuzzleCards(...)[i].locked` trên cùng
      fixture (chưa mua và đã mua). Khi khóa: phủ
      token `surface` của theme hiện hành ở alpha
-     0.75, cộng đĩa tròn khóa ở giữa ô (đĩa `disc`,
+     `shelfLockVeilAlpha` (hằng 0.75 trong
+     `shelf_layout.dart`), cộng đĩa tròn khóa ở giữa ô (đĩa `disc`,
      icon khóa `ink`). Khi predicate trả mở: ảnh
      thật như ô 1/2, không phủ, không đĩa.
    - Theme có ít hơn 3 bản ghi level 1: ô thiếu
@@ -730,7 +731,7 @@ của UI-4. Cấu trúc (trên xuống):
    - Độ tương phản của đĩa khóa được kiểm ở cả
      Light và Dark (Q2.4). UI5-T1-14 tính từ token:
      (i) `ink` trên `disc`; (ii) `disc` trên màu hợp
-     của `surface`@0.75 phủ lên #000000 và phủ lên
+     của `surface`@`shelfLockVeilAlpha` phủ lên #000000 và phủ lên
      #FFFFFF (hai nền cực trị, lấy giá trị nhỏ hơn).
      Cả hai phải ≥ ngưỡng tương phản phi-chữ 3.0
      của thresholds/ux_rubric.
@@ -891,7 +892,11 @@ WID-TS-10 giữ được số icon khóa của nó, §4.3).
    (các node con hiển thị khi mở) không mang thuộc
    tính `expanded` và không lặp lại trạng thái bằng
    chữ. Khi ngăn đóng, ruột ngăn không có mặt trong
-   cây semantics.
+   cây semantics. Câu "không bao giờ để `null`" áp
+   khi kệ được nối dây ngăn (có `puzzleProvider`);
+   ở chế độ không nối dây ngăn (§2.4.2, cả hai
+   null) node folio không mang thuộc tính
+   `expanded` (§0.3.1, UI5-T1-21).
 
 ### 2.5 Bản ngang + bề rộng tối đa (Q6) + masthead ngang
 
@@ -1002,8 +1007,7 @@ int shelfDecodeWidth({
    `onOpenThemeChanged`. Nó có cuộn neo đầu ngăn
    theo §2.4.1. Màn chỉ gọi `onOpenThemeChanged`
    (và `onThemeSelected` ở lần mở) khi người chơi
-   tự chạm. Test: dựng với `openThemeId` = theme 2
-   thì số lần gọi của cả hai callback = 0. Shell giữ
+   tự chạm. Gác bởi UI5-T1-22 (ii). Shell giữ
    một trường tương ứng, truyền lại qua `openThemeId`
    mỗi lần dựng màn (kể cả các lần dựng lại do
    `_reloadThemes()` bump key) và đặt trường đó =
@@ -1269,18 +1273,25 @@ minh trong từng ca.
   luôn center → đỏ ở nửa đầu.
 - UI5-T1-14 — **Tương phản đĩa khóa (Q2.4):** tính
   từ `PaperFoxTokens.light`/`.dark`: tương phản
-  `ink`-trên-`disc` ≥ 3.0 và `disc`-trên-nền-hợp
-  (lớp phủ giấy 75% trên một màu ảnh đại diện)
-  ≥ 3.0 ở cả hai theme. Alpha lớp phủ đọc từ hằng production
-  `shelfLockVeilAlpha` (khai báo ở
-  `lib/features/theme_select/shelf_layout.dart`,
+  (i) `ink`-trên-`disc` ≥ 3.0; (ii) `disc`-trên-nền-hợp
+  ≥ 3.0, với nền hợp = token `surface` của theme
+  đang xét ở alpha `shelfLockVeilAlpha` phủ lên
+  #000000 và phủ lên #FFFFFF, lấy tương phản nhỏ
+  hơn (đúng §2.3) — ở cả Light và Dark. Alpha đọc
+  từ hằng production `shelfLockVeilAlpha` (khai báo
+  ở `lib/features/theme_select/shelf_layout.dart`,
   giá trị 0.75), không viết số trong test; nửa
-  widget: ô 3 khóa có lớp phủ mang màu nền giấy
-  với `alpha` = `shelfLockVeilAlpha` (±0.01).
-  *Mutant:* hằng đổi thành 0.35 → đỏ ở tương phản;
-  lớp phủ dùng alpha cứng khác hằng → đỏ ở nửa
-  widget.
+  widget: ô 3 khóa có lớp phủ mang màu token
+  `surface` của theme hiện hành với `alpha` =
+  `shelfLockVeilAlpha` (±0.01).
+  *Mutant:* hằng đổi thành 0.35 → đỏ ở (ii);
+  lớp phủ dùng alpha cứng khác hằng, hoặc token
+  khác `surface` → đỏ ở nửa widget.
 - UI5-T1-15 — **Accordion một ngăn + neo cuộn:**
+  (i) ở kích thước màn dọc của AVD §6.1, mọi ngăn
+  đóng, chạm mở ngăn Animals → rect tile đầu tiên
+  của ngăn nằm trọn trong rect viewport (*mutant:*
+  bỏ cuộn sau mở → đỏ); (ii)
   mở ngăn A, chạm đầu folio B → A đóng, B mở, và
   rect đầu folio B nằm ở đỉnh vùng cuộn (±1 dp
   sau settle). *Mutant:* hai ngăn cùng mở → đỏ;
@@ -1342,8 +1353,23 @@ minh trong từng ca.
   nhãn → đỏ ở assert bằng; expanded đảo ngược →
   đỏ; expanded gắn cứng không đổi theo chạm →
   đỏ ở lần chạm; pump không nối dây vẫn gắn
-  expanded → đỏ.
-- UI5-T1-22 — **Đường quay về sâu (app-shell):**
+  expanded → đỏ. Cách đọc cờ:
+  `matchesSemantics(hasExpandedState: …,
+  isExpanded: …)` hoặc đọc cờ từ
+  `tester.getSemantics(finder)`. Tên tham số và cờ
+  trong SDK dự án là điều không xác minh được từ
+  gói; PR test ghi file:dòng SDK của API đã dùng.
+- UI5-T1-22 — **Đường quay về sâu (app-shell) + đếm
+  `theme_selected`:** (i) widget gốc app.dart, logger
+  giả đếm `theme_selected`: chạm mở Animals → 1; chạm
+  mở theme thứ hai khi Animals đang mở → 2 (payload
+  của theme thứ hai); chạm đóng theme thứ hai → vẫn
+  2; số đếm sau khi quay về ở (iii) bằng số đếm ngay
+  trước khi rời kệ. (ii) dựng `ThemeSelectScreen` với
+  `openThemeId` = theme 2 → số lần gọi
+  `onThemeSelected` và `onOpenThemeChanged` đều = 0.
+  *Mutant:* bắn khi đóng ngăn, hoặc bắn ở lần mở do
+  khởi tạo/quay về → đỏ. (iii)
   widget gốc app.dart: mở ngăn Animals → chạm
   tile → chơi xong một puzzle qua đường flow
   hiện có (khuôn completion_flow_test) → "Back
@@ -1566,24 +1592,14 @@ theo diff, không theo con số này).
   - Một AVD điện thoại nhỏ với
     `adb shell settings put system font_scale 2.0`:
     kệ + một ngăn mở cả hai hướng, không tràn.
-  - Kiểm trạng thái ngăn bằng THUỘC TÍNH, không
-    đọc nhãn. Với mỗi ngăn, ở trạng thái đóng,
-    node đầu folio có `hasExpandedState=true` và
-    `isExpanded=false`. Sau thao tác mở, cùng node
-    đó có `hasExpandedState=true` và
-    `isExpanded=true`. Sau thao tác đóng lại, nó
-    trở về `isExpanded=false`. Đồng thời khẳng
-    định nhãn node folio bằng đúng từng byte chuỗi
-    UI-4 ở cả hai trạng thái, và không chứa
-    `expanded` hay `collapsed`. Hai flow Maestro
-    khóa phải chạy xanh mà không sửa selector.
-    Cách đọc cờ trong widget test:
-    `matchesSemantics(hasExpandedState: …,
-    isExpanded: …)` hoặc đọc cờ từ
-    `tester.getSemantics(finder)`. Tên tham số
-    matcher và cờ trong SDK của dự án là điều
-    không xác minh được từ gói; người thực thi
-    phải ghi file:dòng SDK của API đã dùng vào PR.
+  - Nhãn folio trên máy: `adb shell uiautomator
+    dump` ở trạng thái đóng và sau khi chạm mở —
+    nhãn node folio bằng đúng từng byte chuỗi UI-4
+    ở cả hai lần, không chứa `expanded` hay
+    `collapsed`. Thuộc tính `expanded` được chứng
+    minh ở UI5-T1-21 (widget) và bằng TalkBack ở
+    §6.2; §6.1 không tự đọc cờ này. Hai flow
+    Maestro khóa phải chạy xanh mà không sửa selector.
   - **Hai flow Maestro khóa chạy nguyên byte và
     xanh:** `persistence_restart.yaml` +
     `store_fake_purchase.yaml` (§1.5 nhóm C).
@@ -1638,7 +1654,7 @@ Paul là code owner duy nhất; lời duyệt tính cho
 |---|---|---|
 | Contract | `harness/contracts/UI-5.md` (file này), `harness/progress.md` | §0.1–§0.5 (gồm bảng chữ §0.2, bảng nhãn §0.3, mô hình mua §0.4 và 9 điểm tự quyết §0.5) |
 | Test | 4 file test mới §4.1; sửa khóa §4.3 (16 file §1.5 + pipeline + tối đa 3 ca ở 2 file theme_select); golden §5 qua tree-sync PC; `harness/tests.lock` | Danh sách đỏ kỳ vọng §4.2 + phạm vi sửa khóa §4.3 + phạm vi golden §5 |
-| Feat | `lib/features/theme_select/theme_select_screen.dart` (masthead/Bàn đọc/folio/ngăn/hai cột), `lib/features/theme_select/theme_progress.dart` (trường view model mới + `computeSuggestedPrint` + provider Suggested + trường `freeCount`), `lib/features/theme_select/shelf_layout.dart` (MỚI — `shelfDecodeWidth` + `shelfTextScaleRatio`), `lib/features/puzzle_select/puzzle_select_screen.dart` (trích `PuzzleTile`, xóa lớp màn), `lib/services/asset_loader.dart` (`focal` + `creationYearText`), `lib/app.dart` (bỏ route chọn tranh + `_openTheme`; handler tile từ kệ; đồng bộ `openThemeId`; cấp `freeCount` cho provider theme), `content/manifest.json` (chỉ cộng khóa `focal`, §2.8.4), `content_pipeline/manifest.schema.json` (khóa `focal`); `tool/check_e_step.sh` nhánh UI-5 (dưới đây) + `tool/evaluate.sh` một dòng, `.github/workflows/ci.yml` đúng một dòng (chép nguyên dòng UI-4 tại main `12944b8a`, chỉ thay chuỗi `UI-4` → `UI-5`; contract dán nguyên văn dòng này vào đây trước khi Paul duyệt — phòng không xác minh được dạng dòng từ gói), `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract + §0 đã chốt; một dòng ci.yml UI-5 áp qua Chrome trên nhánh feat theo luật 13/12/2026 (phòng tự dán, đọc lại hash khớp byte) |
+| Feat | `lib/features/theme_select/theme_select_screen.dart` (masthead/Bàn đọc/folio/ngăn/hai cột), `lib/features/theme_select/theme_progress.dart` (trường view model mới + `computeSuggestedPrint` + provider Suggested + trường `freeCount`), `lib/features/theme_select/shelf_layout.dart` (MỚI — `shelfDecodeWidth` + `shelfTextScaleRatio` + hằng `shelfLockVeilAlpha` = 0.75), `lib/features/puzzle_select/puzzle_select_screen.dart` (trích `PuzzleTile`, xóa lớp màn), file khai báo lớp `JigsawEmptyScreen` (chỉ xóa lớp/file theo điều kiện grep §0.5.1; đường dẫn và kết quả grep ghi trong mô tả PR feat; không sửa nội dung nếu giữ), `lib/services/asset_loader.dart` (`focal` + `creationYearText`), `lib/app.dart` (bỏ route chọn tranh + `_openTheme`; handler tile từ kệ; đồng bộ `openThemeId`; cấp `freeCount` cho provider theme), `content/manifest.json` (chỉ cộng khóa `focal`, §2.8.4), `content_pipeline/manifest.schema.json` (khóa `focal`); `tool/check_e_step.sh` nhánh UI-5 (dưới đây) + `tool/evaluate.sh` một dòng, `.github/workflows/ci.yml` đúng một dòng (chép nguyên dòng UI-4 tại main `12944b8a`, chỉ thay chuỗi `UI-4` → `UI-5`; contract dán nguyên văn dòng này vào đây trước khi Paul duyệt — phòng không xác minh được dạng dòng từ gói), `harness/MUSE_STEPS.md`, `harness/progress.md` | Nội dung feat đúng contract + §0 đã chốt; một dòng ci.yml UI-5 áp qua Chrome trên nhánh feat theo luật 13/12/2026 (phòng tự dán, đọc lại hash khớp byte) |
 
 Dòng ci.yml nguyên văn (chép từ dòng UI-4 tại
 `.github/workflows/ci.yml` của main `12944b8a`,
@@ -1656,13 +1672,15 @@ Không PR nào của bước này sửa
 `completionUsesTwoColumns` qua import — §0.5.7),
 `lib/data/**`.
 
-Điều kiện tiên quyết: erratum UI-3.1 (khai báo
-`completionUsesTwoColumns` theo §2.1 khoản (2)
-của erratum) đã merge vào main trước khi mở PR
-test UI-5; PR test ghi hash main chứa hàm này.
-Nếu chưa merge thì DỪNG và báo issue #2 — feat
-UI-5 không tự khai báo hàm, không chạm
-`lib/features/completion/**`.
+Điều kiện tiên quyết (cùng nội dung §0.1 và §1.7):
+erratum UI-3.1 (khai báo `completionUsesTwoColumns`
+theo §2.1 khoản (2) của erratum) đã merge vào main
+trước khi mở PR **feat** UI-5; mô tả PR feat ghi SHA
+commit merge đó cùng file:dòng khai báo hàm. PR test
+UI-5 không phụ thuộc điều kiện này (ca dùng hàm nằm
+trong danh sách đỏ §4.2). Nếu erratum chưa merge thì
+PR feat chờ — feat UI-5 không tự khai báo hàm, không
+chạm `lib/features/completion/**`.
 
 **Nhánh `check_e_step.sh UI-5`** (feat cài đúng
 định nghĩa này, không tự nới — cùng khuôn nhánh
