@@ -90,7 +90,6 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/continue_game_dialog.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -105,10 +104,6 @@ import '../../helpers/fake_entitlement.dart';
 final _t1 = DateTime.fromMillisecondsSinceEpoch(1764316800000);
 final _t2 = DateTime.fromMillisecondsSinceEpoch(1764320400000);
 final _t3 = DateTime.fromMillisecondsSinceEpoch(1764324000000);
-
-final _onePixelPng = Uri.parse(
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-).data!.contentAsBytes();
 
 PuzzleAsset _asset(String id, String theme, String title) => PuzzleAsset(
   id: id,
@@ -311,15 +306,31 @@ Future<void> _pumpPuzzles(
   List<PuzzleCardViewModel> cards, {
   void Function(PuzzleAsset asset)? onSelected,
 }) async {
+  // UI-5 §1.5 group B (this pump is the §1.5-listed
+  // :317 surface; §4.3 clause 3 allows editing this
+  // file within that ceiling): the tiles now live
+  // in the Animals drawer of the Shelf, opened over
+  // the same tile grid. The theme fake mirrors the
+  // card fixture's counts and leaves the folio's
+  // optional masterpiece fields at their defaults.
+  // The Shelf has no imageFor: tile images arrive
+  // through the production path.
   await tester.pumpWidget(
     MaterialApp(
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
-      home: PuzzleSelectScreen(
-        themeId: 'animals',
-        displayName: 'Animals',
-        provider: _FakePuzzleProvider(cards),
+      home: ThemeSelectScreen(
+        provider: _FakeThemeProvider([
+          _theme(
+            'animals',
+            'Animals',
+            solved: cards.where((c) => c.solved).length,
+            puzzles: cards.length,
+          ),
+        ]),
+        onThemeSelected: (_) {},
+        puzzleProvider: _FakePuzzleProvider(cards),
         onPuzzleSelected: onSelected ?? (_) {},
-        imageFor: (_) => MemoryImage(_onePixelPng),
+        openThemeId: 'animals',
       ),
     ),
   );
