@@ -11,6 +11,7 @@ import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
+import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_board_painter.dart';
 import 'jigsaw_layout.dart';
@@ -90,6 +91,14 @@ class JigsawPlayScreen extends StatefulWidget {
   /// no-op and the fresh-board behaviour is untouched.
   final ProgressDao? progressDao;
 
+  /// The sound service the shell hands down
+  /// (contract SOUND-1 §2.3.1): the screen sounds
+  /// the place effect once per drop that lands a
+  /// piece home. Null in surfaces that never sound
+  /// (the locked pre-SOUND-1 suites): silence, and
+  /// the play behaviour is untouched.
+  final SoundService? soundService;
+
   const JigsawPlayScreen({
     super.key,
     required this.asset,
@@ -100,6 +109,7 @@ class JigsawPlayScreen extends StatefulWidget {
     this.onCompleted,
     this.initialSave,
     this.progressDao,
+    this.soundService,
   });
 
   @override
@@ -603,6 +613,19 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         displaced != null &&
         _board.isHome(displaced)) {
       _announce('Piece ${_trayOrder.indexOf(displaced) + 1} placed correctly');
+    }
+    // Contract SOUND-1 §2.3.1 (Paul's Q7): exactly
+    // one place sound for this drop when either
+    // piece landed home — the dropped piece on its
+    // own home, or the piece a swap displaced onto
+    // its home; both together still sound once.
+    final placedHome =
+        result.isCorrect ||
+        (result.outcome == PlaceOutcome.swapped &&
+            displaced != null &&
+            _board.isHome(displaced));
+    if (placedHome) {
+      widget.soundService?.playPlace();
     }
     if (result.justCompleted) {
       _announce('Puzzle completed');

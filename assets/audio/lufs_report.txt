@@ -1,0 +1,14 @@
+# SOUND-1 asset measurement report — 2026-12-15 — ffmpeg 8.1.2
+music bach-goldberg-aria.ogg lufs -19.97
+music bach-prelude-bwv846.ogg lufs -20.03
+music beethoven-pathetique-2.ogg lufs -20.02
+music chopin-nocturne-em-op72.ogg lufs -20.01
+music chopin-op37-no1.ogg lufs -19.99
+music chopin-op55-no1.ogg lufs -20.00
+music chopin-op9-no2.ogg lufs -20.01
+music liszt-consolation-3.ogg lufs -20.00
+music satie-gymnopedie-1.ogg lufs -19.97
+music schumann-traumerei.ogg lufs -19.99
+sfx p1_place.ogg duration 0.278
+sfx c2_complete.ogg duration 3.785
+sfx m1_masterpiece.ogg duration 3.785

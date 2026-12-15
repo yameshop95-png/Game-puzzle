@@ -5,8 +5,10 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'app.dart';
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
+import 'services/audioplayers_sound_service.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
+import 'services/sound_settings_store.dart';
 import 'services/store_config.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
@@ -59,6 +61,35 @@ Future<void> main() async {
   // analytics event; logAppOpen stays first.
   final dao = ProgressDao(AppDatabase.production());
   final initialThemeMode = await loadInitialThemeMode(dao);
+  // Contract SOUND-1 §2.6.1: the stored sound
+  // settings are read before runApp on the same
+  // DAO, so the first frame already knows whether
+  // the music starts and which track it resumes.
+  final initialSoundSettings = await loadInitialSoundSettings(dao);
+  // Contract SOUND-1 §2.2.4: the real sound
+  // service is built here, at the entry point,
+  // from the stored initial values; its rotation
+  // callback persists the new track index
+  // through the shared DAO (§2.4.2) — a failed
+  // write never crashes, the in-session index
+  // still stands.
+  final soundService = AudioplayersSoundService(
+    musicEnabled: initialSoundSettings.musicEnabled,
+    soundEnabled: initialSoundSettings.soundEnabled,
+    initialTrackIndex: initialSoundSettings.trackIndex,
+    onTrackIndexChanged: (trackIndex) {
+      () async {
+        try {
+          await dao.setSetting(
+            musicTrackIndexSettingKey,
+            trackIndex.toString(),
+          );
+        } catch (_) {
+          // The rotation still stands for this run.
+        }
+      }();
+    },
+  );
   runApp(
     MyApp(
       dao: dao,
@@ -66,6 +97,10 @@ Future<void> main() async {
       storeConfig: config,
       gameConfig: gameConfig,
       analytics: defaultAnalyticsService(),
+      soundService: soundService,
+      initialMusicEnabled: initialSoundSettings.musicEnabled,
+      initialSoundEnabled: initialSoundSettings.soundEnabled,
+      initialMusicTrackIndex: initialSoundSettings.trackIndex,
     ),
   );
 }
