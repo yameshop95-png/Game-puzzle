@@ -317,10 +317,10 @@ phòng quyết như sau và kê khai — duyệt §0 là duyệt các
   `2ba4bb2944baacbdd5372ff8254a8e7feb8c10d7739545e392f5605a8f618745`;
   environment: Dart `^3.6.0`, Flutter `>=3.44.0`. Bản
   7.0.0-dev.0 tồn tại nhưng là **dev pre-release** —
-  không đủ điều kiện ghim. Gói nền解析 theo 6.8.1:
+  không đủ điều kiện ghim. Gói nền phân giải theo 6.8.1:
   `audioplayers_android` **5.3.0** (phát hành
   2026-06-22, cùng environment), `audioplayers_platform_interface`
-  **7.2.0**. Giấy phép BSD-3-Clause — không vướng ràng
+  **7.2.0**. Giấy phép MIT — không vướng ràng
   buộc CC0/PD (ràng buộc đó áp cho asset, không áp cho
   thư viện; verdict cổng đã xác nhận).
 - Phía Android của plugin là Kotlin/Java, **không thêm
@@ -354,15 +354,25 @@ trên CI). Ghim:
 
 #### 2.1.4 Cách dùng đã ghim trong plugin
 
-- **SFX:** player riêng chạy `PlayerMode.lowLatency`
-  (SoundPool trên Android — độ trễ thấp); cả ba file SFX
+- **SFX P1:** player riêng chạy `PlayerMode.lowLatency`
+  (SoundPool trên Android — độ trễ thấp); `p1_place.ogg`
   được **nạp sẵn lúc khởi động service** (preload qua
   AudioCache) để tiếng P1 đầu tiên không chịu độ trễ
-  giải mã.
+  giải mã. Theo tài liệu `PlayerMode.lowLatency` của
+  audioplayers_platform_interface 7.2.0, chế độ này
+  **không** phát sự kiện duration/position/completion —
+  P1 không dựa vào sự kiện hết tiếng nào.
+- **Chime C2/M1:** player riêng thứ hai chạy
+  `PlayerMode.mediaPlayer` (có sự kiện completion —
+  nguồn duy nhất của `onSfxComplete`, dùng để gỡ duck
+  §2.3.2), cùng `AudioContext` không giành focus của SFX
+  (§2.5); hai file chime cũng được nạp sẵn vào
+  AudioCache lúc khởi động service.
 - **Nhạc:** player riêng chạy chế độ mặc định
   (media player); một stream tại một thời điểm.
-- Hai player tách biệt để công tắc Nhạc/Âm thanh tắt
-  độc lập thật sự và duck chỉ động vào player nhạc.
+- Ba player tách biệt để công tắc Nhạc/Âm thanh tắt
+  độc lập thật sự và duck chỉ động vào player nhạc;
+  `stopAllSfx()` dừng cả player P1 lẫn player chime.
 
 ### 2.2 Kiến trúc SoundService
 
@@ -414,13 +424,13 @@ chơi (tiền lệ try/catch của Firebase/RevenueCat trong
 #### 2.2.2 Bản thật — `AudioplayersSoundService`
 
 File `lib/services/audioplayers_sound_service.dart`.
-Sở hữu hai `AudioPlayer` (nhạc + SFX) qua backend
+Sở hữu ba `AudioPlayer` (nhạc + P1 + chime) qua backend
 (§2.2.3), giữ trạng thái: hai công tắc (bản gương của
 trạng thái shell — §2.6.2), chỉ số bản nhạc hiện tại,
-cờ tạm dừng vì lifecycle, cờ tạm dừng vì mất focus
-(§2.5), cờ đang duck. Đăng ký nghe: sự kiện hết bản
-nhạc (→ luân phiên §2.4.2), sự kiện hết chime (→ gỡ
-duck §2.3.2), sự kiện đổi focus (§2.5). Vòng đời app
+cờ tạm dừng vì lifecycle, cờ đang duck. Đăng ký nghe:
+sự kiện hết bản nhạc (→ luân phiên §2.4.2), sự kiện
+hết chime (→ gỡ duck §2.3.2). Focus không đi qua
+service (§2.5). Vòng đời app
 đi đúng **một đường**: service **tự đăng ký**
 `WidgetsBindingObserver` của chính nó trong `start()`
 và tự gỡ trong `dispose()`; shell **không** chuyển
@@ -437,7 +447,6 @@ File `lib/services/sound_backend.dart`:
 
 ```dart
 enum SoundEffect { place, complete, masterpiece }
-enum SoundFocusEvent { gained, lost }
 
 abstract interface class SoundPlayerBackend {
   Future<void> preloadSfx();
@@ -450,14 +459,14 @@ abstract interface class SoundPlayerBackend {
   void setMusicVolume(double volume);
   Stream<void> get onMusicComplete;
   Stream<SoundEffect> get onSfxComplete;
-  Stream<SoundFocusEvent> get onFocusChange;
 }
 ```
 
 - Bản thật `AudioplayersSoundBackend` (trong
   `audioplayers_sound_service.dart` hoặc file riêng
-  cùng thư mục `lib/services/`) cài backend bằng hai
-  `AudioPlayer` + hai `AudioContext` tại §2.5.
+  cùng thư mục `lib/services/`) cài backend bằng ba
+  `AudioPlayer` (§2.1.4) + hai `AudioContext` tại §2.5
+  (player P1 và player chime dùng chung context SFX).
 - `AudioplayersSoundService` nhận backend qua
   constructor (mặc định tự dựng bản thật) — test đơn vị
   của service chích `FakeSoundBackend` ghi lại mọi lệnh
@@ -601,27 +610,31 @@ khi service khởi tạo (trước mọi lệnh phát):
   contentType: AndroidContentType.music,
   stayAwake: false))`.
 
-Hành vi khi focus đổi (sự kiện qua
-`SoundPlayerBackend.onFocusChange`):
+Hành vi khi focus đổi — do plugin xử lý phía native,
+service KHÔNG nghe sự kiện focus (audioplayers 6.8.1
+không đưa sự kiện focus nào lên Dart: `AudioEventType`
+chỉ có log/duration/seekComplete/complete/prepared;
+nguồn: `audioplayers_android` 5.3.0 `WrappedPlayer.kt`
+FocusManager onGranted/onLoss):
 
-- **Mất focus** (`lost`): nếu nhạc đang phát → pause
-  nhạc, đặt cờ `focusPaused = true`. SFX không bị ảnh
-  hưởng bởi focus (và không gây mất focus cho app
-  khác vì context của nó là `none`).
-- **Lấy lại focus** (`gained`): chỉ khi
-  `focusPaused == true` **và** `musicEnabled == true`
-  **và** app đang ở tiền cảnh (không đang bị lifecycle
-  tạm dừng) → resume nhạc đúng vị trí đang dở, xoá cờ.
-  Ngoài các điều kiện đó: không lệnh nào.
-- Hai cờ tạm dừng (lifecycle / focus) **độc lập**:
-  resume chỉ xảy ra khi cả hai cờ đều đã gỡ. Gạt công
-  tắc Nhạc tắt trong lúc đang `focusPaused` → stop
-  nhạc và xoá cả hai cờ; gạt bật lại → phát từ đầu bản
-  hiện tại (luật công tắc §2.6.2), không resume dở.
-- Kiểm thử bằng fake backend phát `SoundFocusEvent`
-  giả (SOUND-T1-27..29) — không cần thiết bị thật cho
-  logic này; nghiệm thu máy thật ở §6.2 chỉ xác nhận
-  hành vi đầu-cuối với một app nhạc khác.
+- **Mất focus tạm thời** (cuộc gọi, trợ lý giọng nói):
+  plugin tự pause player nhạc và tự phát tiếp đúng vị
+  trí khi lấy lại focus, chỉ khi player còn ở trạng
+  thái phát. Gạt Nhạc tắt trong lúc đó → `stopMusic()`
+  (§2.6.2) làm player rời trạng thái phát, nên plugin
+  KHÔNG tự phát lại — điều kiện "chỉ phát lại khi công
+  tắc Nhạc bật" được giữ bởi chính luật công tắc.
+- **Mất focus hẳn** (app nhạc khác bắt đầu phát):
+  plugin pause player nhạc và không tự phát lại. Nhạc
+  game chỉ phát lại khi người chơi quay về game
+  (`resumed`, §2.6.4) và `musicEnabled == true` — lệnh
+  resume khi đó xin lại focus.
+- SFX (P1 + chime) dùng context `AndroidAudioFocus.none`
+  nên không làm dừng nhạc của app khác.
+- Kiểm thử: logic ở tầng service chỉ còn cấu hình
+  context (SOUND-T1-29) và các luật lifecycle/công tắc
+  (SOUND-T1-25..28). Hành vi focus đầu-cuối nghiệm thu
+  trên máy thật tại §6.2 mục 3.
 
 ### 2.6 Công tắc, lưu trữ, vòng đời
 
@@ -657,7 +670,8 @@ mẫu `theme_mode_store.dart`:
   đúng, app không sập — mẫu `_onThemeModeChanged`).
 - Ngữ nghĩa gạt (ghim):
   - Nhạc **tắt** → `stopMusic()` ngay (kể cả đang
-    pause vì lifecycle/focus — xoá cả hai cờ tạm dừng).
+    pause vì lifecycle hay vì plugin mất focus — xoá
+    cờ tạm dừng lifecycle).
   - Nhạc **bật** → phát **từ đầu** bản hiện tại
     (`playMusic(currentTrackIndex)`), trừ khi app đang
     ở nền thì chỉ ghi trạng thái, phát khi `resumed`.
@@ -694,7 +708,7 @@ mẫu `theme_mode_store.dart`:
   (§2.2.2): `paused` / `inactive` / `hidden` → pause
   nhạc (giữ vị trí), đặt cờ lifecycle; `resumed` →
   resume đúng vị trí đang dở **chỉ khi** `musicEnabled`
-  và không bị cờ focus chặn (§2.5). Xuống nền không
+  (lệnh resume xin lại focus — §2.5). Xuống nền không
   sinh lệnh SFX nào (sự kiện chơi không xảy ra ở nền).
 - **Tôn trọng im lặng của máy:** phát qua luồng media
   mặc định của Android; app không tự nâng âm lượng hệ
@@ -830,13 +844,13 @@ xanh), phần thân thật để PR feat.
 | File test (mới) | ID được khai |
 |---|---|
 | `test/services/fake_sound_service.dart` | (helper — `FakeSoundService`, `FakeSoundBackend`; không khai ID) |
-| `test/services/sound_service_test.dart` | SOUND-T1-18*..36 phần service (xem bảng 4.2) |
-| `test/services/sound_settings_store_test.dart` | SOUND-T1-22, 23, 32, 33 (phần loader) |
+| `test/services/sound_service_test.dart` | SOUND-T1-25..32, 34..36 |
+| `test/services/sound_settings_store_test.dart` | SOUND-T1-22, 33 |
 | `test/features/jigsaw_play/sound_hook_test.dart` | SOUND-T1-01..07 |
 | `test/features/word_play/sound_hook_test.dart` | SOUND-T1-08, 09 |
 | `test/features/completion/sound_chime_test.dart` | SOUND-T1-10..16 |
-| `test/features/settings/sound_toggles_test.dart` | SOUND-T1-17..21 (phần UI) |
-| `test/app_shell/sound_startup_test.dart` | SOUND-T1-24 + phần shell của 18..21, 32 |
+| `test/features/settings/sound_toggles_test.dart` | SOUND-T1-17 |
+| `test/app_shell/sound_startup_test.dart` | SOUND-T1-18..21, 23, 24 (shell bơm `AudioplayersSoundService` thật với `FakeSoundBackend` + DAO giả, để một ca đọc được cả lệnh backend lẫn lệnh ghi DAO) |
 
 Mỗi ID SOUND-T1-xx được khai **đúng một lần, đúng
 trong file phân bổ của nó** (cổng §7.3 grep gác, theo
@@ -938,11 +952,12 @@ FakeSoundBackend):
   (Nhạc đang bật).
 - **SOUND-T1-26** `resumed` khi Nhạc đang tắt tay →
   0 lệnh resume.
-- **SOUND-T1-27** Focus `lost` khi nhạc đang phát →
-  lệnh pause; focus `gained` → lệnh resume (Nhạc bật,
-  app tiền cảnh).
-- **SOUND-T1-28** Focus `gained` khi Nhạc đang tắt →
-  0 lệnh resume.
+- **SOUND-T1-27** Nhạc đang pause vì `paused`, gạt
+  Nhạc tắt → lệnh `stopMusic`; `resumed` sau đó →
+  0 lệnh resume/phát.
+- **SOUND-T1-28** Gạt Nhạc bật khi app đang ở nền →
+  0 lệnh phát ngay; `resumed` → đúng 1 lệnh phát từ
+  đầu bản hiện tại (§2.6.2).
 - **SOUND-T1-29** Cấu hình context đã ghim được ghi
   lại ở backend giả khi service khởi tạo: context SFX
   có `audioFocus == none`; context nhạc có
@@ -1172,17 +1187,6 @@ Trên A23 của Paul (bản sideload từ main sau merge):
 
 ### 9.3 Chưa có nguồn — cấm tự điền
 
-- **Tên thành viên enum chính xác của sự kiện đổi
-  focus** trong `audioplayers_platform_interface`
-  7.2.0 (đi qua `AudioPlayer.eventStream`): chưa kiểm
-  chứng được từ tài liệu API tại thời điểm viết
-  contract. **Hành vi** focus đã ghim đầy đủ tại §2.5
-  và seam `SoundPlayerBackend.onFocusChange` là bề
-  mặt kiểm thử có hiệu lực; PR feat phải xác nhận tên
-  API thật bằng biên dịch trên bản ghim 6.8.1 và ghi
-  lại trong báo cáo PR — nếu bản ghim không lộ sự kiện
-  focus nào dùng được, DỪNG và báo issue #2 (không tự
-  đổi thiết kế).
 - Số get-size CI 71,4 MB của main `c0f27fb8`: số của
   verdict cổng, phòng không tự đọc được log CI
   (§1.4) — chỉ dùng làm căn cứ ước lượng, không phải
@@ -1216,6 +1220,7 @@ giữ blast radius nhỏ nhất trước mốc phát hành.
 | SA-RL-6: get-size total MAX, trần 150 MB | `tool/check_release_aab.sh` dòng 16–17, 217–228 + S4-03 §7 trên main `c0f27fb8` |
 | AGP 9.3.1 / Kotlin 2.4.20 / minSdk 24 | `android/settings.gradle.kts`, `android/app/build.gradle.kts` trên main `c0f27fb8` |
 | Nguồn gốc 13 asset (hash/LUFS/thời lượng) | Phụ lục A — `SOUND-1-provenance.md` (đo tại máy 15/12/2026) |
+| audioplayers 6.8.1 không đưa sự kiện focus lên Dart; plugin tự pause/phát lại khi mất focus tạm thời, pause không phát lại khi mất hẳn; `PlayerMode.lowLatency` không phát sự kiện completion | Mã nguồn archive pub.dev audioplayers 6.8.1 / audioplayers_platform_interface 7.2.0 (`audio_event.dart`, `player_mode.dart`) / audioplayers_android 5.3.0 (`WrappedPlayer.kt`, `FocusManager.kt`), soát Opus 15/12/2026 |
 
 ### 9.6 Kiểm §12 trước khi nộp (kê khai của phòng)
 
@@ -1238,7 +1243,7 @@ giữ blast radius nhỏ nhất trước mốc phát hành.
 - **§12.5 (định nghĩa viết chặt ngay từ bản đầu):**
   tên hàm/khoá/hằng/đường dẫn/định dạng báo cáo đều
   ghim cứng trong §2; điểm duy nhất chưa có nguồn
-  (tên enum sự kiện focus) tách riêng tại §9.3 với
+  (focus) nay đã có nguồn tại §9.5, không còn điểm treo; §9.3 chỉ còn số CI 71,4 MB với
   luật dừng, không viết thành đặc tả đoán.
 - **§12.6 (quyết định của Paul chỉ tính khi là của
   chính Paul):** §0.2 + §8 — lời duyệt §0 trên đúng

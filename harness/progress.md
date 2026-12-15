@@ -2,6 +2,13 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-15 — SOUND-1: áp 4 CHỈNH của Opus cho contract PR #154 (James)
+
+- Verdict Opus soát contract trên head `1ae75266`: CHỈNH 4 mục. Trước khi áp, phòng **kiểm chứng độc lập 2 claim nền** từ archive pub.dev chính thức của `audioplayers_platform_interface` 7.2.0: (a) `audio_event.dart` — `enum AudioEventType { log, duration, seekComplete, complete, prepared }`, đúng 5 giá trị, không có sự kiện focus; (b) `player_mode.dart` — tài liệu `lowLatency` ghi "the backend won't fire any duration, position or playback completion events". Cả hai khớp verdict.
+- Đã áp nguyên văn: **CHỈNH-1** tách player chime `mediaPlayer` (nguồn duy nhất của `onSfxComplete`) khỏi player P1 `lowLatency`; service sở hữu ba `AudioPlayer` (§2.1.4/§2.2.2/§2.2.3). **CHỈNH-2** focus do plugin xử lý phía native — xoá `SoundFocusEvent`/`onFocusChange` khỏi seam, viết lại §2.5 theo hành vi thật (mất tạm thời: plugin tự pause/phát lại; mất hẳn: pause, phát lại qua `resumed` + công tắc), sửa §2.6.2/§2.6.4, viết lại SOUND-T1-27/28 thành ca lifecycle/công tắc, xoá điểm treo §9.3, cộng dòng nguồn §9.5, sửa §9.6. **CHỈNH-3** bảng §4.1 phân bổ lại "một ID, một file" (service 25..32, 34..36; loader 22, 33; UI chỉ T1-17; shell 18..21, 23, 24). **CHỈNH-4** sửa lỗi chữ Hán lẫn trong §2.1.1 và giấy phép audioplayers MIT (không phải BSD-3-Clause).
+- Kiểm chứng sau áp (grep): `onFocusChange` = 0, `SoundFocusEvent` = 0, `BSD-3-Clause` = 0, `focusPaused` = 0; đủ 12 khối Mới có mặt đúng một lần. Contract mới: 1.251 dòng, sha256 `5f2d3179…`.
+- Còn treo: Opus soát lại head mới + **Paul duyệt lại §0 trên head mới** (lời duyệt cũ gắn với head `1ae75266`) → PR test → PR feat → bước 9 → §6.
+
 ## 2026-12-15 — SOUND-1: mở PR contract (James)
 
 - Cổng thiết kế: verdict Opus `7729463294` CHỈNH-1/CHỈNH-2 (đã áp vào gói thiết kế + kiểm chứng nguồn thật: SA-RL-6 get-size total MAX trần 150 MB tại `tool/check_release_aab.sh`); verdict soát lại cổng đặt 3 điều kiện chốt — contract này thi hành cả ba: (1) bảng nguồn gốc 13 dòng là Phụ lục A `harness/contracts/SOUND-1-provenance.md` đi cùng PR; (2) nguyên văn §2.2/§2.4c đã sửa đăng tại §0.3.1 của contract; (3) nguyên văn phán Q2–Q8 + bitrate 96 kbps của Paul tại §0.2 — lời duyệt §0 của Paul trên đúng head là xác nhận của chính Paul.
