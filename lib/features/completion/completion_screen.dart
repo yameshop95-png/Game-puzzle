@@ -81,6 +81,22 @@ Rect completionRenderRect(Size box, double aspect) {
 bool completionUsesTwoColumns(Size screenSize) =>
     screenSize.width > screenSize.height && screenSize.height < 480;
 
+/// The artwork box of the two-column landscape
+/// branch (contract UI-3.1 erratum-2 of
+/// 2026-12-14, §2.1 clause (3), pinned by
+/// UI31-T1-24): [body] is the screen body under
+/// the AppBar, already minus the horizontal
+/// content padding; the box is half of it wide
+/// and its height minus the 40dp vertical
+/// content padding (24 above, 16 below), floored
+/// at 0.
+///
+/// Stub for the erratum-2 test PR: the feat PR
+/// gives this function its body and the landscape
+/// branch its call; until then it returns a
+/// placeholder, so UI31-T1-24 is red by design.
+Size completionLandscapeBoxSize(Size body) => Size.zero;
+
 /// The pinned widget keys of the landscape branch
 /// (contract UI-3.1 erratum §2.1 clause (2)): the
 /// two-column `Row` and the right column's own

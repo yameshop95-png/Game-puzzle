@@ -28,6 +28,24 @@
 //   still anchors to the rendered rect (§0.3
 //   oracle), and the ritual (both caps, every tier)
 //   runs exactly as in the single-column branch.
+//
+// Erratum-2 (14/12/2026) §4.5 extends this file
+// under controlled scope: UI31-T1-17 and
+// UI31-T1-18 are re-locked (the button cluster
+// moves to the foot of the right column, so the
+// landscape region becomes the full body height
+// under the AppBar and the box grows to 404x288
+// at 856x384), UI31-T1-21..23 are new, and the
+// two landscape goldens are re-locked to the new
+// layout. The box size comes from the pure
+// `completionLandscapeBoxSize`, whose own case
+// (UI31-T1-24) lives in
+// test/ui/completion_landscape_box_size_test.dart.
+// On the test branch the screen still draws the
+// erratum-1 layout and the pure function is a
+// pinned stub, so the re-locked and new cases
+// are RED by design; the feat PR must turn them
+// green without editing this file.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -262,6 +280,57 @@ Future<void> _shot(WidgetTester tester, {required bool masterpiece}) async {
   }
 }
 
+/// Pumps the completion screen the way
+/// [_pumpScreen] does, plus the two knobs the
+/// erratum-2 cases need: a Play again callback
+/// (the button cases count its calls) and a text
+/// scale (the no-overflow matrix). The branch
+/// decision reads the screen size, which the
+/// MediaQuery override preserves.
+Future<void> _pumpCompletion(
+  WidgetTester tester, {
+  ImageProvider? image,
+  String? story = _story,
+  bool isMasterpiece = false,
+  bool disableAnimations = false,
+  VoidCallback? onPlayAgain,
+  double textScale = 1.0,
+}) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: disableAnimations,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: CompletionScreen(
+            key: UniqueKey(),
+            puzzleName: 'Niagara',
+            elapsed: const Duration(seconds: 298),
+            isMasterpiece: isMasterpiece,
+            image: image,
+            story: story,
+            onPlayAgain: onPlayAgain,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Whether [inner] lies wholly inside [outer],
+/// with half a dp of slack on every edge (the
+/// no-overflow matrix reads the button cluster
+/// against the right column this way).
+bool _rectInside(Rect inner, Rect outer) {
+  return inner.left >= outer.left - 0.5 &&
+      inner.top >= outer.top - 0.5 &&
+      inner.right <= outer.right + 0.5 &&
+      inner.bottom <= outer.bottom + 0.5;
+}
+
 void main() {
   setUpAll(() async {
     await _loadFamily('Fraunces', const [
@@ -279,14 +348,16 @@ void main() {
     CompletionScreen.debugRitualTierOverride = null;
   });
 
-  // Mutants this case must catch (§5): the feat
-  // keeps the single column in landscape (the box
-  // falls back to ~126x96 and the story leaves the
-  // viewport); boxWidth skips the 48dp padding
-  // subtraction (404 -> 428); boxHeight keeps the
-  // 50%-of-region law (152 -> 96); the left column
-  // scrolls together with the right (the artwork
-  // box moves when the text column is dragged).
+  // Mutants this case must catch (§5, as amended
+  // by erratum-2 §4.5): the feat keeps the single
+  // column in landscape (the box falls back to
+  // ~126x96 and the story leaves the viewport);
+  // boxWidth skips the 48dp padding subtraction
+  // (404 -> 428); boxHeight keeps the erratum-1
+  // law — the region still loses the button strip
+  // (288 -> 152); the left column scrolls together
+  // with the right (the artwork box moves when
+  // the text column is dragged).
   testWidgets('UI31-T1-17 landscape geometry at 856x384', (tester) async {
     _useSurface(tester, 856, 384);
     final image = await _pngOfSize(tester, 1600, 1216);
@@ -307,11 +378,11 @@ void main() {
 
     final box = tester.getRect(find.byType(Image));
     expect(box.width, closeTo(404, 1), reason: 'landscape box width');
-    expect(box.height, closeTo(152, 1), reason: 'landscape box height');
+    expect(box.height, closeTo(288, 1), reason: 'landscape box height');
 
     final render = _containRect(box, 1600 / 1216);
-    expect(render.width, closeTo(200, 1), reason: 'rendered width');
-    expect(render.height, closeTo(152, 1), reason: 'rendered height');
+    expect(render.width, closeTo(379, 1), reason: 'rendered width');
+    expect(render.height, closeTo(288, 1), reason: 'rendered height');
 
     // The seal oracle (§0.3) on the landscape
     // rendered rect: 36x36, inset 8dp from its
@@ -383,10 +454,12 @@ void main() {
   // the height < 480 conjunct (caught at 800x480
   // and 1180x834); dropping the width > height
   // conjunct (caught at 400x479); a <= 480
-  // threshold (caught at 800x480); dropping the
-  // max(0, ...) floor on the box height (caught at
-  // 800x220, where the region is shorter than the
-  // 40dp vertical padding).
+  // threshold (caught at 800x480). Dropping the
+  // max(0, ...) floor on the box height is NOT
+  // caught here anymore (erratum-2 §4.5-A: at
+  // 800x220 the new region is 164dp, so the box
+  // is 124 with or without the floor) — that
+  // mutant moved to UI31-T1-24.
   testWidgets('UI31-T1-18 the 480dp activation boundary', (tester) async {
     // The pure function's truth table (§2.1
     // clause (2)): the decision reads the SCREEN
@@ -436,14 +509,17 @@ void main() {
         );
       }
       if (width == 800 && height == 220) {
-        // The floor: the region (28dp) is shorter
-        // than the 40dp vertical padding, so the
-        // box height floors at exactly 0 — and
+        // Erratum-2: the landscape region is the
+        // full body height under the AppBar (the
+        // button strip no longer eats into it), so
+        // regionHeight = 220 - 56 = 164 and the box
+        // is 164 - 40 = 124 — the max(0, ...) floor
+        // no longer bites at this surface, and
         // nothing throws.
         expect(
           tester.getRect(find.byType(Image)).height,
-          closeTo(0, 0.5),
-          reason: 'the box height floors at 0 at 800x220',
+          closeTo(124, 1),
+          reason: 'the box height is 124 at 800x220',
         );
       }
       expect(
@@ -574,6 +650,410 @@ void main() {
       expect(opacity, 1.0, reason: 'the story rests at full opacity');
     }
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  // Mutants this case must catch (§5 erratum-2):
+  // the button cluster stays a full-width strip
+  // below the region (the erratum-1 tree); a
+  // button sits inside the right column's scroll
+  // view (it scrolls away with the story); a
+  // button sits inside the ritual-skip Listener
+  // (a tap on it would jump the ritual to its
+  // end); the Listener shrinks off the artwork
+  // box or the text tier (the control taps stop
+  // skipping).
+  testWidgets('UI31-T1-21 buttons at the foot of the right column', (
+    tester,
+  ) async {
+    final playButton = find.byType(ElevatedButton);
+    final backButton = find.byType(TextButton);
+
+    // --- Placement and geometry (856x384, image
+    // present, the ritual already rested).
+    _useSurface(tester, 856, 384);
+    final image = await _pngOfSize(tester, 1600, 1216);
+    await _pumpCompletion(
+      tester,
+      image: image,
+      story: _storyLong,
+      disableAnimations: true,
+    );
+    await _letDecode(tester);
+
+    // Both buttons are descendants of the
+    // two-column row, and neither is a descendant
+    // of the right column's scroll view.
+    expect(
+      find.descendant(of: find.byKey(_landscapeRow), matching: playButton),
+      findsOneWidget,
+      reason: 'Play again lives in the landscape row',
+    );
+    expect(
+      find.descendant(of: find.byKey(_landscapeRow), matching: backButton),
+      findsOneWidget,
+      reason: 'Back to themes lives in the landscape row',
+    );
+    expect(
+      find.descendant(of: find.byKey(_textScroll), matching: playButton),
+      findsNothing,
+      reason: 'Play again is outside the text scroll view',
+    );
+    expect(
+      find.descendant(of: find.byKey(_textScroll), matching: backButton),
+      findsNothing,
+      reason: 'Back to themes is outside the text scroll view',
+    );
+
+    // The two columns side by side (a relation,
+    // never an absolute gap or column width —
+    // neither is a contract number): the right
+    // column starts strictly right of the artwork
+    // box and ends on screen.
+    final box = tester.getRect(find.byType(Image));
+    final column = tester.getRect(find.byKey(_textScroll));
+    expect(
+      column.left,
+      greaterThan(box.right),
+      reason: 'the right column clears the artwork box',
+    );
+    expect(
+      column.right,
+      lessThanOrEqualTo(856),
+      reason: 'the right column stays on screen',
+    );
+
+    // Back to themes rests on the bottom edge of
+    // the content region: the row's own bottom,
+    // which is the screen's bottom minus the 16dp
+    // bottom padding. Play again sits above it
+    // with a positive gap.
+    final rowRect = tester.getRect(find.byKey(_landscapeRow));
+    final playRect = tester.getRect(playButton);
+    var backRect = tester.getRect(backButton);
+    expect(
+      backRect.bottom,
+      closeTo(rowRect.bottom, 1),
+      reason: 'Back to themes is pinned to the foot of the right column',
+    );
+    expect(
+      rowRect.bottom,
+      closeTo(384 - 16, 1),
+      reason: 'the content region ends 16dp above the screen edge',
+    );
+    expect(
+      backRect.top - playRect.bottom,
+      greaterThan(0),
+      reason: 'Play again sits above Back to themes with a gap',
+    );
+
+    // Dragging the text column moves neither the
+    // buttons nor the artwork box.
+    await tester.drag(find.byKey(_textScroll), const Offset(0, -100));
+    await tester.pumpAndSettle();
+    expect(
+      _textScrollPosition(tester).pixels,
+      greaterThan(0),
+      reason: 'the drag scrolled the text column',
+    );
+    final boxAfter = tester.getRect(find.byType(Image));
+    expect(boxAfter.left, closeTo(box.left, 0.5));
+    expect(boxAfter.top, closeTo(box.top, 0.5));
+    expect(boxAfter.width, closeTo(box.width, 0.5));
+    expect(boxAfter.height, closeTo(box.height, 0.5));
+    final playAfter = tester.getRect(playButton);
+    expect(playAfter.left, closeTo(playRect.left, 0.5));
+    expect(playAfter.top, closeTo(playRect.top, 0.5));
+    expect(playAfter.width, closeTo(playRect.width, 0.5));
+    expect(playAfter.height, closeTo(playRect.height, 0.5));
+    backRect = tester.getRect(backButton);
+    expect(backRect.bottom, closeTo(rowRect.bottom, 1));
+    expect(tester.takeException(), isNull);
+
+    // --- The same bottom anchor with no artwork
+    // (§2.1 erratum-2 clause (6)): the anchor is
+    // the content region, never the artwork box.
+    await _pumpCompletion(tester, disableAnimations: true);
+    await tester.pump();
+    final rowNoArt = tester.getRect(find.byKey(_landscapeRow));
+    final backNoArt = tester.getRect(backButton);
+    expect(
+      backNoArt.bottom,
+      closeTo(rowNoArt.bottom, 1),
+      reason: 'with no artwork the buttons keep the same bottom anchor',
+    );
+    expect(tester.takeException(), isNull);
+
+    // --- A tap on a button is the button's own
+    // behaviour and never skips the ritual. The
+    // value read is the story layer's opacity —
+    // the layer the ritual's one controller
+    // drives and _skip() pushes to its end state
+    // (the UI31-T1-20 read pattern).
+    var playAgainCalls = 0;
+    await _pumpCompletion(
+      tester,
+      image: MemoryImage(_onePixelPng),
+      onPlayAgain: () => playAgainCalls++,
+    );
+    expect(
+      tester.hasRunningAnimations,
+      isTrue,
+      reason: 'the ritual is running',
+    );
+    await tester.tap(playButton);
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(playAgainCalls, 1, reason: 'Play again keeps its own callback');
+    final afterPlay = _opacitiesAbove(find.text(_story));
+    expect(afterPlay, isNotEmpty);
+    for (final opacity in afterPlay) {
+      expect(
+        opacity,
+        lessThan(1.0),
+        reason: 'a tap on Play again does not skip the ritual',
+      );
+    }
+
+    await _pumpCompletion(tester, image: MemoryImage(_onePixelPng));
+    await tester.tap(backButton);
+    await tester.pump(const Duration(milliseconds: 16));
+    final afterBack = _opacitiesAbove(find.text(_story));
+    expect(afterBack, isNotEmpty);
+    for (final opacity in afterBack) {
+      expect(
+        opacity,
+        lessThan(1.0),
+        reason: 'a tap on Back to themes does not skip the ritual',
+      );
+    }
+
+    // --- Controls (the fence): a tap on the
+    // artwork box or on the text tier DOES skip,
+    // so the same read lands on the end value.
+    await _pumpCompletion(tester, image: MemoryImage(_onePixelPng));
+    await tester.tap(find.byType(Image));
+    await tester.pump(const Duration(milliseconds: 16));
+    final afterBox = _opacitiesAbove(find.text(_story));
+    expect(afterBox, isNotEmpty);
+    for (final opacity in afterBox) {
+      expect(
+        opacity,
+        1.0,
+        reason: 'a tap on the artwork box skips the ritual',
+      );
+    }
+
+    await _pumpCompletion(tester, image: MemoryImage(_onePixelPng));
+    await tester.tap(find.byKey(_textScroll));
+    await tester.pump(const Duration(milliseconds: 16));
+    final afterText = _opacitiesAbove(find.text(_story));
+    expect(afterText, isNotEmpty);
+    for (final opacity in afterText) {
+      expect(
+        opacity,
+        1.0,
+        reason: 'a tap on the text tier skips the ritual',
+      );
+    }
+
+    // The text-tier control with no artwork: the
+    // story rests from the first frame when there
+    // is no picture (verdict 7585734969, C3), so
+    // it carries no opacity layer to read; the
+    // observable is the ritual controller itself —
+    // running before the tap, stopped by the
+    // skip. The tapped tier carries no ink splash
+    // that could fake the stop (the reason the
+    // button cases above read a value instead).
+    await _pumpCompletion(tester);
+    expect(
+      tester.hasRunningAnimations,
+      isTrue,
+      reason: 'the ritual is running with no artwork',
+    );
+    await tester.tap(find.byKey(_textScroll));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(
+      tester.hasRunningAnimations,
+      isFalse,
+      reason: 'a tap on the text tier skips the ritual with no artwork',
+    );
+    expect(tester.takeException(), isNull);
+
+    // --- No overflow, buttons whole, at the
+    // three pinned combinations, with and without
+    // artwork (§2.1 erratum-2 clause (3)).
+    for (final (width, height, scale) in [
+      (856.0, 384.0, 1.0),
+      (856.0, 384.0, 2.0),
+      (800.0, 220.0, 1.0),
+    ]) {
+      for (final withArt in [true, false]) {
+        _useSurface(tester, width, height);
+        await _pumpCompletion(
+          tester,
+          image: withArt ? MemoryImage(_onePixelPng) : null,
+          disableAnimations: true,
+          textScale: scale,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'no overflow at ${width}x$height scale $scale '
+              'artwork $withArt',
+        );
+        final row = tester.getRect(find.byKey(_landscapeRow));
+        final tier = tester.getRect(find.byKey(_textScroll));
+        // The right column's rect, read from the
+        // row itself: the box (or, with no artwork,
+        // the reserved empty column) takes the
+        // content width's left half (§2.1 clause
+        // (3) and erratum-2 clause (6)), so the
+        // right column is the row's right half. The
+        // text tier's own rect is NOT the column —
+        // its width is the feat's business.
+        final columnRect = Rect.fromLTRB(
+          row.center.dx,
+          row.top,
+          row.right,
+          row.bottom,
+        );
+        final play = tester.getRect(playButton);
+        final back = tester.getRect(backButton);
+        expect(
+          _rectInside(play, columnRect),
+          isTrue,
+          reason: 'Play again lies wholly in the right column at '
+              '${width}x$height scale $scale artwork $withArt',
+        );
+        expect(
+          _rectInside(back, columnRect),
+          isTrue,
+          reason: 'Back to themes lies wholly in the right column at '
+              '${width}x$height scale $scale artwork $withArt',
+        );
+        expect(
+          back.bottom,
+          closeTo(row.bottom, 1),
+          reason: 'the bottom anchor holds at ${width}x$height '
+              'scale $scale artwork $withArt',
+        );
+        expect(
+          play.expandToInclude(back).overlaps(tier),
+          isFalse,
+          reason: 'the button cluster never overlaps the text tier at '
+              '${width}x$height scale $scale artwork $withArt',
+        );
+      }
+    }
+  });
+
+  // Mutants this case must catch (§5 erratum-2):
+  // the landscape box follows the erratum-1 law
+  // (288 -> 152 high, because the region still
+  // loses the button strip); the masterpiece in
+  // landscape draws the ordinary seal.
+  testWidgets('UI31-T1-22 masterpiece geometry in landscape', (tester) async {
+    _useSurface(tester, 856, 384);
+    final image = await _pngOfSize(tester, 1600, 1216);
+    await _pumpScreen(
+      tester,
+      image: image,
+      isMasterpiece: true,
+      disableAnimations: true,
+    );
+    await _letDecode(tester);
+
+    final box = tester.getRect(find.byType(Image));
+    expect(box.width, closeTo(404, 1), reason: 'landscape box width');
+    expect(box.height, closeTo(288, 1), reason: 'landscape box height');
+
+    final render = _containRect(box, 1600 / 1216);
+    expect(render.width, closeTo(379, 1), reason: 'rendered width');
+    expect(render.height, closeTo(288, 1), reason: 'rendered height');
+
+    // The gold seal oracle (§0.3) on the new
+    // rendered rect — the first numeric pin of
+    // the gold seal in landscape (golden T1-19
+    // alone covered it before): 36x36, inset 8dp
+    // from the rendered rect's right and bottom
+    // edges. The gold face carries its own key;
+    // the ordinary seal never does, so the key's
+    // presence is also the variant assert.
+    expect(
+      find.byKey(_sealMasterpiece),
+      findsOneWidget,
+      reason: 'the masterpiece draws the gold seal in landscape',
+    );
+    final seal = tester.getRect(find.byKey(_sealMasterpiece));
+    expect(seal.width, closeTo(36, 0.5), reason: 'gold seal is 36dp wide');
+    expect(seal.height, closeTo(36, 0.5), reason: 'gold seal is 36dp high');
+    expect(
+      seal.left,
+      closeTo(render.right - 8 - 36, 0.5),
+      reason: 'gold seal left follows the rendered rect',
+    );
+    expect(
+      seal.top,
+      closeTo(render.bottom - 8 - 36, 0.5),
+      reason: 'gold seal top follows the rendered rect',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  // Mutants this case must catch (§5 erratum-2,
+  // the §4.5-C table — one assert each): the box
+  // follows the old law (152 high); the square
+  // picture hugs the box's left edge instead of
+  // centring; the box skips the 40dp vertical
+  // padding subtraction (328 high); the square
+  // render breaks its 1:1 ratio and stretches to
+  // fill the box.
+  testWidgets('UI31-T1-23 square picture in landscape', (tester) async {
+    _useSurface(tester, 856, 384);
+    final image = await _pngOfSize(tester, 1000, 1000);
+    await _pumpScreen(tester, image: image, disableAnimations: true);
+    await _letDecode(tester);
+
+    final box = tester.getRect(find.byType(Image));
+    expect(box.width, closeTo(404, 1), reason: 'landscape box width');
+    expect(box.height, closeTo(288, 1), reason: 'landscape box height');
+
+    // A 1:1 picture in a 404x288 box renders
+    // 288x288, centred: (404 - 288) / 2 = 58dp of
+    // box to its left, its bottom edge on the
+    // box's bottom edge. (Under the erratum-1 law
+    // this same picture rendered 152x152.)
+    final render = _containRect(box, 1.0);
+    expect(render.width, closeTo(288, 1), reason: 'rendered width');
+    expect(render.height, closeTo(288, 1), reason: 'rendered height');
+    expect(
+      render.left - box.left,
+      closeTo(58, 1),
+      reason: 'the square render is centred in the box',
+    );
+    expect(
+      render.bottom,
+      closeTo(box.bottom, 0.5),
+      reason: 'the render bottom rests on the box bottom',
+    );
+
+    // The seal oracle (§0.3) ties the oracle rect
+    // to the real anchor, as in UI31-T1-17: the
+    // seal sits inside the rendered rect's
+    // bottom-right corner.
+    final seal = tester.getRect(find.byKey(_seal));
+    expect(
+      seal.left,
+      closeTo(render.right - 8 - 36, 0.5),
+      reason: 'seal left follows the rendered rect',
+    );
+    expect(
+      seal.top,
+      closeTo(render.bottom - 8 - 36, 0.5),
+      reason: 'seal top follows the rendered rect',
+    );
     expect(tester.takeException(), isNull);
   });
 }
