@@ -34,10 +34,33 @@ class SettingsScreen extends StatelessWidget {
   /// Reports a new choice the moment it is tapped.
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
+  /// The Music toggle's current value (contract
+  /// SOUND-1 §2.6.3): the Music row renders only
+  /// when BOTH this and [onMusicEnabledChanged]
+  /// are passed — the shell always passes both;
+  /// standalone surfaces (the locked tests and
+  /// goldens) pass neither, so their layout stays
+  /// byte-identical.
+  final bool? musicEnabled;
+
+  /// Reports a Music toggle change to the shell.
+  final ValueChanged<bool>? onMusicEnabledChanged;
+
+  /// The Sound effects toggle's current value;
+  /// same rendering rule as [musicEnabled].
+  final bool? soundEnabled;
+
+  /// Reports a Sound effects toggle change.
+  final ValueChanged<bool>? onSoundEnabledChanged;
+
   const SettingsScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
+    this.musicEnabled,
+    this.onMusicEnabledChanged,
+    this.soundEnabled,
+    this.onSoundEnabledChanged,
   });
 
   @override

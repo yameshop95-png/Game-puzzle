@@ -11,6 +11,7 @@ import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
+import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_board_painter.dart';
 import 'jigsaw_layout.dart';
@@ -90,6 +91,20 @@ class JigsawPlayScreen extends StatefulWidget {
   /// no-op and the fresh-board behaviour is untouched.
   final ProgressDao? progressDao;
 
+  /// The sound service the shell hands down
+  /// (contract SOUND-1 §2.3.1): the screen calls
+  /// playPlace() once per drop that lands a piece
+  /// home. Null in surfaces that never sound (the
+  /// locked pre-SOUND-1 suites): silence, and the
+  /// play behaviour is untouched.
+  ///
+  /// STUB for the SOUND-1 test PR: the parameter
+  /// exists so the SOUND-T1 hook tests compile;
+  /// the screen ignores it until the feat PR adds
+  /// the call, so the cases pinning the P1 hook
+  /// are red by design.
+  final SoundService? soundService;
+
   const JigsawPlayScreen({
     super.key,
     required this.asset,
@@ -100,6 +115,7 @@ class JigsawPlayScreen extends StatefulWidget {
     this.onCompleted,
     this.initialSave,
     this.progressDao,
+    this.soundService,
   });
 
   @override

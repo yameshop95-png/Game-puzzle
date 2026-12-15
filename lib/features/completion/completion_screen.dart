@@ -31,6 +31,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 
 /// The ritual's total length: 600 + 500 + 700 ms of
@@ -165,6 +166,21 @@ class CompletionScreen extends StatefulWidget {
   /// Optional; absent renders the S1-05 layout.
   final ImageProvider? image;
 
+  /// The sound service the shell hands down
+  /// (contract SOUND-1 §2.3.2): when present, the
+  /// screen calls playCompletion exactly once in
+  /// initState, at the ritual's first frame.
+  /// Optional; absent keeps the silent pre-SOUND-1
+  /// behaviour, so existing callers and locked
+  /// tests are untouched.
+  ///
+  /// STUB for the SOUND-1 test PR: the parameter
+  /// exists so the SOUND-T1 chime tests compile;
+  /// the screen ignores it until the feat PR adds
+  /// the call, so the cases pinning the chime are
+  /// red by design.
+  final SoundService? soundService;
+
   /// The puzzle's full story text (`PuzzleAsset.textEn`,
   /// contract S4-05 §2). Optional; absent renders the
   /// S1-05 layout.
@@ -179,6 +195,7 @@ class CompletionScreen extends StatefulWidget {
     this.onPlayAgain,
     this.image,
     this.story,
+    this.soundService,
   });
 
   /// The tier the ritual runs when no test override

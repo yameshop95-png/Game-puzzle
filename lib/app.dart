@@ -24,6 +24,7 @@ import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
 import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
+import 'services/sound_service.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
 import 'theme/paper_fox_theme.dart';
@@ -141,6 +142,30 @@ class MyApp extends StatefulWidget {
   /// default, Light.
   final ThemeMode initialThemeMode;
 
+  /// The stored sound choices in effect from the
+  /// first frame (contract SOUND-1 §2.2.4/§2.6.1):
+  /// the entry point reads them before runApp
+  /// (loadInitialSoundSettings) and passes them
+  /// here; tests that pass nothing get Paul's Q4
+  /// defaults — both toggles on, track index 0.
+  ///
+  /// STUB for the SOUND-1 test PR: the fields
+  /// exist so the SOUND-T1 shell tests compile;
+  /// the shell ignores them until the feat PR
+  /// wires the service, so the cases pinning
+  /// shell sound behaviour are red by design.
+  final bool initialMusicEnabled;
+  final bool initialSoundEnabled;
+  final int initialMusicTrackIndex;
+
+  /// Sound service override (contract SOUND-1
+  /// §2.2.4): tests inject a service over a
+  /// recording fake backend; production and the
+  /// shell's own default build the real
+  /// AudioplayersSoundService. Unused while the
+  /// SOUND-1 stub stands (see above).
+  final SoundService? soundService;
+
   /// Continue-card provider override (contract UI-4
   /// §2.1), following the [themeProvider] precedent:
   /// tests inject a fake; when null the shell builds
@@ -161,6 +186,10 @@ class MyApp extends StatefulWidget {
     this.analytics,
     this.gameConfig,
     this.initialThemeMode = ThemeMode.light,
+    this.initialMusicEnabled = true,
+    this.initialSoundEnabled = true,
+    this.initialMusicTrackIndex = 0,
+    this.soundService,
   });
 
   @override
