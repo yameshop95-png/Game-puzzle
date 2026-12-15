@@ -24,6 +24,8 @@ import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
 import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
+import 'services/sound_service.dart';
+import 'services/sound_settings_store.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
 import 'theme/paper_fox_theme.dart';
@@ -141,6 +143,25 @@ class MyApp extends StatefulWidget {
   /// default, Light.
   final ThemeMode initialThemeMode;
 
+  /// The stored sound choices in effect from the
+  /// first frame (contract SOUND-1 §2.2.4/§2.6.1):
+  /// the entry point reads them before runApp
+  /// (loadInitialSoundSettings) and passes them
+  /// here; tests that pass nothing get Paul's Q4
+  /// defaults — both toggles on, track index 0.
+  final bool initialMusicEnabled;
+  final bool initialSoundEnabled;
+  final int initialMusicTrackIndex;
+
+  /// Sound service override (contract SOUND-1
+  /// §2.2.4): tests inject a service over a
+  /// recording fake backend; the entry points
+  /// inject the real AudioplayersSoundService
+  /// built from the initial values above; when
+  /// null the shell falls back to the silent
+  /// NoOp service.
+  final SoundService? soundService;
+
   /// Continue-card provider override (contract UI-4
   /// §2.1), following the [themeProvider] precedent:
   /// tests inject a fake; when null the shell builds
@@ -161,6 +182,10 @@ class MyApp extends StatefulWidget {
     this.analytics,
     this.gameConfig,
     this.initialThemeMode = ThemeMode.light,
+    this.initialMusicEnabled = true,
+    this.initialSoundEnabled = true,
+    this.initialMusicTrackIndex = 0,
+    this.soundService,
   });
 
   @override
@@ -213,6 +238,28 @@ class _MyAppState extends State<MyApp> {
     analytics: _analytics,
   );
 
+  /// The sound wiring (contract SOUND-1 §2.2.4):
+  /// the shell owns the one service for the app's
+  /// whole life. The entry points build the real
+  /// audioplayers service from the stored initial
+  /// values — with the rotation callback that
+  /// persists the track index through the shared
+  /// DAO — and hand it over here; a shell built
+  /// without one (unit/widget tests, where no
+  /// audio plugin exists) falls back to the
+  /// silent NoOp service, so merely pumping the
+  /// shell never touches a real player.
+  late final SoundService _soundService =
+      widget.soundService ?? const NoOpSoundService();
+
+  /// The two toggle states in effect (§2.6.2):
+  /// the shell is their source of truth, starting
+  /// from the values the entry point read before
+  /// runApp, mirrored into the service and the
+  /// settings table on every change.
+  late bool _musicEnabled = widget.initialMusicEnabled;
+  late bool _soundEnabled = widget.initialSoundEnabled;
+
   @override
   void initState() {
     super.initState();
@@ -221,6 +268,56 @@ class _MyAppState extends State<MyApp> {
     // State objects are created once per app
     // run, and nothing re-fires it on resume.
     _analytics.logAppOpen();
+    // Contract SOUND-1 §2.2.4: the sound service
+    // starts in a post-frame callback beside the
+    // open event — preloads the effects and, when
+    // Music is on, starts the rotation.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _soundService.start();
+    });
+  }
+
+  @override
+  void dispose() {
+    _soundService.dispose();
+    super.dispose();
+  }
+
+  /// Applies a Music toggle change (§2.6.2): the
+  /// state flips at once, the service is told,
+  /// and the choice is written back so the next
+  /// cold start opens in it. A failed write never
+  /// crashes and never blocks the change.
+  void _onMusicEnabledChanged(bool enabled) {
+    setState(() => _musicEnabled = enabled);
+    _soundService.setMusicEnabled(enabled);
+    () async {
+      try {
+        await _dao.setSetting(
+          musicEnabledSettingKey,
+          enabled ? soundSettingOn : soundSettingOff,
+        );
+      } catch (_) {
+        // The choice still applies for this run.
+      }
+    }();
+  }
+
+  /// Applies a Sound effects toggle change; the
+  /// mirror of [_onMusicEnabledChanged].
+  void _onSoundEnabledChanged(bool enabled) {
+    setState(() => _soundEnabled = enabled);
+    _soundService.setSoundEnabled(enabled);
+    () async {
+      try {
+        await _dao.setSetting(
+          soundEnabledSettingKey,
+          enabled ? soundSettingOn : soundSettingOff,
+        );
+      } catch (_) {
+        // The choice still applies for this run.
+      }
+    }();
   }
 
   /// The game tuning values (contract S3-04,
@@ -516,6 +613,7 @@ class _MyAppState extends State<MyApp> {
           _analytics,
           gridSize: card.gridSize,
           initialSave: save,
+          soundService: _soundService,
         ),
       ),
     );
@@ -641,8 +739,15 @@ class _MyAppState extends State<MyApp> {
           gridSizes: _gameConfig.gridSizes,
           isMasterpiece: asset.masterpiece,
           defaultGridSize: resolved,
-          onJigsawSelected: (gs) =>
-              _startJigsaw(context, _dao, asset, tolerance, gs, _analytics),
+          onJigsawSelected: (gs) => _startJigsaw(
+            context,
+            _dao,
+            asset,
+            tolerance,
+            gs,
+            _analytics,
+            soundService: _soundService,
+          ),
           onWordsSelected: () {
             // Contract S4-01 (SA-AN-5): the start
             // event fires at the navigation point,
@@ -654,7 +759,8 @@ class _MyAppState extends State<MyApp> {
             );
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) => _wordScreen(context, _dao, asset, _analytics),
+                builder: (_) =>
+                    _wordScreen(context, _dao, asset, _analytics, _soundService),
               ),
             );
           },
@@ -685,6 +791,20 @@ class _MyAppState extends State<MyApp> {
             themeMode: _themeMode,
             onThemeModeChanged: (mode) {
               _onThemeModeChanged(mode);
+              setRouteState(() {});
+            },
+            // Contract SOUND-1 §2.6.3: the shell
+            // always wires both sound rows; the
+            // route rebuilds on every flip, like
+            // the theme radio above.
+            musicEnabled: _musicEnabled,
+            onMusicEnabledChanged: (enabled) {
+              _onMusicEnabledChanged(enabled);
+              setRouteState(() {});
+            },
+            soundEnabled: _soundEnabled,
+            onSoundEnabledChanged: (enabled) {
+              _onSoundEnabledChanged(enabled);
               setRouteState(() {});
             },
           ),
@@ -734,8 +854,9 @@ Future<void> _startJigsaw(
   PuzzleAsset asset,
   double tolerance,
   int gridSize,
-  AnalyticsService analytics,
-) async {
+  AnalyticsService analytics, {
+  SoundService? soundService,
+}) async {
   if (_jigsawStartInFlight) return;
   _jigsawStartInFlight = true;
   try {
@@ -793,6 +914,7 @@ Future<void> _startJigsaw(
           analytics,
           gridSize: gridSize,
           initialSave: save,
+          soundService: soundService,
         ),
       ),
     );
@@ -826,6 +948,7 @@ JigsawPlayScreen _playScreen(
   AnalyticsService analytics, {
   int gridSize = 3,
   InProgressSave? initialSave,
+  SoundService? soundService,
 }) {
   return JigsawPlayScreen(
     asset: asset,
@@ -840,6 +963,9 @@ JigsawPlayScreen _playScreen(
     // always a fresh board (§1.3).
     progressDao: dao,
     initialSave: initialSave,
+    // Contract SOUND-1 §2.3.1: the shell's sound
+    // service rides down so a home landing sounds.
+    soundService: soundService,
     onCompleted: (elapsed) => _onPuzzleCompleted(
       context,
       dao,
@@ -848,6 +974,7 @@ JigsawPlayScreen _playScreen(
       elapsed,
       analytics,
       gridSize: gridSize,
+      soundService: soundService,
     ),
   );
 }
@@ -866,6 +993,7 @@ Future<void> _onPuzzleCompleted(
   Duration elapsed,
   AnalyticsService analytics, {
   int gridSize = 3,
+  SoundService? soundService,
 }) async {
   // Contract S4-01 (SA-AN-5): the completion
   // event carries the very elapsed value this
@@ -916,6 +1044,10 @@ Future<void> _onPuzzleCompleted(
         ),
         story: asset.textEn,
         isMasterpiece: asset.masterpiece,
+        // Contract SOUND-1 §2.3.2: the shell's
+        // sound service rides down so the chime
+        // sounds at the ritual's first frame.
+        soundService: soundService,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event
@@ -935,6 +1067,7 @@ Future<void> _onPuzzleCompleted(
                 tolerance,
                 analytics,
                 gridSize: gridSize,
+                soundService: soundService,
               ),
             ),
           );
@@ -951,6 +1084,7 @@ WordPlayScreen _wordScreen(
   ProgressDao dao,
   PuzzleAsset asset,
   AnalyticsService analytics,
+  SoundService? soundService,
 ) {
   return WordPlayScreen(
     asset: asset,
@@ -961,7 +1095,7 @@ WordPlayScreen _wordScreen(
     image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
     rng: _seededRng(),
     onCompleted: (elapsed) =>
-        _onWordCompleted(context, dao, asset, elapsed, analytics),
+        _onWordCompleted(context, dao, asset, elapsed, analytics, soundService),
   );
 }
 
@@ -978,6 +1112,7 @@ Future<void> _onWordCompleted(
   PuzzleAsset asset,
   Duration elapsed,
   AnalyticsService analytics,
+  SoundService? soundService,
 ) async {
   // Contract S4-01 (SA-AN-5): the completion
   // event carries the very elapsed value this
@@ -1016,6 +1151,10 @@ Future<void> _onWordCompleted(
         ),
         story: asset.textEn,
         isMasterpiece: asset.masterpiece,
+        // Contract SOUND-1 §2.3.2: the chime
+        // sounds on the word path too, through
+        // this same completion screen.
+        soundService: soundService,
         onPlayAgain: () {
           // Contract S4-01 (SA-AN-5): Play again
           // is a fresh entry — the start event
@@ -1027,7 +1166,8 @@ Future<void> _onWordCompleted(
           );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
-              builder: (_) => _wordScreen(context, dao, asset, analytics),
+              builder: (_) =>
+                  _wordScreen(context, dao, asset, analytics, soundService),
             ),
           );
         },

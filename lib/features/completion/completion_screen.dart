@@ -31,6 +31,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 
 /// The ritual's total length: 600 + 500 + 700 ms of
@@ -165,6 +166,15 @@ class CompletionScreen extends StatefulWidget {
   /// Optional; absent renders the S1-05 layout.
   final ImageProvider? image;
 
+  /// The sound service the shell hands down
+  /// (contract SOUND-1 §2.3.2): when present, the
+  /// screen commands the completion chime exactly
+  /// once in initState, at the ritual's first
+  /// frame. Optional; absent keeps the silent
+  /// pre-SOUND-1 behaviour, so existing callers
+  /// and locked tests are untouched.
+  final SoundService? soundService;
+
   /// The puzzle's full story text (`PuzzleAsset.textEn`,
   /// contract S4-05 §2). Optional; absent renders the
   /// S1-05 layout.
@@ -179,6 +189,7 @@ class CompletionScreen extends StatefulWidget {
     this.onPlayAgain,
     this.image,
     this.story,
+    this.soundService,
   });
 
   /// The tier the ritual runs when no test override
@@ -248,6 +259,12 @@ class _CompletionScreenState extends State<CompletionScreen>
   @override
   void initState() {
     super.initState();
+    // Contract SOUND-1 §2.3.2: the completion
+    // chime is commanded exactly once, here at
+    // the ritual's first frame (t = 0 — Paul's
+    // Q5 ruling), for both play modes and every
+    // ritual tier; tap-to-skip never touches it.
+    widget.soundService?.playCompletion(masterpiece: widget.isMasterpiece);
     // One controller per picture kind (contract
     // UI-3.1 §2.5): the ordinary ritual totals
     // 1800 ms (UI-3 §2.3), the masterpiece ritual

@@ -25,3 +25,4 @@ perf_04_p90_ms: 16       # PERF-04: completion ritual frame p90 (ms), profile mo
 ritual_max_ms: 2500      # total completion-ritual duration cap (confirmed by Paul, code-owner approval of PR #115, comment 7580852662)
 ritual_masterpiece_max_ms: 3000  # UI-3.1 section 0.5: separate cap for the MASTERPIECE completion ritual only (controller 2800 ms); the ordinary cap above does not move. Approved by Paul, code-owner approval of the UI-3.1 contract PR #136, comment 7666195522
 dark_bg_luminance_max: 0.03  # relative-luminance cap for dark-theme background surfaces (confirmed by Paul, UI-2 contract 7546593668)
+audio_assets_max_mb: 35  # SOUND-1 section 2.7.4: total shipped bytes of assets/audio/ (excluding lufs_report.txt) must stay at or under this cap; set at the 96 kbps bitrate so a wrong-bitrate transcode is caught (verdict of the SOUND-1 design-gate re-check)

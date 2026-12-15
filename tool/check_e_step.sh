@@ -3115,6 +3115,149 @@ if [ "$STEP" = "UI-2" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# SOUND-1 branch (contract SOUND-1 §7.3): the
+# sound layer. Checks, exactly as the contract
+# defines them:
+#   1. the 13 release assets exist at their
+#      pinned §2.7.2 paths;
+#   2. pubspec.yaml carries the exact pin line
+#      `audioplayers: 6.8.1` and both asset
+#      directory declarations;
+#   3. harness/thresholds.yaml carries
+#      `audio_assets_max_mb: 35`;
+#   4. the total bytes of assets/audio/
+#      (lufs_report.txt excluded) stay at or
+#      under 35 MB;
+#   5. lufs_report.txt: exactly 10 `music` lines
+#      with integrated LUFS in [-21, -19] and
+#      exactly 3 `sfx` lines with durations in
+#      the §2.7.3 ranges;
+#   6. exactly one playPlace() call in
+#      jigsaw_play_screen.dart, exactly one
+#      playCompletion( call in
+#      completion_screen.dart, and no
+#      package:audioplayers import anywhere
+#      outside lib/services/;
+#   7. every SOUND-T1-01..36 ID is declared
+#      exactly once, in its pinned §4.1 file
+#      (the joined-line count, as the RAMP-1
+#      branch).
+if [ "$STEP" = "SOUND-1" ]; then
+  s1_assets="assets/audio/music/bach-goldberg-aria.ogg assets/audio/music/bach-prelude-bwv846.ogg assets/audio/music/beethoven-pathetique-2.ogg assets/audio/music/chopin-nocturne-em-op72.ogg assets/audio/music/chopin-op37-no1.ogg assets/audio/music/chopin-op55-no1.ogg assets/audio/music/chopin-op9-no2.ogg assets/audio/music/liszt-consolation-3.ogg assets/audio/music/satie-gymnopedie-1.ogg assets/audio/music/schumann-traumerei.ogg assets/audio/sfx/p1_place.ogg assets/audio/sfx/c2_complete.ogg assets/audio/sfx/m1_masterpiece.ogg"
+  for s1_f in $s1_assets; do
+    if [ ! -f "$s1_f" ]; then
+      echo "FAIL: $s1_f does not exist (contract SOUND-1 §7.3 item 1)"
+      exit 1
+    fi
+  done
+  if ! grep -qE "^  audioplayers: 6\.8\.1$" pubspec.yaml; then
+    echo "FAIL: pubspec.yaml does not carry the exact line 'audioplayers: 6.8.1' (contract SOUND-1 §7.3 item 2)"
+    exit 1
+  fi
+  for s1_dir in "assets/audio/music/" "assets/audio/sfx/"; do
+    if ! grep -qF -- "- $s1_dir" pubspec.yaml; then
+      echo "FAIL: pubspec.yaml does not declare $s1_dir (contract SOUND-1 §7.3 item 2)"
+      exit 1
+    fi
+  done
+  if ! grep -qE "^audio_assets_max_mb: 35([[:space:]]|$)" harness/thresholds.yaml; then
+    echo "FAIL: harness/thresholds.yaml does not carry 'audio_assets_max_mb: 35' (contract SOUND-1 §7.3 item 3)"
+    exit 1
+  fi
+  s1_total=$(find assets/audio -type f ! -name lufs_report.txt -exec stat -c %s {} + | awk '{s += $1} END {print s}')
+  if [ "$s1_total" -gt 35000000 ]; then
+    echo "FAIL: assets/audio totals $s1_total bytes, over the 35 MB cap (contract SOUND-1 §7.3 item 4)"
+    exit 1
+  fi
+  s1_report="assets/audio/lufs_report.txt"
+  if [ ! -f "$s1_report" ]; then
+    echo "FAIL: $s1_report does not exist (contract SOUND-1 §7.3 item 5)"
+    exit 1
+  fi
+  s1_music_lines=$(grep -cE "^music [a-z0-9-]+\.ogg lufs -?[0-9]+\.[0-9][0-9]$" "$s1_report" || true)
+  if [ "$s1_music_lines" != "10" ]; then
+    echo "FAIL: $s1_report has $s1_music_lines well-formed music lines, expected 10 (contract SOUND-1 §7.3 item 5)"
+    exit 1
+  fi
+  while IFS= read -r s1_line; do
+    s1_v=$(printf '%s' "$s1_line" | awk '{print $4}')
+    s1_ok=$(awk -v v="$s1_v" 'BEGIN { print (v >= -21 && v <= -19) ? 1 : 0 }')
+    if [ "$s1_ok" != "1" ]; then
+      echo "FAIL: $s1_report line '$s1_line' has LUFS outside [-21, -19] (contract SOUND-1 §7.3 item 5)"
+      exit 1
+    fi
+  done <<EOFS1
+$(grep -E "^music " "$s1_report")
+EOFS1
+  s1_sfx_lines=$(grep -cE "^sfx [a-z0-9_]+\.ogg duration [0-9]+\.[0-9][0-9][0-9]$" "$s1_report" || true)
+  if [ "$s1_sfx_lines" != "3" ]; then
+    echo "FAIL: $s1_report has $s1_sfx_lines well-formed sfx lines, expected 3 (contract SOUND-1 §7.3 item 5)"
+    exit 1
+  fi
+  s1_dur() {
+    grep -E "^sfx $1 duration " "$s1_report" | awk '{print $4}'
+  }
+  s1_p1=$(s1_dur "p1_place.ogg")
+  s1_c2=$(s1_dur "c2_complete.ogg")
+  s1_m1=$(s1_dur "m1_masterpiece.ogg")
+  s1_p1_ok=$(awk -v v="$s1_p1" 'BEGIN { print (v >= 0.228 && v <= 0.328) ? 1 : 0 }')
+  s1_c2_ok=$(awk -v v="$s1_c2" 'BEGIN { print (v >= 3.735 && v <= 3.835) ? 1 : 0 }')
+  s1_m1_ok=$(awk -v v="$s1_m1" 'BEGIN { print (v >= 3.735 && v <= 3.835) ? 1 : 0 }')
+  if [ "$s1_p1_ok" != "1" ] || [ "$s1_c2_ok" != "1" ] || [ "$s1_m1_ok" != "1" ]; then
+    echo "FAIL: $s1_report sfx durations out of range (p1=$s1_p1 c2=$s1_c2 m1=$s1_m1; contract SOUND-1 §7.3 item 5)"
+    exit 1
+  fi
+  s1_pp=$(grep -c "playPlace()" lib/features/jigsaw_play/jigsaw_play_screen.dart || true)
+  if [ "$s1_pp" != "1" ]; then
+    echo "FAIL: playPlace() appears $s1_pp times in jigsaw_play_screen.dart, expected exactly 1 (contract SOUND-1 §7.3 item 6)"
+    exit 1
+  fi
+  s1_pc=$(grep -c "playCompletion(" lib/features/completion/completion_screen.dart || true)
+  if [ "$s1_pc" != "1" ]; then
+    echo "FAIL: playCompletion( appears $s1_pc times in completion_screen.dart, expected exactly 1 (contract SOUND-1 §7.3 item 6)"
+    exit 1
+  fi
+  s1_imports=$(grep -rl "import 'package:audioplayers" lib/ | grep -v "^lib/services/" || true)
+  if [ -n "$s1_imports" ]; then
+    echo "FAIL: package:audioplayers imported outside lib/services/:"
+    echo "$s1_imports"
+    exit 1
+  fi
+  s1_count() {
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'SOUND-T1-$1" || true
+  }
+  s1_check_ids() {
+    s1_file="$1"; shift
+    for s1_id in "$@"; do
+      s1_n=$(s1_count "$s1_id" "$s1_file")
+      if [ "$s1_n" != "1" ]; then
+        echo "FAIL: SOUND-T1-$s1_id declared $s1_n times in $s1_file (contract SOUND-1 §7.3 item 7: exactly once, in this file)"
+        exit 1
+      fi
+    done
+  }
+  s1_check_ids test/services/sound_service_test.dart 25 26 27 28 29 30 31 32 34 35 36
+  s1_check_ids test/services/sound_settings_store_test.dart 22 33
+  s1_check_ids test/features/jigsaw_play/sound_hook_test.dart 01 02 03 04 05 06 07
+  s1_check_ids test/features/word_play/sound_hook_test.dart 08 09
+  s1_check_ids test/features/completion/sound_chime_test.dart 10 11 12 13 14 15 16
+  s1_check_ids test/features/settings/sound_toggles_test.dart 17
+  s1_check_ids test/app_shell/sound_startup_test.dart 18 19 20 21 23 24
+  for s1_f in test/services/sound_service_test.dart test/services/sound_settings_store_test.dart test/features/jigsaw_play/sound_hook_test.dart test/features/word_play/sound_hook_test.dart test/features/completion/sound_chime_test.dart test/features/settings/sound_toggles_test.dart test/app_shell/sound_startup_test.dart; do
+    if ! grep -q "$s1_f" harness/tests.lock; then
+      echo "FAIL: $s1_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;

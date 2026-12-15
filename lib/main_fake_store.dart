@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
+import 'services/audioplayers_sound_service.dart';
 import 'services/debug_fake_store.dart';
+import 'services/sound_settings_store.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
 import 'services/game_config.dart';
@@ -42,11 +44,34 @@ Future<void> main() async {
   // Contract UI-2 §2 D2: same pre-runApp theme
   // read as the real entry point.
   final initialThemeMode = await loadInitialThemeMode(dao);
+  // Contract SOUND-1 §2.6.1: same pre-runApp
+  // sound read as the real entry point.
+  final initialSoundSettings = await loadInitialSoundSettings(dao);
   final fake = DebugFakeStore(
     dao: dao,
     entitlementId: config.basePackEntitlementId,
     productId: config.basePackProductId,
     seedRestorable: _fakeOwnedEnv == 'true',
+  );
+  // Contract SOUND-1 §2.2.4: same real service
+  // as the production entry point, so device
+  // flows hear the sound layer too.
+  final soundService = AudioplayersSoundService(
+    musicEnabled: initialSoundSettings.musicEnabled,
+    soundEnabled: initialSoundSettings.soundEnabled,
+    initialTrackIndex: initialSoundSettings.trackIndex,
+    onTrackIndexChanged: (trackIndex) {
+      () async {
+        try {
+          await dao.setSetting(
+            musicTrackIndexSettingKey,
+            trackIndex.toString(),
+          );
+        } catch (_) {
+          // The rotation still stands for this run.
+        }
+      }();
+    },
   );
   runApp(
     MyApp(
@@ -56,6 +81,10 @@ Future<void> main() async {
       gameConfig: gameConfig,
       entitlementService: fake,
       storeService: fake,
+      soundService: soundService,
+      initialMusicEnabled: initialSoundSettings.musicEnabled,
+      initialSoundEnabled: initialSoundSettings.soundEnabled,
+      initialMusicTrackIndex: initialSoundSettings.trackIndex,
     ),
   );
 }
