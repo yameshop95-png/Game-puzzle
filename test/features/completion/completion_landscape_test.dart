@@ -940,6 +940,12 @@ void main() {
               'scale $scale artwork $withArt',
         );
         expect(
+          row.bottom,
+          closeTo(height - 16, 1),
+          reason: 'the content region ends 16dp above the screen edge at '
+              '${width}x$height scale $scale artwork $withArt',
+        );
+        expect(
           play.expandToInclude(back).overlaps(tier),
           isFalse,
           reason: 'the button cluster never overlaps the text tier at '
