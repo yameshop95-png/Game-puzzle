@@ -2611,8 +2611,19 @@ fi
 # file, and the file joins the pinned set of the
 # nowhere-else check. No earlier check is loosened
 # or changed.
+# Erratum-2 of 2026-12-14 (contract §4.5) extends
+# this branch again: UI31-T1-21..23 join the
+# exactly-once list of the landscape file,
+# UI31-T1-24 is declared exactly once in its own
+# file (which joins the existence and tests.lock
+# lists and the pinned set of the nowhere-else
+# check), and the landscape branch must call the
+# pure completionLandscapeBoxSize (its declaration
+# plus the call: at least two occurrences of the
+# call shape in completion_screen.dart). No
+# earlier check is loosened or changed.
 if [ "$STEP" = "UI-3.1" ]; then
-  u31_files="harness/contracts/UI-3.1.md lib/features/completion/completion_screen.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/theme/paper_fox_tokens.dart test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png"
+  u31_files="harness/contracts/UI-3.1.md lib/features/completion/completion_screen.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/theme/paper_fox_tokens.dart test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart"
   for u31_f in $u31_files; do
     if [ ! -f "$u31_f" ]; then
       echo "FAIL: $u31_f does not exist"
@@ -2665,9 +2676,21 @@ if [ "$STEP" = "UI-3.1" ]; then
       exit 1
     fi
   done
-  u31_others=$(grep -rlE "(test|testWidgets)\('UI31-T1-" test/ | grep -v "test/features/completion/completion_layout_test.dart" | grep -v "test/features/puzzle_select/masterpiece_gold_test.dart" | grep -v "test/features/completion/completion_masterpiece_test.dart" | grep -v "test/theme/paper_fox_tokens_test.dart" | grep -v "test/theme/paper_fox_tokens_dark_test.dart" | grep -v "test/features/completion/completion_landscape_test.dart" || true)
+  for u31_id in 21 22 23; do
+    u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-$u31_id" test/features/completion/completion_landscape_test.dart || true)
+    if [ "$u31_n" != "1" ]; then
+      echo "FAIL: UI31-T1-$u31_id declared $u31_n times in completion_landscape_test.dart (contract UI-3.1 erratum-2 §4.5: exactly once, in this file)"
+      exit 1
+    fi
+  done
+  u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-24" test/ui/completion_landscape_box_size_test.dart || true)
+  if [ "$u31_n" != "1" ]; then
+    echo "FAIL: UI31-T1-24 declared $u31_n times in completion_landscape_box_size_test.dart (contract UI-3.1 erratum-2 §4.5: exactly once, in this file)"
+    exit 1
+  fi
+  u31_others=$(grep -rlE "(test|testWidgets)\('UI31-T1-" test/ | grep -v "test/features/completion/completion_layout_test.dart" | grep -v "test/features/puzzle_select/masterpiece_gold_test.dart" | grep -v "test/features/completion/completion_masterpiece_test.dart" | grep -v "test/theme/paper_fox_tokens_test.dart" | grep -v "test/theme/paper_fox_tokens_dark_test.dart" | grep -v "test/features/completion/completion_landscape_test.dart" | grep -v "test/ui/completion_landscape_box_size_test.dart" || true)
   if [ -n "$u31_others" ]; then
-    echo "FAIL: UI31-T1-* declared outside the six pinned files:"
+    echo "FAIL: UI31-T1-* declared outside the seven pinned files:"
     echo "$u31_others"
     exit 1
   fi
@@ -2693,6 +2716,11 @@ if [ "$STEP" = "UI-3.1" ]; then
     echo "FAIL: masterpieceGold used in a TextStyle in the completion/puzzle_select features (contract UI-3.1 §7(a): gold text goes through the text theme)"
     exit 1
   fi
+  u31_fn=$(grep -c "completionLandscapeBoxSize(" lib/features/completion/completion_screen.dart || true)
+  if [ "$u31_fn" -lt 2 ]; then
+    echo "FAIL: completionLandscapeBoxSize( found $u31_fn times in completion_screen.dart (contract UI-3.1 erratum-2 §4.5-B: the declaration plus the landscape branch's call, at least 2)"
+    exit 1
+  fi
   if grep -rnE "Color\(0x|Colors\." lib/features/; then
     echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
     exit 1
@@ -2705,7 +2733,7 @@ if [ "$STEP" = "UI-3.1" ]; then
     echo "FAIL: ritual_masterpiece_max_ms missing from harness/thresholds.yaml (contract UI-3.1 §0.5)"
     exit 1
   fi
-  for u31_f in test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/theme/paper_fox_tokens_test.dart test/theme/paper_fox_tokens_dark_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png; do
+  for u31_f in test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/theme/paper_fox_tokens_test.dart test/theme/paper_fox_tokens_dark_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart; do
     if ! grep -q "$u31_f" harness/tests.lock; then
       echo "FAIL: $u31_f missing from harness/tests.lock"
       exit 1

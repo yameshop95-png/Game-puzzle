@@ -81,6 +81,19 @@ Rect completionRenderRect(Size box, double aspect) {
 bool completionUsesTwoColumns(Size screenSize) =>
     screenSize.width > screenSize.height && screenSize.height < 480;
 
+/// The artwork box of the two-column landscape
+/// branch (contract UI-3.1 erratum-2 of
+/// 2026-12-14, §2.1 clause (3), pinned by
+/// UI31-T1-24): [body] is the screen body under
+/// the AppBar, already minus the horizontal
+/// content padding; the box is half of it wide
+/// and its height minus the 40dp vertical
+/// content padding (24 above, 16 below), floored
+/// at 0.
+///
+Size completionLandscapeBoxSize(Size body) =>
+    Size(body.width * 0.5, math.max(0, body.height - 40));
+
 /// The pinned widget keys of the landscape branch
 /// (contract UI-3.1 erratum §2.1 clause (2)): the
 /// two-column `Row` and the right column's own
@@ -410,6 +423,18 @@ class _CompletionScreenState extends State<CompletionScreen>
     final tale = widget.story;
     final tier = _tier;
     final showSeal = art != null && !_imageFailed;
+    // The branch decision (contract UI-3.1 erratum
+    // §2.1 clause (2)) reads the SCREEN size; the
+    // region's LayoutBuilder below reads it again
+    // where the region's own constraints live.
+    // Erratum-2 needs it here as well: the pinned
+    // button strip under the region exists only in
+    // the single-column branch — in the landscape
+    // branch the same cluster is pinned at the foot
+    // of the right column instead.
+    final landscapeBody = completionUsesTwoColumns(
+      MediaQuery.sizeOf(context),
+    );
     return Semantics(
       container: true,
       label: 'Completed',
@@ -422,7 +447,10 @@ class _CompletionScreenState extends State<CompletionScreen>
               // the pinned buttons below stay outside
               // it, so a tap on a button is always the
               // button's own behaviour (contract §2.3).
-              // A Listener adds no semantics node.
+              // A Listener adds no semantics node. In
+              // the landscape branch the same law is
+              // kept per tier inside the branch
+              // (erratum-2 §2.1 clause (3)).
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   // The branch decision (contract UI-3.1
@@ -442,139 +470,173 @@ class _CompletionScreenState extends State<CompletionScreen>
                   // width (the region minus the scroll
                   // padding of 24 on each side inside
                   // the view below). Landscape (erratum
-                  // §2.1 clause (3)) — the region's
-                  // height minus its own vertical
-                  // padding (24 + 16), floored at 0, by
-                  // half the content width, floored at
-                  // 0: the 50% law starved the picture
-                  // exactly where height is scarcest.
+                  // §2.1 clause (3), as amended by
+                  // erratum-2) — the pure
+                  // completionLandscapeBoxSize over the
+                  // body: half the content width by the
+                  // FULL body height under the AppBar
+                  // minus the vertical padding. The
+                  // button cluster no longer eats into
+                  // the region from below, so the box
+                  // grows by the strip's whole height.
                   final artworkBox = landscape
-                      ? Size(
-                          math.max(0, (constraints.maxWidth - 48) * 0.5),
-                          math.max(0, constraints.maxHeight - 40),
+                      ? completionLandscapeBoxSize(
+                          Size(
+                            constraints.maxWidth - 48,
+                            constraints.maxHeight,
+                          ),
                         )
                       : Size(
                           constraints.maxWidth - 48,
                           constraints.maxHeight * 0.5,
                         );
-                  return Listener(
-                    onPointerDown: (_) => _skip(),
-                    child: SingleChildScrollView(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-                        child: AnimatedBuilder(
-                          animation: _controller,
-                          builder: (context, _) {
-                            // The texts, shared by both
-                            // branches in the one reading
-                            // order — name, story, Time
-                            // (erratum §2.1 clause (1):
-                            // the order, the labels and
-                            // the semantics order never
-                            // change; only the scroll
-                            // mechanism splits).
-                            // The plain texts are excluded from
-                            // semantics (the theme card's SA-UI-7
-                            // pattern): otherwise they merge into
-                            // the 'Completed' container label. The
-                            // buttons keep their own nodes.
-                            final texts = <Widget>[
-                              ExcludeSemantics(
-                                child: Text(
-                                  widget.puzzleName,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              if (tale != null) ...[
-                                const SizedBox(height: 24),
-                                // No artwork to stamp (absent,
-                                // or its load failed): the story
-                                // rests from the first frame
-                                // instead of hiding for the
-                                // flatten + seal layers and
-                                // turning in alone (verdict
-                                // 7585734969, C3).
-                                _storyBlock(
-                                  tale,
-                                  art == null || _imageFailed
-                                      ? CompletionRitualTier.sealOnly
-                                      : tier,
-                                ),
-                              ],
-                              const SizedBox(height: 16),
-                              ExcludeSemantics(
-                                child: Text(
-                                  'Time: '
-                                  '${CompletionScreen.formatClock(widget.elapsed)}',
-                                ),
-                              ),
-                            ];
-                            if (landscape) {
-                              // The two-column branch
-                              // (erratum §2.1 clause (3)):
-                              // the artwork box on the
-                              // left, at rest; the texts
-                              // on the right in their OWN
-                              // scroll view, as tall as
-                              // the box, scrolling
-                              // independently of the
-                              // artwork. The content is
-                              // exactly the region's
-                              // height, so the outer
-                              // scroll view never moves
-                              // the picture. The seal, the
-                              // ritual and the error box
-                              // are the single-column
-                              // ones, unchanged (clauses
-                              // (4)–(6)).
-                              return Row(
-                                key: completionLandscapeRowKey,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (art != null) ...[
-                                    _artworkBlock(
-                                      context,
-                                      art,
-                                      tier,
-                                      showSeal,
-                                      artworkBox,
-                                    ),
-                                    const SizedBox(width: 24),
-                                  ],
-                                  Expanded(
-                                    child: SizedBox(
-                                      height: artworkBox.height,
-                                      child: SingleChildScrollView(
-                                        key: completionLandscapeTextScrollKey,
-                                        child: Column(children: texts),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            }
-                            return Column(
-                              children: [
-                                if (art != null) ...[
-                                  _artworkBlock(
+                  final padded = Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, _) {
+                        // The texts, shared by both
+                        // branches in the one reading
+                        // order — name, story, Time
+                        // (erratum §2.1 clause (1):
+                        // the order, the labels and
+                        // the semantics order never
+                        // change; only the scroll
+                        // mechanism splits).
+                        // The plain texts are excluded from
+                        // semantics (the theme card's SA-UI-7
+                        // pattern): otherwise they merge into
+                        // the 'Completed' container label. The
+                        // buttons keep their own nodes.
+                        final texts = <Widget>[
+                          ExcludeSemantics(
+                            child: Text(
+                              widget.puzzleName,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.headlineSmall,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                          if (tale != null) ...[
+                            const SizedBox(height: 24),
+                            // No artwork to stamp (absent,
+                            // or its load failed): the story
+                            // rests from the first frame
+                            // instead of hiding for the
+                            // flatten + seal layers and
+                            // turning in alone (verdict
+                            // 7585734969, C3).
+                            _storyBlock(
+                              tale,
+                              art == null || _imageFailed
+                                  ? CompletionRitualTier.sealOnly
+                                  : tier,
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          ExcludeSemantics(
+                            child: Text(
+                              'Time: '
+                              '${CompletionScreen.formatClock(widget.elapsed)}',
+                            ),
+                          ),
+                        ];
+                        if (landscape) {
+                          // The two-column branch
+                          // (erratum §2.1 clause (3), as
+                          // amended by erratum-2): the
+                          // artwork box on the left, at
+                          // rest, in its own skip layer;
+                          // the right column is two
+                          // tiers — the texts above in
+                          // their OWN scroll view, in
+                          // its own skip layer, and the
+                          // button cluster pinned at the
+                          // column's foot, outside every
+                          // skip layer. The content is
+                          // exactly the region's height,
+                          // so the outer scroll view
+                          // never moves anything. The
+                          // seal, the ritual and the
+                          // error box are the
+                          // single-column ones, unchanged
+                          // (clauses (4)–(6)). With no
+                          // artwork the left column
+                          // keeps its half of the
+                          // content width and draws no
+                          // box (erratum-2 clause (6)).
+                          return Row(
+                            key: completionLandscapeRowKey,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (art != null)
+                                Listener(
+                                  onPointerDown: (_) => _skip(),
+                                  child: _artworkBlock(
                                     context,
                                     art,
                                     tier,
                                     showSeal,
                                     artworkBox,
                                   ),
-                                  const SizedBox(height: 16),
-                                ],
-                                ...texts,
-                              ],
-                            );
-                          },
-                        ),
-                      ),
+                                )
+                              else
+                                SizedBox(width: artworkBox.width),
+                              const SizedBox(width: 24),
+                              Expanded(
+                                child: SizedBox(
+                                  height: artworkBox.height,
+                                  child: Column(
+                                    children: [
+                                      Expanded(
+                                        child: Listener(
+                                          onPointerDown: (_) => _skip(),
+                                          child: SingleChildScrollView(
+                                            key:
+                                                completionLandscapeTextScrollKey,
+                                            child: Column(children: texts),
+                                          ),
+                                        ),
+                                      ),
+                                      _buttonCluster(context),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        }
+                        return Column(
+                          children: [
+                            if (art != null) ...[
+                              _artworkBlock(
+                                context,
+                                art,
+                                tier,
+                                showSeal,
+                                artworkBox,
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            ...texts,
+                          ],
+                        );
+                      },
                     ),
+                  );
+                  if (landscape) {
+                    // Erratum-2: no single skip layer
+                    // around the whole region — the
+                    // artwork box and the text tier
+                    // carry their own inside the Row
+                    // above, and the button cluster
+                    // stands outside every Listener.
+                    return SingleChildScrollView(child: padded);
+                  }
+                  return Listener(
+                    onPointerDown: (_) => _skip(),
+                    child: SingleChildScrollView(child: padded),
                   );
                 },
               ),
@@ -584,36 +646,53 @@ class _CompletionScreenState extends State<CompletionScreen>
             // §3, C1): always visible and tappable, at
             // every surface size and text scale. Labels,
             // order and callbacks are the S1-05 ones,
-            // unchanged.
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ElevatedButton(
-                    onPressed: () {
-                      final callback = widget.onPlayAgain;
-                      if (callback != null) {
-                        callback();
-                      } else {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                    child: const Text('Play again'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.of(context)
-                            .popUntil((route) => route.isFirst),
-                    child: const Text('Back to themes'),
-                  ),
-                ],
+            // unchanged. Single-column branch only: in
+            // landscape the same cluster is pinned at
+            // the foot of the right column (erratum-2).
+            if (!landscapeBody)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: _buttonCluster(context),
               ),
-            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The two-button cluster — Play again, then Back
+  /// to themes; labels, order and callbacks are the
+  /// S1-05 ones, unchanged. It is pinned under the
+  /// scroll region in the single-column branch
+  /// (contract S4-05 §3, C1) and at the foot of the
+  /// right column in the landscape branch
+  /// (erratum-2 §2.1 clauses (1) and (3)), where it
+  /// carries none of the strip's padding. In both
+  /// branches it stands outside every ritual-skip
+  /// Listener, so a tap on a button is always the
+  /// button's own behaviour (contract §2.3).
+  Widget _buttonCluster(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ElevatedButton(
+          onPressed: () {
+            final callback = widget.onPlayAgain;
+            if (callback != null) {
+              callback();
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
+          child: const Text('Play again'),
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context).popUntil((route) => route.isFirst),
+          child: const Text('Back to themes'),
+        ),
+      ],
     );
   }
 
