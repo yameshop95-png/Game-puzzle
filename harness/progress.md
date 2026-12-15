@@ -2,6 +2,20 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-15 — SOUND-1: áp 4 CHỈNH của Opus cho contract PR #154 (James)
+
+- Verdict Opus soát contract trên head `1ae75266`: CHỈNH 4 mục. Trước khi áp, phòng **kiểm chứng độc lập 2 claim nền** từ archive pub.dev chính thức của `audioplayers_platform_interface` 7.2.0: (a) `audio_event.dart` — `enum AudioEventType { log, duration, seekComplete, complete, prepared }`, đúng 5 giá trị, không có sự kiện focus; (b) `player_mode.dart` — tài liệu `lowLatency` ghi "the backend won't fire any duration, position or playback completion events". Cả hai khớp verdict.
+- Đã áp nguyên văn: **CHỈNH-1** tách player chime `mediaPlayer` (nguồn duy nhất của `onSfxComplete`) khỏi player P1 `lowLatency`; service sở hữu ba `AudioPlayer` (§2.1.4/§2.2.2/§2.2.3). **CHỈNH-2** focus do plugin xử lý phía native — xoá `SoundFocusEvent`/`onFocusChange` khỏi seam, viết lại §2.5 theo hành vi thật (mất tạm thời: plugin tự pause/phát lại; mất hẳn: pause, phát lại qua `resumed` + công tắc), sửa §2.6.2/§2.6.4, viết lại SOUND-T1-27/28 thành ca lifecycle/công tắc, xoá điểm treo §9.3, cộng dòng nguồn §9.5, sửa §9.6. **CHỈNH-3** bảng §4.1 phân bổ lại "một ID, một file" (service 25..32, 34..36; loader 22, 33; UI chỉ T1-17; shell 18..21, 23, 24). **CHỈNH-4** sửa lỗi chữ Hán lẫn trong §2.1.1 và giấy phép audioplayers MIT (không phải BSD-3-Clause).
+- Kiểm chứng sau áp (grep): `onFocusChange` = 0, `SoundFocusEvent` = 0, `BSD-3-Clause` = 0, `focusPaused` = 0; đủ 12 khối Mới có mặt đúng một lần. Contract mới: 1.251 dòng, sha256 `5f2d3179…`.
+- Còn treo: Opus soát lại head mới + **Paul duyệt lại §0 trên head mới** (lời duyệt cũ gắn với head `1ae75266`) → PR test → PR feat → bước 9 → §6.
+
+## 2026-12-15 — SOUND-1: mở PR contract (James)
+
+- Cổng thiết kế: verdict Opus `7729463294` CHỈNH-1/CHỈNH-2 (đã áp vào gói thiết kế + kiểm chứng nguồn thật: SA-RL-6 get-size total MAX trần 150 MB tại `tool/check_release_aab.sh`); verdict soát lại cổng đặt 3 điều kiện chốt — contract này thi hành cả ba: (1) bảng nguồn gốc 13 dòng là Phụ lục A `harness/contracts/SOUND-1-provenance.md` đi cùng PR; (2) nguyên văn §2.2/§2.4c đã sửa đăng tại §0.3.1 của contract; (3) nguyên văn phán Q2–Q8 + bitrate 96 kbps của Paul tại §0.2 — lời duyệt §0 của Paul trên đúng head là xác nhận của chính Paul.
+- Contract `harness/contracts/SOUND-1.md` (1.246 dòng, sha256 `c84af54f…`): audioplayers ghim **6.8.1** (pub.dev API tra 15/12/2026 — stable mới nhất, phát hành 2026-06-27; env Dart ^3.6.0/Flutter >=3.44.0, dự án 3.50.1/minSdk 24 đạt; bằng chứng build xanh AGP 9.3.1/Kotlin 2.4.20 là điều kiện merge của PR feat); SoundService hai seam (SoundService + SoundPlayerBackend, fake hai tầng); P1 một lần mỗi lần thả kể cả swap (Q7) tại `_resolvePlacement`; chime tại `CompletionScreen.initState` t=0 (Q5) + duck 0,3 (Q8); Words không P1 theo token (Q6); nhạc mọi màn (Q2), luân phiên cố định + lưu `music_track_index` (Q3); công tắc `music_enabled`/`sound_enabled` qua settings drift đọc trước runApp, mặc định BẬT (Q4); audio focus ghim AudioContext (SFX `none`, nhạc `gain` + pause/resume theo focus); asset OGG Vorbis 96 kbps, Op. 55 No. 1 chuẩn hoá lại −20 LUFS, cổng LUFS ±1 LU cả 10 bản, trần asset **35 MB** (`audio_assets_max_mb` + nhánh `check_e_step.sh SOUND-1` ở PR feat), giữ nguyên SA-RL-6 150 MB (ước tải về ~102 MB).
+- Kiểm chứng: SOUND-T1-01..36 phân bổ 7 file test mới + fake; không golden mới (Settings goldens giữ nguyên byte theo §2.6.3); §6 A23 tai Paul là chuẩn cuối.
+- Còn treo: Opus soát contract + Paul duyệt §0 trên đúng head → PR test → PR feat → bước 9 → §6. Điểm chưa có nguồn ghi tại §9.3 (tên enum sự kiện focus của platform-interface 7.2.0 — xác nhận bằng biên dịch ở PR feat, luật dừng nếu không có).
+
 ## 2026-12-06 — S3-06b ĐÓNG + S3-06 đóng hồ sơ + S3-05 kết quả test mua sandbox (James)
 
 - S3-06 (đóng 05/12/2026): chồng #88/#89/#90
