@@ -241,6 +241,7 @@ flutter:
     # report of §2.7.3 alongside them.
     - assets/audio/music/
     - assets/audio/sfx/
+    - assets/splash/
 
   # Bundled fonts (contract UI-1 §2 D3): static
   # TTFs, never downloaded at runtime. Fraunces is
