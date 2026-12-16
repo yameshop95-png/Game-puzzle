@@ -184,6 +184,34 @@ void main() {
       expect(disc.bottom, greaterThan(wordmark.top));
       expect(disc.width, 40);
       expect(disc.height, 40);
+
+      // At phone width the disc must not squeeze the
+      // wordmark onto a second line (mock v4).
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        _themed(
+          ThemeSelectScreen(
+            provider: _FakeThemeProvider(),
+            onThemeSelected: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final alone = tester.getSize(find.text('PaperFox')).height;
+      await tester.pumpWidget(
+        _themed(
+          ThemeSelectScreen(
+            provider: _FakeThemeProvider(),
+            onThemeSelected: (_) {},
+            onMenuSelected: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.text('PaperFox')).height, alone);
     },
   );
 

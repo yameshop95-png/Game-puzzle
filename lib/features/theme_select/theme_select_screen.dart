@@ -729,17 +729,16 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
           children: [
             Row(
               children: [
-                // Flexible, not a fixed size: at
-                // 200% text the wordmark yields
-                // its width to the disc instead of
-                // overflowing the row (MENU-T1-06).
-                Flexible(
+                // Expanded: the wordmark takes the whole
+                // row left of the disc — one line at
+                // normal text, wraps (never overflows)
+                // at 200% (MENU-T1-06).
+                Expanded(
                   child: Text(
                     'PaperFox',
                     style: Theme.of(context).textTheme.displaySmall,
                   ),
                 ),
-                const Spacer(),
                 if (_hamburgerDisc() != null) _hamburgerDisc()!,
               ],
             ),
