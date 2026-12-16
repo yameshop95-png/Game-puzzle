@@ -1,7 +1,7 @@
 # CỔNG THIẾT KẾ MENU — Hamburger + trang Menu + Sound (Chime/Haptic/Off) + Store trong Menu
 
 - **Trạng thái: PR DRAFT — tài liệu cổng thiết kế, mock tĩnh, CHƯA code, CHƯA phải contract.**
-- Ngày: 16/12/2026 · Base: main `800c07dca1` · Phòng build trình; Paul đã phán các điểm chính (§0) và phán áp soát Carbon (§0A, 19:11 AEDT 16/12/2026); còn lại các câu hỏi mở ở §4, sau đó mới viết contract MENU chính thức theo lệ contract → test → feat.
+- Ngày: 16/12/2026 · Base: main `800c07dca1` · Phòng build trình; Paul đã phán các điểm chính (§0), phán áp soát Carbon (§0A, 19:11 AEDT 16/12/2026), và **duyệt cả gói 6 câu hỏi mở cuối (Q1/Q2/Q3/Q4/Q7/Q9) lúc 19:29 AEDT 16/12/2026 — §0B**. Cổng đã đủ phán: bước tiếp theo là contract **MENU-1** chính thức theo lệ contract → test → feat.
 - Mock đi kèm: `harness/drafts/menu-gate/` (bộ v4 hiện hành — đã áp Carbon, dựng trên khung app thật — token `PaperFoxTokens` light/dark của main `800c07dca1`, font app thật, ảnh kệ A23 thật). Hồ sơ dựng đầy đủ: thư mục draft của phòng build (NOTES v1–v4).
 
 ## §0 — Các quyết định Paul ĐÃ CHỐT (không mở lại ở cổng này)
@@ -39,6 +39,19 @@ Carbon soát 2 lượt (cấu trúc/UX + rủi ro/kiểm chứng). Ký hiệu ng
 9. **Hàng Setting = tóm tắt sống [NV-C]** (Carbon lượt 1 §2): đổi dòng tóm tắt của hàng Setting từ danh mục tĩnh ("Appearance · Purchases · Support") sang **trạng thái sống** như các hàng khác — mẫu: **"Theme: Light · Keep screen on: Off"**. (Điểm icon mở-ngoài cho hàng Privacy + chú thích "Opens in web browser" mà Carbon cũng đề xuất: draft v3 ĐÃ làm rồi — không sửa thừa, chỉ ghi nhận.)
 10. **Show Intro Again sau cờ cấu hình [NV-C]** (Carbon lượt 2 §5.2): hàng "Show Intro Again" bọc sau **cờ cấu hình tĩnh = false, ẩn hoàn toàn khỏi cây UI** (không hàng xám, không bấm-không-ăn) cho tới khi cổng SPLASH merge xong; chốt trước tên key giao tiếp cờ splash (`has_seen_intro`) trong contract. → Câu hỏi Q6 cũ ĐÃ ĐÓNG theo điểm này: cổng MENU không tự đụng cơ chế splash, chỉ chờ bật cờ.
 
+## §0B — PHÁN GÓI 6 CÂU CUỐI (Paul duyệt cả gói, chat 19:29 AEDT 16/12/2026)
+
+Sáu câu hỏi mở cuối của cổng (§4) đã ĐÓNG bằng một lần duyệt gói của Paul ("Duyệt cả gói 6 câu như em đề xuất"). Nguyên văn gói đã duyệt:
+
+- **Q1:** bỏ hẳn icon ⚙ và chữ "Privacy Policy" ở hàng trên cùng khi hamburger vào — một đường vào duy nhất, tránh hai lối trùng nhau.
+- **Q2:** Music/Sound Effects chỉ ở màn Sound (+ overlay Pause trong ván), bỏ bản trùng trong Settings — một cài đặt một nơi, đỡ bề mặt test đồng bộ.
+- **Q3:** giữ lựa chọn "Default" (theo máy) cho Appearance như app hiện tại và cổng UI/UX đã chốt, không rút còn Light/Dark.
+- **Q4:** màn Sound ở ngang/tablet dùng cột nội dung giới hạn ≤560 dp như trang Menu, không kéo toàn bề rộng.
+- **Q7:** đặt thêm Restore Purchases ngay gần bề mặt gói khoá/paywall (nơi người chơi hoảng khi mất gói đã mua — theme nặng nhất trong quét review), vẫn giữ trong Setting.
+- **Q9:** Sound từ trang Menu là trang đầy đủ như draft; bottom-sheet/overlay chỉ dùng cho đường trong ván từ Pause.
+
+Hệ quả cấu trúc đã phản ánh vào §1: màn Settings từ nay KHÔNG còn hai hàng Music/Sound Effects (chúng chỉ sống ở màn Sound + overlay trong ván); Appearance giữ đủ 3 lựa chọn Light/Dark/Default; màn Sound ở mọi bề rộng dùng cột nội dung ≤560 dp.
+
 ## §1 — Cấu trúc theo draft v4 (đã áp §0A)
 
 - **Home:** masthead PaperFox + hamburger đĩa (vị trí A). Không hàng Store, không back. Phần còn lại của kệ UI-5 giữ nguyên.
@@ -48,10 +61,10 @@ Carbon soát 2 lượt (cấu trúc/UX + rủi ro/kiểm chứng). Ký hiệu ng
   2. **Setting ›** — "Theme: Light · Keep screen on: Off" (tóm tắt sống, §0A.9) → màn Settings đầy đủ.
   3. **Privacy ↗** — "Privacy Policy — opens in your browser" → link ngoài.
   Dưới thẻ: dòng giải thích tính lưu bền; chân trang tên app + nhà phát triển + phiên bản.
-- **Màn Sound:** Music (công tắc); Sound effects (công tắc); cụm **"Piece Snap Feedback"** (dòng phụ: *Jigsaw mode only*) với segmented **Chime | Haptic | Off**, mặc định Haptic, + dòng chú thích quy tắc (Haptic là một nhịp nhẹ; Chime chỉ kêu khi Sound effects bật). Trạng thái Sound Effects TẮT: ô Chime mờ-disabled + chú thích "Sound effects are currently muted" (§0A.4) — mock có bản riêng cho trạng thái này.
+- **Màn Sound:** (trang đầy đủ khi đi từ trang Menu — Q9/§0B; cột nội dung giới hạn **≤560 dp** ở ngang/tablet — Q4/§0B) Music (công tắc); Sound effects (công tắc); cụm **"Piece Snap Feedback"** (dòng phụ: *Jigsaw mode only*) với segmented **Chime | Haptic | Off**, mặc định Haptic, + dòng chú thích quy tắc (Haptic là một nhịp nhẹ; Chime chỉ kêu khi Sound effects bật). Trạng thái Sound Effects TẮT: ô Chime mờ-disabled + chú thích "Sound effects are currently muted" (§0A.4) — mock có bản riêng cho trạng thái này.
 - **Trong ván (mới, §0A.2):** menu Pause của ván có lối vào điều khiển âm thanh — mở màn Sound dạng overlay ngay trên bàn ghép; chỉnh xong quay lại đúng ván đang dở, không qua Home/Menu.
 - **Màn Store:** thẻ 5 hàng gói level; Level 1 hiện nút giá / Owned; **Level 2–5 hiện nhãn tĩnh "Coming Soon", không nút giá** (§0A.3); không khuyến mãi/hype; chân trang nhắc giá do store hiển thị.
-- **Màn Settings:** giữ bố cục hiện tại — Appearance (segmented), Keep-screen-on (hàng phụ 1 dòng chú thích), Restore Purchases, Support (hiện thẳng email), Rate the App, Show Intro Again (**ẩn sau cờ cho tới khi SPLASH merge**, §0A.10), About.
+- **Màn Settings:** giữ bố cục hiện tại — Appearance (segmented **đủ 3 lựa chọn Light/Dark/Default**, Q3/§0B), Keep-screen-on (hàng phụ 1 dòng chú thích), Restore Purchases (**và thêm một điểm Restore ở bề mặt paywall**, Q7/§0B), Support (hiện thẳng email), Rate the App, Show Intro Again (**ẩn sau cờ cho tới khi SPLASH merge**, §0A.10), About. **Hai hàng Music/Sound Effects của SOUND-1 §2.6.3 bị bỏ khỏi màn này** (Q2/§0B — chỉ còn ở màn Sound + overlay trong ván).
 
 ## §2 — Bề rộng (mock nào render, mock nào suy luận)
 
@@ -71,14 +84,14 @@ Mọi mock là render tĩnh bằng script trên khung/token/font app thật, kh�
 - Lớp veil khoá tranh ở dark mode thuộc phạm vi SHELF-VIS-1, cổng này không thiết kế lại.
 - Mock trong-ván (Pause overlay) chưa dựng ở v4 — cấu trúc đã chốt ở §1, mock bổ sung khi viết contract nếu Paul yêu cầu.
 
-## §4 — Câu hỏi mở còn lại cho cổng (chờ Paul phán / Opus góp ý)
+## §4 — Câu hỏi mở cho cổng — TẤT CẢ ĐÃ ĐÓNG
 
-- **Q1 (phần còn lại):** icon ⚙ và chữ "Privacy Policy" ở hàng trên cùng của app hiện tại — bỏ hẳn khi hamburger vào, hay giữ song song? (Phần Store của hàng này đã quyết ở §0.3.)
-- **Q2:** Music/Sound Effects chỉ sống ở màn Sound (+ overlay trong ván), hay giữ trùng trong màn Settings như app hiện tại? (Một cài đặt hai nơi = tăng bề mặt test persist/đồng bộ.)
-- **Q3:** Appearance giữ lựa chọn thứ ba "Default" (theo máy) như app hiện tại, hay rút còn Light/Dark đúng chữ Paul duyệt?
-- **Q4:** Màn Sound ở ngang/tablet bố trí thế nào (cột giới hạn như trang Menu, hay toàn bề rộng)?
-- **Q7:** Có đặt thêm Restore Purchases gần bề mặt gói khoá (nơi người chơi hoảng) ngoài màn Setting không?
-- **Q9:** Sound từ trang Menu là trang đầy đủ (như draft) hay bottom-sheet đè trên trang Menu? (Riêng đường trong-ván đã chốt là overlay từ Pause ở §0A.2 — Q9 chỉ còn hỏi đường từ trang Menu.)
+- **Q1 — ĐÃ ĐÓNG (§0B):** bỏ hẳn icon ⚙ và chữ "Privacy Policy" ở hàng trên cùng khi hamburger vào — một đường vào duy nhất.
+- **Q2 — ĐÃ ĐÓNG (§0B):** Music/Sound Effects chỉ ở màn Sound (+ overlay Pause trong ván); bỏ bản trùng trong Settings.
+- **Q3 — ĐÃ ĐÓNG (§0B):** giữ "Default" (theo máy) cho Appearance như app hiện tại.
+- **Q4 — ĐÃ ĐÓNG (§0B):** màn Sound ở ngang/tablet dùng cột nội dung giới hạn ≤560 dp như trang Menu.
+- **Q7 — ĐÃ ĐÓNG (§0B):** đặt thêm Restore Purchases ngay gần bề mặt gói khoá/paywall, vẫn giữ trong Setting.
+- **Q9 — ĐÃ ĐÓNG (§0B):** Sound từ trang Menu là trang đầy đủ như draft; overlay/bottom-sheet chỉ cho đường trong ván từ Pause.
 - **Q10 — ĐÃ ĐÓNG (§0A.5):** giữ dòng tóm tắt sống, kèm test đồng bộ bắt buộc ở §5.2.
 - **Q11 — ĐÃ ĐÓNG (§5.4):** nhãn semantics hamburger = "Menu", back = "Back", segmented mang role radio + cờ selected (theo Carbon lượt 2 §6.3).
 - **Q5, Q6 — ĐÃ ĐÓNG** ở §0A.4 và §0A.10. (Q8 vị trí hamburger đã đóng từ trước: A.)
@@ -109,4 +122,4 @@ Mọi mock là render tĩnh bằng script trên khung/token/font app thật, kh�
 
 ## §6 — Trình tự sau cổng
 
-Paul phán các câu hỏi mở còn lại (§4) → viết contract MENU (gộp erratum SOUND-1 Chime/Haptic/Off) → PR test viết trước (gồm toàn bộ §5) → PR feat → Opus soát → merge theo lệ (đủ ba khóa mới dùng uỷ quyền code-owner đứng). Không code thật trước khi contract được duyệt. **Điều kiện ship của bản release chứa menu: policy v3 đã publish (§0A.6).**
+Paul đã phán toàn bộ câu hỏi mở (§4 — gói cuối duyệt 19:29 AEDT 16/12/2026, §0B) → **viết contract MENU-1 (gộp erratum SOUND-1 Chime/Haptic/Off)** → PR test viết trước (gồm toàn bộ §5) → PR feat → Opus soát → merge theo lệ (đủ ba khóa mới dùng uỷ quyền code-owner đứng). Không code thật trước khi contract được duyệt. **Điều kiện ship của bản release chứa menu: policy v3 đã publish (§0A.6).**
