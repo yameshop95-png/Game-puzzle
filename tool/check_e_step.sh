@@ -2034,7 +2034,8 @@ fi
 # the UI-1, UI-3.1, UI-5 and SPLASH branches:
 #   1. the UI-1 grep gate, unchanged: no Color(0x...) or Colors. anywhere
 #      under lib/features/ (comments included);
-#   2. no Color.fromARGB( / Color.fromRGBO( / Color(<digit> under
+#   2. no Color.from( / Color.fromARGB( / Color.fromRGBO( / Color(<digit>
+#      or Color( at the end of a line (its argument on the next line) under
 #      lib/features/ either, except the two named alpha-mask lines below,
 #      matched on file and exact text (nothing else is let through);
 #   3. each named line appears at most once in its file.
@@ -2046,7 +2047,7 @@ features_raw_colour_gate() {
     echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
     return 1
   fi
-  rc_bad=$(grep -rnE "(^|[^A-Za-z0-9_])Color(\.from(ARGB|RGBO)\(|\([[:space:]]*[0-9])" lib/features/ | while IFS= read -r rc_line; do
+  rc_bad=$(grep -rnE "(^|[^A-Za-z0-9_])Color(\.from(ARGB|RGBO)?\(|\([[:space:]]*([0-9]|$))" lib/features/ | while IFS= read -r rc_line; do
     rc_file=${rc_line%%:*}
     rc_rest=${rc_line#*:}
     rc_text=${rc_rest#*:}

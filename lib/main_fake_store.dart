@@ -50,7 +50,8 @@ Future<void> main() async {
   // sound read as the real entry point.
   final initialSoundSettings = await loadInitialSoundSettings(dao);
   // Logo intro: has it played through on an
-  // earlier open? Decides whether a tap may skip it.
+  // earlier open? Decides whole intro (first open)
+  // or still logo (every later open), contract SPLASH §0.1.
   final splashSeen = await loadSplashSeen(dao);
   final fake = DebugFakeStore(
     dao: dao,
@@ -93,7 +94,9 @@ Future<void> main() async {
       // Opus CHỈNH-3: only the entry points show the
       // logo intro; the shell's default stays off.
       showSplash: true,
-      splashSound: SplashSound(),
+      // Sound A belongs to the whole intro only
+      // (contract SPLASH §0.1): once seen, no sting.
+      splashSound: splashSeen ? null : SplashSound(),
       splashSeenBefore: splashSeen,
     ),
   );

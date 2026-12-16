@@ -27,6 +27,20 @@ import '../../theme/paper_fox_tokens.dart';
 /// The layer and timing data of the v11 splash.
 const String splashDataAsset = 'assets/splash/splash_v11.json';
 
+/// How long the still logo stays on screen on every open after the
+/// first (contract SPLASH §0.1, Paul's ruling of 16 Dec 2026).
+const Duration splashStillDuration = Duration(milliseconds: 1200);
+
+/// Which version of the intro plays (contract SPLASH §0.1).
+enum SplashMode {
+  /// The whole 7.9 s animation with sound A: the first open only.
+  full,
+
+  /// The finished logo, still, for [splashStillDuration], with no
+  /// sound: every open after the first.
+  still,
+}
+
 /// The logo intro shown when the game opens.
 ///
 /// It fills its parent with the paper colour and fits the 1024x1216 design
@@ -40,6 +54,8 @@ class PaperFoxSplash extends StatefulWidget {
     this.sound,
     this.soundEnabled = true,
     this.allowTapToSkip = false,
+    this.mode = SplashMode.full,
+    this.bundle,
   });
 
   final VoidCallback? onFinished;
@@ -59,6 +75,14 @@ class PaperFoxSplash extends StatefulWidget {
 
   /// When true, a tap ends the splash early.
   final bool allowTapToSkip;
+
+  /// The whole animation with sound, or the still logo without sound.
+  final SplashMode mode;
+
+  /// Where the splash data and images are read from; null reads the
+  /// app's [rootBundle]. Tests pass a bundle that fails or never
+  /// answers.
+  final AssetBundle? bundle;
 
   @override
   State<PaperFoxSplash> createState() => _PaperFoxSplashState();
@@ -88,20 +112,30 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
 
   Future<void> _load() async {
     try {
-      final data = await _SplashData.load(rootBundle);
+      final data = await _SplashData.load(widget.bundle ?? rootBundle);
       if (!mounted) {
         data.dispose();
         return;
       }
+      // Sound A plays only with the whole animation (contract SPLASH
+      // §0.1: the sting belongs to the first open), and only when the
+      // Sound effects toggle is on.
       final sound = widget.sound;
-      if (sound != null && widget.soundEnabled && await sound.prepare()) {
+      if (widget.mode == SplashMode.full &&
+          sound != null &&
+          widget.soundEnabled &&
+          await sound.prepare()) {
         _sound = sound;
       }
       if (!mounted) {
         data.dispose();
         return;
       }
-      setState(() => _data = data);
+      setState(() {
+        _data = data;
+        // The still logo shows its finished frame from the first paint.
+        if (widget.mode == SplashMode.still) _t = data.times.end;
+      });
       // Start picture and sound together on the next frame.
       SchedulerBinding.instance.addPostFrameCallback((_) => _start());
     } catch (_) {
@@ -125,6 +159,16 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
   void _onTick(Duration elapsed) {
     final data = _data;
     if (data == null) return;
+    if (widget.mode == SplashMode.still) {
+      // The finished logo holds still, then the app comes in. A still
+      // run is never a play-through of the whole intro.
+      setState(() => _t = data.times.end);
+      if (elapsed >= splashStillDuration) {
+        _ticker.stop();
+        _finish();
+      }
+      return;
+    }
     _elapsed = elapsed.inMicroseconds / 1e6;
     final audioPos = _audioPos;
     if (audioPos != null && _elapsed < data.times.land + 0.2) {

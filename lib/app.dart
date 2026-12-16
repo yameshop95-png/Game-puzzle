@@ -2,7 +2,8 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle, rootBundle;
+import 'package:flutter/services.dart'
+    show AssetBundle, SystemUiOverlayStyle, rootBundle;
 
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
@@ -179,12 +180,18 @@ class MyApp extends StatefulWidget {
   /// the intro silent.
   final SplashSound? splashSound;
 
-  /// The intro has played through on an earlier
-  /// open (read before runApp by the entry
-  /// points). James's decision, 16 Dec 2026: the
-  /// first open shows the whole intro with no
-  /// skip; once seen, a tap skips it.
+  /// The whole intro has played through on an
+  /// earlier open (read before runApp by the entry
+  /// points). Contract SPLASH §0.1: the first open
+  /// plays the whole intro with no skip; every
+  /// later open shows the still logo (~1.2 s, no
+  /// sound) and a tap skips it.
   final bool splashSeenBefore;
+
+  /// Where the intro reads its assets; null reads
+  /// the app bundle. Tests pass a bundle that
+  /// fails or holds its answer back.
+  final AssetBundle? splashBundle;
 
   /// Continue-card provider override (contract UI-4
   /// §2.1), following the [themeProvider] precedent:
@@ -213,6 +220,7 @@ class MyApp extends StatefulWidget {
     this.showSplash = false,
     this.splashSound,
     this.splashSeenBefore = false,
+    this.splashBundle,
   });
 
   @override
@@ -298,10 +306,16 @@ class _MyAppState extends State<MyApp> {
     // Contract SOUND-1 §2.2.4: the sound service
     // starts in a post-frame callback beside the
     // open event — preloads the effects and, when
-    // Music is on, starts the rotation.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _soundService.start();
-    });
+    // Music is on, starts the rotation. Contract
+    // SPLASH §0.1 (erratum to SOUND-1 §2.4.1):
+    // with the logo intro on, the service starts
+    // only when the intro ends (_withSplash), so
+    // the music never plays over sound A.
+    if (!widget.showSplash) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _soundService.start();
+      });
+    }
   }
 
   @override
@@ -427,19 +441,24 @@ class _MyAppState extends State<MyApp> {
 
   /// Wraps the first screen in the logo intro when
   /// [MyApp.showSplash] is on (CHỈNH-3); otherwise
-  /// returns it unchanged. When the music starts
-  /// stays as SOUND-1 §2.2.4 has it (post-frame in
-  /// initState) until the SPLASH contract rules.
+  /// returns it unchanged. Contract SPLASH §0.1:
+  /// the first open plays the whole intro (sound
+  /// A, no skip) and records `splash_seen` when it
+  /// plays through; later opens show the still
+  /// logo (no sound, tap to skip). The music
+  /// starts when the intro ends, however it ends.
   Widget _withSplash(Widget first) {
     if (!widget.showSplash) return first;
     final seen = widget.splashSeenBefore;
     return SplashGate(
-      sound: widget.splashSound,
+      fullIntro: !seen,
+      sound: seen ? null : widget.splashSound,
       soundEnabled: _soundEnabled,
-      allowTapToSkip: seen,
-      // The first full play is recorded so every
-      // later open can be skipped.
       onPlayedThrough: seen ? null : () => markSplashSeen(_dao),
+      onSplashFinished: () {
+        _soundService.start();
+      },
+      bundle: widget.splashBundle,
       child: first,
     );
   }
