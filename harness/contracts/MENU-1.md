@@ -114,7 +114,7 @@ Nguồn quyết định: tài liệu cổng MENU §0/§0A/§0B (bản trên nhá
   semantics + ngưỡng layout 1024 dp) được đưa nguyên trạng vào §4
   của contract này thành test bắt buộc — không rút gọn.
 - Chuỗi hiển thị mới (tóm tắt sống, chú thích trạng thái) được khoá
-  nguyên văn ở §2.3.2/§2.4.4/§2.4.5 — test §4 assert đúng các chuỗi
+  nguyên văn ở §2.3.2/§2.4.4/§2.4.5/§2.6.2/§2.11 — test §4 assert đúng các chuỗi
   này, không assert qua biến trong store (luật cổng §5.2).
 - Mock chuẩn hình ảnh: bộ v4 trong `harness/drafts/menu-gate/` (PR
   #159 — 24 PNG: home 10, Menu 8, Sound 4, Store 2; bộ này
@@ -142,8 +142,7 @@ sha256 `e8cc955c…`, đòi Dart ^3.11 / Flutter ≥3.41 — máy dự án
 Flutter 3.50.1 / Dart 3.14 thỏa; giấy phép BSD-3-Clause). Hệ quả kê
 khai: (i) phụ thuộc mới vào pubspec; (ii) `PrivacyPolicyScreen` và
 cổng đồng bộ text của S4-02 thành mồ côi — contract này **không**
-xoá chúng (ngoài phạm vi), chỉ ngắt đường vào từ home; màn trong app
-còn tới được hay không là điểm Opus phán; (iii) test WID-PP-01/02
+xoá chúng (ngoài phạm vi), chỉ ngắt đường vào từ home; Opus phân xử (verdict 7764812716): màn trong app không còn lối vào, giữ nguyên ở bước này (§9.2); (iii) test WID-PP-01/02
 vào diện sửa-khoá có kiểm soát (§4.3); (iv) người chơi mất khả năng
 đọc policy khi offline — đánh đổi đã nằm trong phán link ngoài.
 Nếu Opus/Paul đổi ý giữ màn trong app, các điểm đổi là: §2.8, ca
@@ -157,7 +156,7 @@ mới.** Cổng §0A.10 dặn "chốt trước tên key giao tiếp cờ splash
 giá trị `'yes'`, contract SPLASH §0.1). Contract này lấy `splash_seen`
 làm key duy nhất: hàng Show Intro Again hiện khi cờ đã ghi (§2.7.5).
 Không tồn tại key `has_seen_intro` ở đâu trong code — ghi nhận để
-Opus đối chiếu, tránh hai key song song.
+Opus đối chiếu, tránh hai key song song. Cờ cấu hình tĩnh của cổng §0A.10 (ẩn hàng cho tới khi SPLASH merge) không còn cần: SPLASH đã merge ở main 800c07dc, hàng hiện theo cờ splash_seen (§2.7.5).
 
 **(c) Bề mặt "Pause" trong ván: hiện CHƯA có menu Pause.** Đo trên
 main: `JigsawPlayScreen` có AppBar với hai action Preview/Hint,
@@ -189,7 +188,7 @@ thoại khoá), đó là việc ngoài contract này.
 
 **(f) Chuỗi mới do phòng đặt (trình duyệt cùng §0):** các chuỗi
 tiếng Anh ở §2.3.2 (tóm tắt sống), §2.4.4 (dòng muted), §2.4.5 (chú
-thích máy không rung), §2.6.2 (nhãn gói) do phòng soạn theo giọng
+thích máy không rung), §2.6.2 (nhãn gói), §2.11 (chú thích Keep screen on) do phòng soạn theo giọng
 văn hiện hành của app; Paul duyệt §0 là duyệt luôn các chuỗi này.
 
 **(g) Nhãn "Setting" / "Settings":** hàng trên trang Menu ghi
@@ -203,6 +202,19 @@ của shell như StoreScreen cũ; StoreScreen cũ vẫn là đích của tile
 khoá trong folio (luật §0.1.3: đường mua đó không đổi). Hai màn
 cùng đọc một nguồn entitlement nên trạng thái Owned đồng bộ theo
 cấu trúc (§2.6.4), và §4 có ca kiểm riêng.
+
+### 0.5 Điểm Paul quyết khi duyệt §0 (mặc định của contract ghi kèm)
+1. Đồng hồ ván (Stopwatch) khi mở overlay Sound trong ván: mặc
+   định vẫn chạy (§2.5 không dừng).
+2. Mô tả gói "125 prints · all 5 themes" (§2.6.2, theo mock v4):
+   Level 2–5 là hứa nội dung chưa có; số 125 ghi cứng, khác tinh
+   thần UI-5 X3. Mặc định: giữ chuỗi mock v4.
+3. Show Intro Again: mặc định bản dài không chạm bỏ qua, tạm dừng
+   nhạc (§2.7.5); muốn chạm bỏ qua thì cần erratum SPLASH §1.1 +
+   test riêng.
+4. Snap Feedback mặc định Haptic áp cả người chơi cũ khi cập nhật
+   (MENU-T1-34); người tắt rung chạm của hệ điều hành sẽ không cảm
+   thấy gì dù giao diện ghi Haptic.
 
 ## §1 — Hiện trạng đo được (main `800c07dca1`)
 
@@ -581,6 +593,13 @@ của app; nền khác → no-op. Shell/màn chơi gọi: vào màn chơi +
 cài đặt On → bật; rời màn chơi hoặc cài đặt đổi sang Off khi
 đang chơi → gỡ ngay.
 
+2.9.3 Phiên bản app (About §2.7.6, chân trang Menu §2.3.1):
+AppInfoService (lib/services/app_info_service.dart) —
+Future<String> version(); bản thật hỏi versionName qua cùng
+MethodChannel của app (§2.9.1, không thêm gói như §0.4(d)); nền
+khác/không hỏi được → chuỗi rỗng, chân trang bỏ vế phiên bản.
+Test dùng fake (MENU-T1-09/30).
+
 ### 2.10 Đường phản hồi đặt mảnh sau erratum (thay hành vi SOUND-1 §2.3.1)
 
 Điểm gọi giữ nguyên đúng một chỗ (`_resolvePlacement` nhánh
@@ -621,8 +640,7 @@ cổng; Off không gì.
 - Store mới: tiêu đề "Store"; dòng đầu "One purchase per
   pack — yours to keep. No ads."; tên gói "Level 1"…"Level 5";
   chân trang "Prices are shown by the store on your device."
-- Settings: nhãn hàng "Keep screen on" + một dòng chú thích
-  (phòng soạn và ghim trước khi Paul duyệt).
+- Settings: nhãn hàng "Keep screen on"; dòng chú thích "Only while you're playing a puzzle." (chuỗi mới, Opus đề xuất — Paul duyệt cùng §0).
 
 ## §3 — Ngoài phạm vi
 
@@ -884,7 +902,7 @@ PR feat của bước này — chỉ trong các giới hạn liệt kê, mọi s
 8. test/app_shell/sound_startup_test.dart (helper
    _openSettings dòng 106–109, dùng cho SOUND-T1-18…21, 23) và
    test/app_shell/theme_mode_startup_test.dart UI2-T4-09/10:
-   chỉ đổi đường vào (Home → Menu → Sound / → Setting), assert
+   chỉ đổi đường vào (Home → Menu → Sound / → Setting; assert kiểu màn trong helper đổi theo đích: SettingsScreen → SoundScreen cho các ca SOUND), assert khác
    giữ nguyên. sound_toggles_test.dart SOUND-T1-17: giữ ID,
    thân mới kiểm hai công tắc ở màn Sound.
 9. unlock_flow_test.dart (buyViaThemeStore/restoreViaThemeStore):
@@ -971,7 +989,8 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   `lib/services/menu_settings_store.dart`,
   `lib/services/haptics_service.dart`,
   `lib/services/wakelock_service.dart`,
-  `lib/services/external_link_service.dart`.
+  `lib/services/external_link_service.dart`,
+  `lib/services/app_info_service.dart`.
 - Sửa: `lib/features/theme_select/theme_select_screen.dart`
   (§2.2), `lib/app.dart` (nối route + loader + seam),
   `lib/main.dart`, `lib/main_fake_store.dart` (loader/seam ở
@@ -990,8 +1009,7 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   MENU-1` sau dòng SPLASH, cài qua Chrome của Paul theo lệ
   13/12),
   `android/app/src/main/kotlin/com/paperfox/game_puzzle/MainActivity.kt`
-  (MethodChannel §2.9: hasVibrator, setKeepScreenOn; tên kênh
-  ghim ở PR test). Không thêm quyền; AndroidManifest.xml
+  (MethodChannel §2.9: hasVibrator, setKeepScreenOn, appVersion; tên kênh ghim ở PR test). Không thêm quyền; AndroidManifest.xml
   không đổi — mở link chỉ dùng launchUrl, không canLaunchUrl,
   nên không cần <queries>.
 
@@ -1054,8 +1072,7 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   qua `onMenuSelected` → Menu → Store mới, cộng đường folio →
   StoreScreen cũ không đổi. SA-SR (Restore) mở rộng bề mặt
   theo §0.4(e), không đổi thông điệp.
-- **S4-02:** xung đột đã kê khai §0.4(a) — điểm nóng nhất của
-  contract này, chờ Opus phân xử.
+- **S4-02:** xung đột kê khai §0.4(a); Opus phân xử theo phán Paul (verdict 7764812716): link ngoài, sửa nhánh S4-02 của cổng theo §7.3, màn policy trong app giữ nguyên không lối vào (§9.2).
 - **SOUND-1:** §2.6.3 (hai hàng Settings) bị Q2 thay — kê
   khai §2.7.1/§4.3. §2.3.1 (điểm gọi P1) giữ nguyên điểm gọi,
   chỉ phân nhánh hành vi (§2.10); assert cổng SOUND-1 mục 6
@@ -1077,6 +1094,7 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
 - iOS: hasVibrator() fail-closed sẽ khoá Haptic và hiện "no
   vibration motor" trên iPhone — phải xem lại trước lộ
   trình iOS.
+- Privacy trong app (§0.4(a)): PrivacyPolicyScreen, asset assets/privacy/privacy_policy.md và cổng đồng bộ text của S4-02 giữ nguyên nhưng không còn lối vào từ UI. Bước sau Paul quyết: xoá hẳn, hay giữ làm bản đọc offline / dự phòng khi mở link hỏng.
 
 ### 9.3 Chưa có nguồn — cấm tự điền
 
