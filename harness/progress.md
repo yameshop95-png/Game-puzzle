@@ -2,6 +2,13 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-16 — SOUND-1 KHÉP TOÀN BỘ (James)
+
+- Chuỗi PR: contract #154 merge → main `bbba009a`; PR test #155 đóng không merge (head `a3b66440`); PR feat #156 merge → main `46019982a0a2d15e0eba45bb2094033146cf9e42` (Opus OK `7744725824` không mục CHỈNH, CI 5/5 trên đúng head, duyệt code-owner theo uỷ quyền đứng của Paul).
+- Bước 9 trên main `46019982`: PASS toàn bộ — suite +723 −0 hai lượt trọn độc lập, verify_tests_lock OK (134 mục), check_e_step SOUND-1 + UI-5 + UI-3.1 + RAMP-1 + S3-09 đều OK, content validator PASS, pytest 47/47, coverage engine 91,5%, analyze sạch (báo cáo issue #2 `7746124886`).
+- §6.2 trên A23: sideload bản main `46019982` (APK sha256 `7AB086BC05431AA33E87116788C649108B1A4161F700DE62E49A61DB3D1F5E0A`; báo cáo `7746456393`). **Paul nghiệm thu bằng tai thật ĐẠT** — xác nhận ở chat chính 17:51 AEDT 16/12/2026, nguyên văn: "a check mục sound là ok r nhé" (nhạc nền, tiếng "tinh" P1 khi đặt mảnh đúng, chime hoàn thành + duck nhạc, bản Bach BWV 846 96 kHz phát bình thường). SOUND-1 khép hẳn.
+- Ghi sổ không chặn: (1) cả 10 bản nhạc đều loudnorm về ~−20 LUFS khi chuyển mã dù contract §2.7.2 chỉ bắt buộc Op. 55 No. 1; bitrate thực tế là Vorbis q4 VBR, trung bình cả bộ ~88 kbps (không phẳng 96 kbps). (2) Lệch §2.2.4 (service thật dựng ở hai entry point và truyền vào shell; shell rơi về `NoOpSoundService` khi không được truyền) đã được Opus chấp nhận ở verdict `7744725824` — **mọi entry point mới (SPLASH/PLAY-1) phải truyền SoundService thật**.
+
 ## 2026-12-15 — SOUND-1: PR feat (James)
 
 - Cài đủ §2 trên nền bộ test + `tests.lock` của nhánh test head `a3b66440` (diff `test/` + `tests.lock` giữa test/feat RỖNG — đối chiếu từng file bằng sha256; tests.lock 134 mục, `verify_tests_lock` OK): `AudioplayersSoundService` + `AudioplayersSoundBackend` (audioplayers **6.8.1** ghim chính xác; ba player — P1 `lowLatency` nạp sẵn, chime `mediaPlayer` là nguồn duy nhất của sự kiện gỡ duck, nhạc `mediaPlayer`); P1 đúng một lần mỗi lần thả kể cả swap về nhà (Q7) tại `_resolvePlacement`; chime tại `CompletionScreen.initState` t=0 (Q5) + duck ×0,3 → 0,21, gỡ đúng một lần ở sự kiện hoàn thành của player chime (Q8); Words không P1; nhạc mọi màn trừ xuống nền, luân phiên cố định `(i+1) mod 10` + lưu `music_track_index`; lifecycle pause/resume phân biệt stop≠pause; hai công tắc `music_enabled`/`sound_enabled` qua settings drift, loader đọc trước runApp ở cả `main.dart` và `main_fake_store.dart`, mặc định BẬT; hai hàng công tắc ở Settings chỉ hiện khi shell truyền đủ value + callback (golden Settings giữ nguyên byte).
