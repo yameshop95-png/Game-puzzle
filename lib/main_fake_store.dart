@@ -7,6 +7,7 @@ import 'data/progress_dao.dart';
 import 'services/audioplayers_sound_service.dart';
 import 'services/debug_fake_store.dart';
 import 'services/sound_settings_store.dart';
+import 'services/splash_settings_store.dart';
 import 'services/splash_sound.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
@@ -48,6 +49,9 @@ Future<void> main() async {
   // Contract SOUND-1 §2.6.1: same pre-runApp
   // sound read as the real entry point.
   final initialSoundSettings = await loadInitialSoundSettings(dao);
+  // Logo intro: has it played through on an
+  // earlier open? Decides whether a tap may skip it.
+  final splashSeen = await loadSplashSeen(dao);
   final fake = DebugFakeStore(
     dao: dao,
     entitlementId: config.basePackEntitlementId,
@@ -90,6 +94,7 @@ Future<void> main() async {
       // logo intro; the shell's default stays off.
       showSplash: true,
       splashSound: SplashSound(),
+      splashSeenBefore: splashSeen,
     ),
   );
 }

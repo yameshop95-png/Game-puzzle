@@ -27,6 +27,7 @@ import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/sound_service.dart';
 import 'services/sound_settings_store.dart';
+import 'services/splash_settings_store.dart';
 import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
@@ -178,6 +179,13 @@ class MyApp extends StatefulWidget {
   /// the intro silent.
   final SplashSound? splashSound;
 
+  /// The intro has played through on an earlier
+  /// open (read before runApp by the entry
+  /// points). James's decision, 16 Dec 2026: the
+  /// first open shows the whole intro with no
+  /// skip; once seen, a tap skips it.
+  final bool splashSeenBefore;
+
   /// Continue-card provider override (contract UI-4
   /// §2.1), following the [themeProvider] precedent:
   /// tests inject a fake; when null the shell builds
@@ -204,6 +212,7 @@ class MyApp extends StatefulWidget {
     this.soundService,
     this.showSplash = false,
     this.splashSound,
+    this.splashSeenBefore = false,
   });
 
   @override
@@ -423,9 +432,14 @@ class _MyAppState extends State<MyApp> {
   /// initState) until the SPLASH contract rules.
   Widget _withSplash(Widget first) {
     if (!widget.showSplash) return first;
+    final seen = widget.splashSeenBefore;
     return SplashGate(
       sound: widget.splashSound,
       soundEnabled: _soundEnabled,
+      allowTapToSkip: seen,
+      // The first full play is recorded so every
+      // later open can be skipped.
+      onPlayedThrough: seen ? null : () => markSplashSeen(_dao),
       child: first,
     );
   }

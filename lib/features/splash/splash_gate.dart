@@ -12,6 +12,7 @@ class SplashGate extends StatefulWidget {
     this.soundEnabled = true,
     this.allowTapToSkip = false,
     this.onSplashFinished,
+    this.onPlayedThrough,
   });
 
   /// The screen shown after the intro (the game's home).
@@ -26,6 +27,10 @@ class SplashGate extends StatefulWidget {
 
   /// Called once when the intro ends, e.g. to start the music.
   final VoidCallback? onSplashFinished;
+
+  /// Called once when the intro played to its last frame (not skipped,
+  /// not failed to load).
+  final VoidCallback? onPlayedThrough;
 
   @override
   State<SplashGate> createState() => _SplashGateState();
@@ -51,6 +56,7 @@ class _SplashGateState extends State<SplashGate> {
               sound: widget.sound,
               soundEnabled: widget.soundEnabled,
               allowTapToSkip: widget.allowTapToSkip,
+              onPlayedThrough: widget.onPlayedThrough,
               onFinished: _finish,
             ),
     );

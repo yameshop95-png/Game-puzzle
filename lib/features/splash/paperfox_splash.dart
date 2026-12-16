@@ -36,12 +36,18 @@ class PaperFoxSplash extends StatefulWidget {
   const PaperFoxSplash({
     super.key,
     this.onFinished,
+    this.onPlayedThrough,
     this.sound,
     this.soundEnabled = true,
     this.allowTapToSkip = false,
   });
 
   final VoidCallback? onFinished;
+
+  /// Called once, just before [onFinished], only when the intro has
+  /// played to its last frame: not after a tap to skip, not when the
+  /// assets fail to load. The shell uses it to record "seen once".
+  final VoidCallback? onPlayedThrough;
 
   /// Sound A, played in sync with the picture. Without it the splash
   /// plays in silence. The splash disposes it when it ends.
@@ -131,6 +137,7 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
     setState(() => _t = math.min(t, data.times.end));
     if (t >= data.times.end) {
       _ticker.stop();
+      if (!_finished) widget.onPlayedThrough?.call();
       _finish();
     }
   }
