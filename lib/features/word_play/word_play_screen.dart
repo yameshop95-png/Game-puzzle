@@ -54,6 +54,7 @@ import '../../engine/word/sentence.dart';
 import '../../engine/word/validator.dart';
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
+import '../menu/menu_disc_button.dart';
 import 'word_play_layout.dart';
 import 'word_zoom_screen.dart';
 
@@ -505,7 +506,21 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          // Contract MENU-1 §2.5.1: the in-game
+          // Sound action — a speaker in a disc,
+          // semantics label "Sound". INERT in this
+          // stub: the feat wires it to the Sound
+          // overlay (§2.5); the disc already stands
+          // so the play goldens lock its shape.
+          MenuDiscButton(
+            icon: Icons.volume_up,
+            semanticsLabel: 'Sound',
+            onPressed: () {},
+          ),
+        ],
+      ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

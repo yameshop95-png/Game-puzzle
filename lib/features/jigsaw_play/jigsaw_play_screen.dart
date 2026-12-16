@@ -13,6 +13,7 @@ import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
 import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
+import '../menu/menu_disc_button.dart';
 import 'jigsaw_board_painter.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
@@ -822,6 +823,17 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             child: TextButton(onPressed: () {}, child: const Text('Preview')),
           ),
           TextButton(onPressed: _onHint, child: const Text('Hint')),
+          // Contract MENU-1 §2.5.1: the in-game
+          // Sound action — a speaker in a disc,
+          // semantics label "Sound". INERT in this
+          // stub: the feat wires it to the Sound
+          // overlay (§2.5); the disc already stands
+          // so the play goldens lock its shape.
+          MenuDiscButton(
+            icon: Icons.volume_up,
+            semanticsLabel: 'Sound',
+            onPressed: () {},
+          ),
         ],
       ),
       // Contract LAND-1 §2.5: geometry is computed on

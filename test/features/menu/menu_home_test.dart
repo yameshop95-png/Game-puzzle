@@ -17,6 +17,7 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
@@ -99,7 +100,26 @@ Widget _themed(Widget home) {
   );
 }
 
+Future<void> _loadFamily(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final path in files) {
+    loader.addFont(rootBundle.load(path));
+  }
+  await loader.load();
+}
+
 void main() {
+  setUpAll(() async {
+    await _loadFamily('Fraunces', const [
+      'assets/fonts/Fraunces-400.ttf',
+      'assets/fonts/Fraunces-600.ttf',
+      'assets/fonts/Fraunces-900.ttf',
+    ]);
+    await _loadFamily('Atkinson Hyperlegible', const [
+      'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+      'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+    ]);
+  });
   late Directory dir;
   late File dbFile;
   final opened = <AppDatabase>[];
@@ -159,6 +179,9 @@ void main() {
       );
       final wordmark = tester.getRect(find.text('PaperFox'));
       expect(disc.center.dx, greaterThan(wordmark.center.dx));
+      // Same masthead row as the wordmark (§2.2.2).
+      expect(disc.top, lessThan(wordmark.bottom));
+      expect(disc.bottom, greaterThan(wordmark.top));
       expect(disc.width, 40);
       expect(disc.height, 40);
     },

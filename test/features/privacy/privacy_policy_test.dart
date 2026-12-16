@@ -45,8 +45,6 @@ List<ThemeViewModel> catalogModels() => [
 
 Future<void> pumpThemeSelect(
   WidgetTester tester, {
-  VoidCallback? onStore,
-  VoidCallback? onPrivacy,
   VoidCallback? onMenu,
 }) async {
   await tester.pumpWidget(
@@ -54,8 +52,6 @@ Future<void> pumpThemeSelect(
       home: ThemeSelectScreen(
         provider: FakeThemeProgressProvider(() async => catalogModels()),
         onThemeSelected: (_) {},
-        onStoreSelected: onStore,
-        onPrivacySelected: onPrivacy,
         onMenuSelected: onMenu,
       ),
     ),
@@ -184,10 +180,10 @@ void main() {
   );
 
   testWidgets(
-    'WID-PP-05 theme select with both entries and the policy screen meet tap target guidelines',
+    'WID-PP-05 theme select with the Menu entry and the policy screen meet tap target guidelines',
     (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpThemeSelect(tester, onStore: () {}, onPrivacy: () {});
+      await pumpThemeSelect(tester, onMenu: () {});
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
@@ -228,8 +224,7 @@ void main() {
           ThemeSelectScreen(
             provider: FakeThemeProgressProvider(() async => catalogModels()),
             onThemeSelected: (_) {},
-            onStoreSelected: () {},
-            onPrivacySelected: () {},
+            onMenuSelected: () {},
           ),
         ),
       );

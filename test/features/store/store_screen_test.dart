@@ -340,7 +340,7 @@ void main() {
           home: ThemeSelectScreen(
             provider: _FakeThemeProvider(),
             onThemeSelected: (_) {},
-            onStoreSelected: () {},
+            onMenuSelected: () {},
           ),
         ),
       );
@@ -348,7 +348,7 @@ void main() {
     }
 
     testWidgets(
-      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with a Store button meet the accessibility guidelines',
+      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with the Menu entry meet the accessibility guidelines',
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pumpStore(
@@ -427,7 +427,7 @@ void main() {
             ThemeSelectScreen(
               provider: _FakeThemeProvider(),
               onThemeSelected: (_) {},
-              onStoreSelected: () {},
+              onMenuSelected: () {},
             ),
           ),
         );

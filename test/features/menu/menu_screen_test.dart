@@ -14,11 +14,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
@@ -244,7 +244,26 @@ double _textContrast(
   return (hi + 0.05) / (lo + 0.05);
 }
 
+Future<void> _loadFamily(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final path in files) {
+    loader.addFont(rootBundle.load(path));
+  }
+  await loader.load();
+}
+
 void main() {
+  setUpAll(() async {
+    await _loadFamily('Fraunces', const [
+      'assets/fonts/Fraunces-400.ttf',
+      'assets/fonts/Fraunces-600.ttf',
+      'assets/fonts/Fraunces-900.ttf',
+    ]);
+    await _loadFamily('Atkinson Hyperlegible', const [
+      'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+      'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+    ]);
+  });
   late Directory dir;
   late File dbFile;
   final opened = <AppDatabase>[];
@@ -347,6 +366,31 @@ void main() {
           'Settings are set-and-forget: change them once and the app '
           'remembers the next time you open a puzzle.',
         ),
+        findsOneWidget,
+      );
+
+      // Through the shell (§2.9.3): the footer reads
+      // its version from the app-info seam the shell
+      // was handed. RED on the stub by design — the
+      // shell wires no app-info service yet.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MyApp(
+          dao: ProgressDao(openDb()),
+          assetLoader: AssetLoader(
+            loadString: (_) async => _manifestA1p1(),
+          ),
+          entitlementService: FakeEntitlementService(const {}),
+          appInfoService: FakeAppInfoService('9.9.9-test'),
+        ),
+      );
+      await _pumpReal(tester);
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await _pumpReal(tester);
+      expect(find.byType(MenuScreen), findsOneWidget);
+      expect(
+        find.text('PaperFox Jigsaw Puzzles · PaperFoxtail · 9.9.9-test'),
         findsOneWidget,
       );
     },
@@ -622,7 +666,66 @@ void main() {
   testWidgets(
     'MENU-T1-48 touch targets: the hamburger and back discs are at least 48x48 at the drawn breakpoints; the in-game action is labelled Sound',
     (tester) async {
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetSystemGestureInsets);
 
+      // §5.4's drawn breakpoints: phone portrait
+      // and landscape, tablet portrait, desktop.
+      // Both discs hold the 48dp floor at each.
+      for (final size in const [
+        Size(384, 856),
+        Size(856, 384),
+        Size(834, 1112),
+        Size(1280, 800),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpWidget(
+          _themed(
+            ThemeSelectScreen(
+              provider: _FakeThemeProvider(),
+              onThemeSelected: (_) {},
+              onMenuSelected: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final disc = tester.getRect(find.bySemanticsLabel('Menu'));
+        expect(
+          disc.width,
+          greaterThanOrEqualTo(48),
+          reason: 'hamburger width at $size',
+        );
+        expect(
+          disc.height,
+          greaterThanOrEqualTo(48),
+          reason: 'hamburger height at $size',
+        );
+
+        await _pumpMenu(tester);
+        final back = tester.getRect(find.bySemanticsLabel('Back'));
+        expect(
+          back.width,
+          greaterThanOrEqualTo(48),
+          reason: 'back width at $size',
+        );
+        expect(
+          back.height,
+          greaterThanOrEqualTo(48),
+          reason: 'back height at $size',
+        );
+      }
+
+      // The discs honour the system gesture
+      // insets (§5.4): a 24dp gesture strip on
+      // either side keeps both discs clear of
+      // it. May be RED on the stub, by design.
+      tester.view.physicalSize = const Size(384, 856);
+      tester.view.systemGestureInsets = const FakeViewPadding(
+        left: 24,
+        right: 24,
+      );
       await tester.pumpWidget(
         _themed(
           ThemeSelectScreen(
@@ -633,29 +736,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      var target = tester.getRect(find.bySemanticsLabel('Menu'));
-      expect(target.width, greaterThanOrEqualTo(48));
-      expect(target.height, greaterThanOrEqualTo(48));
+      var rect = tester.getRect(find.bySemanticsLabel('Menu'));
+      expect(rect.left, greaterThanOrEqualTo(24));
+      expect(rect.right, lessThanOrEqualTo(384 - 24));
 
       await _pumpMenu(tester);
-      target = tester.getRect(find.bySemanticsLabel('Back'));
-      expect(target.width, greaterThanOrEqualTo(48));
-      expect(target.height, greaterThanOrEqualTo(48));
-
-      // The Menu page honours the system gesture
-      // insets: with a bottom gesture bar the
-      // footer stays above it (SafeArea).
-      tester.view.physicalSize = const Size(800, 600);
-      tester.view.devicePixelRatio = 1.0;
-      tester.view.padding = const FakeViewPadding(bottom: 34);
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPadding);
-      await _pumpMenu(tester, version: '1.0.0');
-      final footer = tester.getRect(
-        find.text('PaperFox Jigsaw Puzzles · PaperFoxtail · 1.0.0'),
-      );
-      expect(footer.bottom, lessThanOrEqualTo(600 - 34));
+      rect = tester.getRect(find.bySemanticsLabel('Back'));
+      expect(rect.left, greaterThanOrEqualTo(24));
+      expect(rect.right, lessThanOrEqualTo(384 - 24));
 
       // The third label of §5.4 — the in-game
       // action's "Sound" — is pinned where the

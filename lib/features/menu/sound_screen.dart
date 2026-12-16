@@ -177,7 +177,7 @@ class SoundScreen extends StatelessWidget {
     final onTap = disabled || onSnapFeedbackChanged == null
         ? null
         : () => onSnapFeedbackChanged!(option);
-    final background = selected ? tokens.ink : Colors.transparent;
+    final Color? background = selected ? tokens.ink : null;
     final foreground = selected ? tokens.surface : tokens.ink;
     return Semantics(
       container: true,

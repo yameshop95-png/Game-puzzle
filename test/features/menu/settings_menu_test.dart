@@ -28,6 +28,7 @@ import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/fake_menu_services.dart';
 import '../../helpers/fake_store.dart';
 import '../../services/fake_sound_service.dart';
 
@@ -138,6 +139,8 @@ void main() {
     required ProgressDao dao,
     FakeSoundService? sound,
     FakeStoreService? store,
+    FakeAppInfoService? appInfo,
+    FakeExternalLinkService? links,
   }) async {
     await tester.pumpWidget(
       MyApp(
@@ -146,6 +149,8 @@ void main() {
         entitlementService: FakeEntitlementService(const {}),
         soundService: sound,
         storeService: store,
+        appInfoService: appInfo,
+        externalLinkService: links,
       ),
     );
     await _pumpReal(tester);
@@ -267,6 +272,33 @@ void main() {
       await tester.pumpAndSettle();
       expect(rate, 1);
       expect(support, 1);
+
+      // Through the shell (§2.9.3, §2.7.6): About
+      // reads its version from the app-info seam,
+      // and Rate the App / Support leave through
+      // the link seam. RED on the stub by design —
+      // the shell wires neither seam yet.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      final links = FakeExternalLinkService();
+      await openSettingThroughShell(
+        tester,
+        dao: ProgressDao(openDb()),
+        appInfo: FakeAppInfoService('9.9.9-test'),
+        links: links,
+      );
+      expect(find.text('PaperFoxtail · 9.9.9-test'), findsOneWidget);
+      await tester.tap(find.text('Rate the App'));
+      await _pumpReal(tester);
+      expect(links.openedUrls, hasLength(1));
+      await tester.tap(find.text('Support'));
+      await _pumpReal(tester);
+      expect(
+        links.openedUrls.where(
+          (u) => u == 'mailto:paperfoxtail.support@gmail.com',
+        ),
+        hasLength(1),
+      );
     },
   );
 

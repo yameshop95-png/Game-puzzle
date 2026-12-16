@@ -20,6 +20,7 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/menu/menu_screen.dart';
 import 'package:game_puzzle/features/menu/menu_store_screen.dart';
+import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -368,9 +369,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
       await _pumpReal(tester);
 
-      // MENU-1 §2.6.4: the locked-card redirect
-      // lands on the Menu store screen now.
-      expect(find.byType(MenuStoreScreen), findsOneWidget);
+      expect(find.byType(StoreScreen), findsOneWidget);
       expect(find.byType(ModeSelectScreen), findsNothing);
     },
   );
@@ -492,9 +491,7 @@ void main() {
       await _pumpReal(tester);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
       await _pumpReal(tester);
-      // MENU-1 §2.6.4: the locked-card redirect
-      // lands on the Menu store screen now.
-      expect(find.byType(MenuStoreScreen), findsOneWidget);
+      expect(find.byType(StoreScreen), findsOneWidget);
       expect(sink.names.where((n) => n == 'paywall_view').length, 1);
 
       await tester.pageBack();

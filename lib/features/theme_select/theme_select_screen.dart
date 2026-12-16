@@ -457,8 +457,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   bool get _anyAppBarCallback =>
       widget.onStoreSelected != null ||
       widget.onPrivacySelected != null ||
-      widget.onSettingsSelected != null ||
-      widget.onMenuSelected != null;
+      widget.onSettingsSelected != null;
 
   /// The AppBar of §2.1.1 — except in the landscape
   /// two-column form, where the reduced masthead
@@ -519,20 +518,23 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
           icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
           tooltip: 'Settings',
         ),
-      // Contract MENU-1 §2.2.2: the hamburger
-      // disc, last in the row — position A, the
-      // end of the masthead, right of the
-      // wordmark, in both the portrait bar and
-      // the reduced landscape masthead (both read
-      // this same action list).
-      if (widget.onMenuSelected != null)
-        MenuDiscButton(
-          icon: Icons.menu,
-          semanticsLabel: 'Menu',
-          discKey: const ValueKey('menu-hamburger-disc'),
-          onPressed: widget.onMenuSelected,
-        ),
     ];
+  }
+
+  /// Contract MENU-1 §2.2.2: the hamburger disc
+  /// stands at position A — the end of the
+  /// "PaperFox" wordmark row of the masthead
+  /// (and of the reduced landscape masthead),
+  /// never in the AppBar action list. Built
+  /// only when the shell wires the Menu entry.
+  Widget? _hamburgerDisc() {
+    if (widget.onMenuSelected == null) return null;
+    return MenuDiscButton(
+      icon: Icons.menu,
+      semanticsLabel: 'Menu',
+      discKey: const ValueKey('menu-hamburger-disc'),
+      onPressed: widget.onMenuSelected,
+    );
   }
 
   /// Whether the landscape two-column form of
@@ -725,7 +727,22 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('PaperFox', style: Theme.of(context).textTheme.displaySmall),
+            Row(
+              children: [
+                // Flexible, not a fixed size: at
+                // 200% text the wordmark yields
+                // its width to the disc instead of
+                // overflowing the row (MENU-T1-06).
+                Flexible(
+                  child: Text(
+                    'PaperFox',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                ),
+                const Spacer(),
+                if (_hamburgerDisc() != null) _hamburgerDisc()!,
+              ],
+            ),
             const SizedBox(height: 4),
             Semantics(
               container: true,
@@ -798,6 +815,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
             ],
             const Spacer(),
             ..._appBarActions(),
+            if (_hamburgerDisc() != null) _hamburgerDisc()!,
           ],
         ),
       ),
