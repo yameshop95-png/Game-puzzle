@@ -22,9 +22,13 @@ import 'features/theme_select/theme_select_screen.dart';
 import 'services/accessible_puzzles.dart';
 import 'services/analytics_service.dart';
 import 'services/analytics_store_decorator.dart';
+import 'services/app_info_service.dart';
 import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
+import 'services/external_link_service.dart';
 import 'services/game_config.dart';
+import 'services/haptics_service.dart';
+import 'services/menu_settings_store.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/sound_service.dart';
 import 'services/sound_settings_store.dart';
@@ -32,6 +36,7 @@ import 'services/splash_settings_store.dart';
 import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
+import 'services/wakelock_service.dart';
 import 'theme/paper_fox_theme.dart';
 import 'theme/paper_fox_tokens.dart';
 import 'theme/theme_mode_store.dart';
@@ -166,6 +171,37 @@ class MyApp extends StatefulWidget {
   /// NoOp service.
   final SoundService? soundService;
 
+  /// The stored menu choices in effect from the
+  /// first frame (contract MENU-1 §2.1.2): the
+  /// entry point reads them before runApp
+  /// (loadInitialMenuSettings) and passes them
+  /// here; tests that pass nothing get the
+  /// §2.4.3 defaults for a device with a vibration
+  /// motor.
+  ///
+  /// STUB for the MENU-1 test PR (contract §7.2):
+  /// the fields exist so the MENU-T1 shell tests
+  /// compile; the shell ignores them until the
+  /// feat PR wires the Menu, so the cases pinning
+  /// shell menu behaviour are red by design.
+  /// [snapFeedbackSource] is the one notifier the
+  /// entry point seeds from the loader, hands to
+  /// the sound service's constructor (§2.10) and
+  /// to the shell, which owns its live value.
+  final ValueNotifier<SnapFeedback>? snapFeedbackSource;
+  final bool initialKeepScreenOn;
+
+  /// The MENU-1 seam overrides (contract §2.1.4):
+  /// the entry points build the real services and
+  /// pass them here; tests inject recording
+  /// fakes; when null the shell falls back to the
+  /// no-op service of each seam. Unused while the
+  /// MENU-1 stub stands (see above).
+  final HapticsService? hapticsService;
+  final WakelockService? wakelockService;
+  final ExternalLinkService? externalLinkService;
+  final AppInfoService? appInfoService;
+
   /// Shows the PaperFoxtail logo intro before the
   /// first screen (Opus CHỈNH-3 on the SPLASH
   /// draft). Off by default, so the locked shell
@@ -217,6 +253,12 @@ class MyApp extends StatefulWidget {
     this.initialSoundEnabled = true,
     this.initialMusicTrackIndex = 0,
     this.soundService,
+    this.snapFeedbackSource,
+    this.initialKeepScreenOn = false,
+    this.hapticsService,
+    this.wakelockService,
+    this.externalLinkService,
+    this.appInfoService,
     this.showSplash = false,
     this.splashSound,
     this.splashSeenBefore = false,

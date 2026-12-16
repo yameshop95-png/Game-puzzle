@@ -220,7 +220,12 @@ void main() {
         expect(sink.names.first, 'app_open');
         final before = List<String>.of(sink.names);
 
-        await tester.tap(find.bySemanticsLabel('Settings'));
+        // MENU-1 §4.3 item 8: Settings is reached
+        // through the Menu now (Home → Menu →
+        // Setting).
+        await tester.tap(find.bySemanticsLabel('Menu'));
+        await _pumpReal(tester);
+        await tester.tap(find.byKey(const ValueKey('menu-row-setting')));
         await _pumpReal(tester);
         await tester.tap(find.text('Dark mode'));
         await _pumpReal(tester);
@@ -248,7 +253,10 @@ void main() {
         ),
       );
       await _pumpReal(tester);
-      await tester.tap(find.bySemanticsLabel('Settings'));
+      // MENU-1 §4.3 item 8: Home → Menu → Setting.
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await _pumpReal(tester);
+      await tester.tap(find.byKey(const ValueKey('menu-row-setting')));
       await _pumpReal(tester);
       await tester.tap(find.text('Dark mode'));
       await _pumpReal(tester);

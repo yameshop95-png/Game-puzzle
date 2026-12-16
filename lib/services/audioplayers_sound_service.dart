@@ -1,8 +1,11 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
+import 'haptics_service.dart';
+import 'menu_settings_store.dart';
 import 'sound_backend.dart';
 import 'sound_service.dart';
 
@@ -26,11 +29,15 @@ class AudioplayersSoundService
     bool soundEnabled = true,
     int initialTrackIndex = 0,
     void Function(int trackIndex)? onTrackIndexChanged,
+    ValueListenable<SnapFeedback>? snapFeedbackSource,
+    HapticsService? hapticsService,
   }) : _backendOverride = backend,
        _musicEnabled = musicEnabled,
        _soundEnabled = soundEnabled,
        _trackIndex = initialTrackIndex,
-       _onTrackIndexChanged = onTrackIndexChanged;
+       _onTrackIndexChanged = onTrackIndexChanged,
+       _snapFeedbackSource = snapFeedbackSource,
+       _hapticsService = hapticsService;
 
   /// The injected player seam (tests hand in a
   /// recording fake). The production backend is
@@ -43,6 +50,35 @@ class AudioplayersSoundService
       _backendInstance ??= _backendOverride ?? AudioplayersSoundBackend();
 
   final void Function(int trackIndex)? _onTrackIndexChanged;
+
+  /// The Piece Snap Feedback seam (contract
+  /// MENU-1 §2.10): the live mode source the entry
+  /// point builds from the loader (§2.1.2) and the
+  /// shell writes alongside the DAO, plus the
+  /// haptics service the Haptic branch calls.
+  ///
+  /// STUB for the MENU-1 test PR: the two are
+  /// stored and unused — playPlace keeps the
+  /// SOUND-1 behaviour (P1 behind the Sound
+  /// effects gate) until the feat PR grows the
+  /// branch inside playPlace, so the cases pinning
+  /// the Haptic/Off branches are red by design.
+  /// Absent parameters keep the SOUND-1 defaults
+  /// (Chime, a no-op haptics) — the contract's
+  /// pinned default rule.
+  final ValueListenable<SnapFeedback>? _snapFeedbackSource;
+  final HapticsService? _hapticsService;
+
+  /// Stub plumbing: keeps the MENU-1 seam
+  /// reachable until the feat body reads it.
+  @visibleForTesting
+  ValueListenable<SnapFeedback>? get snapFeedbackSource =>
+      _snapFeedbackSource;
+
+  /// Stub plumbing, same reason as
+  /// [snapFeedbackSource].
+  @visibleForTesting
+  HapticsService? get hapticsService => _hapticsService;
 
   bool _musicEnabled;
   bool _soundEnabled;

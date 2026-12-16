@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
 import '../completion/completion_screen.dart';
+import '../menu/menu_disc_button.dart';
 import '../puzzle_select/puzzle_progress.dart';
 import '../puzzle_select/puzzle_tile.dart';
 import 'shelf_layout.dart';
@@ -51,6 +52,19 @@ class ThemeSelectScreen extends StatefulWidget {
   /// three callbacks is present. With all three
   /// null the screen renders exactly as before.
   final VoidCallback? onSettingsSelected;
+
+  /// Opens the Menu page (contract MENU-1 §2.2).
+  /// Optional: only when it is non-null does the
+  /// masthead carry the hamburger disc at position
+  /// A (the end of the masthead row, right of the
+  /// "PaperFox" wordmark), with the semantics
+  /// label "Menu" and no printed text. The feat
+  /// removes the three callbacks above and the
+  /// shell always passes this one; on the test
+  /// branch the old buttons still render beside
+  /// it, so the cases pinning their absence are
+  /// red by design.
+  final VoidCallback? onMenuSelected;
 
   /// Data source for the Desk's in-progress state
   /// (contract UI-4 §2.1, carried by UI-5 §2.2).
@@ -110,6 +124,7 @@ class ThemeSelectScreen extends StatefulWidget {
     this.onStoreSelected,
     this.onPrivacySelected,
     this.onSettingsSelected,
+    this.onMenuSelected,
     this.continueProvider,
     this.onContinueSelected,
     this.suggestedProvider,
@@ -442,7 +457,8 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   bool get _anyAppBarCallback =>
       widget.onStoreSelected != null ||
       widget.onPrivacySelected != null ||
-      widget.onSettingsSelected != null;
+      widget.onSettingsSelected != null ||
+      widget.onMenuSelected != null;
 
   /// The AppBar of §2.1.1 — except in the landscape
   /// two-column form, where the reduced masthead
@@ -502,6 +518,19 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
           // label searches do not read).
           icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
           tooltip: 'Settings',
+        ),
+      // Contract MENU-1 §2.2.2: the hamburger
+      // disc, last in the row — position A, the
+      // end of the masthead, right of the
+      // wordmark, in both the portrait bar and
+      // the reduced landscape masthead (both read
+      // this same action list).
+      if (widget.onMenuSelected != null)
+        MenuDiscButton(
+          icon: Icons.menu,
+          semanticsLabel: 'Menu',
+          discKey: const ValueKey('menu-hamburger-disc'),
+          onPressed: widget.onMenuSelected,
         ),
     ];
   }

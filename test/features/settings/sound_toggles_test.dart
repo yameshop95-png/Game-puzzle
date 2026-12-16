@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/audioplayers_sound_service.dart';
 
@@ -101,7 +102,7 @@ void main() {
   });
 
   testWidgets(
-    'SOUND-T1-17 Settings shows the Music and Sound effects rows in their initial states',
+    'SOUND-T1-17 the Sound screen shows the Music and Sound effects rows in their initial states',
     (tester) async {
       final handle = tester.ensureSemantics();
       final backend = FakeSoundBackend();
@@ -121,8 +122,15 @@ void main() {
       );
       await _pumpReal(tester);
 
-      await tester.tap(find.bySemanticsLabel('Settings'));
+      // MENU-1 §4.3 item 8 (verdict R7): the two
+      // switches live on the Sound screen now;
+      // the path is Home → Menu → Sound and the
+      // destination asserted is SoundScreen.
+      await tester.tap(find.bySemanticsLabel('Menu'));
       await _pumpReal(tester);
+      await tester.tap(find.byKey(const ValueKey('menu-row-sound')));
+      await _pumpReal(tester);
+      expect(find.byType(SoundScreen), findsOneWidget);
 
       // Both rows exist, keyed as the contract
       // pins, with the switches in the initial

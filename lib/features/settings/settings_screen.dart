@@ -56,6 +56,52 @@ class SettingsScreen extends StatelessWidget {
   /// Reports a Sound effects toggle change.
   final ValueChanged<bool>? onSoundEnabledChanged;
 
+  /// The Keep-screen-on switch's current value
+  /// (contract MENU-1 §2.7.4): the row renders
+  /// only when BOTH this and
+  /// [onKeepScreenOnChanged] are passed — the
+  /// shell always passes both; standalone surfaces
+  /// pass neither, so their layout stays
+  /// byte-identical. (Contract MENU-1 §2.7.1
+  /// removes the two sound rows above at the
+  /// feat; they stand on the test branch, so the
+  /// shell case pinning their absence is red by
+  /// design.)
+  final bool? keepScreenOn;
+
+  /// Reports a Keep-screen-on switch change.
+  final ValueChanged<bool>? onKeepScreenOnChanged;
+
+  /// The Restore Purchases row (contract MENU-1
+  /// §2.7.3): renders only when passed.
+  final VoidCallback? onRestorePurchases;
+
+  /// The Support row (contract MENU-1 §2.7.6):
+  /// renders only when passed; the row itself
+  /// shows the support address.
+  final VoidCallback? onSupportSelected;
+
+  /// The Rate the App row (contract MENU-1
+  /// §2.7.6): renders only when passed.
+  final VoidCallback? onRateAppSelected;
+
+  /// Whether the Show Intro Again row stands
+  /// (contract MENU-1 §2.7.5): the shell passes
+  /// true only when the `splash_seen` flag is
+  /// already recorded — no row at all before
+  /// that, never a greyed row.
+  final bool showIntroAgain;
+
+  /// Reports a tap on Show Intro Again.
+  final VoidCallback? onShowIntroAgain;
+
+  /// The version the About row shows beside the
+  /// developer name (contract MENU-1 §2.7.6,
+  /// read through the AppInfoService — never
+  /// hardcoded, §9.3): the About row renders only
+  /// when this is passed.
+  final String? appVersion;
+
   const SettingsScreen({
     super.key,
     required this.themeMode,
@@ -64,6 +110,14 @@ class SettingsScreen extends StatelessWidget {
     this.onMusicEnabledChanged,
     this.soundEnabled,
     this.onSoundEnabledChanged,
+    this.keepScreenOn,
+    this.onKeepScreenOnChanged,
+    this.onRestorePurchases,
+    this.onSupportSelected,
+    this.onRateAppSelected,
+    this.showIntroAgain = false,
+    this.onShowIntroAgain,
+    this.appVersion,
   });
 
   @override
@@ -139,6 +193,62 @@ class SettingsScreen extends StatelessWidget {
                   onTap: () => onSoundEnabledChanged!(!soundEnabled!),
                 ),
               ),
+            ),
+          // The MENU-1 rows (§2.7.3–§2.7.6): each
+          // renders only when the shell wires it,
+          // on the same rule as the sound rows, so
+          // standalone surfaces keep the layout
+          // above byte-identical.
+          if (keepScreenOn != null && onKeepScreenOnChanged != null)
+            Semantics(
+              container: true,
+              label: 'Keep screen on',
+              checked: keepScreenOn,
+              onTap: () => onKeepScreenOnChanged!(!keepScreenOn!),
+              child: ExcludeSemantics(
+                child: ListTile(
+                  title: const Text('Keep screen on'),
+                  subtitle: const Text(
+                    "Only while you're playing a puzzle.",
+                  ),
+                  trailing: Switch(
+                    key: const ValueKey('settings-keep-screen-on-toggle'),
+                    value: keepScreenOn!,
+                    onChanged: onKeepScreenOnChanged,
+                  ),
+                  onTap: () => onKeepScreenOnChanged!(!keepScreenOn!),
+                ),
+              ),
+            ),
+          if (onRestorePurchases != null)
+            ListTile(
+              title: const Text('Restore Purchases'),
+              onTap: onRestorePurchases,
+            ),
+          if (onSupportSelected != null)
+            ListTile(
+              title: const Text('Support'),
+              subtitle: const Text('paperfoxtail.support@gmail.com'),
+              onTap: onSupportSelected,
+            ),
+          if (appVersion != null)
+            ListTile(
+              title: const Text('About'),
+              subtitle: Text(
+                appVersion!.isEmpty
+                    ? 'PaperFoxtail'
+                    : 'PaperFoxtail · $appVersion',
+              ),
+            ),
+          if (onRateAppSelected != null)
+            ListTile(
+              title: const Text('Rate the App'),
+              onTap: onRateAppSelected,
+            ),
+          if (showIntroAgain && onShowIntroAgain != null)
+            ListTile(
+              title: const Text('Show Intro Again'),
+              onTap: onShowIntroAgain,
             ),
         ],
       ),
