@@ -104,8 +104,8 @@ Nguồn quyết định: tài liệu cổng MENU §0/§0A/§0B (bản trên nhá
 > - Q7: đặt thêm Restore Purchases ngay gần bề mặt gói khoá/paywall
 >   (nơi người chơi hoảng khi mất gói đã mua — theme nặng nhất trong
 >   quét review), vẫn giữ trong Setting.
-> - Q9: Sound từ trang Menu là trang đầy đủ như draft; bottom-sheet/
->   overlay chỉ dùng cho đường trong ván từ Pause.
+> - Q9: Sound từ trang Menu là trang đầy đủ như draft;
+>   bottom-sheet / overlay chỉ dùng cho đường trong ván từ Pause.
 
 ### 0.3 Điều kiện chốt cổng đã thi hành trong contract này
 
@@ -117,9 +117,13 @@ Nguồn quyết định: tài liệu cổng MENU §0/§0A/§0B (bản trên nhá
   nguyên văn ở §2.3.2/§2.4.4/§2.4.5 — test §4 assert đúng các chuỗi
   này, không assert qua biến trong store (luật cổng §5.2).
 - Mock chuẩn hình ảnh: bộ v4 trong `harness/drafts/menu-gate/` (PR
-  #159), trừ điểm Q2: mock Settings v4 còn hai hàng Music/Sound
-  Effects — bản code theo contract này **bỏ hai hàng đó khỏi
-  Settings** (§2.7.1).
+  #159 — 24 PNG: home 10, Menu 8, Sound 4, Store 2; bộ này
+  **không có** mock Settings). Riêng mock Settings là bản ở
+  hồ sơ draft workspace
+  `menu-draft-2026-12-16/settings-*.png` (dựng ở vòng draft
+  đầu, dùng lại không đổi), trừ điểm Q2: mock Settings đó
+  còn hai hàng Music/Sound Effects — bản code theo contract
+  này **bỏ hai hàng đó khỏi Settings** (§2.7.1).
 
 ### 0.4 Các điểm phòng tự quyết / kê khai khi viết contract (để Paul/Opus phán)
 
@@ -298,8 +302,10 @@ khỏi Settings ở bản shell thật.
   lần — assert đó giữ nguyên vì điểm gọi không đổi, chỉ hành vi
   trong service phân nhánh theo cài đặt).
 - **Analytics:** 7 event hiện hành (SOUND-1/privacy đã đối chiếu)
-  — MENU-1 **không thêm event nào**; các đường vào mới không log
-  thêm (khai báo để cổng privacy không phải đối chiếu lại).
+  — MENU-1 **không thêm event nào**; đường Menu → Store bắn
+  paywall_view qua _openStore như mọi điểm vào store;
+  Menu/Sound/Settings không log (khai báo để cổng privacy
+  không phải đối chiếu lại).
 - tests.lock hiện tại: **136 mục** (đếm dòng tại main `800c07dca1`).
 
 ## §2 — Đặc tả
@@ -326,7 +332,8 @@ giữ Music/Sound Effects hiện tại; mọi màn (Menu, Sound, Settings,
 overlay trong ván) chỉ nhận value + callback. Một thay đổi ở bất
 kỳ bề mặt nào ghi DAO ngay tại callback (mẫu SOUND-1 §2.6.2) và
 mọi bề mặt đang mở đọc lại cùng nguồn khi hiện lại — đây là cơ chế
-bắt buộc cho test đồng bộ tóm tắt §4.2 ca MENU-T1-35.
+bắt buộc cho test đồng bộ tóm tắt §4.2 ca MENU-T1-50 (và
+MENU-T1-37).
 
 2.1.4 **Seam mới dựng ở entry point** (mẫu §2.2.4 của SOUND-1):
 `HapticsService` và `WakelockService` thật dựng ở hai entry point,
@@ -342,6 +349,8 @@ hai dạng (AppBar dọc + masthead rút gọn ngang): không còn nút chữ
 Tham số `onStoreSelected` / `onPrivacySelected` / `onSettingsSelected`
 **bị xoá** khỏi bề mặt màn hình; thay bằng một tham số duy nhất
 `onMenuSelected` (shell luôn truyền ở bản thật).
+`onMenuSelected == null` → không vẽ hamburger (bề mặt đứng
+một mình giữ nguyên).
 
 2.2.2 **Nút hamburger:** icon `Icons.menu` đặt trong **đĩa 40 dp**
 nền token `tray`, viền `edge` (mẫu ngôn ngữ đĩa của nút back §0.1.5
@@ -356,7 +365,9 @@ nút back ở bất kỳ dạng nào.
 2.2.4 Bấm hamburger → shell mở trang Menu (§2.3) bằng route đẩy
 như các màn con hiện tại; quay lại bằng nút back đĩa của trang
 Menu hoặc cử chỉ Back hệ thống đều về đúng home, kệ giữ nguyên
-trạng thái ngăn đang mở (không reset session kệ).
+trạng thái ngăn đang mở (không reset session kệ). Khi route
+Menu pop về home, shell gọi _reloadThemes() (S3-04 SA-PS-5),
+giữ ngăn đang mở.
 
 ### 2.3 Trang Menu
 
@@ -395,7 +406,8 @@ padding chuẩn của app.
 
 2.4.1 `SoundScreen` mới (`lib/features/menu/sound_screen.dart`)
 là **một bề mặt duy nhất dùng cho cả ba đường vào**: trang đầy đủ
-từ trang Menu (Q9), overlay trong ván (§2.5). Bề mặt nhận đủ
+từ trang Menu (Q9), overlay trong ván jigsaw và overlay
+trong ván words (§2.5). Bề mặt nhận đủ
 value + callback từ shell: Music, Sound Effects, Snap Feedback.
 
 2.4.2 Nội dung, theo thứ tự: hàng **Music** (công tắc); hàng
@@ -403,6 +415,8 @@ value + callback từ shell: Music, Sound Effects, Snap Feedback.
 dòng phụ đúng nguyên văn `Jigsaw mode only`, dưới là segmented 3
 nấc **Chime | Haptic | Off** mang thuộc tính nhóm chọn-một (role
 radio) + cờ `selected` khớp kho cài đặt (§4.2 ca MENU-T1-47).
+Hai công tắc giữ key SOUND-1 settings-music-toggle /
+settings-sound-toggle.
 
 2.4.3 **Mặc định và ghi:** lựa chọn ghi DAO ngay khi chạm
 (key §2.1.1). Mặc định khi thiếu key: **Haptic**; ngoại lệ máy
@@ -455,11 +469,15 @@ mode); dòng phụ `Jigsaw mode only` là lời giải thích phạm vi.
 ### 2.6 Store trong Menu
 
 2.6.1 `MenuStoreScreen` mới (`lib/features/menu/menu_store_screen.dart`),
-mở từ hàng Store của trang Menu; header có nút back đĩa tròn.
+mở từ hàng Store của trang Menu qua _openStore của shell
+(S4-01 SA-AN-5: paywall_view bắn đúng 1 lần mỗi lần mở;
+_openStore nhận tham số chọn màn đích cũ/mới); header có nút
+back đĩa tròn.
 
 2.6.2 **Năm hàng gói**, mỗi hàng: tên gói + dòng mô tả
 `125 prints · all 5 themes`:
-- **Level 1**: nút mua với giá lấy từ `priceString` của gói
+- **Level 1**: nút mua chữ đúng Buy for {priceString} (như
+  StoreScreen cũ), priceString của gói
   `level1_pack` (không ghi cứng số tiền trong code/UI test); khi
   đã sở hữu: thay nút bằng nhãn tĩnh **Owned**.
 - **Level 2 / 3 / 4 / 5**: nhãn tĩnh đúng nguyên văn
@@ -484,12 +502,8 @@ sau Store cũ; trang Menu/store mới đọc lại khi hiện — cùng luật
 ### 2.7 Settings sau MENU-1
 
 2.7.1 **Bỏ hai hàng Music / Sound effects** khỏi `SettingsScreen`
-(Q2): shell **ngừng truyền** các tham số công tắc tiếng cho màn
-Settings. Bề mặt lớp học `SettingsScreen` xử lý ở PR feat theo
-một trong hai đường đã kê khai ở §4.3 (bỏ tham số hẳn, hoặc giữ
-tham số nhưng shell không truyền) — đường nào cũng phải qua
-phân xử Opus vì SOUND-1 §2.6.3 đã khoá hành vi hai hàng này và
-golden Settings đi kèm.
+(Q2): **bỏ hẳn** hai tham số công tắc tiếng và hai hàng khỏi
+màn (phân xử Opus; SOUND-T1-17 viết lại theo §4.3).
 
 2.7.2 **Appearance giữ đủ 3 lựa chọn** (Q3): "Light mode" /
 "Dark mode" / "Default" — nguyên trạng UI-2, không đổi nhãn,
@@ -508,12 +522,15 @@ cơ chế §2.9.2; ra khỏi màn chơi là thả cờ ngay. Giá trị lưu b�
 
 2.7.5 **Show Intro Again:** hàng hiện **chỉ khi** cờ
 `splash_seen` đã ghi (key thật trên main — §0.4(b)); chưa ghi thì
-**không có hàng** (không hàng xám). Bấm hàng: shell chạy lại bản
-dài SPLASH một lần (cùng `SplashGate` fullIntro + sting theo
-công tắc tiếng hiện hành, tôn trọng luật SPLASH §0.1 cho lần
-chạy lại: có sting, chạm bỏ qua được như lần mở thứ hai) rồi về
-lại Settings. **Không xoá/ghi lại cờ `splash_seen`** — xem lại
-là hành vi trong phiên.
+**không có hàng** (không hàng xám). Bấm hàng: shell đẩy route
+chạy SplashGate(fullIntro: true, sound: SplashSound(),
+soundEnabled: <Sound effects hiện hành>), không truyền
+onPlayedThrough — bản dài, không chạm bỏ qua (SPLASH §1.1,
+không erratum). Trong lúc chạy, shell tạm dừng nhạc bằng
+setMusicEnabled(false) trên service (không ghi DAO, không
+đổi giá trị shell), trả lại setMusicEnabled(<Music hiện
+hành>) khi kết thúc, rồi pop về Settings. Không xoá/ghi lại
+cờ splash_seen.
 
 2.7.6 **Support / About / Rate the App:** Support hiện thẳng
 email `paperfoxtail.support@gmail.com`, chạm mở `mailto:` qua
@@ -580,6 +597,33 @@ trị Snap Feedback shell đang giữ:
 Đặt sai: không phản hồi ở cả ba chế độ. Words: không điểm gọi
 theo token (giữ nguyên). C2/M1 không đổi.
 
+Cơ chế (ghim): interface SoundService/SoundPlayerBackend
+không đổi; FakeSoundService/FakeSoundBackend giữ nguyên.
+Nhánh nằm trong AudioplayersSoundService.playPlace(); service
+nhận qua constructor một nguồn chế độ (vd
+ValueListenable<SnapFeedback> entry point dựng từ loader
+§2.1.2, shell ghi cùng lúc ghi DAO) và HapticsService; mặc
+định hai tham số mới giữ đúng hành vi SOUND-1 (Chime, rung
+no-op) để test SOUND-1 đã khoá không đổi. Haptic gọi
+lightImpact() trước cổng Sound Effects; Chime đi đường P1 sau
+cổng; Off không gì.
+
+### 2.11 Chuỗi theo mock v4 (khoá nguyên văn)
+
+- Menu: tiêu đề "Menu"; dòng lưu bền "Settings are
+  set-and-forget: change them once and the app remembers the
+  next time you open a puzzle."; chân trang "PaperFox Jigsaw
+  Puzzles · PaperFoxtail · {version}".
+- Sound: tiêu đề "Sound"; dưới segmented khi Effects bật
+  "Haptic is one gentle tap. Chime plays only while Sound
+  effects is on."; khi Effects tắt: dòng muted §2.4.4 rồi
+  "Haptic is one gentle tap when a piece snaps in."
+- Store mới: tiêu đề "Store"; dòng đầu "One purchase per
+  pack — yours to keep. No ads."; tên gói "Level 1"…"Level 5";
+  chân trang "Prices are shown by the store on your device."
+- Settings: nhãn hàng "Keep screen on" + một dòng chú thích
+  (phòng soạn và ghim trước khi Paul duyệt).
+
 ## §3 — Ngoài phạm vi
 
 - Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở
@@ -602,11 +646,11 @@ theo token (giữ nguyên). C2/M1 không đổi.
 | File | ID |
 |---|---|
 | `test/features/menu/menu_home_test.dart` | MENU-T1-01…06 |
-| `test/features/menu/menu_screen_test.dart` | MENU-T1-07…12, 46…48, 50, 51 |
+| `test/features/menu/menu_screen_test.dart` | MENU-T1-07…12, 46…48, 51 |
 | `test/features/menu/sound_screen_test.dart` | MENU-T1-13…20 |
 | `test/features/menu/menu_store_test.dart` | MENU-T1-21…25 |
 | `test/features/menu/settings_menu_test.dart` | MENU-T1-26…31 |
-| `test/app_shell/menu_shell_test.dart` | MENU-T1-32…40, 49 |
+| `test/app_shell/menu_shell_test.dart` | MENU-T1-32…40, 49, 50, 52 |
 | `test/features/jigsaw_play/snap_feedback_test.dart` | MENU-T1-41…45 |
 
 Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình mới
@@ -621,7 +665,10 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
 - MENU-T1-02: home **không còn** chữ 'Store', không còn chữ
   'Privacy Policy', không còn icon `Icons.settings` — ở cả dạng
   dọc và dạng ngang hai cột (masthead rút gọn).
-- MENU-T1-03: home không có nút back ở mọi dạng.
+- MENU-T1-03: home không có nút back ở mọi dạng, kể cả khi
+  đang mở ngăn (bỏ BackButton(onPressed: _closeDrawer) trên
+  AppBar dọc hiện có ở main; đóng ngăn bằng chạm đầu folio
+  hoặc Back hệ thống — UI5-T1-17 giữ nguyên).
 - MENU-T1-04: bấm hamburger mở trang Menu đúng một lần; back đĩa
   của Menu về home, ngăn folio đang mở giữ nguyên.
 - MENU-T1-05: ngang hai cột: hamburger ở cuối cột masthead trái,
@@ -663,6 +710,9 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
 - MENU-T1-17: kho trống + inject `hasVibrator = false` → chọn
   sẵn **Chime**, nấc Haptic disabled + hiện đúng dòng
   `This device has no vibration motor`.
+  loadInitialMenuSettings(dao trống, hasVibrator: false) trả
+  chime, không ghi ngầm vào DAO; tóm tắt Sound trên trang
+  Menu đọc Feedback: Chime.
 - MENU-T1-18: đã lưu Haptic + `hasVibrator = false` → giá trị
   lưu giữ nguyên (Haptic vẫn là lựa chọn đã chọn; luật §2.4.5
   chỉ áp mặc định lần đầu).
@@ -671,7 +721,7 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
 - MENU-T1-20: hai công tắc của màn Sound là **cùng** cài đặt với
   overlay trong ván (đổi ở màn Sound → mở overlay trong ván
   thấy giá trị mới, và ngược lại) — ca ở tầng bề mặt, ca shell
-  là MENU-T1-38.
+  là MENU-T1-37.
 
 **Store trong Menu (menu_store_test):**
 - MENU-T1-21: đủ 5 hàng gói; Level 1 có nút mua mang
@@ -707,7 +757,8 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
 - MENU-T1-31: Show Intro Again: cờ `splash_seen` chưa ghi →
   **không có hàng**; đã ghi → có hàng; bấm → SplashGate bản
   dài chạy một lần rồi về Settings; cờ `splash_seen` sau khi
-  xem lại **vẫn nguyên** (không bị xoá/ghi đè).
+  xem lại **vẫn nguyên** (không bị xoá/ghi đè); không chạm bỏ
+  qua được trong lúc chạy lại; nhạc dừng rồi chạy lại.
 
 **Shell + persist + trong ván (menu_shell_test) — nhóm P là
 nguyên văn cổng §5.1:**
@@ -715,7 +766,7 @@ nguyên văn cổng §5.1:**
   và khởi tạo lại từ file đĩa thô ngay (mô phỏng vuốt đóng app
   <50 ms, không thoát êm) → đọc lại = Off. Áp cùng mẫu cho
   `snap_feedback` và `keep_screen_on`.
-- MENU-T1-33 (P2 tái tạo UI): mở Settings → đổi Feedback →
+- MENU-T1-33 (P2 tái tạo UI): mở Sound → đổi Feedback →
   đổi theme hệ thống Light↔Dark VÀ xoay qua ngưỡng 1024 dp
   (cây dựng lại hoàn toàn) → giá trị không bị sự kiện mặc định
   lúc mount ghi đè ngược xuống kho.
@@ -746,6 +797,9 @@ nguyên văn cổng §5.1:**
 - MENU-T1-49: mở Setting ở 768 dp → resize lên 1024 dp và
   1180 dp → màn Setting vẫn mở đúng chỗ, Back về đúng Menu/
   Home, không kẹt stack, không chồng luồng nhạc (cổng §5.4).
+- MENU-T1-52: Home → Menu → Store: paywall_view đúng 1 lần;
+  mua Level 1 → về Home: kệ đọc lại, tile hết khoá, ngăn giữ
+  nguyên.
 
 **Phản hồi đặt mảnh (snap_feedback_test) — erratum SOUND-1:**
 - MENU-T1-41: chế độ Chime + Effects On → đặt đúng: P1 phát
@@ -783,12 +837,13 @@ CẤM tính từ mã hex:**
   trong ván = "Sound".
 
 **Đồng bộ tóm tắt sống (nguyên văn cổng §5.2):**
-- MENU-T1-50: mở Menu → đọc **chuỗi thật đang vẽ** → vào Setting →
+- MENU-T1-50: mở Menu → đọc **chuỗi thật đang vẽ** → vào Sound →
   tắt Music, đổi Feedback sang Off → quay lại bằng **nút back
   đĩa** → ngay frame ổn định đầu tiên, chuỗi Sound là
   `Music off · Effects on · Feedback: Off`. Một ca song sinh
   quay lại bằng **cử chỉ Back hệ thống**. Cấm assert qua biến
-  store.
+  store. Ca này bơm `MyApp`, ở file menu_shell_test (bảng
+  §4.1).
 - MENU-T1-51: tràn chữ: dòng tóm tắt tổ hợp dài nhất ở bề
   rộng 384 dp × font scale 1.3 — bounding box không cắt mất
   vế cuối (Feedback: …).
@@ -810,9 +865,8 @@ PR feat của bước này — chỉ trong các giới hạn liệt kê, mọi s
 3. `settings_screen_test.dart` + `sound_toggles_test.dart`:
    phần hai hàng Music/SFX — theo đường §2.7.1 được Opus chọn;
    các ca Appearance giữ nguyên.
-4. Golden: `theme_select*.png` (7 file) sinh lại trong môi
-   trường golden đã khoá (lệ: toàn bộ golden hiện có phải xanh
-   tại máy sinh trước khi sinh); `settings_light/dark.png`
+4. Golden: `theme_select*.png` (7 file): chỉ golden nào bơm
+   kèm callback mới đổi — phân loại ở PR test; `settings_light/dark.png`
    sinh lại **chỉ nếu** bề mặt golden của chúng đổi; golden
    mới cho Menu/Sound/Store-mới (6 file: menu, menu_dark,
    sound, sound_dark, menu_store, menu_store_dark) cộng vào
@@ -821,6 +875,30 @@ PR feat của bước này — chỉ trong các giới hạn liệt kê, mọi s
 5. `theme_invariance_test.dart`, `ui2_dark_goldens_test.dart`:
    đổi cách truyền callback của kệ theo §2.2.1 (ba callback →
    một), không đổi assert bất biến theme.
+6. test/features/store/store_screen_test.dart WID-ST-01/02/03
+   (nút Store trên home): giữ ID, viết lại thân — home không
+   có nút Store, Store tới qua Menu → Store.
+7. test/features/settings/settings_screen_test.dart
+   UI2-T3-07/08/09 (bánh răng trên home; vừa 320 dp với ba
+   callback): giữ ID, viết lại thân theo hamburger.
+8. test/app_shell/sound_startup_test.dart (helper
+   _openSettings dòng 106–109, dùng cho SOUND-T1-18…21, 23) và
+   test/app_shell/theme_mode_startup_test.dart UI2-T4-09/10:
+   chỉ đổi đường vào (Home → Menu → Sound / → Setting), assert
+   giữ nguyên. sound_toggles_test.dart SOUND-T1-17: giữ ID,
+   thân mới kiểm hai công tắc ở màn Sound.
+9. unlock_flow_test.dart (buyViaThemeStore/restoreViaThemeStore):
+   đổi find.byType(StoreScreen) → MenuStoreScreen, thêm một
+   pageBack() về Home. .maestro/store_fake_purchase.yaml
+   (S3-02 SA-ST-10): mở Menu trước mỗi tapOn "Store", đổi
+   khẳng định "Level 1 Pack" theo chữ màn mới.
+10. Golden word_play.png, word_play_dark.png, word_play_wide.png
+    (và kiểm word_zoom.png): AppBar màn Words thêm action —
+    phân loại như jigsaw_play*.png.
+
+Luật chung: ID đã khoá không xoá (cổng UI-2, S3-02, S4-02,
+SOUND-1 grep ID trong đúng các file này); chỉ viết lại thân
+trong giới hạn trên.
 
 Ngoài danh sách này, **cấm sửa test đã khoá**; phát hiện thêm
 ở PR test phải dừng và xin phân xử như lệ.
@@ -900,13 +978,22 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   entry point), `lib/features/settings/settings_screen.dart`
   (§2.7), `lib/features/jigsaw_play/jigsaw_play_screen.dart`
   + `lib/features/word_play/word_play_screen.dart` (§2.5),
-  `lib/services/sound_service.dart` + bản thật (§2.10 — chỉ
-  hành vi trong đường `playPlace`, không đổi điểm gọi),
+  `lib/services/audioplayers_sound_service.dart` (§2.10 —
+  interface không đổi, chỉ hành vi trong đường `playPlace`,
+  không đổi điểm gọi),
   `pubspec.yaml` (cộng `url_launcher: 6.3.3` ghim chính xác —
-  đánh dấu (a)), `tool/check_e_step.sh` (nhánh MENU-1) +
+  đánh dấu (a)), `tool/check_e_step.sh` (nhánh MENU-1; sửa
+  nhánh S4-02 theo erratum SA-PP-2/SA-PP-4 ở §0.4(a): thay hai
+  assert `onPrivacySelected` bằng assert URL §2.8.1 có đúng 1
+  lần trong `lib/`; các assert khác của S4-02 giữ nguyên) +
   `.github/workflows/ci.yml` (dòng `bash tool/check_e_step.sh
   MENU-1` sau dòng SPLASH, cài qua Chrome của Paul theo lệ
-  13/12).
+  13/12),
+  `android/app/src/main/kotlin/com/paperfox/game_puzzle/MainActivity.kt`
+  (MethodChannel §2.9: hasVibrator, setKeepScreenOn; tên kênh
+  ghim ở PR test). Không thêm quyền; AndroidManifest.xml
+  không đổi — mở link chỉ dùng launchUrl, không canLaunchUrl,
+  nên không cần <queries>.
 
 **Cổng `check_e_step.sh MENU-1`** (chạy trong CI) assert:
 1. Các file mới ở trên tồn tại; contract này tồn tại.
@@ -915,20 +1002,19 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
 3. `theme_select_screen.dart`: **không còn** `onStoreSelected`,
    `onPrivacySelected`, `onSettingsSelected`, `Icons.settings`;
    có `onMenuSelected` và nhãn semantics `"Menu"`.
-4. `settings_screen.dart`: không còn hai key
-   `settings-music-toggle` / `settings-sound-toggle` (Q2) —
-   assert này áp theo đường §2.7.1 được Opus chọn; nếu Opus
-   chọn giữ tham số, assert đổi thành: `lib/app.dart` không
-   truyền hai tham số đó cho SettingsScreen.
+4. `settings_screen.dart`: không còn key
+   `settings-music-toggle` / `settings-sound-toggle` (Q2);
+   `sound_screen.dart`: mỗi key có đúng 1 lần.
 5. `sound_screen.dart`: chuỗi `Piece Snap Feedback` đúng 1
    lần, `Sound effects are currently muted` đúng 1 lần,
    `This device has no vibration motor` đúng 1 lần.
-6. Chỉ `lib/services/` import `url_launcher` (grep toàn
-   `lib/features/` + `lib/app.dart` = 0) — đánh dấu (a).
+6. Chỉ `lib/services/` import `url_launcher` (grep
+   package:url_launcher trên toàn lib/ trừ lib/services/ = 0,
+   như SOUND-1 §7.3 mục 6) — đánh dấu (a).
 7. `menu_settings_store.dart` khai `snap_feedback` và
    `keep_screen_on` mỗi key đúng 1 lần; `splash_seen` **không**
    bị khai lại ở file mới nào (một key duy nhất, §0.4(b)).
-8. Mỗi ID MENU-T1-01…51 khai đúng 1 lần, đúng file §4.1 (grep
+8. Mỗi ID MENU-T1-01…52 khai đúng 1 lần, đúng file §4.1 (grep
    theo mẫu cổng SOUND-1 §7.3 mục 7).
 9. `playPlace()` trong `jigsaw_play_screen.dart` vẫn đúng 1
    lần (kế thừa assert SOUND-1 — điểm gọi không đổi).
@@ -944,8 +1030,9 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   Claude chốt khác.
 - PR feat: suite xanh toàn bộ (gồm §4.3 đã áp), diff `test/` +
   tests.lock giữa test/feat rỗng (trừ sửa-khoá đã kê khai),
-  cổng MENU-1 + các cổng cũ (UI-5, UI-3.1, SOUND-1, SPLASH,
-  S3-09) đều OK, Opus OK + duyệt code-owner + CI 5/5 → merge.
+  cổng MENU-1 + mọi bước check_e_step đang chạy trong ci.yml
+  (S4-02 theo bản sửa ở §7.3) đều OK, Opus OK + duyệt
+  code-owner + CI 5/5 → merge.
 - Xong bước: bước 9 trên main mới + §6.1 + §6.2 (cổng phát
   hành, không chặn merge). Điều kiện ship riêng: §2.8.3.
 
@@ -959,7 +1046,10 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
 - **UI-5:** §2.1.1/§2.5.2 ghim ba nút trên kệ — MENU-1 thay
   đúng các điểm đó; phần còn lại của UI-5 (Desk, folio, ngăn)
   không đụng. Chuỗi `'N of M solved'` và hành vi ngăn giữ
-  nguyên.
+  nguyên. Cộng điểm MENU-T1-03: bỏ
+  `BackButton(onPressed: _closeDrawer)` trên AppBar dọc khi
+  mở ngăn (đóng ngăn bằng chạm đầu folio hoặc Back hệ
+  thống; UI5-T1-17 giữ nguyên).
 - **S3-02/S3-03:** SA-ST-4 (shell luôn nối Store) nay thỏa
   qua `onMenuSelected` → Menu → Store mới, cộng đường folio →
   StoreScreen cũ không đổi. SA-SR (Restore) mở rộng bề mặt
@@ -984,6 +1074,9 @@ File dự kiến (đối chiếu cây thật ở PR feat, kê khai lệch nếu 
   sung ở PR test.
 - `sound_settings_store.dart` còn `_trackCount = 10` khai
   riêng (nợ cũ từ SOUND-1): không đụng ở bước này.
+- iOS: hasVibrator() fail-closed sẽ khoá Haptic và hiện "no
+  vibration motor" trên iPhone — phải xem lại trước lộ
+  trình iOS.
 
 ### 9.3 Chưa có nguồn — cấm tự điền
 
