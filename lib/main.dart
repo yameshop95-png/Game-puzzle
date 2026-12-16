@@ -9,6 +9,8 @@ import 'services/audioplayers_sound_service.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
 import 'services/sound_settings_store.dart';
+import 'services/splash_settings_store.dart';
+import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
@@ -66,6 +68,10 @@ Future<void> main() async {
   // DAO, so the first frame already knows whether
   // the music starts and which track it resumes.
   final initialSoundSettings = await loadInitialSoundSettings(dao);
+  // Logo intro: has it played through on an
+  // earlier open? Decides whole intro (first open)
+  // or still logo (every later open), contract SPLASH §0.1.
+  final splashSeen = await loadSplashSeen(dao);
   // Contract SOUND-1 §2.2.4: the real sound
   // service is built here, at the entry point,
   // from the stored initial values; its rotation
@@ -101,6 +107,13 @@ Future<void> main() async {
       initialMusicEnabled: initialSoundSettings.musicEnabled,
       initialSoundEnabled: initialSoundSettings.soundEnabled,
       initialMusicTrackIndex: initialSoundSettings.trackIndex,
+      // Opus CHỈNH-3: only the entry points show the
+      // logo intro; the shell's default stays off.
+      showSplash: true,
+      // Sound A belongs to the whole intro only
+      // (contract SPLASH §0.1): once seen, no sting.
+      splashSound: splashSeen ? null : SplashSound(),
+      splashSeenBefore: splashSeen,
     ),
   );
 }
