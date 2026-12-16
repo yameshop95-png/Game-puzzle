@@ -3297,7 +3297,7 @@ EOFS1
 fi
 # SPLASH branch (contract SPLASH §2/§5): the PaperFoxtail intro.
 # Checks:
-#   - the splash lib files, the sting asset and the contract exist;
+#   - the files of contract §1 (splash lib, shell and entry points, sting asset, splash data, the two §4 test files) and the contract exist;
 #   - the raw-colour gate with its two named alpha-mask exceptions
 #     (features_raw_colour_gate above);
 #   - both named alpha-mask lines are present, exactly once each, in
@@ -3306,13 +3306,26 @@ fi
 #     sound goes through lib/services/splash_sound.dart);
 #   - no hardcoded price in lib (standing S3 gate).
 if [ "$STEP" = "SPLASH" ]; then
-  sp_files="lib/features/splash/paperfox_splash.dart lib/features/splash/splash_gate.dart lib/services/splash_sound.dart lib/services/splash_settings_store.dart assets/audio/sfx/splash_sting_a.ogg assets/splash/splash_v11.json"
+  sp_files="lib/features/splash/paperfox_splash.dart lib/features/splash/splash_gate.dart lib/services/splash_sound.dart lib/services/splash_settings_store.dart assets/audio/sfx/splash_sting_a.ogg assets/splash/splash_v11.json lib/app.dart lib/main.dart lib/main_fake_store.dart test/features/splash/splash_gate_test.dart test/app_shell/splash_shell_test.dart"
   for sp_f in $sp_files; do
     if [ ! -f "$sp_f" ]; then
       echo "FAIL: $sp_f does not exist (contract SPLASH §1)"
       exit 1
     fi
   done
+  # Each SPLASH-T1 ID is declared exactly once, in its §4 file.
+  sp_check_ids() {
+    sp_file="$1"; shift
+    for sp_id in "$@"; do
+      sp_n=$(grep -c "'SPLASH-T1-$sp_id " "$sp_file" || true)
+      if [ "$sp_n" != "1" ]; then
+        echo "FAIL: SPLASH-T1-$sp_id declared $sp_n times in $sp_file (contract SPLASH §4: exactly once, in this file)"
+        exit 1
+      fi
+    done
+  }
+  sp_check_ids test/features/splash/splash_gate_test.dart 02 03 04 05
+  sp_check_ids test/app_shell/splash_shell_test.dart 01 06 07
   if ! features_raw_colour_gate; then
     exit 1
   fi

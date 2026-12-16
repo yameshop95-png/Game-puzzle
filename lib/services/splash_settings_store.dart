@@ -1,12 +1,13 @@
 import '../data/progress_dao.dart';
 
-/// The settings-table key that records the logo
-/// intro has played through once (James's
-/// decision, 16 Dec 2026, for the SPLASH
-/// contract): the very first open plays the
-/// whole intro with no skip; every later open
-/// lets a tap skip it. Same key-value settings
-/// table as SOUND-1 §2.6.1: no schema change.
+/// The settings-table key that records the whole
+/// logo intro has played through once (contract
+/// SPLASH §0.1, Paul's ruling of 16 Dec 2026):
+/// the very first open plays the whole intro with
+/// sound A and no skip; every later open shows
+/// the still logo (~1.2 s, no sound) and a tap
+/// skips it. Same key-value settings table as
+/// SOUND-1 §2.6.1: no schema change.
 const String splashSeenSettingKey = 'splash_seen';
 
 /// The stored value once the intro has played

@@ -35,10 +35,8 @@ không lách cổng").
     và không ghi cờ.
   - Nhạc nền chỉ bắt đầu sau khi bản dài hoặc logo tĩnh kết thúc
     (erratum SOUND-1 §2.4.1). Khi `showSplash == false` (mọi test),
-    nhạc vẫn bắt đầu post-frame như SOUND-1 §2.2.4, nên không sửa
-    test SOUND-1 đã khóa.
-  - Nút xem lại màn chào trong Settings: để sau, không thuộc contract
-    này.
+    nhạc vẫn bắt đầu post-frame như SOUND-1 §2.2.4.
+  - Nút xem lại màn chào trong Settings: để sau.
 
 ### 0.2 Điều khoản trình duyệt
 - §2 (màu mặt nạ alpha) và cổng `SPLASH` mới trong
@@ -58,6 +56,20 @@ không lách cổng").
 - `lib/app.dart`, `lib/main.dart`, `lib/main_fake_store.dart` (gắn màn
   chào, thời điểm khởi động nhạc)
 - Test ở §4
+
+### 1.1 Giao diện mà test §4 dựa vào
+- `SplashGate(child, fullIntro, sound, soundEnabled, onSplashFinished,
+  onPlayedThrough, bundle)`; `fullIntro` (bắt buộc) thay cho
+  `allowTapToSkip` cũ. `true`: bản dài `SplashMode.full`, sting khi
+  `soundEnabled`, không chạm bỏ qua, gọi `onPlayedThrough` khi chạy
+  hết. `false`: logo tĩnh `SplashMode.still` trong
+  `splashStillDuration` (1200 ms), không sting, chạm bỏ qua, không gọi
+  `onPlayedThrough`. `onSplashFinished` gọi đúng một lần khi màn chào
+  kết thúc, bất kể đường nào.
+- `MyApp`: `showSplash` (mặc định `false`), `splashSound`,
+  `splashSeenBefore` (mặc định `false`), `splashBundle`.
+- `bundle` (`PaperFoxSplash`, `SplashGate`) và `MyApp.splashBundle` là
+  seam test: null thì đọc `rootBundle`; hai điểm vào app không truyền.
 
 ## §2 — Màu: ngoại lệ có tên cho mặt nạ alpha
 - Hai màu mặt nạ alpha trong `_card` của
@@ -80,7 +92,7 @@ không lách cổng").
 ## §3 — Nguồn gốc asset tiếng (Paul xác nhận CC0 khi duyệt §0)
 | Asset | Tác giả | Giấy phép | sha256 | Thời lượng | Định dạng | LUFS / true peak |
 |---|---|---|---|---|---|---|
-| `assets/audio/sfx/splash_sting_a.ogg` | Tự tổng hợp bằng `make_sting_v11.py` (sha256 `0fdd6eaa92313873…`; cộng sóng sin + nhiễu lọc, không dùng mẫu thu) | CC0 1.0 (nguyên văn `SOUND-LICENSE-v11.txt`) | `7539fdeaaac0337b72ee337ff65956d59beb01b42ac88961244b3099e6b7aaef` | 7,906 s | OGG Vorbis 48 kHz stereo | −22,3 LUFS / khoảng −6,2 dBFS (SFX đã duyệt tai, không loudnorm) |
+| `assets/audio/sfx/splash_sting_a.ogg` | Tự tổng hợp bằng `make_sting_v11.py` (sha256 `0fdd6eaa92313873…`; sóng sin + nhiễu lọc, không dùng mẫu thu) | CC0 1.0 (nguyên văn `SOUND-LICENSE-v11.txt`) | `7539fdeaaac0337b72ee337ff65956d59beb01b42ac88961244b3099e6b7aaef` | 7,906 s | OGG Vorbis 48 kHz stereo | −22,3 LUFS / khoảng −6,2 dBFS (SFX đã duyệt tai, không loudnorm) |
 
 Không đưa vào `assets/audio/lufs_report.txt` (cổng SOUND-1 đòi đúng 3 dòng `sfx`).
 
