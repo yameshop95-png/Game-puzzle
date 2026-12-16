@@ -1,12 +1,14 @@
 // Shows the PaperFoxtail logo intro first, then the app, with a short fade.
 import 'package:flutter/widgets.dart';
 
+import '../../services/splash_sound.dart';
 import 'paperfox_splash.dart';
 
 class SplashGate extends StatefulWidget {
   const SplashGate({
     super.key,
     required this.child,
+    this.sound,
     this.soundEnabled = true,
     this.allowTapToSkip = false,
     this.onSplashFinished,
@@ -14,6 +16,9 @@ class SplashGate extends StatefulWidget {
 
   /// The screen shown after the intro (the game's home).
   final Widget child;
+
+  /// Sound A of the intro; without it the intro is silent.
+  final SplashSound? sound;
 
   /// Pass the game's "Sound effects" setting.
   final bool soundEnabled;
@@ -43,6 +48,7 @@ class _SplashGateState extends State<SplashGate> {
           ? KeyedSubtree(key: const ValueKey('app'), child: widget.child)
           : PaperFoxSplash(
               key: const ValueKey('splash'),
+              sound: widget.sound,
               soundEnabled: widget.soundEnabled,
               allowTapToSkip: widget.allowTapToSkip,
               onFinished: _finish,

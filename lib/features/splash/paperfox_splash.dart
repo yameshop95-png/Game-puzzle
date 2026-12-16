@@ -6,9 +6,9 @@
 // layer order and timing replay the approved v11 video; the data comes from
 // assets/splash/splash_v11.json (exported by scripts/export_code_v11.py).
 //
-// Assets it needs (see INSTALL-vi.md):
-//   assets/splash/                      all PNGs + splash_v11.json
-//   assets/audio/sfx/splash_sting_a.ogg the v11 sound A (self-made, CC0)
+// Assets it needs: assets/splash/ (all PNGs + splash_v11.json). Its sound
+// comes in through lib/services/splash_sound.dart (Opus CHỈNH-2), so this
+// file never imports audioplayers.
 //
 // Every failure is silent: if anything cannot load, the splash finishes at
 // once so it never blocks the app.
@@ -17,16 +17,15 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../services/splash_sound.dart';
+import '../../theme/paper_fox_tokens.dart';
+
 /// The layer and timing data of the v11 splash.
 const String splashDataAsset = 'assets/splash/splash_v11.json';
-
-/// Sound A, relative to `assets/` as an [AssetSource] takes it.
-const String splashStingAssetPath = 'audio/sfx/splash_sting_a.ogg';
 
 /// The logo intro shown when the game opens.
 ///
@@ -37,14 +36,19 @@ class PaperFoxSplash extends StatefulWidget {
   const PaperFoxSplash({
     super.key,
     this.onFinished,
+    this.sound,
     this.soundEnabled = true,
     this.allowTapToSkip = false,
   });
 
   final VoidCallback? onFinished;
 
-  /// Plays sound A in sync with the picture. Pass the game's
-  /// "Sound effects" setting here.
+  /// Sound A, played in sync with the picture. Without it the splash
+  /// plays in silence. The splash disposes it when it ends.
+  final SplashSound? sound;
+
+  /// Pass the game's "Sound effects" setting here; when false the
+  /// sound is not played.
   final bool soundEnabled;
 
   /// When true, a tap ends the splash early.
@@ -59,7 +63,7 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
   _SplashData? _data;
   late final Ticker _ticker = createTicker(_onTick);
   double _t = 0;
-  AudioPlayer? _player;
+  SplashSound? _sound;
   StreamSubscription<Duration>? _positionSub;
   bool _finished = false;
 
@@ -83,15 +87,9 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
         data.dispose();
         return;
       }
-      if (widget.soundEnabled) {
-        try {
-          final player = AudioPlayer();
-          await player.setReleaseMode(ReleaseMode.stop);
-          await player.setSource(AssetSource(splashStingAssetPath));
-          _player = player;
-        } catch (_) {
-          // No sound: the picture still plays.
-        }
+      final sound = widget.sound;
+      if (sound != null && widget.soundEnabled && await sound.prepare()) {
+        _sound = sound;
       }
       if (!mounted) {
         data.dispose();
@@ -107,13 +105,13 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
 
   void _start() {
     if (!mounted || _data == null) return;
-    final player = _player;
-    if (player != null) {
-      _positionSub = player.onPositionChanged.listen((pos) {
+    final sound = _sound;
+    if (sound != null) {
+      _positionSub = sound.onPosition.listen((pos) {
         _audioPos = pos.inMicroseconds / 1e6;
         _audioPosAt = _elapsed;
       });
-      unawaited(player.resume().catchError((Object _) {}));
+      unawaited(sound.play());
     }
     _ticker.start();
   }
@@ -146,7 +144,7 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
   void _skip() {
     if (!widget.allowTapToSkip || _finished) return;
     _ticker.stop();
-    unawaited(_player?.stop().catchError((Object _) {}));
+    unawaited(_sound?.stop());
     _finish();
   }
 
@@ -154,10 +152,8 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
   void dispose() {
     _ticker.dispose();
     _positionSub?.cancel();
-    final player = _player;
-    if (player != null) {
-      unawaited(player.dispose().catchError((Object _) {}));
-    }
+    // The splash owns its one-shot sound, loaded or not.
+    unawaited(widget.sound?.dispose());
     _data?.dispose();
     super.dispose();
   }
@@ -169,7 +165,7 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
       behavior: HitTestBehavior.opaque,
       onTap: widget.allowTapToSkip ? _skip : null,
       child: data == null
-          ? const ColoredBox(color: _paper, child: SizedBox.expand())
+          ? ColoredBox(color: _paper, child: const SizedBox.expand())
           : CustomPaint(
               painter: _SplashPainter(data, _t),
               child: const SizedBox.expand(),
@@ -178,7 +174,9 @@ class _PaperFoxSplashState extends State<PaperFoxSplash>
   }
 }
 
-const Color _paper = Color(0xFFFAF5EA);
+// The splash art is drawn on the light paper surface in both themes
+// (the card PNGs are cream); token, not a literal (contract UI-1 D2).
+final Color _paper = PaperFoxTokens.light.surface;
 
 // ---------------------------------------------------------------- data ----
 

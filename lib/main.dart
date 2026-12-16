@@ -9,6 +9,7 @@ import 'services/audioplayers_sound_service.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
 import 'services/sound_settings_store.dart';
+import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
@@ -101,6 +102,10 @@ Future<void> main() async {
       initialMusicEnabled: initialSoundSettings.musicEnabled,
       initialSoundEnabled: initialSoundSettings.soundEnabled,
       initialMusicTrackIndex: initialSoundSettings.trackIndex,
+      // Opus CHỈNH-3: only the entry points show the
+      // logo intro; the shell's default stays off.
+      showSplash: true,
+      splashSound: SplashSound(),
     ),
   );
 }

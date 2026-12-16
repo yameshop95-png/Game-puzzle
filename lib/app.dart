@@ -12,6 +12,7 @@ import 'features/mode_select/continue_game_dialog.dart';
 import 'features/mode_select/mode_select_screen.dart';
 import 'features/privacy/privacy_policy_screen.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/splash/splash_gate.dart';
 import 'features/puzzle_select/puzzle_progress.dart';
 import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
@@ -26,6 +27,7 @@ import 'services/game_config.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/sound_service.dart';
 import 'services/sound_settings_store.dart';
+import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
 import 'theme/paper_fox_theme.dart';
@@ -162,6 +164,20 @@ class MyApp extends StatefulWidget {
   /// NoOp service.
   final SoundService? soundService;
 
+  /// Shows the PaperFoxtail logo intro before the
+  /// first screen (Opus CHỈNH-3 on the SPLASH
+  /// draft). Off by default, so the locked shell
+  /// tests that pump a bare `MyApp()` land on the
+  /// Shelf at once; only the two entry points
+  /// (the real one and the debug fake-store one)
+  /// turn it on.
+  final bool showSplash;
+
+  /// The intro's one-shot sound, handed in by the
+  /// entry points with [showSplash]; null keeps
+  /// the intro silent.
+  final SplashSound? splashSound;
+
   /// Continue-card provider override (contract UI-4
   /// §2.1), following the [themeProvider] precedent:
   /// tests inject a fake; when null the shell builds
@@ -186,6 +202,8 @@ class MyApp extends StatefulWidget {
     this.initialSoundEnabled = true,
     this.initialMusicTrackIndex = 0,
     this.soundService,
+    this.showSplash = false,
+    this.splashSound,
   });
 
   @override
@@ -398,6 +416,20 @@ class _MyAppState extends State<MyApp> {
     }();
   }
 
+  /// Wraps the first screen in the logo intro when
+  /// [MyApp.showSplash] is on (CHỈNH-3); otherwise
+  /// returns it unchanged. When the music starts
+  /// stays as SOUND-1 §2.2.4 has it (post-frame in
+  /// initState) until the SPLASH contract rules.
+  Widget _withSplash(Widget first) {
+    if (!widget.showSplash) return first;
+    return SplashGate(
+      sound: widget.splashSound,
+      soundEnabled: _soundEnabled,
+      child: first,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -421,105 +453,107 @@ class _MyAppState extends State<MyApp> {
           child: child,
         );
       },
-      home: Builder(
-        builder: (context) {
-          final loader = widget.assetLoader ?? AssetLoader();
-          final provider =
-              widget.themeProvider ??
-              AssetThemeProgressProvider(
-                assetLoader: loader,
-                progressDao: _dao,
-                entitlementService: _entitlementService,
-                entitlementId: _storeConfig.basePackEntitlementId,
-                threshold: _gameConfig.gateThreshold,
-                freeCount: _gameConfig.freePuzzlesPerTheme,
-              );
-          return ThemeSelectScreen(
-            key: ValueKey(_themeListVersion),
-            provider: provider,
-            // Contract UI-5 §2.7: a folio tap opens
-            // the drawer in place — the selection
-            // event is the only shell-side effect
-            // (the screen owns the drawer state and
-            // reports it through onOpenThemeChanged).
-            onThemeSelected: (themeId) {
-              _analytics.logThemeSelected(themeId);
-            },
-            // S3-02 (SA-ST-4/SA-ST-8): the shell
-            // always wires the store entry point.
-            // S3-04 (SA-PS-5): when the store
-            // closes, the theme list reloads — a
-            // purchase or restore may have changed
-            // a card's lock (contract S3-03 §12).
-            onStoreSelected: () async {
-              await _openStore(context);
-              _reloadThemes();
-            },
-            // S4-02 (SA-PP-4): the shell always
-            // wires the privacy policy entry point.
-            onPrivacySelected: () => _openPrivacyPolicy(context),
-            // UI-2 (§0.1): the shell always wires
-            // the settings entry point, by the same
-            // pattern as the store's.
-            onSettingsSelected: () => _openSettings(context),
-            // UI-4 (§2.1): the Continue card's data
-            // source, built from the same inputs as
-            // the theme provider (a test override
-            // wins, by the themeProvider precedent).
-            continueProvider:
-                widget.continueProvider ??
-                AssetContinueProgressProvider(
+      home: _withSplash(
+        Builder(
+          builder: (context) {
+            final loader = widget.assetLoader ?? AssetLoader();
+            final provider =
+                widget.themeProvider ??
+                AssetThemeProgressProvider(
                   assetLoader: loader,
                   progressDao: _dao,
                   entitlementService: _entitlementService,
                   entitlementId: _storeConfig.basePackEntitlementId,
+                  threshold: _gameConfig.gateThreshold,
                   freeCount: _gameConfig.freePuzzlesPerTheme,
-                ),
-            // UI-4 (§2.1): one tap on the card goes
-            // straight into the restored board.
-            onContinueSelected: (card) => _openContinue(context, loader, card),
-            // UI-5 (§2.2): the Desk's suggested
-            // state, built from the same inputs as
-            // the theme provider — there is no test
-            // override for it (UI5-T1-09 pins the
-            // production wiring).
-            suggestedProvider: AssetSuggestedProgressProvider(
-              assetLoader: loader,
-              progressDao: _dao,
-              entitlementService: _entitlementService,
-              entitlementId: _storeConfig.basePackEntitlementId,
-              freeCount: _gameConfig.freePuzzlesPerTheme,
-            ),
-            onSuggestedSelected: (asset) =>
-                _openPuzzleFromShelf(context, loader, asset, _shelfSession),
-            // UI-5 (§2.4): the folio drawers' tile
-            // source, one provider for the Shelf.
-            puzzleProvider: _DrawerPuzzleProvider(
-              loader: loader,
-              inner: AssetPuzzleProgressProvider(
+                );
+            return ThemeSelectScreen(
+              key: ValueKey(_themeListVersion),
+              provider: provider,
+              // Contract UI-5 §2.7: a folio tap opens
+              // the drawer in place — the selection
+              // event is the only shell-side effect
+              // (the screen owns the drawer state and
+              // reports it through onOpenThemeChanged).
+              onThemeSelected: (themeId) {
+                _analytics.logThemeSelected(themeId);
+              },
+              // S3-02 (SA-ST-4/SA-ST-8): the shell
+              // always wires the store entry point.
+              // S3-04 (SA-PS-5): when the store
+              // closes, the theme list reloads — a
+              // purchase or restore may have changed
+              // a card's lock (contract S3-03 §12).
+              onStoreSelected: () async {
+                await _openStore(context);
+                _reloadThemes();
+              },
+              // S4-02 (SA-PP-4): the shell always
+              // wires the privacy policy entry point.
+              onPrivacySelected: () => _openPrivacyPolicy(context),
+              // UI-2 (§0.1): the shell always wires
+              // the settings entry point, by the same
+              // pattern as the store's.
+              onSettingsSelected: () => _openSettings(context),
+              // UI-4 (§2.1): the Continue card's data
+              // source, built from the same inputs as
+              // the theme provider (a test override
+              // wins, by the themeProvider precedent).
+              continueProvider:
+                  widget.continueProvider ??
+                  AssetContinueProgressProvider(
+                    assetLoader: loader,
+                    progressDao: _dao,
+                    entitlementService: _entitlementService,
+                    entitlementId: _storeConfig.basePackEntitlementId,
+                    freeCount: _gameConfig.freePuzzlesPerTheme,
+                  ),
+              // UI-4 (§2.1): one tap on the card goes
+              // straight into the restored board.
+              onContinueSelected: (card) => _openContinue(context, loader, card),
+              // UI-5 (§2.2): the Desk's suggested
+              // state, built from the same inputs as
+              // the theme provider — there is no test
+              // override for it (UI5-T1-09 pins the
+              // production wiring).
+              suggestedProvider: AssetSuggestedProgressProvider(
                 assetLoader: loader,
                 progressDao: _dao,
                 entitlementService: _entitlementService,
                 entitlementId: _storeConfig.basePackEntitlementId,
                 freeCount: _gameConfig.freePuzzlesPerTheme,
               ),
-            ),
-            onPuzzleSelected: (asset) =>
-                _openPuzzleFromShelf(context, loader, asset, _shelfSession),
-            // UI-5 (§2.7): the drawer the deep
-            // returns reopen, and the screen's sync
-            // of the player's own drawer changes. A
-            // player change also retires the live
-            // session, so a tile guard still in
-            // flight for the previous drawer stands
-            // down (the INT-NG-03 back case).
-            openThemeId: _openThemeId,
-            onOpenThemeChanged: (themeId) {
-              _openThemeId = themeId;
-              _rotateShelfSession();
-            },
-          );
-        },
+              onSuggestedSelected: (asset) =>
+                  _openPuzzleFromShelf(context, loader, asset, _shelfSession),
+              // UI-5 (§2.4): the folio drawers' tile
+              // source, one provider for the Shelf.
+              puzzleProvider: _DrawerPuzzleProvider(
+                loader: loader,
+                inner: AssetPuzzleProgressProvider(
+                  assetLoader: loader,
+                  progressDao: _dao,
+                  entitlementService: _entitlementService,
+                  entitlementId: _storeConfig.basePackEntitlementId,
+                  freeCount: _gameConfig.freePuzzlesPerTheme,
+                ),
+              ),
+              onPuzzleSelected: (asset) =>
+                  _openPuzzleFromShelf(context, loader, asset, _shelfSession),
+              // UI-5 (§2.7): the drawer the deep
+              // returns reopen, and the screen's sync
+              // of the player's own drawer changes. A
+              // player change also retires the live
+              // session, so a tile guard still in
+              // flight for the previous drawer stands
+              // down (the INT-NG-03 back case).
+              openThemeId: _openThemeId,
+              onOpenThemeChanged: (themeId) {
+                _openThemeId = themeId;
+                _rotateShelfSession();
+              },
+            );
+          },
+        ),
       ),
     );
   }
