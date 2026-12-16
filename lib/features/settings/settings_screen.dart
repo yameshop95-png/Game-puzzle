@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 /// group with the three labels Paul settled
 /// (7546533323): "Light mode", "Dark mode",
 /// "Default" (Default follows the device,
-/// ThemeMode.system). Contract SOUND-1 §2.6.3
-/// adds the Music / Sound effects switch rows
-/// below the radio group — rendered only when
-/// the shell wires them.
+/// ThemeMode.system). Contract MENU-1 §2.7.1
+/// moves Music and Sound effects to the Sound
+/// page alone — this screen carries no sound
+/// rows any more.
 ///
 /// The screen is standalone like every other
 /// feature screen: it receives the current mode
@@ -37,33 +37,60 @@ class SettingsScreen extends StatelessWidget {
   /// Reports a new choice the moment it is tapped.
   final ValueChanged<ThemeMode> onThemeModeChanged;
 
-  /// The Music toggle's current value (contract
-  /// SOUND-1 §2.6.3): the Music row renders only
-  /// when BOTH this and [onMusicEnabledChanged]
-  /// are passed — the shell always passes both;
-  /// standalone surfaces (the locked tests and
-  /// goldens) pass neither, so their layout stays
+  /// The Keep-screen-on switch's current value
+  /// (contract MENU-1 §2.7.4): the row renders
+  /// only when BOTH this and
+  /// [onKeepScreenOnChanged] are passed — the
+  /// shell always passes both; standalone surfaces
+  /// pass neither, so their layout stays
   /// byte-identical.
-  final bool? musicEnabled;
+  final bool? keepScreenOn;
 
-  /// Reports a Music toggle change to the shell.
-  final ValueChanged<bool>? onMusicEnabledChanged;
+  /// Reports a Keep-screen-on switch change.
+  final ValueChanged<bool>? onKeepScreenOnChanged;
 
-  /// The Sound effects toggle's current value;
-  /// same rendering rule as [musicEnabled].
-  final bool? soundEnabled;
+  /// The Restore Purchases row (contract MENU-1
+  /// §2.7.3): renders only when passed.
+  final VoidCallback? onRestorePurchases;
 
-  /// Reports a Sound effects toggle change.
-  final ValueChanged<bool>? onSoundEnabledChanged;
+  /// The Support row (contract MENU-1 §2.7.6):
+  /// renders only when passed; the row itself
+  /// shows the support address.
+  final VoidCallback? onSupportSelected;
+
+  /// The Rate the App row (contract MENU-1
+  /// §2.7.6): renders only when passed.
+  final VoidCallback? onRateAppSelected;
+
+  /// Whether the Show Intro Again row stands
+  /// (contract MENU-1 §2.7.5): the shell passes
+  /// true only when the `splash_seen` flag is
+  /// already recorded — no row at all before
+  /// that, never a greyed row.
+  final bool showIntroAgain;
+
+  /// Reports a tap on Show Intro Again.
+  final VoidCallback? onShowIntroAgain;
+
+  /// The version the About row shows beside the
+  /// developer name (contract MENU-1 §2.7.6,
+  /// read through the AppInfoService — never
+  /// hardcoded, §9.3): the About row renders only
+  /// when this is passed.
+  final String? appVersion;
 
   const SettingsScreen({
     super.key,
     required this.themeMode,
     required this.onThemeModeChanged,
-    this.musicEnabled,
-    this.onMusicEnabledChanged,
-    this.soundEnabled,
-    this.onSoundEnabledChanged,
+    this.keepScreenOn,
+    this.onKeepScreenOnChanged,
+    this.onRestorePurchases,
+    this.onSupportSelected,
+    this.onRateAppSelected,
+    this.showIntroAgain = false,
+    this.onShowIntroAgain,
+    this.appVersion,
   });
 
   @override
@@ -96,49 +123,60 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          // The two sound rows (contract SOUND-1
-          // §2.6.3): each renders only when the
-          // shell passes BOTH its value and its
-          // callback, so standalone surfaces keep
-          // the layout above byte-identical. Same
-          // semantics pattern as the radio rows:
-          // the state lives on a dedicated node,
-          // the tile is touch and paint only.
-          if (musicEnabled != null && onMusicEnabledChanged != null)
+          // The MENU-1 rows (§2.7.3–§2.7.6): each
+          // renders only when the shell wires it,
+          // so standalone surfaces keep the layout
+          // above byte-identical.
+          if (keepScreenOn != null && onKeepScreenOnChanged != null)
             Semantics(
               container: true,
-              label: 'Music',
-              checked: musicEnabled,
-              onTap: () => onMusicEnabledChanged!(!musicEnabled!),
+              label: 'Keep screen on',
+              checked: keepScreenOn,
+              onTap: () => onKeepScreenOnChanged!(!keepScreenOn!),
               child: ExcludeSemantics(
                 child: ListTile(
-                  title: const Text('Music'),
-                  trailing: Switch(
-                    key: const ValueKey('settings-music-toggle'),
-                    value: musicEnabled!,
-                    onChanged: onMusicEnabledChanged,
+                  title: const Text('Keep screen on'),
+                  subtitle: const Text(
+                    "Only while you're playing a puzzle.",
                   ),
-                  onTap: () => onMusicEnabledChanged!(!musicEnabled!),
+                  trailing: Switch(
+                    key: const ValueKey('settings-keep-screen-on-toggle'),
+                    value: keepScreenOn!,
+                    onChanged: onKeepScreenOnChanged,
+                  ),
+                  onTap: () => onKeepScreenOnChanged!(!keepScreenOn!),
                 ),
               ),
             ),
-          if (soundEnabled != null && onSoundEnabledChanged != null)
-            Semantics(
-              container: true,
-              label: 'Sound effects',
-              checked: soundEnabled,
-              onTap: () => onSoundEnabledChanged!(!soundEnabled!),
-              child: ExcludeSemantics(
-                child: ListTile(
-                  title: const Text('Sound effects'),
-                  trailing: Switch(
-                    key: const ValueKey('settings-sound-toggle'),
-                    value: soundEnabled!,
-                    onChanged: onSoundEnabledChanged,
-                  ),
-                  onTap: () => onSoundEnabledChanged!(!soundEnabled!),
-                ),
+          if (onRestorePurchases != null)
+            ListTile(
+              title: const Text('Restore Purchases'),
+              onTap: onRestorePurchases,
+            ),
+          if (onSupportSelected != null)
+            ListTile(
+              title: const Text('Support'),
+              subtitle: const Text('paperfoxtail.support@gmail.com'),
+              onTap: onSupportSelected,
+            ),
+          if (appVersion != null)
+            ListTile(
+              title: const Text('About'),
+              subtitle: Text(
+                appVersion!.isEmpty
+                    ? 'PaperFoxtail'
+                    : 'PaperFoxtail · $appVersion',
               ),
+            ),
+          if (onRateAppSelected != null)
+            ListTile(
+              title: const Text('Rate the App'),
+              onTap: onRateAppSelected,
+            ),
+          if (showIntroAgain && onShowIntroAgain != null)
+            ListTile(
+              title: const Text('Show Intro Again'),
+              onTap: onShowIntroAgain,
             ),
         ],
       ),

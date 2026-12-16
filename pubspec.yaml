@@ -53,6 +53,11 @@ dependencies:
   # audioplayers_android 5.3.0,
   # audioplayers_platform_interface 7.2.0.
   audioplayers: 6.8.1
+  # Exact pin, no caret (contract MENU-1 §2.8.2):
+  # the link opener for the Privacy row and the
+  # Settings rows that leave the app. Only
+  # lib/services/ imports it (gate §7.3 item 6).
+  url_launcher: 6.3.3
 
 dev_dependencies:
   flutter_test:

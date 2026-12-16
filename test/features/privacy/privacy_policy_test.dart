@@ -45,16 +45,14 @@ List<ThemeViewModel> catalogModels() => [
 
 Future<void> pumpThemeSelect(
   WidgetTester tester, {
-  VoidCallback? onStore,
-  VoidCallback? onPrivacy,
+  VoidCallback? onMenu,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: ThemeSelectScreen(
         provider: FakeThemeProgressProvider(() async => catalogModels()),
         onThemeSelected: (_) {},
-        onStoreSelected: onStore,
-        onPrivacySelected: onPrivacy,
+        onMenuSelected: onMenu,
       ),
     ),
   );
@@ -83,27 +81,36 @@ String allRenderedText(WidgetTester tester) {
 }
 
 void main() {
+  // MENU-1 §4.3 item 2: the IDs stay; the bodies
+  // pin the Menu entry that replaces the old
+  // header entries (contract §2.8.2). Pumped
+  // directly with onMenuSelected, like the new
+  // MENU-T1 cases.
   testWidgets(
-    'WID-PP-01 privacy entry is absent without the callback and present next to Store with it',
+    'WID-PP-01 the Menu entry is absent without its callback and present with it',
     (tester) async {
       await pumpThemeSelect(tester);
-      expect(find.byType(AppBar), findsNothing);
-      expect(find.text('Privacy Policy'), findsNothing);
-      expect(find.text('Store'), findsNothing);
+      expect(find.bySemanticsLabel('Menu'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('menu-hamburger-disc')),
+        findsNothing,
+      );
 
-      await pumpThemeSelect(tester, onStore: () {}, onPrivacy: () {});
-      expect(find.byType(AppBar), findsOneWidget);
-      expect(find.text('Store'), findsOneWidget);
-      expect(find.text('Privacy Policy'), findsOneWidget);
+      await pumpThemeSelect(tester, onMenu: () {});
+      expect(find.bySemanticsLabel('Menu'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('menu-hamburger-disc')),
+        findsOneWidget,
+      );
     },
   );
 
-  testWidgets('WID-PP-02 tapping Privacy Policy fires the callback once', (
+  testWidgets('WID-PP-02 tapping the Menu entry fires the callback once', (
     tester,
   ) async {
     var taps = 0;
-    await pumpThemeSelect(tester, onPrivacy: () => taps++);
-    await tester.tap(find.text('Privacy Policy'));
+    await pumpThemeSelect(tester, onMenu: () => taps++);
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pumpAndSettle();
     expect(taps, 1);
   });
@@ -173,10 +180,10 @@ void main() {
   );
 
   testWidgets(
-    'WID-PP-05 theme select with both entries and the policy screen meet tap target guidelines',
+    'WID-PP-05 theme select with the Menu entry and the policy screen meet tap target guidelines',
     (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpThemeSelect(tester, onStore: () {}, onPrivacy: () {});
+      await pumpThemeSelect(tester, onMenu: () {});
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
 
@@ -217,8 +224,7 @@ void main() {
           ThemeSelectScreen(
             provider: FakeThemeProgressProvider(() async => catalogModels()),
             onThemeSelected: (_) {},
-            onStoreSelected: () {},
-            onPrivacySelected: () {},
+            onMenuSelected: () {},
           ),
         ),
       );

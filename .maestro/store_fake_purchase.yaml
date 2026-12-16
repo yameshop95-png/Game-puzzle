@@ -19,25 +19,36 @@
 # UI — the Restore button is S3-03 — so the first
 # full run happens once S3-03 is in. Do NOT read
 # this file as proof IAP was verified.
+#
+# MENU-1 §4.3 item 9: the store is reached through
+# the Menu now (Home → Menu → Store) and the pack
+# rows carry the Menu store screen's strings
+# ("Level 1", "125 prints · all 5 themes"), so
+# every Store step opens the Menu first and the
+# "Level 1 Pack" assertions follow the new text.
 appId: com.paperfox.game_puzzle
 ---
 - launchApp:
     clearState: true
+- tapOn: "Menu"
 - tapOn: "Store"
-- assertVisible: "(?s)Level 1 Pack.*"
+- assertVisible: "Level 1"
+- assertVisible: "125 prints · all 5 themes"
 - assertVisible: "Buy for FAKE STORE"
 - tapOn: "Buy for FAKE STORE"
-- assertVisible: "(?s)Level 1 Pack.*Owned"
+- assertVisible: "Owned"
 
 # --- Wipe: ownership must come back via Restore
 - launchApp:
     clearState: true
+- tapOn: "Menu"
 - tapOn: "Store"
 - tapOn: "Restore"
-- assertVisible: "(?s)Level 1 Pack.*Owned"
+- assertVisible: "Owned"
 
 # --- Plain restart: ownership persists in the DB
 - stopApp
 - launchApp
+- tapOn: "Menu"
 - tapOn: "Store"
-- assertVisible: "(?s)Level 1 Pack.*Owned"
+- assertVisible: "Owned"
