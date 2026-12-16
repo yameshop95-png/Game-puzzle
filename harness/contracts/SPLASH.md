@@ -1,7 +1,8 @@
 # Contract SPLASH — Màn chào PaperFoxtail khi mở app (v11)
 
-**Trạng thái: CHỜ DUYỆT.** Opus chưa soát điều khoản §2 và cổng mới.
-Paul chưa duyệt §0. Chưa duyệt §0 thì PR #157 chưa đủ điều kiện merge.
+**Trạng thái: CHỜ PAUL DUYỆT §0.** Opus đã soát điều khoản §2 và cổng
+mới (issue #2, comment 7760022679); các mục CHỈNH đã áp ở commit
+`368ee3d`. Chưa duyệt §0 thì PR #157 chưa đủ điều kiện merge.
 
 Bản này do Claude viết thay phòng build ngày 16/12/2026, theo yêu cầu
 của James. Điều khoản §2 lấy đúng theo đề xuất trên issue #2
