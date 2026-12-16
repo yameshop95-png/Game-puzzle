@@ -2030,6 +2030,45 @@ if [ "$STEP" = "S4-05" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# Raw-colour gate with named exceptions (contract SPLASH §2), shared by
+# the UI-1, UI-3.1, UI-5 and SPLASH branches:
+#   1. the UI-1 grep gate, unchanged: no Color(0x...) or Colors. anywhere
+#      under lib/features/ (comments included);
+#   2. no Color.fromARGB( / Color.fromRGBO( / Color(<digit> under
+#      lib/features/ either, except the two named alpha-mask lines below,
+#      matched on file and exact text (nothing else is let through);
+#   3. each named line appears at most once in its file.
+splash_mask_file="lib/features/splash/paperfox_splash.dart"
+splash_mask_white="    const white = Color.fromARGB(255, 255, 255, 255); // alpha mask only"
+splash_mask_clear="    const clear = Color.fromARGB(0, 255, 255, 255); // alpha mask only"
+features_raw_colour_gate() {
+  if grep -rnE "Color\(0x|Colors\." lib/features/; then
+    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+    return 1
+  fi
+  rc_bad=$(grep -rnE "(^|[^A-Za-z0-9_])Color(\.from(ARGB|RGBO)\(|\([[:space:]]*[0-9])" lib/features/ | while IFS= read -r rc_line; do
+    rc_file=${rc_line%%:*}
+    rc_rest=${rc_line#*:}
+    rc_text=${rc_rest#*:}
+    if [ "$rc_file" = "$splash_mask_file" ] && { [ "$rc_text" = "$splash_mask_white" ] || [ "$rc_text" = "$splash_mask_clear" ]; }; then
+      continue
+    fi
+    echo "$rc_line"
+  done)
+  if [ -n "$rc_bad" ]; then
+    echo "$rc_bad"
+    echo "FAIL: raw colour constructor under lib/features/ outside the two named alpha-mask lines (contract SPLASH §2)"
+    return 1
+  fi
+  for rc_named in "$splash_mask_white" "$splash_mask_clear"; do
+    rc_n=$(grep -cFx -- "$rc_named" "$splash_mask_file" 2>/dev/null || true)
+    if [ "${rc_n:-0}" -gt 1 ]; then
+      echo "FAIL: named alpha-mask line appears $rc_n times in $splash_mask_file (contract SPLASH §2: at most once)"
+      return 1
+    fi
+  done
+  return 0
+}
 # UI-1 branch (contract UI-1 §5/§6): tokens +
 # light theme + fonts, appearance only. Checks:
 #   - the step's lib files, font files and the
@@ -2077,8 +2116,7 @@ if [ "$STEP" = "UI-1" ]; then
       exit 1
     fi
   done
-  if grep -rnE "Color\(0x|Colors\." lib/features/; then
-    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+  if ! features_raw_colour_gate; then
     exit 1
   fi
   for ui_f in $ui_tests; do
@@ -2721,8 +2759,7 @@ if [ "$STEP" = "UI-3.1" ]; then
     echo "FAIL: completionLandscapeBoxSize( found $u31_fn times in completion_screen.dart (contract UI-3.1 erratum-2 §4.5-B: the declaration plus the landscape branch's call, at least 2)"
     exit 1
   fi
-  if grep -rnE "Color\(0x|Colors\." lib/features/; then
-    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+  if ! features_raw_colour_gate; then
     exit 1
   fi
   if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/completion/; then
@@ -2988,8 +3025,7 @@ if [ "$STEP" = "UI-5" ]; then
     echo "FAIL: the literal condition 'height < 480' appears in lib/features/theme_select/ (contract UI-5 §7: never copy the predicate)"
     exit 1
   fi
-  if grep -rnE "Color\(0x|Colors\." lib/features/; then
-    echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
+  if ! features_raw_colour_gate; then
     exit 1
   fi
   if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/; then
@@ -3255,6 +3291,46 @@ EOFS1
       exit 1
     fi
   done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# SPLASH branch (contract SPLASH §2/§5): the PaperFoxtail intro.
+# Checks:
+#   - the splash lib files, the sting asset and the contract exist;
+#   - the raw-colour gate with its two named alpha-mask exceptions
+#     (features_raw_colour_gate above);
+#   - both named alpha-mask lines are present, exactly once each, in
+#     lib/features/splash/paperfox_splash.dart;
+#   - no package:audioplayers import under lib/features/ (the splash
+#     sound goes through lib/services/splash_sound.dart);
+#   - no hardcoded price in lib (standing S3 gate).
+if [ "$STEP" = "SPLASH" ]; then
+  sp_files="lib/features/splash/paperfox_splash.dart lib/features/splash/splash_gate.dart lib/services/splash_sound.dart lib/services/splash_settings_store.dart assets/audio/sfx/splash_sting_a.ogg assets/splash/splash_v11.json"
+  for sp_f in $sp_files; do
+    if [ ! -f "$sp_f" ]; then
+      echo "FAIL: $sp_f does not exist (contract SPLASH §1)"
+      exit 1
+    fi
+  done
+  if ! features_raw_colour_gate; then
+    exit 1
+  fi
+  for sp_named in "$splash_mask_white" "$splash_mask_clear"; do
+    sp_n=$(grep -cFx -- "$sp_named" "$splash_mask_file" || true)
+    if [ "${sp_n:-0}" -ne 1 ]; then
+      echo "FAIL: named alpha-mask line found $sp_n times in $splash_mask_file (contract SPLASH §2: exactly once):"
+      echo "$sp_named"
+      exit 1
+    fi
+  done
+  if grep -rn "package:audioplayers" lib/features/; then
+    echo "FAIL: package:audioplayers imported under lib/features/ (contract SPLASH §2: sound goes through lib/services/)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
   echo "check_e_step: OK for $STEP"
   exit 0
 fi

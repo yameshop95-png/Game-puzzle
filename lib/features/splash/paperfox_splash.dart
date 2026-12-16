@@ -406,10 +406,14 @@ double _eio(double t) => t * t * (3 - 2 * t);
 double _eqo(double t) => 1 - (1 - t) * (1 - t);
 double _eoc(double t) => 1 - (1 - t) * (1 - t) * (1 - t);
 
-Paint _paint(double opacity, {BlendMode mode = BlendMode.srcOver}) => Paint()
-  ..color = Color.fromRGBO(0, 0, 0, _clamp(opacity))
-  ..blendMode = mode
-  ..filterQuality = FilterQuality.medium;
+/// drawImage and saveLayer use only the paint's alpha, so this keeps
+/// Paint's default colour and sets just its alpha (no colour literal).
+Paint _paint(double opacity, {BlendMode mode = BlendMode.srcOver}) {
+  final p = Paint()
+    ..blendMode = mode
+    ..filterQuality = FilterQuality.medium;
+  return p..color = p.color.withValues(alpha: _clamp(opacity));
+}
 
 class _SplashPainter extends CustomPainter {
   _SplashPainter(this.d, this.t);
@@ -457,13 +461,15 @@ class _SplashPainter extends CustomPainter {
       BlendMode mode) {
     c.saveLayer(rect, Paint()..blendMode = mode);
     c.drawImage(p.image, Offset(p.x, p.y), _paint(1));
-    const white = Color(0xFFFFFFFF);
-    const clear = Color(0x00FFFFFF);
+    // Named exceptions, contract SPLASH §2: only the alpha channel is
+    // used, by BlendMode.dstIn below; these are not design colours.
+    const white = Color.fromARGB(255, 255, 255, 255); // alpha mask only
+    const clear = Color.fromARGB(0, 255, 255, 255); // alpha mask only
     final ui.Gradient g = r > edge
         ? ui.Gradient.radial(d.reveal.center, r, const [white, white, clear],
             [0, (r - edge) / r, 1])
         : ui.Gradient.radial(d.reveal.center, r,
-            [Color.fromRGBO(255, 255, 255, r / edge), clear], const [0, 1]);
+            [white.withValues(alpha: r / edge), clear], const [0, 1]);
     c.drawRect(
         rect,
         Paint()
