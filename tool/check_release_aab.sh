@@ -97,6 +97,7 @@ expected_perms = {
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.WAKE_LOCK",
+    "android.permission.VIBRATE",
     "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     "com.android.vending.BILLING",
     "com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
@@ -118,7 +119,7 @@ extra = actual_perms - expected_perms
 if missing:
     errors.append(f"permissions missing from the manifest: {sorted(missing)}")
 if extra:
-    errors.append(f"unexpected permissions in the manifest (exactly 6 allowed): {sorted(extra)}")
+    errors.append(f"unexpected permissions in the manifest (exactly 7 allowed): {sorted(extra)}")
 
 expected_meta = {
     "google_analytics_adid_collection_enabled",
@@ -142,7 +143,7 @@ if errors:
     for e in errors:
         print(f"FAIL: {e}")
     sys.exit(1)
-print("OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, exactly 6 permissions, 3 analytics meta-data false)")
+print("OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, exactly 7 permissions, 3 analytics meta-data false)")
 PYEOF
 
 # --- bundle content checks (SA-RL-6 alignment, SA-RL-7 strings + R8) ---

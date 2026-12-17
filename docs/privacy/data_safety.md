@@ -108,7 +108,7 @@ From the merged manifest verified in CI for S4-01 (run
 46588554729; the S4-03 release build must re-verify the same table
 against the release `.aab` with bundletool).
 
-Permissions present in the merged manifest (6):
+Permissions present in the merged manifest (7):
 
 | Permission | Source / why |
 |---|---|
@@ -118,6 +118,7 @@ Permissions present in the merged manifest (6):
 | `com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE` | Play install referrer |
 | `com.android.vending.BILLING` | Google Play Billing (RevenueCat) |
 | `com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | AndroidX, app-scoped |
+| `android.permission.VIBRATE` | SNAP-1 snap haptic, normal, no data |
 
 Permissions explicitly removed by the app manifest in S4-01 (3) —
 they must never reappear in a merged manifest:
