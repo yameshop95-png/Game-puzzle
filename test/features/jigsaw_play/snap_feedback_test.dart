@@ -330,7 +330,15 @@ void main() {
           reason: 'a wrong drop tapped in mode $mode',
         );
 
-        await _placeHome(tester, piece, order);
+        // The wrong drop left the piece on the board at
+        // the wrong cell (S3-07; SOUND-T1-03 locks
+        // positionOf == that cell): it goes home by a
+        // drag on the board, not from the tray.
+        await _dragOnBoard(
+          tester,
+          _cellCenter(tester, wrongRow, home.col),
+          _cellCenter(tester, home.row, home.col),
+        );
         expect(_painter(tester).board.isHome(piece), isTrue);
         if (mode == SnapFeedback.off) {
           expect(rig.placeSounds, 0);

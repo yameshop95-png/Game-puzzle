@@ -93,6 +93,27 @@ String _manifestA1p1() => jsonEncode([
 AssetLoader _fakeLoader() =>
     AssetLoader(loadString: (_) async => _manifestA1p1());
 
+/// Lets the real splash assets load and decode — the locked SPLASH
+/// helper of splash_shell_test.dart / splash_gate_test.dart, verbatim:
+/// real time for the decoder, then a flush of the test zone.
+Future<void> _letSplashLoad(WidgetTester tester) async {
+  for (var i = 0; i < 100; i++) {
+    final loaded = find
+        .descendant(
+          of: find.byType(PaperFoxSplash),
+          matching: find.byType(CustomPaint),
+        )
+        .evaluate()
+        .isNotEmpty;
+    if (loaded) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+  fail('the splash assets never finished loading');
+}
+
 Future<void> _pumpReal(WidgetTester tester) async {
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 50)),
@@ -325,10 +346,20 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byType(SplashGate), findsOneWidget);
       expect(find.byType(PaperFoxSplash), findsOneWidget);
+      // The replay is the long intro, with no tap to
+      // skip it (§2.7.5; SPLASH §1.1).
+      final replay = tester.widget<PaperFoxSplash>(
+        find.byType(PaperFoxSplash),
+      );
+      expect(replay.mode, SplashMode.full);
+      expect(replay.allowTapToSkip, isFalse);
       // The music is paused for the replay, via
       // the service only — no DAO write, no shell
       // value change (§2.7.5).
       expect(sound.setMusicEnabledCalls, [false]);
+      // The intro only starts once its real assets
+      // have decoded (SPLASH); wait for that first.
+      await _letSplashLoad(tester);
 
       // The long intro cannot be tapped away
       // (SPLASH §1.1, no erratum).

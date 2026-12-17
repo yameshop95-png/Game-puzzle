@@ -44,8 +44,14 @@ import '../helpers/fake_analytics.dart';
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_menu_services.dart';
 
-String _manifestTwo() => jsonEncode([
-  for (final id in ['a1p1', 'a1p2'])
+String _manifestTwo() => _manifestOf(const ['a1p1', 'a1p2']);
+
+/// MENU-T1-52 needs a print past the free band:
+/// the first two prints of a theme are always open
+/// (GameConfig.freePuzzlesPerTheme = 2, SA-ENT-2),
+/// so only a third one is locked before the buy.
+String _manifestOf(List<String> ids) => jsonEncode([
+  for (final id in ids)
     {
       'image_id': id,
       'theme': 'animals',
@@ -64,6 +70,10 @@ String _manifestTwo() => jsonEncode([
 
 AssetLoader _fakeLoader() =>
     AssetLoader(loadString: (_) async => _manifestTwo());
+
+AssetLoader _fakeLoaderThree() => AssetLoader(
+  loadString: (_) async => _manifestOf(const ['a1p1', 'a1p2', 'a1p3']),
+);
 
 Future<void> _pumpReal(WidgetTester tester) async {
   await tester.runAsync(
@@ -174,9 +184,11 @@ JigsawBoardPainter _painter(WidgetTester tester) {
 }
 
 /// Drags the next not-yet-home tray piece onto
-/// its home cell. The tray renders the deal order
-/// minus the pieces already home, so the slot is
-/// the piece's index in that visible sequence.
+/// its home cell. Tray slots are stable: every
+/// piece keeps its deal-order slot and a placed
+/// piece leaves a gap (S3-08 §5.3; the painter and
+/// the hit-test both use trayOrder.indexOf), so the
+/// slot is the piece's index in the full deal order.
 Future<void> _placeNextHome(WidgetTester tester) async {
   final painter = _painter(tester);
   final board = painter.board;
@@ -187,7 +199,7 @@ Future<void> _placeNextHome(WidgetTester tester) async {
   final home = board.homeOf(piece);
   await _dragFromTray(
     tester,
-    visible.indexOf(piece),
+    painter.trayOrder.order.indexOf(piece),
     _cellCenter(tester, home.row, home.col),
   );
 }
@@ -563,7 +575,16 @@ void main() {
       await _pumpReal(tester);
       await _backViaDisc(tester);
       await _backViaDisc(tester);
-      await _startJigsaw(tester);
+      // Home again with the Animals drawer still open
+      // (UI-5 E5 + MENU-1 §2.2.4): start the game from
+      // the open drawer — a tap on its open folio head
+      // would close it (UI-5 §2.4.1).
+      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      await _pumpReal(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      await tester.tap(find.text('Jigsaw'));
+      await _pumpReal(tester);
+      expect(find.byType(JigsawPlayScreen), findsOneWidget);
       expect(wakelock.calls, isNot(contains(true)));
     },
   );
@@ -696,7 +717,7 @@ void main() {
       await tester.pumpWidget(
         MyApp(
           dao: dao,
-          assetLoader: _fakeLoader(),
+          assetLoader: _fakeLoaderThree(),
           entitlementService: fake,
           storeService: fake,
           analytics: SinkAnalyticsService(analytics),
@@ -704,17 +725,15 @@ void main() {
       );
       await _pumpReal(tester);
 
-      // Open the Animals drawer; a1p2 is locked.
+      // Open the Animals drawer; a1p3 (past the free
+      // band) is locked. The label sits on the tile's
+      // Semantics wrapper, not on the keyed Card.
       await tester.tap(find.text('Animals'));
       await _pumpReal(tester);
       expect(
-        find.byKey(const ValueKey('puzzle-card-a1p2')),
+        find.bySemanticsLabel('Puzzle 3, Title a1p3, locked'),
         findsOneWidget,
       );
-      final lockedLabel = tester
-          .getSemantics(find.byKey(const ValueKey('puzzle-card-a1p2')))
-          .label;
-      expect(lockedLabel, contains('locked'));
 
       await _openMenu(tester);
       await tester.tap(find.byKey(const ValueKey('menu-row-store')));
@@ -734,13 +753,13 @@ void main() {
       // the print is unlocked (SA-PS-5 via
       // §2.6.4).
       expect(
-        find.byKey(const ValueKey('puzzle-card-a1p2')),
+        find.bySemanticsLabel('Puzzle 3, Title a1p3'),
         findsOneWidget,
       );
-      final label = tester
-          .getSemantics(find.byKey(const ValueKey('puzzle-card-a1p2')))
-          .label;
-      expect(label, isNot(contains('locked')));
+      expect(
+        find.bySemanticsLabel('Puzzle 3, Title a1p3, locked'),
+        findsNothing,
+      );
     },
   );
 }

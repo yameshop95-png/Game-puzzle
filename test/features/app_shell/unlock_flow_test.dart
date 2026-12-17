@@ -225,7 +225,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byIcon(Icons.lock), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await buyViaThemeStore(tester);
@@ -250,7 +250,7 @@ void main() {
 
       await openAnimals(tester);
       expect(find.byIcon(Icons.lock), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await restoreViaThemeStore(tester);
@@ -465,7 +465,7 @@ void main() {
       );
       expect(find.text('1 of 1 solved'), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Animals theme, 1 solved, locked'),
@@ -569,7 +569,7 @@ void main() {
       expect(chip4.selected, isFalse);
       await tester.pageBack();
       await _pumpReal(tester);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       // At threshold 0.5, 3 of 4 owned solves open the
