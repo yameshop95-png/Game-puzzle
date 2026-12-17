@@ -2,6 +2,14 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-17 — MENU-1: PR feat — áp erratum §4.4 (James)
+
+- Căn cứ: phân xử Opus `7794061471` + diff đầy đủ `7796842956` (issue #2); anh Paul duyệt khoản 11 và chọn ghi erratum trong PR #162 (`7796860868`); khoản 12 a–e (gồm 12a+) do Opus phân xử, anh Paul duyệt cùng lúc duyệt code-owner trên head cuối.
+- Commit `0f9b0c8b`: `harness/contracts/MENU-1.md` thêm §4.4 nguyên văn `7796842956` và đổi tham chiếu §5 thành "§4.3 và §4.4" (lệch có chủ đích so với danh sách file §7.3, kê khai ở body PR).
+- Commit `cb37a684`: áp khoản 11 (8 điểm `tester.pageBack()` → `tester.binding.handlePopRoute()` trong `nav_guard_test.dart` và `unlock_flow_test.dart`) và khoản 12 a–e (`settings_menu_test.dart`, `app_shell/menu_shell_test.dart`, `snap_feedback_test.dart`); khoá lại tại chỗ 5 dòng `tests.lock` (L39/L45/L100/L116/L145), vẫn 150 mục; không đụng `lib/`.
+- Kiểm chứng: sha256 5/5 file khớp bảng Opus; diff `test/` + `tests.lock` so với test head `65b047c2` đúng 5 file + 5 dòng lock; `flutter analyze` sạch; suite +788 −0; `verify_tests_lock` OK; 28/28 bước check_e_step OK; mutant PopScope no-op bị bắt (INT-NG-03/06). CI run `49990115421` trên `cb37a684`: 5/5 xanh.
+- Còn treo: Opus OK + CI 5/5 trên head chứa mục này → duyệt code-owner trên đúng head đó → Claude merge → bước 9 → §6.1 + §6.2. Mục 7 (Support điền sẵn chẩn đoán, `7793686150`) không thuộc PR này: Opus phân xử tách sang bước riêng sau khi MENU-1 merge.
+
 ## 2026-12-17 — MENU-1: PR feat (James)
 
 - Cài đủ §2/§7.3 trên nền bộ test + `tests.lock` của nhánh test head `65b047c2` (diff `test/` + `tests.lock` giữa test/feat RỖNG — đối chiếu bằng git diff 0 dòng; tests.lock 150 mục, `verify_tests_lock` OK): Menu/Sound/MenuStore screens thật; settings store lưu bền (key `snap_feedback`/`keep_screen_on`); haptics có capability `hasVibrator` (máy không rung → mặc định Chime + khoá Haptic); MethodChannel trong `MainActivity.kt` (`hasVibrator`, `setKeepScreenOn`, `appVersion` — không thêm quyền, manifest không đổi); AppInfoService + ExternalLinkService (url_launcher 6.3.3, chỉ `lib/services/` import); Snap Feedback ghim trong `AudioplayersSoundService.playPlace()` (Haptic gọi `lightImpact()` TRƯỚC cổng Sound Effects đúng 1 lần; Chime đi đường P1 sau cổng; Off im lặng; interface không đổi); bỏ 3 tham số cũ của ThemeSelectScreen + bỏ 2 hàng Music/SFX khỏi SettingsScreen (§2.7.1); action "Sound" trên AppBar hai màn chơi + overlay Sound trong ván (đồng hồ vẫn chạy); Show Intro Again theo §2.7.5 (không đụng `splash_seen`); URL Rate the App trong `lib/services/store_config.dart`; erratum SAVE-1 cho `.maestro/store_fake_purchase.yaml` theo phân xử P1 (sửa nhánh SAVE-1 trong check_e_step.sh) + nhánh MENU-1 mới và nhánh S4-02 sửa theo erratum trong check_e_step.sh.
