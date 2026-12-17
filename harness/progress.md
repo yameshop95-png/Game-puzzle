@@ -2,6 +2,11 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-17 — SNAP-1: mở PR contract (James)
+
+- Contract `harness/contracts/SNAP-1.md` (PR #163): erratum rung thật (Haptic qua Vibrator, +VIBRATE) + P1 phát lặp (Chime), theo phán Paul "Làm erratum rung thật trước production"; chẩn đoán issue #2 `7802164848` (Haptic) + `7802924902` (Chime).
+- Còn treo: Opus soát contract → Paul duyệt §0 (gồm VIBRATE và bảng quyền 6 → 7) → probe §5 → PR test.
+
 ## 2026-12-17 — MENU-1: PR feat — áp erratum §4.4 (James)
 
 - Căn cứ: phân xử Opus `7794061471` + diff đầy đủ `7796842956` (issue #2); anh Paul duyệt khoản 11 và chọn ghi erratum trong PR #162 (`7796860868`); khoản 12 a–e (gồm 12a+) do Opus phân xử, anh Paul duyệt cùng lúc duyệt code-owner trên head cuối.
