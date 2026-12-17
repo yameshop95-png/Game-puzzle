@@ -81,6 +81,13 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  # Exact pin, no caret (contract SNAP-1 §4.3):
+  # already resolved transitively under audioplayers
+  # 6.8.1; declared directly so the SNAP-1 test can
+  # fake AudioplayersPlatformInterface and record the
+  # P1 commands at the plugin's platform layer,
+  # without a new seam in lib/. Test-only.
+  audioplayers_platform_interface: 7.2.0
   build_runner: ^2.15.1
   drift_dev: ^2.35.3
 

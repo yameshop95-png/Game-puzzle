@@ -2,6 +2,15 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-17 — SNAP-1: PR test (James)
+
+- Probe §5 trên A23 đạt: bản ghi rung đã lọc của uid app 22:30:43–22:30:53 AEDT có 29 nhịp TOUCH đã phát (30 ms ×2, 45 ms ×3, 60 ms ×24); Paul chọn trực tiếp 22:31 AEDT 17/12/2026: "60ms nhé". Số khóa vào test là 60 ms.
+- Test mới `test/services/snap1_feedback_test.dart` (SNAP-T1-01..07), khóa hash vào `harness/tests.lock`; không stub (hai bề mặt đã có trên main, đỏ chỉ vì hành vi), không sửa test khóa cũ, không seam mới trong lib/ — ca Chime ghi ở `AudioplayersPlatformInterface` (dev dependency ghim đúng 7.2.0, vốn đã resolve dưới audioplayers 6.8.1; pubspec.lock chỉ đổi "transitive" → "direct dev").
+- Đỏ theo thiết kế đúng §4.3: SNAP-T1-01 (`snapHaptic` + 60 ms) và SNAP-T1-04 (`ReleaseMode.stop` lúc preload + chu trình stop→play tuần tự, 5 đặt nhanh + 5 sau stopAllSfx); 5 ca còn lại xanh. Fake không chứng minh motor rung hay loa kêu (§4.4) — §6.2 máy thật quyết.
+- Mutant §12 trên feat tạm cục bộ (không đẩy; feat tạm xanh 7/7): 45 ms → 01 đỏ; bỏ nuốt lỗi kênh → 03 đỏ; chỉ ReleaseMode.stop + play trần → 04 đỏ; seek(0) thay stop → 04+05 đỏ; bỏ chuỗi Future (chu trình chồng) → 04 đỏ; Haptic sau cổng Effects → 01 đỏ. Hoàn nguyên lib/ về main trước khi đẩy.
+- Cổng `check_e_step.sh` nhánh SNAP-1 + S4-02 thêm VIBRATE và dòng ci.yml thuộc PR feat theo lệ (ci.yml qua Chrome của Paul trên nhánh feat), không nằm trong PR test này.
+- Còn treo: Opus soát PR test qua Claude (issue #2) → PR feat → §6.2 A23 cả hai đường.
+
 ## 2026-12-17 — SNAP-1: mở PR contract (James)
 
 - Contract `harness/contracts/SNAP-1.md` (PR #163): erratum rung thật (Haptic qua Vibrator, +VIBRATE) + P1 phát lặp (Chime), theo phán Paul "Làm erratum rung thật trước production"; chẩn đoán issue #2 `7802164848` (Haptic) + `7802924902` (Chime).
