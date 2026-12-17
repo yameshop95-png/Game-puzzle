@@ -16,7 +16,7 @@
 // is why Paul saw it as small — and
 // `s.height!` on the stored AppBarTheme style
 // would throw. The resolved titleLarge in
-// context is Fraunces 22/w400/height 1.3. The
+// context is Fraunces 22/w400/height 1.27. The
 // feat therefore derives the title style from
 // the RESOLVED titleLarge (colour tokens.ink),
 // changing only fontSize 30 + w600, and pins
@@ -24,7 +24,7 @@
 // max(kToolbarHeight,
 //     (textScaler.scale(s.fontSize!) * s.height!)
 //         .ceilToDouble())
-// = 56dp at scale 1.0/1.3, 78dp at scale 2.0.
+// = 56dp at scale 1.0/1.3, 77dp at scale 2.0.
 // These tests assert the rendered outcome, not
 // the mechanism. The Generator must not edit,
 // skip, or loosen these tests.
@@ -181,6 +181,14 @@ void main() {
         expect(title.top, greaterThanOrEqualTo(bar.top));
         expect(title.bottom, lessThanOrEqualTo(bar.bottom));
         expect(title.right, lessThanOrEqualTo(bar.right));
+        final titleParagraph = tester.renderObject<RenderParagraph>(
+          find.text('Menu'),
+        );
+        expect(
+          titleParagraph.didExceedMaxLines,
+          isFalse,
+          reason: 'one line, no ellipsis (§2.1)',
+        );
         final disc = tester.getRect(find.byType(MenuDiscButton));
         expect(disc.width, greaterThanOrEqualTo(48));
         expect(disc.height, greaterThanOrEqualTo(48));
