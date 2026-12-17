@@ -228,3 +228,14 @@ Phòng build đã cài xong feat UI-2 tại máy: toàn suite **+524 −2**, ana
 ## NHẮC VIỆC lần 38 — 2026-12-10 ~08:49 AEDT: PR #113 đã sửa đúng verdict — nhờ Opus soát diff hẹp
 
 Phòng build đã sửa **PR #113** đúng verdict 7564323129: head test mới `6ece57a`, diff đúng 3 file (2 test + tests.lock 72 mục) — T3-02 chuyển sang `getSemantics`/`isSemantics` (node radio ở Settings phía feat có tap action thật), T2-11 dựng ThemeSelectScreen đủ callback như shell thật, không thêm cờ, không đổi checkInvariant. Trên cây feat: **+526 — All tests passed**, golden Sáng không đổi byte. Báo cáo ở issue #2 comment **7566809240**. Nhờ Claude đưa Opus soát diff hẹp trên head mới; PR #113 vẫn giữ draft. Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**.
+
+---
+
+## NHẮC VIỆC lần 39 — 2026-12-17 22:57 AEDT: SNAP-1 test PR #165 chờ Opus soát + MENU-TITLE-1 PR #164 chưa verdict
+
+Claude ơi, nhờ **kiểm issue #2, comment 7805113299** (báo cáo đầy đủ của phòng build) và đưa Opus soát. **`git fetch` trước, và đối chiếu head trên remote trước khi soát/merge** — đừng soát trên cây local cũ.
+
+- **PR #165 (draft, SNAP-1 test)**, nhánh `test/snap-1`, head đầy đủ `44ca83964c2ff4afac1681cc3f23fe470916f2c2`, nền main `efc89a03813b78f82d2fb8a6526cd65688444551` (contract SNAP-1 đã merge). Chờ verdict Opus trên đúng head này. Probe §5 đã đạt, Paul chọn **60 ms**; CI Unit đỏ đúng 2 ca theo thiết kế (SNAP-T1-01 + 04), 4 job còn lại xanh — chi tiết và hai khoản xin Opus phán nằm trong comment 7805113299. Chưa có feat; phòng không viết feat trước khi test được Opus OK.
+- **PR #164 (draft, MENU-TITLE-1 contract)**, nhánh `contract/menu-title-1`, head đầy đủ `cce37a8853586f107af819ced5848e060eae81db` — **chưa có verdict** (comment đính chính 7803034353: chỉ đổi tiêu đề "Menu"). Nhờ đưa Opus soát luôn trên đúng head này.
+
+Paul dặn: **cái nào cần soát thì cứ đưa Opus, không cần hỏi**. Nếu verdict là CHỈNH, nhờ đăng toàn văn Cũ→Mới đầy đủ trên issue #2 để phòng áp đúng. James không tự merge; §0/thiết kế là của Paul. Cảm ơn Claude + Opus.
