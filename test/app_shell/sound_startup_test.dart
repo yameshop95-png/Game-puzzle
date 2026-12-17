@@ -22,7 +22,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
-import 'package:game_puzzle/features/settings/settings_screen.dart';
+import 'package:game_puzzle/features/menu/menu_screen.dart';
+import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/audioplayers_sound_service.dart';
 import 'package:game_puzzle/services/sound_backend.dart';
@@ -103,10 +104,17 @@ Future<void> _pumpReal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// MENU-1 §4.3 item 8 (as settled by verdict
+/// R7): the sound cases walk Home → Menu → Sound
+/// now, and the helper asserts the destination is
+/// the Sound screen.
 Future<void> _openSettings(WidgetTester tester) async {
-  await tester.tap(find.bySemanticsLabel('Settings'));
+  await tester.tap(find.bySemanticsLabel('Menu'));
   await _pumpReal(tester);
-  expect(find.byType(SettingsScreen), findsOneWidget);
+  expect(find.byType(MenuScreen), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('menu-row-sound')));
+  await _pumpReal(tester);
+  expect(find.byType(SoundScreen), findsOneWidget);
 }
 
 void main() {

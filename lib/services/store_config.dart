@@ -2,6 +2,19 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+/// The store page the Settings "Rate the App" row
+/// opens (contract MENU-1 §2.7.6; the URL lives
+/// here, in lib/services, per the P1 ruling on
+/// PR #161 — never under config/). The package id
+/// is the app's own applicationId.
+const rateAppStoreUrl =
+    'https://play.google.com/store/apps/details?id=com.paperfox.game_puzzle';
+
+/// The Support row's mailto (contract MENU-1
+/// §2.7.6): the published support address, opened
+/// through the link seam.
+const supportMailtoUrl = 'mailto:paperfoxtail.support@gmail.com';
+
 /// The store's config values (contract S3-02,
 /// SA-ST-3): the single place in lib that reads
 /// the RevenueCat public key and the base pack's

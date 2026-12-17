@@ -9,9 +9,11 @@ import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'features/completion/completion_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
+import 'features/menu/menu_screen.dart';
+import 'features/menu/menu_store_screen.dart';
+import 'features/menu/sound_screen.dart';
 import 'features/mode_select/continue_game_dialog.dart';
 import 'features/mode_select/mode_select_screen.dart';
-import 'features/privacy/privacy_policy_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/splash/splash_gate.dart';
 import 'features/puzzle_select/puzzle_progress.dart';
@@ -22,9 +24,13 @@ import 'features/theme_select/theme_select_screen.dart';
 import 'services/accessible_puzzles.dart';
 import 'services/analytics_service.dart';
 import 'services/analytics_store_decorator.dart';
+import 'services/app_info_service.dart';
 import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
+import 'services/external_link_service.dart';
 import 'services/game_config.dart';
+import 'services/haptics_service.dart';
+import 'services/menu_settings_store.dart';
 import 'services/revenuecat_store_service.dart';
 import 'services/sound_service.dart';
 import 'services/sound_settings_store.dart';
@@ -32,6 +38,7 @@ import 'services/splash_settings_store.dart';
 import 'services/splash_sound.dart';
 import 'services/store_config.dart';
 import 'services/store_service.dart';
+import 'services/wakelock_service.dart';
 import 'theme/paper_fox_theme.dart';
 import 'theme/paper_fox_tokens.dart';
 import 'theme/theme_mode_store.dart';
@@ -166,6 +173,31 @@ class MyApp extends StatefulWidget {
   /// NoOp service.
   final SoundService? soundService;
 
+  /// The stored menu choices in effect from the
+  /// first frame (contract MENU-1 §2.1.2): the
+  /// entry point reads them before runApp
+  /// (loadInitialMenuSettings) and passes them
+  /// here; tests that pass nothing get the
+  /// §2.4.3 defaults for a device with a vibration
+  /// motor.
+  ///
+  /// [snapFeedbackSource] is the one notifier the
+  /// entry point seeds from the loader, hands to
+  /// the sound service's constructor (§2.10) and
+  /// to the shell, which owns its live value.
+  final ValueNotifier<SnapFeedback>? snapFeedbackSource;
+  final bool initialKeepScreenOn;
+
+  /// The MENU-1 seam overrides (contract §2.1.4):
+  /// the entry points build the real services and
+  /// pass them here; tests inject recording
+  /// fakes; when null the shell falls back to the
+  /// no-op service of each seam.
+  final HapticsService? hapticsService;
+  final WakelockService? wakelockService;
+  final ExternalLinkService? externalLinkService;
+  final AppInfoService? appInfoService;
+
   /// Shows the PaperFoxtail logo intro before the
   /// first screen (Opus CHỈNH-3 on the SPLASH
   /// draft). Off by default, so the locked shell
@@ -217,6 +249,12 @@ class MyApp extends StatefulWidget {
     this.initialSoundEnabled = true,
     this.initialMusicTrackIndex = 0,
     this.soundService,
+    this.snapFeedbackSource,
+    this.initialKeepScreenOn = false,
+    this.hapticsService,
+    this.wakelockService,
+    this.externalLinkService,
+    this.appInfoService,
     this.showSplash = false,
     this.splashSound,
     this.splashSeenBefore = false,
@@ -295,6 +333,59 @@ class _MyAppState extends State<MyApp> {
   late bool _musicEnabled = widget.initialMusicEnabled;
   late bool _soundEnabled = widget.initialSoundEnabled;
 
+  /// The MENU-1 seams (contract §2.1.4): the
+  /// injected service, or the no-op fallback of
+  /// the seam — the shell never holds a null seam.
+  late final HapticsService _hapticsService =
+      widget.hapticsService ?? const NoOpHapticsService();
+  late final WakelockService _wakelockService =
+      widget.wakelockService ?? const NoOpWakelockService();
+  late final ExternalLinkService _externalLinkService =
+      widget.externalLinkService ?? const NoOpExternalLinkService();
+  late final AppInfoService _appInfoService =
+      widget.appInfoService ?? const NoOpAppInfoService();
+
+  /// The one live Piece Snap Feedback source
+  /// (contract MENU-1 §2.1.2/§2.10): the notifier
+  /// the entry point seeded and handed to the
+  /// sound service, or the shell's own, seeded
+  /// with the §2.4.3 default (Haptic). The shell
+  /// writes it beside the DAO on every change, so
+  /// the service reads the new mode from the very
+  /// next placement.
+  late final ValueNotifier<SnapFeedback> _snapFeedbackSource =
+      widget.snapFeedbackSource ??
+      ValueNotifier<SnapFeedback>(SnapFeedback.haptic);
+
+  /// Whether the keep-screen-on hold stands while
+  /// a puzzle is being played (contract MENU-1
+  /// §2.7.4): starts from the entry point's read,
+  /// written back to the settings table on every
+  /// change, like the sound toggles.
+  late bool _keepScreenOn = widget.initialKeepScreenOn;
+
+  /// Whether the device has a vibration motor, as
+  /// the haptics seam answers (§2.9.1): asked once
+  /// at start-up; until the answer lands the Sound
+  /// page treats the device as motor-equipped, the
+  /// loader's own fail direction for a stored
+  /// choice.
+  bool _hasVibrator = true;
+
+  /// The version the Menu footer and the About
+  /// row show (§2.9.3): asked of the app-info seam
+  /// once at start-up; empty until (and unless)
+  /// the seam answers, and the surfaces drop the
+  /// version segment while it is empty.
+  String _appVersion = '';
+
+  /// Whether the Level 1 pack stands owned, for
+  /// the Menu's Store summary (§2.3.2): asked of
+  /// the entitlement service when the shell starts
+  /// and again whenever a store surface pops, so
+  /// the summary never shows a stale state.
+  bool _level1Owned = false;
+
   @override
   void initState() {
     super.initState();
@@ -303,6 +394,85 @@ class _MyAppState extends State<MyApp> {
     // State objects are created once per app
     // run, and nothing re-fires it on resume.
     _analytics.logAppOpen();
+    // Contract MENU-1 §2.9.1/§2.9.3/§2.3.2: the
+    // three slow answers the Menu surfaces read —
+    // the vibration capability, the app version
+    // and the Level 1 ownership — are asked once
+    // here and land by setState when they arrive;
+    // a failed ask keeps the standing default.
+    () async {
+      try {
+        final has = await _hapticsService.hasVibrator();
+        if (mounted) setState(() => _hasVibrator = has);
+      } catch (_) {
+        // The standing default (motor) stands.
+      }
+    }();
+    () async {
+      try {
+        final version = await _appInfoService.version();
+        if (mounted) setState(() => _appVersion = version);
+      } catch (_) {
+        // The version segment stays dropped.
+      }
+    }();
+    // Level 1 ownership is NOT asked here: the
+    // shell never calls the store services before
+    // the store opens (WID-ST-12). _openMenu asks
+    // on the way in, and the store surfaces ask
+    // for themselves.
+    // Contract MENU-1 §2.1.3 (MENU-T1-35): the
+    // shell also re-reads the settings table at
+    // start-up and adopts any value actually
+    // stored there over its initial values — the
+    // database is the persistence of record, so a
+    // shell built without an entry point's reads
+    // still opens on the player's choices. Absent
+    // keys adopt nothing: the initial values
+    // stand, and a value equal to the standing
+    // one touches nothing (the service included).
+    () async {
+      try {
+        final music = await _dao.getSetting(musicEnabledSettingKey);
+        final sound = await _dao.getSetting(soundEnabledSettingKey);
+        final snap = await _dao.getSetting(snapFeedbackSettingKey);
+        final keep = await _dao.getSetting(keepScreenOnSettingKey);
+        if (!mounted) return;
+        if (music != null) {
+          final enabled = music == soundSettingOn;
+          if (enabled != _musicEnabled) {
+            setState(() => _musicEnabled = enabled);
+            _soundService.setMusicEnabled(enabled);
+          }
+        }
+        if (sound != null) {
+          final enabled = sound == soundSettingOn;
+          if (enabled != _soundEnabled) {
+            setState(() => _soundEnabled = enabled);
+            _soundService.setSoundEnabled(enabled);
+          }
+        }
+        if (snap != null) {
+          final mode = switch (snap) {
+            'chime' => SnapFeedback.chime,
+            'haptic' => SnapFeedback.haptic,
+            'off' => SnapFeedback.off,
+            _ => null,
+          };
+          if (mode != null && mode != _snapFeedbackSource.value) {
+            setState(() => _snapFeedbackSource.value = mode);
+          }
+        }
+        if (keep != null) {
+          final enabled = keep == soundSettingOn;
+          if (enabled != _keepScreenOn) {
+            setState(() => _keepScreenOn = enabled);
+          }
+        }
+      } catch (_) {
+        // The initial values stand.
+      }
+    }();
     // Contract SOUND-1 §2.2.4: the sound service
     // starts in a post-frame callback beside the
     // open event — preloads the effects and, when
@@ -320,6 +490,13 @@ class _MyAppState extends State<MyApp> {
 
   @override
   void dispose() {
+    // Only the shell's own snap source is the
+    // shell's to dispose; an injected one belongs
+    // to its builder (the entry point shares it
+    // with the sound service).
+    if (widget.snapFeedbackSource == null) {
+      _snapFeedbackSource.dispose();
+    }
     _soundService.dispose();
     super.dispose();
   }
@@ -359,6 +536,64 @@ class _MyAppState extends State<MyApp> {
         // The choice still applies for this run.
       }
     }();
+  }
+
+  /// Applies a Piece Snap Feedback change
+  /// (contract MENU-1 §2.4.3): the mode flips at
+  /// once — the live source is written first, so
+  /// the sound service's next playPlace already
+  /// reads it — and the choice is written back
+  /// under its own key so the next cold start
+  /// opens in it. A failed write never crashes
+  /// and never blocks the change.
+  void _onSnapFeedbackChanged(SnapFeedback mode) {
+    setState(() => _snapFeedbackSource.value = mode);
+    () async {
+      try {
+        await _dao.setSetting(
+          snapFeedbackSettingKey,
+          snapFeedbackStoredValue(mode),
+        );
+      } catch (_) {
+        // The choice still applies for this run.
+      }
+    }();
+  }
+
+  /// Applies a Keep-screen-on change (contract
+  /// MENU-1 §2.7.4): the mirror of the sound
+  /// toggles — state at once, written back under
+  /// its own key. The hold itself is taken by the
+  /// play screens' scope, which reads the value
+  /// when a game opens.
+  void _onKeepScreenOnChanged(bool enabled) {
+    setState(() => _keepScreenOn = enabled);
+    () async {
+      try {
+        await _dao.setSetting(
+          keepScreenOnSettingKey,
+          enabled ? soundSettingOn : soundSettingOff,
+        );
+      } catch (_) {
+        // The choice still applies for this run.
+      }
+    }();
+  }
+
+  /// Re-asks the Level 1 ownership for the Menu's
+  /// Store summary (contract MENU-1 §2.3.2): a
+  /// failed ask keeps the standing value.
+  Future<void> _refreshLevel1Owned() async {
+    try {
+      final owned = await _entitlementService.hasEntitlement(
+        _storeConfig.basePackEntitlementId,
+      );
+      if (mounted && owned != _level1Owned) {
+        setState(() => _level1Owned = owned);
+      }
+    } catch (_) {
+      // The standing summary stands.
+    }
   }
 
   /// The game tuning values (contract S3-04,
@@ -511,23 +746,13 @@ class _MyAppState extends State<MyApp> {
               onThemeSelected: (themeId) {
                 _analytics.logThemeSelected(themeId);
               },
-              // S3-02 (SA-ST-4/SA-ST-8): the shell
-              // always wires the store entry point.
-              // S3-04 (SA-PS-5): when the store
-              // closes, the theme list reloads — a
-              // purchase or restore may have changed
-              // a card's lock (contract S3-03 §12).
-              onStoreSelected: () async {
-                await _openStore(context);
-                _reloadThemes();
-              },
-              // S4-02 (SA-PP-4): the shell always
-              // wires the privacy policy entry point.
-              onPrivacySelected: () => _openPrivacyPolicy(context),
-              // UI-2 (§0.1): the shell always wires
-              // the settings entry point, by the same
-              // pattern as the store's.
-              onSettingsSelected: () => _openSettings(context),
+              // MENU-1 (§2.2): the shell always
+              // wires the one home entry — the
+              // hamburger at position A opens the
+              // Menu page; the Store, Privacy and
+              // Settings entries home used to carry
+              // live behind it now (§2.2.1).
+              onMenuSelected: () => _openMenu(context),
               // UI-4 (§2.1): the Continue card's data
               // source, built from the same inputs as
               // the theme provider (a test override
@@ -681,6 +906,9 @@ class _MyAppState extends State<MyApp> {
           gridSize: card.gridSize,
           initialSave: save,
           soundService: _soundService,
+          soundOverlayBuilder: _soundOverlaySurface,
+          wakelockService: _wakelockService,
+          keepScreenOn: _keepScreenOn,
         ),
       ),
     );
@@ -692,6 +920,135 @@ class _MyAppState extends State<MyApp> {
     _reloadThemes();
   }
 
+  /// Opens the Menu page (contract MENU-1 §2.2.3):
+  /// a pushed route over home. The page is built
+  /// from the shell's live values inside a
+  /// StatefulBuilder, and every child surface
+  /// (Store, Sound, Setting) refreshes it when it
+  /// pops — the summaries read the values in
+  /// effect at that moment (§2.3.2), never a
+  /// snapshot from when the page opened. When the
+  /// Menu itself pops, the Shelf reloads with its
+  /// drawer kept (§2.2.4): a purchase inside may
+  /// have lifted a tile's lock.
+  Future<void> _openMenu(BuildContext context) async {
+    await _refreshLevel1Owned();
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setMenuState) => MenuScreen(
+            level1Owned: _level1Owned,
+            musicEnabled: _musicEnabled,
+            soundEnabled: _soundEnabled,
+            snapFeedback: _snapFeedbackSource.value,
+            themeMode: _themeMode,
+            keepScreenOn: _keepScreenOn,
+            version: _appVersion,
+            onStoreSelected: () async {
+              await _openStore(context, menuStore: true);
+              await _refreshLevel1Owned();
+              if (context.mounted) setMenuState(() {});
+            },
+            onSoundSelected: () async {
+              await _openSoundPage(context);
+              if (context.mounted) setMenuState(() {});
+            },
+            onSettingSelected: () async {
+              await _openSettings(context);
+              if (context.mounted) setMenuState(() {});
+            },
+            onPrivacySelected: () => _openPrivacyLink(context),
+          ),
+        ),
+      ),
+    );
+    _reloadThemes();
+  }
+
+  /// Opens the Sound page (contract MENU-1 §2.4):
+  /// a pushed route over the Menu, built from the
+  /// shell's live values like the Menu itself, so
+  /// a flip rebuilds the page in place.
+  Future<void> _openSoundPage(BuildContext context) {
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StatefulBuilder(
+          builder: (context, setRouteState) => SoundScreen(
+            musicEnabled: _musicEnabled,
+            soundEnabled: _soundEnabled,
+            snapFeedback: _snapFeedbackSource.value,
+            hasVibrator: _hasVibrator,
+            onMusicEnabledChanged: (enabled) {
+              _onMusicEnabledChanged(enabled);
+              setRouteState(() {});
+            },
+            onSoundEnabledChanged: (enabled) {
+              _onSoundEnabledChanged(enabled);
+              setRouteState(() {});
+            },
+            onSnapFeedbackChanged: (mode) {
+              _onSnapFeedbackChanged(mode);
+              setRouteState(() {});
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Builds the in-game Sound overlay surface
+  /// (contract MENU-1 §2.5): the Sound surface
+  /// itself (§2.4.1), standing in a centred frame
+  /// over a scrim. The play screens' scope
+  /// (§2.5.2) layers it over the live game inside
+  /// the game's own route — the game beneath is
+  /// neither left nor rebuilt, its clock keeps
+  /// running (§0.4(c)) — and a change lands on
+  /// the service at once through the same shell
+  /// callbacks as the page form. The surface's
+  /// back disc runs [onClose], which folds the
+  /// overlay away back onto the same game.
+  Widget _soundOverlaySurface(VoidCallback onClose) {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.45),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 560),
+            child: SoundScreen(
+              musicEnabled: _musicEnabled,
+              soundEnabled: _soundEnabled,
+              snapFeedback: _snapFeedbackSource.value,
+              hasVibrator: _hasVibrator,
+              onMusicEnabledChanged: _onMusicEnabledChanged,
+              onSoundEnabledChanged: _onSoundEnabledChanged,
+              onSnapFeedbackChanged: _onSnapFeedbackChanged,
+              onBack: onClose,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The Privacy row's one road (contract MENU-1
+  /// §2.8.1): the official policy URL, opened once
+  /// through the link seam; no in-app route is
+  /// pushed. A refusal shows the short in-app
+  /// fallback line (§2.8.2) and the player stays
+  /// on the Menu.
+  Future<void> _openPrivacyLink(BuildContext context) async {
+    final opened = await _externalLinkService.open(privacyPolicyUrl);
+    if (!context.mounted || opened) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Could not open the Privacy Policy in your browser.'),
+      ),
+    );
+  }
+
   /// Opens the store screen with the shell's shared
   /// services (contract S3-02, SA-ST-8). This is the
   /// first moment any StoreService operation
@@ -700,7 +1057,13 @@ class _MyAppState extends State<MyApp> {
   /// (theme load, the tile guard — SA-PS-5).
   /// Returns when the store route pops, so callers
   /// can refresh what sits underneath (SA-PS-5).
-  Future<void> _openStore(BuildContext context) async {
+  ///
+  /// Contract MENU-1 §2.6.1: [menuStore] picks the
+  /// destination surface — the Menu's own store
+  /// (every level pack, its own copy) instead of
+  /// the S3-02 paywall screen. The paywall view
+  /// event fires exactly once on either road.
+  Future<void> _openStore(BuildContext context, {bool menuStore = false}) async {
     // Contract S4-01 (SA-AN-5): the paywall
     // view event fires ONLY here — every store
     // entry must come through this method or
@@ -708,14 +1071,71 @@ class _MyAppState extends State<MyApp> {
     _analytics.logPaywallView();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => StoreScreen(
-          storeService: _storeService,
-          entitlementService: _entitlementService,
-          productId: _storeConfig.basePackProductId,
-          entitlementId: _storeConfig.basePackEntitlementId,
+        builder: (_) => menuStore
+            ? MenuStoreScreen(
+                storeService: _storeService,
+                entitlementService: _entitlementService,
+                productId: _storeConfig.basePackProductId,
+                entitlementId: _storeConfig.basePackEntitlementId,
+              )
+            : StoreScreen(
+                storeService: _storeService,
+                entitlementService: _entitlementService,
+                productId: _storeConfig.basePackProductId,
+                entitlementId: _storeConfig.basePackEntitlementId,
+              ),
+      ),
+    );
+  }
+
+  /// Runs a restore and reports its outcome with
+  /// the SA-SR message set (contract MENU-1
+  /// §2.6.3/§2.7.3): the one restore road the Menu
+  /// store screen and the Settings row share the
+  /// messages of. The store surfaces run their own
+  /// copy of the road (their busy state is
+  /// theirs); this is the Settings row's.
+  Future<void> _restorePurchases(BuildContext context) async {
+    final outcome = await _storeService.restore();
+    if (!context.mounted) return;
+    final message = switch (outcome) {
+      RestoreOutcome.restored => 'Purchase restored.',
+      RestoreOutcome.nothingToRestore => 'No purchases to restore.',
+      RestoreOutcome.failed =>
+        'Restore failed. Check your connection and try again.',
+    };
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Replays the whole logo intro (contract
+  /// MENU-1 §2.7.5): the full intro stands in a
+  /// route of its own over Settings, with the
+  /// entry point's intro sound and the Sound
+  /// effects choice in effect. The music pauses
+  /// for the length of the replay — the service
+  /// is told directly, so no setting changes and
+  /// nothing is written — and resumes with the
+  /// Music choice in effect when the route pops.
+  /// The recorded splash_seen flag is neither
+  /// written nor cleared: the replay is a
+  /// viewing, not a first open.
+  Future<void> _replayIntro(BuildContext context) async {
+    _soundService.setMusicEnabled(false);
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => SplashGate(
+          fullIntro: true,
+          sound: widget.splashSound,
+          soundEnabled: _soundEnabled,
+          bundle: widget.splashBundle,
+          onSplashFinished: () => Navigator.of(routeContext).pop(),
+          child: const SizedBox.shrink(),
         ),
       ),
     );
+    _soundService.setMusicEnabled(_musicEnabled);
   }
 
   /// The single guard (contract S3-04, SA-PS-2,
@@ -814,6 +1234,9 @@ class _MyAppState extends State<MyApp> {
             gs,
             _analytics,
             soundService: _soundService,
+            soundOverlayBuilder: _soundOverlaySurface,
+            wakelockService: _wakelockService,
+            keepScreenOn: _keepScreenOn,
           ),
           onWordsSelected: () {
             // Contract S4-01 (SA-AN-5): the start
@@ -826,8 +1249,16 @@ class _MyAppState extends State<MyApp> {
             );
             Navigator.of(context).push(
               MaterialPageRoute<void>(
-                builder: (_) =>
-                    _wordScreen(context, _dao, asset, _analytics, _soundService),
+                builder: (_) => _wordScreen(
+                  context,
+                  _dao,
+                  asset,
+                  _analytics,
+                  _soundService,
+                  soundOverlayBuilder: _soundOverlaySurface,
+                  wakelockService: _wakelockService,
+                  keepScreenOn: _keepScreenOn,
+                ),
               ),
             );
           },
@@ -844,14 +1275,31 @@ class _MyAppState extends State<MyApp> {
   }
 
   /// Opens the settings screen (contract UI-2 §2
-  /// D5): a pushed route like the store's and the
-  /// policy's. The route content rebuilds itself
-  /// on every pick (StatefulBuilder), so the radio
-  /// check follows the choice even though the
-  /// screen itself is stateless. No analytics
-  /// event fires here either.
-  void _openSettings(BuildContext context) {
-    Navigator.of(context).push(
+  /// D5): a pushed route, from the Menu now
+  /// (MENU-1 §2.3.1). The route content rebuilds
+  /// itself on every pick (StatefulBuilder), so
+  /// the radio check follows the choice even
+  /// though the screen itself is stateless. No
+  /// analytics event fires here either.
+  ///
+  /// Contract MENU-1 §2.7: the shell wires the
+  /// MENU-1 rows — Keep screen on, Restore
+  /// Purchases, Support, About, Rate the App and,
+  /// only when the splash_seen flag already
+  /// stands, Show Intro Again. The flag is read
+  /// before the push, so the row set is settled
+  /// when the route lands. Music and Sound
+  /// effects are NOT wired: they live on the
+  /// Sound page alone (§2.7.1).
+  Future<void> _openSettings(BuildContext context) async {
+    var seenIntro = false;
+    try {
+      seenIntro = await _dao.getSetting(splashSeenSettingKey) != null;
+    } catch (_) {
+      seenIntro = false;
+    }
+    if (!context.mounted) return;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StatefulBuilder(
           builder: (context, setRouteState) => SettingsScreen(
@@ -860,33 +1308,22 @@ class _MyAppState extends State<MyApp> {
               _onThemeModeChanged(mode);
               setRouteState(() {});
             },
-            // Contract SOUND-1 §2.6.3: the shell
-            // always wires both sound rows; the
-            // route rebuilds on every flip, like
-            // the theme radio above.
-            musicEnabled: _musicEnabled,
-            onMusicEnabledChanged: (enabled) {
-              _onMusicEnabledChanged(enabled);
+            keepScreenOn: _keepScreenOn,
+            onKeepScreenOnChanged: (enabled) {
+              _onKeepScreenOnChanged(enabled);
               setRouteState(() {});
             },
-            soundEnabled: _soundEnabled,
-            onSoundEnabledChanged: (enabled) {
-              _onSoundEnabledChanged(enabled);
-              setRouteState(() {});
-            },
+            onRestorePurchases: () => _restorePurchases(context),
+            onSupportSelected: () =>
+                _externalLinkService.open(supportMailtoUrl),
+            appVersion: _appVersion,
+            onRateAppSelected: () =>
+                _externalLinkService.open(rateAppStoreUrl),
+            showIntroAgain: seenIntro,
+            onShowIntroAgain: () => _replayIntro(context),
           ),
         ),
       ),
-    );
-  }
-
-  /// Opens the privacy policy screen with the
-  /// bundled policy text (contract S4-02, SA-PP-4).
-  /// No analytics event fires here — the S4-01
-  /// event table is locked and has no policy event.
-  void _openPrivacyPolicy(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()),
     );
   }
 }
@@ -923,6 +1360,9 @@ Future<void> _startJigsaw(
   int gridSize,
   AnalyticsService analytics, {
   SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
 }) async {
   if (_jigsawStartInFlight) return;
   _jigsawStartInFlight = true;
@@ -982,6 +1422,9 @@ Future<void> _startJigsaw(
           gridSize: gridSize,
           initialSave: save,
           soundService: soundService,
+          soundOverlayBuilder: soundOverlayBuilder,
+          wakelockService: wakelockService,
+          keepScreenOn: keepScreenOn,
         ),
       ),
     );
@@ -1007,7 +1450,16 @@ ImageProvider _thumbImage(PuzzleAsset asset) =>
 /// is the size chosen on the mode select screen
 /// (S2-03, SA-J3-1); Play again rebuilds with the
 /// same size, never a reset to 3.
-JigsawPlayScreen _playScreen(
+///
+/// Contract MENU-1: the shell also hands down the
+/// Sound overlay builder (the in-game overlay,
+/// §2.5) and, when a wakelock seam rides along,
+/// wraps the screen in the keep-screen-on scope
+/// (§2.9.2) — the hold is taken and released with
+/// the game's route, Play again included (the
+/// completion handlers receive the same pair and
+/// pass it on).
+Widget _playScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
@@ -1016,34 +1468,175 @@ JigsawPlayScreen _playScreen(
   int gridSize = 3,
   InProgressSave? initialSave,
   SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
 }) {
-  return JigsawPlayScreen(
-    asset: asset,
-    image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
-    rng: _seededRng(),
-    snapToleranceRatio: tolerance,
-    gridSize: gridSize,
-    // Contract SAVE-1 §2.2/§2.3: the screen always
-    // gets the shell's DAO (its save points persist
-    // the board) and, on the Continue path only, the
-    // save to restore. Play again passes no save —
-    // always a fresh board (§1.3).
-    progressDao: dao,
-    initialSave: initialSave,
-    // Contract SOUND-1 §2.3.1: the shell's sound
-    // service rides down so a home landing sounds.
-    soundService: soundService,
-    onCompleted: (elapsed) => _onPuzzleCompleted(
-      context,
-      dao,
-      asset,
-      tolerance,
-      elapsed,
-      analytics,
-      gridSize: gridSize,
-      soundService: soundService,
-    ),
+  JigsawPlayScreen screen(ValueNotifier<bool>? overlayOpen) =>
+      JigsawPlayScreen(
+        asset: asset,
+        image: ResizeImage(
+          AssetImage('content/${asset.playPath}'),
+          width: 1080,
+        ),
+        rng: _seededRng(),
+        snapToleranceRatio: tolerance,
+        gridSize: gridSize,
+        // Contract SAVE-1 §2.2/§2.3: the screen always
+        // gets the shell's DAO (its save points persist
+        // the board) and, on the Continue path only, the
+        // save to restore. Play again passes no save —
+        // always a fresh board (§1.3).
+        progressDao: dao,
+        initialSave: initialSave,
+        // Contract SOUND-1 §2.3.1: the shell's sound
+        // service rides down so a home landing sounds.
+        soundService: soundService,
+        onSoundAction: overlayOpen == null
+            ? null
+            : () => overlayOpen.value = true,
+        soundOverlayOpen: overlayOpen,
+        onCompleted: (elapsed) => _onPuzzleCompleted(
+          context,
+          dao,
+          asset,
+          tolerance,
+          elapsed,
+          analytics,
+          gridSize: gridSize,
+          soundService: soundService,
+          soundOverlayBuilder: soundOverlayBuilder,
+          wakelockService: wakelockService,
+          keepScreenOn: keepScreenOn,
+        ),
+      );
+  Widget result = soundOverlayBuilder == null
+      ? screen(null)
+      : _InGameSoundScope(
+          childBuilder: screen,
+          overlayBuilder: soundOverlayBuilder,
+        );
+  if (wakelockService == null) return result;
+  return _KeepScreenOnScope(
+    service: wakelockService,
+    enabled: keepScreenOn,
+    child: result,
   );
+}
+
+/// The in-game Sound overlay's layer (contract
+/// MENU-1 §2.5.2): the overlay stands over the
+/// game in the game's own route, so the game's
+/// state (and its running clock) is untouched.
+/// While it stands, the scope holds the route's
+/// pop (PopScope, canPop false): the play
+/// screen's AppBar back button folds away — so
+/// the surface's own back disc is the one "Back"
+/// on screen — and a system back press lands on
+/// the scope instead, which folds the overlay
+/// away (§2.5.2: back closes the overlay, never
+/// the game). Closing restores the pop and the
+/// back button with it.
+class _InGameSoundScope extends StatefulWidget {
+  /// Builds the game itself around the scope's
+  /// own open flag: the screen's Sound action
+  /// raises it, its AppBar reads it.
+  final Widget Function(ValueNotifier<bool> open) childBuilder;
+
+  /// Builds the overlay surface; the callback
+  /// handed over folds it away.
+  final Widget Function(VoidCallback onClose) overlayBuilder;
+
+  const _InGameSoundScope({
+    required this.childBuilder,
+    required this.overlayBuilder,
+  });
+
+  @override
+  State<_InGameSoundScope> createState() => _InGameSoundScopeState();
+}
+
+class _InGameSoundScopeState extends State<_InGameSoundScope> {
+  // The flag lives in this State, never in the
+  // route builder's locals: a shell rebuild (a
+  // settings change landing from the overlay
+  // itself) re-runs the route builder, and a
+  // flag re-created there would read closed and
+  // fold the overlay away mid-edit. The State —
+  // and with it the game screen's own State —
+  // survives the rebuild.
+  final ValueNotifier<bool> _open = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _open.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: _open,
+      builder: (context, isOpen, _) {
+        return PopScope(
+          canPop: !isOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && isOpen) _open.value = false;
+          },
+          child: Stack(
+            children: [
+              widget.childBuilder(_open),
+              if (isOpen)
+                Positioned.fill(
+                  child: widget.overlayBuilder(() => _open.value = false),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The keep-screen-on hold (contract MENU-1
+/// §2.9.2): wraps a play screen for the length of
+/// a game. Entering with the setting on takes the
+/// hold at once; leaving the play screen — by
+/// back, by the completion route replacing it, by
+/// any pop — releases it. With the setting off
+/// the hold is never taken (the release still
+/// stands; releasing a hold never taken is the
+/// seam's no-op).
+class _KeepScreenOnScope extends StatefulWidget {
+  final WakelockService service;
+  final bool enabled;
+  final Widget child;
+
+  const _KeepScreenOnScope({
+    required this.service,
+    required this.enabled,
+    required this.child,
+  });
+
+  @override
+  State<_KeepScreenOnScope> createState() => _KeepScreenOnScopeState();
+}
+
+class _KeepScreenOnScopeState extends State<_KeepScreenOnScope> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.enabled) widget.service.setKeepScreenOn(true);
+  }
+
+  @override
+  void dispose() {
+    widget.service.setKeepScreenOn(false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Completion wiring (contract S1-05 §6, SA-S5-5):
@@ -1061,6 +1654,9 @@ Future<void> _onPuzzleCompleted(
   AnalyticsService analytics, {
   int gridSize = 3,
   SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
 }) async {
   // Contract S4-01 (SA-AN-5): the completion
   // event carries the very elapsed value this
@@ -1135,6 +1731,9 @@ Future<void> _onPuzzleCompleted(
                 analytics,
                 gridSize: gridSize,
                 soundService: soundService,
+                soundOverlayBuilder: soundOverlayBuilder,
+                wakelockService: wakelockService,
+                keepScreenOn: keepScreenOn,
               ),
             ),
           );
@@ -1146,14 +1745,20 @@ Future<void> _onPuzzleCompleted(
 
 /// Builds a word play screen for [asset] with the
 /// shell's completion wiring (contract S2-01 §2/§8).
-WordPlayScreen _wordScreen(
+/// Contract MENU-1 hands it the same Sound overlay
+/// and keep-screen-on scope as the jigsaw screen
+/// (§2.5/§2.9.2).
+Widget _wordScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
   AnalyticsService analytics,
-  SoundService? soundService,
-) {
-  return WordPlayScreen(
+  SoundService? soundService, {
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
+}) {
+  WordPlayScreen screen(ValueNotifier<bool>? overlayOpen) => WordPlayScreen(
     asset: asset,
     // Contract WORDS-1 §2.4: the Words screen shows
     // the play image at the shared 1080 decode cap —
@@ -1161,8 +1766,33 @@ WordPlayScreen _wordScreen(
     // both share one cache entry per puzzle.
     image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
     rng: _seededRng(),
-    onCompleted: (elapsed) =>
-        _onWordCompleted(context, dao, asset, elapsed, analytics, soundService),
+    onSoundAction: overlayOpen == null
+        ? null
+        : () => overlayOpen.value = true,
+    soundOverlayOpen: overlayOpen,
+    onCompleted: (elapsed) => _onWordCompleted(
+      context,
+      dao,
+      asset,
+      elapsed,
+      analytics,
+      soundService,
+      soundOverlayBuilder: soundOverlayBuilder,
+      wakelockService: wakelockService,
+      keepScreenOn: keepScreenOn,
+    ),
+  );
+  Widget result = soundOverlayBuilder == null
+      ? screen(null)
+      : _InGameSoundScope(
+          childBuilder: screen,
+          overlayBuilder: soundOverlayBuilder,
+        );
+  if (wakelockService == null) return result;
+  return _KeepScreenOnScope(
+    service: wakelockService,
+    enabled: keepScreenOn,
+    child: result,
   );
 }
 
@@ -1179,8 +1809,11 @@ Future<void> _onWordCompleted(
   PuzzleAsset asset,
   Duration elapsed,
   AnalyticsService analytics,
-  SoundService? soundService,
-) async {
+  SoundService? soundService, {
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
+}) async {
   // Contract S4-01 (SA-AN-5): the completion
   // event carries the very elapsed value this
   // handler records as the solve time below;
@@ -1233,8 +1866,16 @@ Future<void> _onWordCompleted(
           );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
-              builder: (_) =>
-                  _wordScreen(context, dao, asset, analytics, soundService),
+              builder: (_) => _wordScreen(
+                context,
+                dao,
+                asset,
+                analytics,
+                soundService,
+                soundOverlayBuilder: soundOverlayBuilder,
+                wakelockService: wakelockService,
+                keepScreenOn: keepScreenOn,
+              ),
             ),
           );
         },

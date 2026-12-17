@@ -191,7 +191,10 @@ void main() {
     }
   });
 
-  testWidgets('UI2-T3-07 the gear appears only with its callback', (
+  // MENU-1 §4.3 item 7: the IDs stay; the bodies
+  // pin the hamburger that replaces the gear
+  // (contract §2.1.2).
+  testWidgets('UI2-T3-07 the hamburger appears only with its callback', (
     tester,
   ) async {
     var opened = false;
@@ -200,38 +203,35 @@ void main() {
         ThemeSelectScreen(
           provider: _FakeThemeProvider(),
           onThemeSelected: (_) {},
-          onStoreSelected: () {},
-          onPrivacySelected: () {},
-          onSettingsSelected: () => opened = true,
+          onMenuSelected: () => opened = true,
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('Settings'));
+    expect(find.bySemanticsLabel('Menu'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await tester.pumpAndSettle();
     expect(opened, isTrue);
   });
 
-  testWidgets('UI2-T3-08 no gear without the callback (locked screens stay)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _themed(
-        ThemeSelectScreen(
-          provider: _FakeThemeProvider(),
-          onThemeSelected: (_) {},
-          onStoreSelected: () {},
-          onPrivacySelected: () {},
+  testWidgets(
+    'UI2-T3-08 no hamburger without the callback (locked screens stay)',
+    (tester) async {
+      await tester.pumpWidget(
+        _themed(
+          ThemeSelectScreen(
+            provider: _FakeThemeProvider(),
+            onThemeSelected: (_) {},
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Settings'), findsNothing);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('Menu'), findsNothing);
+    },
+  );
 
   testWidgets(
-    'UI2-T3-09 theme select with all three callbacks fits 320dp at 200%',
+    'UI2-T3-09 theme select with the Menu callback fits 320dp at 200%',
     (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1.0;
@@ -248,9 +248,7 @@ void main() {
               child: ThemeSelectScreen(
                 provider: _FakeThemeProvider(),
                 onThemeSelected: (_) {},
-                onStoreSelected: () {},
-                onPrivacySelected: () {},
-                onSettingsSelected: () {},
+                onMenuSelected: () {},
               ),
             ),
           ),

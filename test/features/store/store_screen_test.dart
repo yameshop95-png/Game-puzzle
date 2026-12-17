@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/menu/menu_screen.dart';
+import 'package:game_puzzle/features/menu/menu_store_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
@@ -38,6 +40,16 @@ class _FakeThemeProvider implements ThemeProgressProvider {
   ];
 }
 
+/// drift answers from a background isolate; give
+/// the real event loop a turn so pending DB work
+/// lands, then settle.
+Future<void> _pumpReal(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 50)),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pumpStore(
   WidgetTester tester, {
   required StoreService store,
@@ -57,9 +69,12 @@ Future<void> _pumpStore(
 }
 
 void main() {
+  // MENU-1 §4.3 item 6: the IDs stay; the bodies
+  // pin the hamburger that replaces the Store
+  // button (contract §2.6.1).
   group('store entry point (ThemeSelectScreen)', () {
     testWidgets(
-      'WID-ST-01 without onStoreSelected there is no AppBar and no Store button',
+      'WID-ST-01 without onMenuSelected there is no hamburger',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -70,12 +85,15 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(AppBar), findsNothing);
-        expect(find.text('Store'), findsNothing);
+        expect(find.bySemanticsLabel('Menu'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('menu-hamburger-disc')),
+          findsNothing,
+        );
       },
     );
 
-    testWidgets('WID-ST-02 with onStoreSelected the Store button fires it', (
+    testWidgets('WID-ST-02 with onMenuSelected the hamburger fires it', (
       tester,
     ) async {
       var taps = 0;
@@ -84,13 +102,13 @@ void main() {
           home: ThemeSelectScreen(
             provider: _FakeThemeProvider(),
             onThemeSelected: (_) {},
-            onStoreSelected: () => taps++,
+            onMenuSelected: () => taps++,
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Store'), findsOneWidget);
-      await tester.tap(find.text('Store'));
+      expect(find.bySemanticsLabel('Menu'), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Menu'));
       await tester.pumpAndSettle();
       expect(taps, 1);
     });
@@ -111,25 +129,30 @@ void main() {
       }
     });
 
-    testWidgets('WID-ST-03 tapping Store in the shell opens the store screen', (
-      tester,
-    ) async {
-      final db = AppDatabase(NativeDatabase(dbFile));
-      addTearDown(db.close);
-      await tester.pumpWidget(
-        MyApp(
-          themeProvider: _FakeThemeProvider(),
-          dao: ProgressDao(db),
-          entitlementService: FakeEntitlementService({}),
-          storeService: FakeStoreService(item: _item),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Store'));
-      await tester.pumpAndSettle();
-      expect(find.byType(StoreScreen), findsOneWidget);
-      expect(find.text('Level 1 Pack'), findsOneWidget);
-    });
+    testWidgets(
+      'WID-ST-03 the shell opens the Menu store through Menu → Store',
+      (tester) async {
+        final db = AppDatabase(NativeDatabase(dbFile));
+        addTearDown(db.close);
+        await tester.pumpWidget(
+          MyApp(
+            themeProvider: _FakeThemeProvider(),
+            dao: ProgressDao(db),
+            entitlementService: FakeEntitlementService({}),
+            storeService: FakeStoreService(item: _item),
+          ),
+        );
+        await _pumpReal(tester);
+        await tester.tap(find.bySemanticsLabel('Menu'));
+        await _pumpReal(tester);
+        expect(find.byType(MenuScreen), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('menu-row-store')));
+        await _pumpReal(tester);
+        expect(find.byType(MenuStoreScreen), findsOneWidget);
+        expect(find.text('Level 1'), findsOneWidget);
+        expect(find.text('Level 5'), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'WID-ST-12 the shell never calls the store services before the store opens',
@@ -317,7 +340,7 @@ void main() {
           home: ThemeSelectScreen(
             provider: _FakeThemeProvider(),
             onThemeSelected: (_) {},
-            onStoreSelected: () {},
+            onMenuSelected: () {},
           ),
         ),
       );
@@ -325,7 +348,7 @@ void main() {
     }
 
     testWidgets(
-      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with a Store button meet the accessibility guidelines',
+      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with the Menu entry meet the accessibility guidelines',
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pumpStore(
@@ -404,7 +427,7 @@ void main() {
             ThemeSelectScreen(
               provider: _FakeThemeProvider(),
               onThemeSelected: (_) {},
-              onStoreSelected: () {},
+              onMenuSelected: () {},
             ),
           ),
         );

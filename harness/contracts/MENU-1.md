@@ -921,11 +921,25 @@ trong giới hạn trên.
 Ngoài danh sách này, **cấm sửa test đã khoá**; phát hiện thêm
 ở PR test phải dừng và xin phân xử như lệ.
 
+### 4.4 Erratum 17/12/2026 — sửa-khoá phát hiện ở PR feat (phân xử Opus)
+Nguồn: PR feat #162 head `5c273d5c`, suite +776 −12, báo cáo phòng comment `7791693411`. Opus chạy lại tại head đó: 12 ca đỏ đều do tiền đề trong test đã khoá trái với đặc tả đã khoá khác, **0 ca do `lib/`**. Áp đúng các khoản dưới đây thì suite +788 −0, 28/28 bước check_e_step trong ci.yml OK, analyze sạch. Ngoài các khoản này, §4.3 giữ nguyên, kể cả câu "Ngoài danh sách này, cấm sửa test đã khoá".
+
+11. (Paul duyệt trước khi áp) `test/features/app_shell/nav_guard_test.dart` INT-NG-03 (2 điểm), INT-NG-05, INT-NG-06 và `test/features/app_shell/unlock_flow_test.dart` INT-UL-01, INT-UL-02, INT-UL-06, INT-UL-08 (chỉ điểm thứ hai, trên Home): tại đúng 8 điểm đóng ngăn trên Home, đổi `await tester.pageBack();` thành `await tester.binding.handlePopRoute();`. Đây là hệ quả cơ học của §0.1.5 / MENU-T1-03: Home không còn nút back để `pageBack()` chạm; Back hệ thống đi qua PopScope tới cùng `_closeDrawer` (UI-5 §2.4 mục 1, UI5-T1-17). Không đổi dòng nào khác, không đổi assert hay ID. Mọi `pageBack()` trên màn có nút back giữ nguyên.
+12. (Opus phân xử; là lỗi harness của chính bộ test MENU-1; văn bản §4.2 không đổi; không nới assert nào)
+   a. MENU-T1-31: thêm helper `_letSplashLoad`, chép nguyên văn từ helper đã khoá của SPLASH, và gọi một lần ngay sau assert nhạc `[false]`. Thêm hai assert khi splash vừa hiện: `mode == SplashMode.full` và `allowTapToSkip == false`.
+   b. MENU-T1-38: trong `_placeNextHome`, slot khay lấy bằng `painter.trayOrder.order.indexOf(piece)`, vì slot ổn định theo S3-08 §5.3.
+   c. MENU-T1-39 pha 2: vào ván từ ngăn Animals đang mở sẵn (UI-5 E5, §2.2.4), không chạm lại đầu folio (UI-5 §2.4 mục 1).
+   d. MENU-T1-44: mảnh thả sai nằm lại trên bàn (S3-07, SOUND-T1-03), nên đưa về nhà bằng `_dragOnBoard` thay cho `_placeHome`.
+   e. MENU-T1-52: dùng manifest 3 tranh riêng cho ca này (`_manifestOf`, `_fakeLoaderThree`); 11 ca khác giữ nguyên dữ liệu. Tranh khoá là a1p3 (`freePuzzlesPerTheme = 2`, SA-ENT-2, UNIT-CFG-04). Đọc nhãn bằng `find.bySemanticsLabel`.
+
+Khoá lại hash tại chỗ cho 5 dòng tương ứng trong tests.lock. Khoản 11 do chính Paul duyệt trước khi áp (§12.6). Khoản 12 được Paul duyệt cùng lúc duyệt code-owner trên head cuối (§8).
+
 ## §5 — Golden và tests.lock
 
 - tests.lock: 136 mục hiện tại → cộng mục cho 7 file test mới
-  + golden mới; trừ đi không mục nào (các file sửa ở §4.3 giữ
-  nguyên tên, khoá lại hash theo lệ sửa-khoá có kiểm soát).
+  + golden mới; trừ đi không mục nào (các file sửa ở §4.3 và
+  §4.4 giữ nguyên tên, khoá lại hash theo lệ sửa-khoá có kiểm
+  soát).
 - Golden sinh **chỉ** trong môi trường mà toàn bộ golden đã
   khoá đang xanh tại thời điểm sinh (lệ môi trường golden);
   ghi `flutter --version` + sha256 file vào progress ở PR liên

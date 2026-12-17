@@ -5,13 +5,18 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'app.dart';
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
+import 'services/app_info_service.dart';
 import 'services/audioplayers_sound_service.dart';
+import 'services/external_link_service.dart';
 import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
+import 'services/haptics_service.dart';
+import 'services/menu_settings_store.dart';
 import 'services/sound_settings_store.dart';
 import 'services/splash_settings_store.dart';
 import 'services/splash_sound.dart';
 import 'services/store_config.dart';
+import 'services/wakelock_service.dart';
 import 'theme/font_licenses.dart';
 import 'theme/theme_mode_store.dart';
 
@@ -72,6 +77,23 @@ Future<void> main() async {
   // earlier open? Decides whole intro (first open)
   // or still logo (every later open), contract SPLASH §0.1.
   final splashSeen = await loadSplashSeen(dao);
+  // Contract MENU-1 §2.1.2/§2.1.4: the platform
+  // seams are built here, at the entry point. The
+  // vibration capability is asked first because
+  // the loader resolves the first-run Piece Snap
+  // Feedback default from it (§2.4.5); the mode
+  // source is ONE notifier the shell writes (with
+  // the DAO) and the sound service reads live in
+  // playPlace (§2.10).
+  const hapticsService = PlatformHapticsService();
+  final hasVibrator = await hapticsService.hasVibrator();
+  final initialMenuSettings = await loadInitialMenuSettings(
+    dao,
+    hasVibrator: hasVibrator,
+  );
+  final snapFeedbackSource = ValueNotifier<SnapFeedback>(
+    initialMenuSettings.snapFeedback,
+  );
   // Contract SOUND-1 §2.2.4: the real sound
   // service is built here, at the entry point,
   // from the stored initial values; its rotation
@@ -83,6 +105,8 @@ Future<void> main() async {
     musicEnabled: initialSoundSettings.musicEnabled,
     soundEnabled: initialSoundSettings.soundEnabled,
     initialTrackIndex: initialSoundSettings.trackIndex,
+    snapFeedbackSource: snapFeedbackSource,
+    hapticsService: hapticsService,
     onTrackIndexChanged: (trackIndex) {
       () async {
         try {
@@ -107,6 +131,12 @@ Future<void> main() async {
       initialMusicEnabled: initialSoundSettings.musicEnabled,
       initialSoundEnabled: initialSoundSettings.soundEnabled,
       initialMusicTrackIndex: initialSoundSettings.trackIndex,
+      snapFeedbackSource: snapFeedbackSource,
+      initialKeepScreenOn: initialMenuSettings.keepScreenOn,
+      hapticsService: hapticsService,
+      wakelockService: const PlatformWakelockService(),
+      externalLinkService: const UrlLauncherExternalLinkService(),
+      appInfoService: const PlatformAppInfoService(),
       // Opus CHỈNH-3: only the entry points show the
       // logo intro; the shell's default stays off.
       showSplash: true,

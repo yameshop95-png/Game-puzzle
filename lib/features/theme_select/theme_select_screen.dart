@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
 import '../completion/completion_screen.dart';
+import '../menu/menu_disc_button.dart';
 import '../puzzle_select/puzzle_progress.dart';
 import '../puzzle_select/puzzle_tile.dart';
 import 'shelf_layout.dart';
@@ -27,30 +28,17 @@ class ThemeSelectScreen extends StatefulWidget {
   final ThemeProgressProvider provider;
   final void Function(String themeId) onThemeSelected;
 
-  /// Opens the store (contract S3-02, SA-ST-4).
-  /// Optional: the screen grows an AppBar (no
-  /// title) when this or [onPrivacySelected] is
-  /// non-null, holding one button per non-null
-  /// callback (Store for this one, Privacy
-  /// Policy for the other) — with both null the
-  /// screen renders exactly as before, so the
-  /// theme_select golden is unchanged.
-  final VoidCallback? onStoreSelected;
-
-  /// Opens the privacy policy (contract S4-02,
-  /// SA-PP-2). Optional: only when it is non-null
-  /// does the AppBar hold a "Privacy Policy"
-  /// button, after the Store button.
-  final VoidCallback? onPrivacySelected;
-
-  /// Opens Settings (contract UI-2 §0.1/§1).
+  /// Opens the Menu page (contract MENU-1 §2.2).
   /// Optional: only when it is non-null does the
-  /// AppBar hold a gear button labelled
-  /// "Settings", after the other two — and the
-  /// AppBar itself now appears when ANY of the
-  /// three callbacks is present. With all three
-  /// null the screen renders exactly as before.
-  final VoidCallback? onSettingsSelected;
+  /// masthead carry the hamburger disc at position
+  /// A (the end of the masthead row, right of the
+  /// "PaperFox" wordmark), with the semantics
+  /// label "Menu" and no printed text. The three
+  /// utility entries home used to carry (Store,
+  /// Privacy Policy, the Settings gear) are gone
+  /// (§2.2.1): the Menu page is their only home
+  /// now, and the shell always passes this one.
+  final VoidCallback? onMenuSelected;
 
   /// Data source for the Desk's in-progress state
   /// (contract UI-4 §2.1, carried by UI-5 §2.2).
@@ -107,9 +95,7 @@ class ThemeSelectScreen extends StatefulWidget {
     super.key,
     required this.provider,
     required this.onThemeSelected,
-    this.onStoreSelected,
-    this.onPrivacySelected,
-    this.onSettingsSelected,
+    this.onMenuSelected,
     this.continueProvider,
     this.onContinueSelected,
     this.suggestedProvider,
@@ -433,77 +419,28 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     AsyncSnapshot<List<ThemeViewModel>> snapshot,
     _DeskContent? desk,
   ) {
-    return Scaffold(
-      appBar: _appBarFor(context, snapshot, desk),
-      body: SafeArea(child: _body(context, snapshot, desk)),
-    );
+    // Contract MENU-1 §2.2.1: home carries no
+    // AppBar at all any more — the utility entries
+    // it held live on the Menu page, and a system
+    // back press closes an open drawer in place
+    // (the PopScope below), never a bar button.
+    return Scaffold(body: SafeArea(child: _body(context, snapshot, desk)));
   }
 
-  bool get _anyAppBarCallback =>
-      widget.onStoreSelected != null ||
-      widget.onPrivacySelected != null ||
-      widget.onSettingsSelected != null;
-
-  /// The AppBar of §2.1.1 — except in the landscape
-  /// two-column form, where the reduced masthead
-  /// carries the same three action buttons
-  /// (§2.5.2) and no separate bar is built.
-  PreferredSizeWidget? _appBarFor(
-    BuildContext context,
-    AsyncSnapshot<List<ThemeViewModel>> snapshot,
-    _DeskContent? desk,
-  ) {
-    if (!_anyAppBarCallback) return null;
-    if (_landscapeDeskLayout(context, snapshot, desk)) return null;
-    return AppBar(
-      // With a drawer open, the bar carries the
-      // back button the old select route's bar
-      // carried: back closes the drawer (§2.4.1),
-      // it does not leave the Shelf.
-      leading: _openThemeId != null
-          ? BackButton(onPressed: _closeDrawer)
-          : null,
-      actions: _appBarActions(),
+  /// Contract MENU-1 §2.2.2: the hamburger disc
+  /// stands at position A — the end of the
+  /// "PaperFox" wordmark row of the masthead
+  /// (and of the reduced landscape masthead),
+  /// never in the AppBar action list. Built
+  /// only when the shell wires the Menu entry.
+  Widget? _hamburgerDisc() {
+    if (widget.onMenuSelected == null) return null;
+    return MenuDiscButton(
+      icon: Icons.menu,
+      semanticsLabel: 'Menu',
+      discKey: const ValueKey('menu-hamburger-disc'),
+      onPressed: widget.onMenuSelected,
     );
-  }
-
-  List<Widget> _appBarActions() {
-    return [
-      // The two text buttons carry compact
-      // horizontal padding so the bar —
-      // with the UI-2 gear added — still
-      // fits 320dp at 200% text (contract
-      // UI-2 §4 T3-09; the S1-06 appendix
-      // rule that this app must not
-      // overflow at 200%).
-      if (widget.onStoreSelected != null)
-        TextButton.icon(
-          onPressed: widget.onStoreSelected,
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-          ),
-          icon: const Icon(Icons.storefront),
-          label: const Text('Store'),
-        ),
-      if (widget.onPrivacySelected != null)
-        TextButton(
-          onPressed: widget.onPrivacySelected,
-          style: TextButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-          ),
-          child: const Text('Privacy Policy'),
-        ),
-      if (widget.onSettingsSelected != null)
-        IconButton(
-          onPressed: widget.onSettingsSelected,
-          // The icon carries the semantics
-          // label (a tooltip alone lands in
-          // the node's tooltip field, which
-          // label searches do not read).
-          icon: const Icon(Icons.settings, semanticLabel: 'Settings'),
-          tooltip: 'Settings',
-        ),
-    ];
   }
 
   /// Whether the landscape two-column form of
@@ -595,30 +532,65 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     final cap = completionUsesTwoColumns(MediaQuery.sizeOf(context))
         ? double.infinity
         : 640.0;
+    // The folio slivers, shared by both masthead
+    // placements below.
+    final folioSlivers = <Widget>[
+      if (desk != null && (desk.card != null || desk.suggested != null))
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: _deskWidget(
+              desk,
+              compact: MediaQuery.sizeOf(context).height < 700,
+            ),
+          ),
+        ),
+      ..._folioSlivers(context, themes),
+    ];
+    // No cache extent: the shelf builds only
+    // what the frame paints. Folio heads below
+    // the fold do not exist yet (UI5-T1-29's
+    // lazy budget), and the semantics tree a
+    // reader meets is exactly the painted one
+    // (UI4-T1-07 compares it whole).
+    if (widget.onMenuSelected == null) {
+      // The unwired standalone form (SA-UI-4):
+      // the masthead scrolls with the shelf, as
+      // it did before MENU-1 — the surfaces the
+      // older golden cases pin carry no Menu
+      // entry, so nothing needs to stay reachable
+      // above the scroll region.
+      return Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: cap),
+          child: CustomScrollView(
+            cacheExtent: 0,
+            slivers: [
+              SliverToBoxAdapter(child: _masthead(context, themes)),
+              ...folioSlivers,
+            ],
+          ),
+        ),
+      );
+    }
     return Center(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: cap),
-        child: CustomScrollView(
-          // No cache extent: the shelf builds only
-          // what the frame paints. Folio heads below
-          // the fold do not exist yet (UI5-T1-29's
-          // lazy budget), and the semantics tree a
-          // reader meets is exactly the painted one
-          // (UI4-T1-07 compares it whole).
-          cacheExtent: 0,
-          slivers: [
-            _mastheadSliver(context, themes),
-            if (desk != null && (desk.card != null || desk.suggested != null))
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                  child: _deskWidget(
-                    desk,
-                    compact: MediaQuery.sizeOf(context).height < 700,
-                  ),
-                ),
-              ),
-            ..._folioSlivers(context, themes),
+        child: Column(
+          children: [
+            // Contract MENU-1 §2.2.4: with the Menu
+            // wired, the masthead stands OUTSIDE
+            // the scroll view, so the hamburger
+            // stays on screen (and in the semantics
+            // tree) when an open drawer anchors
+            // the folio column — the Menu must be
+            // reachable with a drawer open, and
+            // the Shelf returns from it with the
+            // drawer kept.
+            _masthead(context, themes),
+            Expanded(
+              child: CustomScrollView(cacheExtent: 0, slivers: folioSlivers),
+            ),
           ],
         ),
       ),
@@ -675,7 +647,7 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
   /// semantics — the archive node carries the
   /// meaning). Totals come from the loaded catalog,
   /// never from a constant (X3).
-  Widget _mastheadSliver(BuildContext context, List<ThemeViewModel> themes) {
+  Widget _masthead(BuildContext context, List<ThemeViewModel> themes) {
     final tokens = PaperFoxTokens.of(context);
     var solved = 0;
     var total = 0;
@@ -690,13 +662,33 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
     final archiveLabel = total == 1
         ? 'Collection archive, $solved of 1 print restored'
         : 'Collection archive, $solved of $total prints restored';
-    return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    // Contract MENU-1 §5.4: the masthead's
+    // horizontal padding honours the system
+    // gesture insets, so the hamburger disc never
+    // stands under a side gesture strip.
+    final gesture = MediaQuery.systemGestureInsetsOf(context);
+    final padLeft = gesture.left > 16 ? gesture.left : 16.0;
+    final padRight = gesture.right > 16 ? gesture.right : 16.0;
+    return Padding(
+        padding: EdgeInsets.fromLTRB(padLeft, 8, padRight, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('PaperFox', style: Theme.of(context).textTheme.displaySmall),
+            Row(
+              children: [
+                // Expanded: the wordmark takes the whole
+                // row left of the disc — one line at
+                // normal text, wraps (never overflows)
+                // at 200% (MENU-T1-06).
+                Expanded(
+                  child: Text(
+                    'PaperFox',
+                    style: Theme.of(context).textTheme.displaySmall,
+                  ),
+                ),
+                if (_hamburgerDisc() != null) _hamburgerDisc()!,
+              ],
+            ),
             const SizedBox(height: 4),
             Semantics(
               container: true,
@@ -736,15 +728,17 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 
   /// The reduced masthead of the landscape form
-  /// (§2.5.2): wordmark + the short count C2 + the
-  /// AppBar's action buttons, at least 52 dp tall.
-  /// From the 1.4 text ratio up, the count is
-  /// dropped (Q5.4).
+  /// (§2.5.2): wordmark + the short count C2, at
+  /// least 52 dp tall. From the 1.4 text ratio
+  /// up, the count is dropped (Q5.4). Contract
+  /// MENU-1 §2.2.2: the hamburger disc ends the
+  /// masthead cluster (right of the wordmark and
+  /// its count, over the left column) — it does
+  /// not ride to the screen's right edge.
   Widget _reducedMasthead(BuildContext context, List<ThemeViewModel> themes) {
     var solved = 0;
     var total = 0;
@@ -753,10 +747,16 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
       total += theme.puzzleCount;
     }
     final showCount = shelfTextScaleRatio(context) < 1.4;
+    // Contract MENU-1 §5.4, as on the portrait
+    // masthead: the horizontal padding honours
+    // the system gesture insets.
+    final gesture = MediaQuery.systemGestureInsetsOf(context);
+    final padLeft = gesture.left > 16 ? gesture.left : 16.0;
+    final padRight = gesture.right > 16 ? gesture.right : 16.0;
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 52),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        padding: EdgeInsets.fromLTRB(padLeft, 4, padRight, 4),
         child: Row(
           children: [
             Text('PaperFox', style: Theme.of(context).textTheme.titleLarge),
@@ -767,8 +767,11 @@ class _ThemeSelectScreenState extends State<ThemeSelectScreen> {
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
             ],
+            if (_hamburgerDisc() != null) ...[
+              const SizedBox(width: 12),
+              _hamburgerDisc()!,
+            ],
             const Spacer(),
-            ..._appBarActions(),
           ],
         ),
       ),

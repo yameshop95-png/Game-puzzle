@@ -18,8 +18,10 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
-import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/menu/menu_screen.dart';
+import 'package:game_puzzle/features/menu/menu_store_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
+import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
@@ -163,29 +165,45 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'^Puzzle 1, ')), findsOneWidget);
   }
 
+  /// MENU-1 §4.3 item 9: the store is reached
+  /// through the Menu (Home → Menu → Store) and
+  /// left by two backs (Store → Menu → Home); the
+  /// destination is the Menu store screen.
   Future<void> buyViaThemeStore(WidgetTester tester) async {
-    await tester.tap(find.text('Store'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await _pumpReal(tester);
-    expect(find.byType(StoreScreen), findsOneWidget);
+    expect(find.byType(MenuScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('menu-row-store')));
+    await _pumpReal(tester);
+    expect(find.byType(MenuStoreScreen), findsOneWidget);
     await tester.tap(find.text('Buy for FAKE STORE'));
     await _pumpReal(tester);
     expect(find.text('Owned'), findsOneWidget);
     await tester.pageBack();
     await _pumpReal(tester);
-    expect(find.byType(StoreScreen), findsNothing);
+    expect(find.byType(MenuStoreScreen), findsNothing);
+    await tester.pageBack();
+    await _pumpReal(tester);
+    expect(find.byType(MenuScreen), findsNothing);
   }
 
   Future<void> restoreViaThemeStore(WidgetTester tester) async {
-    await tester.tap(find.text('Store'));
+    await tester.tap(find.bySemanticsLabel('Menu'));
     await _pumpReal(tester);
-    expect(find.byType(StoreScreen), findsOneWidget);
+    expect(find.byType(MenuScreen), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('menu-row-store')));
+    await _pumpReal(tester);
+    expect(find.byType(MenuStoreScreen), findsOneWidget);
     await tester.tap(find.text('Restore'));
     await _pumpReal(tester);
     // A completed restore leaves the card Owned.
     expect(find.text('Owned'), findsOneWidget);
     await tester.pageBack();
     await _pumpReal(tester);
-    expect(find.byType(StoreScreen), findsNothing);
+    expect(find.byType(MenuStoreScreen), findsNothing);
+    await tester.pageBack();
+    await _pumpReal(tester);
+    expect(find.byType(MenuScreen), findsNothing);
   }
 
   testWidgets(
@@ -207,7 +225,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byIcon(Icons.lock), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await buyViaThemeStore(tester);
@@ -232,7 +250,7 @@ void main() {
 
       await openAnimals(tester);
       expect(find.byIcon(Icons.lock), findsOneWidget);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await restoreViaThemeStore(tester);
@@ -447,7 +465,7 @@ void main() {
       );
       expect(find.text('1 of 1 solved'), findsOneWidget);
 
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Animals theme, 1 solved, locked'),
@@ -551,7 +569,7 @@ void main() {
       expect(chip4.selected, isFalse);
       await tester.pageBack();
       await _pumpReal(tester);
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       // At threshold 0.5, 3 of 4 owned solves open the

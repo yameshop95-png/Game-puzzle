@@ -189,9 +189,9 @@ void main() {
       ThemeSelectScreen(
         provider: _FakeThemeProvider(),
         onThemeSelected: (_) {},
-        onStoreSelected: () {},
-        onPrivacySelected: () {},
-        onSettingsSelected: () {},
+        // MENU-1 §4.3 item 5: only the Menu
+        // callback is passed now.
+        onMenuSelected: () {},
       ),
       dark: true,
     );

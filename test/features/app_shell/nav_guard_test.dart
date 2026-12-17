@@ -269,7 +269,7 @@ void main() {
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
       );
       await tester.pump();
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       // Let the pop finish (the session dies) before
       // releasing the guard.
       await tester.pump(const Duration(milliseconds: 400));
@@ -300,7 +300,7 @@ void main() {
         find.bySemanticsLabel('Puzzle 3, Title animals_1_03, locked'),
       );
       await tester.pump();
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await tester.pump(const Duration(milliseconds: 400));
       await entGate.release();
       await _pumpReal(tester);
@@ -366,7 +366,7 @@ void main() {
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
         findsOneWidget,
       );
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       // And the flag is free again afterwards.
@@ -396,7 +396,7 @@ void main() {
       await _pumpReal(tester);
       // The existing error path treats a failed load as
       // "no content" and opens the empty drawer.
-      await tester.pageBack();
+      await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       gate.throwing = false;

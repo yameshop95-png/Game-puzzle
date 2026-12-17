@@ -47,6 +47,7 @@ library;
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -54,6 +55,7 @@ import '../../engine/word/sentence.dart';
 import '../../engine/word/validator.dart';
 import '../../services/asset_loader.dart';
 import '../../theme/paper_fox_tokens.dart';
+import '../menu/menu_disc_button.dart';
 import 'word_play_layout.dart';
 import 'word_zoom_screen.dart';
 
@@ -78,12 +80,31 @@ class WordPlayScreen extends StatefulWidget {
   @visibleForTesting
   static Stopwatch? debugStopwatchOverride;
 
+  /// Opens the in-game Sound overlay (contract
+  /// MENU-1 §2.5.1): the shell wires it to the
+  /// overlay over this very game. Null in surfaces
+  /// that never wire it (the locked pre-MENU-1
+  /// suites): the Sound disc stands inert, exactly
+  /// as drawn.
+  final VoidCallback? onSoundAction;
+
+  /// The shell's overlay state (contract MENU-1
+  /// §2.5.2): while the Sound overlay stands over
+  /// this game, the overlay is modal — this
+  /// screen's AppBar folds its back button away,
+  /// so the overlay surface's own back disc is
+  /// the one way back on screen. Null where the
+  /// overlay is never wired.
+  final ValueListenable<bool>? soundOverlayOpen;
+
   const WordPlayScreen({
     super.key,
     required this.asset,
     required this.image,
     this.rng,
     this.onCompleted,
+    this.onSoundAction,
+    this.soundOverlayOpen,
   });
 
   @override
@@ -502,10 +523,44 @@ class _WordPlayScreenState extends State<WordPlayScreen> {
     );
   }
 
+  /// This screen's AppBar (contract MENU-1
+  /// §2.5.2): [implyLeading] is false while the
+  /// Sound overlay stands over the game, so the
+  /// overlay's own back disc is the one "Back" on
+  /// screen.
+  AppBar _appBar({required bool implyLeading}) {
+    return AppBar(
+      automaticallyImplyLeading: implyLeading,
+      actions: [
+        // Contract MENU-1 §2.5.1: the in-game
+        // Sound action — a speaker in a disc,
+        // semantics label "Sound". The shell
+        // wires it to the Sound overlay (§2.5);
+        // unwired surfaces keep it inert, exactly
+        // as drawn for the locked play goldens.
+        MenuDiscButton(
+          icon: Icons.volume_up,
+          semanticsLabel: 'Sound',
+          onPressed: widget.onSoundAction ?? () {},
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final overlayOpen = widget.soundOverlayOpen;
     return Scaffold(
-      appBar: AppBar(),
+      appBar: overlayOpen == null
+          ? _appBar(implyLeading: true)
+          : PreferredSize(
+              preferredSize: const Size.fromHeight(kToolbarHeight),
+              child: ValueListenableBuilder<bool>(
+                valueListenable: overlayOpen,
+                builder: (context, isOpen, _) =>
+                    _appBar(implyLeading: !isOpen),
+              ),
+            ),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

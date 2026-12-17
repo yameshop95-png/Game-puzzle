@@ -1753,8 +1753,11 @@ fi
 #     byte-identical to docs/privacy/privacy_policy.md,
 #     pubspec.yaml declares the asset, and the screen
 #     references the same asset path;
-#   - the entry point is wired: onPrivacySelected in the
-#     theme select screen and in app.dart;
+#   - the entry point: as amended by the MENU-1
+#     erratum (§0.4(a)/§7.3), the policy URL string
+#     stands exactly once in lib/ and onPrivacySelected
+#     is gone from the theme select screen (the
+#     bundled in-app screen itself is unchanged);
 #   - data_safety.md carries the full declaration: the 7
 #     app event names (each also checked against
 #     lib/services/analytics_events.dart) and the
@@ -1819,12 +1822,22 @@ if [ "$STEP" = "S4-02" ]; then
     echo "FAIL: the privacy screen must load the bundled assets/privacy/privacy_policy.md asset (SA-PP-3)"
     exit 1
   fi
-  if ! grep -q "onPrivacySelected" lib/features/theme_select/theme_select_screen.dart; then
-    echo "FAIL: ThemeSelectScreen must expose onPrivacySelected (SA-PP-2)"
+  # Erratum MENU-1 §0.4(a)/§7.3 (SA-PP-2/SA-PP-4
+  # superseded for the entry point): the Menu's
+  # Privacy row opens the official policy URL in
+  # the browser — the in-app screen keeps its
+  # bundled asset (SA-PP-1/3 above, unchanged) but
+  # loses its home entry point. The gate now pins
+  # the URL itself: the policy URL string stands
+  # exactly once in lib/ (its single declaration,
+  # in lib/services/external_link_service.dart).
+  pp_url_n=$(grep -rF "https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy" lib/ | wc -l)
+  if [ "$pp_url_n" != "1" ]; then
+    echo "FAIL: the Privacy Policy URL stands $pp_url_n times in lib/, expected exactly 1 (MENU-1 erratum to SA-PP-2/SA-PP-4)"
     exit 1
   fi
-  if ! grep -q "onPrivacySelected" lib/app.dart; then
-    echo "FAIL: lib/app.dart must pass onPrivacySelected into ThemeSelectScreen (SA-PP-4)"
+  if grep -q "onPrivacySelected" lib/features/theme_select/theme_select_screen.dart; then
+    echo "FAIL: onPrivacySelected still stands in ThemeSelectScreen (MENU-1 erratum to SA-PP-2: the home Privacy entry point is gone)"
     exit 1
   fi
   pp_ds="docs/privacy/data_safety.md"
@@ -2435,7 +2448,12 @@ if [ "$STEP" = "SAVE-1" ]; then
   done
   sv_diff=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
   if [ -n "$sv_diff" ]; then
-    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" || true)
+    # Erratum (MENU-1 §4.3 item 9, Opus ruling P1):
+    # .maestro/store_fake_purchase.yaml alone is
+    # allowed through — the fake-store purchase
+    # flow the MENU-1 store work drives; every
+    # other .maestro/ path stays forbidden.
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^\.maestro/store_fake_purchase\.yaml$" || true)
     if [ -n "$sv_bad" ]; then
       echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
       echo "$sv_bad"
@@ -3345,6 +3363,144 @@ if [ "$STEP" = "SPLASH" ]; then
     echo "FAIL: hardcoded price pattern found in lib/"
     exit 1
   fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# MENU-1 branch (contract MENU-1 §7.3): the home
+# Menu (hamburger + Menu page: Store / Sound /
+# Setting / Privacy), the Sound surface with the
+# Piece Snap Feedback control, the Menu store,
+# and the platform seams (haptics, wakelock,
+# external links, app info). Checks, exactly the
+# nine items of §7.3:
+#   1. the new files of §7.3 exist (the contract
+#      itself is checked at the head of this
+#      script);
+#   2. pubspec.yaml carries the exact line
+#      'url_launcher: 6.3.3' (mark (a));
+#   3. theme_select_screen.dart: the three old
+#      callbacks and Icons.settings are gone;
+#      onMenuSelected and the "Menu" semantics
+#      label stand;
+#   4. settings_screen.dart: the music/sound
+#      toggle keys are gone (Q2); sound_screen.dart
+#      carries each key exactly once;
+#   5. sound_screen.dart: the three pinned strings
+#      of §2.4.4/§2.4.5 stand exactly once each;
+#   6. only lib/services/ imports url_launcher
+#      (mark (a));
+#   7. menu_settings_store.dart declares the
+#      snap_feedback and keep_screen_on keys
+#      exactly once each; no new MENU-1 file
+#      re-declares splash_seen (§0.4(b): one key,
+#      owned by SPLASH);
+#   8. every MENU-T1-01..52 ID is declared
+#      exactly once, in its §4.1 file;
+#   9. playPlace() still appears exactly once in
+#      jigsaw_play_screen.dart (the SOUND-1 call
+#      point is unchanged).
+if [ "$STEP" = "MENU-1" ]; then
+  mn_files="lib/features/menu/menu_screen.dart lib/features/menu/sound_screen.dart lib/features/menu/menu_store_screen.dart lib/features/menu/menu_disc_button.dart lib/services/menu_settings_store.dart lib/services/haptics_service.dart lib/services/wakelock_service.dart lib/services/external_link_service.dart lib/services/app_info_service.dart"
+  for mn_f in $mn_files; do
+    if [ ! -f "$mn_f" ]; then
+      echo "FAIL: $mn_f does not exist (contract MENU-1 §7.3 item 1)"
+      exit 1
+    fi
+  done
+  if ! grep -qE "^  url_launcher: 6\.3\.3$" pubspec.yaml; then
+    echo "FAIL: pubspec.yaml does not carry the exact line 'url_launcher: 6.3.3' (contract MENU-1 §7.3 item 2)"
+    exit 1
+  fi
+  mn_ts="lib/features/theme_select/theme_select_screen.dart"
+  for mn_gone in onStoreSelected onPrivacySelected onSettingsSelected Icons.settings; do
+    if grep -q "$mn_gone" "$mn_ts"; then
+      echo "FAIL: $mn_gone still stands in $mn_ts (contract MENU-1 §7.3 item 3)"
+      exit 1
+    fi
+  done
+  if ! grep -q "onMenuSelected" "$mn_ts"; then
+    echo "FAIL: onMenuSelected missing from $mn_ts (contract MENU-1 §7.3 item 3)"
+    exit 1
+  fi
+  if ! grep -q "'Menu'" "$mn_ts"; then
+    echo "FAIL: the 'Menu' semantics label is missing from $mn_ts (contract MENU-1 §7.3 item 3)"
+    exit 1
+  fi
+  mn_ss="lib/features/settings/settings_screen.dart"
+  mn_snd="lib/features/menu/sound_screen.dart"
+  for mn_key in settings-music-toggle settings-sound-toggle; do
+    if grep -q "$mn_key" "$mn_ss"; then
+      echo "FAIL: $mn_key still stands in $mn_ss (contract MENU-1 §7.3 item 4, Q2)"
+      exit 1
+    fi
+    mn_n=$(grep -c "$mn_key" "$mn_snd" || true)
+    if [ "$mn_n" != "1" ]; then
+      echo "FAIL: $mn_key appears $mn_n times in $mn_snd, expected exactly 1 (contract MENU-1 §7.3 item 4)"
+      exit 1
+    fi
+  done
+  for mn_str in "Piece Snap Feedback" "Sound effects are currently muted" "This device has no vibration motor"; do
+    mn_n=$(grep -cF "$mn_str" "$mn_snd" || true)
+    if [ "$mn_n" != "1" ]; then
+      echo "FAIL: '$mn_str' appears $mn_n times in $mn_snd, expected exactly 1 (contract MENU-1 §7.3 item 5)"
+      exit 1
+    fi
+  done
+  mn_imports=$(grep -rl "package:url_launcher" lib/ | grep -v "^lib/services/" || true)
+  if [ -n "$mn_imports" ]; then
+    echo "FAIL: package:url_launcher imported outside lib/services/ (contract MENU-1 §7.3 item 6):"
+    echo "$mn_imports"
+    exit 1
+  fi
+  mn_store="lib/services/menu_settings_store.dart"
+  for mn_decl in "snapFeedbackSettingKey = 'snap_feedback'" "keepScreenOnSettingKey = 'keep_screen_on'"; do
+    mn_n=$(grep -cF "$mn_decl" "$mn_store" || true)
+    if [ "$mn_n" != "1" ]; then
+      echo "FAIL: declaration '$mn_decl' appears $mn_n times in $mn_store, expected exactly 1 (contract MENU-1 §7.3 item 7)"
+      exit 1
+    fi
+  done
+  if grep -rn "splash_seen" $mn_files; then
+    echo "FAIL: a new MENU-1 file re-declares splash_seen (contract MENU-1 §7.3 item 7: the key stays SPLASH's alone)"
+    exit 1
+  fi
+  mn_count() {
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'MENU-T1-$1" || true
+  }
+  mn_check_ids() {
+    mn_file="$1"; shift
+    for mn_id in "$@"; do
+      mn_n=$(mn_count "$mn_id" "$mn_file")
+      if [ "$mn_n" != "1" ]; then
+        echo "FAIL: MENU-T1-$mn_id declared $mn_n times in $mn_file (contract MENU-1 §7.3 item 8: exactly once, in this file)"
+        exit 1
+      fi
+    done
+  }
+  mn_check_ids test/features/menu/menu_home_test.dart 01 02 03 04 05 06
+  mn_check_ids test/features/menu/menu_screen_test.dart 07 08 09 10 11 12 46 47 48 51
+  mn_check_ids test/features/menu/sound_screen_test.dart 13 14 15 16 17 18 19 20
+  mn_check_ids test/features/menu/menu_store_test.dart 21 22 23 24 25
+  mn_check_ids test/features/menu/settings_menu_test.dart 26 27 28 29 30 31
+  mn_check_ids test/app_shell/menu_shell_test.dart 32 33 34 35 36 37 38 39 40 49 50 52
+  mn_check_ids test/features/jigsaw_play/snap_feedback_test.dart 41 42 43 44 45
+  mn_pp=$(grep -c "playPlace()" lib/features/jigsaw_play/jigsaw_play_screen.dart || true)
+  if [ "$mn_pp" != "1" ]; then
+    echo "FAIL: playPlace() appears $mn_pp times in jigsaw_play_screen.dart, expected exactly 1 (contract MENU-1 §7.3 item 9)"
+    exit 1
+  fi
+  for mn_f in test/features/menu/menu_home_test.dart test/features/menu/menu_screen_test.dart test/features/menu/sound_screen_test.dart test/features/menu/menu_store_test.dart test/features/menu/settings_menu_test.dart test/app_shell/menu_shell_test.dart test/features/jigsaw_play/snap_feedback_test.dart test/goldens/menu.png test/goldens/menu_dark.png test/goldens/menu_store.png test/goldens/menu_store_dark.png test/goldens/sound.png test/goldens/sound_dark.png; do
+    if ! grep -q "$mn_f" harness/tests.lock; then
+      echo "FAIL: $mn_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
   echo "check_e_step: OK for $STEP"
   exit 0
 fi

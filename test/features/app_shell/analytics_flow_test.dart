@@ -28,8 +28,9 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
+import 'package:game_puzzle/features/menu/menu_screen.dart';
+import 'package:game_puzzle/features/menu/menu_store_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -240,10 +241,18 @@ Future<void> _openModeSelect(WidgetTester tester) async {
   expect(find.byType(ModeSelectScreen), findsOneWidget);
 }
 
+/// MENU-1 §4.3 item 1: the store is reached
+/// through the Menu now (Home → Menu → Store);
+/// the destination is the Menu store screen. The
+/// business assertions after this helper are
+/// unchanged.
 Future<void> _openStore(WidgetTester tester) async {
-  await tester.tap(find.text('Store'));
+  await tester.tap(find.bySemanticsLabel('Menu'));
   await _pumpReal(tester);
-  expect(find.byType(StoreScreen), findsOneWidget);
+  expect(find.byType(MenuScreen), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('menu-row-store')));
+  await _pumpReal(tester);
+  expect(find.byType(MenuStoreScreen), findsOneWidget);
 }
 
 /// Solves the 3x3 jigsaw by dragging every piece home
