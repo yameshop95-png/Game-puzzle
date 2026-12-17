@@ -9,6 +9,11 @@ import 'package:flutter/services.dart';
 /// own files all speak on it.
 const appPlatformChannel = MethodChannel('com.paperfox.game_puzzle/app');
 
+/// The locked snap duration (contract SNAP-1
+/// §5): Paul chose 60 ms on the A23 probe,
+/// 17/12/2026.
+const snapHapticMs = 60;
+
 /// The haptics seam (contract MENU-1 §2.9.1):
 /// the one place the app asks the device about
 /// vibration and asks for the gentle tap of the
@@ -23,11 +28,10 @@ abstract interface class HapticsService {
   /// §2.4.5 first-run default and lock.
   Future<bool> hasVibrator();
 
-  /// One gentle tap, the equivalent of
-  /// HapticFeedback.lightImpact: it honours the
-  /// system haptics setting by going through the
-  /// platform's standard feedback path, and is a
-  /// no-op on a device with no motor.
+  /// One gentle tap (contract SNAP-1 §2.1): a
+  /// native one-shot vibration that honours the
+  /// system touch-haptics setting, and a no-op
+  /// on a device with no motor.
   void lightImpact();
 }
 
@@ -50,9 +54,9 @@ class NoOpHapticsService implements HapticsService {
 /// channel (the platform side asks the vibrator
 /// service; a channel that cannot answer counts
 /// as no motor — fail-closed, §2.9.1) and the tap
-/// goes through HapticFeedback, the platform's
-/// standard feedback path, which honours the
-/// system haptics setting.
+/// is the native `snapHaptic` one-shot of
+/// contract SNAP-1 §2.1 (the Flutter feedback
+/// path never reached the motor on the A23).
 class PlatformHapticsService implements HapticsService {
   const PlatformHapticsService();
 
@@ -68,6 +72,12 @@ class PlatformHapticsService implements HapticsService {
 
   @override
   void lightImpact() {
-    HapticFeedback.lightImpact();
+    // SNAP-1 §2.1/§5: 60 ms, chosen by Paul on the
+    // A23 probe (17/12/2026). Every channel error
+    // is swallowed — fail-soft, never a crash and
+    // never a blocked placement.
+    appPlatformChannel
+        .invokeMethod<void>('snapHaptic', snapHapticMs)
+        .then((_) {}, onError: (Object _) {});
   }
 }

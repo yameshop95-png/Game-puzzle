@@ -107,7 +107,7 @@ BUNDLETOOL=C:/tools/bundletool-all-1.18.3.jar bash tool/check_release_aab.sh bui
 ```
 
 Script kiểm (contract S4-03 SA-RL-5/6/7):
-đúng 6 quyền trong manifest và 3 quyền
+đúng 7 quyền trong manifest và 3 quyền
 đã gỡ phải vắng; 3 meta-data analytics
 = false; package + versionCode khớp
 pubspec; minSdk 24; targetSdk ≥ 36; mọi

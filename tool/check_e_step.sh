@@ -1879,7 +1879,7 @@ if [ "$STEP" = "S4-02" ]; then
       exit 1
     fi
   done
-  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION android.permission.VIBRATE com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
     if ! grep -qF "$pp_perm" "$pp_ds"; then
       echo "FAIL: data_safety.md permission table must list $pp_perm (SA-PP-6)"
       exit 1
@@ -3501,6 +3501,48 @@ if [ "$STEP" = "MENU-1" ]; then
       exit 1
     fi
   done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# SNAP-1 branch (contract SNAP-1 §7): the native snap
+# haptic + repeatable P1 erratum. Fake tests cannot
+# prove a motor or a speaker; §6.2 on the A23 decides
+# the result. This gate pins the mechanism's shape.
+if [ "$STEP" = "SNAP-1" ]; then
+  sn_fail() { echo "FAIL: $1 (contract SNAP-1 §7)"; exit 1; }
+  sn_manifest="android/app/src/main/AndroidManifest.xml"
+  sn_n=$(grep -c 'android.permission.VIBRATE' "$sn_manifest" || true)
+  [ "$sn_n" = "1" ] || sn_fail "VIBRATE stands $sn_n times in $sn_manifest, expected exactly 1"
+  grep -q '"android.permission.VIBRATE"' tool/check_release_aab.sh || sn_fail "check_release_aab.sh expected_perms must carry android.permission.VIBRATE"
+  grep -q "exactly 7" tool/check_release_aab.sh || sn_fail "check_release_aab.sh must say exactly 7 permissions"
+  if grep -q "exactly 6" tool/check_release_aab.sh; then sn_fail "check_release_aab.sh still says exactly 6"; fi
+  sn_kt="android/app/src/main/kotlin/com/paperfox/game_puzzle/MainActivity.kt"
+  grep -q "snapHaptic" lib/services/haptics_service.dart || sn_fail "snapHaptic missing from haptics_service.dart"
+  grep -q "snapHaptic" "$sn_kt" || sn_fail "snapHaptic missing from MainActivity.kt"
+  # Opus test verdict recommendation (issue #2
+  # 7816394635): no second road to the channel.
+  sn_files=$(grep -rl "snapHaptic" lib/ | sort)
+  [ "$sn_files" = "lib/services/haptics_service.dart" ] || sn_fail "snapHaptic in lib/ must stand only in lib/services/haptics_service.dart, found: $sn_files"
+  grep -q "VibrationAttributes.USAGE_TOUCH" "$sn_kt" || sn_fail "MainActivity.kt must use VibrationAttributes.USAGE_TOUCH (API 33+)"
+  grep -q "USAGE_ASSISTANCE_SONIFICATION" "$sn_kt" || sn_fail "MainActivity.kt must use USAGE_ASSISTANCE_SONIFICATION (API 24-32)"
+  if grep -rn "HapticFeedback.lightImpact" lib/ > /dev/null; then sn_fail "HapticFeedback.lightImpact still stands in lib/"; fi
+  grep -qF "setReleaseMode(ReleaseMode.stop)" lib/services/audioplayers_sound_service.dart || sn_fail "P1 must be setReleaseMode(ReleaseMode.stop) at preload"
+  sn_joined=$(mktemp)
+  awk '
+    {
+      if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print
+    }
+    END { if (hold != "") print hold }' test/services/snap1_feedback_test.dart > "$sn_joined"
+  for sn_id in 01 02 03 04 05 06 07; do
+    sn_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SNAP-T1-$sn_id" "$sn_joined" || true)
+    [ "$sn_c" = "1" ] || { rm -f "$sn_joined"; sn_fail "SNAP-T1-$sn_id declared $sn_c times, expected exactly 1"; }
+  done
+  rm -f "$sn_joined"
+  sn_pp=$(grep -c "playPlace()" lib/features/jigsaw_play/jigsaw_play_screen.dart || true)
+  [ "$sn_pp" = "1" ] || sn_fail "playPlace() appears $sn_pp times in jigsaw_play_screen.dart, expected exactly 1"
+  grep -q "test/services/snap1_feedback_test.dart" harness/tests.lock || sn_fail "snap1_feedback_test.dart missing from harness/tests.lock"
   echo "check_e_step: OK for $STEP"
   exit 0
 fi

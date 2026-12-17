@@ -173,9 +173,7 @@ class AudioplayersSoundService
     // command at all.
     if (_musicEnabled && _musicActive && !_ducked) {
       _ducked = true;
-      _guard(
-        () => _backend.setMusicVolume(musicVolume * completionDuckFactor),
-      );
+      _guard(() => _backend.setMusicVolume(musicVolume * completionDuckFactor));
     }
     _guard(
       () => _backend.playSfx(
@@ -345,6 +343,11 @@ class AudioplayersSoundBackend implements SoundPlayerBackend {
   /// play.
   SoundEffect _lastChimeEffect = SoundEffect.complete;
 
+  /// The P1 cycle chain (contract SNAP-1 §2.2):
+  /// placements queue here so stop-then-play
+  /// cycles never interleave.
+  Future<void> _placeChain = Future<void>.value();
+
   /// The seam's focus values, mapped 1-1 onto the
   /// §2.5 contexts (the mapping the feat PR owes
   /// the test verdict): `none` →
@@ -386,6 +389,10 @@ class AudioplayersSoundBackend implements SoundPlayerBackend {
   @override
   Future<void> preloadSfx() async {
     await _placePlayer.setPlayerMode(PlayerMode.lowLatency);
+    // SNAP-1 §2.2: stop, not release — the sample
+    // stays loaded and every placement can run a
+    // fresh stop-then-play cycle.
+    await _placePlayer.setReleaseMode(ReleaseMode.stop);
     await _placePlayer.setVolume(sfxVolume);
     await _placePlayer.audioCache.load(soundPlaceAssetPath);
     await _chimePlayer.setPlayerMode(PlayerMode.mediaPlayer);
@@ -401,7 +408,21 @@ class AudioplayersSoundBackend implements SoundPlayerBackend {
   void playSfx(SoundEffect effect) {
     switch (effect) {
       case SoundEffect.place:
-        _swallow(_placePlayer.play(AssetSource(soundPlaceAssetPath)));
+        // SNAP-1 §2.2: one sequential cycle per
+        // placement, queued in a single Future
+        // chain — cut the old ting, play a fresh
+        // one; no command dropped for state.
+        _placeChain = _placeChain
+            .then((_) async {
+              await _placePlayer.stop();
+              await _placePlayer.play(AssetSource(soundPlaceAssetPath));
+            })
+            .then(
+              (_) {},
+              onError: (Object e) {
+                debugPrint('sound player failed: $e');
+              },
+            );
       case SoundEffect.complete:
       case SoundEffect.masterpiece:
         _lastChimeEffect = effect;
