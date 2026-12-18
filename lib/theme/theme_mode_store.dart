@@ -26,9 +26,7 @@ String themeModeSettingValue(ThemeMode mode) => switch (mode) {
 /// start. The mapping is total: a missing key, an
 /// unknown value, or a failing read all fall back
 /// to Light (the P7 default) — this function
-/// never throws and fires no analytics event
-/// (the read must stay ahead of, and silent
-/// beside, the shell's first event).
+/// never throws.
 Future<ThemeMode> loadInitialThemeMode(ProgressDao dao) async {
   try {
     final stored = await dao.getSetting(themeModeSettingKey);

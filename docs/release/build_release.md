@@ -106,14 +106,24 @@ trong `pubspec.yaml` trước khi build.
 BUNDLETOOL=C:/tools/bundletool-all-1.18.3.jar bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
 ```
 
-Script kiểm (contract S4-03 SA-RL-5/6/7):
-đúng 7 quyền trong manifest và 3 quyền
-đã gỡ phải vắng; 3 meta-data analytics
-= false; package + versionCode khớp
+Script kiểm (contract S4-03 SA-RL-5/6/7,
+cập nhật NO-ANALYTICS-1 §6.1): tập quyền
+merged là tập con của 7 quyền trước khi gỡ
+(INTERNET/BILLING/VIBRATE bắt buộc, tập đo
+được in ra và ghim exact khi đã đọc từ bản
+release), 3 quyền đã gỡ phải vắng; 3
+meta-data analytics cũ phải VẮNG và không
+thành phần manifest nào tên firebase/
+google_analytics/gms.measurement; chuỗi sự
+kiện đã gỡ + URL web.app cũ = 0 trong
+libapp.so, URL privacy mới >= 1;
+proguard.map không tên gốc
+com.google.firebase./gms.measurement.;
+package + versionCode khớp
 pubspec; minSdk 24; targetSdk ≥ 36; mọi
 `.so` 64-bit căn lề PT_LOAD ≥ 16 KB;
 kích thước tải ≤ 150 MB; `libapp.so` cả
-3 ABI có "No puzzles yet" và không có
+3 ABI có sentinel Level 1 Pack và không có
 "FAKE STORE"; có proguard.map (R8 đã
 chạy). Chỉ upload khi script in
 `check_release_aab: OK`.

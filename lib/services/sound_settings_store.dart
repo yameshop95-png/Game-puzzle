@@ -27,7 +27,7 @@ const int _trackCount = 10;
 /// burst on the next cold start.
 ///
 /// The mapping is total and this function never
-/// throws and fires no analytics event: a missing
+/// throws: a missing
 /// key reads as Paul's Q4 defaults (both toggles
 /// on, track index 0); an unparsable value falls
 /// back per key; a failing read falls back whole.

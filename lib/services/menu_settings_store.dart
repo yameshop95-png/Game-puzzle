@@ -48,7 +48,7 @@ SnapFeedback defaultSnapFeedback({required bool hasVibrator}) =>
 /// and hands the record to the shell.
 ///
 /// The mapping is total and this function never
-/// throws and fires no analytics event: a missing
+/// throws: a missing
 /// or unparsable `snap_feedback` reads as the
 /// §2.4.3 default for the device (Haptic, or
 /// Chime when [hasVibrator] is false); a missing
@@ -58,10 +58,7 @@ SnapFeedback defaultSnapFeedback({required bool hasVibrator}) =>
 /// function (§4.2 MENU-T1-17) — the stored key
 /// appears only when the player makes a choice.
 Future<({SnapFeedback snapFeedback, bool keepScreenOn})>
-loadInitialMenuSettings(
-  ProgressDao dao, {
-  required bool hasVibrator,
-}) async {
+loadInitialMenuSettings(ProgressDao dao, {required bool hasVibrator}) async {
   final fallback = defaultSnapFeedback(hasVibrator: hasVibrator);
   try {
     final snap = await dao.getSetting(snapFeedbackSettingKey);

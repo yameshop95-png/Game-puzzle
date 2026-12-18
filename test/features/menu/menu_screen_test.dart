@@ -476,7 +476,7 @@ void main() {
       await _pumpReal(tester);
 
       expect(links.openedUrls, [
-        'https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy',
+        'https://paperfoxtail.com/privacy/',
       ]);
       expect(find.byType(PrivacyPolicyScreen), findsNothing);
       expect(find.byType(MenuScreen), findsOneWidget);
