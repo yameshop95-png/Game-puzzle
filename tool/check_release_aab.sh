@@ -7,13 +7,16 @@
 # Checks (any failure exits non-zero with a FAIL message):
 #   - manifest (bundletool dump, base module): package,
 #     versionCode vs pubspec.yaml, minSdk = 24,
-#     targetSdk >= 36, permissions a SUBSET of the 7
-#     pre-removal permissions containing INTERNET,
-#     BILLING and VIBRATE (contract NO-ANALYTICS-1
-#     section 0.4; the measured set is printed and is
-#     pinned exact once read from a release build;
-#     PENDING_EXACT_PERMS keeps the static gate red
-#     until then),
+#     targetSdk >= 36, permissions equal to the measured
+#     release set expected_perms below (contract
+#     NO-ANALYTICS-1 section 0.4: 5 permissions measured
+#     19/12/2026 on CI Release of PR #181 head 324c9fa3
+#     and on a PC release build; WAKE_LOCK and
+#     BIND_GET_INSTALL_REFERRER_SERVICE dropped with the
+#     removed SDKs; source library per permission in
+#     docs/privacy/data_safety.md from the manifest-merger
+#     report; any extra or missing permission fails with
+#     [manifest-permissions]),
 #     the 3 removed permissions absent, the 3 former
 #     tracking meta-data ABSENT, and no manifest
 #     component naming firebase / google_analytics /
@@ -30,8 +33,32 @@
 #     and the old web.app URL == 0, the new privacy URL
 #     >= 1; proguard.map present (R8 ran) with no
 #     original class name under com.google.firebase. or
-#     com.google.android.gms.measurement.; no bundle
-#     entry naming firebase. Positive control for every
+#     com.google.android.gms.measurement., and no bundle
+#     entry naming firebase -- with ONE narrow exception
+#     (erratum NA1-E-ENC, contract NO-ANALYTICS-1
+#     sections 0.7/6.1/6.1a): the Google datatransport
+#     encoder library that reaches the bundle only as a
+#     transitive dependency of Play Billing
+#     (purchases_flutter -> purchases 11.4.3 ->
+#     com.android.billingclient:billing 9.1.0 ->
+#     datatransport transport-*:3.1.8 ->
+#     firebase-encoders{,-json,-proto}; raw
+#     dependencyInsight in the feat PR). It is not
+#     excluded: it sits on the purchase/restore path and
+#     excluding it risks NoClassDefFoundError. The
+#     exception is exactly the original-name prefix
+#     com.google.firebase.encoders. (trailing dot) and
+#     entries fullmatching, case-sensitively,
+#     base/root/firebase-encoders(-[a-z0-9]+)*\.properties
+#     Every run prints ALLOWED with the full exempt
+#     class/entry lists, INFO for the datatransport class
+#     count (information only, never pinned), and the
+#     NON-EXEMPT map/entry counts; failures carry a
+#     reason label ([firebase-in-map],
+#     [measurement-in-map], [firebase-entry], manifest).
+#     The manifest has NO exception: any firebase /
+#     google_analytics / gms.measurement component or
+#     meta-data still fails. Positive control for every
 #     absence check: the same checks on the pre-removal
 #     AAB (main 0d47681a) must count > 0 per item,
 #     recorded in the feat PR (section 6.1).
@@ -70,8 +97,9 @@ trap 'rm -rf "$WORK"' EXIT
 # shellcheck disable=SC2086
 $BT_CMD dump manifest --bundle="$AAB" --module=base > "$WORK/manifest.xml" \
   || fail "bundletool dump manifest failed for $AAB"
+MANIFEST_FAILED=0
 python3 - "$WORK/manifest.xml" pubspec.yaml << 'PYEOF' \
-  || fail "manifest checks failed (see above)"
+  || MANIFEST_FAILED=1
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -109,12 +137,10 @@ else:
     if target_sdk is None or int(target_sdk) < 36:
         errors.append(f"targetSdkVersion is {target_sdk!r}, expected >= 36")
 
-allowed_perms = {
+expected_perms = {
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
-    "android.permission.WAKE_LOCK",
     "android.permission.VIBRATE",
-    "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     "com.android.vending.BILLING",
     "com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
 }
@@ -130,18 +156,13 @@ for el in root.iter("uses-permission"):
         actual_perms.add(name)
 for name in sorted(removed_perms & actual_perms):
     errors.append(f"removed permission is present in the manifest: {name}")
-required_perms = {
-    "android.permission.INTERNET",
-    "com.android.vending.BILLING",
-    "android.permission.VIBRATE",
-}
 print("MEASURED_PERMISSIONS: " + ", ".join(sorted(actual_perms)))
-missing = required_perms - actual_perms
-extra = actual_perms - allowed_perms
+missing = expected_perms - actual_perms
+extra = actual_perms - expected_perms
 if missing:
-    errors.append(f"required permissions missing from the manifest: {sorted(missing)}")
+    errors.append(f"[manifest-permissions] measured permissions missing from the manifest: {sorted(missing)}")
 if extra:
-    errors.append(f"permissions outside the pre-removal set (STOP, contract section 0.4): {sorted(extra)}")
+    errors.append(f"[manifest-permissions] permissions outside the measured set (STOP, contract section 0.4): {sorted(extra)}")
 
 removed_meta = {
     "google_analytics_adid_collection_enabled",
@@ -172,11 +193,13 @@ if errors:
     for e in errors:
         print(f"FAIL: {e}")
     sys.exit(1)
-print(f"OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, {len(actual_perms)} measured permissions within the pre-removal set, tracking meta-data and components absent)")
+print(f"OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, {len(actual_perms)} permissions equal to the measured expected_perms set, tracking meta-data and components absent)")
 PYEOF
 
 # --- bundle content checks (SA-RL-6 alignment, SA-RL-7 strings + R8) ---
-python3 - "$AAB" << 'PYEOF' || fail "bundle content checks failed (see above)"
+BUNDLE_FAILED=0
+python3 - "$AAB" << 'PYEOF' || BUNDLE_FAILED=1
+import re
 import struct
 import sys
 import zipfile
@@ -188,23 +211,61 @@ names = set(z.namelist())
 proguard = "BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map"
 if proguard not in names:
     errors.append(f"{proguard} is missing: R8 minify/shrink did not run (or its map was stripped)")
+    print("NON-EXEMPT map: unknown (proguard.map missing)")
 else:
     print("OK: proguard.map present (R8 ran)")
-    bad_origins = []
+    allowed_classes = []
+    firebase_bad = []
+    measurement_bad = []
+    datatransport = []
     for line in z.read(proguard).decode("utf-8", "replace").splitlines():
         # Mapping lines: "original.name -> obfuscated:"
         if " -> " in line and line.rstrip().endswith(":"):
             original = line.split(" -> ", 1)[0].strip()
-            if original.startswith(("com.google.firebase.",
-                                     "com.google.android.gms.measurement.")):
-                bad_origins.append(original)
-    if bad_origins:
-        errors.append(f"proguard.map still maps removed SDK classes: {bad_origins[:10]}")
-    else:
-        print("OK: proguard.map has no com.google.firebase. / com.google.android.gms.measurement. original")
+            # Measurement first, before any exempt branch,
+            # so it can never be exempted by mistake
+            # (section 6.1). The encoders prefix keeps its
+            # trailing dot: com.google.firebase.encodersx.*
+            # and a bare com.google.firebase.encoders fail.
+            if original.startswith("com.google.android.gms.measurement."):
+                measurement_bad.append(original)
+            elif original.startswith("com.google.firebase.encoders."):
+                allowed_classes.append(original)
+            elif original.startswith("com.google.firebase."):
+                firebase_bad.append(original)
+            if original.startswith("com.google.android.datatransport."):
+                datatransport.append(original)
+    print(f"ALLOWED (NA1-E-ENC) map classes: {len(allowed_classes)}")
+    for c in sorted(allowed_classes):
+        print(f"ALLOWED (NA1-E-ENC) map class: {c}")
+    print(f"INFO datatransport map classes: {len(datatransport)}")
+    print(f"NON-EXEMPT map: {len(firebase_bad) + len(measurement_bad)} "
+          f"(firebase {len(firebase_bad)}, measurement {len(measurement_bad)})")
+    if firebase_bad:
+        errors.append(f"[firebase-in-map] proguard.map still maps non-exempt com.google.firebase. classes: {sorted(firebase_bad)[:10]}")
+    if measurement_bad:
+        errors.append(f"[measurement-in-map] proguard.map still maps com.google.android.gms.measurement. classes: {sorted(measurement_bad)[:10]}")
+    if not firebase_bad and not measurement_bad:
+        print("OK: proguard.map has no non-exempt com.google.firebase. / com.google.android.gms.measurement. original")
+# Outer selection is case-insensitive (lowered name) so
+# Firebase/FIREBASE cannot slip past; the exemption is a
+# case-sensitive fullmatch on the original name, so a
+# capitalised variant is checked but never exempt (M11).
+ENCODERS_ENTRY = re.compile(r"base/root/firebase-encoders(-[a-z0-9]+)*\.properties")
+allowed_entries = []
+bad_entries = []
 for name in sorted(names):
     if "firebase" in name.lower():
-        errors.append(f"bundle entry names firebase: {name}")
+        if ENCODERS_ENTRY.fullmatch(name):
+            allowed_entries.append(name)
+        else:
+            bad_entries.append(name)
+print(f"ALLOWED (NA1-E-ENC) bundle entries: {len(allowed_entries)}")
+for n in allowed_entries:
+    print(f"ALLOWED (NA1-E-ENC) bundle entry: {n}")
+print(f"NON-EXEMPT entry: {len(bad_entries)}")
+for name in bad_entries:
+    errors.append(f"[firebase-entry] bundle entry names firebase outside the NA1-E-ENC exemption: {name}")
 
 for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
     path = f"base/lib/{abi}/libapp.so"
@@ -261,6 +322,15 @@ if errors:
         print(f"FAIL: {e}")
     sys.exit(1)
 PYEOF
+
+# Manifest and bundle checks both always run, so a red
+# manifest (e.g. the pre-removal positive control, M9)
+# still prints the map/entry NON-EXEMPT counts and reason
+# labels (section 6.1a). Size is gated only on a clean
+# bundle.
+if [ "$MANIFEST_FAILED" -ne 0 ] || [ "$BUNDLE_FAILED" -ne 0 ]; then
+  fail "release AAB checks failed (manifest_failed=$MANIFEST_FAILED bundle_failed=$BUNDLE_FAILED; see FAIL lines above)"
+fi
 
 # --- size check (SA-RL-6) ---
 # shellcheck disable=SC2086

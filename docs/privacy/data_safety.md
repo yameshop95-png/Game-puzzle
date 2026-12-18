@@ -44,7 +44,25 @@ collected, encrypted in transit, deletion available.
 ## Merged-manifest permission table
 
 Contract NO-ANALYTICS-1 section 0.4: this table is the **measured**
-release set, never a guessed one. MEASURED_SET_PENDING_CI
+release set, never a guessed one. Measured 19/12/2026 on the CI
+Release AAB of PR #181 (head `324c9fa3`) and on a PC release build
+with the same dependency set: 5 permissions, pinned as
+`expected_perms` in `tool/check_release_aab.sh` (any extra or
+missing permission fails the release gate). Source library per
+permission is from the release manifest-merger report
+(`manifest-merger-release-report.txt`), not guessed.
+`android.permission.WAKE_LOCK` and
+`com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE`
+dropped with the removed SDKs and are absent from the merged
+manifest.
+
+| Permission | Source (manifest-merger report) |
+|---|---|
+| `android.permission.INTERNET` | `com.revenuecat.purchases:purchases:11.4.3` (also declared by `com.google.android.datatransport:transport-backend-cct:3.1.8`, transitive via Play Billing) |
+| `android.permission.ACCESS_NETWORK_STATE` | `com.revenuecat.purchases:purchases:11.4.3` (also declared by datatransport `transport-backend-cct`/`transport-runtime:3.1.8`, transitive via Play Billing) |
+| `android.permission.VIBRATE` | The app's own manifest (placement haptic feedback) |
+| `com.android.vending.BILLING` | `com.android.billingclient:billing:9.1.0` (Play Billing, via RevenueCat) |
+| `com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` | `androidx.core:core:1.17.0` (signature-level, app-defined) |
 
 Permissions explicitly removed by the app manifest (3) — they must
 never reappear in a merged manifest:
