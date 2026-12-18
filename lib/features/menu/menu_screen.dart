@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../services/menu_settings_store.dart';
@@ -86,16 +88,40 @@ class MenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = PaperFoxTokens.of(context);
+    // Contract MENU-TITLE-1 §2 (+ erratum
+    // 18/12/2026): only the "Menu" title grows
+    // — Fraunces 30sp/w600, derived from the
+    // RESOLVED titleLarge (the stored
+    // AppBarTheme style carries no
+    // fontSize/height, so the title used to
+    // render at the 14sp default). Colour,
+    // family, letterSpacing and height stay
+    // titleLarge's own. The bar grows only when
+    // a large text scale makes the title line
+    // taller than 56dp (77dp at scale 2.0), so
+    // the word is never cut; at scale 1.0/1.3
+    // the page keeps its old height.
+    final s = Theme.of(context)
+        .textTheme
+        .titleLarge!
+        .copyWith(fontSize: 30, fontWeight: FontWeight.w600);
     return Scaffold(
       appBar: DiscAppBar(
         appBar: AppBar(
+          toolbarHeight: math.max(
+            kToolbarHeight,
+            (MediaQuery.textScalerOf(context)
+                        .scale(s.fontSize!) *
+                    s.height!)
+                .ceilToDouble(),
+          ),
           leading: MenuDiscButton(
             icon: Icons.chevron_left,
             semanticsLabel: 'Back',
             onPressed:
                 onBack ?? () => Navigator.of(context).maybePop(),
           ),
-          title: const Text('Menu'),
+          title: Text('Menu', style: s),
         ),
       ),
       body: SafeArea(
