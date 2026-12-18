@@ -1,10 +1,10 @@
 # Contract CROP-1 — Crop focal chọn lọc cho tranh jigsaw bị méo vuông/bé quá, vẫn đủ chủ thể
 
-**Trạng thái: CHỜ OPUS SOÁT BẢN CẬP NHẬT + PAUL PHÁN NGƯỠNG/52 TRANH ≤20% (§2.1). 21 tranh không crop được đã được Paul phán giữ original tỉ lệ thật (§0, §2.4).** Chưa Opus OK thì không viết PR test, không sửa code/test đã khoá, không khoá dữ liệu focal/manifest.
+**Trạng thái: PHẠM VI ĐÃ KHÉP THEO PHÁN QUYẾT PAUL 18/12 (§0) — CHỜ OPUS SOÁT BẢN CẬP NHẬT. 52 tranh crop focal đủ chủ thể / 21 tranh original tỉ lệ thật / 52 tranh còn lại để nguyên.** Chưa Opus OK thì không viết PR test, không sửa code/test đã khoá, không khoá dữ liệu focal/manifest.
 
 Main nền kiểm trên remote 18/12/2026: `118761602a0b8530fb74799704b7ecc3ca9e4a06`. Hồ sơ đo: `crop-1-2026-12-18/REPORT.md` + contact sheet `worst18-full-vs-centercrop.png` (phòng build, 18/12/2026).
 
-## §0 — Nguyên văn Paul (năm câu)
+## §0 — Nguyên văn Paul (sáu câu)
 
 Sau mock tranh méo (gốc / giãn vuông / crop), 18/12/2026 AEDT, Paul nói:
 
@@ -13,8 +13,9 @@ Sau mock tranh méo (gốc / giãn vuông / crop), 18/12/2026 AEDT, Paul nói:
 3. Câu bổ sung cùng lúc 15:31 — **"Crop tranh nào bị vuông hoặc bé quá thôi , vẫn phải đủ chủ thể"**
 4. 15:57, sau khi xem bảng 21 tranh crop vuông không đủ chủ thể — **"Vậy mấy tấm này cứ để original đi"**
 5. 15:57, xác nhận khi được hỏi original tỉ lệ thật hay để nguyên méo vuông — **"Original tỉ lệ thật, không méo"**
+6. 16:15, sau khi được trình 52 tranh còn lại mất ≤20% (méo tới 25% nếu để nguyên, kèm bảng 6 tranh méo nhất) — **"52 tranh còn lại để nguyên"**
 
-Câu 4–5 chốt **hướng** cho 21 tranh đó: toàn tranh, tỉ lệ thật, không crop, không kéo méo. Paul **chưa** chốt thuật toán lưới/cỡ bàn/số mảnh cụ thể ở §2.4 (đề xuất của phòng, Opus soát, mock/máy thật trình Paul), **chưa** chốt ngưỡng mất >20%, và **chưa** duyệt việc để nguyên méo 52 tranh mất ≤20% (chúng vẫn méo tới 25% nếu để nguyên). Ngưỡng, việc rà chỉ 73 tranh và phân loại 52/21/52 ở §2.1 vẫn là **đề xuất của phòng, chờ Paul phán**; riêng hướng xử lý nhóm 21 đã có câu 4–5. Năm câu trên do phòng thuật lại nguyên văn từ chat; theo AGENT-BRIEF §12.6, nếu Opus/Claude yêu cầu xác nhận của chính Paul trên GitHub thì phòng đưa Paul câu sẵn để tự đăng trên đúng PR/head, không tự đăng thay và không coi bản thuật lại này là khoá duyệt code-owner.
+Câu 4–6 khép phạm vi: **52 tranh crop focal đủ chủ thể (§2.2–2.3) / 21 tranh original tỉ lệ thật, không méo (§2.4) / 52 tranh còn lại để nguyên đường hiện tại** (Paul đã thấy số méo tới 25% và bảng hình trước khi phán câu 6). Paul chưa chốt thuật toán lưới/cỡ bàn/số mảnh cụ thể ở §2.4 (đề xuất của phòng, Opus soát, mock/máy thật trình Paul), và bảng focal từng tranh vẫn qua cổng duyệt §2.5 trước khi khoá manifest. Sáu câu trên do phòng thuật lại nguyên văn từ chat; theo AGENT-BRIEF §12.6, nếu Opus/Claude yêu cầu xác nhận của chính Paul trên GitHub thì phòng đưa Paul câu sẵn để tự đăng trên đúng PR/head, không tự đăng thay và không coi bản thuật lại này là khoá duyệt code-owner.
 
 ## §1 — Hiện trạng đo được (main 11876160 + REPORT 18/12)
 
@@ -28,15 +29,15 @@ Câu 4–5 chốt **hướng** cho 21 tranh đó: toàn tranh, tỉ lệ thật,
 
 ## §2 — Hành vi sau bước
 
-### 2.1 Đề xuất của phòng về ngưỡng/phân loại — CHỜ PAUL PHÁN, không phải phạm vi Paul đã chốt
+### 2.1 Phân loại đã khép theo phán quyết Paul (§0)
 
-Cho mỗi tranh, từ kích thước `play.webp` thật (w,h): `r = max(w,h)/min(w,h)`; % diện tích mất nếu crop vuông = `1 − 1/r`. Phòng **đề xuất** ngưỡng rà là mất **>20%** (`r > 1,25`), rà chỉ **73 tranh** đó, và phân loại đề xuất như sau — Paul chưa chốt ngưỡng này, chưa duyệt phân loại này:
+Cho mỗi tranh, từ kích thước `play.webp` thật (w,h): `r = max(w,h)/min(w,h)`; % diện tích mất nếu crop vuông = `1 − 1/r`. Ngưỡng rà mất **>20%** (`r > 1,25`) cho 73 tranh; phạm vi thi công đã khép theo §0 câu 1–6:
 
-- **52 tranh** trong 73 tranh: phòng đánh giá crop focal vuông chứa đủ chủ thể chính theo tiêu chí đề xuất §2.3 (`focal_crop` đề xuất).
-- **21 tranh** còn lại trong 73: crop vuông không đủ chủ thể (§2.4). Paul đã phán **original tỉ lệ thật, không méo** (§0 câu 4–5); hình học chơi được ở §2.4 là đề xuất của phòng.
-- **52 tranh còn lại** mất ≤20%: nhãn "không cần crop" là **nhãn phòng dùng**, không phải phán quyết của Paul. Nếu để nguyên đường hiện tại, chúng **vẫn méo tới 25%** (`r` tới 1,25) — Paul chưa duyệt việc để nguyên méo nhóm này. Paul có thể phán ngưỡng khác (thấp hơn/cao hơn), crop thêm một phần/toàn bộ nhóm này, hoặc giữ nguyên; bảng §2.5 phải trình đủ số méo của nhóm này để Paul phán có dữ liệu.
+- **52 tranh `focal_crop`**: crop focal vuông chứa đủ chủ thể chính theo §2.3.
+- **21 tranh `original_ratio`**: crop vuông không đủ chủ thể; Paul phán original tỉ lệ thật, không méo (§2.4).
+- **52 tranh còn lại `full`**: mất ≤20%, **để nguyên** đường hiện tại theo §0 câu 6 (méo tới 25% đã được trình Paul trước khi phán). Không crop, không đổi layout nhóm này trong bước này.
 
-Runtime không tự suy lớp từ ngưỡng: lớp cuối của từng tranh chỉ có sau khi Paul phán ngưỡng + bảng (§2.5), rồi ghi tường minh vào manifest (§2.6). Đổi ngưỡng lúc phán thì đổi bảng/phân loại, không đổi code. Trong hồ sơ, mỗi tranh thuộc đúng một lớp đề xuất: `full`, `focal_crop`, hoặc `exception` (§2.4, chưa có đường chạy trong contract này); bảng đủ 125 tranh để không tranh nào bị bỏ sót khỏi quyết định.
+Runtime không tự suy lớp từ ngưỡng: lớp từng tranh ghi tường minh vào manifest (§2.6) sau cổng bảng §2.5. Mỗi tranh đúng một lớp `full` / `focal_crop` / `original_ratio`; bảng đủ 125 tranh.
 
 ### 2.2 Hình vuông crop và ánh xạ
 
@@ -71,7 +72,7 @@ Hệ quả nói thẳng: đây không còn là sửa một đường vẽ — ch
 
 ### 2.5 Cổng bảng focal — đề xuất phòng: Paul phán/duyệt trước khi khoá
 
-1. Bảng trình Paul đủ 125 dòng, trong đó 73 tranh mất >20% có rà focal/chủ thể chi tiết theo đề xuất §2.1, và 52 tranh mất ≤20% ghi rõ % méo hiện tại (tới 25%) để Paul phán ngưỡng: id, tiêu đề, w×h, `r`, % diện tích mất nếu crop, % méo nếu để nguyên, lớp đề xuất, chủ thể chính, bbox, focal đề xuất, hình vuông crop, % chủ thể giữ lại, phần phụ bị mất, thumbnail trước/sau nếu focal đổi, cột phán của Paul.
+1. Bảng trình Paul đủ 125 dòng, trong đó 73 tranh mất >20% có rà focal/chủ thể chi tiết theo đề xuất §2.1, và 52 tranh để nguyên (§0 câu 6) ghi rõ % méo hiện tại: id, tiêu đề, w×h, `r`, % diện tích mất nếu crop, % méo nếu để nguyên, lớp đề xuất, chủ thể chính, bbox, focal đề xuất, hình vuông crop, % chủ thể giữ lại, phần phụ bị mất, thumbnail trước/sau nếu focal đổi, cột phán của Paul.
 2. Kèm contact sheet trước/sau đọc được bằng mắt (gốc có vẽ khung crop + kết quả vuông), chia đợt theo mức rủi ro: ngoại lệ và mất >30% trước, còn lại sau. Paul duyệt/sửa/bác từng tranh; sửa focal của Paul thắng đề xuất của phòng, nhưng nếu focal đã sửa không còn chứa đủ bbox thì tranh quay lại §2.4, không khoá lặng.
 3. Focal dùng chung với thumbnail/kệ: focal cực trị cho crop vuông sẽ đổi crop thumbnail cùng hướng. Mọi tranh đổi focal phải có thumbnail trước/sau trong bảng để Paul thấy cả hai hệ quả trong một lần duyệt; không tách focal jigsaw/thumbnail trong bước này trừ khi bảng cho thấy xung đột thật và Opus/Paul phán erratum.
 4. Bảng đã duyệt là nguồn sự thật của dữ liệu: bản sao bảng chốt vào repo cùng PR dữ liệu/test (đường dẫn do Opus soát ghim), test dữ liệu đối chiếu manifest với bảng đó. Không khoá manifest từ bảng chưa duyệt.
@@ -117,13 +118,13 @@ Dự kiến, theo từng PR ở §7: `lib/features/jigsaw_play/jigsaw_board_pain
 ## §7 — Thứ tự và điều kiện merge
 
 1. Contract này: Opus soát → OK trên đúng head.
-2. **Cổng bảng §2.5:** Paul phán ngưỡng >20% hay ngưỡng khác và số phận **52 tranh mất ≤20% (méo tới 25% nếu để nguyên — CHƯA CHỐT)**, duyệt bảng/contact sheet focal, và xem mock hình học nhóm 21 (số mảnh lệch đích, bỏ ván dở cũ của nhóm 21, gộp PLAY-1 hay đi độc lập). Hướng original tỉ lệ thật đã chốt §0; chi tiết §2.4 chờ Opus soát + mock. Chưa xong cổng này thì không khoá test dữ liệu/manifest.
+2. **Cổng bảng §2.5:** phạm vi đã khép §0 (52/21/52); Paul duyệt bảng/contact sheet focal, và xem mock hình học nhóm 21 (số mảnh lệch đích, bỏ ván dở cũ của nhóm 21, gộp PLAY-1 hay đi độc lập). Hướng original tỉ lệ thật đã chốt §0; chi tiết §2.4 chờ Opus soát + mock. Chưa xong cổng này thì không khoá test dữ liệu/manifest.
 3. PR test viết trước/khoá hash (stub feat tối thiểu để biên dịch sạch theo §12.3, mutant §4.8) → Opus OK.
 4. PR feat + dữ liệu manifest đã duyệt: suite xanh, diff test/lock chỉ phần kê khai, CI 5/5 trên đúng head, Opus OK + duyệt code-owner đủ 3 khoá → Claude merge. Đọc ngược byte thật sau mọi lần push qua connector, không pre-base64.
 5. Xong bước: Step 9 + nghiệm thu §5, mắt Paul chấp nhận trên A23.
 
 ## §8 — Checklist §12 đã chạy cho bản nộp này
 
-1. Không áp text verdict nào (bản đầu). 2. Mutant ghim sẵn ở §4.8 cho PR test. 3. Stub feat ghim ở §7.3. 4. Không có text Opus để kiểm lại ở vòng này; hiện trạng §1 đối chiếu code main `11876160` thật, không chép từ nháp. 5. Định nghĩa siết một cách đọc: `r`, ngưỡng >20%/phân loại 52-21-52 ghi rõ là đề xuất phòng chờ Paul phán, §0 năm nguyên văn, công thức crop/offset/clamp, bbox 100%, lớp `full`/`focal_crop`/`exception`. 6. Quyết định Paul ghi nguyên văn kèm giờ ở §0, kèm đường xác nhận của chính Paul trên GitHub nếu Opus yêu cầu.
+1. Không áp text verdict nào (bản đầu). 2. Mutant ghim sẵn ở §4.8 cho PR test. 3. Stub feat ghim ở §7.3. 4. Không có text Opus để kiểm lại ở vòng này; hiện trạng §1 đối chiếu code main `11876160` thật, không chép từ nháp. 5. Định nghĩa siết một cách đọc: `r`, phân loại 52-21-52 theo §0 sáu nguyên văn, công thức crop/offset/clamp, bbox 100%, lớp `full`/`focal_crop`/`exception`. 6. Quyết định Paul ghi nguyên văn kèm giờ ở §0, kèm đường xác nhận của chính Paul trên GitHub nếu Opus yêu cầu.
 
-Điểm chờ Paul phán (Opus soát tính chặt, không phán thay Paul): ngưỡng mất >20%; **52 tranh mất ≤20% vẫn méo tới 25% nếu để nguyên — chưa chốt**; mock §2.4 (số mảnh lệch đích RAMP, ván dở cũ nhóm 21, gộp PLAY-1). Hướng 21 tranh original tỉ lệ thật đã chốt. Điểm xin Opus phán rõ: (a) định nghĩa/công thức §2.1-2.3 có đủ chặt để thi công sau khi Paul phán không; (b) trường `jigsaw_framing` thay vì suy từ focal/ngưỡng; (c) focal dùng chung thumbnail/jigsaw; (d) cần cổng e-step/ci.yml riêng không; (e) đường dẫn bảng focal đã duyệt trong repo; (f) luật cols/rows §2.4.2 và gộp PLAY-1 §2.4.4 hay CROP-1 độc lập.
+Điểm chờ Paul phán (Opus soát tính chặt, không phán thay Paul): mock §2.4 (số mảnh lệch đích RAMP, ván dở cũ nhóm 21, gộp PLAY-1). Hướng 21 tranh original tỉ lệ thật đã chốt. Điểm xin Opus phán rõ: (a) định nghĩa/công thức §2.1-2.3 có đủ chặt để thi công không; (b) trường `jigsaw_framing` thay vì suy từ focal/ngưỡng; (c) focal dùng chung thumbnail/jigsaw; (d) cần cổng e-step/ci.yml riêng không; (e) đường dẫn bảng focal đã duyệt trong repo; (f) luật cols/rows §2.4.2 và gộp PLAY-1 §2.4.4 hay CROP-1 độc lập.
