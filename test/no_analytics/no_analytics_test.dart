@@ -2,8 +2,8 @@
 // for the full Analytics/Firebase removal,
 // written and hash-locked BEFORE the removal
 // exists (stacked-PR process). On the test
-// branch NA1-T1-01..06 are RED by design and
-// NA1-T1-07 is already green (a regression
+// branch cases 01..06 are RED by design and
+// case 07 is already green (a regression
 // lock, proven non-vacuous by mutant (vii)).
 //
 // Honest limit (contract §4.1): these tests read
@@ -200,7 +200,10 @@ void main() {
           'the effective date is the real publication date, never a '
           'placeholder (contract §2.3/§8)',
     );
-    final lines = policy.split('\n');
+    final lines = [
+      for (final line in policy.split('\n'))
+        line.endsWith('\r') ? line.substring(0, line.length - 1) : line,
+    ];
     for (final heading in [
       '## 1. Who we are',
       '## 2. The information we collect and hold',
