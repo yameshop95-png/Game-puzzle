@@ -1,24 +1,18 @@
 # Contract CROP-1 — Crop focal chọn lọc cho tranh jigsaw bị méo vuông/bé quá, vẫn đủ chủ thể
 
-**Trạng thái: CHỜ OPUS SOÁT.** Chưa Opus OK thì không viết PR test, không sửa code/test đã khoá, không khoá dữ liệu focal/manifest.
+**Trạng thái: CHỜ OPUS SOÁT + PAUL PHÁN ĐỀ XUẤT §2.1/§2.4.** Chưa Opus OK thì không viết PR test, không sửa code/test đã khoá, không khoá dữ liệu focal/manifest.
 
 Main nền kiểm trên remote 18/12/2026: `118761602a0b8530fb74799704b7ecc3ca9e4a06`. Hồ sơ đo: `crop-1-2026-12-18/REPORT.md` + contact sheet `worst18-full-vs-centercrop.png` (phòng build, 18/12/2026).
 
-## §0 — Quyết định Paul (nguyên văn)
+## §0 — Nguyên văn Paul (chỉ ba câu này)
 
-Sau mock tranh méo (gốc / giãn vuông / crop), 18/12/2026 AEDT:
+Sau mock tranh méo (gốc / giãn vuông / crop), 18/12/2026 AEDT, Paul chỉ nói đúng ba câu:
 
 1. 15:29 — **"Crop nhé"**
 2. 15:31 — **"Crop focal theo chủ thể"**
-3. 15:31 — **"Crop tranh nào bị vuông hoặc bé quá thôi , vẫn phải đủ chủ thể"**
+3. Câu bổ sung cùng lúc 15:31 — **"Crop tranh nào bị vuông hoặc bé quá thôi , vẫn phải đủ chủ thể"**
 
-Áp vào contract này, không nới rộng:
-
-- **Crop chọn lọc, không crop mù cả 125 tranh:** chỉ tranh hiện bị kéo/méo thành vuông rõ rệt, hoặc nếu giữ toàn tranh trong bàn vuông thì tranh/chủ thể bé quá, mới là ứng viên crop (§2.1). Tranh gần vuông giữ nguyên đường hiện tại.
-- **Focal theo chủ thể, không center crop trần:** khung crop đặt theo chủ thể của từng tranh (§2.2–2.3).
-- **"Vẫn phải đủ chủ thể" là tiêu chí cứng, không phải mục tiêu mềm:** tranh mà mọi hình vuông crop đều cắt mất một phần chủ thể chính thì **KHÔNG ép crop**. Tranh đó vào danh sách dừng/ngoại lệ riêng kèm phương án cho Paul phán trước khi khoá bất cứ thứ gì (§2.4, §7).
-- Dữ liệu focal/phân loại là **dữ liệu Paul duyệt trên bảng + contact sheet trước khi khoá manifest** (§2.5). Phòng đề xuất; Paul là người chốt từng tranh. Chưa có duyệt đó thì không có PR test/feat khoá dữ liệu này.
-- Ba câu trên là quyết định Paul trong chat do phòng thuật lại nguyên văn. Theo AGENT-BRIEF §12.6, nếu Opus/Claude yêu cầu xác nhận của chính Paul trên GitHub thì phòng đưa Paul câu sẵn để tự đăng trên đúng PR/head, không tự đăng thay và không coi bản thuật lại này là khoá duyệt code-owner.
+Ngoài ba nguyên văn trên, contract này **không ghi thêm quyết định nào là của Paul**. Cụ thể, Paul **chưa** chốt ngưỡng mất >20% khi crop vuông, **chưa** duyệt việc để nguyên méo 52 tranh mất ≤20% (chúng vẫn méo tới 25% nếu để nguyên), và **chưa** phán cách xử lý 21 tranh crop vuông không đủ chủ thể. Ngưỡng, việc rà chỉ 73 tranh, phân loại 52/21/52 và phạm vi "chỉ crop nhóm đủ chủ thể" ở §2.1/§2.4 đều là **đề xuất của phòng, chờ Paul phán**. Ba câu trên do phòng thuật lại nguyên văn từ chat; theo AGENT-BRIEF §12.6, nếu Opus/Claude yêu cầu xác nhận của chính Paul trên GitHub thì phòng đưa Paul câu sẵn để tự đăng trên đúng PR/head, không tự đăng thay và không coi bản thuật lại này là khoá duyệt code-owner.
 
 ## §1 — Hiện trạng đo được (main 11876160 + REPORT 18/12)
 
@@ -27,17 +21,20 @@ Sau mock tranh méo (gốc / giãn vuông / crop), 18/12/2026 AEDT:
 - Đường focal đã có sẵn một nửa: manifest `focal: [x,y]`, mỗi trục [-1,1] (`content_pipeline/manifest.schema.json:29`) → `PuzzleAsset.focalX/focalY`, vắng mặt = (0,0), ngoài khoảng bị clamp lúc load, sai hình dạng ném `FormatException` (`lib/services/asset_loader.dart:53-61,223-247`). Thumbnail/kệ đã cover-crop theo focal (UI-5 §2.8). `JigsawPlayScreen` đã cầm `widget.asset` nhưng chưa truyền focal vào painter/preview.
 - Focal hiện có **chưa đủ cho crop vuông**: chỉ 15/125 tranh có focal, 9 tranh khác 0, biên độ nhỏ (±0,25, tuyển cho thumbnail 16:10). 64/73 tranh mất >20% diện tích khi crop vuông chưa có focal.
 - Mất diện tích nếu crop vuông (số đo, không phải quyết định crop): trung vị 22,7%, trung bình 23,8%; >20%: 73 tranh; >30%: 29; >40%: 7; >50%: 3 (Westminster 59%, Niagara masterpiece 54%, Horse Fair 52%); chỉ 5 tranh mất ≤10%. Cạnh ngắn `play.webp` 660–1551px.
-- Center crop trần hỏng thấy rõ (bằng chứng mắt trong REPORT): Ruins of the Parthenon (landmarks_1_20, đền ở mép trái — center crop mất chủ thể), Eiffel Tower (landmarks_1_06, cắt nửa tháp), London/Westminster (landmarks_1_08), Noah's Ark (a1p23, cắt đầu tàu), Stage Fort (landscapes_1_14). Đây là lý do §0 ghim focal + đủ chủ thể.
+- Center crop trần hỏng thấy rõ (bằng chứng mắt trong REPORT): Ruins of the Parthenon (landmarks_1_20, đền ở mép trái — center crop mất chủ thể), Eiffel Tower (landmarks_1_06, cắt nửa tháp), London/Westminster (landmarks_1_08), Noah's Ark (a1p23, cắt đầu tàu), Stage Fort (landscapes_1_14). Đây là bằng chứng phòng dùng khi đề xuất focal theo chủ thể thay center crop trần.
 - Completion / Words / ModeSelect dùng `BoxFit.contain` toàn tranh. Save/lưới/RAMP-1/khay/hint/snap không phụ thuộc vùng ảnh nguồn.
 
 ## §2 — Hành vi sau bước
 
-### 2.1 Phân loại chọn lọc (định nghĩa một cách đọc — §12.5)
+### 2.1 Đề xuất của phòng về ngưỡng/phân loại — CHỜ PAUL PHÁN, không phải phạm vi Paul đã chốt
 
-Cho mỗi tranh, từ kích thước `play.webp` thật (w,h): `r = max(w,h)/min(w,h)`. `r` đồng thời là hệ số méo khi kéo vuông và nghịch đảo tỉ lệ cạnh ngắn nếu chứa toàn tranh trong bàn vuông (tranh bé đi).
+Cho mỗi tranh, từ kích thước `play.webp` thật (w,h): `r = max(w,h)/min(w,h)`; % diện tích mất nếu crop vuông = `1 − 1/r`. Phòng **đề xuất** ngưỡng rà là mất **>20%** (`r > 1,25`), rà chỉ **73 tranh** đó, và phân loại đề xuất như sau — Paul chưa chốt ngưỡng này, chưa duyệt phân loại này:
 
-- **Đề xuất trình Opus/Paul, chưa phải số Paul đã chốt:** `r ≤ 1,05` = gần vuông (méo ≤5%), mặc định **không crop**; `r > 1,05` = ứng viên crop. Ngưỡng này chỉ để lập bảng §2.5; **bảng Paul duyệt là chốt cuối cho từng tranh** và được ghi tường minh vào manifest (§2.6), runtime không tự suy lại từ ngưỡng. Nếu Opus/Paul đổi ngưỡng lúc soát bảng thì đổi bảng, không đổi code.
-- Mỗi tranh trong bảng thuộc đúng một lớp: `full` (giữ đường hiện tại), `focal_crop` (đủ chủ thể theo §2.3), hoặc `exception` (§2.4, chưa có đường chạy trong contract này). Không tranh nào bị bỏ sót: bảng đủ 125 tranh, kể cả tranh gần vuông ghi `full` tường minh trong hồ sơ rà.
+- **52 tranh** trong 73 tranh: phòng đánh giá crop focal vuông chứa đủ chủ thể chính theo tiêu chí đề xuất §2.3 (`focal_crop` đề xuất).
+- **21 tranh** còn lại trong 73: crop vuông không đủ chủ thể (§2.4). Paul **chưa phán** cách xử lý; ý định chỉ crop nhóm đủ chủ thể là đề xuất của phòng, không phải quyết định của Paul.
+- **52 tranh còn lại** mất ≤20%: nhãn "không cần crop" là **nhãn phòng dùng**, không phải phán quyết của Paul. Nếu để nguyên đường hiện tại, chúng **vẫn méo tới 25%** (`r` tới 1,25) — Paul chưa duyệt việc để nguyên méo nhóm này. Paul có thể phán ngưỡng khác (thấp hơn/cao hơn), crop thêm một phần/toàn bộ nhóm này, hoặc giữ nguyên; bảng §2.5 phải trình đủ số méo của nhóm này để Paul phán có dữ liệu.
+
+Runtime không tự suy lớp từ ngưỡng: lớp cuối của từng tranh chỉ có sau khi Paul phán ngưỡng + bảng (§2.5), rồi ghi tường minh vào manifest (§2.6). Đổi ngưỡng lúc phán thì đổi bảng/phân loại, không đổi code. Trong hồ sơ, mỗi tranh thuộc đúng một lớp đề xuất: `full`, `focal_crop`, hoặc `exception` (§2.4, chưa có đường chạy trong contract này); bảng đủ 125 tranh để không tranh nào bị bỏ sót khỏi quyết định.
 
 ### 2.2 Hình vuông crop và ánh xạ
 
@@ -49,7 +46,7 @@ Chỉ áp cho tranh `focal_crop`:
 4. Preview khớp bàn theo lớp: `focal_crop` → `BoxFit.cover` + `Alignment(focalX, focalY)` trên đúng `boardRect`; `full` → giữ nguyên `BoxFit.fill` hiện tại. Độ mờ 0,7 và hình học overlay không đổi.
 5. Crop lúc chạy, không cắt file asset, không mất dữ liệu gốc, đảo ngược được bằng dữ liệu manifest.
 
-### 2.3 Tiêu chí cứng "đủ chủ thể"
+### 2.3 Tiêu chí đề xuất cho "đủ chủ thể" (phòng đề xuất, Paul phán trên bảng)
 
 1. Bảng §2.5 nêu tên **chủ thể chính** của từng ứng viên và hộp bao chủ thể (bbox) theo toạ độ chuẩn hoá [0,1] của toàn tranh. Tranh nhiều chủ thể ngang hàng, bản đồ, panorama hay bố cục mà chính bố cục là nội dung: bbox là hộp bao của toàn bộ phần mang nghĩa đó, không được thu hẹp bbox để "cho vừa" hình vuông.
 2. `focal_crop` chỉ hợp lệ khi tồn tại hình vuông cạnh `c` **chứa 100% bbox chủ thể chính** — không cắt qua chủ thể, không mất đầu/đuôi/tháp/tàu/nhân vật chính. Phần nền/phụ bị mất phải kê trong bảng (mất gì, ở mép nào).
@@ -58,13 +55,13 @@ Chỉ áp cho tranh `focal_crop`:
 
 ### 2.4 Điều kiện dừng — tranh crop vuông không chứa đủ chủ thể
 
-- Ứng viên nào không thoả §2.3.2 (bbox rộng/cao hơn `c`, hoặc mọi hình vuông đều cắt chủ thể/nghĩa của tranh) là `exception`: **dừng với tranh đó, không ép crop, không tự thay nội dung, không tự chọn phương án**.
+- Ứng viên nào không thoả §2.3.2 (bbox rộng/cao hơn `c`, hoặc mọi hình vuông đều cắt chủ thể/nghĩa của tranh) là `exception` (hiện 21 tranh theo phân loại đề xuất §2.1): **đề xuất của phòng là không ép crop nhóm này, nhưng Paul chưa phán** — phòng không tự thay nội dung, không tự chọn phương án, và không khoá gì cho nhóm này trước phán quyết của Paul.
 - Danh sách ngoại lệ nộp Paul riêng, mỗi tranh kèm ảnh gốc + các phương án nhìn được cạnh nhau: (a) giữ tỉ lệ/letterbox trong bàn vuông (toàn tranh, có nền), (b) lưới/bàn theo tỉ lệ riêng cho tranh đó, (c) giữ nguyên kéo vuông hiện tại, (d) thay tranh — kèm hệ quả thật của từng phương án (hình học bàn/khay, save, số mảnh, preview, công sức). Paul phán từng tranh hoặc phán một luật chung.
 - **Contract này không tự cấp phép thi công (a) hay (b):** letterbox/lưới riêng đổi hình học nên cần erratum contract được Opus soát trước PR test. Nếu Paul phán (c)/(d) cho mọi ngoại lệ thì ghi rõ và đi tiếp trong phạm vi này. Chưa có phán quyết ngoại lệ thì chưa khoá manifest/test dữ liệu (§7).
 
-### 2.5 Cổng bảng focal — Paul duyệt trước khi khoá
+### 2.5 Cổng bảng focal — đề xuất phòng: Paul phán/duyệt trước khi khoá
 
-1. Phòng rà **mọi ứng viên `r > 1,05`** (không chỉ 73 tranh mất >20%: tiêu chí đủ chủ thể áp cho mọi tranh bị crop), lập bảng đủ 125 dòng: id, tiêu đề, w×h, `r`, % diện tích mất nếu crop, lớp đề xuất, chủ thể chính, bbox, focal đề xuất, hình vuông crop, % chủ thể giữ lại (phải 100% với `focal_crop`), phần phụ bị mất, thumbnail trước/sau nếu focal đổi, cột phán của Paul.
+1. Bảng trình Paul đủ 125 dòng, trong đó 73 tranh mất >20% có rà focal/chủ thể chi tiết theo đề xuất §2.1, và 52 tranh mất ≤20% ghi rõ % méo hiện tại (tới 25%) để Paul phán ngưỡng: id, tiêu đề, w×h, `r`, % diện tích mất nếu crop, % méo nếu để nguyên, lớp đề xuất, chủ thể chính, bbox, focal đề xuất, hình vuông crop, % chủ thể giữ lại, phần phụ bị mất, thumbnail trước/sau nếu focal đổi, cột phán của Paul.
 2. Kèm contact sheet trước/sau đọc được bằng mắt (gốc có vẽ khung crop + kết quả vuông), chia đợt theo mức rủi ro: ngoại lệ và mất >30% trước, còn lại sau. Paul duyệt/sửa/bác từng tranh; sửa focal của Paul thắng đề xuất của phòng, nhưng nếu focal đã sửa không còn chứa đủ bbox thì tranh quay lại §2.4, không khoá lặng.
 3. Focal dùng chung với thumbnail/kệ: focal cực trị cho crop vuông sẽ đổi crop thumbnail cùng hướng. Mọi tranh đổi focal phải có thumbnail trước/sau trong bảng để Paul thấy cả hai hệ quả trong một lần duyệt; không tách focal jigsaw/thumbnail trong bước này trừ khi bảng cho thấy xung đột thật và Opus/Paul phán erratum.
 4. Bảng đã duyệt là nguồn sự thật của dữ liệu: bản sao bảng chốt vào repo cùng PR dữ liệu/test (đường dẫn do Opus soát ghim), test dữ liệu đối chiếu manifest với bảng đó. Không khoá manifest từ bảng chưa duyệt.
@@ -100,7 +97,7 @@ Nếu một test cũ đã khoá đỏ ngoài dự kiến trên, dừng xin Opus 
 
 ## §5 — Nghiệm thu
 
-- §6.1 giả lập/render + §6.2 A23 thật: Parthenon, Eiffel, Niagara, một tranh dọc, một tranh `full` gần vuông, và mọi lớp ngoại lệ theo phán quyết §2.4 — chủ thể đủ trong khung, preview khớp bàn, đặt mảnh bình thường, ván dở cũ mở lại được, cả light và dark, dọc và ngang. Mắt Paul là phán cuối; dữ liệu/tiến độ A23 giữ nguyên nếu sideload.
+- §6.1 giả lập/render + §6.2 A23 thật: Parthenon, Eiffel, Niagara, một tranh dọc, một tranh nhóm mất ≤20% theo phán quyết của Paul, và mọi lớp ngoại lệ theo phán quyết §2.4 — chủ thể đủ trong khung, preview khớp bàn, đặt mảnh bình thường, ván dở cũ mở lại được, cả light và dark, dọc và ngang. Mắt Paul là phán cuối; dữ liệu/tiến độ A23 giữ nguyên nếu sideload.
 - Cạnh ngắn nhỏ nhất 660px: kiểm độ nét crop trên tablet trong nghiệm thu, không chỉ suy từ dp.
 
 ## §6 — Phạm vi file và cổng
@@ -110,13 +107,13 @@ Dự kiến, theo từng PR ở §7: `lib/features/jigsaw_play/jigsaw_board_pain
 ## §7 — Thứ tự và điều kiện merge
 
 1. Contract này: Opus soát → OK trên đúng head.
-2. **Cổng bảng §2.5 + danh sách ngoại lệ §2.4:** Paul duyệt bảng/contact sheet và phán ngoại lệ. Cần letterbox/lưới riêng thì erratum contract qua Opus trước khi đi tiếp. Chưa xong cổng này thì không khoá test dữ liệu/manifest.
+2. **Cổng bảng §2.5 + danh sách ngoại lệ §2.4:** Paul phán ngưỡng >20% hay ngưỡng khác, số phận 52 tranh mất ≤20% (méo tới 25% nếu để nguyên), cách xử lý 21 tranh không đủ chủ thể, và duyệt bảng/contact sheet. Cần letterbox/lưới riêng thì erratum contract qua Opus trước khi đi tiếp. Chưa xong cổng này thì không khoá test dữ liệu/manifest.
 3. PR test viết trước/khoá hash (stub feat tối thiểu để biên dịch sạch theo §12.3, mutant §4.8) → Opus OK.
 4. PR feat + dữ liệu manifest đã duyệt: suite xanh, diff test/lock chỉ phần kê khai, CI 5/5 trên đúng head, Opus OK + duyệt code-owner đủ 3 khoá → Claude merge. Đọc ngược byte thật sau mọi lần push qua connector, không pre-base64.
 5. Xong bước: Step 9 + nghiệm thu §5, mắt Paul chấp nhận trên A23.
 
 ## §8 — Checklist §12 đã chạy cho bản nộp này
 
-1. Không áp text verdict nào (bản đầu). 2. Mutant ghim sẵn ở §4.8 cho PR test. 3. Stub feat ghim ở §7.3. 4. Không có text Opus để kiểm lại ở vòng này; hiện trạng §1 đối chiếu code main `11876160` thật, không chép từ nháp. 5. Định nghĩa siết một cách đọc: `r`, ngưỡng đề xuất tách khỏi chốt của Paul, công thức crop/offset/clamp, bbox 100%, lớp `full`/`focal_crop`/`exception`. 6. Quyết định Paul ghi nguyên văn kèm giờ ở §0, kèm đường xác nhận của chính Paul trên GitHub nếu Opus yêu cầu.
+1. Không áp text verdict nào (bản đầu). 2. Mutant ghim sẵn ở §4.8 cho PR test. 3. Stub feat ghim ở §7.3. 4. Không có text Opus để kiểm lại ở vòng này; hiện trạng §1 đối chiếu code main `11876160` thật, không chép từ nháp. 5. Định nghĩa siết một cách đọc: `r`, ngưỡng >20%/phân loại 52-21-52 ghi rõ là đề xuất phòng chờ Paul phán, §0 chỉ ba nguyên văn, công thức crop/offset/clamp, bbox 100%, lớp `full`/`focal_crop`/`exception`. 6. Quyết định Paul ghi nguyên văn kèm giờ ở §0, kèm đường xác nhận của chính Paul trên GitHub nếu Opus yêu cầu.
 
-Điểm xin Opus phán rõ: (a) ngưỡng `r ≤ 1,05` không crop; (b) trường `jigsaw_framing` thay vì suy từ focal/ngưỡng; (c) focal dùng chung thumbnail/jigsaw; (d) cần cổng e-step/ci.yml riêng không; (e) đường dẫn bảng focal đã duyệt trong repo.
+Điểm chờ Paul phán (Opus soát tính chặt, không phán thay Paul): ngưỡng mất >20%, 52 tranh mất ≤20% vẫn méo tới 25% nếu để nguyên, cách xử lý 21 tranh không đủ chủ thể. Điểm xin Opus phán rõ: (a) định nghĩa/công thức §2.1-2.3 có đủ chặt để thi công sau khi Paul phán không; (b) trường `jigsaw_framing` thay vì suy từ focal/ngưỡng; (c) focal dùng chung thumbnail/jigsaw; (d) cần cổng e-step/ci.yml riêng không; (e) đường dẫn bảng focal đã duyệt trong repo.
