@@ -88,13 +88,11 @@ import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/shelf_layout.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
-import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/store_service.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
-import '../../helpers/fake_analytics.dart';
 import '../../helpers/fake_entitlement.dart';
 import '../../helpers/fake_store.dart';
 
@@ -605,7 +603,6 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   required ProgressDao dao,
   required String manifest,
-  AnalyticsService? analytics,
   StoreService? storeService,
 }) async {
   _trayScroll = 0;
@@ -616,7 +613,6 @@ Future<void> _pumpApp(
         dao: dao,
         assetLoader: AssetLoader(loadString: (_) async => manifest),
         entitlementService: FakeEntitlementService(const {}),
-        analytics: analytics,
         storeService: storeService,
       ),
     ),
@@ -1615,8 +1611,8 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('UI5-T1-22 deep returns + theme_selected counting: (i) one '
-      'event per opening tap at the app root, none on close; '
+  testWidgets('UI5-T1-22 deep returns + drawer surfaces: (i) an opening '
+      'tap shows that theme drawer alone, a closing tap hides it; '
       '(ii) openThemeId initialisation fires neither callback; '
       '(iii) completing a puzzle returns to the Shelf with its '
       'drawer open and fresh counts', (tester) async {
@@ -1626,42 +1622,62 @@ void main() {
       _fullRecord('landscapes_1_01', 'landscapes', 'The Oxbow'),
     ]);
 
-    // (i) App root, fake analytics injected into
-    // MyApp (the analytics_flow_test pattern):
-    // theme_selected counts opening taps only.
-    final sink = FakeAnalyticsSink();
+    // (i) App root (NO-ANALYTICS-1 §4.2): the
+    // visible drawer surface replaces the removed
+    // event counts. Nothing is open at the start,
+    // so the appearances below cannot be vacuous.
+    // skipOffstage: false throughout (i): the
+    // anchor scrolls the previous drawer out of
+    // the viewport, and a default finder would
+    // call a still-built drawer absent.
     final dao = ProgressDao(openDb());
-    await _pumpApp(
-      tester,
-      dao: dao,
-      manifest: manifest,
-      analytics: SinkAnalyticsService(sink),
+    await _pumpApp(tester, dao: dao, manifest: manifest);
+    expect(find.byKey(const ValueKey('puzzle-card-a1p1'), skipOffstage: false), findsNothing);
+    expect(
+      find.byKey(
+        const ValueKey('puzzle-card-landscapes_1_01'),
+        skipOffstage: false,
+      ),
+      findsNothing,
     );
-    List<RecordedAnalyticsEvent> themeEvents() => [
-      for (final event in sink.events)
-        if (event.name == 'theme_selected') event,
-    ];
-    expect(themeEvents(), isEmpty);
     await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
-    expect(themeEvents(), hasLength(1));
-    expect(themeEvents().single.parameters, {'theme_id': 'animals'});
-    // Opening a second theme while the first is
-    // open fires exactly once, for the second.
-    await _tapInFrame(
-      tester,
-      find.bySemanticsLabel('Landscapes theme, locked'),
+    expect(
+      find.byKey(const ValueKey('puzzle-card-a1p1'), skipOffstage: false),
+      findsOneWidget,
+      reason: 'tapping Animals opens its drawer',
     );
-    expect(themeEvents(), hasLength(2));
-    expect(themeEvents().last.parameters, {'theme_id': 'landscapes'});
-    // Closing that drawer fires nothing.
+    // Opening a second theme while the first is
+    // open shows the second drawer and closes the
+    // first — exactly one drawer at a time.
     await _tapInFrame(
       tester,
       find.bySemanticsLabel('Landscapes theme, locked'),
     );
     expect(
-      themeEvents(),
-      hasLength(2),
-      reason: 'a closing tap never fires theme_selected',
+      find.byKey(
+        const ValueKey('puzzle-card-landscapes_1_01'),
+        skipOffstage: false,
+      ),
+      findsOneWidget,
+      reason: 'tapping Landscapes opens its drawer',
+    );
+    expect(
+      find.byKey(const ValueKey('puzzle-card-a1p1'), skipOffstage: false),
+      findsNothing,
+      reason: 'opening Landscapes closes Animals',
+    );
+    // Tapping the open theme again closes it.
+    await _tapInFrame(
+      tester,
+      find.bySemanticsLabel('Landscapes theme, locked'),
+    );
+    expect(
+      find.byKey(
+        const ValueKey('puzzle-card-landscapes_1_01'),
+        skipOffstage: false,
+      ),
+      findsNothing,
+      reason: 'a closing tap hides the drawer',
     );
 
     // (ii) Standalone: initialising from
@@ -1717,21 +1733,10 @@ void main() {
     // Animals drawer, play a1p1 to completion,
     // "Back to themes" — the Shelf returns with
     // the Animals drawer open, the solved seal on
-    // the tile, the folio count advanced, and no
-    // extra theme_selected for the return.
-    final sink3 = FakeAnalyticsSink();
+    // the tile, the folio count advanced.
     final dao3 = ProgressDao(openDb());
-    await _pumpApp(
-      tester,
-      dao: dao3,
-      manifest: manifest,
-      analytics: SinkAnalyticsService(sink3),
-    );
+    await _pumpApp(tester, dao: dao3, manifest: manifest);
     await _tapInFrame(tester, find.bySemanticsLabel('Animals theme, locked'));
-    int themeCount() =>
-        sink3.events.where((e) => e.name == 'theme_selected').length;
-    expect(themeCount(), 1, reason: 'the one opening tap of this part');
-    final countBeforeLeaving = themeCount();
     await _solveA1p1FromDrawer(tester);
     await tester.tap(find.text('Back to themes'));
     await _pumpReal(tester);
@@ -1745,11 +1750,6 @@ void main() {
       find.bySemanticsLabel('Animals theme, 1 solved, locked'),
       findsOneWidget,
       reason: 'the folio count was reloaded, not left stale',
-    );
-    expect(
-      themeCount(),
-      countBeforeLeaving,
-      reason: 'the deep return fires no theme_selected',
     );
   });
 
