@@ -68,3 +68,12 @@ Dự kiến: `lib/features/menu/menu_screen.dart` (chỉ title + toolbarHeight c
 ## §7 — Điều kiện merge
 
 Lệ chung: contract Opus OK; test viết trước/khoá hash + Opus OK; feat suite xanh, diff test/lock chỉ phần kê khai, CI 5/5, Opus OK + duyệt code-owner đủ 3 khoá → Claude merge. Xong bước: Step 9 + nghiệm thu A23, mắt Paul chấp nhận tiêu đề.
+
+## Erratum 18/12/2026 (§4.4) — nguồn của `s` trong công thức chiều cao
+
+Paul chọn hướng (a) (issue #2 comment `7826938715`): mở PR erratum nhỏ cho contract này trước khi soát tiếp PR test #167. Erratum này không cần §0 mới, vì không đổi quyết định của Paul.
+
+- Công thức Opus ghim ở comment `7819412670` giữ nguyên: `toolbarHeight = max(kToolbarHeight, (MediaQuery.textScalerOf(context).scale(s.fontSize!) * s.height!).ceilToDouble())`.
+- Chỉ sửa nguồn của `s`. Verdict đó lấy `s` từ `AppBarTheme.titleTextStyle` cộng `fontSize: 30`, `fontWeight: FontWeight.w600`; nhưng style đã lưu đó chỉ có Fraunces và màu ink, không có fontSize/weight/height (Opus xác nhận ở comment `7825003886`), nên `s.height!` sẽ ném lỗi — và đó cũng là lý do tiêu đề hôm nay hiệu dụng 14sp mặc định. Nay ghim lại: `s = Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 30, fontWeight: FontWeight.w600)`, chính là style tiêu đề cuối cùng của §2.1; cỡ chữ và height trong công thức lấy từ chính `s`.
+- `titleLarge` đã resolve là Fraunces 22/w400/height 1,27, đúng như §1 ghi. Hệ quả: scale 1,0 và 1,3 AppBar vẫn 56dp; scale 2,0 AppBar cao **77dp** — 77dp là đúng, không phải 78dp (78dp là hệ quả của height 1,3 ghi sai trong hồ sơ PR test, đã được Opus đính chính).
+- Không đổi §0 (30sp, w600, chỉ chữ "Menu"), không đổi công thức `max(kToolbarHeight, …)`, không đổi phạm vi hay bất kỳ mục nào khác của contract này.
