@@ -1,0 +1,4140 @@
+{
+ "step": "CROP-1",
+ "table": "crop1_framing_table",
+ "date": "2026-12-18",
+ "status": "FINAL FOR PAUL SENTENCE (2) - not locked into tests.lock/manifest until Paul posts sentence (2) with this path + sha256 on the PR carrying this table (contract section 7.2)",
+ "paul_decision": "20:19 18/12/2026 AEDT, nguyen van: \"71 crop, 54 original theo so do\" (71 crop, 54 original by the measurements)",
+ "source_measurement": "crop1_framing_table_MEASURED.json sha256 e6196cac04af83c44b386cae877815b37cd0c27da3ebbfacc9a78b9251f66030 (visual_grounding bbox on real play.webp, 2026-12-18)",
+ "counts": {
+  "total": 125,
+  "focal_crop": 71,
+  "original_ratio": 54,
+  "bbox_pass_59": 59,
+  "focal_corrected_12": 12,
+  "bbox_larger_than_square_20": 20,
+  "original_review_34": 34
+ },
+ "rules": [
+  "framing is the final class. crop1_stage_manifest is what the CROP-1 data PR writes: focal_crop for the 71, full (field absent or \"full\") for the 54 originals until the PLAY-1 PR opens original_ratio (contract 2.6).",
+  "focal is written to the manifest for all 71 focal_crop paintings, including [0, 0]. focal=null (the 54 originals) means the manifest focal is left untouched, so existing thumbnail focals stay as they are.",
+  "The 12 focal_corrected focals follow contract 2.3.3: among square positions containing 100% of the bbox, the one putting the bbox centre closest to the frame centre; the non-moving axis keeps the approved value. The 59 bbox_pass paintings keep the focal Paul approved at 16:59.",
+  "landscapes_1_13 (Great Wave): bbox is 1094.4px wide against a 1094px square, centred overflow 0.19/0.21px - inside the <=1px per edge tolerance of contract 4.6, subject_retained_pct 99.96. Every other focal_crop painting has max_bbox_overflow_px <= 0.",
+  "Borderline eye check on real play.webp, 18/12/2026: a1p25 (bbox 5.6px over the square), a1p18 (12.4px), a1p3 (23.8px). In the best-centred square the subject touches or is clipped at both edges at once (tiger paw and tail; rooster hackles and hen tail; leftmost and rightmost ducks), so all three stay original_ratio per contract 2.3.2/2.3.4. Counts stay 71/54 as Paul decided.",
+  "The 34 original_review paintings have no measured bbox (classified original in the eye review Paul approved); subject_bbox_norm is null for them and no crop is ever applied."
+ ],
+ "paintings": [
+  {
+   "id": "a1p1",
+   "theme": "animals",
+   "title": "Weaning the Calves",
+   "w": 1600,
+   "h": 1296,
+   "r": 1.2346,
+   "area_loss_pct_if_square_crop": 19.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "bò mẹ + toàn bộ bê",
+   "subject_bbox_norm": [
+    0.21,
+    0.312,
+    0.87,
+    0.826
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Giữ focal cũ: trọn bò mẹ + toàn bộ bê (kể cả bê nằm phải); chỉ rút sườn núi/hàng rào hai mép",
+   "focal": [
+    -0.15,
+    -0.1
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    129.2,
+    0.0,
+    1296
+   ],
+   "bbox_overflow_px": {
+    "left": -206.8,
+    "top": -404.35,
+    "right": -33.2,
+    "bottom": -225.5
+   },
+   "max_bbox_overflow_px": -33.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p2",
+   "theme": "animals",
+   "title": "The Horse Fair",
+   "w": 1600,
+   "h": 772,
+   "r": 2.0725,
+   "area_loss_pct_if_square_crop": 51.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Panorama chợ ngựa 52%: đàn ngựa trải hết ngang",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p3",
+   "theme": "animals",
+   "title": "Ducks Resting in Sunshine",
+   "w": 1600,
+   "h": 1285,
+   "r": 1.2451,
+   "area_loss_pct_if_square_crop": 19.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "toàn bộ đàn vịt",
+   "subject_bbox_norm": [
+    0.134,
+    0.594,
+    0.952,
+    0.94
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đàn vịt trải trái–phải: x=0.6 vừa chứa vịt nằm trái nhất tới vịt phải nhất (đã thử 0.8/1.0 — sát mép trái hơn); focal cũ [-0.15,0.3] cho thumb sẽ cắt vịt phải, phải đổi",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 23.8
+  },
+  {
+   "id": "a1p4",
+   "theme": "animals",
+   "title": "A Deerhound",
+   "w": 1600,
+   "h": 1211,
+   "r": 1.3212,
+   "area_loss_pct_if_square_crop": 24.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "chó deerhound trọn đầu-đuôi",
+   "subject_bbox_norm": [
+    0.188,
+    0.116,
+    0.809,
+    0.858
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Chó lệch trái; dịch trái trọn đầu-đuôi",
+   "focal": [
+    -0.5,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    97.25,
+    0.0,
+    1211
+   ],
+   "bbox_overflow_px": {
+    "left": -203.55,
+    "top": -140.48,
+    "right": -13.85,
+    "bottom": -171.96
+   },
+   "max_bbox_overflow_px": -13.85,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p5",
+   "theme": "animals",
+   "title": "The Repast of the Lion",
+   "w": 1600,
+   "h": 1126,
+   "r": 1.421,
+   "area_loss_pct_if_square_crop": 29.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "sư tử + trăng",
+   "subject_bbox_norm": [
+    0.365,
+    0.258,
+    0.543,
+    0.943
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: sư tử + trăng giữa rừng",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    237.0,
+    0.0,
+    1126
+   ],
+   "bbox_overflow_px": {
+    "left": -347.0,
+    "top": -290.51,
+    "right": -494.2,
+    "bottom": -64.18
+   },
+   "max_bbox_overflow_px": -64.18,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p6",
+   "theme": "animals",
+   "title": "A Limier Briquet Hound",
+   "w": 1600,
+   "h": 1317,
+   "r": 1.2149,
+   "area_loss_pct_if_square_crop": 17.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "chó săn trọn đầu-đuôi",
+   "subject_bbox_norm": [
+    0.218,
+    0.118,
+    0.813,
+    0.867
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn chó đầu–đuôi, rừng nền rút hai mép",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    141.5,
+    0.0,
+    1317
+   ],
+   "bbox_overflow_px": {
+    "left": -207.3,
+    "top": -155.41,
+    "right": -157.7,
+    "bottom": -175.16
+   },
+   "max_bbox_overflow_px": -155.41,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p7",
+   "theme": "animals",
+   "title": "Tiger in Repose",
+   "w": 1600,
+   "h": 1251,
+   "r": 1.279,
+   "area_loss_pct_if_square_crop": 21.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "hổ nằm trọn đuôi",
+   "subject_bbox_norm": [
+    0.011,
+    0.456,
+    0.923,
+    0.873
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Hổ nằm hơi trái; dịch nhẹ trọn đuôi",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 208.2
+  },
+  {
+   "id": "a1p8",
+   "theme": "animals",
+   "title": "The Start of the Race of the Riderless Horses",
+   "w": 1600,
+   "h": 1393,
+   "r": 1.1486,
+   "area_loss_pct_if_square_crop": 12.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Nhóm xuất phát trải gần hết ngang: ngựa+người giữ ở trái và người giữ ngựa nâu ở phải vượt khung vuông 1393px; đã thử focal 0.6/1.0 đều cắt đôi ngựa/người một phía",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p9",
+   "theme": "animals",
+   "title": "Young Herdsmen with Cows",
+   "w": 1600,
+   "h": 1357,
+   "r": 1.1791,
+   "area_loss_pct_if_square_crop": 15.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "bò + 2 mục đồng",
+   "subject_bbox_norm": [
+    0.444,
+    0.475,
+    0.973,
+    0.77
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bò + 2 mục đồng dồn phải: dịch phải trọn cả nhóm (center cắt mục đồng/bò mép phải); hồ/đồi trái là bối cảnh",
+   "focal": [
+    0.8,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    218.7,
+    0.0,
+    1357
+   ],
+   "bbox_overflow_px": {
+    "left": -491.7,
+    "top": -644.57,
+    "right": -18.9,
+    "bottom": -312.11
+   },
+   "max_bbox_overflow_px": -18.9,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p10",
+   "theme": "animals",
+   "title": "Pheasant and Snake",
+   "w": 1600,
+   "h": 1073,
+   "r": 1.4911,
+   "area_loss_pct_if_square_crop": 32.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Chim ở trái, đuôi dài tới mép phải + rắn giữa: vuông 67% không chứa trọn chim",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p11",
+   "theme": "animals",
+   "title": "The Flood Gate",
+   "w": 1600,
+   "h": 1207,
+   "r": 1.3256,
+   "area_loss_pct_if_square_crop": 24.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "đàn bò + cổng lũ trái",
+   "subject_bbox_norm": [
+    0.108,
+    0.306,
+    0.828,
+    0.88
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bò + cổng lũ trái; dịch trái vừa đủ, bò không chạm mép phải",
+   "focal": [
+    -0.4,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    117.9,
+    0.0,
+    1207
+   ],
+   "bbox_overflow_px": {
+    "left": -54.9,
+    "top": -369.34,
+    "right": -0.1,
+    "bottom": -144.84
+   },
+   "max_bbox_overflow_px": -0.1,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p12",
+   "theme": "animals",
+   "title": "Shepherds and Sheep",
+   "w": 1600,
+   "h": 1197,
+   "r": 1.3367,
+   "area_loss_pct_if_square_crop": 25.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Mục đồng trái + nhóm cừu phải trải ~80% ngang, vuông 75% cắt một phía",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p13",
+   "theme": "animals",
+   "title": "The Animal Creation",
+   "w": 1600,
+   "h": 1080,
+   "r": 1.4815,
+   "area_loss_pct_if_square_crop": 32.5,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Đàn thú trải hết chiều ngang (gấu trái, hươu cao cổ phải)",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p14",
+   "theme": "animals",
+   "title": "Tiger and Cubs",
+   "w": 1600,
+   "h": 1273,
+   "r": 1.2569,
+   "area_loss_pct_if_square_crop": 20.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "hổ mẹ + hổ con",
+   "subject_bbox_norm": [
+    0.322,
+    0.487,
+    0.838,
+    0.796
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Hổ mẹ con phải-giữa; dịch phải bỏ hang tối trống",
+   "focal": [
+    0.5,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    245.25,
+    0.0,
+    1273
+   ],
+   "bbox_overflow_px": {
+    "left": -269.95,
+    "top": -619.95,
+    "right": -177.45,
+    "bottom": -259.69
+   },
+   "max_bbox_overflow_px": -177.45,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p15",
+   "theme": "animals",
+   "title": "Wolf and Fox Hunt",
+   "w": 1600,
+   "h": 1069,
+   "r": 1.4967,
+   "area_loss_pct_if_square_crop": 33.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Cảnh săn đông, ngựa/người ở cả hai mép",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p16",
+   "theme": "animals",
+   "title": "Fish Market",
+   "w": 1600,
+   "h": 1188,
+   "r": 1.3468,
+   "area_loss_pct_if_square_crop": 25.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "người chính + hai sạp cá",
+   "subject_bbox_norm": [
+    0.004,
+    0.062,
+    0.996,
+    0.994
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: đủ mặt người chính + hai sạp cá",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 399.2
+  },
+  {
+   "id": "a1p17",
+   "theme": "animals",
+   "title": "Still Life with Poppy, Insects, and Reptiles",
+   "w": 1254,
+   "h": 1600,
+   "r": 1.2759,
+   "area_loss_pct_if_square_crop": 21.6,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Dọc: hoa anh túc trên đỉnh, bò sát dưới đáy — vuông mất một đầu",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p18",
+   "theme": "animals",
+   "title": "Rooster, Hen and Chicken with Spiderwort",
+   "w": 1600,
+   "h": 1242,
+   "r": 1.2882,
+   "area_loss_pct_if_square_crop": 22.4,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "gà trống + gà mái + gà con",
+   "subject_bbox_norm": [
+    0.145,
+    0.093,
+    0.929,
+    0.798
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Trọn gà trống + gà mái; dịch nhẹ phải tránh chạm đuôi mái",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 12.4
+  },
+  {
+   "id": "a1p19",
+   "theme": "animals",
+   "title": "Cat Catching a Frog",
+   "w": 1229,
+   "h": 1600,
+   "r": 1.3019,
+   "area_loss_pct_if_square_crop": 23.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "mèo + ếch dưới",
+   "subject_bbox_norm": [
+    0.205,
+    0.157,
+    0.856,
+    0.915
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc: hạ khung lấy trọn mèo + ếch dưới",
+   "focal": [
+    0,
+    0.3105
+   ],
+   "focal_before_correction": [
+    0,
+    0.2
+   ],
+   "crop_square_px": [
+    0.0,
+    243.1,
+    1229
+   ],
+   "bbox_overflow_px": {
+    "left": -251.94,
+    "top": -8.1,
+    "right": -176.98,
+    "bottom": -8.1
+   },
+   "max_bbox_overflow_px": -8.1,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p20",
+   "theme": "animals",
+   "title": "Wild Horse Felled by a Tiger",
+   "w": 1600,
+   "h": 1074,
+   "r": 1.4898,
+   "area_loss_pct_if_square_crop": 32.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "hổ + ngựa ngã",
+   "subject_bbox_norm": [
+    0.044,
+    0.196,
+    0.808,
+    0.956
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Hổ/ngựa hơi trái; dịch nhẹ, ngựa không chạm mép",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 148.4
+  },
+  {
+   "id": "a1p21",
+   "theme": "animals",
+   "title": "Maharana Bhim Singh and Retinue Embark on a Hunt",
+   "w": 1600,
+   "h": 1478,
+   "r": 1.0825,
+   "area_loss_pct_if_square_crop": 7.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "cảnh miniature trong khung trong (đoàn tùy tùng + chó)",
+   "subject_bbox_norm": [
+    0.066,
+    0.07,
+    0.913,
+    0.926
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Tranh miniature có khung: khung vuông x=42–1520 chứa đủ cả 2 đường khung trong + toàn đoàn tùy tùng/chó (đã nhìn crop thật); chỉ cắt lề bồi vàng",
+   "focal": [
+    -0.3,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    42.7,
+    0.0,
+    1478
+   ],
+   "bbox_overflow_px": {
+    "left": -62.9,
+    "top": -103.46,
+    "right": -59.9,
+    "bottom": -109.37
+   },
+   "max_bbox_overflow_px": -59.9,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p22",
+   "theme": "animals",
+   "title": "The Third Duke of Dorset's Hunter with a Groom and a Dog",
+   "w": 1600,
+   "h": 1287,
+   "r": 1.2432,
+   "area_loss_pct_if_square_crop": 19.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "ngựa + người giữ ngựa + chó",
+   "subject_bbox_norm": [
+    0.084,
+    0.604,
+    0.559,
+    0.914
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dịch trái: trọn ngựa + người giữ ngựa + chó dưới gốc cây (center cắt người/chó); mây/cây phải là bối cảnh",
+   "focal": [
+    -0.7,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    46.95,
+    0.0,
+    1287
+   ],
+   "bbox_overflow_px": {
+    "left": -87.45,
+    "top": -777.35,
+    "right": -439.55,
+    "bottom": -110.68
+   },
+   "max_bbox_overflow_px": -87.45,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p23",
+   "theme": "animals",
+   "title": "Noah's Ark",
+   "w": 1600,
+   "h": 1010,
+   "r": 1.5842,
+   "area_loss_pct_if_square_crop": 36.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Tàu Noah dài ~80% ngang + hàng thú phải, vuông 63% không đủ",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p24",
+   "theme": "animals",
+   "title": "Peaceable Kingdom",
+   "w": 1600,
+   "h": 1203,
+   "r": 1.33,
+   "area_loss_pct_if_square_crop": 24.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Masterpiece: trẻ trái + nhóm thú tới mép phải, vượt khung vuông",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "a1p25",
+   "theme": "animals",
+   "title": "Young Tiger Playing with Its Mother, from \"L'Artiste\"",
+   "w": 1600,
+   "h": 1092,
+   "r": 1.4652,
+   "area_loss_pct_if_square_crop": 31.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "hai hổ mẹ con",
+   "subject_bbox_norm": [
+    0.172,
+    0.196,
+    0.858,
+    0.748
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn hai hổ trong bản in",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 5.6
+  },
+  {
+   "id": "landmarks_1_01",
+   "theme": "landmarks",
+   "title": "Views of Rome: The Colosseum",
+   "w": 1600,
+   "h": 1133,
+   "r": 1.4122,
+   "area_loss_pct_if_square_crop": 29.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Đấu trường oval tràn hết ngang, vuông cắt hai bên công trình",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_02",
+   "theme": "landmarks",
+   "title": "The Square of Saint Mark's, Venice",
+   "w": 1600,
+   "h": 1184,
+   "r": 1.3514,
+   "area_loss_pct_if_square_crop": 26.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "Nhà thờ Saint Mark (Basilica) trọn vẹn",
+   "subject_bbox_norm": [
+    0.0,
+    0.21,
+    0.478,
+    0.765
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Nhà thờ St Mark mép trái; dịch mạnh trái, cung điện rút bối cảnh",
+   "focal": [
+    -1.0,
+    0
+   ],
+   "focal_before_correction": [
+    -0.8,
+    0
+   ],
+   "crop_square_px": [
+    0.0,
+    0.0,
+    1184
+   ],
+   "bbox_overflow_px": {
+    "left": 0.0,
+    "top": -248.64,
+    "right": -419.2,
+    "bottom": -278.24
+   },
+   "max_bbox_overflow_px": 0.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_03",
+   "theme": "landmarks",
+   "title": "Views of Rome: The Pantheon",
+   "w": 1600,
+   "h": 1112,
+   "r": 1.4388,
+   "area_loss_pct_if_square_crop": 30.5,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Đền Pantheon trọn mặt tiền và mái vòm",
+   "subject_bbox_norm": [
+    0.112,
+    0.027,
+    0.917,
+    0.875
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Giữ focal cũ: trọn mặt tiền + mái vòm Pantheon",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 176.0
+  },
+  {
+   "id": "landmarks_1_04",
+   "theme": "landmarks",
+   "title": "The Grand Canal with the Rialto Bridge and the Fondaco dei Tedeschi, Venice",
+   "w": 1600,
+   "h": 1200,
+   "r": 1.3333,
+   "area_loss_pct_if_square_crop": 25.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "Cầu Rialto và tòa Fondaco dei Tedeschi",
+   "subject_bbox_norm": [
+    0.025,
+    0.278,
+    0.458,
+    0.76
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Cầu Rialto + Fondaco giữa; dịch nhẹ phải",
+   "focal": [
+    -1.0,
+    0
+   ],
+   "focal_before_correction": [
+    0.1,
+    0
+   ],
+   "crop_square_px": [
+    0.0,
+    0.0,
+    1200
+   ],
+   "bbox_overflow_px": {
+    "left": -40.0,
+    "top": -333.6,
+    "right": -467.2,
+    "bottom": -288.0
+   },
+   "max_bbox_overflow_px": -40.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_05",
+   "theme": "landmarks",
+   "title": "Saint Peter's from the Tiber",
+   "w": 1600,
+   "h": 1144,
+   "r": 1.3986,
+   "area_loss_pct_if_square_crop": 28.5,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Nhà thờ Saint Peter trọn mái vòm",
+   "subject_bbox_norm": [
+    0.496,
+    0.433,
+    0.659,
+    0.643
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Mái vòm St Peter giữa, cây trái; dịch nhẹ trái",
+   "focal": [
+    -0.2,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    182.4,
+    0.0,
+    1144
+   ],
+   "bbox_overflow_px": {
+    "left": -611.2,
+    "top": -495.35,
+    "right": -272.0,
+    "bottom": -408.41
+   },
+   "max_bbox_overflow_px": -272.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_06",
+   "theme": "landmarks",
+   "title": "Eiffel Tower",
+   "w": 1600,
+   "h": 1035,
+   "r": 1.5459,
+   "area_loss_pct_if_square_crop": 35.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Tháp Eiffel",
+   "subject_bbox_norm": [
+    0.05,
+    0.008,
+    0.54,
+    0.535
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Tháp Eiffel mép trái; lấy trọn chân tháp + đài phun nước",
+   "focal": [
+    -0.9,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    28.25,
+    0.0,
+    1035
+   ],
+   "bbox_overflow_px": {
+    "left": -51.75,
+    "top": -8.28,
+    "right": -199.25,
+    "bottom": -481.27
+   },
+   "max_bbox_overflow_px": -8.28,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_07",
+   "theme": "landmarks",
+   "title": "Westminster Bridge, or Westminster Clock Tower",
+   "w": 1600,
+   "h": 1151,
+   "r": 1.3901,
+   "area_loss_pct_if_square_crop": 28.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Tháp đồng hồ Westminster (Big Ben)",
+   "subject_bbox_norm": [
+    0.394,
+    0.357,
+    0.43,
+    0.612
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Tháp đồng hồ trái-giữa; dịch trái",
+   "focal": [
+    -0.5,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    112.25,
+    0.0,
+    1151
+   ],
+   "bbox_overflow_px": {
+    "left": -518.15,
+    "top": -410.91,
+    "right": -575.25,
+    "bottom": -446.59
+   },
+   "max_bbox_overflow_px": -410.91,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_08",
+   "theme": "landmarks",
+   "title": "London As It Is: Westminster, from Waterloo Bridge",
+   "w": 1600,
+   "h": 660,
+   "r": 2.4242,
+   "area_loss_pct_if_square_crop": 58.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Panorama 59%: nhà máy trái, Westminster xa giữa-phải",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_09",
+   "theme": "landmarks",
+   "title": "The Ramparts, Mont St. Michel, France",
+   "w": 1600,
+   "h": 1169,
+   "r": 1.3687,
+   "area_loss_pct_if_square_crop": 26.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Thành Mont Saint-Michel và tường thành, gồm tháp tròn",
+   "subject_bbox_norm": [
+    0.005,
+    0.014,
+    0.925,
+    0.698
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Thành Mont St Michel trái-giữa; tháp tròn không chạm mép phải",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 303.0
+  },
+  {
+   "id": "landmarks_1_10",
+   "theme": "landmarks",
+   "title": "Westminster Palace",
+   "w": 1600,
+   "h": 1169,
+   "r": 1.3687,
+   "area_loss_pct_if_square_crop": 26.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Cung Westminster trọn vẹn",
+   "subject_bbox_norm": [
+    0.255,
+    0.36,
+    0.645,
+    0.605
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn cung Westminster trong lòng bản in",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    215.5,
+    0.0,
+    1169
+   ],
+   "bbox_overflow_px": {
+    "left": -192.5,
+    "top": -420.84,
+    "right": -352.5,
+    "bottom": -461.75
+   },
+   "max_bbox_overflow_px": -192.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_11",
+   "theme": "landmarks",
+   "title": "South Wind, Clear Sky (Red Fuji), from Thirty-six Views of Mount Fuji",
+   "w": 1600,
+   "h": 1096,
+   "r": 1.4599,
+   "area_loss_pct_if_square_crop": 31.5,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "Toàn bộ núi Fuji đỏ, từ chân núi tới đỉnh",
+   "subject_bbox_norm": [
+    0.313,
+    0.188,
+    0.98,
+    0.915
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đỉnh Fuji đỏ phải; dịch phải trọn đỉnh, chân núi là bối cảnh",
+   "focal": [
+    0.9302,
+    0
+   ],
+   "focal_before_correction": [
+    0.6,
+    0
+   ],
+   "crop_square_px": [
+    486.41,
+    0.0,
+    1096
+   ],
+   "bbox_overflow_px": {
+    "left": -14.39,
+    "top": -206.05,
+    "right": -14.41,
+    "bottom": -93.16
+   },
+   "max_bbox_overflow_px": -14.39,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_12",
+   "theme": "landmarks",
+   "title": "Agra. View of the Taj from the Garden",
+   "w": 1600,
+   "h": 1333,
+   "r": 1.2003,
+   "area_loss_pct_if_square_crop": 16.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Lăng Taj Mahal trọn vòm chính và các tháp nhỏ",
+   "subject_bbox_norm": [
+    0.338,
+    0.197,
+    0.806,
+    0.692
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn vòm Taj Mahal + tháp nhỏ phải + lối vườn; cây khung hai mép rút bối cảnh",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    133.5,
+    0.0,
+    1333
+   ],
+   "bbox_overflow_px": {
+    "left": -407.3,
+    "top": -262.6,
+    "right": -176.9,
+    "bottom": -410.56
+   },
+   "max_bbox_overflow_px": -176.9,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_13",
+   "theme": "landmarks",
+   "title": "Doorway Through an Inner Enclosure, Angkor Wat, Cambodia",
+   "w": 1250,
+   "h": 1600,
+   "r": 1.28,
+   "area_loss_pct_if_square_crop": 21.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Cổng đá chạm khắc và tháp đền Angkor Wat trọn vẹn",
+   "subject_bbox_norm": [
+    0.014,
+    0.07,
+    0.976,
+    0.976
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc: hạ nhẹ lấy trọn cổng Angkor + hoa văn trên",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 199.6
+  },
+  {
+   "id": "landmarks_1_14",
+   "theme": "landmarks",
+   "title": "View of the Great Wall, China",
+   "w": 1600,
+   "h": 1268,
+   "r": 1.2618,
+   "area_loss_pct_if_square_crop": 20.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Vạn Lý Trường Thành, toàn bộ đoạn tường và tháp thấy được",
+   "subject_bbox_norm": [
+    0.175,
+    0.0,
+    1.0,
+    0.47
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: sườn núi + Vạn Lý Trường Thành",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 52.0
+  },
+  {
+   "id": "landmarks_1_15",
+   "theme": "landmarks",
+   "title": "Rain Below the Mountain, from Thirty-six Views of Mount Fuji",
+   "w": 1600,
+   "h": 1080,
+   "r": 1.4815,
+   "area_loss_pct_if_square_crop": 32.5,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Núi Fuji trọn vẹn cùng tia chớp dưới núi",
+   "subject_bbox_norm": [
+    0.012,
+    0.117,
+    0.978,
+    0.977
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đỉnh Fuji + tia chớp dưới phải; dịch phải",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 465.6
+  },
+  {
+   "id": "landmarks_1_16",
+   "theme": "landmarks",
+   "title": "Egypt and Nubia, Volume I: The Great Sphinx, Pyramids of Gezeeh",
+   "w": 1600,
+   "h": 1089,
+   "r": 1.4692,
+   "area_loss_pct_if_square_crop": 31.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Tượng Nhân Sư và các kim tự tháp Giza",
+   "subject_bbox_norm": [
+    0.085,
+    0.205,
+    0.975,
+    0.79
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: Nhân Sư giữa, đủ hai đỉnh kim tự tháp",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 335.0
+  },
+  {
+   "id": "landmarks_1_17",
+   "theme": "landmarks",
+   "title": "Egypt and Nubia, Volume II: Pyramids of Geezeh",
+   "w": 1600,
+   "h": 1137,
+   "r": 1.4072,
+   "area_loss_pct_if_square_crop": 28.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Hai kim tự tháp Giza, trọn chân tới đỉnh",
+   "subject_bbox_norm": [
+    0.022,
+    0.353,
+    0.818,
+    0.592
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Hai kim tự tháp lệch trái; dịch trái đủ chân cả hai",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 136.6
+  },
+  {
+   "id": "landmarks_1_18",
+   "theme": "landmarks",
+   "title": "Jerusalem from the Mount of Olives",
+   "w": 1600,
+   "h": 1073,
+   "r": 1.4911,
+   "area_loss_pct_if_square_crop": 32.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "Đường chân trời thành Jerusalem gồm tường thành và mái vòm",
+   "subject_bbox_norm": [
+    0.115,
+    0.32,
+    0.955,
+    0.475
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đường chân trời Jerusalem giữa; dịch nhẹ",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 271.0
+  },
+  {
+   "id": "landmarks_1_19",
+   "theme": "landmarks",
+   "title": "El Deir, Petra",
+   "w": 1600,
+   "h": 1125,
+   "r": 1.4222,
+   "area_loss_pct_if_square_crop": 29.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Mặt tiền đền El Deir đục đá ở Petra trọn vẹn",
+   "subject_bbox_norm": [
+    0.236,
+    0.23,
+    0.498,
+    0.68
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đền Petra trái-giữa; dịch trái, vẫn còn nhóm người dưới",
+   "focal": [
+    -0.5,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    118.75,
+    0.0,
+    1125
+   ],
+   "bbox_overflow_px": {
+    "left": -258.85,
+    "top": -258.75,
+    "right": -446.95,
+    "bottom": -360.0
+   },
+   "max_bbox_overflow_px": -258.75,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_20",
+   "theme": "landmarks",
+   "title": "Ruins of the Parthenon",
+   "w": 1600,
+   "h": 836,
+   "r": 1.9139,
+   "area_loss_pct_if_square_crop": 47.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Tàn tích đền Parthenon chính trọn vẹn",
+   "subject_bbox_norm": [
+    0.0,
+    0.274,
+    0.316,
+    0.695
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Parthenon mép trái: lấy hết trái, trọn đền chính (mất đền phụ xa phải)",
+   "focal": [
+    -1,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    0.0,
+    0.0,
+    836
+   ],
+   "bbox_overflow_px": {
+    "left": 0.0,
+    "top": -229.06,
+    "right": -330.4,
+    "bottom": -254.98
+   },
+   "max_bbox_overflow_px": 0.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_21",
+   "theme": "landmarks",
+   "title": "Liberty Enlightening the World, Offered to the City of Paris by the Americans",
+   "w": 1325,
+   "h": 1600,
+   "r": 1.2075,
+   "area_loss_pct_if_square_crop": 17.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Bản in dọc vòm: đuốc tượng Liberty trên (mực y=146) tới đám đông dưới (y=1536) = 1391px > khung vuông 1325px; vuông nào cũng mất đuốc hoặc cắt đám đông/vòm",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_22",
+   "theme": "landmarks",
+   "title": "The Great Bartholdi Statue – Liberty Enlightening the World",
+   "w": 1218,
+   "h": 1600,
+   "r": 1.3136,
+   "area_loss_pct_if_square_crop": 23.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Tượng Nữ thần Tự do trọn đuốc và bệ",
+   "subject_bbox_norm": [
+    0.372,
+    0.114,
+    0.636,
+    0.706
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc: nâng khung trọn đuốc + tượng + bệ",
+   "focal": [
+    0,
+    -0.2
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    0.0,
+    152.8,
+    1218
+   ],
+   "bbox_overflow_px": {
+    "left": -453.1,
+    "top": -29.6,
+    "right": -443.35,
+    "bottom": -241.2
+   },
+   "max_bbox_overflow_px": -29.6,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_23",
+   "theme": "landmarks",
+   "title": "Brooklyn Bridge Late Afternoon",
+   "w": 1600,
+   "h": 1020,
+   "r": 1.5686,
+   "area_loss_pct_if_square_crop": 36.3,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Bản in có viền + chữ tích hợp, cầu trải hết ngang",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_24",
+   "theme": "landmarks",
+   "title": "Niagara",
+   "w": 1600,
+   "h": 743,
+   "r": 2.1534,
+   "area_loss_pct_if_square_crop": 53.6,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Masterpiece Niagara 54%: cung thác trải hết ngang",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landmarks_1_25",
+   "theme": "landmarks",
+   "title": "A General View of the Falls of Niagara",
+   "w": 1600,
+   "h": 1147,
+   "r": 1.3949,
+   "area_loss_pct_if_square_crop": 28.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "Cả hai thác Niagara",
+   "subject_bbox_norm": [
+    0.15,
+    0.432,
+    0.785,
+    0.618
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: đủ cả hai thác",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    226.5,
+    0.0,
+    1147
+   ],
+   "bbox_overflow_px": {
+    "left": -13.5,
+    "top": -495.5,
+    "right": -117.5,
+    "bottom": -438.15
+   },
+   "max_bbox_overflow_px": -13.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_01",
+   "theme": "landscapes",
+   "title": "View from Mount Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow",
+   "w": 1600,
+   "h": 1086,
+   "r": 1.4733,
+   "area_loss_pct_if_square_crop": 32.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "vòng khúc sông Oxbow ôm bán đảo ruộng + gò đồi rừng xanh trái-giữa",
+   "subject_bbox_norm": [
+    0.18,
+    0.53,
+    0.804,
+    0.89
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Giữ focal cũ: khúc sông Oxbow + đồi",
+   "focal": [
+    -0.0498,
+    0.2
+   ],
+   "focal_before_correction": [
+    0.25,
+    0.2
+   ],
+   "crop_square_px": [
+    244.2,
+    0.0,
+    1086
+   ],
+   "bbox_overflow_px": {
+    "left": -43.8,
+    "top": -575.58,
+    "right": -43.8,
+    "bottom": -119.46
+   },
+   "max_bbox_overflow_px": -43.8,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_02",
+   "theme": "landscapes",
+   "title": "Jalais Hill, Pontoise",
+   "w": 1600,
+   "h": 1216,
+   "r": 1.3158,
+   "area_loss_pct_if_square_crop": 24.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "nhà làng + đường mòn giữa",
+   "subject_bbox_norm": [
+    0.096,
+    0.435,
+    0.793,
+    0.987
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Giữ focal cũ: làng + đường mòn giữa",
+   "focal": [
+    -0.4625,
+    0.1
+   ],
+   "focal_before_correction": [
+    0,
+    0.1
+   ],
+   "crop_square_px": [
+    103.2,
+    0.0,
+    1216
+   ],
+   "bbox_overflow_px": {
+    "left": -50.4,
+    "top": -528.96,
+    "right": -50.4,
+    "bottom": -15.81
+   },
+   "max_bbox_overflow_px": -15.81,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_03",
+   "theme": "landscapes",
+   "title": "Delaware Water Gap",
+   "w": 1600,
+   "h": 1151,
+   "r": 1.3901,
+   "area_loss_pct_if_square_crop": 28.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "trọn cung cầu vồng nhìn thấy",
+   "subject_bbox_norm": [
+    0.138,
+    0.11,
+    0.49,
+    0.565
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Cầu vồng trái; dịch trái giữ trọn cung cầu vồng + sông",
+   "focal": [
+    -0.5,
+    0.15
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    112.25,
+    0.0,
+    1151
+   ],
+   "bbox_overflow_px": {
+    "left": -108.55,
+    "top": -126.61,
+    "right": -479.25,
+    "bottom": -500.69
+   },
+   "max_bbox_overflow_px": -108.55,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_04",
+   "theme": "landscapes",
+   "title": "Hudson River Scene",
+   "w": 1600,
+   "h": 1067,
+   "r": 1.4995,
+   "area_loss_pct_if_square_crop": 33.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "thung lũng sông Hudson giữa các đồi",
+   "subject_bbox_norm": [
+    0.285,
+    0.44,
+    0.825,
+    0.635
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: thung lũng Hudson giữa",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    266.5,
+    0.0,
+    1067
+   ],
+   "bbox_overflow_px": {
+    "left": -189.5,
+    "top": -469.48,
+    "right": -13.5,
+    "bottom": -389.46
+   },
+   "max_bbox_overflow_px": -13.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_05",
+   "theme": "landscapes",
+   "title": "View on the Catskill—Early Autumn",
+   "w": 1600,
+   "h": 993,
+   "r": 1.6113,
+   "area_loss_pct_if_square_crop": 37.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "thung lũng giữa + hồ",
+   "subject_bbox_norm": [
+    0.232,
+    0.508,
+    0.812,
+    0.942
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: thung lũng + hồ; cây khung hai bên rút bối cảnh",
+   "focal": [
+    0.116,
+    0
+   ],
+   "focal_before_correction": [
+    0,
+    0
+   ],
+   "crop_square_px": [
+    338.71,
+    0.0,
+    993
+   ],
+   "bbox_overflow_px": {
+    "left": -32.49,
+    "top": -504.44,
+    "right": -32.51,
+    "bottom": -57.59
+   },
+   "max_bbox_overflow_px": -32.49,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_06",
+   "theme": "landscapes",
+   "title": "The Rocky Mountains, Lander's Peak",
+   "w": 1600,
+   "h": 958,
+   "r": 1.6701,
+   "area_loss_pct_if_square_crop": 40.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "đỉnh Lander tuyết giữa + thác đổ xuống hồ + nhóm ngựa/người giữa đồng cỏ",
+   "subject_bbox_norm": [
+    0.383,
+    0.1,
+    0.702,
+    0.882
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: đỉnh Lander + thác + trại giữa",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    321.0,
+    0.0,
+    958
+   ],
+   "bbox_overflow_px": {
+    "left": -291.8,
+    "top": -95.8,
+    "right": -155.8,
+    "bottom": -113.04
+   },
+   "max_bbox_overflow_px": -95.8,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_07",
+   "theme": "landscapes",
+   "title": "Merced River, Yosemite Valley",
+   "w": 1600,
+   "h": 1148,
+   "r": 1.3937,
+   "area_loss_pct_if_square_crop": 28.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "đỉnh đá Yosemite chính trái-giữa",
+   "subject_bbox_norm": [
+    0.257,
+    0.238,
+    0.612,
+    0.737
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đỉnh Yosemite trái-giữa; dịch nhẹ trái",
+   "focal": [
+    -0.3,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    158.2,
+    0.0,
+    1148
+   ],
+   "bbox_overflow_px": {
+    "left": -253.0,
+    "top": -273.22,
+    "right": -327.0,
+    "bottom": -301.92
+   },
+   "max_bbox_overflow_px": -253.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_08",
+   "theme": "landscapes",
+   "title": "Heart of the Andes",
+   "w": 1600,
+   "h": 879,
+   "r": 1.8203,
+   "area_loss_pct_if_square_crop": 45.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "núi chính + thác phải-giữa",
+   "subject_bbox_norm": [
+    0.01,
+    0.14,
+    0.79,
+    0.865
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Núi chính + thác phải-giữa (đỉnh tuyết xa trái bị rút)",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 369.0
+  },
+  {
+   "id": "landscapes_1_09",
+   "theme": "landscapes",
+   "title": "The Mountain Ford",
+   "w": 1600,
+   "h": 1120,
+   "r": 1.4286,
+   "area_loss_pct_if_square_crop": 30.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "đỉnh núi + ngựa qua suối giữa",
+   "subject_bbox_norm": [
+    0.313,
+    0.188,
+    0.622,
+    0.876
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đỉnh núi + ngựa qua suối giữa",
+   "focal": [
+    0.1,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    264.0,
+    0.0,
+    1120
+   ],
+   "bbox_overflow_px": {
+    "left": -236.8,
+    "top": -210.56,
+    "right": -388.8,
+    "bottom": -138.88
+   },
+   "max_bbox_overflow_px": -138.88,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_10",
+   "theme": "landscapes",
+   "title": "View from the Other Side of Fuji from the Minobu River (Minobugawa ura Fuji), from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+   "w": 1600,
+   "h": 1084,
+   "r": 1.476,
+   "area_loss_pct_if_square_crop": 32.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "Fuji trái-giữa + cây lớn trọn tán bên phải",
+   "subject_bbox_norm": [
+    0.34,
+    0.193,
+    0.912,
+    0.707
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Fuji trái-giữa + cây phải; dịch phải trọn tán cây",
+   "focal": [
+    0.7814,
+    0
+   ],
+   "focal_before_correction": [
+    0.3,
+    0
+   ],
+   "crop_square_px": [
+    459.6,
+    0.0,
+    1084
+   ],
+   "bbox_overflow_px": {
+    "left": -84.4,
+    "top": -209.21,
+    "right": -84.4,
+    "bottom": -317.61
+   },
+   "max_bbox_overflow_px": -84.4,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_11",
+   "theme": "landscapes",
+   "title": "The Calm Sea",
+   "w": 1600,
+   "h": 1304,
+   "r": 1.227,
+   "area_loss_pct_if_square_crop": 18.5,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "thuyền bãi cát + thuyền nhỏ phải + buồm xa trái",
+   "subject_bbox_norm": [
+    0.236,
+    0.723,
+    0.853,
+    0.918
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dịch nhẹ phải: trọn thuyền bãi cát + thuyền nhỏ phải + buồm xa trái; biển/mây là bối cảnh kéo dài",
+   "focal": [
+    0.3,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    192.4,
+    0.0,
+    1304
+   ],
+   "bbox_overflow_px": {
+    "left": -185.2,
+    "top": -942.79,
+    "right": -131.6,
+    "bottom": -106.93
+   },
+   "max_bbox_overflow_px": -106.93,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_12",
+   "theme": "landscapes",
+   "title": "Shore and Surf, Nassau",
+   "w": 1600,
+   "h": 1126,
+   "r": 1.421,
+   "area_loss_pct_if_square_crop": 29.6,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "sóng chính giữa",
+   "subject_bbox_norm": [
+    0.145,
+    0.44,
+    0.9,
+    0.74
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: sóng chính giữa",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 82.0
+  },
+  {
+   "id": "landscapes_1_13",
+   "theme": "landscapes",
+   "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), or The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei)",
+   "w": 1600,
+   "h": 1094,
+   "r": 1.4625,
+   "area_loss_pct_if_square_crop": 31.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "sóng lớn trái + Fuji giữa-phải",
+   "subject_bbox_norm": [
+    0.01,
+    0.097,
+    0.694,
+    0.76
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Sóng lớn trái + Fuji giữa-phải; dịch trái đủ cả hai",
+   "focal": [
+    -0.936,
+    0
+   ],
+   "focal_before_correction": [
+    -0.35,
+    0
+   ],
+   "crop_square_px": [
+    16.19,
+    0.0,
+    1094
+   ],
+   "bbox_overflow_px": {
+    "left": 0.19,
+    "top": -106.12,
+    "right": 0.21,
+    "bottom": -262.56
+   },
+   "max_bbox_overflow_px": 0.21,
+   "subject_retained_pct": 99.96
+  },
+  {
+   "id": "landscapes_1_14",
+   "theme": "landscapes",
+   "title": "Stage Fort across Gloucester Harbor",
+   "w": 1600,
+   "h": 959,
+   "r": 1.6684,
+   "area_loss_pct_if_square_crop": 40.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "thuyền buồm hai cột trái-giữa + đầu mũi đá Stage Fort với tảng đá tròn giữa tranh",
+   "subject_bbox_norm": [
+    0.246,
+    0.55,
+    0.611,
+    0.806
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Thuyền buồm trái + mũi Stage Fort; dịch trái",
+   "focal": [
+    -0.4,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    192.3,
+    0.0,
+    959
+   ],
+   "bbox_overflow_px": {
+    "left": -201.3,
+    "top": -527.45,
+    "right": -173.7,
+    "bottom": -186.05
+   },
+   "max_bbox_overflow_px": -173.7,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_15",
+   "theme": "landscapes",
+   "title": "The Gulf Stream",
+   "w": 1600,
+   "h": 970,
+   "r": 1.6495,
+   "area_loss_pct_if_square_crop": 39.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "thuyền nhỏ có người + cá mập vây quanh",
+   "subject_bbox_norm": [
+    0.272,
+    0.385,
+    0.69,
+    0.73
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn thuyền + cá mập",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    315.0,
+    0.0,
+    970
+   ],
+   "bbox_overflow_px": {
+    "left": -120.2,
+    "top": -373.45,
+    "right": -181.0,
+    "bottom": -261.9
+   },
+   "max_bbox_overflow_px": -120.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_16",
+   "theme": "landscapes",
+   "title": "The Beeches",
+   "w": 1279,
+   "h": 1600,
+   "r": 1.251,
+   "area_loss_pct_if_square_crop": 20.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "tán cây dẻ gai + lối mòn dưới cây",
+   "subject_bbox_norm": [
+    0.008,
+    0.005,
+    0.99,
+    0.995
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc: nâng nhẹ lấy tán cây + lối mòn",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 305.0
+  },
+  {
+   "id": "landscapes_1_17",
+   "theme": "landscapes",
+   "title": "Allée of Chestnut Trees",
+   "w": 1600,
+   "h": 1316,
+   "r": 1.2158,
+   "area_loss_pct_if_square_crop": 17.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "thân hàng cây dẻ dọc đường + xe ngựa + hai người đi bộ trái-giữa",
+   "subject_bbox_norm": [
+    0.108,
+    0.008,
+    0.857,
+    0.965
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dịch nhẹ trái: hàng dẻ + xe ngựa + người đi bộ + mặt sông; cây/cỏ mép phải rút bối cảnh",
+   "focal": [
+    -0.3,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    99.4,
+    0.0,
+    1316
+   ],
+   "bbox_overflow_px": {
+    "left": -73.4,
+    "top": -10.53,
+    "right": -44.2,
+    "bottom": -46.06
+   },
+   "max_bbox_overflow_px": -10.53,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_18",
+   "theme": "landscapes",
+   "title": "The Flowering Orchard",
+   "w": 1184,
+   "h": 1600,
+   "r": 1.3514,
+   "area_loss_pct_if_square_crop": 26.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "trọn tán cây vườn hoa",
+   "subject_bbox_norm": [
+    0.002,
+    0.002,
+    0.997,
+    0.575
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc: nâng khung trọn tán cây vườn hoa",
+   "focal": [
+    0,
+    -1.0
+   ],
+   "focal_before_correction": [
+    0,
+    -0.3
+   ],
+   "crop_square_px": [
+    0.0,
+    0.0,
+    1184
+   ],
+   "bbox_overflow_px": {
+    "left": -2.37,
+    "top": -3.2,
+    "right": -3.55,
+    "bottom": -264.0
+   },
+   "max_bbox_overflow_px": -2.37,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_19",
+   "theme": "landscapes",
+   "title": "Indian Summer",
+   "w": 1337,
+   "h": 1600,
+   "r": 1.1967,
+   "area_loss_pct_if_square_crop": 16.4,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "cây thu chính trọn tán+thân + hồ + người ngồi bờ",
+   "subject_bbox_norm": [
+    0.172,
+    0.007,
+    0.99,
+    0.852
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dọc, nâng khung: trọn tán thu chính + thân cây + hồ + người ngồi bờ; chỉ rút thảm lá tiền cảnh dưới cùng",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 15.0
+  },
+  {
+   "id": "landscapes_1_20",
+   "theme": "landscapes",
+   "title": "Winter Landscape, Holland",
+   "w": 1600,
+   "h": 1315,
+   "r": 1.2167,
+   "area_loss_pct_if_square_crop": 17.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "nhà tuyết + cầu/tháp + người trượt băng + 2 người đường tuyết trái",
+   "subject_bbox_norm": [
+    0.229,
+    0.597,
+    0.881,
+    0.862
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Dịch nhẹ trái: nhà tuyết + cầu/tháp + người trượt băng + 2 người đường tuyết trái; trời/mặt băng phải là bối cảnh",
+   "focal": [
+    -0.2,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    114.0,
+    0.0,
+    1315
+   ],
+   "bbox_overflow_px": {
+    "left": -252.4,
+    "top": -785.05,
+    "right": -19.4,
+    "bottom": -181.47
+   },
+   "max_bbox_overflow_px": -19.4,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_21",
+   "theme": "landscapes",
+   "title": "Wheat Field with Cypresses",
+   "w": 1600,
+   "h": 1259,
+   "r": 1.2708,
+   "area_loss_pct_if_square_crop": 21.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "toàn bộ cây bách gồm cây mép phải",
+   "subject_bbox_norm": [
+    0.709,
+    0.038,
+    0.938,
+    0.708
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Cây bách mép phải; dịch phải tránh cắt bách",
+   "focal": [
+    1.0,
+    0
+   ],
+   "focal_before_correction": [
+    0.3,
+    0
+   ],
+   "crop_square_px": [
+    341.0,
+    0.0,
+    1259
+   ],
+   "bbox_overflow_px": {
+    "left": -793.4,
+    "top": -47.84,
+    "right": -99.2,
+    "bottom": -367.63
+   },
+   "max_bbox_overflow_px": -47.84,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_22",
+   "theme": "landscapes",
+   "title": "The Harvest, Pontoise (La Récolte, Pontoise)",
+   "w": 1600,
+   "h": 1319,
+   "r": 1.213,
+   "area_loss_pct_if_square_crop": 17.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "cả 3 người gặt + đồi cây sau",
+   "subject_bbox_norm": [
+    0.258,
+    0.011,
+    0.756,
+    0.838
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn cả 3 người gặt + đồi cây sau; vườn hai mép rút bối cảnh",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    140.5,
+    0.0,
+    1319
+   ],
+   "bbox_overflow_px": {
+    "left": -272.3,
+    "top": -14.51,
+    "right": -249.9,
+    "bottom": -213.68
+   },
+   "max_bbox_overflow_px": -14.51,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_23",
+   "theme": "landscapes",
+   "title": "Haystacks: Autumn",
+   "w": 1600,
+   "h": 1236,
+   "r": 1.2945,
+   "area_loss_pct_if_square_crop": 22.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "đống rơm + đàn cừu",
+   "subject_bbox_norm": [
+    0.06,
+    0.216,
+    0.892,
+    0.858
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đống rơm + đàn cừu hơi trái",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 95.2
+  },
+  {
+   "id": "landscapes_1_24",
+   "theme": "landscapes",
+   "title": "Wheat Fields",
+   "w": 1600,
+   "h": 1232,
+   "r": 1.2987,
+   "area_loss_pct_if_square_crop": 23.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "focal_corrected_12",
+   "subject": "đường + cụm cây phải-giữa",
+   "subject_bbox_norm": [
+    0.25,
+    0.56,
+    0.994,
+    0.992
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Đường + cụm cây phải-giữa; dịch nhẹ phải",
+   "focal": [
+    1.0,
+    0
+   ],
+   "focal_before_correction": [
+    0.2,
+    0
+   ],
+   "crop_square_px": [
+    368.0,
+    0.0,
+    1232
+   ],
+   "bbox_overflow_px": {
+    "left": -32.0,
+    "top": -689.92,
+    "right": -9.6,
+    "bottom": -9.86
+   },
+   "max_bbox_overflow_px": -9.6,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "landscapes_1_25",
+   "theme": "landscapes",
+   "title": "The Veteran in a New Field",
+   "w": 1600,
+   "h": 1011,
+   "r": 1.5826,
+   "area_loss_pct_if_square_crop": 36.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "người gặt giữa gồm trọn lưỡi hái bên trái",
+   "subject_bbox_norm": [
+    0.176,
+    0.189,
+    0.593,
+    0.722
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Người gặt giữa, lưỡi hái trái; dịch trái trọn hái",
+   "focal": [
+    -0.3,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    206.15,
+    0.0,
+    1011
+   ],
+   "bbox_overflow_px": {
+    "left": -75.45,
+    "top": -191.08,
+    "right": -268.35,
+    "bottom": -281.06
+   },
+   "max_bbox_overflow_px": -75.45,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_01",
+   "theme": "maps",
+   "title": "Nova Totius Terrarum Orbis — World Map in Two Hemispheres",
+   "w": 1600,
+   "h": 1355,
+   "r": 1.1808,
+   "area_loss_pct_if_square_crop": 15.3,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Hai bán cầu thế giới + trang trí: lòng in 1464px > khung 1355px, vuông cắt cả hai vòng bán cầu",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_02",
+   "theme": "maps",
+   "title": "Chart of the World Voyages of Spilbergen and Le Maire, 1614–1617",
+   "w": 1600,
+   "h": 1164,
+   "r": 1.3746,
+   "area_loss_pct_if_square_crop": 27.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Bản đồ thế giới oval toàn tấm + khung/chữ",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_03",
+   "theme": "maps",
+   "title": "Orbis Terrarum Nova — New and Most Accurate Map of the Whole World",
+   "w": 1600,
+   "h": 1317,
+   "r": 1.2149,
+   "area_loss_pct_if_square_crop": 17.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Hai bán cầu + tiêu đề/nhân vật: lòng in 1540px > khung 1317px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_04",
+   "theme": "maps",
+   "title": "Polynesia and the South Pacific",
+   "w": 1600,
+   "h": 1451,
+   "r": 1.1027,
+   "area_loss_pct_if_square_crop": 9.3,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản đồ đã in, không tính lề giấy trắng và thanh màu hiệu chuẩn",
+   "subject_bbox_norm": [
+    0.078,
+    0.06,
+    0.919,
+    0.868
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Lòng bản đồ mực x=126–1469 (1344px) < khung 1451px nhờ lề giấy: đủ toàn khung + ô đảo phải. LƯU Ý: play.webp còn thanh màu hiệu chuẩn ở dưới (có cả ở original) — việc riêng, không phải mất chủ thể",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    74.5,
+    0.0,
+    1451
+   ],
+   "bbox_overflow_px": {
+    "left": -50.3,
+    "top": -87.06,
+    "right": -55.1,
+    "bottom": -191.53
+   },
+   "max_bbox_overflow_px": -50.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_05",
+   "theme": "maps",
+   "title": "Mappemonde à l'Usage du Roy — World Map in Two Hemispheres",
+   "w": 1600,
+   "h": 1166,
+   "r": 1.3722,
+   "area_loss_pct_if_square_crop": 27.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Hai bán cầu: vuông cắt cả hai vòng tròn",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_06",
+   "theme": "maps",
+   "title": "Sea Chart of the Western Mediterranean",
+   "w": 1600,
+   "h": 1551,
+   "r": 1.0316,
+   "area_loss_pct_if_square_crop": 3.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.068,
+    0.138,
+    0.94,
+    0.834
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Mất 3.1%: lòng hải đồ x=109–1503 (1395px) < khung 1551px, đủ khung đỏ + cartouche; chỉ cắt lề giấy",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    24.5,
+    0.0,
+    1551
+   ],
+   "bbox_overflow_px": {
+    "left": -84.3,
+    "top": -214.04,
+    "right": -71.5,
+    "bottom": -257.47
+   },
+   "max_bbox_overflow_px": -71.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_07",
+   "theme": "maps",
+   "title": "Cyprus",
+   "w": 1600,
+   "h": 1358,
+   "r": 1.1782,
+   "area_loss_pct_if_square_crop": 15.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.081,
+    0.112,
+    0.91,
+    0.851
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Biên: lòng Cyprus x=131–1455 (1325px) < khung 1358px (dư 33px); focal -0.05 cân giữa lòng bản đồ, đủ khung + nữ thần cartouche + huy hiệu",
+   "focal": [
+    -0.05,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    114.95,
+    0.0,
+    1358
+   ],
+   "bbox_overflow_px": {
+    "left": -14.65,
+    "top": -152.1,
+    "right": -16.95,
+    "bottom": -202.34
+   },
+   "max_bbox_overflow_px": -14.65,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_08",
+   "theme": "maps",
+   "title": "Graecia Sophiani — Map of Ancient Greece",
+   "w": 1600,
+   "h": 1140,
+   "r": 1.4035,
+   "area_loss_pct_if_square_crop": 28.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Bản đồ toàn tấm có khung; cắt mất vùng hai bên",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_09",
+   "theme": "maps",
+   "title": "Turcicum Imperium — The Turkish Empire",
+   "w": 1600,
+   "h": 1369,
+   "r": 1.1687,
+   "area_loss_pct_if_square_crop": 14.4,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Đế quốc Thổ toàn tấm: lòng in 1411px > khung 1369px; cắt cartouche trái hoặc Ấn Độ/phía đông phải",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_10",
+   "theme": "maps",
+   "title": "The Seventeen Provinces of the Netherlands",
+   "w": 1600,
+   "h": 1320,
+   "r": 1.2121,
+   "area_loss_pct_if_square_crop": 17.5,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Seventeen Provinces viền chân dung/huy hiệu quanh tấm: lòng in 1514px > khung 1320px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_11",
+   "theme": "maps",
+   "title": "Japan and the Land of Yezo",
+   "w": 1600,
+   "h": 1529,
+   "r": 1.0464,
+   "area_loss_pct_if_square_crop": 4.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.04,
+    0.078,
+    0.962,
+    0.873
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Mất 4.4%: lòng Japan/Yezo x=69–1536 (1468px) < khung 1529px, đủ khung + cartouche dưới phải; chỉ cắt lề giấy",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    35.5,
+    0.0,
+    1529
+   ],
+   "bbox_overflow_px": {
+    "left": -28.5,
+    "top": -119.26,
+    "right": -25.3,
+    "bottom": -194.18
+   },
+   "max_bbox_overflow_px": -25.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_12",
+   "theme": "maps",
+   "title": "Java",
+   "w": 1600,
+   "h": 1186,
+   "r": 1.3491,
+   "area_loss_pct_if_square_crop": 25.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Đảo Java dài ngang + khung bản đồ vượt khung vuông",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_13",
+   "theme": "maps",
+   "title": "India quae Orientalis Dicitur — India and the East Indies",
+   "w": 1600,
+   "h": 1534,
+   "r": 1.043,
+   "area_loss_pct_if_square_crop": 4.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.061,
+    0.13,
+    0.933,
+    0.874
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Mất 4.1%: lòng India/Đông Ấn x=97–1497 (1401px) < khung 1534px, đủ khung + nhân vật hai góc dưới; chỉ cắt lề giấy",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    33.0,
+    0.0,
+    1534
+   ],
+   "bbox_overflow_px": {
+    "left": -64.6,
+    "top": -199.42,
+    "right": -74.2,
+    "bottom": -193.28
+   },
+   "max_bbox_overflow_px": -64.6,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_14",
+   "theme": "maps",
+   "title": "Ceylon",
+   "w": 1600,
+   "h": 1327,
+   "r": 1.2057,
+   "area_loss_pct_if_square_crop": 17.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Ceylon toàn tấm: lòng in 1473px > khung 1327px; cắt mũi đảo trái hoặc voi/cartouche phải",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_15",
+   "theme": "maps",
+   "title": "General Map of the Molucca Islands",
+   "w": 1600,
+   "h": 1225,
+   "r": 1.3061,
+   "area_loss_pct_if_square_crop": 23.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.153,
+    0.108,
+    0.838,
+    0.877
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Lòng bản đồ nhỏ hơn khung vuông nhờ lề giấy; đủ toàn bản đồ",
+   "focal": [
+    0.1,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    206.25,
+    0.0,
+    1225
+   ],
+   "bbox_overflow_px": {
+    "left": -38.55,
+    "top": -132.3,
+    "right": -90.45,
+    "bottom": -150.67
+   },
+   "max_bbox_overflow_px": -38.55,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_16",
+   "theme": "maps",
+   "title": "Africa",
+   "w": 1600,
+   "h": 1375,
+   "r": 1.1636,
+   "area_loss_pct_if_square_crop": 14.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Africa toàn tấm: lòng in 1417px > khung 1375px; cartouche trái và khung/Madagascar phía phải không cùng vào vuông",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_17",
+   "theme": "maps",
+   "title": "Novissima et Accuratissima Totius Americae Descriptio — The Americas",
+   "w": 1600,
+   "h": 1357,
+   "r": 1.1791,
+   "area_loss_pct_if_square_crop": 15.2,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Châu Mỹ toàn tấm: lòng in 1447px > khung 1357px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_18",
+   "theme": "maps",
+   "title": "Delineatio Omnium Orarum — South America",
+   "w": 1600,
+   "h": 1144,
+   "r": 1.3986,
+   "area_loss_pct_if_square_crop": 28.5,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Nam Mỹ toàn tấm + cartouche hai bên",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_19",
+   "theme": "maps",
+   "title": "The Strait of Magellan",
+   "w": 1600,
+   "h": 1237,
+   "r": 1.2935,
+   "area_loss_pct_if_square_crop": 22.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Eo Magellan toàn tấm, la bàn/chữ ở mép",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_20",
+   "theme": "maps",
+   "title": "Nigritarum Regnum — The Kingdoms of the Niger Region",
+   "w": 1600,
+   "h": 1327,
+   "r": 1.2057,
+   "area_loss_pct_if_square_crop": 17.1,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Biên nhưng cứng: lòng Nigritarum 1353px > khung 1327px (vượt 26px); cartouche huy hiệu trái + nhóm người phải ở hai đầu",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_21",
+   "theme": "maps",
+   "title": "Alexandria",
+   "w": 1600,
+   "h": 1226,
+   "r": 1.3051,
+   "area_loss_pct_if_square_crop": 23.4,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Alexandria toàn tấm, cảng/thuyền hai bên",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_22",
+   "theme": "maps",
+   "title": "Plan of the Castle and City of Batavia",
+   "w": 1600,
+   "h": 1287,
+   "r": 1.2432,
+   "area_loss_pct_if_square_crop": 19.6,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Batavia toàn tấm (tàu trái, thành phố + chú giải phải): lòng in 1494px > khung 1287px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_23",
+   "theme": "maps",
+   "title": "Plan of Antwerp and its Citadel",
+   "w": 1600,
+   "h": 1315,
+   "r": 1.2167,
+   "area_loss_pct_if_square_crop": 17.8,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Antwerp: pháo đài citadel mép trái + thành phố tới mép phải, lòng in 1537px > khung 1315px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_24",
+   "theme": "maps",
+   "title": "Nova Totius Terrarum Orbis — New Map of the Whole World",
+   "w": 1600,
+   "h": 1348,
+   "r": 1.1869,
+   "area_loss_pct_if_square_crop": 15.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Bản đồ thế giới viền nhân vật/ô cảnh quanh tấm: lòng in 1399px > khung 1348px",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "maps_1_25",
+   "theme": "maps",
+   "title": "Toledo (Toletum)",
+   "w": 1600,
+   "h": 1232,
+   "r": 1.2987,
+   "area_loss_pct_if_square_crop": 23.0,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Toledo toàn tấm + cartouche/viền trang trí",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_01",
+   "theme": "space",
+   "title": "Haemisphaerium Stellatum Boreale cum Subiecto Haemisphaerio Terrestri",
+   "w": 1600,
+   "h": 1362,
+   "r": 1.1747,
+   "area_loss_pct_if_square_crop": 14.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.117,
+    0.117,
+    0.866,
+    0.862
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=187–1385 (1199px) < khung vuông 1362px — đủ toàn tấm (thiên cầu bắc + nhân vật 4 góc), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    119.0,
+    0.0,
+    1362
+   ],
+   "bbox_overflow_px": {
+    "left": -68.2,
+    "top": -159.35,
+    "right": -95.4,
+    "bottom": -187.96
+   },
+   "max_bbox_overflow_px": -68.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_02",
+   "theme": "space",
+   "title": "Harmonia Macrocosmica — Frontispiece",
+   "w": 962,
+   "h": 1600,
+   "r": 1.6632,
+   "area_loss_pct_if_square_crop": 39.9,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "bbox_larger_than_square_20",
+   "subject": "toàn bộ nhóm nhân vật với biểu ngữ phía trên và địa cầu cùng chân phía dưới",
+   "subject_bbox_norm": [
+    0.115,
+    0.22,
+    0.845,
+    0.865
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Nhóm nhân vật + biểu ngữ; hạ nhẹ lấy chân/bóng địa cầu, lề giấy bị rút",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0,
+   "bbox_excess_over_square_px": 70.0
+  },
+  {
+   "id": "space_1_03",
+   "theme": "space",
+   "title": "Haemisphaerii Borealis Coeli et Terrae Sphaerica Scenographia",
+   "w": 1600,
+   "h": 1360,
+   "r": 1.1765,
+   "area_loss_pct_if_square_crop": 15.0,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.13,
+    0.121,
+    0.855,
+    0.862
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=210–1368 (1159px) < khung vuông 1360px — đủ toàn tấm (bán cầu trời/đất bắc + nhóm người dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    120.0,
+    0.0,
+    1360
+   ],
+   "bbox_overflow_px": {
+    "left": -88.0,
+    "top": -164.56,
+    "right": -112.0,
+    "bottom": -187.68
+   },
+   "max_bbox_overflow_px": -88.0,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_04",
+   "theme": "space",
+   "title": "Coelistellati Christiani Haemisphaerium Prius",
+   "w": 1600,
+   "h": 1353,
+   "r": 1.1826,
+   "area_loss_pct_if_square_crop": 15.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.118,
+    0.107,
+    0.864,
+    0.855
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=192–1380 (1189px) < khung vuông 1353px — đủ toàn tấm (vòng chòm sao Christiani I + 2 vòng nhỏ dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    123.5,
+    0.0,
+    1353
+   ],
+   "bbox_overflow_px": {
+    "left": -65.3,
+    "top": -144.77,
+    "right": -94.1,
+    "bottom": -196.18
+   },
+   "max_bbox_overflow_px": -65.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_05",
+   "theme": "space",
+   "title": "Coelistellati Christiani Haemisphaerium Posterius",
+   "w": 1600,
+   "h": 1345,
+   "r": 1.1896,
+   "area_loss_pct_if_square_crop": 15.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.128,
+    0.113,
+    0.87,
+    0.868
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=209–1389 (1181px) < khung vuông 1345px — đủ toàn tấm (vòng chòm sao Christiani II + 2 vòng nhỏ dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    127.5,
+    0.0,
+    1345
+   ],
+   "bbox_overflow_px": {
+    "left": -77.3,
+    "top": -151.99,
+    "right": -80.5,
+    "bottom": -177.54
+   },
+   "max_bbox_overflow_px": -77.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_06",
+   "theme": "space",
+   "title": "Planisphaerium Arateum",
+   "w": 1600,
+   "h": 1363,
+   "r": 1.1739,
+   "area_loss_pct_if_square_crop": 14.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.127,
+    0.11,
+    0.892,
+    0.862
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=206–1427 (1222px) < khung vuông 1363px — đủ toàn tấm (hệ Arateum, vòng quỹ đạo + người 2 góc dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    118.5,
+    0.0,
+    1363
+   ],
+   "bbox_overflow_px": {
+    "left": -84.7,
+    "top": -149.93,
+    "right": -54.3,
+    "bottom": -188.09
+   },
+   "max_bbox_overflow_px": -54.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_07",
+   "theme": "space",
+   "title": "Planisphaerium Ptolemaicum",
+   "w": 1600,
+   "h": 1358,
+   "r": 1.1782,
+   "area_loss_pct_if_square_crop": 15.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.117,
+    0.109,
+    0.882,
+    0.875
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=191–1408 (1218px) < khung vuông 1358px — đủ toàn tấm (hệ Ptolemaic 7 vòng hành tinh + 2 học giả), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    121.0,
+    0.0,
+    1358
+   ],
+   "bbox_overflow_px": {
+    "left": -66.2,
+    "top": -148.02,
+    "right": -67.8,
+    "bottom": -169.75
+   },
+   "max_bbox_overflow_px": -66.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_08",
+   "theme": "space",
+   "title": "Situs Terrae Circulis Coelestibus Circundatae",
+   "w": 1600,
+   "h": 1354,
+   "r": 1.1817,
+   "area_loss_pct_if_square_crop": 15.4,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.127,
+    0.119,
+    0.864,
+    0.857
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=205–1380 (1176px) < khung vuông 1354px — đủ toàn tấm (quả đất trong vòng horizon/zenith), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    123.0,
+    0.0,
+    1354
+   ],
+   "bbox_overflow_px": {
+    "left": -80.2,
+    "top": -161.13,
+    "right": -94.6,
+    "bottom": -193.62
+   },
+   "max_bbox_overflow_px": -80.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_09",
+   "theme": "space",
+   "title": "Planisphaerium Braheum",
+   "w": 1600,
+   "h": 1346,
+   "r": 1.1887,
+   "area_loss_pct_if_square_crop": 15.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.133,
+    0.124,
+    0.874,
+    0.844
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=216–1399 (1184px) < khung vuông 1346px — đủ toàn tấm (hệ Brahe + nhóm người 2 bên), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    127.0,
+    0.0,
+    1346
+   ],
+   "bbox_overflow_px": {
+    "left": -85.8,
+    "top": -166.9,
+    "right": -74.6,
+    "bottom": -209.98
+   },
+   "max_bbox_overflow_px": -74.6,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_10",
+   "theme": "space",
+   "title": "Scenographia Compagis Mundanae Brahea",
+   "w": 1600,
+   "h": 1364,
+   "r": 1.173,
+   "area_loss_pct_if_square_crop": 14.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.128,
+    0.118,
+    0.859,
+    0.857
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=204–1373 (1170px) < khung vuông 1364px — đủ toàn tấm (hệ Brahea dạng oval + 2 nữ thần), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    118.0,
+    0.0,
+    1364
+   ],
+   "bbox_overflow_px": {
+    "left": -86.8,
+    "top": -160.95,
+    "right": -107.6,
+    "bottom": -195.05
+   },
+   "max_bbox_overflow_px": -86.8,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_11",
+   "theme": "space",
+   "title": "Chart of the Signs of the Zodiac with Venus, Cupid, and a Bishop Saint",
+   "w": 1237,
+   "h": 1600,
+   "r": 1.2935,
+   "area_loss_pct_if_square_crop": 22.7,
+   "framing": "original_ratio",
+   "crop1_stage_manifest": "full",
+   "classification_basis": "original_review_34",
+   "subject": null,
+   "subject_bbox_norm": null,
+   "bbox_method": null,
+   "reason": "Dọc: Venus/nhân vật trên + vòng hoàng đạo dưới, vuông không đủ cả hai",
+   "focal": null,
+   "focal_before_correction": null,
+   "crop_square_px": null,
+   "bbox_overflow_px": null,
+   "max_bbox_overflow_px": null,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_12",
+   "theme": "space",
+   "title": "Planisphaerium Copernicanum",
+   "w": 1600,
+   "h": 1357,
+   "r": 1.1791,
+   "area_loss_pct_if_square_crop": 15.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.123,
+    0.113,
+    0.879,
+    0.859
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=199–1405 (1207px) < khung vuông 1357px — đủ toàn tấm (hệ Copernican + 2 nhân vật góc dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    121.5,
+    0.0,
+    1357
+   ],
+   "bbox_overflow_px": {
+    "left": -75.3,
+    "top": -153.34,
+    "right": -72.1,
+    "bottom": -191.34
+   },
+   "max_bbox_overflow_px": -72.1,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_13",
+   "theme": "space",
+   "title": "Scenographia Systematis Copernicani",
+   "w": 1600,
+   "h": 1361,
+   "r": 1.1756,
+   "area_loss_pct_if_square_crop": 14.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.13,
+    0.113,
+    0.872,
+    0.858
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=210–1397 (1188px) < khung vuông 1361px — đủ toàn tấm (hệ Copernican, mặt trời giữa + nhân vật góc), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    119.5,
+    0.0,
+    1361
+   ],
+   "bbox_overflow_px": {
+    "left": -88.5,
+    "top": -153.79,
+    "right": -85.3,
+    "bottom": -193.26
+   },
+   "max_bbox_overflow_px": -85.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_14",
+   "theme": "space",
+   "title": "Orbium Planetarum Terram Complectentium Scenographia",
+   "w": 1600,
+   "h": 1343,
+   "r": 1.1914,
+   "area_loss_pct_if_square_crop": 16.1,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.14,
+    0.119,
+    0.853,
+    0.851
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=223–1365 (1143px) < khung vuông 1343px — đủ toàn tấm (quỹ đạo hành tinh lồng nhau + 2 sơ đồ nhỏ), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    128.5,
+    0.0,
+    1343
+   ],
+   "bbox_overflow_px": {
+    "left": -95.5,
+    "top": -159.82,
+    "right": -106.7,
+    "bottom": -200.11
+   },
+   "max_bbox_overflow_px": -95.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_15",
+   "theme": "space",
+   "title": "Hypothesis Ptolemaica",
+   "w": 1600,
+   "h": 1364,
+   "r": 1.173,
+   "area_loss_pct_if_square_crop": 14.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.118,
+    0.102,
+    0.872,
+    0.854
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=193–1391 (1199px) < khung vuông 1364px — đủ toàn tấm (vòng đồng tâm Ptolemaica + 2 sơ đồ góc), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    118.0,
+    0.0,
+    1364
+   ],
+   "bbox_overflow_px": {
+    "left": -70.8,
+    "top": -139.13,
+    "right": -86.8,
+    "bottom": -199.14
+   },
+   "max_bbox_overflow_px": -70.8,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_16",
+   "theme": "space",
+   "title": "The Celestial Globe—Southern Hemisphere",
+   "w": 1206,
+   "h": 1600,
+   "r": 1.3267,
+   "area_loss_pct_if_square_crop": 24.6,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "trọn vòng thiên cầu / bản đồ sao bán cầu nam",
+   "subject_bbox_norm": [
+    0.114,
+    0.167,
+    0.891,
+    0.743
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Center: trọn vòng thiên cầu",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    0.0,
+    197.0,
+    1206
+   ],
+   "bbox_overflow_px": {
+    "left": -137.48,
+    "top": -70.2,
+    "right": -131.45,
+    "bottom": -214.2
+   },
+   "max_bbox_overflow_px": -70.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_17",
+   "theme": "space",
+   "title": "Haemisphaerium Stellatum Australe Antiquum",
+   "w": 1600,
+   "h": 1361,
+   "r": 1.1756,
+   "area_loss_pct_if_square_crop": 14.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.131,
+    0.116,
+    0.872,
+    0.857
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=212–1395 (1184px) < khung vuông 1361px — đủ toàn tấm (bán cầu sao nam cổ), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    119.5,
+    0.0,
+    1361
+   ],
+   "bbox_overflow_px": {
+    "left": -90.1,
+    "top": -157.88,
+    "right": -85.3,
+    "bottom": -194.62
+   },
+   "max_bbox_overflow_px": -85.3,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_18",
+   "theme": "space",
+   "title": "Haemisphaerium Scenographicum Australe Coeli Stellati et Terrae",
+   "w": 1600,
+   "h": 1372,
+   "r": 1.1662,
+   "area_loss_pct_if_square_crop": 14.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.132,
+    0.12,
+    0.863,
+    0.856
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=213–1381 (1169px) < khung vuông 1372px — đủ toàn tấm (bán cầu nam scenographic + nhóm người dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    114.0,
+    0.0,
+    1372
+   ],
+   "bbox_overflow_px": {
+    "left": -97.2,
+    "top": -164.64,
+    "right": -105.2,
+    "bottom": -197.57
+   },
+   "max_bbox_overflow_px": -97.2,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_19",
+   "theme": "space",
+   "title": "Haemisphaerium Stellatum Australe Aequale Sphaerarum Proportione",
+   "w": 1600,
+   "h": 1347,
+   "r": 1.1878,
+   "area_loss_pct_if_square_crop": 15.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.139,
+    0.118,
+    0.875,
+    0.856
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=224–1398 (1175px) < khung vuông 1347px — đủ toàn tấm (bán cầu sao nam + 2 nhân vật đỡ cầu), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    126.5,
+    0.0,
+    1347
+   ],
+   "bbox_overflow_px": {
+    "left": -95.9,
+    "top": -158.95,
+    "right": -73.5,
+    "bottom": -193.97
+   },
+   "max_bbox_overflow_px": -73.5,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_20",
+   "theme": "space",
+   "title": "Hemisphaerium Orbis Antiqui cum Zonis, Circulis, et Situ Populorum Diverso",
+   "w": 1600,
+   "h": 1348,
+   "r": 1.1869,
+   "area_loss_pct_if_square_crop": 15.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.123,
+    0.132,
+    0.864,
+    0.849
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=203–1389 (1187px) < khung vuông 1348px — đủ toàn tấm (thế giới cổ trong vòng + cartouche góc), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    126.0,
+    0.0,
+    1348
+   ],
+   "bbox_overflow_px": {
+    "left": -70.8,
+    "top": -177.94,
+    "right": -91.6,
+    "bottom": -203.55
+   },
+   "max_bbox_overflow_px": -70.8,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_21",
+   "theme": "space",
+   "title": "Corporum Coelestium Magnitudines",
+   "w": 1600,
+   "h": 1345,
+   "r": 1.1896,
+   "area_loss_pct_if_square_crop": 15.9,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.128,
+    0.116,
+    0.874,
+    0.851
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=207–1398 (1192px) < khung vuông 1345px — đủ toàn tấm (độ lớn thiên thể, các vòng lồng nhau), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    127.5,
+    0.0,
+    1345
+   ],
+   "bbox_overflow_px": {
+    "left": -77.3,
+    "top": -156.02,
+    "right": -74.1,
+    "bottom": -200.4
+   },
+   "max_bbox_overflow_px": -74.1,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_22",
+   "theme": "space",
+   "title": "Solis circa Orbem Terrarum Spiralis Revolutio",
+   "w": 1600,
+   "h": 1347,
+   "r": 1.1878,
+   "area_loss_pct_if_square_crop": 15.8,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.129,
+    0.111,
+    0.852,
+    0.852
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=209–1361 (1153px) < khung vuông 1347px — đủ toàn tấm (đường xoắn mặt trời quanh quả đất), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    126.5,
+    0.0,
+    1347
+   ],
+   "bbox_overflow_px": {
+    "left": -79.9,
+    "top": -149.52,
+    "right": -110.3,
+    "bottom": -199.36
+   },
+   "max_bbox_overflow_px": -79.9,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_23",
+   "theme": "space",
+   "title": "Theoria Lunae",
+   "w": 1600,
+   "h": 1365,
+   "r": 1.1722,
+   "area_loss_pct_if_square_crop": 14.7,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.122,
+    0.115,
+    0.872,
+    0.862
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=195–1394 (1200px) < khung vuông 1365px — đủ toàn tấm (Theoria Lunae + 2 sơ đồ góc dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    117.5,
+    0.0,
+    1365
+   ],
+   "bbox_overflow_px": {
+    "left": -77.7,
+    "top": -156.97,
+    "right": -87.3,
+    "bottom": -188.37
+   },
+   "max_bbox_overflow_px": -77.7,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_24",
+   "theme": "space",
+   "title": "Haemisphaerium Stellatum Boreale Antiquum",
+   "w": 1600,
+   "h": 1352,
+   "r": 1.1834,
+   "area_loss_pct_if_square_crop": 15.5,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.121,
+    0.111,
+    0.868,
+    0.864
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=195–1387 (1193px) < khung vuông 1352px — đủ toàn tấm (bán cầu sao bắc cổ), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    124.0,
+    0.0,
+    1352
+   ],
+   "bbox_overflow_px": {
+    "left": -69.6,
+    "top": -150.07,
+    "right": -87.2,
+    "bottom": -183.87
+   },
+   "max_bbox_overflow_px": -69.6,
+   "subject_retained_pct": 100.0
+  },
+  {
+   "id": "space_1_25",
+   "theme": "space",
+   "title": "Typus Selenographicus Lunae",
+   "w": 1600,
+   "h": 1356,
+   "r": 1.1799,
+   "area_loss_pct_if_square_crop": 15.2,
+   "framing": "focal_crop",
+   "crop1_stage_manifest": "focal_crop",
+   "classification_basis": "bbox_pass_59",
+   "subject": "phần bản in/bản đồ đã in, không tính lề giấy trắng",
+   "subject_bbox_norm": [
+    0.122,
+    0.126,
+    0.86,
+    0.861
+   ],
+   "bbox_method": "visual_grounding bbox on play.webp, 2026-12-18",
+   "reason": "Bản in Cellarius lề giấy lớn: lòng in x=195–1375 (1181px) < khung vuông 1356px — đủ toàn tấm (pha trăng + 2 sơ đồ dưới), chỉ cắt giấy trắng hai bên",
+   "focal": [
+    0,
+    0
+   ],
+   "focal_before_correction": null,
+   "crop_square_px": [
+    122.0,
+    0.0,
+    1356
+   ],
+   "bbox_overflow_px": {
+    "left": -73.2,
+    "top": -170.86,
+    "right": -102.0,
+    "bottom": -188.48
+   },
+   "max_bbox_overflow_px": -73.2,
+   "subject_retained_pct": 100.0
+  }
+ ]
+}
