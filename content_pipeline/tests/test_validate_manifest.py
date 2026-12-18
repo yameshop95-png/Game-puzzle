@@ -633,7 +633,23 @@ class Ui5FocalTests(unittest.TestCase):
         self.assertTrue(res.ok, res.errors)
         self.assertEqual(res.errors, [])
         focal_ids = {r["image_id"] for r in data if "focal" in r}
-        self.assertEqual(focal_ids, self.FRONT_15)
+        # CROP-1 controlled lock update (contract CROP-1 §4, declared
+        # before the fact): the data PR writes focal for the table's
+        # 71 focal_crop paintings, including [0, 0], and leaves the
+        # 54 originals untouched, so the shipped focal set becomes
+        # the 71 plus the FRONT_15 paintings that are originals (the
+        # 8 thumbnail focals of §4.6) = 79. Derived from the approved
+        # table, never a second hardcoded list. Case name and every
+        # other assert unchanged; RED until the CROP-1 data PR lands.
+        table = json.loads(
+            (Path(__file__).resolve().parents[1] / "crop1_framing_table.json")
+            .read_text(encoding="utf-8")
+        )["paintings"]
+        crop_ids = {r["id"] for r in table if r["framing"] == "focal_crop"}
+        original_ids = {r["id"] for r in table if r["framing"] == "original_ratio"}
+        expected = crop_ids | (self.FRONT_15 & original_ids)
+        self.assertEqual(len(expected), 79)
+        self.assertEqual(focal_ids, expected)
 
 
 if __name__ == "__main__":

@@ -40,9 +40,9 @@ class Crop1FramingTests(unittest.TestCase):
         self.assertTrue(res.ok, res.errors)
 
     def test_crop_t1_06_original_ratio_is_reserved_and_rejected(self):
-        # §2.6: at the 91-picture stage "original_ratio" is a
+        # §2.6: at the 71-picture stage "original_ratio" is a
         # reserved value; schema/validator reject it exactly
-        # like an unknown value. Only the 34-picture PR opens
+        # like an unknown value. Only the 54-picture PR opens
         # it, together with the runtime that can draw it.
         res = validate(record(jigsaw_framing="original_ratio"))
         self.assertFalse(res.ok, "original_ratio must be rejected here")
