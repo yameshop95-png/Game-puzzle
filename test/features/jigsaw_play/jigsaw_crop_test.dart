@@ -52,6 +52,15 @@
 //    for filter edges; a squeezed full image would
 //    render that side at ~17 px (726->300) or 24 px
 //    (500->300), far outside.
+//  * Mutant "clamp into the whole image instead of S"
+//    (§4.8) is EQUIVALENT on every input reachable
+//    through the public API (Opus verdict on PR #171):
+//    outer edges are always flat and 0 < kTabDepth < 1,
+//    so every unclamped source already lies inside S.
+//    The premise group below locks both facts; if it
+//    ever goes red, the equivalence is void and a
+//    killing case must be added. Clamp-into-S itself is
+//    checked by reading the feat code at review.
 //  * CROP-T1-07 renders every surface for real in the
 //    widget tester (phone/tablet/desktop, portrait and
 //    landscape, light and dark). No surface here is a
@@ -72,6 +81,7 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/piece_path.dart';
 import 'package:game_puzzle/features/jigsaw_play/piece_shape.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/services/game_config.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
@@ -576,6 +586,28 @@ void main() {
     });
   });
 
+  group('CROP-1 clamp-mutant premise (Opus verdict on PR #171)', () {
+    test('every outer edge is flat and a tab is shallower than one '
+        'cell, so no piece source can leave the crop square S', () {
+      expect(kTabDepth, greaterThan(0));
+      expect(kTabDepth, lessThan(1));
+      for (final g in const GameConfig().gridSizes) {
+        for (var k = 0; k < 64; k++) {
+          final map = PieceShapeMap.forPuzzle('crop1-premise-$k', g);
+          for (var id = 0; id < g * g; id++) {
+            final s = map.shapeFor(id);
+            final row = id ~/ g, col = id % g;
+            final at = 'g=$g k=$k piece $id';
+            if (row == 0) expect(s.top, 0, reason: '$at top');
+            if (row == g - 1) expect(s.bottom, 0, reason: '$at bottom');
+            if (col == 0) expect(s.left, 0, reason: '$at left');
+            if (col == g - 1) expect(s.right, 0, reason: '$at right');
+          }
+        }
+      }
+    });
+  });
+
   group('CROP-1 preview and surfaces (contract §4.2/§4.7)', () {
     testWidgets('CROP-T1-02 preview pixels equal the expected crop '
         'square at focal -1, 1 and centre, and the whole picture '
@@ -594,6 +626,7 @@ void main() {
         final painter = _screenPainter(tester);
         expect(painter.framing, asset.jigsawFraming, reason: '$label wiring');
         expect(painter.focalX, asset.focalX, reason: '$label wiring');
+        expect(painter.focalY, asset.focalY, reason: '$label wiring');
         final shot = await _capturePreview(tester);
         for (final e in samples.entries) {
           _expectPixel(
@@ -630,6 +663,38 @@ void main() {
       await check(_asset(framing: JigsawFraming.full, focalX: 1), {
         for (var i = 0; i < 6; i++) 25 + i * 50.0: _bands[i],
       }, 'full');
+      // Portrait through the screen: focalY reaches the painter
+      // and the preview Alignment. 300x600 cover into the 300
+      // board is scale 1, so focalY=-1 shows bands 0..2 and
+      // focalY=1 shows bands 3..5; board y 50/150/250 sit 50 px
+      // from every band boundary.
+      final portrait = await tester.runAsync(() => _pngOf(_portraitBands()));
+      for (final (fy, first) in const [(-1.0, 0), (1.0, 3)]) {
+        await _pumpScreen(
+          tester,
+          asset: _asset(focalY: fy),
+          image: portrait!,
+        );
+        final painter = _screenPainter(tester);
+        expect(
+          painter.framing,
+          JigsawFraming.focalCrop,
+          reason: 'portrait focalY=$fy wiring',
+        );
+        expect(painter.focalY, fy, reason: 'portrait focalY=$fy wiring');
+        final shot = await _capturePreview(tester);
+        for (var i = 0; i < 3; i++) {
+          _expectPixel(
+            shot,
+            16 + 150,
+            56 + 50 + i * 100.0,
+            _previewOf(_bands[first + i], card),
+            eps: _previewEps,
+            reason: 'portrait focalY=$fy band ${first + i}',
+          );
+        }
+        await _unmount(tester);
+      }
     });
 
     testWidgets('CROP-T1-07 light and dark, portrait and landscape, '
