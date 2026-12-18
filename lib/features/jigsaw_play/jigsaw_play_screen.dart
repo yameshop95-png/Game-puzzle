@@ -916,6 +916,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                       boardVersion: _boardVersion,
                       tokens: PaperFoxTokens.of(context),
                       layout: layout,
+                      framing: widget.asset.jigsawFraming,
+                      focalX: widget.asset.focalX,
+                      focalY: widget.asset.focalY,
                     ),
                   ),
                 ),
@@ -928,7 +931,28 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                     child: Opacity(
                       key: const ValueKey('jigsaw-preview-overlay'),
                       opacity: 0.7,
-                      child: Image(image: widget.image, fit: BoxFit.fill),
+                      // Contract CROP-1 §2.2.4: the preview
+                      // matches the board per class —
+                      // focal_crop covers the board rect at
+                      // the focal alignment (the same crop
+                      // square the painter cuts), full keeps
+                      // today's fill of the whole picture.
+                      child: Image(
+                        image: widget.image,
+                        fit:
+                            widget.asset.jigsawFraming ==
+                                JigsawFraming.focalCrop
+                            ? BoxFit.cover
+                            : BoxFit.fill,
+                        alignment:
+                            widget.asset.jigsawFraming ==
+                                JigsawFraming.focalCrop
+                            ? Alignment(
+                                widget.asset.focalX,
+                                widget.asset.focalY,
+                              )
+                            : Alignment.center,
+                      ),
                     ),
                   ),
                 Positioned.fill(

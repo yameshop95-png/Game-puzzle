@@ -20,6 +20,14 @@ const List<String> _requiredKeys = [
   'reviewed_on',
 ];
 
+/// How the jigsaw board frames a picture (contract
+/// CROP-1 §2.6). Only the two values of the 91-picture
+/// stage exist here: `"original_ratio"` is reserved for
+/// the 34-picture PR and must be rejected until the
+/// runtime can draw it; the loader rejects it (and any
+/// other value or type) with a [FormatException].
+enum JigsawFraming { full, focalCrop }
+
 /// Một hình đã nạp từ manifest. Bất biến (contract S1-01, SA-4).
 class PuzzleAsset {
   final String id;
@@ -60,6 +68,11 @@ class PuzzleAsset {
   final double focalX;
   final double focalY;
 
+  /// Contract CROP-1 §2.6 (see [JigsawFraming]):
+  /// absent manifest field means [JigsawFraming.full];
+  /// the presence of `focal` is never the crop flag.
+  final JigsawFraming jigsawFraming;
+
   /// The creation year as display text (contract
   /// UI-5 §2.2/§2.8): an integer `creation_year`
   /// becomes its decimal string, a string stays
@@ -81,6 +94,7 @@ class PuzzleAsset {
     required this.institution,
     this.focalX = 0,
     this.focalY = 0,
+    this.jigsawFraming = JigsawFraming.full,
     this.creationYearText = '',
   });
 }
@@ -198,6 +212,19 @@ class AssetLoader {
       }
       masterpiece = value;
     }
+    var jigsawFraming = JigsawFraming.full;
+    if (raw.containsKey('jigsaw_framing')) {
+      final value = raw['jigsaw_framing'];
+      if (value == 'full') {
+        jigsawFraming = JigsawFraming.full;
+      } else if (value == 'focal_crop') {
+        jigsawFraming = JigsawFraming.focalCrop;
+      } else {
+        throw const FormatException(
+          'manifest field "jigsaw_framing" must be "full" or "focal_crop"',
+        );
+      }
+    }
     final creatorName = _stringField(creator, 'name');
     final institution = _stringField(source, 'institution');
 
@@ -216,6 +243,7 @@ class AssetLoader {
       institution: institution,
       focalX: focalX,
       focalY: focalY,
+      jigsawFraming: jigsawFraming,
       creationYearText: creationYearText,
     );
   }
