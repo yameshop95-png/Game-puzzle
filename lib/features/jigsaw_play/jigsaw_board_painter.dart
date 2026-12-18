@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
+import '../../services/asset_loader.dart' show JigsawFraming;
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
@@ -115,6 +117,15 @@ class JigsawBoardPainter extends CustomPainter {
   /// are locked values on the token class itself.
   final PaperFoxTokens tokens;
 
+  /// Contract CROP-1 §2.2.2: the framing and focal
+  /// point the board crops by. Defaults are `full`/(0,0)
+  /// so every existing surface and locked test keeps
+  /// today's behaviour when nothing is passed;
+  /// [shouldRepaint] includes all three.
+  final JigsawFraming framing;
+  final double focalX;
+  final double focalY;
+
   const JigsawBoardPainter({
     required this.image,
     required this.board,
@@ -129,6 +140,9 @@ class JigsawBoardPainter extends CustomPainter {
     this.tokens = PaperFoxTokens.light,
     required this.boardVersion,
     this.layout,
+    this.framing = JigsawFraming.full,
+    this.focalX = 0,
+    this.focalY = 0,
   });
 
   static const double boardLeft = 16;
@@ -422,28 +436,48 @@ class JigsawBoardPainter extends CustomPainter {
     final gridSize = board.gridSize;
     final home = board.homeOf(pieceId);
     final shape = pieceShapes.shapeFor(pieceId);
-    final cellW = img.width / gridSize;
-    final cellH = img.height / gridSize;
+    // Contract CROP-1 §2.2.1/§2.2.3: the source rect S
+    // — the whole image for `full`, the focal crop
+    // square (side = short side, Alignment semantics,
+    // focal already clamped to [-1,1] by the loader)
+    // for `focal_crop`. Everything below is computed on
+    // S: cells, tab depth, clamp INTO S (never the whole
+    // image, so an edge piece can never reveal a cut-off
+    // region), and the destination is derived from the
+    // clamped source minus S's offset before dividing by
+    // the cell size, so the picture stays continuous
+    // across tabs and is not shifted by the crop offset.
+    final Rect source;
+    if (framing == JigsawFraming.focalCrop) {
+      final c = math.min(img.width, img.height).toDouble();
+      source = Rect.fromLTWH(
+        (1 + focalX) / 2 * (img.width - c),
+        (1 + focalY) / 2 * (img.height - c),
+        c,
+        c,
+      );
+    } else {
+      source = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
+    }
+    final cellW = source.width / gridSize;
+    final cellH = source.height / gridSize;
     var src = Rect.fromLTRB(
-      (home.col - (shape.left == 1 ? kTabDepth : 0)) * cellW,
-      (home.row - (shape.top == 1 ? kTabDepth : 0)) * cellH,
-      (home.col + 1 + (shape.right == 1 ? kTabDepth : 0)) * cellW,
-      (home.row + 1 + (shape.bottom == 1 ? kTabDepth : 0)) * cellH,
+      source.left + (home.col - (shape.left == 1 ? kTabDepth : 0)) * cellW,
+      source.top + (home.row - (shape.top == 1 ? kTabDepth : 0)) * cellH,
+      source.left + (home.col + 1 + (shape.right == 1 ? kTabDepth : 0)) * cellW,
+      source.top + (home.row + 1 + (shape.bottom == 1 ? kTabDepth : 0)) * cellH,
     );
-    // Clamp into the image bounds (contract §5.2).
     src = Rect.fromLTRB(
-      src.left.clamp(0, img.width.toDouble()),
-      src.top.clamp(0, img.height.toDouble()),
-      src.right.clamp(0, img.width.toDouble()),
-      src.bottom.clamp(0, img.height.toDouble()),
+      src.left.clamp(source.left, source.right),
+      src.top.clamp(source.top, source.bottom),
+      src.right.clamp(source.left, source.right),
+      src.bottom.clamp(source.top, source.bottom),
     );
-    // Destination from the clamped source, in cell
-    // units relative to the piece's home cell.
     final dst = Rect.fromLTRB(
-      origin.dx + (src.left / cellW - home.col) * cell,
-      origin.dy + (src.top / cellH - home.row) * cell,
-      origin.dx + (src.right / cellW - home.col) * cell,
-      origin.dy + (src.bottom / cellH - home.row) * cell,
+      origin.dx + ((src.left - source.left) / cellW - home.col) * cell,
+      origin.dy + ((src.top - source.top) / cellH - home.row) * cell,
+      origin.dx + ((src.right - source.left) / cellW - home.col) * cell,
+      origin.dy + ((src.bottom - source.top) / cellH - home.row) * cell,
     );
     return (src, dst);
   }
@@ -459,5 +493,8 @@ class JigsawBoardPainter extends CustomPainter {
       oldDelegate.trayScrollOffset != trayScrollOffset ||
       oldDelegate.pieceShapes != pieceShapes ||
       oldDelegate.layout != layout ||
-      oldDelegate.tokens != tokens;
+      oldDelegate.tokens != tokens ||
+      oldDelegate.framing != framing ||
+      oldDelegate.focalX != focalX ||
+      oldDelegate.focalY != focalY;
 }

@@ -2453,7 +2453,12 @@ if [ "$STEP" = "SAVE-1" ]; then
     # allowed through — the fake-store purchase
     # flow the MENU-1 store work drives; every
     # other .maestro/ path stays forbidden.
-    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^\.maestro/store_fake_purchase\.yaml$" || true)
+    # Erratum (CROP-1 §6): content/manifest.json
+    # alone is allowed through — the data PR that
+    # writes jigsaw_framing/focal for the 71
+    # focal_crop paintings from the locked table;
+    # every other content/ path stays forbidden.
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json)$" || true)
     if [ -n "$sv_bad" ]; then
       echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
       echo "$sv_bad"
