@@ -14,6 +14,7 @@
     },
     "image_id": "a1p1",
     "focal": [-0.15, -0.1],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -53,7 +54,8 @@
       "short_side_px": 2733
     },
     "image_id": "landscapes_1_01",
-    "focal": [0.25, 0.2],
+    "focal": [-0.0498, 0.2],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -93,7 +95,8 @@
       "short_side_px": 2907
     },
     "image_id": "landscapes_1_02",
-    "focal": [0, 0.1],
+    "focal": [-0.4625, 0.1],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -133,7 +136,8 @@
       "short_side_px": 2735
     },
     "image_id": "landscapes_1_03",
-    "focal": [0, 0.15],
+    "focal": [-0.5, 0.15],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -173,6 +177,8 @@
       "short_side_px": 2549
     },
     "image_id": "landscapes_1_04",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -212,6 +218,8 @@
       "short_side_px": 2379
     },
     "image_id": "landscapes_1_05",
+    "focal": [0.116, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -251,6 +259,8 @@
       "short_side_px": 2951
     },
     "image_id": "landscapes_1_24",
+    "focal": [1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -290,6 +300,8 @@
       "short_side_px": 2742
     },
     "image_id": "landscapes_1_07",
+    "focal": [-0.3, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -368,6 +380,8 @@
       "short_side_px": 2695
     },
     "image_id": "landscapes_1_09",
+    "focal": [0.1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -407,6 +421,8 @@
       "short_side_px": 2710
     },
     "image_id": "landscapes_1_10",
+    "focal": [0.7814, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -446,6 +462,8 @@
       "short_side_px": 3106
     },
     "image_id": "landscapes_1_11",
+    "focal": [0.3, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -524,6 +542,8 @@
       "short_side_px": 2644
     },
     "image_id": "landscapes_1_13",
+    "focal": [-0.936, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -563,6 +583,8 @@
       "short_side_px": 2281
     },
     "image_id": "landscapes_1_14",
+    "focal": [-0.4, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -602,6 +624,8 @@
       "short_side_px": 2468
     },
     "image_id": "landscapes_1_15",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -680,6 +704,8 @@
       "short_side_px": 3302
     },
     "image_id": "landscapes_1_17",
+    "focal": [-0.3, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -719,6 +745,8 @@
       "short_side_px": 2985
     },
     "image_id": "landscapes_1_18",
+    "focal": [0, -1],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -797,6 +825,8 @@
       "short_side_px": 3130
     },
     "image_id": "landscapes_1_20",
+    "focal": [-0.2, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -836,6 +866,8 @@
       "short_side_px": 3184
     },
     "image_id": "landscapes_1_21",
+    "focal": [1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -875,6 +907,8 @@
       "short_side_px": 3326
     },
     "image_id": "landscapes_1_22",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -953,6 +987,8 @@
       "short_side_px": 2284
     },
     "image_id": "landscapes_1_06",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -993,6 +1029,8 @@
       "short_side_px": 1590
     },
     "image_id": "landscapes_1_25",
+    "focal": [-0.3, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1033,6 +1071,7 @@
     },
     "image_id": "space_1_01",
     "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1113,6 +1152,7 @@
     },
     "image_id": "space_1_03",
     "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1152,6 +1192,8 @@
       "short_side_px": 4972
     },
     "image_id": "space_1_04",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1191,6 +1233,8 @@
       "short_side_px": 4986
     },
     "image_id": "space_1_05",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1230,6 +1274,8 @@
       "short_side_px": 4976
     },
     "image_id": "space_1_06",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1269,6 +1315,8 @@
       "short_side_px": 4972
     },
     "image_id": "space_1_07",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1308,6 +1356,8 @@
       "short_side_px": 4994
     },
     "image_id": "space_1_08",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1347,6 +1397,8 @@
       "short_side_px": 4980
     },
     "image_id": "space_1_09",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1386,6 +1438,8 @@
       "short_side_px": 5038
     },
     "image_id": "space_1_10",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1464,6 +1518,8 @@
       "short_side_px": 5004
     },
     "image_id": "space_1_12",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1503,6 +1559,8 @@
       "short_side_px": 4980
     },
     "image_id": "space_1_13",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1542,6 +1600,8 @@
       "short_side_px": 4992
     },
     "image_id": "space_1_14",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1581,6 +1641,8 @@
       "short_side_px": 4934
     },
     "image_id": "space_1_15",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1620,6 +1682,8 @@
       "short_side_px": 2845
     },
     "image_id": "space_1_16",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1659,6 +1723,8 @@
       "short_side_px": 5024
     },
     "image_id": "space_1_17",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1698,6 +1764,8 @@
       "short_side_px": 5000
     },
     "image_id": "space_1_18",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1737,6 +1805,8 @@
       "short_side_px": 4982
     },
     "image_id": "space_1_19",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1776,6 +1846,8 @@
       "short_side_px": 4992
     },
     "image_id": "space_1_20",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1815,6 +1887,8 @@
       "short_side_px": 4942
     },
     "image_id": "space_1_21",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1854,6 +1928,8 @@
       "short_side_px": 4984
     },
     "image_id": "space_1_22",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1893,6 +1969,8 @@
       "short_side_px": 4980
     },
     "image_id": "space_1_23",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1932,6 +2010,8 @@
       "short_side_px": 4956
     },
     "image_id": "space_1_24",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "masterpiece": true,
     "publication_year": null,
@@ -1972,6 +2052,8 @@
       "short_side_px": 5000
     },
     "image_id": "space_1_25",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -2140,6 +2222,8 @@
       "short_side_px": 5383
     },
     "image_id": "maps_1_04",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2224,6 +2308,8 @@
       "short_side_px": 4982
     },
     "image_id": "maps_1_06",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2266,6 +2352,8 @@
       "short_side_px": 4408
     },
     "image_id": "maps_1_07",
+    "focal": [-0.05, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2434,6 +2522,8 @@
       "short_side_px": 4900
     },
     "image_id": "maps_1_11",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2518,6 +2608,8 @@
       "short_side_px": 4726
     },
     "image_id": "maps_1_13",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2602,6 +2694,8 @@
       "short_side_px": 5314
     },
     "image_id": "maps_1_15",
+    "focal": [0.1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -3145,6 +3239,8 @@
       "short_side_px": 3027
     },
     "image_id": "a1p4",
+    "focal": [-0.5, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3184,6 +3280,8 @@
       "short_side_px": 2683
     },
     "image_id": "a1p5",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3223,6 +3321,8 @@
       "short_side_px": 3172
     },
     "image_id": "a1p6",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3340,6 +3440,8 @@
       "short_side_px": 3307
     },
     "image_id": "a1p9",
+    "focal": [0.8, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3418,6 +3520,8 @@
       "short_side_px": 3018
     },
     "image_id": "a1p11",
+    "focal": [-0.4, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3535,6 +3639,8 @@
       "short_side_px": 3033
     },
     "image_id": "a1p14",
+    "focal": [0.5, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3730,6 +3836,8 @@
       "short_side_px": 2860
     },
     "image_id": "a1p19",
+    "focal": [0, 0.3105],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3808,6 +3916,8 @@
       "short_side_px": 1847
     },
     "image_id": "a1p21",
+    "focal": [-0.3, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3847,6 +3957,8 @@
       "short_side_px": 1573
     },
     "image_id": "a1p22",
+    "focal": [-0.7, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4044,7 +4156,8 @@
       "short_side_px": 19150
     },
     "image_id": "landmarks_1_02",
-    "focal": [-0.25, 0],
+    "focal": [-1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4124,6 +4237,8 @@
       "short_side_px": 4866
     },
     "image_id": "landmarks_1_04",
+    "focal": [-1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4163,6 +4278,8 @@
       "short_side_px": 8886
     },
     "image_id": "landmarks_1_05",
+    "focal": [-0.2, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4202,6 +4319,8 @@
       "short_side_px": 2527
     },
     "image_id": "landmarks_1_06",
+    "focal": [-0.9, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4241,6 +4360,8 @@
       "short_side_px": 2670
     },
     "image_id": "landmarks_1_07",
+    "focal": [-0.5, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4358,6 +4479,8 @@
       "short_side_px": 8818
     },
     "image_id": "landmarks_1_10",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4397,6 +4520,8 @@
       "short_side_px": 8433
     },
     "image_id": "landmarks_1_11",
+    "focal": [0.9302, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4436,6 +4561,8 @@
       "short_side_px": 5381
     },
     "image_id": "landmarks_1_12",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4709,6 +4836,8 @@
       "short_side_px": 4496
     },
     "image_id": "landmarks_1_19",
+    "focal": [-0.5, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4748,6 +4877,8 @@
       "short_side_px": 12019
     },
     "image_id": "landmarks_1_20",
+    "focal": [-1, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4826,6 +4957,8 @@
       "short_side_px": 2939
     },
     "image_id": "landmarks_1_22",
+    "focal": [0, -0.2],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4944,6 +5077,8 @@
       "short_side_px": 2151
     },
     "image_id": "landmarks_1_25",
+    "focal": [0, 0],
+    "jigsaw_framing": "focal_crop",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
