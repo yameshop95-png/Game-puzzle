@@ -11,7 +11,9 @@
 #     pre-removal permissions containing INTERNET,
 #     BILLING and VIBRATE (contract NO-ANALYTICS-1
 #     section 0.4; the measured set is printed and is
-#     pinned exact once read from a release build),
+#     pinned exact once read from a release build;
+#     PENDING_EXACT_PERMS keeps the static gate red
+#     until then),
 #     the 3 removed permissions absent, the 3 former
 #     tracking meta-data ABSENT, and no manifest
 #     component naming firebase / google_analytics /

@@ -1020,9 +1020,7 @@ class _MyAppState extends State<MyApp> {
   /// Contract MENU-1 §2.6.1: [menuStore] picks the
   /// destination surface — the Menu's own store
   /// (every level pack, its own copy) instead of
-  /// the S3-02 paywall screen. Every store entry
-  /// comes through this one method (navigation
-  /// has a single door, NA1 §2.1).
+  /// the S3-02 paywall screen.
   Future<void> _openStore(
     BuildContext context, {
     bool menuStore = false,

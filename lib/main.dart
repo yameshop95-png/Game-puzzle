@@ -30,7 +30,7 @@ import 'theme/theme_mode_store.dart';
 /// Contract NA1: the app carries no
 /// tracking SDK of any kind; startup goes
 /// config -> RevenueCat -> stored settings ->
-/// runApp, nothing else.
+/// runApp.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Bundled font licenses (contract UI-1 §2 D3).

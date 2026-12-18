@@ -1648,19 +1648,16 @@ fi
 #     stands exactly once in lib/ and onPrivacySelected
 #     is gone from the theme select screen (the
 #     bundled in-app screen itself is unchanged);
-#   - data_safety.md carries the full declaration: the 7
-#     app event names (each also checked against
-#     lib/services/analytics_events.dart) and the
-#     "Advertising ID" answer, the 6
-#     event parameter keys, the 4 Play data types, the 5
-#     SDK automatic events, App Instance ID, Firebase
-#     Installation ID, and the 9 merged-manifest
-#     (rewritten by NO-ANALYTICS-1: 2 Part B types,
-#     Part A headings, no removed types);
-#   - privacy_policy.md carries the pinned sections of
-#     SA-PP-5 and names the app and the developer;
-#   - the iOS draft carries NSPrivacyTracking, Coarse
-#     Location and Purchase History;
+#   - data_safety.md (NO-ANALYTICS-1 section 2.3): the
+#     2 Part B types, the deletion URL, Ads/Advertising
+#     ID answers, the 3 removed permissions, and none
+#     of the removed types/identifiers; the
+#     MEASURED_SET_PENDING_CI marker FAILS the gate, so
+#     an unmeasured permission table can never merge;
+#   - privacy_policy.md carries the 14 Part A headings,
+#     no [INSERT placeholder, no removed-SDK name;
+#   - the iOS draft carries NSPrivacyTracking and
+#     Purchase History and none of the removed types;
 #   - no hardcoded price in lib (S3 done criteria, kept
 #     for S4).
 if [ "$STEP" = "S4-02" ]; then
@@ -1732,6 +1729,10 @@ if [ "$STEP" = "S4-02" ]; then
     exit 1
   fi
   pp_ds="docs/privacy/data_safety.md"
+  if grep -qF "MEASURED_SET_PENDING_CI" "$pp_ds"; then
+    echo "FAIL: data_safety.md permission table is still unmeasured (MEASURED_SET_PENDING_CI; NO-ANALYTICS-1 section 0.4)"
+    exit 1
+  fi
   # NO-ANALYTICS-1 section 2.3: exactly the 2 Part B
   # types, the deletion URL, and none of the removed
   # types/identifiers. RevenueCat still collects the
@@ -1778,10 +1779,12 @@ if [ "$STEP" = "S4-02" ]; then
       exit 1
     fi
   done
-  if grep -qF "Coarse Location" "$pp_ios"; then
-    echo "FAIL: ios_privacy_manifest.md must not declare Coarse Location (NO-ANALYTICS-1 section 2.3)"
-    exit 1
-  fi
+  for pp_gone in "Coarse Location" "Product Interaction" "PurposeAnalytics" "Firebase"; do
+    if grep -qF "$pp_gone" "$pp_ios"; then
+      echo "FAIL: ios_privacy_manifest.md must not carry: $pp_gone (NO-ANALYTICS-1 section 2.3)"
+      exit 1
+    fi
+  done
   if grep -rn '\$[0-9]' lib/; then
     echo "FAIL: hardcoded price pattern found in lib/"
     exit 1
@@ -1795,7 +1798,7 @@ fi
 # absence does NOT prove the release bundle is clean;
 # tool/check_release_aab.sh decides that (section 6.1).
 if [ "$STEP" = "NO-ANALYTICS-1" ]; then
-  if grep -qi "firebase" pubspec.yaml pubspec.lock; then
+  if grep -qiE "firebase|flutterfire" pubspec.yaml pubspec.lock; then
     echo "FAIL: pubspec.yaml/pubspec.lock still name firebase"
     exit 1
   fi
@@ -1890,6 +1893,21 @@ if [ "$STEP" = "NO-ANALYTICS-1" ]; then
     echo "FAIL: skipped tests in the NO-ANALYTICS-1 test surface:"
     echo "$skip_hits"
     exit 1
+  fi
+  if grep -qF "PENDING_EXACT_PERMS" tool/check_release_aab.sh; then
+    echo "FAIL: check_release_aab.sh still checks a permission SUBSET (PENDING_EXACT_PERMS; pin the measured set exact, section 0.4/7)"
+    exit 1
+  fi
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    if [ -n "$(git ls-files | grep -iE 'google-services\.json|GoogleService-Info\.plist' || true)" ]; then
+      echo "FAIL: a Firebase config file is tracked (by name, not content)"
+      exit 1
+    fi
+    na_plat=$(git ls-files ios android | xargs grep -il firebase 2>/dev/null || true)
+    if [ -n "$na_plat" ]; then
+      echo "FAIL: tracked platform files name firebase: $na_plat"
+      exit 1
+    fi
   fi
   if ! cmp -s assets/privacy/privacy_policy.md docs/privacy/privacy_policy.md; then
     echo "FAIL: bundled policy must be byte-identical to docs/privacy/privacy_policy.md"
