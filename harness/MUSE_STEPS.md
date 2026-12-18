@@ -203,7 +203,7 @@ Với mỗi bước E, người viết test (Contract) viết test và khóa has
 
 ### S4: Analytics và build phát hành
 
-**S4-01. `AnalyticsService`**
+**S4-01. `AnalyticsService`** — **[bị NO-ANALYTICS-1 thay thế 18/12/2026: gỡ toàn bộ, xem contract đó]**
 - Interface. Sự kiện tối thiểu: `app_open`, `theme_selected`, `puzzle_start`, `puzzle_complete`, `paywall_view`, `purchase`, `restore`. Phục vụ đo D1, D7 và tỉ lệ mua.
 - Nhà cung cấp analytics: hỏi James và Paul.
 - Kiểm chứng: test bằng Fake ghi sự kiện, đúng thứ tự và đúng tham số.
@@ -346,7 +346,7 @@ Golden chỉ được sinh (và chỉ được dùng làm bằng chứng cổng 
 **Đã trả lời bởi James (issue #2, Paul đã duyệt)**
 - Cổng 75%: tính theo số hình thực tế của cấp (25 → 19, 10 → 8). Tầng miễn phí không áp cổng.
 - Cổng tính cả hai chế độ chơi.
-- Analytics: Firebase Analytics.
+- Analytics: Firebase Analytics. **[Thay thế 18/12/2026: bỏ toàn bộ, contract NO-ANALYTICS-1.]**
 - Nội dung trả phí: soft launch (50 hình) và tầng miễn phí đóng gói sẵn trong app. Cấp 2–5 tải về sau khi mua bằng Play Asset Delivery (Android) và on-demand resources (iOS), entitlement của RevenueCat quyết định pack nào được tải.
 
 **Hỏi James (còn mở)**

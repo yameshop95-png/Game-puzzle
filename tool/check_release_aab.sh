@@ -7,9 +7,15 @@
 # Checks (any failure exits non-zero with a FAIL message):
 #   - manifest (bundletool dump, base module): package,
 #     versionCode vs pubspec.yaml, minSdk = 24,
-#     targetSdk >= 36, permissions EXACTLY the 6 of S4-01
-#     (the 3 removed permissions absent), the 3 analytics
-#     meta-data present with value false;
+#     targetSdk >= 36, permissions a SUBSET of the 7
+#     pre-removal permissions containing INTERNET,
+#     BILLING and VIBRATE (contract NO-ANALYTICS-1
+#     section 0.4; the measured set is printed and is
+#     pinned exact once read from a release build),
+#     the 3 removed permissions absent, the 3 former
+#     tracking meta-data ABSENT, and no manifest
+#     component naming firebase / google_analytics /
+#     com.google.android.gms.measurement;
 #   - every 64-bit .so in the bundle has all PT_LOAD
 #     segments aligned >= 16 KB (ELF headers parsed by the
 #     embedded python3, no readelf dependency);
@@ -18,7 +24,15 @@
 #   - libapp.so on all 3 ABIs: 'The Level 1 Pack unlocks
 #     all remaining prints' >= 1 (sentinel swapped from
 #     'No puzzles yet' by the E4(b) ruling, S4-03 §8),
-#     'FAKE STORE' == 0; proguard.map present (R8 ran).
+#     'FAKE STORE' == 0, the five removed event strings
+#     and the old web.app URL == 0, the new privacy URL
+#     >= 1; proguard.map present (R8 ran) with no
+#     original class name under com.google.firebase. or
+#     com.google.android.gms.measurement.; no bundle
+#     entry naming firebase. Positive control for every
+#     absence check: the same checks on the pre-removal
+#     AAB (main 0d47681a) must count > 0 per item,
+#     recorded in the feat PR (section 6.1).
 set -u
 cd "$(dirname "$0")/.."
 
@@ -93,7 +107,7 @@ else:
     if target_sdk is None or int(target_sdk) < 36:
         errors.append(f"targetSdkVersion is {target_sdk!r}, expected >= 36")
 
-expected_perms = {
+allowed_perms = {
     "android.permission.INTERNET",
     "android.permission.ACCESS_NETWORK_STATE",
     "android.permission.WAKE_LOCK",
@@ -114,14 +128,20 @@ for el in root.iter("uses-permission"):
         actual_perms.add(name)
 for name in sorted(removed_perms & actual_perms):
     errors.append(f"removed permission is present in the manifest: {name}")
-missing = expected_perms - actual_perms
-extra = actual_perms - expected_perms
+required_perms = {
+    "android.permission.INTERNET",
+    "com.android.vending.BILLING",
+    "android.permission.VIBRATE",
+}
+print("MEASURED_PERMISSIONS: " + ", ".join(sorted(actual_perms)))
+missing = required_perms - actual_perms
+extra = actual_perms - allowed_perms
 if missing:
-    errors.append(f"permissions missing from the manifest: {sorted(missing)}")
+    errors.append(f"required permissions missing from the manifest: {sorted(missing)}")
 if extra:
-    errors.append(f"unexpected permissions in the manifest (exactly 7 allowed): {sorted(extra)}")
+    errors.append(f"permissions outside the pre-removal set (STOP, contract section 0.4): {sorted(extra)}")
 
-expected_meta = {
+removed_meta = {
     "google_analytics_adid_collection_enabled",
     "google_analytics_default_allow_ad_personalization_signals",
     "firebase_analytics_collection_enabled",
@@ -133,17 +153,24 @@ if app is not None:
         name = el.get(NS + "name")
         if name:
             actual_meta[name] = el.get(NS + "value")
-for name in sorted(expected_meta):
-    if name not in actual_meta:
-        errors.append(f"analytics meta-data missing from the manifest: {name}")
-    elif actual_meta[name] != "false":
-        errors.append(f"analytics meta-data {name} is {actual_meta[name]!r}, expected \"false\"")
+for name in sorted(removed_meta & set(actual_meta)):
+    errors.append(f"removed tracking meta-data is present in the manifest: {name}")
+# No component may name the removed SDKs. The Android
+# measurement SDK declares components under
+# com.google.android.gms.measurement, a name that does
+# not contain "firebase" (section 6.1).
+for el in root.iter():
+    for value in el.attrib.values():
+        low = value.lower()
+        if ("firebase" in low or "google_analytics" in low
+                or "com.google.android.gms.measurement" in low):
+            errors.append(f"manifest component names a removed SDK: <{el.tag} ... {value!r}>")
 
 if errors:
     for e in errors:
         print(f"FAIL: {e}")
     sys.exit(1)
-print("OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, exactly 7 permissions, 3 analytics meta-data false)")
+print(f"OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, {len(actual_perms)} measured permissions within the pre-removal set, tracking meta-data and components absent)")
 PYEOF
 
 # --- bundle content checks (SA-RL-6 alignment, SA-RL-7 strings + R8) ---
@@ -161,6 +188,21 @@ if proguard not in names:
     errors.append(f"{proguard} is missing: R8 minify/shrink did not run (or its map was stripped)")
 else:
     print("OK: proguard.map present (R8 ran)")
+    bad_origins = []
+    for line in z.read(proguard).decode("utf-8", "replace").splitlines():
+        # Mapping lines: "original.name -> obfuscated:"
+        if " -> " in line and line.rstrip().endswith(":"):
+            original = line.split(" -> ", 1)[0].strip()
+            if original.startswith(("com.google.firebase.",
+                                     "com.google.android.gms.measurement.")):
+                bad_origins.append(original)
+    if bad_origins:
+        errors.append(f"proguard.map still maps removed SDK classes: {bad_origins[:10]}")
+    else:
+        print("OK: proguard.map has no com.google.firebase. / com.google.android.gms.measurement. original")
+for name in sorted(names):
+    if "firebase" in name.lower():
+        errors.append(f"bundle entry names firebase: {name}")
 
 for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
     path = f"base/lib/{abi}/libapp.so"
@@ -174,8 +216,16 @@ for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
         errors.append(f"{path}: 'The Level 1 Pack unlocks all remaining prints' found {real} times, expected >= 1 (wrong app build?)")
     if fake != 0:
         errors.append(f"{path}: 'FAKE STORE' found {fake} times, expected 0 (debug fake store leaked into release)")
+    for gone in (b"paywall_view", b"theme_selected", b"puzzle_start",
+                 b"puzzle_complete", b"app_open", b"web.app"):
+        n = data.count(gone)
+        if n:
+            errors.append(f"{path}: removed string {gone!r} found {n} times, expected 0")
+    new_url = data.count(b"https://paperfoxtail.com/privacy/")
+    if new_url < 1:
+        errors.append(f"{path}: the new privacy URL found {new_url} times, expected >= 1")
     if real >= 1 and fake == 0:
-        print(f"OK: {path} strings ('The Level 1 Pack unlocks all remaining prints' x{real}, 'FAKE STORE' x0)")
+        print(f"OK: {path} strings (sentinel x{real}, 'FAKE STORE' x0, removed events/old URL x0, new privacy URL x{new_url})")
 
 for name in sorted(n for n in names if n.endswith(".so")):
     data = z.read(name)

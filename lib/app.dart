@@ -22,8 +22,6 @@ import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
 import 'services/accessible_puzzles.dart';
-import 'services/analytics_service.dart';
-import 'services/analytics_store_decorator.dart';
 import 'services/app_info_service.dart';
 import 'services/asset_loader.dart';
 import 'services/entitlement_service.dart';
@@ -129,15 +127,6 @@ class MyApp extends StatefulWidget {
   final StoreService? storeService;
   final StoreConfig? storeConfig;
 
-  /// Analytics override (contract S4-01,
-  /// SA-AN-4): the real entry point passes the
-  /// resolved default service; tests inject a
-  /// fake-backed one. When null the shell uses
-  /// the NoOp service, so every pre-S4 test and
-  /// the debug fake entry point run with
-  /// analytics off.
-  final AnalyticsService? analytics;
-
   /// Game config override (contract S3-04,
   /// SA-PS-4): the entry points pass the loaded
   /// config; tests inject a custom one to drive
@@ -242,7 +231,6 @@ class MyApp extends StatefulWidget {
     this.entitlementService,
     this.storeService,
     this.storeConfig,
-    this.analytics,
     this.gameConfig,
     this.initialThemeMode = ThemeMode.light,
     this.initialMusicEnabled = true,
@@ -290,26 +278,15 @@ class _MyAppState extends State<MyApp> {
         entitlementId: _storeConfig.basePackEntitlementId,
       );
 
-  /// The analytics wiring (contract S4-01,
-  /// SA-AN-5/SA-AN-6): one resolved service for
-  /// the app's whole life, NoOp unless the
-  /// entry point injected one. The store
-  /// service the shell hands out is wrapped in
-  /// the analytics decorator, so purchase and
-  /// restore conversions are reported without
-  /// the store screen knowing (SA-UI-4).
-  late final AnalyticsService _analytics =
-      widget.analytics ?? const NoOpAnalyticsService();
-
-  late final StoreService _storeService = AnalyticsStoreService(
-    inner:
-        widget.storeService ??
-        RevenueCatStoreService(
-          productId: _storeConfig.basePackProductId,
-          entitlementId: _storeConfig.basePackEntitlementId,
-        ),
-    analytics: _analytics,
-  );
+  /// The store service the shell hands out
+  /// (contract NA1 §2.1): the injected
+  /// service, or RevenueCat directly — no wrapper.
+  late final StoreService _storeService =
+      widget.storeService ??
+      RevenueCatStoreService(
+        productId: _storeConfig.basePackProductId,
+        entitlementId: _storeConfig.basePackEntitlementId,
+      );
 
   /// The sound wiring (contract SOUND-1 §2.2.4):
   /// the shell owns the one service for the app's
@@ -389,11 +366,6 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
-    // Contract S4-01 (SA-AN-5): the open event
-    // fires here, exactly once per cold start —
-    // State objects are created once per app
-    // run, and nothing re-fires it on resume.
-    _analytics.logAppOpen();
     // Contract MENU-1 §2.9.1/§2.9.3/§2.3.2: the
     // three slow answers the Menu surfaces read —
     // the vibration capability, the app version
@@ -660,9 +632,7 @@ class _MyAppState extends State<MyApp> {
   /// the choice is written back through the same
   /// shared DAO, so the next cold start opens in
   /// it. A failed write never crashes and never
-  /// blocks the visual change; no analytics event
-  /// fires — the S4-01 event table is locked and
-  /// has no theme event.
+  /// blocks the visual change.
   void _onThemeModeChanged(ThemeMode mode) {
     setState(() => _themeMode = mode);
     () async {
@@ -739,13 +709,12 @@ class _MyAppState extends State<MyApp> {
               key: ValueKey(_themeListVersion),
               provider: provider,
               // Contract UI-5 §2.7: a folio tap opens
-              // the drawer in place — the selection
-              // event is the only shell-side effect
-              // (the screen owns the drawer state and
-              // reports it through onOpenThemeChanged).
-              onThemeSelected: (themeId) {
-                _analytics.logThemeSelected(themeId);
-              },
+              // the drawer in place; the screen owns
+              // the drawer state and reports it
+              // through onOpenThemeChanged, so the
+              // shell has no side effect here
+              // (NA1 §2.1).
+              onThemeSelected: (_) {},
               // MENU-1 (§2.2): the shell always
               // wires the one home entry — the
               // hamburger at position A opens the
@@ -768,7 +737,8 @@ class _MyAppState extends State<MyApp> {
                   ),
               // UI-4 (§2.1): one tap on the card goes
               // straight into the restored board.
-              onContinueSelected: (card) => _openContinue(context, loader, card),
+              onContinueSelected: (card) =>
+                  _openContinue(context, loader, card),
               // UI-5 (§2.2): the Desk's suggested
               // state, built from the same inputs as
               // the theme provider — there is no test
@@ -885,16 +855,6 @@ class _MyAppState extends State<MyApp> {
       _navInFlight = false;
       return;
     }
-    // Contract S4-01 (SA-AN-5) via SAVE-1 §2.8: the
-    // start event fires at the navigation point,
-    // for a restored board too — Continue is an
-    // ordinary start.
-    _analytics.logPuzzleStart(
-      imageId: asset.id,
-      themeId: asset.theme,
-      mode: ProgressModes.jigsaw,
-      gridSize: card.gridSize,
-    );
     final route = Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _playScreen(
@@ -902,7 +862,6 @@ class _MyAppState extends State<MyApp> {
           _dao,
           asset,
           tolerance,
-          _analytics,
           gridSize: card.gridSize,
           initialSave: save,
           soundService: _soundService,
@@ -1061,14 +1020,13 @@ class _MyAppState extends State<MyApp> {
   /// Contract MENU-1 §2.6.1: [menuStore] picks the
   /// destination surface — the Menu's own store
   /// (every level pack, its own copy) instead of
-  /// the S3-02 paywall screen. The paywall view
-  /// event fires exactly once on either road.
-  Future<void> _openStore(BuildContext context, {bool menuStore = false}) async {
-    // Contract S4-01 (SA-AN-5): the paywall
-    // view event fires ONLY here — every store
-    // entry must come through this method or
-    // the view is never counted.
-    _analytics.logPaywallView();
+  /// the S3-02 paywall screen. Every store entry
+  /// comes through this one method (navigation
+  /// has a single door, NA1 §2.1).
+  Future<void> _openStore(
+    BuildContext context, {
+    bool menuStore = false,
+  }) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => menuStore
@@ -1232,28 +1190,18 @@ class _MyAppState extends State<MyApp> {
             asset,
             tolerance,
             gs,
-            _analytics,
             soundService: _soundService,
             soundOverlayBuilder: _soundOverlaySurface,
             wakelockService: _wakelockService,
             keepScreenOn: _keepScreenOn,
           ),
           onWordsSelected: () {
-            // Contract S4-01 (SA-AN-5): the start
-            // event fires at the navigation point,
-            // not in the route builder.
-            _analytics.logPuzzleStart(
-              imageId: asset.id,
-              themeId: asset.theme,
-              mode: ProgressModes.word,
-            );
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => _wordScreen(
                   context,
                   _dao,
                   asset,
-                  _analytics,
                   _soundService,
                   soundOverlayBuilder: _soundOverlaySurface,
                   wakelockService: _wakelockService,
@@ -1279,8 +1227,7 @@ class _MyAppState extends State<MyApp> {
   /// (MENU-1 §2.3.1). The route content rebuilds
   /// itself on every pick (StatefulBuilder), so
   /// the radio check follows the choice even
-  /// though the screen itself is stateless. No
-  /// analytics event fires here either.
+  /// though the screen itself is stateless.
   ///
   /// Contract MENU-1 §2.7: the shell wires the
   /// MENU-1 rows — Keep screen on, Restore
@@ -1317,8 +1264,7 @@ class _MyAppState extends State<MyApp> {
             onSupportSelected: () =>
                 _externalLinkService.open(supportMailtoUrl),
             appVersion: _appVersion,
-            onRateAppSelected: () =>
-                _externalLinkService.open(rateAppStoreUrl),
+            onRateAppSelected: () => _externalLinkService.open(rateAppStoreUrl),
             showIntroAgain: seenIntro,
             onShowIntroAgain: () => _replayIntro(context),
           ),
@@ -1350,15 +1296,13 @@ bool _jigsawStartInFlight = false;
 /// no board. No save — or a save that cannot even be
 /// read (§2.5: deleted, then dealt fresh) — goes
 /// straight to the board, exactly as before SAVE-1.
-/// The start event below fires for a restored board
-/// too (§2.8): Continue is an ordinary start.
+/// A restored board is an ordinary start (§2.8).
 Future<void> _startJigsaw(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
   double tolerance,
-  int gridSize,
-  AnalyticsService analytics, {
+  int gridSize, {
   SoundService? soundService,
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
@@ -1402,15 +1346,6 @@ Future<void> _startJigsaw(
       }
     }
     if (!context.mounted) return;
-    // Contract S4-01 (SA-AN-5): the start event
-    // fires at the navigation point, not in the
-    // route builder.
-    analytics.logPuzzleStart(
-      imageId: asset.id,
-      themeId: asset.theme,
-      mode: ProgressModes.jigsaw,
-      gridSize: gridSize,
-    );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _playScreen(
@@ -1418,7 +1353,6 @@ Future<void> _startJigsaw(
           dao,
           asset,
           tolerance,
-          analytics,
           gridSize: gridSize,
           initialSave: save,
           soundService: soundService,
@@ -1463,8 +1397,7 @@ Widget _playScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance,
-  AnalyticsService analytics, {
+  double tolerance, {
   int gridSize = 3,
   InProgressSave? initialSave,
   SoundService? soundService,
@@ -1472,44 +1405,37 @@ Widget _playScreen(
   WakelockService? wakelockService,
   bool keepScreenOn = false,
 }) {
-  JigsawPlayScreen screen(ValueNotifier<bool>? overlayOpen) =>
-      JigsawPlayScreen(
-        asset: asset,
-        image: ResizeImage(
-          AssetImage('content/${asset.playPath}'),
-          width: 1080,
-        ),
-        rng: _seededRng(),
-        snapToleranceRatio: tolerance,
-        gridSize: gridSize,
-        // Contract SAVE-1 §2.2/§2.3: the screen always
-        // gets the shell's DAO (its save points persist
-        // the board) and, on the Continue path only, the
-        // save to restore. Play again passes no save —
-        // always a fresh board (§1.3).
-        progressDao: dao,
-        initialSave: initialSave,
-        // Contract SOUND-1 §2.3.1: the shell's sound
-        // service rides down so a home landing sounds.
-        soundService: soundService,
-        onSoundAction: overlayOpen == null
-            ? null
-            : () => overlayOpen.value = true,
-        soundOverlayOpen: overlayOpen,
-        onCompleted: (elapsed) => _onPuzzleCompleted(
-          context,
-          dao,
-          asset,
-          tolerance,
-          elapsed,
-          analytics,
-          gridSize: gridSize,
-          soundService: soundService,
-          soundOverlayBuilder: soundOverlayBuilder,
-          wakelockService: wakelockService,
-          keepScreenOn: keepScreenOn,
-        ),
-      );
+  JigsawPlayScreen screen(ValueNotifier<bool>? overlayOpen) => JigsawPlayScreen(
+    asset: asset,
+    image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
+    rng: _seededRng(),
+    snapToleranceRatio: tolerance,
+    gridSize: gridSize,
+    // Contract SAVE-1 §2.2/§2.3: the screen always
+    // gets the shell's DAO (its save points persist
+    // the board) and, on the Continue path only, the
+    // save to restore. Play again passes no save —
+    // always a fresh board (§1.3).
+    progressDao: dao,
+    initialSave: initialSave,
+    // Contract SOUND-1 §2.3.1: the shell's sound
+    // service rides down so a home landing sounds.
+    soundService: soundService,
+    onSoundAction: overlayOpen == null ? null : () => overlayOpen.value = true,
+    soundOverlayOpen: overlayOpen,
+    onCompleted: (elapsed) => _onPuzzleCompleted(
+      context,
+      dao,
+      asset,
+      tolerance,
+      elapsed,
+      gridSize: gridSize,
+      soundService: soundService,
+      soundOverlayBuilder: soundOverlayBuilder,
+      wakelockService: wakelockService,
+      keepScreenOn: keepScreenOn,
+    ),
+  );
   Widget result = soundOverlayBuilder == null
       ? screen(null)
       : _InGameSoundScope(
@@ -1650,24 +1576,13 @@ Future<void> _onPuzzleCompleted(
   ProgressDao dao,
   PuzzleAsset asset,
   double tolerance,
-  Duration elapsed,
-  AnalyticsService analytics, {
+  Duration elapsed, {
   int gridSize = 3,
   SoundService? soundService,
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
 }) async {
-  // Contract S4-01 (SA-AN-5): the completion
-  // event carries the very elapsed value this
-  // handler records as the solve time below.
-  analytics.logPuzzleComplete(
-    imageId: asset.id,
-    themeId: asset.theme,
-    mode: ProgressModes.jigsaw,
-    gridSize: gridSize,
-    durationSeconds: elapsed.inSeconds,
-  );
   try {
     await dao.markSolved(
       asset.id,
@@ -1712,15 +1627,6 @@ Future<void> _onPuzzleCompleted(
         // sounds at the ritual's first frame.
         soundService: soundService,
         onPlayAgain: () {
-          // Contract S4-01 (SA-AN-5): Play again
-          // is a fresh entry — the start event
-          // fires again at this navigation point.
-          analytics.logPuzzleStart(
-            imageId: asset.id,
-            themeId: asset.theme,
-            mode: ProgressModes.jigsaw,
-            gridSize: gridSize,
-          );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
               builder: (_) => _playScreen(
@@ -1728,7 +1634,6 @@ Future<void> _onPuzzleCompleted(
                 dao,
                 asset,
                 tolerance,
-                analytics,
                 gridSize: gridSize,
                 soundService: soundService,
                 soundOverlayBuilder: soundOverlayBuilder,
@@ -1752,7 +1657,6 @@ Widget _wordScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  AnalyticsService analytics,
   SoundService? soundService, {
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
@@ -1766,16 +1670,13 @@ Widget _wordScreen(
     // both share one cache entry per puzzle.
     image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
     rng: _seededRng(),
-    onSoundAction: overlayOpen == null
-        ? null
-        : () => overlayOpen.value = true,
+    onSoundAction: overlayOpen == null ? null : () => overlayOpen.value = true,
     soundOverlayOpen: overlayOpen,
     onCompleted: (elapsed) => _onWordCompleted(
       context,
       dao,
       asset,
       elapsed,
-      analytics,
       soundService,
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
@@ -1808,22 +1709,11 @@ Future<void> _onWordCompleted(
   ProgressDao dao,
   PuzzleAsset asset,
   Duration elapsed,
-  AnalyticsService analytics,
   SoundService? soundService, {
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
 }) async {
-  // Contract S4-01 (SA-AN-5): the completion
-  // event carries the very elapsed value this
-  // handler records as the solve time below;
-  // word mode never carries a grid size.
-  analytics.logPuzzleComplete(
-    imageId: asset.id,
-    themeId: asset.theme,
-    mode: ProgressModes.word,
-    durationSeconds: elapsed.inSeconds,
-  );
   try {
     await dao.markSolved(
       asset.id,
@@ -1856,21 +1746,12 @@ Future<void> _onWordCompleted(
         // this same completion screen.
         soundService: soundService,
         onPlayAgain: () {
-          // Contract S4-01 (SA-AN-5): Play again
-          // is a fresh entry — the start event
-          // fires again at this navigation point.
-          analytics.logPuzzleStart(
-            imageId: asset.id,
-            themeId: asset.theme,
-            mode: ProgressModes.word,
-          );
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
               builder: (_) => _wordScreen(
                 context,
                 dao,
                 asset,
-                analytics,
                 soundService,
                 soundOverlayBuilder: soundOverlayBuilder,
                 wakelockService: wakelockService,
