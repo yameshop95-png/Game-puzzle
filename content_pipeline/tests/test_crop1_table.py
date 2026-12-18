@@ -35,8 +35,8 @@ What is pinned (§4.6, erratum 71/54):
 
 Red by design on the test branch: the table is merged (#174) but
 ``content/manifest.json`` carries no ``jigsaw_framing`` yet, so the
-table-integrity case is GREEN and every manifest case is RED until
-the data PR writes the 71. No manifest or golden data ships in the
+table-integrity and the-54-stay-full cases are GREEN and the other
+four manifest cases are RED until the data PR writes the 71. No manifest or golden data ships in the
 PR that adds this file.
 
 Mutants (§4.8, run before submission on a locally stubbed green
