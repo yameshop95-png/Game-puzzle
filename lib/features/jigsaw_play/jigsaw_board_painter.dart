@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/tray_order.dart';
+import '../../services/asset_loader.dart' show JigsawFraming;
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
@@ -115,6 +116,17 @@ class JigsawBoardPainter extends CustomPainter {
   /// are locked values on the token class itself.
   final PaperFoxTokens tokens;
 
+  /// Contract CROP-1 §2.2.2 (TEST-PR STUB): the framing
+  /// and focal point the feat will crop by. Defaults are
+  /// `full`/(0,0) so every existing surface and locked
+  /// test keeps today's behaviour when nothing is
+  /// passed. The stub painter does not read these yet,
+  /// and [shouldRepaint] does not include them yet —
+  /// both are feat work the locked tests pin.
+  final JigsawFraming framing;
+  final double focalX;
+  final double focalY;
+
   const JigsawBoardPainter({
     required this.image,
     required this.board,
@@ -129,6 +141,9 @@ class JigsawBoardPainter extends CustomPainter {
     this.tokens = PaperFoxTokens.light,
     required this.boardVersion,
     this.layout,
+    this.framing = JigsawFraming.full,
+    this.focalX = 0,
+    this.focalY = 0,
   });
 
   static const double boardLeft = 16;

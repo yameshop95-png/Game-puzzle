@@ -20,6 +20,15 @@ const List<String> _requiredKeys = [
   'reviewed_on',
 ];
 
+/// How the jigsaw board frames a picture (contract
+/// CROP-1 §2.6). Only the two values of the 91-picture
+/// stage exist here: `"original_ratio"` is reserved for
+/// the 34-picture PR and must be rejected until the
+/// runtime can draw it. TEST-PR STUB: the field exists so
+/// the locked CROP-1 tests compile; the loader does not
+/// read `jigsaw_framing` yet.
+enum JigsawFraming { full, focalCrop }
+
 /// Một hình đã nạp từ manifest. Bất biến (contract S1-01, SA-4).
 class PuzzleAsset {
   final String id;
@@ -60,6 +69,11 @@ class PuzzleAsset {
   final double focalX;
   final double focalY;
 
+  /// Contract CROP-1 §2.6 (stub, see [JigsawFraming]):
+  /// absent manifest field means [JigsawFraming.full];
+  /// the presence of `focal` is never the crop flag.
+  final JigsawFraming jigsawFraming;
+
   /// The creation year as display text (contract
   /// UI-5 §2.2/§2.8): an integer `creation_year`
   /// becomes its decimal string, a string stays
@@ -81,6 +95,7 @@ class PuzzleAsset {
     required this.institution,
     this.focalX = 0,
     this.focalY = 0,
+    this.jigsawFraming = JigsawFraming.full,
     this.creationYearText = '',
   });
 }
