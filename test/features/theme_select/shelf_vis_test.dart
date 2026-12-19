@@ -228,6 +228,13 @@ Future<_Pixels> _capture(WidgetTester tester, double dpr) async {
 Rect _rectOf(WidgetTester tester, Finder f) =>
     tester.getTopLeft(f) & tester.getSize(f);
 
+/// Opus delta 19/12: byWidget khớp nhiều khi widget const
+/// identical — đọc rect từ chính element đang duyệt.
+Rect _rectOfElement(Element e) {
+  final box = e.renderObject! as RenderBox;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
 /// Picture box of a tile: the thumb when painted, else the
 /// tile's Stack (masterpiece veil paints no Image).
 Rect _pictureBox(WidgetTester tester, String id) {
@@ -397,7 +404,7 @@ Widget _shelf({ContinueCardViewModel? desk, bool locked3 = true}) =>
 List<Rect> _coverBoxes(WidgetTester tester) {
   final rects = [
     for (final e in find.byType(AdaptiveThumbImage).evaluate())
-      _rectOf(tester, find.byWidget(e.widget)),
+      _rectOfElement(e),
   ]..sort((a, b) => a.left.compareTo(b.left));
   return rects;
 }
@@ -532,9 +539,18 @@ void main() {
       final m = _matrix();
       await _pump(
         tester,
-        _tileRow([m['T3']!, m['T6']!, m['T7']!, m['T8']!]),
+        // T8 thật có dòng ngày (§3) nên hộp tranh ngắn
+        // hơn; so hộp với bản solved không ngày, delta
+        // ngày pin riêng dưới (Opus delta 19/12).
+        _tileRow([
+          m['T3']!,
+          m['T6']!,
+          m['T7']!,
+          _card('t8', 'Theta', 24, mp: true, solved: true),
+          _card('t8r', 'Theta', 24, mp: true, solved: true, solvedAt: _date),
+        ]),
         dark: dark,
-        thumbKeys: _keysFor(['t3', 't6', 't7', 't8']),
+        thumbKeys: _keysFor(['t3', 't6', 't7', 't8', 't8r']),
       );
       final px = await _capture(tester, 2.0);
       _sanity(tester, px, 't3');
@@ -589,7 +605,32 @@ void main() {
         );
         expect(q.style!.fontWeight, FontWeight.w600);
       }
+      // SHV-04b (Opus delta): T8 thật cùng width/top, chỉ
+      // ngắn đúng chiều cao dòng ngày đo từ Text thật.
+      final t6b = _pictureBox(tester, 't6');
+      final t8r = _pictureBox(tester, 't8r');
+      expect(t8r.width, closeTo(t6b.width, 1));
+      expect(t8r.top, closeTo(t6b.top, 1));
+      final dateTexts = find
+          .descendant(
+            of: find.byKey(const ValueKey('puzzle-card-t8r')),
+            matching: find.byType(Text),
+          )
+          .evaluate()
+          .where((e) {
+            final d = (e.widget as Text).data ?? '';
+            return d.contains('2026');
+          })
+          .toList();
+      expect(dateTexts.length, 1, reason: 'one date line');
+      final dateH = (dateTexts.single.renderObject! as RenderBox).size.height;
+      expect(
+        t6b.height - t8r.height,
+        closeTo(dateH, 1),
+        reason: 'date delta ${t6b.height - t8r.height} vs dateH $dateH',
+      );
     }
+    // (delta ngày đã pin trong vòng mode ở trên qua t8r)
     _expectNear(samples[false]!, samples[true]!, 2, 'veil identical modes');
     // Second box size + text scale 2.0: ratio, not absolute.
     for (final (w, h, scale) in [(180.0, 300.0, 1.0), (280.0, 215.0, 2.0)]) {
@@ -652,7 +693,7 @@ void main() {
                 ),
               )
               .evaluate()) {
-        final s = t.getSize(find.byWidget(e.widget));
+        final s = (e.renderObject! as RenderBox).size;
         if ((s.width - s.height).abs() <= 1 && s.width >= 30 && s.width <= 44) {
           squares.add(s);
         }
@@ -969,7 +1010,7 @@ void main() {
       // shares; centre stripe is black whatever cover crops.
       final boxes = [
         for (final e in find.byType(AdaptiveThumbImage).evaluate())
-          _rectOf(tester, find.byWidget(e.widget)),
+          _rectOfElement(e),
       ];
       expect(boxes.length, 4, reason: '3 covers + Desk dark=$dark');
       final desk = boxes
@@ -1082,7 +1123,7 @@ void main() {
                 .evaluate()) {
           final t = e.widget as Text;
           if (!RegExp(r'^\d+\. ').hasMatch(t.data ?? '')) continue;
-          final r = _rectOf(tester, find.byWidget(t));
+          final r = _rectOfElement(e);
           expect(
             r.overlaps(disc.deflate(0.5)) || r.overlaps(qRect.deflate(0.5)),
             isFalse,
