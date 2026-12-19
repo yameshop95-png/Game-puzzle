@@ -51,15 +51,6 @@ class InProgress extends Table {
   IntColumn get elapsedMs => integer().named('elapsed_ms')();
   DateTimeColumn get updatedAt => dateTime().named('updated_at')();
 
-  /// PLAY-1 test-PR stub (contract section 2.12): the
-  /// one additive column of PLAY-1, default 0 so an
-  /// old game reads as 0. The schema bump to 3 and the
-  /// onUpgrade addColumn are FEAT work, pinned red by
-  /// test/data/play1_hints_used_test.dart; this stub
-  /// must not reach a release build without them.
-  IntColumn get hintsUsed =>
-      integer().named('hints_used').withDefault(const Constant(0))();
-
   @override
   Set<Column> get primaryKey => {imageId, gridSize};
 }

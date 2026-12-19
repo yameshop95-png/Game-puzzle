@@ -600,18 +600,6 @@ class $InProgressTable extends InProgress
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _hintsUsedMeta = const VerificationMeta(
-    'hintsUsed',
-  );
-  @override
-  late final GeneratedColumn<int> hintsUsed = GeneratedColumn<int>(
-    'hints_used',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(0),
-  );
   @override
   List<GeneratedColumn> get $columns => [
     imageId,
@@ -620,7 +608,6 @@ class $InProgressTable extends InProgress
     trayOrder,
     elapsedMs,
     updatedAt,
-    hintsUsed,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -682,12 +669,6 @@ class $InProgressTable extends InProgress
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
-    if (data.containsKey('hints_used')) {
-      context.handle(
-        _hintsUsedMeta,
-        hintsUsed.isAcceptableOrUnknown(data['hints_used']!, _hintsUsedMeta),
-      );
-    }
     return context;
   }
 
@@ -721,10 +702,6 @@ class $InProgressTable extends InProgress
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
-      hintsUsed: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}hints_used'],
-      )!,
     );
   }
 
@@ -741,14 +718,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
   final String trayOrder;
   final int elapsedMs;
   final DateTime updatedAt;
-
-  /// PLAY-1 test-PR stub (contract section 2.12): the
-  /// one additive column of PLAY-1, default 0 so an
-  /// old game reads as 0. The schema bump to 3 and the
-  /// onUpgrade addColumn are FEAT work, pinned red by
-  /// test/data/play1_hints_used_test.dart; this stub
-  /// must not reach a release build without them.
-  final int hintsUsed;
   const InProgressData({
     required this.imageId,
     required this.gridSize,
@@ -756,7 +725,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
     required this.trayOrder,
     required this.elapsedMs,
     required this.updatedAt,
-    required this.hintsUsed,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -767,7 +735,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
     map['tray_order'] = Variable<String>(trayOrder);
     map['elapsed_ms'] = Variable<int>(elapsedMs);
     map['updated_at'] = Variable<DateTime>(updatedAt);
-    map['hints_used'] = Variable<int>(hintsUsed);
     return map;
   }
 
@@ -779,7 +746,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
       trayOrder: Value(trayOrder),
       elapsedMs: Value(elapsedMs),
       updatedAt: Value(updatedAt),
-      hintsUsed: Value(hintsUsed),
     );
   }
 
@@ -795,7 +761,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
       trayOrder: serializer.fromJson<String>(json['trayOrder']),
       elapsedMs: serializer.fromJson<int>(json['elapsedMs']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      hintsUsed: serializer.fromJson<int>(json['hintsUsed']),
     );
   }
   @override
@@ -808,7 +773,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
       'trayOrder': serializer.toJson<String>(trayOrder),
       'elapsedMs': serializer.toJson<int>(elapsedMs),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'hintsUsed': serializer.toJson<int>(hintsUsed),
     };
   }
 
@@ -819,7 +783,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
     String? trayOrder,
     int? elapsedMs,
     DateTime? updatedAt,
-    int? hintsUsed,
   }) => InProgressData(
     imageId: imageId ?? this.imageId,
     gridSize: gridSize ?? this.gridSize,
@@ -827,7 +790,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
     trayOrder: trayOrder ?? this.trayOrder,
     elapsedMs: elapsedMs ?? this.elapsedMs,
     updatedAt: updatedAt ?? this.updatedAt,
-    hintsUsed: hintsUsed ?? this.hintsUsed,
   );
   InProgressData copyWithCompanion(InProgressCompanion data) {
     return InProgressData(
@@ -837,7 +799,6 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
       trayOrder: data.trayOrder.present ? data.trayOrder.value : this.trayOrder,
       elapsedMs: data.elapsedMs.present ? data.elapsedMs.value : this.elapsedMs,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      hintsUsed: data.hintsUsed.present ? data.hintsUsed.value : this.hintsUsed,
     );
   }
 
@@ -849,22 +810,14 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
           ..write('placed: $placed, ')
           ..write('trayOrder: $trayOrder, ')
           ..write('elapsedMs: $elapsedMs, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('hintsUsed: $hintsUsed')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-    imageId,
-    gridSize,
-    placed,
-    trayOrder,
-    elapsedMs,
-    updatedAt,
-    hintsUsed,
-  );
+  int get hashCode =>
+      Object.hash(imageId, gridSize, placed, trayOrder, elapsedMs, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -874,8 +827,7 @@ class InProgressData extends DataClass implements Insertable<InProgressData> {
           other.placed == this.placed &&
           other.trayOrder == this.trayOrder &&
           other.elapsedMs == this.elapsedMs &&
-          other.updatedAt == this.updatedAt &&
-          other.hintsUsed == this.hintsUsed);
+          other.updatedAt == this.updatedAt);
 }
 
 class InProgressCompanion extends UpdateCompanion<InProgressData> {
@@ -885,7 +837,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
   final Value<String> trayOrder;
   final Value<int> elapsedMs;
   final Value<DateTime> updatedAt;
-  final Value<int> hintsUsed;
   final Value<int> rowid;
   const InProgressCompanion({
     this.imageId = const Value.absent(),
@@ -894,7 +845,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
     this.trayOrder = const Value.absent(),
     this.elapsedMs = const Value.absent(),
     this.updatedAt = const Value.absent(),
-    this.hintsUsed = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   InProgressCompanion.insert({
@@ -904,7 +854,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
     required String trayOrder,
     required int elapsedMs,
     required DateTime updatedAt,
-    this.hintsUsed = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : imageId = Value(imageId),
        gridSize = Value(gridSize),
@@ -919,7 +868,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
     Expression<String>? trayOrder,
     Expression<int>? elapsedMs,
     Expression<DateTime>? updatedAt,
-    Expression<int>? hintsUsed,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -929,7 +877,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
       if (trayOrder != null) 'tray_order': trayOrder,
       if (elapsedMs != null) 'elapsed_ms': elapsedMs,
       if (updatedAt != null) 'updated_at': updatedAt,
-      if (hintsUsed != null) 'hints_used': hintsUsed,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -941,7 +888,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
     Value<String>? trayOrder,
     Value<int>? elapsedMs,
     Value<DateTime>? updatedAt,
-    Value<int>? hintsUsed,
     Value<int>? rowid,
   }) {
     return InProgressCompanion(
@@ -951,7 +897,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
       trayOrder: trayOrder ?? this.trayOrder,
       elapsedMs: elapsedMs ?? this.elapsedMs,
       updatedAt: updatedAt ?? this.updatedAt,
-      hintsUsed: hintsUsed ?? this.hintsUsed,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -977,9 +922,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
-    if (hintsUsed.present) {
-      map['hints_used'] = Variable<int>(hintsUsed.value);
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -995,7 +937,6 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
           ..write('trayOrder: $trayOrder, ')
           ..write('elapsedMs: $elapsedMs, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('hintsUsed: $hintsUsed, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1360,7 +1301,6 @@ typedef $$InProgressTableCreateCompanionBuilder =
       required String trayOrder,
       required int elapsedMs,
       required DateTime updatedAt,
-      Value<int> hintsUsed,
       Value<int> rowid,
     });
 typedef $$InProgressTableUpdateCompanionBuilder =
@@ -1371,7 +1311,6 @@ typedef $$InProgressTableUpdateCompanionBuilder =
       Value<String> trayOrder,
       Value<int> elapsedMs,
       Value<DateTime> updatedAt,
-      Value<int> hintsUsed,
       Value<int> rowid,
     });
 
@@ -1411,11 +1350,6 @@ class $$InProgressTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get hintsUsed => $composableBuilder(
-    column: $table.hintsUsed,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1458,11 +1392,6 @@ class $$InProgressTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<int> get hintsUsed => $composableBuilder(
-    column: $table.hintsUsed,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$InProgressTableAnnotationComposer
@@ -1491,9 +1420,6 @@ class $$InProgressTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-
-  GeneratedColumn<int> get hintsUsed =>
-      $composableBuilder(column: $table.hintsUsed, builder: (column) => column);
 }
 
 class $$InProgressTableTableManager
@@ -1533,7 +1459,6 @@ class $$InProgressTableTableManager
                 Value<String> trayOrder = const Value.absent(),
                 Value<int> elapsedMs = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
-                Value<int> hintsUsed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InProgressCompanion(
                 imageId: imageId,
@@ -1542,7 +1467,6 @@ class $$InProgressTableTableManager
                 trayOrder: trayOrder,
                 elapsedMs: elapsedMs,
                 updatedAt: updatedAt,
-                hintsUsed: hintsUsed,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -1553,7 +1477,6 @@ class $$InProgressTableTableManager
                 required String trayOrder,
                 required int elapsedMs,
                 required DateTime updatedAt,
-                Value<int> hintsUsed = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => InProgressCompanion.insert(
                 imageId: imageId,
@@ -1562,7 +1485,6 @@ class $$InProgressTableTableManager
                 trayOrder: trayOrder,
                 elapsedMs: elapsedMs,
                 updatedAt: updatedAt,
-                hintsUsed: hintsUsed,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
