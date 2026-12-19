@@ -832,9 +832,12 @@ void main() {
       handle.dispose();
     });
 
-    test('CROP-T1-06 loader: full and focal_crop only; the '
-        'reserved original_ratio, unknown values and wrong '
-        'types throw; focal alone is not the crop flag', () async {
+    test('CROP-T1-06 loader: full, focal_crop and original_ratio; '
+        'unknown values and wrong types throw; focal alone is '
+        'not the crop flag', () async {
+      // PLAY-1 section 2.13(C): original_ratio opens with the
+      // runtime that can draw it (54 pictures at their true
+      // ratio); an unknown framing is still a hard error.
       expect((await _loadOne({})).jigsawFraming, JigsawFraming.full);
       expect(
         (await _loadOne({'jigsaw_framing': 'full'})).jigsawFraming,
@@ -851,7 +854,11 @@ void main() {
         })).jigsawFraming,
         JigsawFraming.full,
       );
-      for (final bad in ['original_ratio', 'centre_crop', 'exception', '']) {
+      expect(
+        (await _loadOne({'jigsaw_framing': 'original_ratio'})).jigsawFraming,
+        JigsawFraming.originalRatio,
+      );
+      for (final bad in ['centre_crop', 'exception', '']) {
         await expectLater(
           _loadOne({'jigsaw_framing': bad}),
           throwsA(isA<FormatException>()),
