@@ -1575,22 +1575,16 @@ class _CoverCell extends StatelessWidget {
           focalY: print.focalY,
         ),
         if (print.locked) ...[
+          // SHELF-VIS-1 §2.1: dim 40% đen ấm cố định hai
+          // mode + đĩa khoá chung, thay veil surface UI-5.
           Positioned.fill(
             child: Container(
-              color: tokens.surface.withValues(alpha: shelfLockVeilAlpha),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: tokens.ink,
+              color: PaperFoxTokens.shelfLockedDimColor.withValues(
+                alpha: PaperFoxTokens.shelfLockedDimAlpha,
               ),
-              child: Icon(Icons.lock, color: tokens.surface, size: 20),
             ),
           ),
+          const Center(child: ShelfLockDisc()),
         ],
       ],
     );

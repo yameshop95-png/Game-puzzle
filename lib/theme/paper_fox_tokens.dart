@@ -192,9 +192,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const Color dragShadow = Color(0xFF000000);
   static const Color pieceOutline = Color(0x66000000);
 
-  // Contract SHELF-VIS-1 §2.4 stub constants (test
-  // round pins the names; feat wires the shelf to
-  // them). Mode-invariant by construction: static
+  // Contract SHELF-VIS-1 §2.1/§2.2/§2.4: locked dim,
+  // lock disc and hidden masterpiece. Mode-invariant
+  // by construction: static
   // const, never read from the light/dark sets.
   static const Color shelfLockedDimColor = Color(0xFF140F0A);
   static const double shelfLockedDimAlpha = 0.40;
