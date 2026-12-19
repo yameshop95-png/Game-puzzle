@@ -1,62 +1,103 @@
-// Contract LAND-1 widget tests — harness/contracts/LAND-1.md §4
-// (LAN-T1-01..LAN-T1-10). Written and hash-locked BEFORE the feat
-// exists (stacked-PR process). Paul settled §0.2 on the contract
-// PR with option B (board left by height, tray as a column on the
-// right), so every case below is written for B; the grid-6 extra
-// step of LAN-T1-08 is A-only by the contract's own words (§4:
-// "Chỉ khi chốt A") and is therefore NOT written here.
+// Contract LAND-1 landscape tests, REWRITTEN for
+// PLAY-1 section 2.13(C) (20/12/2026): LAN-T1-01..09.
+// The LAND-1 geometry this file used to pin -- a
+// scrolling tray column, the H < W+88 breakpoint, the
+// 112 dp portrait strip, long-press grab, a seeded
+// Random(42) deal and dragging the finger to the cell
+// centre -- was abolished by PLAY-1 sections
+// 2.12/2.13. Intent is kept case by case, assertions
+// are not loosened to go green:
 //
-// State of this branch (test PR): the layout layer exists as the
-// §12 stub — lib/features/jigsaw_play/jigsaw_layout.dart carries
-// the real pure functions of contract §2 (jigsawUsesSideTray,
-// jigsawLayoutFor/JigsawLayout) and JigsawBoardPainter carries
-// the optional `layout` field — but JigsawPlayScreen is NOT wired
-// to them yet (no SafeArea/LayoutBuilder, no painter.layout, the
-// portrait formulas still drive the screen). Expected results on
-// this branch, by design:
-//   * GREEN: LAN-T1-01 (unit), LAN-T1-02 (unit), LAN-T1-06 —
-//     the pure geometry and the locked portrait behaviour.
-//   * RED because the feat is missing (the screen does not
-//     supply painter.layout and still lays out by width):
-//     LAN-T1-01 (widget), LAN-T1-02 (widget), LAN-T1-03,
-//     LAN-T1-04, LAN-T1-05, LAN-T1-07, LAN-T1-08, LAN-T1-09.
-//   * RED because the golden PNGs do not exist yet:
-//     LAN-T1-10 — the two PNGs are generated from the real feat
-//     at the feat PR (contract §5.2), never drawn by hand.
-// The Generator must not edit, skip, or loosen these tests.
+//  * LAN-01 geometry invariants: the fixed landscape
+//    grid of section 2.13(B) at every old LAND-1
+//    surface x grid. Pure: real touch rects >=48 dp
+//    both ways, pairwise disjoint, bodies inside
+//    touch, panel per section 2.3, square board
+//    S = min(H-16, 0.575W). Widget: the semantics
+//    rects on screen ARE that one geometry source
+//    (I4) -- every cell tiles the board, every tray
+//    node is its slot's real touch rect, everything
+//    inside the real body, no scroll/page controls.
+//    One dark re-pump proves geometry is
+//    mode-independent; grid pixels light+dark are
+//    PLAY-T1-GR01, not re-measured here.
+//  * LAN-02 breakpoint: W > H with a touch>=48 grid
+//    solution is the grid; W == H and portrait are M;
+//    a landscape body with NO solution (square
+//    428x304 g6, the section 2.12 named case) routes
+//    to M on screen, board 168 -- never a sub-48 grid.
+//  * LAN-03 every slot reachable: grid shows all 9 at
+//    once (no scrolling exists); on M every piece is
+//    reached through the real buttons.
+//  * LAN-04 a full game by semantics taps in
+//    landscape, both old surfaces, order read from
+//    the live colour deal (never a seed).
+//  * LAN-05 real-pointer drag: threshold grab (no
+//    long-press), lift L48 inverted by the shared
+//    helper, drop by displayed centre; grid slots
+//    are FIXED (section 2.7) -- placing moves no
+//    other slot, unplacing onto the panel returns
+//    the piece to its exact original rect.
+//  * LAN-06 portrait is M (section 2.12), not the
+//    locked S1-04 strip: board/strip from the one
+//    stripLayoutFor, strip below the board, real
+//    buttons, iPad board capped at 640.
+//  * LAN-07 inset intent kept: 200% text, asymmetric
+//    insets, geometry computed on the post-SafeArea
+//    body actually painted, nothing outside the safe
+//    region, first tray tap selects exactly that piece.
+//  * LAN-08 rotation mid-game keeps placed pieces and
+//    order; grid in landscape, M back in portrait,
+//    remaining pieces reachable. The old
+//    trayScrollOffset field is deliberately not read:
+//    offset is screen state, not geometry (2.12), and
+//    clamp/reachability are measured on real rects
+//    (also PLAY-T1-R07/IN01).
+//  * LAN-09 Preview covers exactly the board rect and
+//    Hint lights the home cell of the first unplaced
+//    piece and counts one of three, light AND dark.
 //
-// State hygiene (contract §4): flutter_test does not reset
-// tester.view between tests in one file, so every case that sets
-// a surface, DPR or padding restores it with addTearDown. Every
-// sized case sets its surface explicitly — none relies on the
-// default 800x600 surface, not even the 800x600 case of
-// LAN-T1-02 (set explicitly there). Data (contract §4): the real
-// manifest asset a1p1 + a 1px MemoryImage + Random(42) (the
-// UI2-T5-13 khuôn), so the tray order is deterministic.
+// LAN-T1-10 (goldens) is UNTOUCHED in this slice by
+// instruction: golden re-capture is the final step,
+// from the real feat, light+dark. Its old pump below
+// is the one remaining seeded/1px harness in this
+// file and must be rewritten with that re-capture --
+// declared here, not claimed done.
+//
+// Behaviour-pure cases are not duplicated per mode:
+// geometry/order/gesture do not read the theme, and
+// the visible-geometry cases (LAN-01 dark re-pump,
+// LAN-09) run both modes; pixel outcome lives in
+// PLAY-T1-R03/R04/R06/GR01/PV01.
+//
+// RED by design on the pre-PLAY-1 screen / stub
+// geometry (UnimplementedError, old column/strip, no
+// M buttons). A red of any other kind is a defect in
+// this file, not design.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
-import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
-import 'package:game_puzzle/features/jigsaw_play/jigsaw_layout.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
+import 'package:game_puzzle/features/jigsaw_play/play1_geometry.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
-/// The 1x1 transparent PNG of UI2-T5-07, the MemoryImage
-/// stand-in of the contract §4 data khuôn.
+import '../../helpers/play1_widget_helper.dart';
+
+/// The 1x1 transparent PNG, LAN-T1-10 golden harness
+/// only (see header).
 final _onePixelPng = Uri.parse(
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 ).data!.contentAsBytes();
 
-/// A real manifest record as a [PuzzleAsset] (the
-/// UI2-T5 khuôn): the geometry/golden cases run on the
-/// real asset a1p1.
+/// A real manifest record, LAN-T1-10 golden harness
+/// only (see header).
 PuzzleAsset _realAsset(String imageId) {
   final body = File('content/manifest.json').readAsStringSync();
   final records = jsonDecode(body) as List<dynamic>;
@@ -89,47 +130,40 @@ Future<void> _loadFamily(String family, List<String> files) async {
   await loader.load();
 }
 
-/// Sets the test surface explicitly (DPR 1, so surface
-/// dp == surface px) and restores it afterwards
-/// (contract §4 state hygiene).
-void _setSurface(WidgetTester tester, double w, double h) {
-  tester.view.physicalSize = Size(w, h);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
+PuzzleAsset _asset(String id) => PuzzleAsset(
+  id: id,
+  theme: 'animals',
+  level: 1,
+  title: 'Synthetic',
+  textEn: 'Synthetic solid painting.',
+  playPath: 'packs/animals/1/$id/play.webp',
+  thumbPath: 'packs/animals/1/$id/thumb.webp',
+  creator: 'Test',
+  institution: 'Test',
+);
+
+/// One solid square painting: decode succeeds, so a
+/// fresh game is the section 2.13(A) colour deal --
+/// never the seeded fallback, which is decode-failure
+/// only. Order is always read from the live painter.
+Future<MemoryImage> _solid() async {
+  final rec = ui.PictureRecorder();
+  Canvas(rec).drawRect(
+    const Rect.fromLTWH(0, 0, 600, 600),
+    Paint()..color = const Color(0xFF0E7C86),
+  );
+  final img = await rec.endRecording().toImage(600, 600);
+  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  return MemoryImage(data!.buffer.asUint8List());
 }
 
-/// The body size of a surface: the surface minus the
-/// 56 dp AppBar (contract §4; insets are 0 except in
-/// LAN-T1-07, which computes its own safe body).
-Size _bodyOf(double w, double h) => Size(w, h - 56);
-
-/// The global rect of the body (origin under the
-/// AppBar, insets 0).
-Rect _globalBody(double w, double h) =>
-    Rect.fromLTWH(0, 56, w, h - 56);
-
-String _trayLabel(int slot) => 'Piece ${slot + 1}, in tray, not placed';
-
-String _cellLabel(int row, int col) =>
-    'Empty cell, row ${row + 1} column ${col + 1}';
-
-/// Asserts two rects agree to 0.01 dp per component
-/// (the tolerance contract §4 pins for boardSide,
-/// applied to every rect read in this file).
-void _expectRect(Rect actual, Rect expected, String reason) {
-  expect(actual.left, closeTo(expected.left, 0.01), reason: '$reason: left');
-  expect(actual.top, closeTo(expected.top, 0.01), reason: '$reason: top');
-  expect(
-    actual.width,
-    closeTo(expected.width, 0.01),
-    reason: '$reason: width',
-  );
-  expect(
-    actual.height,
-    closeTo(expected.height, 0.01),
-    reason: '$reason: height',
-  );
+void _setSurface(WidgetTester tester, Size s) {
+  tester.view.physicalSize = s;
+  tester.view.devicePixelRatio = 1.0;
+  tester.view.display.size = s;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.display.resetSize);
 }
 
 bool _inside(Rect outer, Rect inner) =>
@@ -138,82 +172,102 @@ bool _inside(Rect outer, Rect inner) =>
     inner.right <= outer.right + 0.01 &&
     inner.bottom <= outer.bottom + 0.01;
 
-Rect _nodeRect(WidgetTester tester, String label) =>
-    tester.getRect(find.bySemanticsLabel(label));
-
-JigsawBoardPainter _painter(WidgetTester tester) {
-  final paint = tester.widget<CustomPaint>(
-    find.byKey(const ValueKey('jigsaw-board-painter')),
-  );
-  return paint.painter! as JigsawBoardPainter;
+void _expectRect(Rect actual, Rect expected, String reason) {
+  expect(actual.left, closeTo(expected.left, 0.01), reason: '$reason: left');
+  expect(actual.top, closeTo(expected.top, 0.01), reason: '$reason: top');
+  expect(actual.width, closeTo(expected.width, 0.01), reason: '$reason: w');
+  expect(actual.height, closeTo(expected.height, 0.01), reason: '$reason: h');
 }
 
-List<int> _seededOrderFor(int pieceCount) =>
-    TrayOrder.shuffled(pieceCount: pieceCount, rng: Random(42)).order;
+Rect _boardOf(WidgetTester tester, int g) {
+  final a = emptyCellRect(tester, 0, 0);
+  final b = emptyCellRect(tester, g - 1, g - 1);
+  return Rect.fromLTRB(a.left, a.top, b.right, b.bottom);
+}
 
-/// Pumps the play screen on the real asset a1p1 with
-/// the 1px image and the seeded rng (contract §4),
-/// exactly the _pumpPlay khuôn of the locked jigsaw
-/// tests plus the UI2-T5-13 data.
-Future<void> _pumpPlay(
+var _seq = 0;
+
+Future<void> _pump(
   WidgetTester tester, {
-  int gridSize = 3,
+  int grid = 3,
+  ThemeMode mode = ThemeMode.light,
+  double textScale = 1,
   void Function(Duration)? onCompleted,
 }) async {
-  final image = MemoryImage(_onePixelPng);
+  _seq++;
+  final image = await tester.runAsync(_solid);
   await tester.pumpWidget(
     MaterialApp(
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+      themeMode: mode,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: JigsawPlayScreen(
-        asset: _realAsset('a1p1'),
-        image: image,
-        rng: Random(42),
-        gridSize: gridSize,
+        key: UniqueKey(),
+        asset: _asset('lan_synthetic_$_seq'),
+        image: image!,
+        gridSize: grid,
         onCompleted: onCompleted,
       ),
     ),
   );
-  // Let the screen's own image stream resolve from the cache.
   await tester.runAsync(() async {
     await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
   });
   await tester.pump();
+  await waitPlay1Dealt(tester, pieceCount: grid * grid);
+  await tester.pump(const Duration(milliseconds: 400));
 }
 
-/// Unmounts the screen completely, so the next pump
-/// builds a fresh State (the screen creates its board
-/// in initState — re-pumping the same widget type in
-/// place would keep the old grid; the WID-JP-43
-/// precedent).
-Future<void> _unmount(WidgetTester tester) async {
-  await tester.pumpWidget(const MaterialApp(home: SizedBox()));
-  await tester.pump();
-}
-
-/// Scrolls the landscape tray column (contract §2.4:
-/// real pointer gestures inside trayRect) until the
-/// painter's offset stops growing — the tray is at
-/// its maximum — and returns that offset.
-Future<double> _scrollColumnToMax(
-  WidgetTester tester,
-  Size body,
-  double cell,
-) async {
-  final start = Offset(body.width - cell / 2, 56 + body.height / 2);
-  var previous = -1.0;
-  var current = _painter(tester).trayScrollOffset;
-  for (var i = 0; i < 24 && current != previous; i++) {
-    previous = current;
-    await tester.dragFrom(start, const Offset(0, -250));
-    await tester.pump();
-    current = _painter(tester).trayScrollOffset;
+/// The grid on screen is the one geometry source: cells
+/// tile its board, every tray node is its slot's real
+/// touch rect (slot = tray-order index, section 2.7).
+void _expectGridOnScreen(WidgetTester tester, int g, String reason) {
+  final body = play1BodyRect(tester);
+  final layout = gridLayoutFor(body.size, 1, g, squareFraming: true);
+  expect(layout, isNotNull, reason: '$reason: grid solution for $body');
+  final board = layout!.boardRect.shift(body.topLeft);
+  _expectRect(_boardOf(tester, g), board, '$reason: board');
+  for (var r = 0; r < g; r++) {
+    for (var c = 0; c < g; c++) {
+      _expectRect(
+        emptyCellRect(tester, r, c),
+        Rect.fromLTWH(
+          board.left + board.width * c / g,
+          board.top + board.height * r / g,
+          board.width / g,
+          board.height / g,
+        ),
+        '$reason: cell $r,$c',
+      );
+    }
   }
-  return current;
+  final order = play1Painter(tester).trayOrder.order;
+  expect(order.length, g * g, reason: reason);
+  for (var slot = 0; slot < order.length; slot++) {
+    final rect = visibleTrayPieceRect(tester, order[slot]);
+    expect(rect, isNotNull, reason: '$reason: slot $slot on screen');
+    _expectRect(
+      rect!,
+      layout.slots[slot].touch.shift(body.topLeft),
+      '$reason: slot $slot real touch rect',
+    );
+    expect(rect.width, greaterThanOrEqualTo(47.999), reason: reason);
+    expect(rect.height, greaterThanOrEqualTo(47.999), reason: reason);
+    expect(_inside(body, rect), isTrue, reason: '$reason: slot in body');
+    expect(rect.left, greaterThanOrEqualTo(board.right - 0.01));
+  }
+  expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+  expect(find.bySemanticsLabel('Next page'), findsNothing);
+  expect(tester.takeException(), isNull, reason: reason);
 }
 
 void main() {
-  // Real fonts for the LAN-T1-10 goldens (the UI2-T5
-  // setUpAll khuôn; flutter_test_config.dart is locked
-  // and only loads Roboto).
   setUpAll(() async {
     await _loadFamily('Fraunces', const [
       'assets/fonts/Fraunces-400.ttf',
@@ -226,91 +280,61 @@ void main() {
     ]);
   });
 
-  group('LAND-1 landscape jigsaw layout', () {
-    // ---------------------------------------------------------------
-    // LAN-T1-01 — geometry invariants (I1, I4).
-    // ---------------------------------------------------------------
-
-    test(
-      'LAN-T1-01 (unit) jigsawLayoutFor matches the §2.2-B formulas '
-      'at every pinned landscape surface x grid',
-      () {
-        const surfaces = <Size>[
-          Size(800, 360),
-          Size(844, 390),
-          Size(1191, 711),
-          Size(1973, 1232),
-          Size(1112, 834),
-        ];
-        for (final surface in surfaces) {
-          final body = _bodyOf(surface.width, surface.height);
-          for (final g in const [3, 4, 6]) {
-            final layout = jigsawLayoutFor(body, g);
-            // The §2.2-B formula, written out here so the
-            // case pins the formula itself, not the
-            // function against itself.
-            final side = min(
-              body.height,
-              (body.width - 24) * g / (g + 1),
-            );
-            final cell = side / g;
-            final n = g * g;
-            final reason = '${surface.width}x${surface.height} grid $g';
-            expect(layout.sideTray, isTrue, reason: reason);
-            expect(
-              layout.boardSide,
-              closeTo(side, 0.01),
-              reason: '$reason: boardSide',
-            );
-            expect(layout.cell, closeTo(cell, 0.01), reason: '$reason: cell');
-            _expectRect(
-              layout.boardRect,
-              Rect.fromLTWH(16, 0, side, side),
-              '$reason: boardRect',
-            );
-            _expectRect(
-              layout.trayRect,
-              Rect.fromLTWH(body.width - cell, 0, cell, body.height),
-              '$reason: trayRect',
-            );
-            expect(
-              layout.maxTrayScroll,
-              closeTo(max(0.0, cell * n - body.height), 0.01),
-              reason: '$reason: maxTrayScroll',
-            );
-            // No overflow (I1): both rects inside the body.
-            expect(
-              _inside(Rect.fromLTWH(0, 0, body.width, body.height),
-                  layout.boardRect),
-              isTrue,
-              reason: '$reason: boardRect inside body',
-            );
-            expect(
-              _inside(Rect.fromLTWH(0, 0, body.width, body.height),
-                  layout.trayRect),
-              isTrue,
-              reason: '$reason: trayRect inside body',
-            );
-            // Slot geometry: slot 0 at the column top; at
-            // the maximum offset the last slot's bottom is
-            // exactly the body's bottom edge (§2.2-B).
-            _expectRect(
-              layout.slotRect(0, 0),
-              Rect.fromLTWH(body.width - cell, 0, cell, cell),
-              '$reason: slotRect(0, 0)',
-            );
-            expect(
-              layout.slotRect(n - 1, layout.maxTrayScroll).bottom,
-              closeTo(body.height, 0.01),
-              reason: '$reason: last slot bottom at max scroll',
-            );
-            // Value equality (I4): a second computation of
-            // the same layout is the same layout.
-            expect(jigsawLayoutFor(body, g), layout, reason: reason);
+  group('LAND-1 landscape under PLAY-1', () {
+    test('LAN-T1-01 (unit) fixed grid real rects at every LAND-1 '
+        'surface x grid', () {
+      // Audit bodies = the old surfaces minus the 56 dp
+      // AppBar; widget cases below use the real body.
+      const bodies = <Size>[
+        Size(800, 304),
+        Size(844, 334),
+        Size(1191, 655),
+        Size(1973, 1176),
+        Size(1112, 778),
+      ];
+      for (final body in bodies) {
+        for (final g in const [3, 4, 6]) {
+          final reason = '$body grid $g';
+          final l = gridLayoutFor(body, 1, g, squareFraming: true);
+          expect(l, isNotNull, reason: '$reason: solution exists');
+          if (l == null) continue;
+          // Square board, section 2.3: S = min(H-16,
+          // 0.575W) -- a nominal-touch or LAND-1 column
+          // board (min(H, (W-24)g/(g+1))) fails this.
+          final s = min(body.height - 16, 0.575 * body.width);
+          expect(l.boardRect.width, closeTo(s, 0.01), reason: reason);
+          expect(l.boardRect.height, closeTo(s, 0.01), reason: reason);
+          expect(l.panelRect.left, closeTo(l.boardRect.right + 12, 0.01));
+          expect(l.panelRect.right, closeTo(body.width - 8, 0.01));
+          expect(l.panelRect.top, closeTo(8, 0.01));
+          expect(l.panelRect.height, closeTo(body.height - 16, 0.01));
+          expect(l.slots.length, g * g, reason: reason);
+          for (final slot in l.slots) {
+            expect(slot.touch.width, greaterThanOrEqualTo(48 - 1e-9));
+            expect(slot.touch.height, greaterThanOrEqualTo(48 - 1e-9));
+            expect(_inside(l.panelRect, slot.touch), isTrue, reason: reason);
+            expect(_inside(slot.touch, slot.body), isTrue, reason: reason);
           }
+          for (var i = 0; i < l.slots.length; i++) {
+            for (var j = i + 1; j < l.slots.length; j++) {
+              expect(
+                l.slots[i].touch.deflate(0.01).overlaps(l.slots[j].touch),
+                isFalse,
+                reason: '$reason: touch partition $i/$j',
+              );
+            }
+          }
+          // One pure source: same inputs, same rects.
+          final again = gridLayoutFor(body, 1, g, squareFraming: true)!;
+          _expectRect(again.boardRect, l.boardRect, '$reason: pure');
+          _expectRect(
+            again.slots.last.touch,
+            l.slots.last.touch,
+            '$reason: pure slot',
+          );
         }
-      },
-    );
+      }
+    });
 
     for (final surface in const <Size>[
       Size(800, 360),
@@ -319,564 +343,311 @@ void main() {
       Size(1973, 1232),
       Size(1112, 834),
     ]) {
-      testWidgets(
-        'LAN-T1-01 painter layout, board side and semantics rects at '
-        '${surface.width}x${surface.height}',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          _setSurface(tester, surface.width, surface.height);
-          final body = _bodyOf(surface.width, surface.height);
-          final bodyGlobal = _globalBody(surface.width, surface.height);
-          for (final g in const [3, 4, 6]) {
-            if (g != 3) await _unmount(tester);
-            await _pumpPlay(tester, gridSize: g);
-            final reason = '${surface.width}x${surface.height} grid $g';
-            final painter = _painter(tester);
-            // The painter is the tests' window into the
-            // layout (I4): the screen must hand it the one
-            // layout for this body and grid.
-            expect(painter.layout, isNotNull, reason: '$reason: layout');
-            final layout = painter.layout!;
-            expect(layout, jigsawLayoutFor(body, g), reason: reason);
-            final side = min(body.height, (body.width - 24) * g / (g + 1));
-            expect(
-              layout.boardSide,
-              closeTo(side, 0.01),
-              reason: '$reason: boardSide formula',
-            );
-            expect(
-              _inside(bodyGlobal, layout.boardRect.shift(const Offset(0, 56))),
-              isTrue,
-              reason: '$reason: boardRect inside body',
-            );
-            expect(
-              _inside(bodyGlobal, layout.trayRect.shift(const Offset(0, 56))),
-              isTrue,
-              reason: '$reason: trayRect inside body',
-            );
-            // Every empty cell's node sits on its boardRect
-            // cell; every tray piece's node sits on its
-            // slotRect at offset 0.
-            for (var row = 0; row < g; row++) {
-              for (var col = 0; col < g; col++) {
-                _expectRect(
-                  _nodeRect(tester, _cellLabel(row, col)),
-                  Rect.fromLTWH(
-                    16 + layout.cell * col,
-                    layout.cell * row,
-                    layout.cell,
-                    layout.cell,
-                  ).shift(const Offset(0, 56)),
-                  '$reason: cell $row,$col node',
-                );
-              }
-            }
-            for (var slot = 0; slot < g * g; slot++) {
-              _expectRect(
-                _nodeRect(tester, _trayLabel(slot)),
-                layout.slotRect(slot, 0).shift(const Offset(0, 56)),
-                '$reason: tray slot $slot node',
-              );
-            }
-            expect(tester.takeException(), isNull, reason: reason);
-          }
-          handle.dispose();
-        },
-      );
+      testWidgets('LAN-T1-01 grid on screen at '
+          '${surface.width}x${surface.height}', (tester) async {
+        final h = tester.ensureSemantics();
+        _setSurface(tester, surface);
+        for (final g in const [3, 4, 6]) {
+          await _pump(tester, grid: g);
+          _expectGridOnScreen(tester, g, '$surface grid $g');
+        }
+        // Dark: identical visible geometry (pixels are
+        // PLAY-T1-GR01).
+        if (surface == const Size(844, 390)) {
+          final lightBoard = _boardOf(tester, 6);
+          await _pump(tester, grid: 6, mode: ThemeMode.dark);
+          _expectRect(_boardOf(tester, 6), lightBoard, 'dark board');
+          _expectGridOnScreen(tester, 6, 'dark 844x390 grid 6');
+        }
+        h.dispose();
+      });
     }
 
-    // ---------------------------------------------------------------
-    // LAN-T1-02 — the breakpoint table (§2.3).
-    // ---------------------------------------------------------------
-
-    test('LAN-T1-02 (unit) breakpoint table of §2.3', () {
-      // An exact fit (H == W + 88) stays portrait.
-      expect(jigsawUsesSideTray(const Size(834, 922)), isFalse);
-      expect(jigsawUsesSideTray(const Size(834, 921)), isTrue);
-      expect(jigsawUsesSideTray(const Size(834, 834)), isTrue);
-      // The body of the 800x600 surface.
-      expect(jigsawUsesSideTray(const Size(800, 544)), isTrue);
-      expect(jigsawUsesSideTray(const Size(390, 788)), isFalse);
-      expect(jigsawUsesSideTray(const Size(1112, 778)), isTrue);
-      // The body of the iPad 834x1112 portrait surface.
-      expect(jigsawUsesSideTray(const Size(834, 1056)), isFalse);
+    test('LAN-T1-02 (unit) W>H grid, W==H/portrait M, no solution M', () {
+      PlaySurface route(Size body, int g) => playSurfaceFor(
+        body: body,
+        ar: 1,
+        gridSize: g,
+        panoramaLock: false,
+        squareFraming: true,
+      );
+      // The abolished H < W+88 rule put a column at
+      // 834x834 and 834x921; section 2.12 is W <= H = M.
+      expect(route(const Size(834, 834), 3), PlaySurface.stripM);
+      expect(route(const Size(834, 921), 3), PlaySurface.stripM);
+      expect(route(const Size(834, 1056), 3), PlaySurface.stripM);
+      expect(route(const Size(390, 788), 6), PlaySurface.stripM);
+      expect(route(const Size(800, 544), 3), PlaySurface.gridLandscape);
+      expect(route(const Size(1112, 778), 6), PlaySurface.gridLandscape);
+      expect(route(const Size(834, 833), 3), PlaySurface.gridLandscape);
+      // Named no-solution landscape: M, never sub-48.
+      expect(
+        gridLayoutFor(const Size(428, 304), 1, 6, squareFraming: true),
+        isNull,
+      );
+      expect(route(const Size(428, 304), 6), PlaySurface.stripM);
     });
 
-    for (final surface in const <Size>[Size(800, 600), Size(834, 890)]) {
-      testWidgets(
-        'LAN-T1-02 side tray is active at ${surface.width}x${surface.height}',
-        (tester) async {
-          _setSurface(tester, surface.width, surface.height);
-          await _pumpPlay(tester);
-          final body = _bodyOf(surface.width, surface.height);
-          final layout = _painter(tester).layout;
-          expect(layout, isNotNull);
-          expect(layout!.sideTray, isTrue);
-          expect(layout.boardSide, jigsawLayoutFor(body, 3).boardSide);
-          final bodyRect = Rect.fromLTWH(0, 0, body.width, body.height);
-          expect(_inside(bodyRect, layout.boardRect), isTrue);
-          expect(_inside(bodyRect, layout.trayRect), isTrue);
-          expect(tester.takeException(), isNull);
-        },
+    testWidgets('LAN-T1-02 800x600 grid; 834x890 (W==H body) is M', (
+      tester,
+    ) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(800, 600));
+      await _pump(tester);
+      _expectGridOnScreen(tester, 3, '800x600');
+      tester.view.physicalSize = const Size(834, 890);
+      tester.view.display.size = const Size(834, 890);
+      await _pump(tester);
+      final body = play1BodyRect(tester);
+      expect(body.width, closeTo(body.height, 0.01), reason: 'W==H body');
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      expect(find.bySemanticsLabel('Next page'), findsNothing);
+      expect(tester.takeException(), isNull);
+      h.dispose();
+    });
+
+    testWidgets('LAN-T1-02 no-solution landscape 428x304 body g6 '
+        'routes to M, board 168, touch >=48', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(428, 360)); // AppBar + 304
+      await _pump(tester, grid: 6);
+      expect(play1BodyRect(tester).size, const Size(428, 304));
+      final board = _boardOf(tester, 6);
+      expect(board.width, moreOrLessEquals(168, epsilon: 0.6));
+      expect(board.height, moreOrLessEquals(168, epsilon: 0.6));
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      final first = visibleTrayPieceRect(
+        tester,
+        play1Painter(tester).trayOrder.order.first,
       );
-    }
+      expect(first, isNotNull);
+      expect(first!.height, greaterThanOrEqualTo(47.999));
+      expect(tester.takeException(), isNull);
+      h.dispose();
+    });
 
-    // ---------------------------------------------------------------
-    // LAN-T1-03 — every tray slot reachable (I2).
-    // ---------------------------------------------------------------
-
-    for (final (surface, expectedMax) in const <(Size, double)>[
-      (Size(844, 390), 668),
-      (Size(834, 890), 988.5),
-    ]) {
-      testWidgets(
-        'LAN-T1-03 tray scrolls to its maximum and the last slot lands '
-        'inside the body at ${surface.width}x${surface.height}',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          _setSurface(tester, surface.width, surface.height);
-          await _pumpPlay(tester);
-          final body = _bodyOf(surface.width, surface.height);
-          final bodyGlobal = _globalBody(surface.width, surface.height);
-          final layout = jigsawLayoutFor(body, 3);
-          // The numbers the contract pins for option B.
-          expect(
-            layout.maxTrayScroll,
-            closeTo(expectedMax, 0.01),
-            reason: 'contract maxTrayScroll for $body',
-          );
-          // Slot 0 is in the viewport at offset 0.
-          expect(_painter(tester).trayScrollOffset, 0);
-          expect(
-            _inside(bodyGlobal, _nodeRect(tester, _trayLabel(0))),
-            isTrue,
-            reason: 'slot 0 visible at offset 0',
-          );
-          // Scroll the column to its maximum with real
-          // pointer gestures (§2.4).
-          final offset = await _scrollColumnToMax(tester, body, layout.cell);
-          expect(offset, closeTo(expectedMax, 0.01));
-          expect(
-            _painter(tester).trayScrollOffset,
-            closeTo(layout.maxTrayScroll, 0.01),
-          );
-          // The last slot (position N-1 in TrayOrder) sits
-          // fully inside the body at that offset.
-          final lastRect = _nodeRect(tester, _trayLabel(8));
-          _expectRect(
-            lastRect,
-            layout.slotRect(8, offset).shift(const Offset(0, 56)),
-            'last slot rect at max scroll',
-          );
-          expect(
-            _inside(bodyGlobal, lastRect),
-            isTrue,
-            reason: 'last slot inside body at max scroll',
-          );
-          expect(tester.takeException(), isNull);
-          handle.dispose();
-        },
-      );
-    }
-
-    // ---------------------------------------------------------------
-    // LAN-T1-04 — a full game by semantics taps in landscape.
-    // ---------------------------------------------------------------
+    testWidgets('LAN-T1-03 grid shows every slot at once; M reaches '
+        'every piece by real buttons', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(844, 390));
+      await _pump(tester, grid: 6);
+      // All 36, no scroll state to drive: the old
+      // max-scroll assertion has no surface left.
+      _expectGridOnScreen(tester, 6, '844x390 all slots');
+      tester.view.physicalSize = const Size(834, 890);
+      tester.view.display.size = const Size(834, 890);
+      await _pump(tester);
+      for (final id in play1Painter(tester).trayOrder.order) {
+        final rect = await revealTrayPiece(tester, id);
+        expect(rect.height, greaterThanOrEqualTo(47.999), reason: 'piece $id');
+        expect(_inside(play1BodyRect(tester), rect), isTrue);
+      }
+      h.dispose();
+    });
 
     for (final surface in const <Size>[Size(844, 390), Size(1191, 711)]) {
-      testWidgets(
-        'LAN-T1-04 full game solved by semantics taps at '
-        '${surface.width}x${surface.height}',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          _setSurface(tester, surface.width, surface.height);
-          var completions = 0;
-          await _pumpPlay(
-            tester,
-            onCompleted: (_) => completions++,
-          );
-          final body = _bodyOf(surface.width, surface.height);
-          final bodyGlobal = _globalBody(surface.width, surface.height);
-          final layout = jigsawLayoutFor(body, 3);
-          final order = _seededOrderFor(9);
-          final trayDragStart = Offset(
-            body.width - layout.cell / 2,
-            56 + body.height / 2,
-          );
-          for (var slot = 0; slot < 9; slot++) {
-            final pieceId = order[slot];
-            final home = _painter(tester).board.homeOf(pieceId);
-            // Before activating a tray node, its rect must
-            // lie fully inside the body — scroll the column
-            // with a real pointer gesture until it does
-            // (contract §4: activating an off-frame node is
-            // a broken test, not a pass).
-            var rect = _nodeRect(tester, _trayLabel(slot));
-            for (var i = 0; i < 40 && !_inside(bodyGlobal, rect); i++) {
-              await tester.dragFrom(trayDragStart, const Offset(0, -120));
-              await tester.pump();
-              rect = _nodeRect(tester, _trayLabel(slot));
-            }
-            expect(
-              _inside(bodyGlobal, rect),
-              isTrue,
-              reason: 'tray slot $slot fully in frame before activation',
-            );
-            tester.semantics.tap(find.semantics.byLabel(_trayLabel(slot)));
-            await tester.pump();
-            expect(_painter(tester).selectedPieceId, pieceId);
-            tester.semantics.tap(
-              find.semantics.byLabel(_cellLabel(home.row, home.col)),
-            );
-            await tester.pump();
-            expect(
-              _painter(tester).board.isPlaced(pieceId),
-              isTrue,
-              reason: 'piece at slot $slot placed',
-            );
-          }
-          expect(completions, 1);
-          expect(_painter(tester).board.isComplete, isTrue);
-          expect(tester.takeException(), isNull);
-          handle.dispose();
-        },
-      );
-    }
-
-    // ---------------------------------------------------------------
-    // LAN-T1-05 — drag and drop in landscape.
-    // ---------------------------------------------------------------
-
-    testWidgets(
-      'LAN-T1-05 long-press drag from the column places a piece; '
-      'dragging it back onto the column unplaces it',
-      (tester) async {
-        _setSurface(tester, 1191, 711);
-        await _pumpPlay(tester);
-        final body = _bodyOf(1191, 711);
-        final layout = jigsawLayoutFor(body, 3);
-        final order = _seededOrderFor(9);
-        final pieceId = order[0];
-        final home = _painter(tester).board.homeOf(pieceId);
-        final slotCentre =
-            layout.slotRect(0, 0).center + const Offset(0, 56);
-        final homeCentre =
-            Offset(
-              16 + layout.cell * (home.col + 0.5),
-              layout.cell * (home.row + 0.5),
-            ) +
-            const Offset(0, 56);
-
-        // (a) Long-press pickup from the tray column,
-        // drop on the home cell (the locked _dragFromTray
-        // khuôn, at landscape geometry).
-        final gesture = await tester.startGesture(slotCentre);
-        await tester.pump(const Duration(milliseconds: 600));
-        await gesture.moveTo(homeCentre);
-        await tester.pump();
-        await gesture.up();
-        await tester.pump();
-        expect(_painter(tester).board.isPlaced(pieceId), isTrue);
-        expect(_painter(tester).board.positionOf(pieceId), home);
-
-        // (b) Drag the placed piece back onto the tray
-        // column: it returns to the tray (S3-07 §4 at
-        // landscape geometry — _inTray is the column rect).
-        final trayCentre = layout.trayRect.center + const Offset(0, 56);
-        final gesture2 = await tester.startGesture(homeCentre);
-        await gesture2.moveTo(trayCentre);
-        await tester.pump();
-        await gesture2.up();
-        await tester.pump();
-        expect(_painter(tester).board.isPlaced(pieceId), isFalse);
+      testWidgets('LAN-T1-04 full game by semantics taps at '
+          '${surface.width}x${surface.height}', (tester) async {
+        final h = tester.ensureSemantics();
+        _setSurface(tester, surface);
+        var completions = 0;
+        await _pump(tester, onCompleted: (_) => completions++);
+        for (final id in [...play1Painter(tester).trayOrder.order]) {
+          await placeHomeViaSemantics(tester, id);
+        }
+        expect(completions, 1);
+        expect(play1Painter(tester).board.isComplete, isTrue);
         expect(tester.takeException(), isNull);
-      },
-    );
-
-    // ---------------------------------------------------------------
-    // LAN-T1-06 — portrait is unchanged (I3).
-    // ---------------------------------------------------------------
-
-    for (final surface in const <Size>[Size(390, 844), Size(360, 800)]) {
-      testWidgets(
-        'LAN-T1-06 portrait geometry is the locked S1-04 geometry at '
-        '${surface.width}x${surface.height}',
-        (tester) async {
-          final handle = tester.ensureSemantics();
-          _setSurface(tester, surface.width, surface.height);
-          await _pumpPlay(tester);
-          final w = surface.width;
-          final boardSide = w - 32;
-          final cell = boardSide / 3;
-          // Board side exactly W - 32: the corner cells'
-          // nodes pin both edges.
-          _expectRect(
-            _nodeRect(tester, _cellLabel(0, 0)),
-            Rect.fromLTWH(16, 56, cell, cell),
-            'cell 0,0 node',
-          );
-          _expectRect(
-            _nodeRect(tester, _cellLabel(2, 2)),
-            Rect.fromLTWH(16 + 2 * cell, 56 + 2 * cell, cell, cell),
-            'cell 2,2 node',
-          );
-          // First slot centre == the current _slotCentre
-          // formula: (16 + cell/2, boardSide + 8 + 56)
-          // body-local.
-          final slot0 = _nodeRect(tester, _trayLabel(0));
-          expect(slot0.center.dx, closeTo(16 + cell / 2, 0.01));
-          expect(
-            slot0.center.dy,
-            closeTo(56 + boardSide + 8 + 56, 0.01),
-            reason: 'slot 0 centre y (trayTop = boardSide + 8, '
-                'trayHeight = 112)',
-          );
-          // The layout object agrees: portrait tray rect
-          // (0, boardSide + 8, W, 112), sideTray false.
-          final layout = jigsawLayoutFor(
-            _bodyOf(surface.width, surface.height),
-            3,
-          );
-          expect(layout.sideTray, isFalse);
-          expect(layout.boardSide, boardSide);
-          _expectRect(
-            layout.trayRect,
-            Rect.fromLTWH(0, boardSide + 8, w, 112),
-            'portrait trayRect',
-          );
-          expect(tester.takeException(), isNull);
-          handle.dispose();
-        },
-      );
+        h.dispose();
+      });
     }
 
-    testWidgets(
-      'LAN-T1-06 iPad portrait 834x1112 keeps the portrait layout',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _setSurface(tester, 834, 1112);
-        await _pumpPlay(tester);
-        const boardSide = 834 - 32;
-        final cell = boardSide / 3;
+    testWidgets('LAN-T1-05 threshold drag places; fixed slots; drag '
+        'back onto the panel unplaces to the exact slot', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(1191, 711));
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = play1Painter(tester).trayOrder.order;
+      final id = order[0];
+      final other = order[1];
+      final home = play1Painter(tester).board.homeOf(id);
+      final slot = visibleTrayPieceRect(tester, id)!;
+      final otherBefore = visibleTrayPieceRect(tester, other)!;
+      // No long-press: the helper grabs past the 18 dp
+      // slop and inverts lift L48, so the DISPLAYED
+      // centre -- not the finger -- lands home.
+      await dragTrayPieceToCentre(
+        tester,
+        id,
+        cells[(home.row, home.col)]!.center,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(play1Painter(tester).board.isHome(id), isTrue);
+      // Fixed grid: no compaction, no ghost node.
+      expect(visibleTrayPieceRect(tester, id), isNull);
+      _expectRect(
+        visibleTrayPieceRect(tester, other)!,
+        otherBefore,
+        'other slot unmoved',
+      );
+      await dragBoardPieceToCentre(
+        tester,
+        id,
+        cells[(home.row, home.col)]!,
+        slot.center,
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(play1Painter(tester).board.isPlaced(id), isFalse);
+      _expectRect(visibleTrayPieceRect(tester, id)!, slot, 'exact slot back');
+      _expectRect(
+        visibleTrayPieceRect(tester, other)!,
+        otherBefore,
+        'other slot still unmoved',
+      );
+      expect(tester.takeException(), isNull);
+      h.dispose();
+    });
+
+    for (final surface in const <Size>[
+      Size(390, 844),
+      Size(360, 800),
+      Size(834, 1112),
+    ]) {
+      testWidgets('LAN-T1-06 portrait is M at '
+          '${surface.width}x${surface.height}', (tester) async {
+        final h = tester.ensureSemantics();
+        _setSurface(tester, surface);
+        await _pump(tester);
+        final body = play1BodyRect(tester);
+        final layout = stripLayoutFor(body.size, 1, 3);
         _expectRect(
-          _nodeRect(tester, _cellLabel(0, 0)),
-          Rect.fromLTWH(16, 56, cell, cell),
-          'cell 0,0 node at 834x1112',
+          _boardOf(tester, 3),
+          layout.boardRect.shift(body.topLeft),
+          '$surface M board',
         );
-        final slot0 = _nodeRect(tester, _trayLabel(0));
-        expect(
-          slot0.center.dy,
-          closeTo(56 + boardSide + 8 + 56, 0.01),
-          reason: 'slot 0 centre y at 834x1112',
-        );
-        // The smallest portrait slack of §1.3 still
-        // classifies as portrait (body 834x1056).
-        expect(jigsawLayoutFor(const Size(834, 1056), 3).sideTray, isFalse);
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
-
-    // ---------------------------------------------------------------
-    // LAN-T1-07 — 200% text + simulated insets (§2.5).
-    // ---------------------------------------------------------------
-
-    testWidgets(
-      'LAN-T1-07 geometry is computed on the post-SafeArea body at '
-      '200% text with asymmetric insets',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _setSurface(tester, 844, 390);
-        tester.view.padding = const FakeViewPadding(left: 44, bottom: 24);
-        addTearDown(tester.view.resetPadding);
-        final image = MemoryImage(_onePixelPng);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2.0)),
-                child: JigsawPlayScreen(
-                  asset: _realAsset('a1p1'),
-                  image: image,
-                  rng: Random(42),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.runAsync(() async {
-          await precacheImage(
-            image,
-            tester.element(find.byType(JigsawPlayScreen)),
-          );
-        });
-        await tester.pump();
-
-        // The safe body is 800x310 (844-44 wide, 390-56-24
-        // tall); its global rect is [44, 844] x [56, 366].
-        const safeBody = Size(800, 310);
-        const safeGlobal = Rect.fromLTWH(44, 56, 800, 310);
-        final expected = jigsawLayoutFor(safeBody, 3);
-        // (1) The screen's layout is the layout of the
-        // SAFE body, not of the raw surface.
-        expect(_painter(tester).layout, expected);
-        // (2) Board and tray-column global rects (the
-        // painter's global origin + the body-local rects)
-        // lie fully inside the safe region.
-        final paintGlobal = tester.getRect(
-          find.byKey(const ValueKey('jigsaw-board-painter')),
-        );
-        expect(
-          _inside(safeGlobal, expected.boardRect.shift(paintGlobal.topLeft)),
-          isTrue,
-          reason: 'board inside the safe region',
-        );
-        expect(
-          _inside(safeGlobal, expected.trayRect.shift(paintGlobal.topLeft)),
-          isTrue,
-          reason: 'tray column inside the safe region',
-        );
-        // (3) A semantics tap on the first tray piece
-        // selects exactly that piece.
-        tester.semantics.tap(find.semantics.byLabel(_trayLabel(0)));
-        await tester.pump();
-        expect(
-          _painter(tester).selectedPieceId,
-          _painter(tester).trayOrder.order[0],
-        );
-        // (4)
-        expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
-
-    // ---------------------------------------------------------------
-    // LAN-T1-08 — rotation mid-game (I5).
-    // ---------------------------------------------------------------
-
-    testWidgets(
-      'LAN-T1-08 rotating mid-game keeps the board and clamps the '
-      'tray offset to the new axis',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _setSurface(tester, 390, 844);
-        await _pumpPlay(tester);
-        final order = _seededOrderFor(9);
-        // Place two pieces by semantics taps (the
-        // WID-JP-34 khuôn).
-        for (var slot = 0; slot < 2; slot++) {
-          final pieceId = order[slot];
-          final home = _painter(tester).board.homeOf(pieceId);
-          tester.semantics.tap(find.semantics.byLabel(_trayLabel(slot)));
-          await tester.pump();
-          tester.semantics.tap(
-            find.semantics.byLabel(_cellLabel(home.row, home.col)),
-          );
-          await tester.pump();
-          expect(_painter(tester).board.isPlaced(pieceId), isTrue);
+        expect(layout.boardRect.width, lessThanOrEqualTo(640.01));
+        if (surface.width == 834) {
+          expect(layout.boardRect.width, closeTo(640, 0.6));
         }
-        final pos0 = _painter(tester).board.positionOf(order[0]);
-        final pos1 = _painter(tester).board.positionOf(order[1]);
-
-        // Scroll the portrait tray strip to its maximum:
-        // cell*9 - boardSide = 1074 - 358 = 716.
-        var previous = -1.0;
-        var current = _painter(tester).trayScrollOffset;
-        for (var i = 0; i < 16 && current != previous; i++) {
-          previous = current;
-          await tester.dragFrom(
-            const Offset(195, 478),
-            const Offset(-250, 0),
-          );
-          await tester.pump();
-          current = _painter(tester).trayScrollOffset;
-        }
-        expect(current, closeTo(716, 0.01));
-
-        // Rotate to 844x390: the board survives, the
-        // layout is the landscape layout, and the offset
-        // is clamped to the new axis maximum (668).
-        tester.view.physicalSize = const Size(844, 390);
-        await tester.pump();
-        await tester.pump();
-        expect(_painter(tester).board.placedCount, 2);
-        expect(_painter(tester).board.positionOf(order[0]), pos0);
-        expect(_painter(tester).board.positionOf(order[1]), pos1);
-        expect(
-          _painter(tester).layout,
-          jigsawLayoutFor(const Size(844, 334), 3),
+        final first = visibleTrayPieceRect(
+          tester,
+          play1Painter(tester).trayOrder.order.first,
         );
-        expect(_painter(tester).trayScrollOffset, closeTo(668, 0.01));
-
-        // Rotate back: portrait geometry again, the board
-        // still intact, and the clamped offset (668 <= 716)
-        // is kept as-is.
-        tester.view.physicalSize = const Size(390, 844);
-        await tester.pump();
-        await tester.pump();
-        // Portrait geometry again (contract §4: "hình học
-        // dọc"): the painter's layout is the portrait layout
-        // of the 390x788 body. Without this, a feat stuck on
-        // the landscape layout survives — 668 is also the
-        // landscape maximum.
-        expect(
-          _painter(tester).layout,
-          jigsawLayoutFor(const Size(390, 788), 3),
-        );
-        expect(_painter(tester).layout!.sideTray, isFalse);
-        expect(_painter(tester).board.placedCount, 2);
-        expect(_painter(tester).board.positionOf(order[0]), pos0);
-        expect(_painter(tester).board.positionOf(order[1]), pos1);
-        expect(_painter(tester).trayScrollOffset, closeTo(668, 0.01));
+        expect(first, isNotNull, reason: 'first strip piece visible');
+        expect(first!.top, greaterThanOrEqualTo(_boardOf(tester, 3).bottom));
+        expect(first.height, greaterThanOrEqualTo(47.999));
+        expect(_inside(body, first), isTrue);
+        expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+        expect(find.bySemanticsLabel('Next page'), findsNothing);
         expect(tester.takeException(), isNull);
-        handle.dispose();
-      },
-    );
+        h.dispose();
+      });
+    }
 
-    // ---------------------------------------------------------------
-    // LAN-T1-09 — Preview and Hint in landscape.
-    // ---------------------------------------------------------------
+    testWidgets('LAN-T1-07 post-SafeArea body at 200% text with '
+        'asymmetric insets', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(844, 390));
+      tester.view.padding = const FakeViewPadding(left: 44, bottom: 24);
+      addTearDown(tester.view.resetPadding);
+      await _pump(tester, textScale: 2);
+      final body = play1BodyRect(tester);
+      // Safe region [44,844] x [56,366]: the painted
+      // body itself, then board and every slot, stay in.
+      expect(_inside(const Rect.fromLTWH(44, 56, 800, 310), body), isTrue);
+      expect(body.left, greaterThanOrEqualTo(44 - 0.01));
+      // Geometry of the SAFE body, not the raw surface:
+      // a raw-844 layout cannot match these rects.
+      _expectGridOnScreen(tester, 3, 'inset 200%');
+      final id = play1Painter(tester).trayOrder.order.first;
+      tester.semantics.tap(
+        find.semantics.byLabel('Piece 1, in tray, not placed'),
+      );
+      await tester.pump();
+      expect(play1Painter(tester).selectedPieceId, id);
+      expect(tester.takeException(), isNull);
+      h.dispose();
+    });
 
-    testWidgets(
-      'LAN-T1-09 Preview overlay matches the board rect in landscape; '
-      'Hint lights a cell',
-      (tester) async {
-        _setSurface(tester, 844, 390);
-        await _pumpPlay(tester);
+    testWidgets('LAN-T1-08 rotation mid-game keeps board and order; '
+        'grid landscape, M portrait', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(390, 844));
+      await _pump(tester);
+      final order = [...play1Painter(tester).trayOrder.order];
+      await placeHomeViaSemantics(tester, order[0]);
+      await placeHomeViaSemantics(tester, order[1]);
+      final pos = [
+        play1Painter(tester).board.positionOf(order[0]),
+        play1Painter(tester).board.positionOf(order[1]),
+      ];
+      void kept(String where) {
+        expect(play1Painter(tester).board.placedCount, 2, reason: where);
+        expect(play1Painter(tester).board.positionOf(order[0]), pos[0]);
+        expect(play1Painter(tester).board.positionOf(order[1]), pos[1]);
+        expect(play1Painter(tester).trayOrder.order, order, reason: where);
+        expect(tester.takeException(), isNull, reason: where);
+      }
+
+      tester.view.physicalSize = const Size(844, 390);
+      tester.view.display.size = const Size(844, 390);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      kept('landscape');
+      // Grid: every remaining piece on screen at once,
+      // no scroll controls, placed slots have no node.
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+      for (final id in order.skip(2)) {
+        expect(visibleTrayPieceRect(tester, id), isNotNull, reason: '$id');
+      }
+      expect(visibleTrayPieceRect(tester, order[0]), isNull);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.display.size = const Size(390, 844);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      kept('portrait again');
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      // Offset clamped into the new strip: the last
+      // remaining piece is still reachable by buttons
+      // and lands fully in the real body.
+      final last = await revealTrayPiece(tester, order.last);
+      expect(_inside(play1BodyRect(tester), last), isTrue);
+      h.dispose();
+    });
+
+    testWidgets('LAN-T1-09 Preview is the board rect; Hint lights '
+        'home and counts 1 of 3, light+dark', (tester) async {
+      final h = tester.ensureSemantics();
+      _setSurface(tester, const Size(844, 390));
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        await _pump(tester, mode: mode);
+        final board = _boardOf(tester, 3);
         const key = ValueKey('jigsaw-preview-overlay');
         expect(find.byKey(key), findsNothing);
-
         final gesture = await tester.startGesture(
           tester.getCenter(find.text('Preview')),
         );
         await tester.pump();
-        expect(find.byKey(key), findsOneWidget);
-        // The overlay rect is the board rect (16, 0, 334,
-        // 334) body-local — global (16, 56, 334, 334) —
-        // and lies inside the body.
-        _expectRect(
-          tester.getRect(find.byKey(key)),
-          const Rect.fromLTWH(16, 56, 334, 334),
-          'preview overlay rect',
-        );
-        expect(
-          _inside(_globalBody(844, 390), tester.getRect(find.byKey(key))),
-          isTrue,
-          reason: 'preview overlay inside body',
-        );
+        expect(find.byKey(key), findsOneWidget, reason: '$mode');
+        _expectRect(tester.getRect(find.byKey(key)), board, '$mode preview');
         await gesture.up();
         await tester.pump();
         expect(find.byKey(key), findsNothing);
 
-        expect(_painter(tester).hintCell, isNull);
-        await tester.tap(find.text('Hint'));
-        await tester.pump();
-        expect(_painter(tester).hintCell, isNotNull);
-        expect(tester.takeException(), isNull);
-      },
-    );
+        final id = play1Painter(tester).trayOrder.order.first;
+        final home = play1Painter(tester).board.homeOf(id);
+        expect(play1Painter(tester).hintCell, isNull);
+        await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(play1Painter(tester).hintCell, home, reason: '$mode hint');
+        expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+        await tester.pump(const Duration(milliseconds: 1700));
+        expect(tester.takeException(), isNull, reason: '$mode');
+      }
+      h.dispose();
+    });
 
     // ---------------------------------------------------------------
     // LAN-T1-10 — landscape goldens (§5.1). The PNGs are
@@ -895,16 +666,15 @@ void main() {
       );
     });
 
-    testWidgets(
-      'LAN-T1-10 golden jigsaw_play_landscape_tablet at 1191x711',
-      (tester) async {
-        await _shotLandscape(tester, const Size(1191, 711));
-        await expectLater(
-          find.byType(JigsawPlayScreen),
-          matchesGoldenFile('../../goldens/jigsaw_play_landscape_tablet.png'),
-        );
-      },
-    );
+    testWidgets('LAN-T1-10 golden jigsaw_play_landscape_tablet at 1191x711', (
+      tester,
+    ) async {
+      await _shotLandscape(tester, const Size(1191, 711));
+      await expectLater(
+        find.byType(JigsawPlayScreen),
+        matchesGoldenFile('../../goldens/jigsaw_play_landscape_tablet.png'),
+      );
+    });
   });
 }
 
