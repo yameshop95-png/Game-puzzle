@@ -60,6 +60,7 @@ appId: com.paperfox.game_puzzle
 
 # --- Piece 1 (id 1, front of the M strip) -> row 1, column 2
 - assertVisible: "Piece 1, in tray, not placed"
+- waitForAnimationToEnd
 - tapOn:
     text: "Piece 1, in tray, not placed"
     retryTapIfNoChange: false

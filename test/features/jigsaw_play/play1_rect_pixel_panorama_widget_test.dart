@@ -32,9 +32,13 @@
 // string until the feat opens it with the runtime
 // (contract section 2.9).
 //
-// Not in this slice (declared, not claimed): text scale
-// 2.0, grid-landscape rect/pixel, inertia timing on
-// screen, preview pixel, Maestro, golden, PERF 2.14.
+// GR01/TS01/PV01 (20/12): grid-landscape rect/pixel,
+// text scale 2.0, preview pixel. Still not in this
+// slice (declared, not claimed): inertia timing on
+// screen, orientation restore on every exit route,
+// unplace to another page / page-not-in-save, golden,
+// PERF 2.14, the section 2.11 portrait-body surface
+// (STOPPED for Paul/erratum, Opus 20/12).
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -170,6 +174,7 @@ void main() {
     JigsawFraming framing = JigsawFraming.full,
     ThemeMode mode = ThemeMode.light,
     bool waitDealt = true,
+    double textScale = 1,
   }) async {
     seq++;
     final image = await tester.runAsync(() => _solid(imgW, imgH));
@@ -180,6 +185,12 @@ void main() {
           theme: buildPaperFoxTheme(PaperFoxTokens.light),
           darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
           themeMode: mode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: JigsawPlayScreen(
             key: UniqueKey(),
             asset: _asset('synthetic_$seq', framing),
@@ -734,7 +745,12 @@ void main() {
       waitDealt: false,
     );
     expect(
-      orientationCalls.where((c) => '$c'.contains('landscape')),
+      orientationCalls.where(
+        (c) =>
+            c is List &&
+            c.isNotEmpty &&
+            c.every((o) => '$o'.contains('landscape')),
+      ),
       isNotEmpty,
     );
     // OS rotates within the 1 s window.
@@ -821,7 +837,10 @@ void main() {
 
   testWidgets('PLAY-T1-PW06 tablet never locked, no page bar', (tester) async {
     final h = tester.ensureSemantics();
-    useView(tester, const Size(834, 1112));
+    // Split window 500 wide on an 834x1112 tablet: Lc 1112 >= 600 but
+    // Sd 834 (display, never the window) >= 600, so no lock.
+    useView(tester, const Size(500, 1112));
+    tester.view.display.size = const Size(834, 1112) * 2.75;
     await pump(
       tester,
       imgW: 1212,
@@ -830,12 +849,242 @@ void main() {
       framing: JigsawFraming.originalRatio,
     );
     expect(
-      orientationCalls.where((c) => '$c'.contains('landscape')),
+      orientationCalls.where(
+        (c) =>
+            c is List &&
+            c.isNotEmpty &&
+            c.every((o) => '$o'.contains('landscape')),
+      ),
       isEmpty,
-      reason: 'Sd 834 >= 600: tablet keeps its choice',
+      reason: 'Sd 834 from the display >= 600: split tablet window not locked',
     );
     expect(find.bySemanticsLabel('Next page'), findsNothing);
+    final board = boardOf(tester, 6);
+    final strip = trayRects(tester);
+    expect(strip, isNotEmpty);
+    for (final t in strip) {
+      expect(
+        t.top,
+        greaterThanOrEqualTo(board.bottom),
+        reason: 'unlocked tablet portrait is M: strip below the board',
+      );
+    }
     expect(find.text('Start'), findsNothing);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW07 entered portrait, no rotation: no sheet '
+      'after 1 s, playable, late rotation re-lays out', (tester) async {
+    final h = tester.ensureSemantics();
+    bool isLock(Object? c) =>
+        c is List && c.isNotEmpty && c.every((o) => '$o'.contains('landscape'));
+    useView(tester, const Size(384, 785));
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+    );
+    final locks = orientationCalls.where(isLock).length;
+    expect(locks, greaterThan(0), reason: 'Sd 384 < 600, Lc 785 >= 600');
+    // ~400 ms into the 1 s wait: pieces inert.
+    final painterF = find.byKey(const ValueKey('jigsaw-board-painter'));
+    final early = trayRects(tester);
+    if (early.isNotEmpty && painterF.evaluate().isNotEmpty) {
+      final g0 = await tester.startGesture(early.first.center);
+      await g0.moveBy(const Offset(0, -30));
+      await tester.pump();
+      expect(
+        play1Painter(tester).dragPieceId,
+        isNull,
+        reason: 'no interaction while waiting for rotation',
+      );
+      await g0.cancel();
+      await tester.pump();
+    }
+    // OS never rotates: 400 + 800 ms is past the 1 s deadline.
+    await tester.pump(const Duration(milliseconds: 800));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Start'), findsNothing, reason: 'timeout: no sheet');
+    expect(find.textContaining('shown sideways'), findsNothing);
+    final g1 = await tester.startGesture(trayRects(tester).first.center);
+    await g1.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: 'plays as a normal game right after the deadline',
+    );
+    await g1.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    // Late rotation mid-game: section 2.11 geometry, no sheet, no re-lock.
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    tester.view.display.size = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Start'), findsNothing, reason: 'late rotation: no sheet');
+    expect(
+      orientationCalls.where(isLock).length,
+      locks,
+      reason: 'lock not re-evaluated on body change',
+    );
+    final board = boardOf(tester, 6);
+    expect(board.left, closeTo(8, 0.5));
+    expect(board.width, closeTo(556.7, 0.5));
+    final tray = trayRects(tester);
+    expect(tray, hasLength(8));
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+    }
+    expect(find.bySemanticsLabel('Next page'), findsOneWidget);
+    h.dispose();
+  });
+
+  // ---- Grid landscape / text scale / preview (20/12) ----
+  testWidgets('PLAY-T1-GR01 grid landscape square g6: board 287.8, '
+      'all 36 touch >=48 no overlap, pixels both modes', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      // A23 landscape, square painting: not panorama, a
+      // touch>=48 grid solution exists (contract 2.13(B):
+      // board 287.8, col 9x4, smallest touch 49.3x60.9),
+      // so this is the fixed grid, never M and never B.
+      useView(tester, const Size(784.7, 359.8));
+      await pump(tester, imgW: 600, imgH: 600, grid: 6, mode: mode);
+      final board = boardOf(tester, 6);
+      expect(board.width, moreOrLessEquals(287.8, epsilon: 0.6));
+      expect(board.height, moreOrLessEquals(287.8, epsilon: 0.6));
+      final tray = trayRects(tester);
+      expect(tray.length, 36, reason: 'grid shows every piece, no scroll');
+      for (final t in tray) {
+        expect(t.width, greaterThanOrEqualTo(47.999), reason: '$t');
+        expect(t.height, greaterThanOrEqualTo(47.999), reason: '$t');
+        expect(t.left, greaterThanOrEqualTo(board.right - 0.5));
+      }
+      for (var i = 0; i < tray.length; i++) {
+        for (var j = i + 1; j < tray.length; j++) {
+          expect(
+            tray[i].overlaps(tray[j]),
+            isFalse,
+            reason: 'touch partition: ${tray[i]} vs ${tray[j]}',
+          );
+        }
+      }
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+      expect(find.bySemanticsLabel('Next page'), findsNothing);
+      // The piece the eye sees is the solid artwork, in
+      // both modes: most of a middle touch rect is art
+      // (body plus tabs), never a veil or a blank bed.
+      final shot = await _capture(tester);
+      final r = tray[18];
+      var art = 0;
+      var total = 0;
+      for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
+        for (var x = r.left.ceil(); x < r.right.floor(); x++) {
+          total++;
+          if (_dist(_px(shot, Offset(x.toDouble(), y.toDouble())), _artPx) <
+              12) {
+            art++;
+          }
+        }
+      }
+      expect(
+        art / total,
+        greaterThan(0.4),
+        reason: 'grid artwork unveil in ${mode.name}: $art/$total',
+      );
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-TS01 text scale 2.0 portrait M: no exception, '
+      'controls in frame and tappable', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6, textScale: 2);
+    expect(tester.takeException(), isNull, reason: 'scale 2.0 no overflow');
+    final win = Offset.zero & const Size(384, 785);
+    for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
+      final r = tester.getRect(find.bySemanticsLabel(label));
+      expect(r.height, greaterThanOrEqualTo(48), reason: label);
+      expect(r.width, greaterThanOrEqualTo(64), reason: label);
+      expect(win.contains(r.center), isTrue, reason: '$label in frame');
+    }
+    for (final f in [
+      find.text('Preview'),
+      find.bySemanticsLabel(RegExp(r'^Hint')),
+      find.bySemanticsLabel('Sound'),
+    ]) {
+      expect(f, findsWidgets);
+      expect(
+        win.contains(tester.getRect(f.first).center),
+        isTrue,
+        reason: 'AppBar control reachable at scale 2.0',
+      );
+    }
+    // Geometry follows the real body, not the text: the
+    // square board is still the A23 M board.
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    expect(trayRects(tester), isNotEmpty);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PV01 preview covers the rectangular board '
+      'exactly, pixels both modes, tray untouched', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      useView(tester, const Size(384, 785));
+      // ar 1.584 original: board 368x232.3 (R02), so a
+      // square preview mutant cannot match the rect.
+      await pump(
+        tester,
+        imgW: 792,
+        imgH: 500,
+        framing: JigsawFraming.originalRatio,
+        mode: mode,
+      );
+      final board = boardOf(tester, 3);
+      expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+      expect(board.height, moreOrLessEquals(232.3, epsilon: 0.6));
+      final tray = trayRects(tester).first;
+      final before = await _capture(tester);
+      final g = await tester.startGesture(
+        tester.getRect(find.text('Preview')).center,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final overlay = tester.getRect(
+        find.byKey(const ValueKey('jigsaw-preview-overlay')),
+      );
+      expect(overlay.left, moreOrLessEquals(board.left, epsilon: 1));
+      expect(overlay.top, moreOrLessEquals(board.top, epsilon: 1));
+      expect(overlay.width, moreOrLessEquals(board.width, epsilon: 1));
+      expect(overlay.height, moreOrLessEquals(board.height, epsilon: 1));
+      final during = await _capture(tester);
+      // 0.7-opacity solid art over the empty board: the
+      // centre moves measurably toward the artwork colour.
+      expect(
+        _dist(_px(during, board.center), _artPx),
+        lessThan(_dist(_px(before, board.center), _artPx) - 24),
+        reason: 'preview art visible in ${mode.name}',
+      );
+      expect(
+        _changed(before, during, tray),
+        lessThan(20),
+        reason: 'preview never covers the tray',
+      );
+      await g.up();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('jigsaw-preview-overlay')),
+        findsNothing,
+        reason: 'hold-to-preview: release hides it',
+      );
+    }
     h.dispose();
   });
 }
