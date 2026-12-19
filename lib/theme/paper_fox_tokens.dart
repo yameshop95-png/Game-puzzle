@@ -192,6 +192,21 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const Color dragShadow = Color(0xFF000000);
   static const Color pieceOutline = Color(0x66000000);
 
+  // Contract SHELF-VIS-1 §2.4 stub constants (test
+  // round pins the names; feat wires the shelf to
+  // them). Mode-invariant by construction: static
+  // const, never read from the light/dark sets.
+  static const Color shelfLockedDimColor = Color(0xFF140F0A);
+  static const double shelfLockedDimAlpha = 0.40;
+  static const Color shelfLockDiscFace = Color(0xFFFAF5EA);
+  static const Color shelfLockDiscInk = Color(0xFF2E2620);
+  static const double shelfLockDiscDiameter = 36;
+  static const double shelfLockDiscBorderWidth = 1.5;
+  static const double shelfLockDiscIconSize = 20;
+  static const Color masterpieceVeilColor = Color(0xFF050505);
+  static const Color masterpieceQuestionColor = Color(0xFFFAF5EA);
+  static const double masterpieceQuestionScale = 0.52;
+
   /// The tokens for [context]. Falls back to
   /// [light] when the tree carries no extension
   /// (contract D1b) — bare `MaterialApp(home:)`
