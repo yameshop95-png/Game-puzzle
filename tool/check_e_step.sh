@@ -3581,10 +3581,15 @@ if [ "$STEP" = "INSET-1" ]; then
       [ "$in_n" = "0" ] || in_fail "'$in_s' stands $in_n times in $in_f, expected 0 (baseline main: 0)"
     done
   done
-  # Baseline main edb3eda: SystemChrome stands 0 times
-  # in lib/ (measured 19/12/2026), so absolute 0 is
-  # "no new SystemChrome" for this step.
-  if grep -rn 'SystemChrome' lib/ > /dev/null; then in_fail "SystemChrome stands in lib/ (baseline: 0)"; fi
+  # SystemChrome: baseline main edb3eda stands 0 times in
+  # lib/ (measured 19/12/2026) and this step's diff touches
+  # only the two target files, so "no new SystemChrome in
+  # lib/" for INSET-1 = 0 in those two files. Not a
+  # lib/-wide absolute 0: this gate runs in CI on every
+  # later PR, and PLAY-1 owns orientation locking (§3).
+  for in_f in lib/features/completion/completion_screen.dart lib/features/mode_select/mode_select_screen.dart; do
+    if grep -q 'SystemChrome' "$in_f"; then in_fail "SystemChrome stands in $in_f (baseline: 0)"; fi
+  done
   in_tests="test/features/completion/completion_inset_test.dart test/features/mode_select/mode_select_inset_test.dart"
   for in_id in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
     # shellcheck disable=SC2086
