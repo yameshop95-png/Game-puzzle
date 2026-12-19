@@ -190,6 +190,11 @@ void main() {
         stripGestureFor([const Offset(13, 2)], released: true),
         StripGesture.scroll,
       );
+      // M09: |d| = 12.08 >= 12, |dx| > |dy|: scroll.
+      expect(
+        stripGestureFor([const Offset(11, 5)], released: false),
+        StripGesture.scroll,
+      );
     });
 
     test('PLAY-T1-M10 vertical candidate grabs only at 18dp', () {
@@ -230,6 +235,18 @@ void main() {
         stripGestureFor([const Offset(0, -19)], released: true),
         StripGesture.grab,
       );
+      // M10: |d| = 18.03 >= 18, |dy| = 15 < 18: grab.
+      expect(
+        stripGestureFor([const Offset(10, -15)], released: false),
+        StripGesture.grab,
+      );
+      expect(
+        stripGestureFor([
+          const Offset(0, -19),
+          const Offset(40, -19),
+        ], released: false),
+        StripGesture.grab,
+      );
     });
 
     test('PLAY-T1-M11 release before lock/grab is a tap', () {
@@ -238,6 +255,11 @@ void main() {
         StripGesture.tap,
       );
       expect(stripGestureFor(const [], released: true), StripGesture.tap);
+      // M11: vertical candidate released before 18 dp is a tap.
+      expect(
+        stripGestureFor([const Offset(1, -13)], released: true),
+        StripGesture.tap,
+      );
     });
 
     test('PLAY-T1-M12 inertia decays 0.92, clamps, >120ms still = none', () {
@@ -297,6 +319,8 @@ void main() {
       );
       expect(clampedLow.last, 0);
       expect(clampedLow.every((o) => o >= 0), isTrue);
+      expect(clamped, [1000.0]);
+      expect(clampedLow, [0.0]);
     });
   });
 
@@ -342,6 +366,13 @@ void main() {
       // width/ar. Westminster/Niagara hit pitchW-8 = 86
       // (pitchW 94), a1p2 and Andes hit the tab term
       // (83.60 / 74.47), so 40.34 vs 40.91 is expected.
+      // Columns, contract 2.11(3) verbatim rule: exactly
+      // 2 columns for every grid, every device, every
+      // painting; 1/3/4 columns are forbidden and the
+      // count never changes with g, painting, remaining
+      // pieces or tray width (a third column in a wide
+      // tray is explicitly not in v1). So trayW 262 still
+      // means 2 columns, never 3.
       for (final (ar, w, h) in [
         (2.4242, 86.0, 35.48),
         (2.1534, 86.0, 39.94),
@@ -410,6 +441,16 @@ void main() {
       expect(l.slotTouchRect(2, 0).top - s0.top, closeTo(55.95, eps));
       expect(overlaps(s0, l.slotTouchRect(1, 0)), isFalse);
       expect(l.slotTouchRect(8, 1).top, closeTo(s0.top, eps));
+      // Contract 2.11(4) verbatim: contentH =
+      // rows*pitchH + 12; offset(p) = min(p*R*pitchH,
+      // max(0, contentH-viewH)). Here contentH =
+      // 18*55.95+12 = 1019.1, viewH = 235.8, so the
+      // clamp is 783.3, exactly (rows-R)*pitchH.
+      // g6: 18 rows, max offset 18*55.95 - 223.8 = 783.3 < 4*223.8.
+      expect(
+        l.slotTouchRect(32, 4).top,
+        closeTo(8 + 6 + 16 * 55.95 - 783.3, eps),
+      );
       // Every slot of page 0 is fully inside the view
       // (above the page bar) and touch >= 48.
       for (var i = 0; i < 8; i++) {
@@ -594,10 +635,13 @@ void main() {
       // (floor), on both axes.
       expect(snapCellForCenter(board, 6, const Offset(-4, 20)), 0);
       expect(snapCellForCenter(board, 6, const Offset(-4.01, 20)), isNull);
-      final borderX = board.left + board.width / 6;
-      final borderY = board.top + board.height / 6;
-      expect(snapCellForCenter(board, 6, Offset(borderX, board.top + 1)), 1);
-      expect(snapCellForCenter(board, 6, Offset(board.left + 1, borderY)), 6);
+      const sq = Rect.fromLTWH(8, 8, 368, 368); // g4 cell 92, exact
+      expect(snapCellForCenter(sq, 4, const Offset(100, 9)), 1);
+      expect(snapCellForCenter(sq, 4, const Offset(99.99, 9)), 0);
+      expect(snapCellForCenter(sq, 4, const Offset(9, 100)), 4);
+      expect(snapCellForCenter(sq, 4, const Offset(388, 9)), 3);
+      expect(snapCellForCenter(sq, 4, const Offset(388.01, 9)), isNull);
+      expect(snapCellForCenter(sq, 4, const Offset(9, 388)), 12);
     });
   });
 
@@ -688,17 +732,19 @@ void main() {
 
     test('PLAY-T1-C03 source rect only: pixels outside S never count', () {
       final cells = List<(int, int, int)>.filled(9, (128, 128, 128));
-      final bytes = image(cells);
-      // Paint the left column of the raw image white; S excludes it.
-      for (var y = 0; y < 12; y++) {
-        final o = (y * 12) * 4;
-        bytes[o] = bytes[o + 1] = bytes[o + 2] = 255;
+      final bytes = image(cells, cell: 20); // 60x60
+      for (var y = 0; y < 60; y++) {
+        for (var x = 0; x < 15; x++) {
+          final o = (y * 60 + x) * 4;
+          bytes[o] = bytes[o + 1] = bytes[o + 2] = 255;
+        }
       }
+      // S cells 15x20; any tab reaching left of S hits white.
       final order = colorTrayOrder(
         rgba: bytes,
-        width: 12,
-        height: 12,
-        source: const Rect.fromLTWH(3, 0, 9, 12),
+        width: 60,
+        height: 60,
+        source: const Rect.fromLTWH(15, 0, 45, 60),
         gridSize: 3,
       );
       expect(order, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
@@ -771,6 +817,9 @@ void main() {
       final o = call(placed: {5});
       expect(o.pieceId, 2);
       expect(o.hintsUsed, 1);
+      final third = call(used: 2);
+      expect(third.pieceId, 5);
+      expect(third.hintsUsed, 3);
     });
 
     test('PLAY-T1-H02 every no-op never counts', () {
