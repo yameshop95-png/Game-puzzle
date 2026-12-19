@@ -31,9 +31,20 @@
 //    started right after the restore pump — the decode
 //    point at which the screen's own stopwatch starts —
 //    and read immediately before the triggering move.
+//
+// PLAY-1 section 2.13(C) migration (Opus-approved
+// 19/12/2026, this file + these 8 IDs): the per-file
+// 112 dp strip / long-press / Random(42) helpers are
+// gone; placements and drags go through
+// test/helpers/play1_widget_helper.dart (real semantics
+// rects, real scroll buttons, inverse L48). Intent and
+// save/clock/popup assertions are unchanged. Off-frame
+// M pieces have no semantics node, so tray completeness
+// is proved by revealing every piece, not by counting
+// ghost nodes. RED by design on the pre-PLAY-1 screen
+// where a case needs the M buttons or the new grab.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -43,7 +54,6 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
@@ -52,6 +62,7 @@ import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/play1_widget_helper.dart';
 
 const PuzzleAsset _asset = PuzzleAsset(
   id: 'animals_1_01',
@@ -80,18 +91,6 @@ void _useEmulatorSurface(WidgetTester tester) {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 }
-
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
-
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-}
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
 
 /// A deterministic 3x3 image (nine coloured cells),
 /// generated in memory exactly like the S1-04 suite.
@@ -127,14 +126,12 @@ Future<void> _pumpPlayScreen(
   ProgressDao? dao,
   void Function(Duration)? onCompleted,
 }) async {
-  _trayScroll = 0;
   final image = await tester.runAsync(_testImage);
   await tester.pumpWidget(
     MaterialApp(
       home: JigsawPlayScreen(
         asset: _asset,
         image: image!,
-        rng: Random(42),
         gridSize: 3,
         onCompleted: onCompleted,
         initialSave: save,
@@ -147,6 +144,22 @@ Future<void> _pumpPlayScreen(
     await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
   });
   await tester.pump();
+  await _waitDealt(tester);
+}
+
+/// A fresh PLAY-1 game deals its colour order after the
+/// image decodes (section 2.7); wait, bounded, for the
+/// painter to carry a full tray order. Restores do not
+/// wait for colour and pass at once.
+Future<void> _waitDealt(WidgetTester tester) async {
+  for (var i = 0; i < 40; i++) {
+    final f = find.byKey(const ValueKey('jigsaw-board-painter'));
+    if (f.evaluate().isNotEmpty &&
+        play1Painter(tester).trayOrder.order.length == 9) {
+      return;
+    }
+    await pumpRealDb(tester);
+  }
 }
 
 JigsawBoardPainter _painter(WidgetTester tester) {
@@ -166,126 +179,10 @@ Future<void> _pumpReal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Places [pieceId] on its home cell through the
-/// semantics overlay (SA-J4-5): tap the tray node to
-/// select, tap the home cell's empty-cell node to
-/// place. Numbers and cells are read from the live
-/// painter, so the helper works for fresh and restored
-/// boards alike.
-Future<void> _placeViaSemantics(WidgetTester tester, int pieceId) async {
-  final painter = _painter(tester);
-  final number = painter.trayOrder.indexOf(pieceId) + 1;
-  expect(number, greaterThan(0), reason: 'piece $pieceId is in the tray');
-  final home = painter.board.homeOf(pieceId);
-  final trayLabel = 'Piece $number, in tray, not placed';
-  final placedBefore = painter.board.placedCount;
-  final screen =
-      Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
-  final dragStart = Offset(screen.width / 2, _trayCenterY(tester));
-  // Before activating a tray node, its rect must lie
-  // fully inside the frame — scroll the tray with a real
-  // pointer gesture until it does (LAND-1 rule:
-  // activating an off-frame node is a broken test, not a
-  // pass).
-  Offset? step;
-  var drags = 0;
-  var rect = tester.getRect(find.bySemanticsLabel(trayLabel));
-  while (drags < 40 && !_fullyInFrame(screen, rect)) {
-    step ??= rect.right > screen.right
-        ? const Offset(-120, 0)
-        : const Offset(0, -120);
-    await tester.dragFrom(dragStart, step);
-    await tester.pump();
-    drags++;
-    rect = tester.getRect(find.bySemanticsLabel(trayLabel));
-  }
-  expect(
-    _fullyInFrame(screen, rect),
-    isTrue,
-    reason: 'tray node "$trayLabel" fully in frame before activation',
-  );
-  expect(
-    _painter(tester).board.placedCount,
-    placedBefore,
-    reason: 'scrolling the tray placed nothing',
-  );
-  tester.semantics.tap(find.semantics.byLabel(trayLabel));
-  await tester.pump();
-  expect(_painter(tester).selectedPieceId, pieceId);
-  tester.semantics.tap(
-    find.semantics.byLabel(
-      'Empty cell, row ${home.row + 1} column ${home.col + 1}',
-    ),
-  );
-  await tester.pump();
-  expect(
-    _painter(tester).board.isPlaced(pieceId),
-    isTrue,
-    reason: 'piece $pieceId placed via semantics',
-  );
-  // Return the tray to its start so the drag helpers'
-  // `_trayScroll == 0` assumption holds again (extra
-  // reverse drags are clamped at the start).
-  if (step != null) {
-    for (var i = 0; i < drags + 2; i++) {
-      await tester.dragFrom(dragStart, -step);
-      await tester.pump();
-    }
-  }
-  _trayScroll = 0;
-}
-
-bool _fullyInFrame(Rect frame, Rect rect) =>
-    rect.left >= frame.left &&
-    rect.top >= frame.top &&
-    rect.right <= frame.right &&
-    rect.bottom <= frame.bottom;
-
-// Physical-drag helpers for the cases that exercise
-// them (SAV1-T1-12 unplace, SAV1-T1-13 drag placement),
-// following the locked S1-04 geometry.
-double _trayScroll = 0;
-
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
-
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final cell = _cell(tester);
-  final contentCenter = 16 + cell * (slot + 0.5);
-  final maxScroll = cell * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  final target = desired.clamp(0.0, maxScroll);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
-
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
-  await _scrollTrayTo(tester, slot);
-  final gesture = await tester.startGesture(_slotCenter(tester, slot));
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
-Future<void> _dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
-  final gesture = await tester.startGesture(from);
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
+/// Places [pieceId] home through the shared PLAY-1
+/// helper (reveal via the real buttons, semantics tap).
+Future<void> _placeViaSemantics(WidgetTester tester, int pieceId) =>
+    placeHomeViaSemantics(tester, pieceId);
 
 /// A [ProgressDao] that records every markSolved call
 /// and then performs it for real (the completion-flow
@@ -328,7 +225,6 @@ String _twoPuzzleManifest() {
 }
 
 Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
-  _trayScroll = 0;
   // A fresh key unmounts any previous MyApp subtree
   // (navigator stack included) — each call is a real
   // cold start over the same database, not a rebuild
@@ -389,9 +285,9 @@ void main() {
   /// The SAV1-T1-02 fixture: piece 0 home, piece 1
   /// wrong at (1,0) (row != column), the tray the full
   /// reverse permutation — its visible sequence differs
-  /// from the Random(42) fresh-board sequence filtered
-  /// by the same placed set (the case asserts that
-  /// premise before relying on it).
+  /// (SAV1-T1-02 itself restores the reverse of the
+  /// colour order dealt in the test; this fixed reverse
+  /// serves SAV1-T1-03).
   InProgressSave fixtureT102() => InProgressSave(
     imageId: 'animals_1_01',
     gridSize: 3,
@@ -408,26 +304,31 @@ void main() {
       'match the save exactly', (tester) async {
     final handle = tester.ensureSemantics();
     _useEmulatorSurface(tester);
-    final save = fixtureT102();
+    final dao = ProgressDao(openDb());
 
-    // Premise: the save's visible tray sequence is
-    // NOT the sequence the test's seeded rng deals a
-    // fresh board (filtered by the same placed set) —
-    // otherwise a "re-shuffle on restore" mutant could
-    // pass by luck.
-    final freshOrder = TrayOrder.shuffled(pieceCount: 9, rng: Random(42)).order;
-    List<int> visibleOf(List<int> order) => [
-      for (final id in order)
-        if (id != 0 && id != 1) id,
-    ];
-    expect(visibleOf(save.trayOrder), [8, 7, 6, 5, 4, 3, 2]);
-    expect(
-      visibleOf(save.trayOrder),
-      isNot(visibleOf(freshOrder)),
-      reason: 'premise: save tray differs from the seeded fresh tray',
+    // Premise without a seed: deal a fresh board of the
+    // same image first and record its colour order O,
+    // then restore the REVERSE of O. A recompute-colour
+    // or reshuffle-on-restore mutant is red by
+    // construction, whatever the colour law deals.
+    await _pumpPlayScreen(tester, dao: dao);
+    final fresh = _painter(tester).trayOrder.order.toList();
+    expect(fresh.toSet(), {for (var i = 0; i < 9; i++) i});
+    final reversed = fresh.reversed.toList();
+    expect(reversed, isNot(fresh));
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    await tester.pump();
+
+    final base = fixtureT102();
+    final save = InProgressSave(
+      imageId: base.imageId,
+      gridSize: base.gridSize,
+      placed: base.placed,
+      trayOrder: reversed,
+      elapsedMs: base.elapsedMs,
+      updatedAt: base.updatedAt,
     );
-
-    await _pumpPlayScreen(tester, save: save, dao: ProgressDao(openDb()));
+    await _pumpPlayScreen(tester, save: save, dao: dao);
 
     final painter = _painter(tester);
     expect(painter.trayOrder.order, save.trayOrder);
@@ -435,43 +336,51 @@ void main() {
     expect(painter.board.isHome(0), isTrue);
     expect(painter.board.positionOf(1), const CellPos(1, 0));
 
-    // Semantics: numbers follow the SAVE's tray order
-    // (piece 0 is "Piece 9", piece 1 is "Piece 8").
+    // Semantics: numbers follow the SAVE's tray order.
+    int numberOf(int id) => save.trayOrder.indexOf(id) + 1;
     expect(
-      find.bySemanticsLabel('Piece 9, row 1 column 1, placed correctly'),
+      find.bySemanticsLabel(
+        'Piece ${numberOf(0)}, row 1 column 1, placed correctly',
+      ),
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel('Piece 8, row 2 column 1, placed'),
+      find.bySemanticsLabel('Piece ${numberOf(1)}, row 2 column 1, placed'),
       findsOneWidget,
     );
     // No placed piece leaks into the tray.
-    expect(find.bySemanticsLabel('Piece 9, in tray, not placed'), findsNothing);
-    expect(find.bySemanticsLabel('Piece 8, in tray, not placed'), findsNothing);
-    for (var id = 2; id < 9; id++) {
-      final number = save.trayOrder.indexOf(id) + 1;
+    for (final id in [0, 1]) {
       expect(
-        find.bySemanticsLabel('Piece $number, in tray, not placed'),
-        findsOneWidget,
-        reason: 'tray piece id $id carries its saved number $number',
+        find.bySemanticsLabel('Piece ${numberOf(id)}, in tray, not placed'),
+        findsNothing,
       );
     }
-    // Count the tray nodes actually built by the overlay
-    // (widget tree, off-frame slots included) — not a loop
-    // counter. The assembled semantics tree only carries
-    // the in-frame slots (the test surface fits at most
-    // four), so it is checked for presence, not for the
-    // total.
-    final trayPattern = RegExp(r'^Piece \d+, in tray, not placed$');
-    final trayFinder = find.bySemanticsLabel(trayPattern);
-    expect(trayFinder, findsExactly(7));
-    expect(painter.board.placedCount + trayFinder.evaluate().length, 9);
-    final inFrameTrayNodes = find.semantics
-        .byLabel(trayPattern)
-        .evaluate()
-        .length;
-    expect(inFrameTrayNodes, greaterThan(0));
-    expect(inFrameTrayNodes, lessThanOrEqualTo(7));
+    // Section 2.12: off-frame pieces have no ghost node,
+    // so completeness is proved by reaching every piece
+    // through the real buttons. Visible tray labels are
+    // always a duplicate-free subset of the saved seven.
+    final want = {for (var id = 2; id < 9; id++) numberOf(id)};
+    final seen = <int>{};
+    for (var id = 2; id < 9; id++) {
+      final rect = await revealTrayPiece(tester, id);
+      expect(rect.isEmpty, isFalse);
+      seen.add(numberOf(id));
+      var visible = 0;
+      for (var n = 1; n <= 9; n++) {
+        final c = find
+            .bySemanticsLabel('Piece $n, in tray, not placed')
+            .evaluate()
+            .length;
+        expect(c, lessThanOrEqualTo(1), reason: 'label $n at most once');
+        if (!want.contains(n)) {
+          expect(c, 0, reason: 'placed label $n never in tray');
+        }
+        visible += c;
+      }
+      expect(visible, greaterThan(0));
+    }
+    expect(seen, want);
+    expect(_painter(tester).board.placedCount, 2);
     handle.dispose();
   });
 
@@ -690,13 +599,16 @@ void main() {
         0,
         reason: 'variant ${entry.key}: fresh board, nothing restored',
       );
-      for (var n = 1; n <= 9; n++) {
-        expect(
-          find.bySemanticsLabel('Piece $n, in tray, not placed'),
-          findsOneWidget,
-          reason: 'variant ${entry.key}: piece $n back in the tray',
-        );
-      }
+      await _waitDealt(tester);
+      final order = _painter(tester).trayOrder.order;
+      expect(order.toSet(), {
+        for (var i = 0; i < 9; i++) i,
+      }, reason: 'variant ${entry.key}: full fresh permutation');
+      // Off-frame pieces have no node (section 2.12):
+      // reach both ends of the strip through the real
+      // buttons instead of counting ghost nodes.
+      await revealTrayPiece(tester, order.first);
+      await revealTrayPiece(tester, order.last);
       expect(tester.takeException(), isNull);
 
       // The corrupt save was deleted, so a second
@@ -1032,18 +944,27 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     final piece = _painter(tester).trayOrder.order.first;
+    final home0 = _painter(tester).board.homeOf(piece);
+    final cellRect = emptyCellRect(tester, home0.row, home0.col);
     await _placeViaSemantics(tester, piece);
+    await tester.pump(const Duration(milliseconds: 300));
     await _pumpReal(tester);
     final placed = await dao.inProgressFor('animals_1_01', 3);
     expect(placed, isNotNull);
     expect((placed!.placed['placed'] as Map), hasLength(1));
 
-    final home = _painter(tester).board.homeOf(piece);
-    await _dragOnBoard(
-      tester,
-      _cellCenter(tester, home.row, home.col),
-      Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
+    // Unplace by dragging the displayed centre into the
+    // strip, anchored on a real visible tray piece.
+    final trayPiece = _painter(tester).trayOrder.order.firstWhere(
+      (id) => id != piece && visibleTrayPieceRect(tester, id) != null,
     );
+    await dragBoardPieceToCentre(
+      tester,
+      piece,
+      cellRect,
+      visibleTrayPieceRect(tester, trayPiece)!.center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
     expect(_painter(tester).board.isPlaced(piece), isFalse);
     await _pumpReal(tester);
     expect(await dao.inProgressFor('animals_1_01', 3), isNull);
@@ -1069,13 +990,16 @@ void main() {
     // the screen.
     await _placeViaSemantics(tester, pieceA);
     final homeB = _painter(tester).board.homeOf(pieceB);
-    // Tray slots are STABLE (E3 decision 3.4): a placed
-    // piece leaves its slot empty, so pieceB — order[1]
-    // — still sits in slot 1. (The PR #128 part-2
-    // verdict's Mục 1 assumed visible-filtered slots;
-    // the painter/overlay geometry is indexOf-based —
-    // see the round report.)
-    await _dragFromTray(tester, 1, _cellCenter(tester, homeB.row, homeB.col));
+    // M compacts with no holes (section 2.12): reveal
+    // pieceB by id through the real buttons and drag its
+    // displayed centre, inverse L48, onto its home cell.
+    await tester.pump(const Duration(milliseconds: 300));
+    await dragTrayPieceToCentre(
+      tester,
+      pieceB,
+      emptyCellRect(tester, homeB.row, homeB.col).center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
     expect(_painter(tester).board.isPlaced(pieceB), isTrue);
     expect(_painter(tester).board.isHome(pieceB), isTrue);
     await _pumpReal(tester);

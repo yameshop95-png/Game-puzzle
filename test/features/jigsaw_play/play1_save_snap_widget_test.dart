@@ -160,12 +160,19 @@ void main() {
     await pump(tester, initial: save(hints: 3), mode: ThemeMode.dark);
     final f = find.bySemanticsLabel('Hint, 0 left');
     expect(f, findsOneWidget);
-    await tester.tap(f);
+    expect(play1IsDisabled(tester, f), isTrue);
+    await tester.tap(f, warnIfMissed: false);
     await tester.pump(const Duration(milliseconds: 1700));
     await pumpRealDb(tester);
     // No count past 3, no save invented by a dead button.
+    expect(find.bySemanticsLabel('Hint, 0 left'), findsOneWidget);
     final stored = await tester.runAsync(() => dao.inProgressFor(_asset.id, 3));
     expect(stored!.hintsUsed, 3);
+    expect(
+      stored.updatedAt,
+      save().updatedAt,
+      reason: 'dead button writes nothing (decode clamp would hide a 4)',
+    );
     h.dispose();
   });
 
@@ -202,8 +209,27 @@ void main() {
     usePlay1View(tester);
     await tester.runAsync(() => dao.saveInProgress(save(hints: 1)));
     await pump(tester, initial: save(hints: 1));
+    // The first unplaced piece is strip index 0, so a
+    // hint that never scrolls only shows after the
+    // player has scrolled away.
+    await tester.tap(find.bySemanticsLabel('Scroll pieces right'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      visibleTrayPieceRect(tester, 8),
+      isNull,
+      reason: 'precondition: scrolled away',
+    );
     await tester.tap(find.bySemanticsLabel('Hint, 2 left'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      visibleTrayPieceRect(tester, 8),
+      isNotNull,
+      reason: 'hint brings first tray_order piece into frame',
+    );
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces left')),
+      isTrue,
+    );
     await pumpRealDb(tester);
     final stored = await tester.runAsync(() => dao.inProgressFor(_asset.id, 3));
     expect(
@@ -212,6 +238,7 @@ void main() {
       reason: 'counted at flash time, not at next move',
     );
     expect(stored.trayOrder, [8, 7, 6, 5, 4, 3, 2, 1, 0]);
+    expect((stored.placed['placed'] as Map).keys, ['0']);
     await tester.pump(const Duration(milliseconds: 1700));
     h.dispose();
   });
@@ -222,12 +249,14 @@ void main() {
     usePlay1View(tester);
     final sound = FakeSoundService();
     await pump(tester, initial: save(), sound: sound);
-    // Piece 8 home is bottom-right: the taper zone case.
+    // (2,2) is full lift on A23; the taper case is the
+    // third drag.
     final cell = emptyCellRect(tester, 2, 2);
     await dragTrayPieceToCentre(
       tester,
       8,
       cell.center,
+      viaCentreGlobal: emptyCellRect(tester, 1, 1).center,
       onHeld: () {
         final body = play1BodyRect(tester);
         final centre = body.topLeft + play1Painter(tester).dragCenter!;
@@ -246,25 +275,57 @@ void main() {
       reason: 'SNAP-1 hook once; 60 ms itself is SNAP-T1-01',
     );
     final before = play1Painter(tester).board.placedCount;
+    void expectUnchanged() {
+      expect(play1Painter(tester).board.placedCount, before);
+      expect(sound.playPlaceCount, 1);
+      expect(play1Painter(tester).board.isHome(0), isTrue);
+      expect(play1Painter(tester).board.isHome(8), isTrue);
+      expect(play1Painter(tester).trayOrder.toList(), [
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+      ]);
+    }
+
+    void expectCentreAt(Offset want, String reason) {
+      final body = play1BodyRect(tester);
+      final centre = body.topLeft + play1Painter(tester).dragCenter!;
+      expect((centre - want).distance, lessThan(0.6), reason: reason);
+    }
+
+    // Drag 2: above the board, outside the 12 dp
+    // expansion, derived from the real cell rect. A
+    // centre clamped into the board would place (0,1).
+    final r01 = emptyCellRect(tester, 0, 1);
+    final above = Offset(r01.center.dx, r01.top - 40);
+    expect(above.dy, greaterThan(play1BodyRect(tester).top));
     await dragTrayPieceToCentre(
       tester,
       7,
-      play1BodyRect(tester).topLeft + const Offset(4, 4),
+      above,
+      onHeld: () => expectCentreAt(above, 'full lift, no clamp'),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    expect(play1Painter(tester).board.placedCount, before);
-    expect(sound.playPlaceCount, 1);
-    expect(play1Painter(tester).trayOrder.toList(), [
-      8,
+    expectUnchanged();
+    // Drag 3: taper. Centre H-72 means finger H-48 and
+    // lift 24; a fixed 48 lift misses by 24.
+    final body = play1BodyRect(tester);
+    final taper = body.topLeft + Offset(body.width / 2, body.height - 72);
+    expect(taper.dy, greaterThan(emptyCellRect(tester, 2, 1).bottom + 12));
+    await dragTrayPieceToCentre(
+      tester,
       7,
-      6,
-      5,
-      4,
-      3,
-      2,
-      1,
-      0,
-    ]);
+      taper,
+      onHeld: () => expectCentreAt(taper, 'taper: finger H-48, lift 24'),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expectUnchanged();
     h.dispose();
   });
 
@@ -278,13 +339,28 @@ void main() {
       expect(r.width, greaterThanOrEqualTo(64), reason: label);
       expect(r.height, greaterThanOrEqualTo(48), reason: label);
     }
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces left')),
+      isTrue,
+    );
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces right')),
+      isFalse,
+    );
     final rect = await revealTrayPiece(tester, 8);
+    final b6 = visibleTrayPieceRect(tester, 6)!;
     final g = await tester.startGesture(rect.center);
     await g.moveBy(const Offset(-13, 2)); // locks scroll at 12 dp
     await tester.pump();
     await g.moveBy(const Offset(-60, -40)); // never re-decided
     await tester.pump();
     expect(play1Painter(tester).dragPieceId, isNull);
+    final a6 = visibleTrayPieceRect(tester, 6)!;
+    expect(
+      a6.left - b6.left,
+      moreOrLessEquals(-73, epsilon: 1),
+      reason: 'offset counts the pre-lock 13 dp',
+    );
     await g.up();
     await tester.pump(const Duration(milliseconds: 600));
     expect(play1Painter(tester).board.placedCount, 1);

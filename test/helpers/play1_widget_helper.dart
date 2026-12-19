@@ -28,12 +28,15 @@
 //  * View and semantics are always torn down.
 library;
 
+import 'dart:ui' show Tristate;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 
-/// A23 portrait logical body surface used by PLAY-1
-/// widget cases unless a case names another body.
+/// A23 portrait logical view (AppBar 56 + body 729)
+/// used by PLAY-1 widget cases unless a case names
+/// another surface.
 void usePlay1View(WidgetTester tester, {Size logical = const Size(384, 785)}) {
   tester.view.physicalSize = logical * 2.75;
   tester.view.devicePixelRatio = 2.75;
@@ -86,11 +89,44 @@ bool _inFrame(WidgetTester tester, Rect r) {
       !r.isEmpty;
 }
 
+/// True when the semantics node carries an enabled
+/// state and it is false (contract: dead buttons are
+/// semantics-disabled, not merely inert).
+bool play1IsDisabled(WidgetTester tester, Finder f) =>
+    tester.getSemantics(f.first).getSemanticsData().flagsCollection.isEnabled ==
+    Tristate.isFalse;
+
+RegExp _trayLabel(int n) =>
+    RegExp('^Piece $n, in tray, not placed(, selected)?\$');
+
+int _trayNumber(WidgetTester tester, int pieceId) {
+  final n = play1Painter(tester).trayOrder.indexOf(pieceId) + 1;
+  expect(n, greaterThan(0), reason: 'piece $pieceId in tray order');
+  return n;
+}
+
+/// The in-frame semantics rect of a tray piece, or null
+/// when it has no node (off-frame pieces have no ghost
+/// node, section 2.12) or the node is out of frame. A
+/// partially visible M piece counts: its node is
+/// clamped to the strip, so the rect centre touches
+/// the slot owner.
+Rect? visibleTrayPieceRect(WidgetTester tester, int pieceId) {
+  final f = find.bySemanticsLabel(_trayLabel(_trayNumber(tester, pieceId)));
+  if (f.evaluate().isEmpty) return null;
+  final r = tester.getRect(f.first);
+  return _inFrame(tester, r) ? r : null;
+}
+
 Future<bool> _tapControl(WidgetTester tester, String label) async {
   final f = find.bySemanticsLabel(label);
-  if (f.evaluate().isEmpty) return false;
+  if (f.evaluate().isEmpty || play1IsDisabled(tester, f)) return false;
   await tester.tap(f.first);
-  await tester.pump();
+  // PR-test pin (section 2.12): the scroll buttons reach
+  // their final state within 300 ms (instant or short
+  // motion). Panorama page timing is pinned in its own
+  // slice.
+  await tester.pump(const Duration(milliseconds: 300));
   return true;
 }
 
@@ -100,12 +136,7 @@ Future<bool> _tapControl(WidgetTester tester, String label) async {
 /// no control can reach it -- never scrolls by fiat.
 Future<Rect> revealTrayPiece(WidgetTester tester, int pieceId) async {
   final label = trayLabelFor(tester, pieceId);
-  Rect? current() {
-    final f = find.bySemanticsLabel(label);
-    if (f.evaluate().isEmpty) return null;
-    final r = tester.getRect(f.first);
-    return _inFrame(tester, r) ? r : null;
-  }
+  Rect? current() => visibleTrayPieceRect(tester, pieceId);
 
   for (final control in [
     'Scroll pieces right',
@@ -133,7 +164,9 @@ Rect emptyCellRect(WidgetTester tester, int row, int col) => tester.getRect(
 Future<void> placeHomeViaSemantics(WidgetTester tester, int pieceId) async {
   await revealTrayPiece(tester, pieceId);
   final home = play1Painter(tester).board.homeOf(pieceId);
-  tester.semantics.tap(find.semantics.byLabel(trayLabelFor(tester, pieceId)));
+  tester.semantics.tap(
+    find.semantics.byLabel(_trayLabel(_trayNumber(tester, pieceId))),
+  );
   await tester.pump();
   tester.semantics.tap(
     find.semantics.byLabel(
@@ -152,20 +185,21 @@ Future<void> placeHomeViaSemantics(WidgetTester tester, int pieceId) async {
 /// centre ends at [centreGlobal]. [onHeld] runs while
 /// the pointer is still down (drag centre / outline
 /// assertions). Release position is the drop position.
-Future<void> dragTrayPieceToCentre(
-  WidgetTester tester,
-  int pieceId,
-  Offset centreGlobal, {
-  void Function()? onHeld,
-}) async {
-  final rect = await revealTrayPiece(tester, pieceId);
+Offset _fingerGlobal(WidgetTester tester, Offset centreGlobal) {
   final body = play1BodyRect(tester);
-  final finger =
-      body.topLeft +
+  return body.topLeft +
       fingerForDragCenter(centreGlobal - body.topLeft, body.height);
-  final gesture = await tester.startGesture(rect.center);
-  // Vertical candidate past 12 dp, grab at 18 dp (M);
-  // also past the 7 dp panorama slop.
+}
+
+/// Shared grab: vertical candidate past 12 dp, grab at
+/// 18 dp (M); also past the 7 dp panorama slop and the
+/// 18 dp grid slop.
+Future<TestGesture> _grabAt(
+  WidgetTester tester,
+  Offset start,
+  int pieceId,
+) async {
+  final gesture = await tester.startGesture(start);
   await gesture.moveBy(const Offset(0, -13));
   await tester.pump();
   await gesture.moveBy(const Offset(0, -6));
@@ -175,7 +209,43 @@ Future<void> dragTrayPieceToCentre(
     pieceId,
     reason: 'vertical 19 dp grab takes the slot owner',
   );
-  await gesture.moveTo(finger);
+  return gesture;
+}
+
+Future<void> dragTrayPieceToCentre(
+  WidgetTester tester,
+  int pieceId,
+  Offset centreGlobal, {
+  Offset? viaCentreGlobal,
+  void Function()? onHeld,
+}) async {
+  final rect = await revealTrayPiece(tester, pieceId);
+  final gesture = await _grabAt(tester, rect.center, pieceId);
+  if (viaCentreGlobal != null) {
+    // Two legs: a target locked at the first move after
+    // the grab goes red.
+    await gesture.moveTo(_fingerGlobal(tester, viaCentreGlobal));
+    await tester.pump();
+  }
+  await gesture.moveTo(_fingerGlobal(tester, centreGlobal));
+  await tester.pump();
+  onHeld?.call();
+  await gesture.up();
+  await tester.pump();
+}
+
+/// Real-pointer drag of a placed board piece. [cellRect]
+/// is its cell rect read before placement (the board
+/// does not move), so no placed-piece label is assumed.
+Future<void> dragBoardPieceToCentre(
+  WidgetTester tester,
+  int pieceId,
+  Rect cellRect,
+  Offset centreGlobal, {
+  void Function()? onHeld,
+}) async {
+  final gesture = await _grabAt(tester, cellRect.center, pieceId);
+  await gesture.moveTo(_fingerGlobal(tester, centreGlobal));
   await tester.pump();
   onHeld?.call();
   await gesture.up();
