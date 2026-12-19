@@ -1584,7 +1584,7 @@ class _CoverCell extends StatelessWidget {
               ),
             ),
           ),
-          const Center(child: ShelfLockDisc()),
+          const Center(child: ExcludeSemantics(child: ShelfLockDisc())),
         ],
       ],
     );
