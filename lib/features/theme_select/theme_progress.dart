@@ -501,6 +501,9 @@ PuzzleAsset? computeSuggestedPrint({
     for (final asset in assets) {
       if (asset.theme != info.id) continue;
       if (asset.level != 1) continue;
+      // SHELF-VIS-1 §2.3: Suggested không bao giờ chọn
+      // masterpiece (đen + "?" không rò ra Desk).
+      if (asset.masterpiece) continue;
       if (!accessibleIds.contains(asset.id)) continue;
       if (solvedIds.contains(asset.id)) continue;
       return asset;
