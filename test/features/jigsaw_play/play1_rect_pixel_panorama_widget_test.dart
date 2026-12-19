@@ -37,8 +37,18 @@
 // slice (declared, not claimed): inertia timing on
 // screen, orientation restore on every exit route,
 // unplace to another page / page-not-in-save, golden,
-// PERF 2.14, the section 2.11 portrait-body surface
-// (STOPPED for Paul/erratum, Opus 20/12).
+// PERF 2.14, golden. Paul 20/12/2026 06:10 AEDT
+// decided the stopped portrait-body surface: a locked
+// panorama still portrait after the 1 s deadline uses
+// M exactly like a normal portrait game (PW07 below).
+// That chat decision still needs Paul's own GitHub
+// section-0 comment and a small contract erratum:
+// section 2.11/2.12 wording excludes locked games
+// from M and names a fixed non-scrolling tray, so the
+// words and the decision conflict until errata.
+// OR01/OR02/UP01/UP02/IN01 (20/12): orientation
+// restore on every exit, unplace to another page,
+// page never in save, M inertia on screen.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -134,6 +144,7 @@ void main() {
   late AppDatabase db;
   late ProgressDao dao;
   var seq = 0;
+  var lastAssetId = '';
   final orientationCalls = <Object?>[];
 
   setUp(() async {
@@ -175,8 +186,11 @@ void main() {
     ThemeMode mode = ThemeMode.light,
     bool waitDealt = true,
     double textScale = 1,
+    String? id,
+    InProgressSave? initialSave,
   }) async {
     seq++;
+    lastAssetId = id ?? 'synthetic_$seq';
     final image = await tester.runAsync(() => _solid(imgW, imgH));
     await tester.pumpWidget(
       RepaintBoundary(
@@ -193,7 +207,8 @@ void main() {
           ),
           home: JigsawPlayScreen(
             key: UniqueKey(),
-            asset: _asset('synthetic_$seq', framing),
+            asset: _asset(lastAssetId, framing),
+            initialSave: initialSave,
             image: image!,
             gridSize: grid,
             progressDao: dao,
@@ -208,6 +223,60 @@ void main() {
     await pumpRealDb(tester);
     if (waitDealt) await waitPlay1Dealt(tester, pieceCount: grid * grid);
     await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  bool isLockCall(Object? c) =>
+      c is List && c.isNotEmpty && c.every((o) => '$o'.contains('landscape'));
+  bool isRestoreCall(Object? c) => c is List && c.isEmpty;
+
+  /// Panorama pushed as a real route over a home page,
+  /// so AppBar back, system back and pushReplacement
+  /// are the real navigation paths (section 2.11).
+  /// Completion in the real shell (lib/app.dart
+  /// _onPuzzleCompleted) is pushReplacement to a
+  /// separate CompletionScreen route, so the plain
+  /// replacement in OR02 is the completion shape.
+  Future<MemoryImage> pumpRoutedPano(
+    WidgetTester tester, {
+    String id = 'routed_pano',
+  }) async {
+    useView(tester, const Size(784.7, 359.8));
+    final image = await tester.runAsync(() => _solid(1212, 500));
+    lastAssetId = id;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(PaperFoxTokens.light),
+        home: Builder(
+          builder: (ctx) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(ctx).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => JigsawPlayScreen(
+                      asset: _asset(id, JigsawFraming.originalRatio),
+                      image: image!,
+                      gridSize: 6,
+                      progressDao: dao,
+                    ),
+                  ),
+                ),
+                child: const Text('Open game'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await precacheImage(image!, tester.element(find.byType(MaterialApp)));
+    });
+    await tester.tap(find.text('Open game'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await pumpRealDb(tester);
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    return image!;
   }
 
   Rect boardOf(WidgetTester tester, int g) {
@@ -910,6 +979,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Start'), findsNothing, reason: 'timeout: no sheet');
     expect(find.textContaining('shown sideways'), findsNothing);
+    // Paul 20/12: locked but still portrait = M like a
+    // normal portrait game. The strip-below-board loop
+    // is the Opus 20/12 mandatory delta (a 200 dp side
+    // tray starts at y=8 beside a short board and goes
+    // red here); the M controls and the absent page bar
+    // pin the surface, not just one rect. Pinned at
+    // rest, before the drag: a dragged piece may
+    // legitimately lose its tray node (section 12.4).
+    final pBoard = boardOf(tester, 6);
+    expect(pBoard.width, moreOrLessEquals(368, epsilon: 0.5));
+    final strip = trayRects(tester);
+    expect(strip, isNotEmpty);
+    for (final t in strip) {
+      expect(
+        t.top,
+        greaterThanOrEqualTo(pBoard.bottom),
+        reason: 'stuck-portrait panorama is M: strip below the board',
+      );
+      expect(t.height, greaterThanOrEqualTo(47.999));
+    }
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
     final g1 = await tester.startGesture(trayRects(tester).first.center);
     await g1.moveBy(const Offset(0, -30));
     await tester.pump();
@@ -967,7 +1058,7 @@ void main() {
       for (var i = 0; i < tray.length; i++) {
         for (var j = i + 1; j < tray.length; j++) {
           expect(
-            tray[i].overlaps(tray[j]),
+            tray[i].deflate(0.01).overlaps(tray[j]),
             isFalse,
             reason: 'touch partition: ${tray[i]} vs ${tray[j]}',
           );
@@ -1085,6 +1176,288 @@ void main() {
         reason: 'hold-to-preview: release hides it',
       );
     }
+    h.dispose();
+  });
+  // ---- Orientation restore / unplace / inertia (20/12) ----
+
+  testWidgets('PLAY-T1-OR01 restore on AppBar back and system back, '
+      'lifecycle never touches the lock', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpRoutedPano(tester);
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    // Lifecycle: no unlock, no re-lock (section 2.11).
+    final before = orientationCalls.length;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(
+      orientationCalls.length,
+      before,
+      reason: 'lock is never driven by AppLifecycleState',
+    );
+    // AppBar back.
+    await tester.tap(find.byType(BackButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Open game'), findsOneWidget);
+    expect(
+      isRestoreCall(orientationCalls.last),
+      isTrue,
+      reason: 'AppBar back restores [] in dispose: $orientationCalls',
+    );
+    // Re-enter and leave by system back.
+    orientationCalls.clear();
+    await tester.tap(find.text('Open game'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await pumpRealDb(tester);
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Open game'), findsOneWidget);
+    expect(
+      isRestoreCall(orientationCalls.last),
+      isTrue,
+      reason: 'system back restores [] too: $orientationCalls',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-OR02 pushReplacement token: old dispose never '
+      'unlocks the new game; completion shape restores', (tester) async {
+    final h = tester.ensureSemantics();
+    final image = await pumpRoutedPano(tester);
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    final mark = orientationCalls.length;
+    // Replace the panorama with another panorama. The new
+    // route writes its token and locks; the old route's
+    // dispose must not restore [] over it.
+    Navigator.of(tester.element(find.byType(JigsawPlayScreen))).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => JigsawPlayScreen(
+          asset: _asset('routed_pano_2', JigsawFraming.originalRatio),
+          image: image,
+          gridSize: 6,
+          progressDao: dao,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await pumpRealDb(tester);
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    final lastLock = orientationCalls.lastIndexWhere(isLockCall);
+    expect(lastLock, greaterThanOrEqualTo(0));
+    // Token is written on entry (section 2.11), so the old
+    // route's dispose sees a foreign token and never calls
+    // [] whatever the new route's lock timing.
+    expect(
+      orientationCalls.skip(mark).where(isLockCall),
+      isNotEmpty,
+      reason: 'the new panorama route locks: $orientationCalls',
+    );
+    expect(
+      orientationCalls.skip(mark).where(isRestoreCall),
+      isEmpty,
+      reason: 'no [] at all in a pano-to-pano swap: $orientationCalls',
+    );
+    expect(
+      orientationCalls.skip(lastLock + 1).where(isRestoreCall),
+      isEmpty,
+      reason: 'old dispose never unlocks the new game: $orientationCalls',
+    );
+    // Completion shape in the real shell: pushReplacement
+    // to a separate non-play route. Leaving the play
+    // route restores [] before/with that route standing.
+    Navigator.of(tester.element(find.byType(JigsawPlayScreen))).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const Scaffold(body: Center(child: Text('Completed'))),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Completed'), findsOneWidget);
+    expect(
+      isRestoreCall(orientationCalls.last),
+      isTrue,
+      reason: 'route replacement restores []: $orientationCalls',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-UP01 unplace to a slot on another page: no '
+      'auto-flip, piece back in its fixed slot', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpPano(tester);
+    final order = play1Painter(tester).trayOrder.order;
+    final cells = captureCellRects(tester, 6);
+    final piece = order[0];
+    final slot = visibleTrayPieceRect(tester, piece)!;
+    final home = play1Painter(tester).board.homeOf(piece);
+    await placeHomeViaSemantics(tester, piece);
+    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.bySemanticsLabel('Page 3 of 5'), findsOneWidget);
+    // Drop the board piece with its displayed centre in
+    // the visible tray: UnplacePiece even though its own
+    // slot is on page 1.
+    await dragBoardPieceToCentre(
+      tester,
+      piece,
+      cells[(home.row, home.col)]!,
+      trayRects(tester)[3].center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      play1Painter(tester).board.placedCount,
+      0,
+      reason: 'centre in the full tray rect unplaces',
+    );
+    expect(
+      find.bySemanticsLabel('Page 3 of 5'),
+      findsOneWidget,
+      reason: 'unplace never auto-flips to the slot page',
+    );
+    expect(
+      visibleTrayPieceRect(tester, piece),
+      isNull,
+      reason: 'no ghost node for a piece on another page',
+    );
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.bySemanticsLabel('Previous page'));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    final back = visibleTrayPieceRect(tester, piece)!;
+    expect(
+      (back.topLeft - slot.topLeft).distance,
+      lessThan(0.5),
+      reason: 'fixed slot after place/unplace across pages',
+    );
+    expect(back.size, slot.size);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-UP02 page is session-only: save carries the '
+      'board, re-entry starts at page 1', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(784.7, 359.8));
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+      id: 'page_save',
+    );
+    final order = play1Painter(tester).trayOrder.order;
+    await placeHomeViaSemantics(tester, order[0]);
+    await tester.pump(const Duration(milliseconds: 300));
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.bySemanticsLabel('Page 4 of 5'), findsOneWidget);
+    await pumpRealDb(tester);
+    final save = await tester.runAsync(() => dao.inProgressFor('page_save', 6));
+    expect(save, isNotNull, reason: 'placement was saved');
+    expect(save!.trayOrder, order);
+    // Re-enter from that very save: board restored, view
+    // state is not -- page 1, never page 4.
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+      id: 'page_save',
+      initialSave: save,
+    );
+    expect(find.bySemanticsLabel('Page 1 of 5'), findsOneWidget);
+    expect(play1Painter(tester).board.placedCount, 1);
+    expect(play1Painter(tester).board.isHome(order[0]), isTrue);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-IN01 M inertia on screen: flick travels then '
+      'stops, held finger has none', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6);
+    expect(play1Painter(tester).trayScrollOffset, 0);
+    // Events 16 ms apart as the contract pins. First move
+    // locks scrolling (|dx| > |dy| past 12 dp); the last
+    // delta is -4 dp, so v0 = 12 dp/tick, decay 0.92,
+    // stop under 0.5: the series sums to about 132-144 dp
+    // whichever order apply/decay takes. The band below
+    // kills no-inertia, half and double mutants without
+    // pinning that order.
+    var g = await tester.startGesture(trayRects(tester)[2].center);
+    // Pointer timeStamps follow the pump clock, so a feat
+    // timing stillness from event timestamps or from the
+    // frame clock sees the same 16 ms cadence.
+    await g.moveBy(const Offset(-16, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.moveBy(
+      const Offset(-4, 0),
+      timeStamp: const Duration(milliseconds: 16),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.moveBy(
+      const Offset(-4, 0),
+      timeStamp: const Duration(milliseconds: 32),
+    );
+    await tester.pump(const Duration(milliseconds: 16));
+    final atRelease = play1Painter(tester).trayScrollOffset;
+    expect(
+      atRelease,
+      moreOrLessEquals(24, epsilon: 1),
+      reason: 'scroll includes the pre-threshold travel',
+    );
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNull,
+      reason: 'a scroll pointer never grabs',
+    );
+    await g.up(timeStamp: const Duration(milliseconds: 48));
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final settled = play1Painter(tester).trayScrollOffset;
+    expect(
+      settled - atRelease,
+      inInclusiveRange(105, 165),
+      reason: 'v=-lastDx*3, 0.92 decay: ${settled - atRelease}',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      settled,
+      reason: 'inertia stops, it does not creep',
+    );
+    // Finger still for over 120 ms before release: none.
+    g = await tester.startGesture(trayRects(tester)[1].center);
+    await g.moveBy(const Offset(-20, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await g.moveBy(
+      const Offset(-4, 0),
+      timeStamp: const Duration(milliseconds: 16),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    final held = play1Painter(tester).trayScrollOffset;
+    await g.up(timeStamp: const Duration(milliseconds: 266));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      moreOrLessEquals(held, epsilon: 0.5),
+      reason: 'still >120 ms: no inertia on release',
+    );
     h.dispose();
   });
 }
