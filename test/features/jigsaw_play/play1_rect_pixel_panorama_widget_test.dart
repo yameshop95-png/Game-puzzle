@@ -1,0 +1,753 @@
+// PLAY-T1-R01..R07 + PLAY-T1-PW01..PW06 — contract
+// PLAY-1 sections 2.6/2.8/2.11/2.12, the widget
+// rect/hit/pixel slice (light AND dark, Paul 15/12) and
+// the panorama B widget slice.
+//
+// RED by design on the pre-PLAY-1 screen (112 dp strip,
+// long-press, no M buttons, no panorama lock/pages).
+// Method, pinned so mutants cannot hide:
+//  * Rects are the REAL semantics rects (tray node =
+//    touch rect, empty-cell node = cell rect), never
+//    recomputed layout; the only numbers asserted are
+//    the contract's own A23 values (eps 0.5-1 dp).
+//  * Pixels are captured from the rendered frame
+//    (RepaintBoundary, pixelRatio 1) and measured as
+//    the eye sees them: solid artwork must stay solid
+//    (no veil, either mode), the target outline must
+//    change pixels INSIDE the dragged piece (an outline
+//    painted under the piece leaves them artwork-
+//    coloured), a disabled button must look different
+//    from itself enabled, light and dark beds must
+//    differ. No token is asserted in place of a pixel.
+//  * The artwork is one solid colour, so any veil,
+//    dim or outline is unambiguous; colour-order cases
+//    live in the pure slice.
+//  * Panorama Sd/Lc are driven through the real test
+//    display (tester.view.display.size) and window, and
+//    SystemChrome calls are read off the platform
+//    channel -- no hard-coded painting or device.
+//
+// JigsawFraming.originalRatio is a TEST-PR STUB value
+// (section 12.3): the loader still rejects the manifest
+// string until the feat opens it with the runtime
+// (contract section 2.9).
+//
+// Not in this slice (declared, not claimed): text scale
+// 2.0, grid-landscape rect/pixel, inertia timing on
+// screen, preview pixel, Maestro, golden, PERF 2.14.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/data/app_database.dart';
+import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
+import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/paper_fox_theme.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
+
+import '../../helpers/play1_widget_helper.dart';
+
+const _capKey = ValueKey('play1-capture');
+const _art = Color(0xFF0E7C86); // solid teal artwork
+
+PuzzleAsset _asset(String id, JigsawFraming framing) => PuzzleAsset(
+  id: id,
+  theme: 'animals',
+  level: 1,
+  title: 'Synthetic',
+  textEn: 'Synthetic solid painting.',
+  playPath: 'packs/animals/1/$id/play.webp',
+  thumbPath: 'packs/animals/1/$id/thumb.webp',
+  creator: 'Test',
+  institution: 'Test',
+  jigsawFraming: framing,
+);
+
+Future<MemoryImage> _solid(int w, int h) async {
+  final rec = ui.PictureRecorder();
+  Canvas(rec).drawRect(
+    Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+    Paint()..color = _art,
+  );
+  final img = await rec.endRecording().toImage(w, h);
+  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  return MemoryImage(data!.buffer.asUint8List());
+}
+
+typedef _Shot = ({ByteData data, int width, int height});
+
+Future<_Shot> _capture(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_capKey),
+  );
+  final image = await tester.runAsync(() => boundary.toImage(pixelRatio: 1));
+  final bytes = await tester.runAsync(
+    () => image!.toByteData(format: ui.ImageByteFormat.rawRgba),
+  );
+  return (data: bytes!, width: image!.width, height: image.height);
+}
+
+(int, int, int) _px(_Shot s, Offset p) {
+  final x = p.dx.round().clamp(0, s.width - 1);
+  final y = p.dy.round().clamp(0, s.height - 1);
+  final i = (y * s.width + x) * 4;
+  return (s.data.getUint8(i), s.data.getUint8(i + 1), s.data.getUint8(i + 2));
+}
+
+int _dist((int, int, int) a, (int, int, int) b) =>
+    (a.$1 - b.$1).abs() + (a.$2 - b.$2).abs() + (a.$3 - b.$3).abs();
+
+final _artPx = (
+  (_art.r * 255).round(),
+  (_art.g * 255).round(),
+  (_art.b * 255).round(),
+);
+
+/// Pixels inside [r] that differ between two shots.
+int _changed(_Shot a, _Shot b, Rect r) {
+  var n = 0;
+  for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
+    for (var x = r.left.ceil(); x < r.right.floor(); x++) {
+      if (_dist(
+            _px(a, Offset(x.toDouble(), y.toDouble())),
+            _px(b, Offset(x.toDouble(), y.toDouble())),
+          ) >
+          24) {
+        n++;
+      }
+    }
+  }
+  return n;
+}
+
+void main() {
+  late Directory dir;
+  late AppDatabase db;
+  late ProgressDao dao;
+  var seq = 0;
+  final orientationCalls = <Object?>[];
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('play1_rp');
+    db = AppDatabase(NativeDatabase(File('${dir.path}/db.sqlite')));
+    dao = ProgressDao(db);
+    orientationCalls.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'SystemChrome.setPreferredOrientations') {
+            orientationCalls.add(call.arguments);
+          }
+          return null;
+        });
+  });
+  tearDown(() async {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+    await db.close();
+    if (await dir.exists()) await dir.delete(recursive: true);
+  });
+
+  void useView(WidgetTester tester, Size logical) {
+    tester.view.physicalSize = logical * 2.75;
+    tester.view.devicePixelRatio = 2.75;
+    // Real physical display for section 2.11 Sd.
+    tester.view.display.size = logical * 2.75;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.display.resetSize);
+  }
+
+  Future<void> pump(
+    WidgetTester tester, {
+    required int imgW,
+    required int imgH,
+    int grid = 3,
+    JigsawFraming framing = JigsawFraming.full,
+    ThemeMode mode = ThemeMode.light,
+    bool waitDealt = true,
+  }) async {
+    seq++;
+    final image = await tester.runAsync(() => _solid(imgW, imgH));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _capKey,
+        child: MaterialApp(
+          theme: buildPaperFoxTheme(PaperFoxTokens.light),
+          darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+          themeMode: mode,
+          home: JigsawPlayScreen(
+            key: UniqueKey(),
+            asset: _asset('synthetic_$seq', framing),
+            image: image!,
+            gridSize: grid,
+            progressDao: dao,
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
+    });
+    await tester.pump();
+    await pumpRealDb(tester);
+    if (waitDealt) await waitPlay1Dealt(tester, pieceCount: grid * grid);
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+
+  Rect boardOf(WidgetTester tester, int g) {
+    final a = emptyCellRect(tester, 0, 0);
+    final b = emptyCellRect(tester, g - 1, g - 1);
+    return Rect.fromLTRB(a.left, a.top, b.right, b.bottom);
+  }
+
+  List<Rect> trayRects(WidgetTester tester) => [
+    for (final e
+        in find
+            .bySemanticsLabel(RegExp(r'^Piece \d+, in tray, not placed'))
+            .evaluate())
+      tester.getRect(find.byElementPredicate((x) => x == e)),
+  ]..sort((a, b) => a.left.compareTo(b.left));
+
+  testWidgets('PLAY-T1-R01 M square A23 real rects: board 368, '
+      'touch >=48, buttons >=64x48, light', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6);
+    final body = play1BodyRect(tester);
+    expect(body.width, moreOrLessEquals(384, epsilon: 0.5));
+    expect(
+      body.height,
+      moreOrLessEquals(729, epsilon: 0.5),
+      reason: 'A23 body after AppBar; if chrome changed, stop and re-pin',
+    );
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    expect(board.height, moreOrLessEquals(368, epsilon: 0.5));
+    expect(board.left - body.left, moreOrLessEquals(8, epsilon: 0.5));
+    // Cells tile the board with no gap or overlap.
+    final c00 = emptyCellRect(tester, 0, 0);
+    final c01 = emptyCellRect(tester, 0, 1);
+    final c10 = emptyCellRect(tester, 1, 0);
+    expect(c01.left, moreOrLessEquals(c00.right, epsilon: 0.5));
+    expect(c10.top, moreOrLessEquals(c00.bottom, epsilon: 0.5));
+    expect(c00.width, moreOrLessEquals(368 / 6, epsilon: 0.5));
+    // Strip: pitch 104 x areaH 130.8 (tab term kept:
+    // max(76,ph+24) would give 116 and go red here).
+    final tray = trayRects(tester);
+    expect(tray.length, greaterThanOrEqualTo(3));
+    for (final r in tray.take(3)) {
+      expect(r.width, moreOrLessEquals(104, epsilon: 1));
+      expect(r.height, moreOrLessEquals(130.8, epsilon: 1));
+      expect(r.width, greaterThanOrEqualTo(47.999));
+      expect(r.height, greaterThanOrEqualTo(47.999));
+      expect(r.bottom, lessThanOrEqualTo(body.bottom));
+    }
+    expect(
+      tray[1].left - tray[0].left,
+      moreOrLessEquals(104, epsilon: 1),
+      reason: 'slots contiguous, no hole at deal',
+    );
+    for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
+      final r = tester.getRect(find.bySemanticsLabel(label));
+      expect(r.width, greaterThanOrEqualTo(64), reason: label);
+      expect(r.height, greaterThanOrEqualTo(48), reason: label);
+      expect(
+        r.top,
+        greaterThanOrEqualTo(tray.first.bottom - 1),
+        reason: 'control row under the piece area',
+      );
+    }
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces left')),
+      isTrue,
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R02 original portrait and landscape boards '
+      'keep true ratio on A23', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    // Garden-like ar 0.74: 368 x 497.3, pitch 83.04.
+    await pump(
+      tester,
+      imgW: 370,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+    );
+    var board = boardOf(tester, 3);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    expect(board.height, moreOrLessEquals(497.3, epsilon: 0.6));
+    expect(trayRects(tester).first.width, moreOrLessEquals(83.04, epsilon: 1));
+    expect(
+      find.bySemanticsLabel('Next page'),
+      findsNothing,
+      reason: 'portrait original is M, never panorama B',
+    );
+    // a1p23-like ar 1.584 (<1.70): 368 x 232.3, no lock.
+    orientationCalls.clear();
+    await pump(
+      tester,
+      imgW: 792,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+    );
+    board = boardOf(tester, 3);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    expect(board.height, moreOrLessEquals(232.3, epsilon: 0.6));
+    expect(
+      orientationCalls.where((c) => '$c'.contains('landscape')),
+      isEmpty,
+      reason: 'ar 1.584 is under 1.70: never locked',
+    );
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R03 pixels light+dark: artwork unveil, beds '
+      'differ, disabled button visibly dim', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    final beds = <ThemeMode, (int, int, int)>{};
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump(tester, imgW: 600, imgH: 600, grid: 6, mode: mode);
+      final tray = trayRects(tester);
+      final cell = emptyCellRect(tester, 0, 0);
+      var shot = await _capture(tester);
+      // Tray piece centre is the artwork itself, both modes
+      // (SHELF-VIS-1 lesson: a fixed-alpha veil passes a
+      // mechanism test and fails this one in one mode).
+      expect(
+        _dist(_px(shot, tray[1].center), _artPx),
+        lessThan(12),
+        reason: '$mode tray artwork unveil',
+      );
+      beds[mode] = _px(shot, cell.center + const Offset(-18, -18));
+      // Disabled left button vs itself enabled.
+      final left = tester.getRect(find.bySemanticsLabel('Scroll pieces left'));
+      await tester.tap(find.bySemanticsLabel('Scroll pieces right'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces left')),
+        isFalse,
+      );
+      final after = await _capture(tester);
+      expect(
+        _changed(shot, after, left),
+        greaterThan(20),
+        reason: '$mode disabled dim is visible, not just semantics',
+      );
+      shot = after;
+    }
+    expect(
+      _dist(beds[ThemeMode.light]!, beds[ThemeMode.dark]!),
+      greaterThan(60),
+      reason: 'board bed really changes with mode',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R04 target outline painted OVER the dragged '
+      'piece, light+dark', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump(tester, imgW: 600, imgH: 600, mode: mode);
+      final cells = captureCellRects(tester, 3);
+      final cell = cells[(1, 1)]!;
+      final id = play1Painter(tester).trayOrder.order.first;
+      final rect = await revealTrayPiece(tester, id);
+      final g = await tester.startGesture(rect.center);
+      await g.moveBy(const Offset(0, -13));
+      await tester.pump();
+      await g.moveBy(const Offset(0, -6));
+      await tester.pump();
+      expect(play1Painter(tester).dragPieceId, id);
+      // Centre 24 dp right of the cell centre: same target
+      // cell, and the cell right edge now lies 24 dp INSIDE
+      // the dragged piece (M drag size = cell). An outline
+      // under the piece leaves that column artwork-coloured.
+      final want = cell.center + const Offset(24, 0);
+      final body = play1BodyRect(tester);
+      await g.moveTo(
+        body.topLeft + fingerForDragCenter(want - body.topLeft, body.height),
+      );
+      await tester.pump();
+      final shot = await _capture(tester);
+      var outlinePx = 0;
+      for (var y = cell.top + 12; y < cell.bottom - 12; y += 2) {
+        // Scan the stroke column +-2 dp.
+        var hit = false;
+        for (var dx = -2.0; dx <= 2; dx += 1) {
+          if (_dist(_px(shot, Offset(cell.right + dx, y)), _artPx) > 60) {
+            hit = true;
+          }
+        }
+        if (hit) outlinePx++;
+      }
+      expect(
+        outlinePx,
+        greaterThan(20),
+        reason: '$mode target outline visible over the piece',
+      );
+      expect(
+        _dist(_px(shot, want), _artPx),
+        lessThan(12),
+        reason: '$mode dragged artwork itself unveil',
+      );
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        play1Painter(tester).board.positionOf(id),
+        isNotNull,
+        reason: 'the outlined cell is the cell it drops in',
+      );
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R05 compaction leaves no visible hole; edge '
+      'tap hits the slot owner', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6, mode: ThemeMode.dark);
+    final order = play1Painter(tester).trayOrder.order;
+    // Hit: 3 dp inside the second slot left edge selects
+    // its owner, not the neighbour whose tab may overhang.
+    final tray = trayRects(tester);
+    await tester.tapAt(Offset(tray[1].left + 3, tray[1].center.dy));
+    await tester.pump();
+    expect(play1Painter(tester).selectedPieceId, order[1]);
+    // Place it by tapping its home cell (it is already
+    // selected; a second tray tap could deselect).
+    final home = play1Painter(tester).board.homeOf(order[1]);
+    await tester.tapAt(emptyCellRect(tester, home.row, home.col).center);
+    await tester.pump();
+    expect(play1Painter(tester).board.isHome(order[1]), isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    final after = trayRects(tester);
+    for (var i = 1; i < after.length && i < 4; i++) {
+      if (after[i].width < 100) break; // partial at the edge
+      expect(
+        after[i].left - after[i - 1].left,
+        moreOrLessEquals(104, epsilon: 1),
+        reason: 'no hole, no paper dot slot in M',
+      );
+    }
+    expect(
+      visibleTrayPieceRect(tester, order[2])!.left,
+      moreOrLessEquals(tray[1].left, epsilon: 1),
+      reason: 'next piece slid into the freed place',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R06 hint lights home cell pixels, light+dark', (
+    tester,
+  ) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump(tester, imgW: 600, imgH: 600, mode: mode);
+      final id = play1Painter(tester).trayOrder.order.first;
+      final home = play1Painter(tester).board.homeOf(id);
+      final cell = emptyCellRect(tester, home.row, home.col);
+      final before = await _capture(tester);
+      await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
+      await tester.pump(const Duration(milliseconds: 300));
+      final lit = await _capture(tester);
+      expect(
+        _changed(before, lit, cell.inflate(4)),
+        greaterThan(40),
+        reason: '$mode hint outline is visible on the home cell',
+      );
+      await tester.pump(const Duration(milliseconds: 1700));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R07 every strip piece reachable >=48 by real '
+      'buttons, both ends', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6);
+    final order = play1Painter(tester).trayOrder.order;
+    final last = await revealTrayPiece(tester, order.last);
+    expect(last.height, greaterThanOrEqualTo(47.999));
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces right')),
+      isTrue,
+      reason: 'clamped at maxScroll, no wrap',
+    );
+    final first = await revealTrayPiece(tester, order.first);
+    expect(first.width, moreOrLessEquals(104, epsilon: 1));
+    h.dispose();
+  });
+
+  // ---- Panorama B: A23 landscape body 784.7 x 303.8 ----
+  Future<void> pumpPano(
+    WidgetTester tester, {
+    int grid = 6,
+    ThemeMode mode = ThemeMode.light,
+  }) async {
+    useView(tester, const Size(784.7, 359.8)); // AppBar 56 + 303.8
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: grid,
+      framing: JigsawFraming.originalRatio,
+      mode: mode,
+    );
+  }
+
+  testWidgets('PLAY-T1-PW01 lock both landscapes, N geometry, 8 per '
+      'page, 52 bar, light', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpPano(tester);
+    expect(
+      orientationCalls.where(
+        (c) =>
+            '$c'.contains('landscapeLeft') && '$c'.contains('landscapeRight'),
+      ),
+      isNotEmpty,
+      reason: 'both landscapes, never one side',
+    );
+    expect(
+      find.text('Start'),
+      findsNothing,
+      reason: 'entered already landscape: no sheet',
+    );
+    final body = play1BodyRect(tester);
+    expect(
+      body.height,
+      moreOrLessEquals(303.8, epsilon: 0.5),
+      reason: 'A23 landscape body; chrome change = stop and re-pin',
+    );
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(556.7, epsilon: 0.6));
+    expect(board.height, moreOrLessEquals(229.7, epsilon: 0.6));
+    expect(find.bySemanticsLabel('Page 1 of 5'), findsOneWidget);
+    final tray = trayRects(tester);
+    expect(tray.length, 8, reason: '2 columns x R4, no ghost nodes');
+    for (final r in tray) {
+      expect(r.width, greaterThanOrEqualTo(47.999));
+      expect(r.height, moreOrLessEquals(55.95, epsilon: 1));
+      expect(r.left, greaterThanOrEqualTo(board.right));
+    }
+    final lefts = tray.map((r) => r.left.round()).toSet();
+    expect(lefts.length, 2, reason: 'exactly 2 columns');
+    for (final label in ['Previous page', 'Next page']) {
+      final r = tester.getRect(find.bySemanticsLabel(label));
+      expect(r.width, greaterThanOrEqualTo(64), reason: label);
+      expect(r.height, greaterThanOrEqualTo(48), reason: label);
+      expect(r.bottom, lessThanOrEqualTo(body.bottom - 8 + 1));
+      expect(
+        r.top,
+        greaterThanOrEqualTo(body.bottom - 8 - 52 - 1),
+        reason: 'inside the fixed 52 dp page bar',
+      );
+    }
+    expect(
+      play1IsDisabled(tester, find.bySemanticsLabel('Previous page')),
+      isTrue,
+    );
+    expect(
+      find.bySemanticsLabel('Scroll pieces right'),
+      findsNothing,
+      reason: 'panorama never routes to M',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW02 paging no wrap, last page clamped full '
+      'rows, slot fixed after place', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpPano(tester);
+    final order = play1Painter(tester).trayOrder.order;
+    final slot2 = visibleTrayPieceRect(tester, order[2])!;
+    await placeHomeViaSemantics(tester, order[0]);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.bySemanticsLabel('Page 1 of 5'),
+      findsOneWidget,
+      reason: 'placing never auto-flips',
+    );
+    final slot2b = visibleTrayPieceRect(tester, order[2])!;
+    expect(
+      (slot2b.topLeft - slot2.topLeft).distance,
+      lessThan(0.5),
+      reason: 'fixed slot: no compaction in B',
+    );
+    expect(slot2b.size, slot2.size);
+    expect(
+      visibleTrayPieceRect(tester, order[0]),
+      isNull,
+      reason: 'placed slot is a paper dot, no ghost node',
+    );
+    for (var p = 2; p <= 5; p++) {
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.bySemanticsLabel('Page $p of 5'), findsOneWidget);
+    }
+    expect(play1IsDisabled(tester, find.bySemanticsLabel('Next page')), isTrue);
+    final tray = trayRects(tester);
+    expect(
+      tray.length,
+      8,
+      reason: 'last page clamped: rows 14-17, no partial row',
+    );
+    for (final r in tray) {
+      expect(r.height, moreOrLessEquals(55.95, epsilon: 1));
+    }
+    await tester.tap(find.bySemanticsLabel('Next page'), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.bySemanticsLabel('Page 5 of 5'),
+      findsOneWidget,
+      reason: 'no wrap to page 1',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW03 tap under 7dp selects, 8dp any direction '
+      'grabs, empty slot inert', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpPano(tester);
+    final order = play1Painter(tester).trayOrder.order;
+    final r0 = visibleTrayPieceRect(tester, order[0])!;
+    var g = await tester.startGesture(r0.center);
+    await g.moveBy(const Offset(5, 0));
+    await tester.pump();
+    expect(play1Painter(tester).dragPieceId, isNull);
+    await g.up();
+    await tester.pump();
+    expect(
+      play1Painter(tester).selectedPieceId,
+      order[0],
+      reason: 'tap <7dp keeps tap-to-place law',
+    );
+    // Horizontal 8 dp grabs (old axis law lost this case).
+    final r1 = visibleTrayPieceRect(tester, order[1])!;
+    g = await tester.startGesture(r1.center);
+    await g.moveBy(const Offset(-8, 0));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      order[1],
+      reason: '7dp slop, any direction, no scroll to fight',
+    );
+    await g.up();
+    await tester.pump(const Duration(milliseconds: 300));
+    // Empty (placed) slot: no grab of a neighbour, no flip.
+    await placeHomeViaSemantics(tester, order[0]);
+    await tester.pump(const Duration(milliseconds: 300));
+    g = await tester.startGesture(r0.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(play1Painter(tester).dragPieceId, isNull);
+    await g.up();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Page 1 of 5'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW04 entered portrait: Start sheet after '
+      'rotation, clock/interaction held', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+    );
+    expect(
+      orientationCalls.where((c) => '$c'.contains('landscape')),
+      isNotEmpty,
+    );
+    // OS rotates within the 1 s window.
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    tester.view.display.size = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await pumpRealDb(tester);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.text(
+        'This wide painting is shown sideways so the pieces stay large.',
+      ),
+      findsOneWidget,
+    );
+    final start = find.text('Start');
+    expect(start, findsOneWidget);
+    expect(tester.getRect(start).height, greaterThan(0));
+    // The Start control itself is >=56 dp tall.
+    final btn = find.ancestor(of: start, matching: find.byType(InkWell));
+    if (btn.evaluate().isNotEmpty) {
+      expect(tester.getRect(btn.first).height, greaterThanOrEqualTo(56));
+    }
+    // No auto-dismiss.
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      find.text('Start'),
+      findsOneWidget,
+      reason: 'never times out (elderly/TalkBack)',
+    );
+    await tester.tap(start);
+    await tester.pump();
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    expect(find.bySemanticsLabel('Page 1 of 5'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW05 dark panorama pixels: artwork unveil, '
+      'disabled page button dim', (tester) async {
+    final h = tester.ensureSemantics();
+    await pumpPano(tester, mode: ThemeMode.dark);
+    final tray = trayRects(tester);
+    expect(tray.length, 8);
+    final before = await _capture(tester);
+    expect(
+      _dist(_px(before, tray[2].center), _artPx),
+      lessThan(12),
+      reason: 'dark N artwork unveil (no hand number existed)',
+    );
+    final prev = tester.getRect(find.bySemanticsLabel('Previous page'));
+    await tester.tap(find.bySemanticsLabel('Next page'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final after = await _capture(tester);
+    expect(
+      _changed(before, after, prev),
+      greaterThan(20),
+      reason: 'disabled page button visibly dim in dark',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW06 tablet never locked, no page bar', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(834, 1112));
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where((c) => '$c'.contains('landscape')),
+      isEmpty,
+      reason: 'Sd 834 >= 600: tablet keeps its choice',
+    );
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.text('Start'), findsNothing);
+    h.dispose();
+  });
+}

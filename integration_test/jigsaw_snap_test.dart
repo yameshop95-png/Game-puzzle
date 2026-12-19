@@ -85,6 +85,13 @@ Future<void> _dragOnBoard(
 /// a cell, so "outside tolerance" only means outside
 /// board+12 -- here, derived from the real top-row
 /// rect, 40 dp above the board.
+///
+/// PR-test pin: 40 dp (> the 12 dp expansion, with
+/// room for any board frame). If the feat's real
+/// layout fails the precondition below, the case is
+/// stopped and a ruling requested -- the offset is
+/// never tuned and the point never moved into the
+/// board-tray gap.
 Offset _missPoint(WidgetTester tester) {
   final r = _cellRect(0, 1);
   final above = Offset(r.center.dx, r.top - 40);

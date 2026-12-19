@@ -168,7 +168,18 @@ void main() {
         await tester.pump();
         await gesture.moveBy(const Offset(0, -6));
         await tester.pump();
-        await gesture.moveTo(_centre((home.row + 1) % 3, home.col));
+        // Displayed centre aimed at the neighbour cell
+        // (inverse section 2.6 lift), so a mutant that
+        // accepts the grab really drops there whatever
+        // the cell size.
+        final body = play1BodyRect(tester);
+        await gesture.moveTo(
+          body.topLeft +
+              fingerForDragCenter(
+                _centre((home.row + 1) % 3, home.col) - body.topLeft,
+                body.height,
+              ),
+        );
         await tester.pump();
         await gesture.up();
         await tester.pump();
