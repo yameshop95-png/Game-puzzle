@@ -1,18 +1,64 @@
-// Contract S1-04 widget tests — harness/contracts/S1-04.md §12.
-// Written and hash-locked BEFORE the play screen exists
-// (stacked-PR process). The Generator must not edit, skip, or
-// loosen these tests.
+// Jigsaw play widget tests WID-JP-01..41, REWRITTEN
+// for PLAY-1 section 2.13(C) (20/12/2026). The
+// geometry this file used to pin -- the 112 dp strip
+// under a width-32 board, long-press grab, a seeded
+// Random(42) deal, 0.2-cell snap tolerance, fixed
+// tray slots with test-tracked scroll and dragging
+// the finger to the cell centre -- was abolished by
+// PLAY-1 sections 2.6/2.12/2.13. Intent is kept case
+// by case, assertions are not loosened to go green:
 //
-// Geometry follows contract §8: boardTop = 56 (AppBar),
-// boardSide = screenWidth - 32, trayTop = boardTop + boardSide
-// + 8, trayHeight = 112. The surface is set to the CI
-// emulator's logical size (1080x2340 px at density 2.75).
-// Pieces have no widgets of their own (§6: one painter), so
-// tests read board state through the painter and drag by
-// coordinates.
+//  * One solid square painting, decode succeeds, so a
+//    fresh game is the section 2.13(A) colour deal:
+//    every piece ties on Y and warm, so the pinned
+//    tie-break is pieceId ascending (JP-01). Every
+//    other case still reads the order from the live
+//    painter, never a seed and never the tie-break.
+//  * Real rects only, through the shared helper:
+//    semantics touch/cell rects, real M scroll
+//    buttons, threshold grab (12 dp lock, 18 dp grab),
+//    lift L48 inverted so the DISPLAYED centre is
+//    the drop point. No geometry is recomputed here
+//    except JP-28, which checks the screen against
+//    the one geometry source stripLayoutFor.
+//  * JP-02/03 snap is centre-in-cell plus the 12 dp
+//    board expansion: 5 dp inside a cell corner
+//    lands (0.2-tolerance mutant red), 11 dp outside
+//    the board lands on the edge cell, 13 dp misses.
+//  * JP-07 intent INVERTED by section 2.12: a quick
+//    vertical drag with no long-press now grabs and
+//    places; a horizontal swipe past the 12 dp lock
+//    scrolls and grabs nothing for that pointer.
+//  * JP-09 Hint is 3 per game, 1.6 s, scrolls the
+//    first unplaced piece into view, counts once,
+//    no-op while lit. Pixel outcome light+dark is
+//    PLAY-T1-R06/LAN-T1-09, not re-measured here.
+//  * M compaction: no empty slot, unplace/swap
+//    re-inserts at the original relative position
+//    (JP-37/41 measure the real left-to-right order
+//    of semantics rects, not just the label). The
+//    260 ms slide is waited out (300 ms pump) before
+//    rects are read; hit test uses final positions.
+//  * JP-28 320x568 at 200% text stays mandatory:
+//    no exception AND real M geometry (board from
+//    stripLayoutFor, touch >=48, last piece reachable
+//    by buttons). Crash is a feat defect, never a
+//    reason to loosen this case.
+//  * JP-29: off-frame M pieces have NO ghost node;
+//    every piece is reached through the real buttons.
+//  * JP-11/12 app-shell wiring is unchanged verbatim
+//    (no tray geometry); declared, not rewritten.
+//  * Behaviour-pure cases are not duplicated per
+//    mode: order/gesture/semantics do not read the
+//    theme. Visible outcome light+dark lives in
+//    PLAY-T1-R03/R04/R06/GR01/PV01 and LAN-T1-09.
+//
+// RED by design on the pre-PLAY-1 screen / stub
+// geometry (seeded deal, long-press, no M buttons,
+// no "Hint, 3 left", UnimplementedError in JP-28).
+// A red of any other kind is a defect in this file.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -22,27 +68,145 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
-import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
+import 'package:game_puzzle/features/jigsaw_play/play1_geometry.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/paper_fox_theme.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/play1_widget_helper.dart';
 
-const PuzzleAsset _asset = PuzzleAsset(
-  id: 'animals_1_01',
+PuzzleAsset _asset(String id) => PuzzleAsset(
+  id: id,
   theme: 'animals',
   level: 1,
-  title: 'Red Fox',
-  textEn: 'A red fox sits in the grass.',
-  playPath: 'packs/animals/1/animals_1_01/play.webp',
-  thumbPath: 'packs/animals/1/animals_1_01/thumb.webp',
-  creator: 'John James Audubon',
-  institution: 'Smithsonian Institution',
+  title: 'Synthetic',
+  textEn: 'Synthetic solid painting.',
+  playPath: 'packs/animals/1/$id/play.webp',
+  thumbPath: 'packs/animals/1/$id/thumb.webp',
+  creator: 'Test',
+  institution: 'Test',
 );
 
+Future<MemoryImage> _solid() async {
+  final rec = ui.PictureRecorder();
+  Canvas(rec).drawRect(
+    const Rect.fromLTWH(0, 0, 600, 600),
+    Paint()..color = const Color(0xFF0E7C86),
+  );
+  final img = await rec.endRecording().toImage(600, 600);
+  final data = await img.toByteData(format: ui.ImageByteFormat.png);
+  return MemoryImage(data!.buffer.asUint8List());
+}
+
+var _seq = 0;
+
+Future<void> _pump(
+  WidgetTester tester, {
+  int grid = 3,
+  double textScale = 1,
+  void Function(Duration)? onCompleted,
+}) async {
+  _seq++;
+  final image = await tester.runAsync(_solid);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(
+          context,
+        ).copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
+      home: JigsawPlayScreen(
+        key: UniqueKey(),
+        asset: _asset('jp_synthetic_$_seq'),
+        image: image!,
+        gridSize: grid,
+        onCompleted: onCompleted,
+      ),
+    ),
+  );
+  await tester.runAsync(() async {
+    await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
+  });
+  await tester.pump();
+  await waitPlay1Dealt(tester, pieceCount: grid * grid);
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+List<int> _order(WidgetTester t) => [...play1Painter(t).trayOrder.order];
+
+/// Drag wrappers wait out the 260 ms compaction slide
+/// (section 2.12) so later rect reads are final.
+Future<void> _drag(WidgetTester t, int id, Offset centre) async {
+  await dragTrayPieceToCentre(t, id, centre);
+  await t.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _dragBoard(
+  WidgetTester t,
+  int id,
+  Rect cell,
+  Offset centre,
+) async {
+  await dragBoardPieceToCentre(t, id, cell, centre);
+  await t.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _tapTray(WidgetTester t, int id) async {
+  final r = await revealTrayPiece(t, id);
+  await t.tapAt(r.center);
+  await t.pump();
+}
+
+Future<void> _tapAt(WidgetTester t, Offset p) async {
+  await t.tapAt(p);
+  await t.pump(const Duration(milliseconds: 300));
+}
+
+Offset _c(Map<(int, int), Rect> cells, CellPos p) =>
+    cells[(p.row, p.col)]!.center;
+
+Future<void> _placeHome(WidgetTester t, int id, Map<(int, int), Rect> cells) =>
+    _drag(t, id, _c(cells, play1Painter(t).board.homeOf(id)));
+
+List<String> _announcements(WidgetTester t) => [
+  for (final a in t.binding.takeAnnouncements()) a.message,
+];
+
+/// Real left-to-right strip order of the pieces that
+/// currently have a node must be tray_order filtered
+/// to unplaced pieces: compaction with no empty slot
+/// and re-insertion at the original relative position
+/// (a send-to-end or keep-the-hole mutant is red).
+void _expectStripOrder(WidgetTester t, String reason) {
+  final painter = play1Painter(t);
+  final unplaced = [
+    for (final id in painter.trayOrder.order)
+      if (!painter.board.isPlaced(id)) id,
+  ];
+  final seen = <(double, int)>[];
+  for (final id in unplaced) {
+    final r = visibleTrayPieceRect(t, id);
+    if (r != null) seen.add((r.left, id));
+  }
+  expect(seen, isNotEmpty, reason: reason);
+  seen.sort((a, b) => a.$1.compareTo(b.$1));
+  final ids = [for (final s in seen) s.$2];
+  final start = unplaced.indexOf(ids.first);
+  expect(
+    ids,
+    unplaced.sublist(start, start + ids.length),
+    reason: '$reason: visible strip is a contiguous tray_order run',
+  );
+}
+
+/// JP-11/12 shell surface, unchanged (see header).
 void _useEmulatorSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.75;
@@ -50,1046 +214,784 @@ void _useEmulatorSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-/// Cell size for an arbitrary grid (contract S2-03:
-/// the helpers are generalised by gridSize with the
-/// 3x3 forms kept as defaults, so the locked cases
-/// above/below do not change behaviour).
-double _cellFor(WidgetTester tester, int gridSize) =>
-    _boardSide(tester) / gridSize;
-
-Offset _cellCenter(WidgetTester tester, int row, int col) =>
-    _cellCenterFor(tester, row, col, 3);
-
-Offset _cellCenterFor(WidgetTester tester, int row, int col, int gridSize) {
-  final cell = _cellFor(tester, gridSize);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-}
-
-/// The tray strip holds 9 slots of one cell each
-/// (contract §8) — wider than the screen — so it
-/// scrolls horizontally (MUSE_STEPS §6, contract §8
-/// clarification). Slot centres in the contract are
-/// CONTENT coordinates; the visible centre subtracts
-/// the current scroll offset, tracked here across the
-/// drags of one test and reset by _pumpPlay.
-double _trayScroll = 0;
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-Offset _slotCenter(WidgetTester tester, int slot) =>
-    _slotCenterFor(tester, slot, 3);
-
-Offset _slotCenterFor(WidgetTester tester, int slot, int gridSize) {
-  final cell = _cellFor(tester, gridSize);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
-
-double _scrollForSlotFor(WidgetTester tester, int slot, int gridSize) {
-  final contentCenter = 16 + _cellFor(tester, gridSize) * (slot + 0.5);
-  final maxScroll =
-      _cellFor(tester, gridSize) * gridSize * gridSize - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  return desired.clamp(0.0, maxScroll);
-}
-
-/// Scrolls the tray strip (a horizontal tray drag that
-/// is not a long-press pickup) until [slot] is centred.
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) =>
-    _scrollTrayToFor(tester, slot, 3);
-
-Future<void> _scrollTrayToFor(
-  WidgetTester tester,
-  int slot,
-  int gridSize,
-) async {
-  final target = _scrollForSlotFor(tester, slot, gridSize);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
-
-/// A deterministic 3x3 image (nine coloured cells), generated
-/// in memory exactly like the integration tests do (contract
-/// §2): no PNG fixture lives in the repo.
-Future<MemoryImage> _testImage() async {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  const colors = <Color>[
-    Colors.red,
-    Colors.orange,
-    Colors.yellow,
-    Colors.green,
-    Colors.teal,
-    Colors.blue,
-    Colors.indigo,
-    Colors.purple,
-    Colors.brown,
-  ];
-  for (var i = 0; i < 9; i++) {
-    canvas.drawRect(
-      Rect.fromLTWH((i % 3) * 100.0, (i ~/ 3) * 100.0, 100, 100),
-      Paint()..color = colors[i],
-    );
-  }
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(300, 300);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  return MemoryImage(data!.buffer.asUint8List());
-}
-
-Future<void> _pumpPlay(
-  WidgetTester tester, {
-  void Function(Duration)? onCompleted,
-}) => _pumpPlayGrid(tester, onCompleted: onCompleted);
-
-/// _pumpPlay at an explicit grid size (contract
-/// S2-03); gridSize 3 is exactly the old behaviour.
-Future<void> _pumpPlayGrid(
-  WidgetTester tester, {
-  int gridSize = 3,
-  void Function(Duration)? onCompleted,
-}) async {
-  _trayScroll = 0;
-  final image = await tester.runAsync(_testImage);
-  await tester.pumpWidget(
-    MaterialApp(
-      home: JigsawPlayScreen(
-        asset: _asset,
-        image: image!,
-        rng: Random(42),
-        gridSize: gridSize,
-        onCompleted: onCompleted,
-      ),
-    ),
-  );
-  // Let the screen's own image stream resolve from the cache.
-  await tester.runAsync(() async {
-    await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
-  });
-  await tester.pump();
-}
-
-/// Sets the 320x568 dp surface of the text-scale
-/// cases (contract S2-03 WID-JP-28, the WID-FS
-/// pattern in test/features/text_scale).
-void _useSmallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(320, 568);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-JigsawBoardPainter _painter(WidgetTester tester) {
-  final paint = tester.widget<CustomPaint>(
-    find.byKey(const ValueKey('jigsaw-board-painter')),
-  );
-  return paint.painter! as JigsawBoardPainter;
-}
-
-List<int> _seededOrder() => _seededOrderFor(9);
-
-List<int> _seededOrderFor(int pieceCount) =>
-    TrayOrder.shuffled(pieceCount: pieceCount, rng: Random(42)).order;
-
-/// Long-press drag out of the tray (contract §9): scroll
-/// the slot into view, hold past the long-press timeout,
-/// then move and release.
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) =>
-    _dragFromTrayFor(tester, slot, to, 3);
-
-Future<void> _dragFromTrayFor(
-  WidgetTester tester,
-  int slot,
-  Offset to,
-  int gridSize,
-) async {
-  await _scrollTrayToFor(tester, slot, gridSize);
-  final gesture = await tester.startGesture(
-    _slotCenterFor(tester, slot, gridSize),
-  );
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
-/// Direct drag of a piece already on the board (contract §9).
-Future<void> _dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
-  final gesture = await tester.startGesture(from);
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
-/// A pure tap (contract S2-02): down + up at the same
-/// point, no movement — the tap path of the pointer
-/// state machine (travel <= 18 dp, SA-J2-2/5).
-Future<void> _tapAt(WidgetTester tester, Offset pos) async {
-  await tester.tapAt(pos);
-  await tester.pump();
-}
-
-/// Selects a tray piece by tapping it (contract
-/// S2-02): scroll its slot into view first, then tap
-/// its visible centre.
-Future<void> _tapTraySlot(WidgetTester tester, int slot) =>
-    _tapTraySlotFor(tester, slot, 3);
-
-Future<void> _tapTraySlotFor(
-  WidgetTester tester,
-  int slot,
-  int gridSize,
-) async {
-  await _scrollTrayToFor(tester, slot, gridSize);
-  await _tapAt(tester, _slotCenterFor(tester, slot, gridSize));
-}
-
-Future<void> _placeHome(WidgetTester tester, int pieceId, List<int> order) =>
-    _placeHomeFor(tester, pieceId, order, 3);
-
-Future<void> _placeHomeFor(
-  WidgetTester tester,
-  int pieceId,
-  List<int> order,
-  int gridSize,
-) async {
-  final board = _painter(tester).board;
-  final home = board.homeOf(pieceId);
-  await _dragFromTrayFor(
-    tester,
-    order.indexOf(pieceId),
-    _cellCenterFor(tester, home.row, home.col, gridSize),
-    gridSize,
-  );
-}
-
 void main() {
-  group('JigsawPlayScreen S1-04', () {
-    testWidgets('WID-JP-01 renders buttons, empty board, seeded tray order', (
+  group('JigsawPlayScreen PLAY-1 M', () {
+    testWidgets('WID-JP-01 renders controls, empty board, colour deal', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
       expect(find.text('Preview'), findsOneWidget);
-      expect(find.text('Hint'), findsOneWidget);
-      final painter = _painter(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      expect(find.bySemanticsLabel('Scroll pieces left'), findsOneWidget);
+      final painter = play1Painter(tester);
       expect(painter.board.totalPieces, 9);
       expect(painter.board.placedCount, 0);
-      expect(painter.trayOrder.order, _seededOrder());
+      // Solid painting: every piece ties on Y and warm,
+      // so section 2.13(A) tie-break is id ascending.
+      // A seeded shuffle on successful decode is red.
+      expect(painter.trayOrder.order, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      final cells = captureCellRects(tester, 3);
+      final board = Rect.fromLTRB(
+        cells[(0, 0)]!.left,
+        cells[(0, 0)]!.top,
+        cells[(2, 2)]!.right,
+        cells[(2, 2)]!.bottom,
+      );
+      expect(board.width, closeTo(368, 0.5), reason: 'A23 M board');
+      expect(board.height, closeTo(368, 0.5));
+      _expectStripOrder(tester, 'fresh deal');
+      h.dispose();
     });
 
-    testWidgets('WID-JP-02 tray drag within tolerance snaps home', (
-      tester,
-    ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-
-      await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
-
-      expect(_painter(tester).board.isHome(piece), isTrue);
+    testWidgets('WID-JP-02 centre inside the home cell snaps home, '
+        'even 5dp from its corner', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final r = cells[(home.row, home.col)]!;
+      // 0.2-cell tolerance mutant: this point is about
+      // 0.46 cell from the centre, so it must miss there
+      // and land under centre-in-cell.
+      await _drag(tester, piece, r.topLeft + const Offset(5, 5));
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      h.dispose();
     });
 
-    testWidgets('WID-JP-03 drop outside tolerance returns piece to tray', (
-      tester,
-    ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-
-      // The board's top-left corner is ~0.7 cell units from the
-      // nearest cell centre — far outside the 0.2 tolerance.
-      await _dragFromTray(tester, 0, const Offset(17, 57));
-
-      final board = _painter(tester).board;
-      expect(board.isPlaced(piece), isFalse);
-      expect(board.placedCount, 0);
+    testWidgets('WID-JP-03 11dp outside the board lands on the edge '
+        'cell, 13dp misses and returns to the strip', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final top = cells[(0, 0)]!.top;
+      expect(top, greaterThan(20), reason: 'room above the M board');
+      await _drag(tester, order[0], Offset(cells[(0, 1)]!.center.dx, top - 11));
+      expect(
+        play1Painter(tester).board.positionOf(order[0]),
+        const CellPos(0, 1),
+        reason: 'inside the 12dp expansion',
+      );
+      await _drag(tester, order[1], Offset(cells[(0, 2)]!.center.dx, top - 13));
+      final board = play1Painter(tester).board;
+      expect(board.isPlaced(order[1]), isFalse, reason: 'outside 12dp');
+      expect(board.placedCount, 1);
+      _expectStripOrder(tester, 'miss keeps order');
+      h.dispose();
     });
 
     testWidgets('WID-JP-04 drop on wrong empty cell stays on that cell', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-      final wrongRow = (home.row + 1) % 3;
-
-      await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
-
-      final board = _painter(tester).board;
-      expect(board.positionOf(piece), CellPos(wrongRow, home.col));
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      await _drag(tester, piece, _c(cells, wrong));
+      final board = play1Painter(tester).board;
+      expect(board.positionOf(piece), wrong);
       expect(board.isHome(piece), isFalse);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-05 drop on occupied cell swaps, occupant returns to tray',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final first = order[0];
-        final second = order[1];
-        await _placeHome(tester, first, order);
-        final home = _painter(tester).board.homeOf(first);
-
-        await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
-
-        final board = _painter(tester).board;
-        expect(board.positionOf(second), home);
-        expect(board.isPlaced(first), isFalse);
-        expect(board.placedCount, 1);
-      },
-    );
+    testWidgets('WID-JP-05 drop on occupied cell swaps, occupant '
+        'returns to the strip', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      await _placeHome(tester, order[0], cells);
+      final home = play1Painter(tester).board.homeOf(order[0]);
+      await _drag(tester, order[1], _c(cells, home));
+      final board = play1Painter(tester).board;
+      expect(board.positionOf(order[1]), home);
+      expect(board.isPlaced(order[0]), isFalse);
+      expect(board.placedCount, 1);
+      _expectStripOrder(tester, 'swap re-insert');
+      h.dispose();
+    });
 
     testWidgets('WID-JP-06 placed piece drags directly on the board', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-      final wrongRow = (home.row + 1) % 3;
-      await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
-      expect(_painter(tester).board.isHome(piece), isFalse);
-
-      await _dragOnBoard(
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      await _drag(tester, piece, _c(cells, wrong));
+      expect(play1Painter(tester).board.isHome(piece), isFalse);
+      await _dragBoard(
         tester,
-        _cellCenter(tester, wrongRow, home.col),
-        _cellCenter(tester, home.row, home.col),
+        piece,
+        cells[(wrong.row, wrong.col)]!,
+        _c(cells, home),
       );
-
-      expect(_painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-07 quick tray drag without long-press picks nothing up',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
+    testWidgets('WID-JP-07 no long-press: vertical drag grabs at 18dp, '
+        'horizontal swipe past 12dp scrolls and grabs nothing', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      // Horizontal first: lock at 12dp is scroll for the
+      // whole pointer, even when it then moves up onto
+      // the board (re-decide-after-lock mutant red).
+      final r = await revealTrayPiece(tester, order[0]);
+      final g = await tester.startGesture(r.center);
+      await g.moveBy(const Offset(-13, 0));
+      await tester.pump();
+      expect(play1Painter(tester).dragPieceId, isNull);
+      await g.moveTo(_c(cells, play1Painter(tester).board.homeOf(order[0])));
+      await tester.pump();
+      expect(play1Painter(tester).dragPieceId, isNull);
+      await tester.pump(const Duration(milliseconds: 150));
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(play1Painter(tester).board.placedCount, 0);
+      // Quick vertical drag, no hold: grabs and places.
+      await _placeHome(tester, order[0], cells);
+      expect(play1Painter(tester).board.isHome(order[0]), isTrue);
+      h.dispose();
+    });
 
-        final gesture = await tester.startGesture(_slotCenter(tester, 0));
-        await gesture.moveTo(_cellCenter(tester, home.row, home.col));
-        await gesture.up();
-        await tester.pump();
+    testWidgets('WID-JP-08 preview overlay shows while pressed, '
+        'hides on release', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      const key = ValueKey('jigsaw-preview-overlay');
+      expect(find.byKey(key), findsNothing);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Preview')),
+      );
+      await tester.pump();
+      expect(find.byKey(key), findsOneWidget);
+      expect(tester.widget<Opacity>(find.byKey(key)).opacity, 0.7);
+      final overlay = tester.getRect(find.byKey(key));
+      expect(overlay.left, closeTo(cells[(0, 0)]!.left, 1));
+      expect(overlay.top, closeTo(cells[(0, 0)]!.top, 1));
+      expect(overlay.right, closeTo(cells[(2, 2)]!.right, 1));
+      expect(overlay.bottom, closeTo(cells[(2, 2)]!.bottom, 1));
+      await gesture.up();
+      await tester.pump();
+      expect(find.byKey(key), findsNothing);
+      h.dispose();
+    });
 
-        expect(_painter(tester).board.isPlaced(piece), isFalse);
-      },
-    );
+    testWidgets('WID-JP-09 hint scrolls to the first unplaced piece, '
+        'lights its home 1.6s, counts 1 of 3, no-op while lit', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final order = _order(tester);
+      // Scroll away so the hint must bring it back.
+      await revealTrayPiece(tester, order.last);
+      final expected = play1Painter(tester).board.homeOf(order.first);
+      expect(play1Painter(tester).hintCell, isNull);
+      await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(play1Painter(tester).hintCell, expected);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      expect(
+        visibleTrayPieceRect(tester, order.first),
+        isNotNull,
+        reason: 'M scrolled the hinted piece into view',
+      );
+      // While lit a second press counts nothing.
+      await tester.tap(find.bySemanticsLabel('Hint, 2 left'));
+      await tester.pump();
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(play1Painter(tester).hintCell, expected, reason: 'still lit');
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(play1Painter(tester).hintCell, isNull, reason: '1.6s over');
+      h.dispose();
+    });
 
-    testWidgets(
-      'WID-JP-08 preview overlay shows while pressed, hides on release',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        const key = ValueKey('jigsaw-preview-overlay');
-        expect(find.byKey(key), findsNothing);
-
-        final gesture = await tester.startGesture(
-          tester.getCenter(find.text('Preview')),
-        );
-        await tester.pump();
-        expect(find.byKey(key), findsOneWidget);
-        expect(tester.widget<Opacity>(find.byKey(key)).opacity, 0.7);
-
-        await gesture.up();
-        await tester.pump();
-        expect(find.byKey(key), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'WID-JP-09 hint lights the first unplaced tray piece home cell for 1.2s',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final expected = _painter(tester).board.homeOf(order.first);
-        expect(_painter(tester).hintCell, isNull);
-
-        await tester.tap(find.text('Hint'));
-        await tester.pump();
-        expect(_painter(tester).hintCell, expected);
-
-        await tester.pump(const Duration(milliseconds: 1300));
-        expect(_painter(tester).hintCell, isNull);
-      },
-    );
-
-    testWidgets(
-      'WID-JP-10 completion fires onCompleted exactly once and locks dragging',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        var completions = 0;
-        Duration? lastElapsed;
-        // S1-05 (contract S1-05 §5, SA-S5-4): onCompleted now
-        // carries the measured Duration.
-        await _pumpPlay(
-          tester,
-          onCompleted: (elapsed) {
-            completions++;
-            lastElapsed = elapsed;
-          },
-        );
-        final order = _seededOrder();
-
-        for (var piece = 0; piece < 9; piece++) {
-          await _placeHome(tester, piece, order);
-        }
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-        expect(lastElapsed, isNotNull);
-        expect(lastElapsed!.compareTo(Duration.zero) >= 0, isTrue);
-
-        // Further dragging is locked (contract §4): piece 0 must
-        // stay home and the callback must not fire again.
-        final home = _painter(tester).board.homeOf(0);
-        await _dragOnBoard(
-          tester,
-          _cellCenter(tester, home.row, home.col),
-          _cellCenter(tester, (home.row + 1) % 3, home.col),
-        );
-        expect(_painter(tester).board.isHome(0), isTrue);
-        expect(completions, 1);
-      },
-    );
+    testWidgets('WID-JP-10 completion fires onCompleted exactly once '
+        'and locks dragging', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      var completions = 0;
+      Duration? lastElapsed;
+      await _pump(
+        tester,
+        onCompleted: (elapsed) {
+          completions++;
+          lastElapsed = elapsed;
+        },
+      );
+      final cells = captureCellRects(tester, 3);
+      for (var piece = 0; piece < 9; piece++) {
+        await _placeHome(tester, piece, cells);
+      }
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      expect(lastElapsed, isNotNull);
+      expect(lastElapsed!.compareTo(Duration.zero) >= 0, isTrue);
+      // Locked: a real grab attempt takes nothing.
+      final home = play1Painter(tester).board.homeOf(0);
+      final g = await tester.startGesture(_c(cells, home));
+      await g.moveBy(const Offset(0, -19));
+      await tester.pump();
+      expect(play1Painter(tester).dragPieceId, isNull);
+      await g.moveTo(_c(cells, CellPos((home.row + 1) % 3, home.col)));
+      await tester.pump();
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(play1Painter(tester).board.isHome(0), isTrue);
+      expect(completions, 1);
+      h.dispose();
+    });
   });
 
-  group('JigsawPlayScreen tap-to-place S2-02', () {
+  group('JigsawPlayScreen tap-to-place PLAY-1', () {
     testWidgets('WID-JP-13 tapping a tray piece selects it', (tester) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      expect(_painter(tester).selectedPieceId, isNull);
-
-      await _tapTraySlot(tester, 0);
-
-      final painter = _painter(tester);
-      expect(painter.selectedPieceId, piece);
-      expect(painter.board.isPlaced(piece), isFalse);
-      expect(painter.board.placedCount, 0);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final piece = _order(tester).first;
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      await _tapTray(tester, piece);
+      expect(play1Painter(tester).selectedPieceId, piece);
+      expect(play1Painter(tester).board.isPlaced(piece), isFalse);
+      expect(play1Painter(tester).board.placedCount, 0);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-14 tapping the selected tray piece again deselects it',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-
-        await _tapTraySlot(tester, 0);
-        expect(_painter(tester).selectedPieceId, piece);
-
-        await _tapAt(tester, _slotCenter(tester, 0));
-        expect(_painter(tester).selectedPieceId, isNull);
-        expect(_painter(tester).board.placedCount, 0);
-      },
-    );
-
-    testWidgets('WID-JP-15 tapping another tray piece switches the selection', (
-      tester,
-    ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-
-      await _tapTraySlot(tester, 0);
-      expect(_painter(tester).selectedPieceId, order[0]);
-
-      await _tapTraySlot(tester, 1);
-      expect(_painter(tester).selectedPieceId, order[1]);
-      expect(_painter(tester).board.placedCount, 0);
+    testWidgets('WID-JP-14 tapping the selected tray piece again '
+        'deselects it', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final piece = _order(tester).first;
+      await _tapTray(tester, piece);
+      expect(play1Painter(tester).selectedPieceId, piece);
+      await _tapTray(tester, piece);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      expect(play1Painter(tester).board.placedCount, 0);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-16 tapping the empty home cell places the selected piece home',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
+    testWidgets('WID-JP-15 tapping another tray piece switches '
+        'the selection', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final order = _order(tester);
+      await _tapTray(tester, order[0]);
+      expect(play1Painter(tester).selectedPieceId, order[0]);
+      await _tapTray(tester, order[1]);
+      expect(play1Painter(tester).selectedPieceId, order[1]);
+      expect(play1Painter(tester).board.placedCount, 0);
+      h.dispose();
+    });
 
-        await _tapTraySlot(tester, 0);
-        await _tapAt(tester, _cellCenter(tester, home.row, home.col));
+    testWidgets('WID-JP-16 tapping the empty home cell places the '
+        'selected piece home', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      await _tapTray(tester, piece);
+      await _tapAt(tester, _c(cells, play1Painter(tester).board.homeOf(piece)));
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      h.dispose();
+    });
 
-        expect(_painter(tester).board.isHome(piece), isTrue);
-        expect(_painter(tester).selectedPieceId, isNull);
-      },
-    );
+    testWidgets('WID-JP-17 tapping a wrong empty cell places the '
+        'selected piece there', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      await _tapTray(tester, piece);
+      await _tapAt(tester, _c(cells, wrong));
+      expect(play1Painter(tester).board.positionOf(piece), wrong);
+      expect(play1Painter(tester).board.isHome(piece), isFalse);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      h.dispose();
+    });
 
-    testWidgets(
-      'WID-JP-17 tapping a wrong empty cell places the selected piece there',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
-        final wrongRow = (home.row + 1) % 3;
+    testWidgets('WID-JP-18 tapping an occupied cell selects the '
+        'occupant instead', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      await _placeHome(tester, order[0], cells);
+      final home = play1Painter(tester).board.homeOf(order[0]);
+      await _tapTray(tester, order[1]);
+      expect(play1Painter(tester).selectedPieceId, order[1]);
+      await _tapAt(tester, _c(cells, home));
+      final painter = play1Painter(tester);
+      expect(painter.selectedPieceId, order[0]);
+      expect(painter.board.isHome(order[0]), isTrue);
+      expect(painter.board.isPlaced(order[1]), isFalse);
+      expect(painter.board.placedCount, 1);
+      h.dispose();
+    });
 
-        await _tapTraySlot(tester, 0);
-        await _tapAt(tester, _cellCenter(tester, wrongRow, home.col));
+    testWidgets('WID-JP-19 tapping a placed piece selects it, '
+        'tapping a cell moves it', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      await _drag(tester, piece, _c(cells, wrong));
+      expect(play1Painter(tester).board.positionOf(piece), wrong);
+      await _tapAt(tester, _c(cells, wrong));
+      expect(play1Painter(tester).selectedPieceId, piece);
+      await _tapAt(tester, _c(cells, home));
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      h.dispose();
+    });
 
-        final board = _painter(tester).board;
-        expect(board.positionOf(piece), CellPos(wrongRow, home.col));
-        expect(board.isHome(piece), isFalse);
-        expect(_painter(tester).selectedPieceId, isNull);
-      },
-    );
-
-    testWidgets(
-      'WID-JP-18 tapping an occupied cell selects the occupant instead',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final first = order[0];
-        final second = order[1];
-        await _placeHome(tester, first, order);
-        final home = _painter(tester).board.homeOf(first);
-
-        await _tapTraySlot(tester, order.indexOf(second));
-        expect(_painter(tester).selectedPieceId, second);
-
-        // SA-J2-4: the tap acts on the tapped thing —
-        // the occupant — never a rejectedOccupied on
-        // the tap path; the board does not change.
-        await _tapAt(tester, _cellCenter(tester, home.row, home.col));
-
-        final painter = _painter(tester);
-        expect(painter.selectedPieceId, first);
-        expect(painter.board.isHome(first), isTrue);
-        expect(painter.board.isPlaced(second), isFalse);
-        expect(painter.board.placedCount, 1);
-      },
-    );
-
-    testWidgets(
-      'WID-JP-19 tapping a placed piece selects it, tapping a cell moves it',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
-        final wrongRow = (home.row + 1) % 3;
-        await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
-        expect(
-          _painter(tester).board.positionOf(piece),
-          CellPos(wrongRow, home.col),
-        );
-
-        await _tapAt(tester, _cellCenter(tester, wrongRow, home.col));
-        expect(_painter(tester).selectedPieceId, piece);
-
-        await _tapAt(tester, _cellCenter(tester, home.row, home.col));
-        expect(_painter(tester).board.isHome(piece), isTrue);
-        expect(_painter(tester).selectedPieceId, isNull);
-      },
-    );
-
-    testWidgets('WID-JP-20 scrolling the tray keeps the selection', (
-      tester,
-    ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-
-      await _tapTraySlot(tester, 0);
-      expect(_painter(tester).selectedPieceId, piece);
-
-      await _scrollTrayTo(tester, 8);
-      expect(_painter(tester).selectedPieceId, piece);
-      expect(_painter(tester).board.placedCount, 0);
+    testWidgets('WID-JP-20 scrolling the strip by buttons and by '
+        'swipe keeps the selection', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final order = _order(tester);
+      await _tapTray(tester, order[0]);
+      expect(play1Painter(tester).selectedPieceId, order[0]);
+      await revealTrayPiece(tester, order.last);
+      expect(
+        play1Painter(tester).selectedPieceId,
+        order[0],
+        reason: 'buttons keep selection',
+      );
+      // Real horizontal swipe on the strip (scroll lock).
+      final r = visibleTrayPieceRect(tester, order.last)!;
+      final g = await tester.startGesture(r.center);
+      await g.moveBy(const Offset(13, 0));
+      await tester.pump();
+      await g.moveBy(const Offset(80, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      await g.up();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        play1Painter(tester).selectedPieceId,
+        order[0],
+        reason: 'swipe keeps selection',
+      );
+      expect(play1Painter(tester).board.placedCount, 0);
+      h.dispose();
     });
 
     testWidgets('WID-JP-21 starting a real drag clears the selection', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final first = order[0];
-      final second = order[1];
-
-      await _tapTraySlot(tester, 0);
-      expect(_painter(tester).selectedPieceId, first);
-
-      final homeSecond = _painter(tester).board.homeOf(second);
-      await _dragFromTray(
-        tester,
-        order.indexOf(second),
-        _cellCenter(tester, homeSecond.row, homeSecond.col),
-      );
-
-      expect(_painter(tester).board.isHome(second), isTrue);
-      expect(_painter(tester).selectedPieceId, isNull);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      await _tapTray(tester, order[0]);
+      expect(play1Painter(tester).selectedPieceId, order[0]);
+      await _placeHome(tester, order[1], cells);
+      expect(play1Painter(tester).board.isHome(order[1]), isTrue);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-22 solving the whole board by taps fires onCompleted once',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        var completions = 0;
-        await _pumpPlay(tester, onCompleted: (_) => completions++);
-        final order = _seededOrder();
-
-        for (var piece = 0; piece < 9; piece++) {
-          final home = _painter(tester).board.homeOf(piece);
-          await _tapTraySlot(tester, order.indexOf(piece));
-          expect(_painter(tester).selectedPieceId, piece);
-          await _tapAt(tester, _cellCenter(tester, home.row, home.col));
-          expect(_painter(tester).board.isHome(piece), isTrue);
-        }
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-
-        // Locked after completion (SA-J2-6): further
-        // taps change nothing and do not refire.
-        final home0 = _painter(tester).board.homeOf(0);
-        await _tapAt(tester, _cellCenter(tester, home0.row, home0.col));
-        expect(_painter(tester).board.isHome(0), isTrue);
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-      },
-    );
+    testWidgets('WID-JP-22 solving the whole board by taps fires '
+        'onCompleted once', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      var completions = 0;
+      await _pump(tester, onCompleted: (_) => completions++);
+      final cells = captureCellRects(tester, 3);
+      for (var piece = 0; piece < 9; piece++) {
+        await _tapTray(tester, piece);
+        expect(play1Painter(tester).selectedPieceId, piece);
+        await _tapAt(
+          tester,
+          _c(cells, play1Painter(tester).board.homeOf(piece)),
+        );
+        expect(play1Painter(tester).board.isHome(piece), isTrue);
+      }
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      await _tapAt(tester, _c(cells, play1Painter(tester).board.homeOf(0)));
+      expect(play1Painter(tester).board.isHome(0), isTrue);
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      h.dispose();
+    });
   });
 
-  group('JigsawPlayScreen grid sizes S2-03', () {
-    testWidgets('WID-JP-23 gridSize 4 builds a 16-piece board and tray', (
+  group('JigsawPlayScreen grid sizes PLAY-1', () {
+    testWidgets('WID-JP-23 gridSize 4 builds a 16-piece board and strip', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlayGrid(tester, gridSize: 4);
-
-      final painter = _painter(tester);
-      expect(painter.board.totalPieces, 16);
-      expect(painter.trayOrder.order.length, 16);
-      expect(painter.board.placedCount, 0);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester, grid: 4);
+      expect(play1Painter(tester).board.totalPieces, 16);
+      expect(play1Painter(tester).trayOrder.order.length, 16);
+      expect(play1Painter(tester).board.placedCount, 0);
+      _expectStripOrder(tester, 'g4');
+      h.dispose();
     });
 
-    testWidgets('WID-JP-24 gridSize 6 builds a 36-piece board and tray', (
+    testWidgets('WID-JP-24 gridSize 6 builds a 36-piece board and strip', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlayGrid(tester, gridSize: 6);
-
-      final painter = _painter(tester);
-      expect(painter.board.totalPieces, 36);
-      expect(painter.trayOrder.order.length, 36);
-      expect(painter.board.placedCount, 0);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester, grid: 6);
+      expect(play1Painter(tester).board.totalPieces, 36);
+      expect(play1Painter(tester).trayOrder.order.length, 36);
+      expect(play1Painter(tester).board.placedCount, 0);
+      final last = await revealTrayPiece(tester, _order(tester).last);
+      expect(last.height, greaterThanOrEqualTo(47.999));
+      h.dispose();
     });
 
     testWidgets('WID-JP-25 dragging one piece home works at gridSize 6', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlayGrid(tester, gridSize: 6);
-      final order = _seededOrderFor(36);
-      final piece = order.first;
-
-      await _placeHomeFor(tester, piece, order, 6);
-
-      expect(_painter(tester).board.isHome(piece), isTrue);
-      expect(_painter(tester).board.placedCount, 1);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester, grid: 6);
+      final cells = captureCellRects(tester, 6);
+      final piece = _order(tester).first;
+      await _placeHome(tester, piece, cells);
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).board.placedCount, 1);
+      _expectStripOrder(tester, 'g6 compaction');
+      h.dispose();
     });
 
     testWidgets('WID-JP-26 tap-select and tap-place work at gridSize 6', (
       tester,
     ) async {
-      _useEmulatorSurface(tester);
-      await _pumpPlayGrid(tester, gridSize: 6);
-      final order = _seededOrderFor(36);
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-
-      await _tapTraySlotFor(tester, order.indexOf(piece), 6);
-      expect(_painter(tester).selectedPieceId, piece);
-
-      await _tapAt(tester, _cellCenterFor(tester, home.row, home.col, 6));
-      expect(_painter(tester).board.isHome(piece), isTrue);
-      expect(_painter(tester).selectedPieceId, isNull);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester, grid: 6);
+      final cells = captureCellRects(tester, 6);
+      final piece = _order(tester).first;
+      await _tapTray(tester, piece);
+      expect(play1Painter(tester).selectedPieceId, piece);
+      await _tapAt(tester, _c(cells, play1Painter(tester).board.homeOf(piece)));
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-27 solving the whole 4x4 board fires onCompleted once',
-      (tester) async {
-        _useEmulatorSurface(tester);
-        var completions = 0;
-        await _pumpPlayGrid(
-          tester,
-          gridSize: 4,
-          onCompleted: (_) => completions++,
-        );
-        final order = _seededOrderFor(16);
+    testWidgets('WID-JP-27 solving the whole 4x4 board fires '
+        'onCompleted once', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      var completions = 0;
+      await _pump(tester, grid: 4, onCompleted: (_) => completions++);
+      final cells = captureCellRects(tester, 4);
+      for (var piece = 0; piece < 16; piece++) {
+        await _placeHome(tester, piece, cells);
+      }
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      h.dispose();
+    });
 
-        for (var piece = 0; piece < 16; piece++) {
-          await _placeHomeFor(tester, piece, order, 4);
-        }
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-      },
-    );
-
-    testWidgets(
-      'WID-JP-28 gridSize 6 has no layout exception at 200% text on 320x568',
-      (tester) async {
-        _useSmallSurface(tester);
-        _trayScroll = 0;
-        final image = await tester.runAsync(_testImage);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Builder(
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(
-                  context,
-                ).copyWith(textScaler: const TextScaler.linear(2.0)),
-                child: JigsawPlayScreen(
-                  asset: _asset,
-                  image: image!,
-                  rng: Random(42),
-                  gridSize: 6,
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.runAsync(() async {
-          await precacheImage(
-            image!,
-            tester.element(find.byType(JigsawPlayScreen)),
-          );
-        });
-        await tester.pump();
-
-        expect(_painter(tester).board.totalPieces, 36);
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('WID-JP-28 gridSize 6 at 200% text on 320x568: no '
+        'exception and real M geometry', (tester) async {
+      final h = tester.ensureSemantics();
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      tester.view.display.size = const Size(320, 568);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.display.resetSize);
+      await _pump(tester, grid: 6, textScale: 2);
+      expect(play1Painter(tester).board.totalPieces, 36);
+      expect(tester.takeException(), isNull);
+      // The screen IS the one geometry source on the
+      // real painted body; touch never under 48.
+      final body = play1BodyRect(tester);
+      final layout = stripLayoutFor(body.size, 1, 6);
+      expect(layout.pitchW, greaterThanOrEqualTo(47.999));
+      expect(layout.areaH, greaterThanOrEqualTo(47.999));
+      final cells = captureCellRects(tester, 6);
+      final board = Rect.fromLTRB(
+        cells[(0, 0)]!.left,
+        cells[(0, 0)]!.top,
+        cells[(5, 5)]!.right,
+        cells[(5, 5)]!.bottom,
+      );
+      final want = layout.boardRect.shift(body.topLeft);
+      expect(board.left, closeTo(want.left, 0.5));
+      expect(board.top, closeTo(want.top, 0.5));
+      expect(board.width, closeTo(want.width, 0.5));
+      expect(board.height, closeTo(want.height, 0.5));
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      final last = await revealTrayPiece(tester, _order(tester).last);
+      expect(last.height, greaterThanOrEqualTo(47.999));
+      expect(tester.takeException(), isNull);
+      h.dispose();
+    });
   });
 
-  group('JigsawPlayScreen semantics S2-04', () {
-    /// The spoken number of a piece is its tray
-    /// position (slot + 1), never its piece id —
-    /// the id would leak the home cell (E3
-    /// decision 3.4, contract S2-04 §3).
+  group('JigsawPlayScreen semantics PLAY-1', () {
     String trayLabel(int slot) => 'Piece ${slot + 1}, in tray, not placed';
-
     String cellLabel(int row, int col) =>
         'Empty cell, row ${row + 1} column ${col + 1}';
 
-    /// Drains and returns the accessibility
-    /// announcements captured so far (contract
-    /// S2-04 §4: sendAnnouncement is read back
-    /// through the test binding).
-    List<String> announcements(WidgetTester tester) => [
-      for (final a in tester.binding.takeAnnouncements()) a.message,
-    ];
-
-    testWidgets(
-      'WID-JP-29 every tray piece and every empty cell has a semantics label',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-
-        for (var slot = 0; slot < 9; slot++) {
-          expect(
-            find.bySemanticsLabel(trayLabel(slot)),
-            findsOneWidget,
-            reason: 'tray piece at slot $slot',
-          );
-        }
-        for (var row = 0; row < 3; row++) {
-          for (var col = 0; col < 3; col++) {
-            expect(
-              find.bySemanticsLabel(cellLabel(row, col)),
-              findsOneWidget,
-              reason: 'empty cell $row,$col',
-            );
-          }
-        }
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'WID-JP-30 the piece label follows its current position and state',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
-        final wrongRow = (home.row + 1) % 3;
-        expect(find.bySemanticsLabel(trayLabel(0)), findsOneWidget);
-
-        await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
-        expect(
-          find.bySemanticsLabel(
-            'Piece 1, row ${wrongRow + 1} column ${home.col + 1}, placed',
-          ),
-          findsOneWidget,
-        );
-        expect(find.bySemanticsLabel(trayLabel(0)), findsNothing);
-        // The occupied cell no longer offers an
-        // empty-cell node.
-        expect(
-          find.bySemanticsLabel(cellLabel(wrongRow, home.col)),
-          findsNothing,
-        );
-
-        await _dragOnBoard(
-          tester,
-          _cellCenter(tester, wrongRow, home.col),
-          _cellCenter(tester, home.row, home.col),
-        );
-        expect(
-          find.bySemanticsLabel(
-            'Piece 1, row ${home.row + 1} column ${home.col + 1}, '
-            'placed correctly',
-          ),
-          findsOneWidget,
-        );
-        handle.dispose();
-      },
-    );
-
-    testWidgets('WID-JP-31 the selected piece label gains a selected suffix', (
+    testWidgets('WID-JP-29 every empty cell has a node; off-frame '
+        'pieces have no ghost node and all are button-reachable', (
       tester,
     ) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-      final wrongRow = (home.row + 1) % 3;
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      for (var row = 0; row < 3; row++) {
+        for (var col = 0; col < 3; col++) {
+          expect(find.bySemanticsLabel(cellLabel(row, col)), findsOneWidget);
+        }
+      }
+      final order = _order(tester);
+      // 9 pieces cannot all fit the A23 strip: at least
+      // one has no node at offset 0 (ghost-node mutant).
+      expect(
+        order.where((id) => visibleTrayPieceRect(tester, id) == null),
+        isNotEmpty,
+      );
+      for (final id in order) {
+        final r = await revealTrayPiece(tester, id);
+        expect(r.height, greaterThanOrEqualTo(47.999), reason: 'piece $id');
+        expect(
+          find.bySemanticsLabel(trayLabel(order.indexOf(id))),
+          findsOneWidget,
+        );
+      }
+      h.dispose();
+    });
 
-      await _tapTraySlot(tester, 0);
+    testWidgets('WID-JP-30 the piece label follows its current '
+        'position and state', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      expect(find.bySemanticsLabel(trayLabel(0)), findsOneWidget);
+      await _drag(tester, piece, _c(cells, wrong));
+      expect(
+        find.bySemanticsLabel(
+          'Piece 1, row ${wrong.row + 1} column ${wrong.col + 1}, placed',
+        ),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(trayLabel(0)), findsNothing);
+      expect(
+        find.bySemanticsLabel(cellLabel(wrong.row, wrong.col)),
+        findsNothing,
+      );
+      await _dragBoard(
+        tester,
+        piece,
+        cells[(wrong.row, wrong.col)]!,
+        _c(cells, home),
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Piece 1, row ${home.row + 1} '
+          'column ${home.col + 1}, placed correctly',
+        ),
+        findsOneWidget,
+      );
+      h.dispose();
+    });
+
+    testWidgets('WID-JP-31 the selected piece label gains a selected '
+        'suffix', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      final wrong = CellPos((home.row + 1) % 3, home.col);
+      await _tapTray(tester, piece);
       expect(
         find.bySemanticsLabel('Piece 1, in tray, not placed, selected'),
         findsOneWidget,
       );
       expect(find.bySemanticsLabel(trayLabel(0)), findsNothing);
-
-      await _tapAt(tester, _slotCenter(tester, 0));
+      await _tapTray(tester, piece);
       expect(find.bySemanticsLabel(trayLabel(0)), findsOneWidget);
-
-      // A placed piece carries the suffix too.
-      await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
-      await _tapAt(tester, _cellCenter(tester, wrongRow, home.col));
-      expect(_painter(tester).selectedPieceId, piece);
+      await _drag(tester, piece, _c(cells, wrong));
+      await _tapAt(tester, _c(cells, wrong));
+      expect(play1Painter(tester).selectedPieceId, piece);
       expect(
         find.bySemanticsLabel(
-          'Piece 1, row ${wrongRow + 1} column ${home.col + 1}, '
-          'placed, selected',
+          'Piece 1, row ${wrong.row + 1} '
+          'column ${wrong.col + 1}, placed, selected',
         ),
         findsOneWidget,
       );
-      handle.dispose();
+      h.dispose();
     });
 
-    testWidgets(
-      'WID-JP-32 announcements fire only on correct placement, on both paths',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final first = order[0];
-        final second = order[1];
-        final third = order[2];
-        final homeFirst = _painter(tester).board.homeOf(first);
-        final wrongRow = (homeFirst.row + 1) % 3;
+    testWidgets('WID-JP-32 announcements fire only on correct '
+        'placement, on both paths', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final homeFirst = play1Painter(tester).board.homeOf(order[0]);
+      final wrong = CellPos((homeFirst.row + 1) % 3, homeFirst.col);
+      _announcements(tester);
+      await _drag(tester, order[0], _c(cells, wrong));
+      expect(_announcements(tester), isEmpty);
+      await _tapTray(tester, order[1]);
+      await _tapTray(tester, order[1]);
+      await tester.pump();
+      expect(_announcements(tester), isEmpty);
+      await _placeHome(tester, order[1], cells);
+      expect(_announcements(tester), ['Piece 2 placed correctly']);
+      await _tapTray(tester, order[2]);
+      await _tapAt(
+        tester,
+        _c(cells, play1Painter(tester).board.homeOf(order[2])),
+      );
+      expect(_announcements(tester), ['Piece 3 placed correctly']);
+      h.dispose();
+    });
 
-        announcements(tester); // drain anything from the pump
+    testWidgets('WID-JP-33 completing the board announces the piece, '
+        'then completion', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      var completions = 0;
+      await _pump(tester, onCompleted: (_) => completions++);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      for (var piece = 0; piece < 8; piece++) {
+        await _placeHome(tester, piece, cells);
+      }
+      _announcements(tester);
+      await _placeHome(tester, 8, cells);
+      expect(_announcements(tester), [
+        'Piece ${order.indexOf(8) + 1} placed correctly',
+        'Puzzle completed',
+      ]);
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      h.dispose();
+    });
 
-        // A wrong placement (drag) announces nothing.
-        await _dragFromTray(
-          tester,
-          0,
-          _cellCenter(tester, wrongRow, homeFirst.col),
-        );
-        await tester.pump();
-        expect(announcements(tester), isEmpty);
+    testWidgets('WID-JP-34 semantics taps select, deselect and place '
+        'a tray piece', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final piece = _order(tester).first;
+      final home = play1Painter(tester).board.homeOf(piece);
+      tester.semantics.tap(find.semantics.byLabel(trayLabel(0)));
+      await tester.pump();
+      expect(play1Painter(tester).selectedPieceId, piece);
+      expect(
+        find.bySemanticsLabel('Piece 1, in tray, not placed, selected'),
+        findsOneWidget,
+      );
+      tester.semantics.tap(
+        find.semantics.byLabel('Piece 1, in tray, not placed, selected'),
+      );
+      await tester.pump();
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      tester.semantics.tap(find.semantics.byLabel(trayLabel(0)));
+      await tester.pump();
+      expect(play1Painter(tester).selectedPieceId, piece);
+      _announcements(tester);
+      tester.semantics.tap(
+        find.semantics.byLabel(cellLabel(home.row, home.col)),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(play1Painter(tester).board.isHome(piece), isTrue);
+      expect(play1Painter(tester).selectedPieceId, isNull);
+      expect(_announcements(tester), ['Piece 1 placed correctly']);
+      h.dispose();
+    });
 
-        // Selecting and deselecting announce nothing.
-        await _tapTraySlot(tester, order.indexOf(second));
-        await _tapAt(tester, _slotCenter(tester, order.indexOf(second)));
-        await tester.pump();
-        expect(announcements(tester), isEmpty);
+    testWidgets('WID-JP-35 a semantics tap on an occupied cell '
+        'selects its occupant', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final homeFirst = play1Painter(tester).board.homeOf(order[0]);
+      final wrong = CellPos((homeFirst.row + 1) % 3, homeFirst.col);
+      await _drag(tester, order[0], _c(cells, wrong));
+      await revealTrayPiece(tester, order[1]);
+      tester.semantics.tap(find.semantics.byLabel(trayLabel(1)));
+      await tester.pump();
+      expect(play1Painter(tester).selectedPieceId, order[1]);
+      tester.semantics.tap(
+        find.semantics.byLabel(
+          'Piece 1, row ${wrong.row + 1} column ${wrong.col + 1}, placed',
+        ),
+      );
+      await tester.pump();
+      final painter = play1Painter(tester);
+      expect(painter.selectedPieceId, order[0]);
+      expect(painter.board.positionOf(order[0]), wrong);
+      expect(painter.board.isPlaced(order[1]), isFalse);
+      expect(painter.board.placedCount, 1);
+      h.dispose();
+    });
 
-        // A correct placement by drag announces the
-        // piece exactly once.
-        await _placeHome(tester, second, order);
-        await tester.pump();
-        expect(announcements(tester), ['Piece 2 placed correctly']);
-
-        // A correct placement by tap announces the
-        // same way — both paths share the one
-        // resolution point (SA-J4-3).
-        final homeThird = _painter(tester).board.homeOf(third);
-        await _tapTraySlot(tester, order.indexOf(third));
-        await _tapAt(tester, _cellCenter(tester, homeThird.row, homeThird.col));
-        await tester.pump();
-        expect(announcements(tester), ['Piece 3 placed correctly']);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'WID-JP-33 completing the board announces the piece, then completion',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        var completions = 0;
-        await _pumpPlay(tester, onCompleted: (_) => completions++);
-        final order = _seededOrder();
-
-        for (var piece = 0; piece < 8; piece++) {
-          await _placeHome(tester, piece, order);
-        }
-        announcements(tester); // drain the first eight placements
-        await _placeHome(tester, 8, order);
-        await tester.pump();
-
-        final lastNumber = order.indexOf(8) + 1;
-        expect(announcements(tester), [
-          'Piece $lastNumber placed correctly',
-          'Puzzle completed',
-        ]);
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'WID-JP-34 semantics taps select, deselect and place a tray piece',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order.first;
-        final home = _painter(tester).board.homeOf(piece);
-
-        // TalkBack path: the double-tap activation
-        // arrives as a semantics tap action on the
-        // piece node (SA-J4-5).
-        tester.semantics.tap(find.semantics.byLabel(trayLabel(0)));
-        await tester.pump();
-        expect(_painter(tester).selectedPieceId, piece);
-        expect(
-          find.bySemanticsLabel('Piece 1, in tray, not placed, selected'),
-          findsOneWidget,
-        );
-
-        // Tapping the selected node again deselects.
-        tester.semantics.tap(
-          find.semantics.byLabel('Piece 1, in tray, not placed, selected'),
-        );
-        await tester.pump();
-        expect(_painter(tester).selectedPieceId, isNull);
-
-        // Select again, then activate the home
-        // cell's empty-cell node to place it.
-        tester.semantics.tap(find.semantics.byLabel(trayLabel(0)));
-        await tester.pump();
-        expect(_painter(tester).selectedPieceId, piece);
-        announcements(tester); // drain
-        tester.semantics.tap(
-          find.semantics.byLabel(cellLabel(home.row, home.col)),
-        );
-        await tester.pump();
-        expect(_painter(tester).board.isHome(piece), isTrue);
-        expect(_painter(tester).selectedPieceId, isNull);
-        expect(announcements(tester), ['Piece 1 placed correctly']);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'WID-JP-35 a semantics tap on an occupied cell selects its occupant',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final first = order[0];
-        final second = order[1];
-        final homeFirst = _painter(tester).board.homeOf(first);
-        final wrongRow = (homeFirst.row + 1) % 3;
-        await _dragFromTray(
-          tester,
-          0,
-          _cellCenter(tester, wrongRow, homeFirst.col),
-        );
-
-        tester.semantics.tap(find.semantics.byLabel(trayLabel(1)));
-        await tester.pump();
-        expect(_painter(tester).selectedPieceId, second);
-
-        // SA-J2-4 through the semantics channel:
-        // the tap acts on the occupant, the board
-        // does not change.
-        tester.semantics.tap(
-          find.semantics.byLabel(
-            'Piece 1, row ${wrongRow + 1} column ${homeFirst.col + 1}, placed',
-          ),
-        );
-        await tester.pump();
-        final painter = _painter(tester);
-        expect(painter.selectedPieceId, first);
-        expect(
-          painter.board.positionOf(first),
-          CellPos(wrongRow, homeFirst.col),
-        );
-        expect(painter.board.isPlaced(second), isFalse);
-        expect(painter.board.placedCount, 1);
-        handle.dispose();
-      },
-    );
-
-    testWidgets(
-      'WID-JP-36 the play screen meets the accessibility guidelines',
-      (tester) async {
-        final handle = tester.ensureSemantics();
-        _useEmulatorSurface(tester);
-        await _pumpPlay(tester);
-
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        handle.dispose();
-      },
-    );
+    testWidgets('WID-JP-36 the play screen meets the accessibility '
+        'guidelines; M controls are real >=64x48 targets', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
+        final r = tester.getRect(find.bySemanticsLabel(label));
+        expect(r.width, greaterThanOrEqualTo(63.999), reason: label);
+        expect(r.height, greaterThanOrEqualTo(47.999), reason: label);
+      }
+      final first = visibleTrayPieceRect(tester, _order(tester).first)!;
+      expect(first.height, greaterThanOrEqualTo(47.999));
+      h.dispose();
+    });
   });
 
   group('App shell wiring S1-04', () {
@@ -1199,198 +1101,159 @@ void main() {
     );
   });
 
-  group('JigsawPlayScreen swap S3-07', () {
-    /// Same drain helper as the S2-04 group (contract
-    /// S2-04 §4: sendAnnouncement is read back through
-    /// the test binding).
-    List<String> announcements(WidgetTester tester) => [
-      for (final a in tester.binding.takeAnnouncements()) a.message,
-    ];
+  group('JigsawPlayScreen swap PLAY-1', () {
+    // A real point inside the M strip: the centre of a
+    // currently visible tray node (section 2.12 unplace
+    // is displayed centre inside the strip rect; the
+    // board+12 expansion cannot reach it here).
+    Offset stripPoint(WidgetTester t) {
+      for (final id in play1Painter(t).trayOrder.order) {
+        if (play1Painter(t).board.isPlaced(id)) continue;
+        final r = visibleTrayPieceRect(t, id);
+        if (r != null) return r.center;
+      }
+      fail('no visible strip piece');
+    }
 
-    Offset trayDropPoint(WidgetTester tester) =>
-        Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester));
-
-    testWidgets('WID-JP-37 dragging a board piece to the tray '
-        'unplaces it', (tester) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order[0];
-      await _placeHome(tester, piece, order);
-      expect(_painter(tester).board.isPlaced(piece), isTrue);
-      final home = _painter(tester).board.homeOf(piece);
-
-      await _dragOnBoard(
+    testWidgets('WID-JP-37 dragging a board piece to the strip '
+        'unplaces it at its relative position', (tester) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      await _placeHome(tester, order[1], cells);
+      final home = play1Painter(tester).board.homeOf(order[1]);
+      await _dragBoard(
         tester,
-        _cellCenter(tester, home.row, home.col),
-        trayDropPoint(tester),
+        order[1],
+        cells[(home.row, home.col)]!,
+        stripPoint(tester),
       );
-
-      final board = _painter(tester).board;
-      expect(board.isPlaced(piece), isFalse);
+      final board = play1Painter(tester).board;
+      expect(board.isPlaced(order[1]), isFalse);
       expect(board.placedCount, 0);
-      // The piece is back in the tray at its own slot
-      // (slot 0 -> spoken label "Piece 1").
+      await revealTrayPiece(tester, order[0]);
+      _expectStripOrder(tester, 'unplace re-insert, not to end');
       expect(
-        find.bySemanticsLabel('Piece 1, in tray, not placed'),
+        find.bySemanticsLabel('Piece 2, in tray, not placed'),
         findsOneWidget,
       );
-      handle.dispose();
+      h.dispose();
     });
 
     testWidgets('WID-JP-38 swap announces only when the dragged '
         'piece lands home', (tester) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final occupant = order[0];
-      final dragged = order[1];
-      final third = order[2];
-      final draggedHome = _painter(tester).board.homeOf(dragged);
-
-      // The occupant sits on the dragged piece's home cell
-      // (a wrong placement for the occupant: no announcement).
-      await _dragFromTray(
-        tester,
-        0,
-        _cellCenter(tester, draggedHome.row, draggedHome.col),
-      );
-      await tester.pump();
-      announcements(tester); // drain
-
-      // Swap the dragged piece home: exactly one announcement.
-      await _dragFromTray(
-        tester,
-        1,
-        _cellCenter(tester, draggedHome.row, draggedHome.col),
-      );
-      await tester.pump();
-      expect(announcements(tester), ['Piece 2 placed correctly']);
-      expect(_painter(tester).board.isHome(dragged), isTrue);
-      expect(_painter(tester).board.isPlaced(occupant), isFalse);
-
-      // A swap that lands the dragged piece on a wrong cell
-      // announces nothing.
-      await _dragFromTray(
-        tester,
-        2,
-        _cellCenter(tester, draggedHome.row, draggedHome.col),
-      );
-      await tester.pump();
-      expect(announcements(tester), isEmpty);
-      expect(_painter(tester).board.positionOf(third), draggedHome);
-      handle.dispose();
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final draggedHome = play1Painter(tester).board.homeOf(order[1]);
+      await _drag(tester, order[0], _c(cells, draggedHome));
+      _announcements(tester);
+      await _drag(tester, order[1], _c(cells, draggedHome));
+      expect(_announcements(tester), ['Piece 2 placed correctly']);
+      expect(play1Painter(tester).board.isHome(order[1]), isTrue);
+      expect(play1Painter(tester).board.isPlaced(order[0]), isFalse);
+      await _drag(tester, order[2], _c(cells, draggedHome));
+      expect(_announcements(tester), isEmpty);
+      expect(play1Painter(tester).board.positionOf(order[2]), draggedHome);
+      h.dispose();
     });
 
     testWidgets('WID-JP-39 a displaced piece landing home is '
         'announced too; unplace announces nothing', (tester) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final x = order[0];
-      final y = order[1];
-      final xHome = _painter(tester).board.homeOf(x);
-      final yHome = _painter(tester).board.homeOf(y);
-
-      // Exchange X and Y by two wrong placements.
-      await _dragFromTray(tester, 0, _cellCenter(tester, yHome.row, yHome.col));
-      await _dragFromTray(tester, 1, _cellCenter(tester, xHome.row, xHome.col));
-      await tester.pump();
-      announcements(tester); // drain
-
-      // One board drag swaps them both home: the dragged
-      // piece is announced first, then the displaced piece.
-      await _dragOnBoard(
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final xHome = play1Painter(tester).board.homeOf(order[0]);
+      final yHome = play1Painter(tester).board.homeOf(order[1]);
+      await _drag(tester, order[0], _c(cells, yHome));
+      await _drag(tester, order[1], _c(cells, xHome));
+      _announcements(tester);
+      await _dragBoard(
         tester,
-        _cellCenter(tester, yHome.row, yHome.col),
-        _cellCenter(tester, xHome.row, xHome.col),
+        order[0],
+        cells[(yHome.row, yHome.col)]!,
+        _c(cells, xHome),
       );
-      await tester.pump();
-      expect(announcements(tester), [
+      expect(_announcements(tester), [
         'Piece 1 placed correctly',
         'Piece 2 placed correctly',
       ]);
-      expect(_painter(tester).board.isHome(x), isTrue);
-      expect(_painter(tester).board.isHome(y), isTrue);
-
-      // Unplacing a piece announces nothing.
-      await _dragOnBoard(
+      expect(play1Painter(tester).board.isHome(order[0]), isTrue);
+      expect(play1Painter(tester).board.isHome(order[1]), isTrue);
+      await _dragBoard(
         tester,
-        _cellCenter(tester, xHome.row, xHome.col),
-        trayDropPoint(tester),
+        order[0],
+        cells[(xHome.row, xHome.col)]!,
+        stripPoint(tester),
       );
-      await tester.pump();
-      expect(announcements(tester), isEmpty);
-      expect(_painter(tester).board.isPlaced(x), isFalse);
-      handle.dispose();
+      expect(_announcements(tester), isEmpty);
+      expect(play1Painter(tester).board.isPlaced(order[0]), isFalse);
+      h.dispose();
     });
 
     testWidgets('WID-JP-40 a swap that finishes the puzzle fires '
         'onCompleted exactly once', (tester) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
       var completions = 0;
-      await _pumpPlay(tester, onCompleted: (_) => completions++);
-      final order = _seededOrder();
-      final x = order[0];
-      final y = order[1];
-      final xHome = _painter(tester).board.homeOf(x);
-      final yHome = _painter(tester).board.homeOf(y);
-
+      await _pump(tester, onCompleted: (_) => completions++);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      final xHome = play1Painter(tester).board.homeOf(order[0]);
+      final yHome = play1Painter(tester).board.homeOf(order[1]);
       for (final id in order.skip(2)) {
-        await _placeHome(tester, id, order);
+        await _placeHome(tester, id, cells);
       }
-      await _dragFromTray(tester, 0, _cellCenter(tester, yHome.row, yHome.col));
-      await _dragFromTray(tester, 1, _cellCenter(tester, xHome.row, xHome.col));
-      await tester.pump();
+      await _drag(tester, order[0], _c(cells, yHome));
+      await _drag(tester, order[1], _c(cells, xHome));
       expect(completions, 0);
-      announcements(tester); // drain
-
-      await _dragOnBoard(
+      _announcements(tester);
+      await _dragBoard(
         tester,
-        _cellCenter(tester, yHome.row, yHome.col),
-        _cellCenter(tester, xHome.row, xHome.col),
+        order[0],
+        cells[(yHome.row, yHome.col)]!,
+        _c(cells, xHome),
       );
-      await tester.pump();
       expect(completions, 1);
-      expect(_painter(tester).board.isComplete, isTrue);
-      final heard = announcements(tester);
-      expect(heard.where((m) => m == 'Puzzle completed').length, 1);
-      handle.dispose();
+      expect(play1Painter(tester).board.isComplete, isTrue);
+      expect(
+        _announcements(tester).where((m) => m == 'Puzzle completed').length,
+        1,
+      );
+      h.dispose();
     });
 
-    testWidgets('WID-JP-41 a piece displaced by a tray swap '
-        'reappears at its own tray slot', (tester) async {
-      final handle = tester.ensureSemantics();
-      _useEmulatorSurface(tester);
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final first = order[0];
-      final second = order[1];
-      await _placeHome(tester, first, order);
-      final home = _painter(tester).board.homeOf(first);
-
-      await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
-
-      final board = _painter(tester).board;
-      expect(board.isPlaced(first), isFalse);
-      expect(board.positionOf(second), home);
-      // The displaced piece is back in the tray at its own
-      // TrayOrder slot (slot 0 -> spoken label "Piece 1").
+    testWidgets('WID-JP-41 a piece displaced by a tray swap reappears '
+        'at its relative strip position and can be dragged home', (
+      tester,
+    ) async {
+      final h = tester.ensureSemantics();
+      usePlay1View(tester);
+      await _pump(tester);
+      final cells = captureCellRects(tester, 3);
+      final order = _order(tester);
+      await _placeHome(tester, order[1], cells);
+      final home = play1Painter(tester).board.homeOf(order[1]);
+      await _drag(tester, order[2], _c(cells, home));
+      expect(play1Painter(tester).board.isPlaced(order[1]), isFalse);
+      expect(play1Painter(tester).board.positionOf(order[2]), home);
+      await revealTrayPiece(tester, order[0]);
+      // Rect order, not just the label: displaced piece
+      // is second in the strip again, never at the end.
+      _expectStripOrder(tester, 'displaced re-insert');
       expect(
-        find.bySemanticsLabel('Piece 1, in tray, not placed'),
+        find.bySemanticsLabel('Piece 2, in tray, not placed'),
         findsOneWidget,
       );
-      // The label alone does not prove WHICH tray slot the
-      // piece occupies: drag from slot 0 (its own TrayOrder
-      // slot) to its home cell — only the displaced piece
-      // itself can land home from there.
-      await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
-      expect(_painter(tester).board.isHome(first), isTrue);
-      handle.dispose();
+      await _drag(tester, order[1], _c(cells, home));
+      expect(play1Painter(tester).board.isHome(order[1]), isTrue);
+      h.dispose();
     });
   });
 }
