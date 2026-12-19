@@ -12,7 +12,7 @@
 // parameters (puzzleProvider, onPuzzleSelected,
 // openThemeId, onOpenThemeChanged, suggestedProvider,
 // onSuggestedSelected — accepted, not read yet), the
-// shelfLockedDimAlpha (SHELF-VIS-1; was the UI-5 veil) constant (shelf_layout.dart) and
+// SHELF-VIS-1 dim constants (paper_fox_tokens.dart; the UI-5 veil constant is gone) and
 // PuzzleAsset.focalX / focalY (asset_loader.dart).
 // The Generator must not edit, skip, or loosen these
 // tests.
@@ -33,7 +33,7 @@
 //    composite, and the widget half asserts the
 //    disc/icon colours in both themes. The veil
 //    token, the 3.0 threshold and
-//    `shelfLockedDimAlpha (SHELF-VIS-1; was the UI-5 veil)` = 0.75 are unchanged.
+//    old 0.75 alpha held until SHELF-VIS-1 §2.1 (now fixed #140F0A at 0.40).
 //  * UI5-T1-17 / UI5-T1-22 / UI5-T1-24 ride the old
 //    navigation on the stub (theme tap pushes the
 //    old puzzle select screen); each case carries an
@@ -929,7 +929,7 @@ void main() {
     // and the icon swapped roles): (i) surface on
     // ink (the icon on the disc); (ii) ink on the
     // composite of the theme's surface at
-    // shelfLockedDimAlpha (SHELF-VIS-1; was the UI-5 veil) over #000000 and over
+    // the old alpha (SHELF-VIS-1: now fixed #140F0A at shelfLockedDimAlpha) over #000000 and over
     // #FFFFFF, the smaller ratio of the two (the
     // disc on the veiled cell). The alpha is the
     // production constant, never a literal restated
@@ -972,7 +972,7 @@ void main() {
 
     // Widget half: on the rendered folio, cell 3's
     // veil is a surface painted with the surface
-    // token at alpha == shelfLockedDimAlpha (SHELF-VIS-1; was the UI-5 veil) (±0.01),
+    // token (SHELF-VIS-1: now fixed #140F0A at shelfLockedDimAlpha ±0.01),
     // its disc is painted with the ink token and
     // the lock icon inside it with the surface
     // token (erratum §4.3-E2), in Light and in
@@ -1056,8 +1056,7 @@ void main() {
     expect(
       controlFolio,
       findsOneWidget,
-      reason:
-          'the control folio is on screen, so findsNothing below '
+      reason: 'the control folio is on screen, so findsNothing below '
           'is not vacuous',
     );
     expect(
@@ -1336,7 +1335,9 @@ void main() {
 
   testWidgets('UI5-T1-19 the ink line follows the data: after the last free '
       'tile at freeCount 2 and at freeCount 3, absent when owned, '
-      'present at freeCount 0', (tester) async {
+      'present at freeCount 0', (
+      tester,
+    ) async {
     const inkLabel = 'The Level 1 Pack unlocks all remaining prints';
     Future<void> pumpWith(List<PuzzleCardViewModel> cards) async {
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
@@ -1426,7 +1427,9 @@ void main() {
   });
 
   testWidgets('UI5-FIX-A1a-C1 switching folios after a failed drawer load '
-      'releases the failed theme: its next open loads again', (tester) async {
+      'releases the failed theme: its next open loads again', (
+      tester,
+    ) async {
     // SỬA-KHÓA CÓ KIỂM SOÁT (soát feat A1a, mục
     // C-1): the case the review asked for. A
     // failed load is cached as an empty drawer;
@@ -1435,10 +1438,13 @@ void main() {
     // another folio never passed through the
     // close path, so the failed theme stayed
     // empty for the screen's whole life.
-    final provider = _FlakyPuzzleProvider({
-      'animals': _fourTiles(locked: const [false, false, false, false]),
-      'landscapes': [_tile('landscapes_1_01', 'landscapes', 'First', 1)],
-    }, failTheme: 'animals');
+    final provider = _FlakyPuzzleProvider(
+        {
+          'animals': _fourTiles(locked: const [false, false, false, false]),
+          'landscapes': [_tile('landscapes_1_01', 'landscapes', 'First', 1)],
+        },
+        failTheme: 'animals',
+      );
     await _pumpShelf(
       tester,
       themes: _catalog(animals: _themeVm('animals', 'Animals', puzzles: 4)),

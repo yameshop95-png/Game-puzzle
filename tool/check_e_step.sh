@@ -3568,6 +3568,7 @@ if [ "$STEP" = "SHELF-VIS-1" ]; then
     [ "$shv_c" = "1" ] || { rm -f "$shv_joined"; shv_fail "SHV-T1-$shv_id declared $shv_c times, expected exactly 1"; }
   done
   rm -f "$shv_joined"
+  if grep -nE "skip:[[:space:]]*[^f[:space:]]" test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart; then shv_fail "skip in SHV tests"; fi
   grep -q "shelf_vis_test.dart" harness/tests.lock || shv_fail "shelf_vis_test.dart not locked"
   grep -q "shelf_vis_navigation_test.dart" harness/tests.lock || shv_fail "shelf_vis_navigation_test.dart not locked"
   grep -q "shelfLockedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "dim constant missing"

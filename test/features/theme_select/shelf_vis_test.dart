@@ -237,9 +237,16 @@ Rect _pictureBox(WidgetTester tester, String id) {
     matching: find.byType(AdaptiveThumbImage),
   );
   if (img.evaluate().isNotEmpty) return _rectOf(tester, img.first);
+  // §2.2: "?" is sized by a LayoutBuilder on the picture box
+  // itself — its nearest LayoutBuilder ancestor IS the box.
   return _rectOf(
     tester,
-    find.descendant(of: tile, matching: find.byType(Stack)).first,
+    find
+        .ancestor(
+          of: find.descendant(of: tile, matching: find.text('?')),
+          matching: find.byType(LayoutBuilder),
+        )
+        .first,
   );
 }
 
@@ -525,9 +532,9 @@ void main() {
       final m = _matrix();
       await _pump(
         tester,
-        _tileRow([m['T3']!, m['T6']!, m['T7']!]),
+        _tileRow([m['T3']!, m['T6']!, m['T7']!, m['T8']!]),
         dark: dark,
-        thumbKeys: _keysFor(['t3', 't6', 't7']),
+        thumbKeys: _keysFor(['t3', 't6', 't7', 't8']),
       );
       final px = await _capture(tester, 2.0);
       _sanity(tester, px, 't3');
@@ -544,6 +551,13 @@ void main() {
           reason: '$id paints no thumb',
         );
         final box = _pictureBox(tester, id);
+        final ref = _pictureBox(tester, 't8');
+        expect(
+          (box.width - ref.width).abs() <= 1 &&
+              (box.height - ref.height).abs() <= 1,
+          isTrue,
+          reason: '$id picture box $box = T8 thumb box $ref (layout kept)',
+        );
         final bg = px.at(Offset(box.left + 14, box.bottom - 12));
         // ignore: avoid_print
         print('SHV mp $id dark=$dark bg=$bg box=$box');
@@ -605,7 +619,7 @@ void main() {
       'ink border ring at DPR 3.0, tile + triptych, both modes', (
     tester,
   ) async {
-    void checkDisc(
+    List<List<int>> checkDisc(
       WidgetTester t,
       _Pixels px,
       Rect box,
@@ -687,7 +701,10 @@ void main() {
         greaterThanOrEqualTo(7),
         reason: '$why ink border ring $got (no-border mutant reds here)',
       );
+      return [px.at(centre + const Offset(0, -13)), ...got];
     }
+
+    final discs = <String, List<List<int>>>{};
 
     for (final dark in [false, true]) {
       final m = _matrix();
@@ -700,7 +717,7 @@ void main() {
       );
       var px = await _capture(tester, 3.0);
       _sanity(tester, px, 't3');
-      checkDisc(
+      discs['tile$dark'] = checkDisc(
         tester,
         px,
         _pictureBox(tester, 't4'),
@@ -716,13 +733,16 @@ void main() {
         dpr: 3.0,
       );
       px = await _capture(tester, 3.0);
-      checkDisc(
+      discs['cover$dark'] = checkDisc(
         tester,
         px,
         _coverBoxes(tester)[2],
         find.byType(ThemeSelectScreen),
         'cover dark=$dark',
       );
+    }
+    for (final w in ['tile', 'cover']) {
+      _assertSameModes(discs['${w}false']!, discs['${w}true']!, '$w disc');
     }
   });
 
@@ -883,6 +903,9 @@ void main() {
       find.bySemanticsLabel('Puzzle 24, masterpiece, locked'),
       findsNWidgets(2),
     );
+    // Disc adds no node: "locked" once per locked tile
+    // (T4, T5, T7, T7p, T9).
+    expect(find.bySemanticsLabel(RegExp('locked')), findsNWidgets(5));
     for (final secret in ['Secret Six', 'Secret Seven']) {
       expect(
         find.textContaining(secret),
@@ -915,26 +938,6 @@ void main() {
       'masterpiece keeps thumb+title+pill, pixel clear both modes', (
     tester,
   ) async {
-    final mp = _asset('dmp', 'Desk Secret', mp: true);
-    final ordinary = _asset('dord', 'Desk Ordinary');
-    expect(
-      computeSuggestedPrint(
-        assets: [mp, ordinary],
-        accessibleIds: {'dmp', 'dord'},
-        solvedIds: const {},
-      )?.id,
-      'dord',
-      reason: 'suggested skips masterpiece head',
-    );
-    expect(
-      computeSuggestedPrint(
-        assets: [mp],
-        accessibleIds: {'dmp'},
-        solvedIds: const {},
-      ),
-      isNull,
-      reason: 'only masterpiece left -> no Desk',
-    );
     for (final dark in [false, true]) {
       await _pump(
         tester,
@@ -962,22 +965,55 @@ void main() {
         reason: 'only the locked cover disc, Desk has no lock dark=$dark',
       );
       final px = await _capture(tester, 2.0);
-      // Desk thumb is the topmost AdaptiveThumbImage.
+      // Desk thumb = the one thumb whose top no triptych cell
+      // shares; centre stripe is black whatever cover crops.
       final boxes = [
         for (final e in find.byType(AdaptiveThumbImage).evaluate())
           _rectOf(tester, find.byWidget(e.widget)),
-      ]..sort((a, b) => a.top.compareTo(b.top));
+      ];
+      expect(boxes.length, 4, reason: '3 covers + Desk dark=$dark');
+      final desk = boxes
+          .where(
+            (r) => boxes.where((o) => (o.top - r.top).abs() < 1).length == 1,
+          )
+          .single;
       // ignore: avoid_print
-      print(
-        'SHV desk dark=$dark box=${boxes.first} white=${px.at(_sample(boxes.first, 1 / 6))}',
-      );
+      print('SHV desk dark=$dark box=$desk black=${px.at(_sample(desk, 0.5))}');
       _expectNear(
-        px.at(_sample(boxes.first, 1 / 6)),
-        _white,
+        px.at(_sample(desk, 0.5)),
+        _black,
         2,
         'Desk clear dark=$dark',
       );
+      if (desk.width >= desk.height) {
+        _expectNear(
+          px.at(_sample(desk, 1 / 6)),
+          _white,
+          2,
+          'Desk clear white dark=$dark',
+        );
+      }
     }
+    final mp = _asset('dmp', 'Desk Secret', mp: true);
+    final ordinary = _asset('dord', 'Desk Ordinary');
+    expect(
+      computeSuggestedPrint(
+        assets: [mp, ordinary],
+        accessibleIds: {'dmp', 'dord'},
+        solvedIds: const {},
+      )?.id,
+      'dord',
+      reason: 'suggested skips masterpiece head',
+    );
+    expect(
+      computeSuggestedPrint(
+        assets: [mp],
+        accessibleIds: {'dmp'},
+        solvedIds: const {},
+      ),
+      isNull,
+      reason: 'only masterpiece left -> no Desk',
+    );
   });
 
   testWidgets('SHV-T1-11 text scale 2.0 + surfaces: 390 phone, 768, 1024, '
@@ -985,8 +1021,10 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    // All five widths are RENDERED in the tester (logical
-    // sizes); real-device A23/tablet stay §6 acceptance.
+    // Six logical sizes are RENDERED as synthetic PuzzleTile
+    // rows (width size/2-8, height 240), NOT the real shelf
+    // drawer grid; the real shelf at these sizes is AUDIT
+    // only here (golden 13 + §6 A23/tablet acceptance).
     for (final size in const [
       Size(320, 568),
       Size(390, 844),
@@ -1022,6 +1060,36 @@ void main() {
         lessThanOrEqualTo(1),
         reason: 'disc centred at $size',
       );
+      final disc = Rect.fromCenter(
+        center: tester.getCenter(icon),
+        width: PaperFoxTokens.shelfLockDiscDiameter,
+        height: PaperFoxTokens.shelfLockDiscDiameter,
+      );
+      final inT4 = t4.inflate(0.5);
+      expect(
+        inT4.contains(disc.topLeft) && inT4.contains(disc.bottomRight),
+        isTrue,
+        reason: 'disc inside picture at $size',
+      );
+      final qRect = _rectOf(tester, find.text('?'));
+      for (final id in ['t4', 't6']) {
+        for (final e
+            in find
+                .descendant(
+                  of: find.byKey(ValueKey('puzzle-card-$id')),
+                  matching: find.byType(Text),
+                )
+                .evaluate()) {
+          final t = e.widget as Text;
+          if (!RegExp(r'^\d+\. ').hasMatch(t.data ?? '')) continue;
+          final r = _rectOf(tester, find.byWidget(t));
+          expect(
+            r.overlaps(disc.deflate(0.5)) || r.overlaps(qRect.deflate(0.5)),
+            isFalse,
+            reason: 'label "${t.data}" clear of disc/? at $size',
+          );
+        }
+      }
     }
     await _pump(
       tester,
