@@ -26,10 +26,11 @@
 // loading. Every case asserts the MediaQuery padding
 // above the Scaffold is exactly the case inset first.
 // Safe-area edges come from the case constants alone.
-// eps = 0.5dp (§2). Tablet/PC widths for this screen
-// are covered by the completion matrix plus the
-// §6.1 renders; the surfaces here are the ones where
-// the error actually shows (contract §1.2).
+// eps = 0.5dp (§2). Contract §4 asks no tablet/PC
+// case for this screen: cases 10/11 are the surfaces
+// where the error shows (contract §1.2). ModeSelect
+// tablet/PC widths are NOT measured by this suite —
+// the completion matrix does not cover this screen.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/content_mode/story_hook.dart';
@@ -334,12 +335,23 @@ void main() {
           reason: 'pinned 12a surface must scroll',
         );
         await _toEnd(tester);
-        final last = find.ancestor(
-          of: find.text('Show Intro Again'),
-          matching: find.byType(ListTile),
+        // The last row is found by geometry, not by
+        // label: at the end of a lazy list nothing is
+        // built below the end, so the bottom-most built
+        // row (ListTile or bare Text, e.g. a version
+        // footer) is the last row, whatever its order.
+        final built = find.descendant(
+          of: find.byType(ListView),
+          matching: find.byWidgetPredicate((w) => w is ListTile || w is Text),
         );
-        expect(last, findsOneWidget);
-        _expectInside(tester.getRect(last), c.safe, 'Settings last row');
+        expect(built, findsWidgets);
+        var last = tester.getRect(built.first);
+        final count = built.evaluate().length;
+        for (var i = 1; i < count; i++) {
+          final r = tester.getRect(built.at(i));
+          if (r.bottom > last.bottom) last = r;
+        }
+        _expectInside(last, c.safe, 'Settings last row');
         expect(tester.takeException(), isNull);
       });
     }
