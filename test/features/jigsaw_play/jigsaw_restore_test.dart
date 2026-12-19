@@ -144,22 +144,7 @@ Future<void> _pumpPlayScreen(
     await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
   });
   await tester.pump();
-  await _waitDealt(tester);
-}
-
-/// A fresh PLAY-1 game deals its colour order after the
-/// image decodes (section 2.7); wait, bounded, for the
-/// painter to carry a full tray order. Restores do not
-/// wait for colour and pass at once.
-Future<void> _waitDealt(WidgetTester tester) async {
-  for (var i = 0; i < 40; i++) {
-    final f = find.byKey(const ValueKey('jigsaw-board-painter'));
-    if (f.evaluate().isNotEmpty &&
-        play1Painter(tester).trayOrder.order.length == 9) {
-      return;
-    }
-    await pumpRealDb(tester);
-  }
+  await waitPlay1Dealt(tester);
 }
 
 JigsawBoardPainter _painter(WidgetTester tester) {
@@ -181,8 +166,16 @@ Future<void> _pumpReal(WidgetTester tester) async {
 
 /// Places [pieceId] home through the shared PLAY-1
 /// helper (reveal via the real buttons, semantics tap).
-Future<void> _placeViaSemantics(WidgetTester tester, int pieceId) =>
-    placeHomeViaSemantics(tester, pieceId);
+Future<void> _placeViaSemantics(WidgetTester tester, int pieceId) async {
+  final before = _painter(tester).board.placedCount;
+  await placeHomeViaSemantics(tester, pieceId);
+  expect(
+    _painter(tester).board.isHome(pieceId),
+    isTrue,
+    reason: 'piece $pieceId placed home via semantics',
+  );
+  expect(_painter(tester).board.placedCount, before + 1);
+}
 
 /// A [ProgressDao] that records every markSolved call
 /// and then performs it for real (the completion-flow
@@ -364,7 +357,6 @@ void main() {
     for (var id = 2; id < 9; id++) {
       final rect = await revealTrayPiece(tester, id);
       expect(rect.isEmpty, isFalse);
-      seen.add(numberOf(id));
       var visible = 0;
       for (var n = 1; n <= 9; n++) {
         final c = find
@@ -376,6 +368,7 @@ void main() {
           expect(c, 0, reason: 'placed label $n never in tray');
         }
         visible += c;
+        if (c == 1) seen.add(n);
       }
       expect(visible, greaterThan(0));
     }
@@ -599,7 +592,7 @@ void main() {
         0,
         reason: 'variant ${entry.key}: fresh board, nothing restored',
       );
-      await _waitDealt(tester);
+      await waitPlay1Dealt(tester);
       final order = _painter(tester).trayOrder.order;
       expect(order.toSet(), {
         for (var i = 0; i < 9; i++) i,
@@ -607,8 +600,23 @@ void main() {
       // Off-frame pieces have no node (section 2.12):
       // reach both ends of the strip through the real
       // buttons instead of counting ghost nodes.
+      void uniqueVisibleLabels() {
+        for (var n = 1; n <= 9; n++) {
+          expect(
+            find
+                .bySemanticsLabel('Piece $n, in tray, not placed')
+                .evaluate()
+                .length,
+            lessThanOrEqualTo(1),
+            reason: 'variant ${entry.key}: label $n at most once',
+          );
+        }
+      }
+
       await revealTrayPiece(tester, order.first);
+      uniqueVisibleLabels();
       await revealTrayPiece(tester, order.last);
+      uniqueVisibleLabels();
       expect(tester.takeException(), isNull);
 
       // The corrupt save was deleted, so a second
@@ -669,6 +677,13 @@ void main() {
     // started at the decode point (see file header).
     final watch = Stopwatch()..start();
     final dBeforeMove = watch.elapsedMilliseconds;
+    expect(
+      visibleTrayPieceRect(tester, 7),
+      isNotNull,
+      reason:
+          'SAV1-T1-09: head-of-strip piece visible, no scroll button '
+          'pressed inside the clock window',
+    );
     await _placeViaSemantics(tester, 7);
     await _pumpReal(tester);
     final mid = await dao.inProgressFor('animals_1_01', 3);
@@ -680,6 +695,13 @@ void main() {
       reason: 'mid-session save carries offset + session time',
     );
     final dBeforeFinal = watch.elapsedMilliseconds;
+    expect(
+      visibleTrayPieceRect(tester, 8),
+      isNotNull,
+      reason:
+          'SAV1-T1-09: head-of-strip piece visible, no scroll button '
+          'pressed inside the clock window',
+    );
     await _placeViaSemantics(tester, 8);
     await _pumpReal(tester);
     expect(captured, isNotNull);
@@ -717,7 +739,21 @@ void main() {
     final watch2 = Stopwatch()..start();
     await tester.tap(find.text('Continue'));
     await _pumpReal(tester);
+    expect(
+      visibleTrayPieceRect(tester, 7),
+      isNotNull,
+      reason:
+          'SAV1-T1-09: head-of-strip piece visible, no scroll button '
+          'pressed inside the clock window',
+    );
     await _placeViaSemantics(tester, 7);
+    expect(
+      visibleTrayPieceRect(tester, 8),
+      isNotNull,
+      reason:
+          'SAV1-T1-09: head-of-strip piece visible, no scroll button '
+          'pressed inside the clock window',
+    );
     await _placeViaSemantics(tester, 8);
     await _pumpReal(tester);
     expect(find.byType(CompletionScreen), findsOneWidget);
@@ -947,6 +983,8 @@ void main() {
     final home0 = _painter(tester).board.homeOf(piece);
     final cellRect = emptyCellRect(tester, home0.row, home0.col);
     await _placeViaSemantics(tester, piece);
+    // PR-test pin (section 2.12): M compaction after a
+    // placement settles within 300 ms.
     await tester.pump(const Duration(milliseconds: 300));
     await _pumpReal(tester);
     final placed = await dao.inProgressFor('animals_1_01', 3);
@@ -957,6 +995,12 @@ void main() {
     // strip, anchored on a real visible tray piece.
     final trayPiece = _painter(tester).trayOrder.order.firstWhere(
       (id) => id != piece && visibleTrayPieceRect(tester, id) != null,
+      orElse: () => -1,
+    );
+    expect(
+      trayPiece,
+      isNot(-1),
+      reason: 'SAV1-T1-12 precondition: a visible tray piece anchors the drop',
     );
     await dragBoardPieceToCentre(
       tester,
@@ -993,6 +1037,8 @@ void main() {
     // M compacts with no holes (section 2.12): reveal
     // pieceB by id through the real buttons and drag its
     // displayed centre, inverse L48, onto its home cell.
+    // PR-test pin (section 2.12): M compaction after a
+    // placement settles within 300 ms.
     await tester.pump(const Duration(milliseconds: 300));
     await dragTrayPieceToCentre(
       tester,

@@ -99,6 +99,11 @@ bool play1IsDisabled(WidgetTester tester, Finder f) =>
 RegExp _trayLabel(int n) =>
     RegExp('^Piece $n, in tray, not placed(, selected)?\$');
 
+// PR-test pin (inherited SA-J4-5 / S1-04): a tray
+// piece's semantics number is its index in the full
+// tray order + 1, placed pieces included -- stable
+// under M compaction, not the displayed slot. Section
+// 2.12 governs layout, not numbering.
 int _trayNumber(WidgetTester tester, int pieceId) {
   final n = play1Painter(tester).trayOrder.indexOf(pieceId) + 1;
   expect(n, greaterThan(0), reason: 'piece $pieceId in tray order');
@@ -260,4 +265,45 @@ Future<void> pumpRealDb(WidgetTester tester) async {
     () => Future<void>.delayed(const Duration(milliseconds: 60)),
   );
   await tester.pump();
+}
+
+/// Waits, bounded, for a fresh PLAY-1 colour deal
+/// (section 2.7). Restores pass at once. Fails loudly
+/// at the bound instead of returning silently.
+Future<void> waitPlay1Dealt(WidgetTester tester, {int pieceCount = 9}) async {
+  bool dealt() =>
+      find
+          .byKey(const ValueKey('jigsaw-board-painter'))
+          .evaluate()
+          .isNotEmpty &&
+      play1Painter(tester).trayOrder.order.length == pieceCount;
+  for (var i = 0; i < 40 && !dealt(); i++) {
+    await pumpRealDb(tester);
+  }
+  expect(dealt(), isTrue, reason: 'PLAY-1 deal within 40 real-DB pumps');
+}
+
+/// Real rects of every cell, captured while the board
+/// is empty (the board does not move, so occupied-cell
+/// and swap targets stay true rects, never recomputed
+/// geometry).
+Map<(int, int), Rect> captureCellRects(WidgetTester tester, int grid) {
+  expect(
+    play1Painter(tester).board.placedCount,
+    0,
+    reason: 'cell rects captured on an empty board',
+  );
+  return {
+    for (var r = 0; r < grid; r++)
+      for (var c = 0; c < grid; c++)
+        (r, c): (() {
+          final rect = emptyCellRect(tester, r, c);
+          expect(
+            _inFrame(tester, rect),
+            isTrue,
+            reason: 'cell ($r,$c) in frame',
+          );
+          return rect;
+        })(),
+  };
 }
