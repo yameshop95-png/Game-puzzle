@@ -301,7 +301,12 @@ void main() {
     expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
     expect(board.height, moreOrLessEquals(232.3, epsilon: 0.6));
     expect(
-      orientationCalls.where((c) => '$c'.contains('landscape')),
+      orientationCalls.where(
+        (c) =>
+            c is List &&
+            c.isNotEmpty &&
+            c.every((o) => '$o'.contains('landscape')),
+      ),
       isEmpty,
       reason: 'ar 1.584 is under 1.70: never locked',
     );
@@ -407,6 +412,11 @@ void main() {
         isNotNull,
         reason: 'the outlined cell is the cell it drops in',
       );
+      expect(
+        find.bySemanticsLabel('Empty cell, row 2 column 2'),
+        findsNothing,
+        reason: '$mode drop lands in the outlined cell (1,1), same target fn',
+      );
     }
     h.dispose();
   });
@@ -444,6 +454,12 @@ void main() {
       moreOrLessEquals(tray[1].left, epsilon: 1),
       reason: 'next piece slid into the freed place',
     );
+    final shot = await _capture(tester);
+    expect(
+      _dist(_px(shot, tray[1].center), _artPx),
+      lessThan(12),
+      reason: 'painted strip compacted too: no visible hole at slot 1',
+    );
     h.dispose();
   });
 
@@ -461,11 +477,38 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
       await tester.pump(const Duration(milliseconds: 300));
       final lit = await _capture(tester);
-      expect(
-        _changed(before, lit, cell.inflate(4)),
-        greaterThan(40),
-        reason: '$mode hint outline is visible on the home cell',
-      );
+      for (final band in [
+        Rect.fromLTRB(
+          cell.left + 12,
+          cell.top - 6,
+          cell.right - 12,
+          cell.top + 6,
+        ),
+        Rect.fromLTRB(
+          cell.left + 12,
+          cell.bottom - 6,
+          cell.right - 12,
+          cell.bottom + 6,
+        ),
+        Rect.fromLTRB(
+          cell.left - 6,
+          cell.top + 12,
+          cell.left + 6,
+          cell.bottom - 12,
+        ),
+        Rect.fromLTRB(
+          cell.right - 6,
+          cell.top + 12,
+          cell.right + 6,
+          cell.bottom - 12,
+        ),
+      ]) {
+        expect(
+          _changed(before, lit, band),
+          greaterThan(20),
+          reason: '$mode hint lights all four edges of the home cell $band',
+        );
+      }
       await tester.pump(const Duration(milliseconds: 1700));
     }
     h.dispose();
@@ -477,15 +520,35 @@ void main() {
     useView(tester, const Size(384, 785));
     await pump(tester, imgW: 600, imgH: 600, grid: 6);
     final order = play1Painter(tester).trayOrder.order;
-    final last = await revealTrayPiece(tester, order.last);
+    Future<void> pressToEnd(String label) async {
+      final f = find.bySemanticsLabel(label);
+      var presses = 0;
+      while (presses < 40 && !play1IsDisabled(tester, f)) {
+        await tester.tap(f.first);
+        await tester.pump(const Duration(milliseconds: 300));
+        presses++;
+      }
+      expect(
+        play1IsDisabled(tester, f),
+        isTrue,
+        reason: '$label disabled at its end, no wrap',
+      );
+      expect(
+        presses,
+        10,
+        reason: '$label: one 368 dp viewport per press, maxScroll 3376',
+      );
+    }
+
+    await pressToEnd('Scroll pieces right');
+    final last = visibleTrayPieceRect(tester, order.last);
+    expect(last, isNotNull, reason: 'last piece reached by real buttons');
+    expect(last!.width, moreOrLessEquals(104, epsilon: 1));
     expect(last.height, greaterThanOrEqualTo(47.999));
-    expect(
-      play1IsDisabled(tester, find.bySemanticsLabel('Scroll pieces right')),
-      isTrue,
-      reason: 'clamped at maxScroll, no wrap',
-    );
-    final first = await revealTrayPiece(tester, order.first);
-    expect(first.width, moreOrLessEquals(104, epsilon: 1));
+    await pressToEnd('Scroll pieces left');
+    final first = visibleTrayPieceRect(tester, order.first);
+    expect(first, isNotNull, reason: 'first piece reached by real buttons');
+    expect(first!.width, moreOrLessEquals(104, epsilon: 1));
     h.dispose();
   });
 
@@ -622,7 +685,7 @@ void main() {
     final order = play1Painter(tester).trayOrder.order;
     final r0 = visibleTrayPieceRect(tester, order[0])!;
     var g = await tester.startGesture(r0.center);
-    await g.moveBy(const Offset(5, 0));
+    await g.moveBy(const Offset(6.8, 0));
     await tester.pump();
     expect(play1Painter(tester).dragPieceId, isNull);
     await g.up();
@@ -635,7 +698,7 @@ void main() {
     // Horizontal 8 dp grabs (old axis law lost this case).
     final r1 = visibleTrayPieceRect(tester, order[1])!;
     g = await tester.startGesture(r1.center);
-    await g.moveBy(const Offset(-8, 0));
+    await g.moveBy(const Offset(-7.2, 0));
     await tester.pump();
     expect(
       play1Painter(tester).dragPieceId,
@@ -645,9 +708,10 @@ void main() {
     await g.up();
     await tester.pump(const Duration(milliseconds: 300));
     // Empty (placed) slot: no grab of a neighbour, no flip.
-    await placeHomeViaSemantics(tester, order[0]);
+    final r2 = visibleTrayPieceRect(tester, order[2])!;
+    await placeHomeViaSemantics(tester, order[2]);
     await tester.pump(const Duration(milliseconds: 300));
-    g = await tester.startGesture(r0.center);
+    g = await tester.startGesture(r2.center);
     await g.moveBy(const Offset(0, -30));
     await tester.pump();
     expect(play1Painter(tester).dragPieceId, isNull);
@@ -689,10 +753,15 @@ void main() {
     expect(start, findsOneWidget);
     expect(tester.getRect(start).height, greaterThan(0));
     // The Start control itself is >=56 dp tall.
-    final btn = find.ancestor(of: start, matching: find.byType(InkWell));
-    if (btn.evaluate().isNotEmpty) {
-      expect(tester.getRect(btn.first).height, greaterThanOrEqualTo(56));
-    }
+    final btn = find.bySemanticsLabel('Start');
+    expect(btn, findsWidgets, reason: 'Start labelled exactly as shown');
+    final startH = btn
+        .evaluate()
+        .map(
+          (e) => tester.getRect(find.byElementPredicate((x) => x == e)).height,
+        )
+        .fold<double>(0, (a, b) => a > b ? a : b);
+    expect(startH, greaterThanOrEqualTo(56));
     // No auto-dismiss.
     await tester.pump(const Duration(seconds: 3));
     expect(
@@ -700,6 +769,23 @@ void main() {
       findsOneWidget,
       reason: 'never times out (elderly/TalkBack)',
     );
+    final win = tester.view.physicalSize / tester.view.devicePixelRatio;
+    final probe = await tester.startGesture(
+      Offset(win.width - 60, win.height - 120),
+    );
+    await probe.moveBy(const Offset(0, -30));
+    await tester.pump();
+    final painterF = find.byKey(const ValueKey('jigsaw-board-painter'));
+    if (painterF.evaluate().isNotEmpty) {
+      expect(
+        play1Painter(tester).dragPieceId,
+        isNull,
+        reason: 'pieces inert until Start',
+      );
+    }
+    await probe.up();
+    await tester.pump();
+    expect(find.text('Start'), findsOneWidget);
     await tester.tap(start);
     await tester.pump();
     await waitPlay1Dealt(tester, pieceCount: 36);
@@ -710,24 +796,26 @@ void main() {
   testWidgets('PLAY-T1-PW05 dark panorama pixels: artwork unveil, '
       'disabled page button dim', (tester) async {
     final h = tester.ensureSemantics();
-    await pumpPano(tester, mode: ThemeMode.dark);
-    final tray = trayRects(tester);
-    expect(tray.length, 8);
-    final before = await _capture(tester);
-    expect(
-      _dist(_px(before, tray[2].center), _artPx),
-      lessThan(12),
-      reason: 'dark N artwork unveil (no hand number existed)',
-    );
-    final prev = tester.getRect(find.bySemanticsLabel('Previous page'));
-    await tester.tap(find.bySemanticsLabel('Next page'));
-    await tester.pump(const Duration(milliseconds: 300));
-    final after = await _capture(tester);
-    expect(
-      _changed(before, after, prev),
-      greaterThan(20),
-      reason: 'disabled page button visibly dim in dark',
-    );
+    for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+      await pumpPano(tester, mode: mode);
+      final tray = trayRects(tester);
+      expect(tray.length, 8);
+      final before = await _capture(tester);
+      expect(
+        _dist(_px(before, tray[2].center), _artPx),
+        lessThan(12),
+        reason: 'dark N artwork unveil (no hand number existed)',
+      );
+      final prev = tester.getRect(find.bySemanticsLabel('Previous page'));
+      await tester.tap(find.bySemanticsLabel('Next page'));
+      await tester.pump(const Duration(milliseconds: 300));
+      final after = await _capture(tester);
+      expect(
+        _changed(before, after, prev),
+        greaterThan(20),
+        reason: 'disabled page button visibly dim in ${mode.name}',
+      );
+    }
     h.dispose();
   });
 
