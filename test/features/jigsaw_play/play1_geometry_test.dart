@@ -849,4 +849,75 @@ void main() {
       expect(clampHintsUsed(2), 2);
     });
   });
+
+  group('PLAY-T1-L dynamic lift L48 (section 2.6)', () {
+    test('PLAY-T1-L01 full 48 at >=96 from bottom, 24 at 48, 0 at edge', () {
+      const h = 729.0;
+      expect(
+        dragCenterFor(const Offset(100, h - 200), h),
+        const Offset(100, h - 248),
+      );
+      expect(
+        dragCenterFor(const Offset(100, h - 96), h),
+        const Offset(100, h - 144),
+      );
+      expect(
+        dragCenterFor(const Offset(100, h - 48), h),
+        const Offset(100, h - 72),
+      );
+      expect(dragCenterFor(const Offset(100, h), h), const Offset(100, h));
+      // No taper at the top, no clamp into the body.
+      expect(dragCenterFor(const Offset(100, 10), h), const Offset(100, -38));
+      expect(kDragLiftDp, 48);
+      expect(kDragLiftTaperDp, 96);
+    });
+
+    test('PLAY-T1-L02 taper gain is exactly 1.5x and monotone', () {
+      const h = 303.8;
+      final a = dragCenterFor(const Offset(0, h - 80), h).dy;
+      final b = dragCenterFor(const Offset(0, h - 40), h).dy;
+      expect(b - a, closeTo(60, 1e-9)); // 40 finger dp -> 60 centre dp
+      var prev = -1e9;
+      for (var y = 0.0; y <= h; y += 3.7) {
+        final c = dragCenterFor(Offset(7, y), h);
+        expect(c.dx, 7);
+        expect(c.dy, greaterThanOrEqualTo(prev));
+        prev = c.dy;
+      }
+    });
+
+    test('PLAY-T1-L03 Niagara bottom row reachable, fixed 48 is not', () {
+      // Contract probe numbers: body 303.8, row-5 centre
+      // 259.6. Fixed lift needs finger 307.6 > body; the
+      // dynamic lift needs 274.4 (29.4 dp from the edge).
+      const h = 303.8;
+      expect(
+        dragCenterFor(const Offset(0, 274.3333333333333), h).dy,
+        closeTo(259.6, 1e-9),
+      );
+      // Reachability gate: finger at H-12 gives centre
+      // H-18 exactly, so a cell centre is reachable with
+      // >=12 dp margin iff its y <= H-18.
+      expect(
+        dragCenterFor(const Offset(0, h - 12), h).dy,
+        closeTo(h - 18, 1e-9),
+      );
+    });
+
+    test('PLAY-T1-L04 same finger, same centre: no grab offset', () {
+      // The function takes no grab point at all; two
+      // grabs inside one slot that move the finger to the
+      // same place must display the same centre. A
+      // body-height mutant (full screen instead of body)
+      // moves the taper and goes red here.
+      expect(
+        dragCenterFor(const Offset(50, 680), 729),
+        dragCenterFor(const Offset(50, 680), 729),
+      );
+      expect(
+        dragCenterFor(const Offset(50, 680), 729).dy,
+        isNot(dragCenterFor(const Offset(50, 680), 785).dy),
+      );
+    });
+  });
 }

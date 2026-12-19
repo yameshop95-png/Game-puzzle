@@ -162,3 +162,20 @@ HintOutcome useHint({
 /// order preserved, no holes (§2.12).
 List<int> stripPieces(List<int> trayOrder, Set<int> placed) =>
     throw UnimplementedError('PLAY-1 test stub');
+
+/// PLAY-1 section 2.6 dynamic lift L48: full lift in dp.
+const double kDragLiftDp = 48;
+
+/// PLAY-1 section 2.6: lift tapers linearly to zero over
+/// the last 96 dp above the body bottom.
+const double kDragLiftTaperDp = 96;
+
+/// The ONE displayed drag centre for a [finger] in body
+/// coordinates (after AppBar/SafeArea, height
+/// [bodyHeight]): `48 * clamp((H - f.y) / 96, 0, 1)`
+/// above the finger, x unchanged, no grab offset, no
+/// clamping of the centre into the body. Painter, target
+/// outline and drop all read this function; a drop uses
+/// the real release position, never the last move.
+Offset dragCenterFor(Offset finger, double bodyHeight) =>
+    throw UnimplementedError('PLAY-1 test stub');
