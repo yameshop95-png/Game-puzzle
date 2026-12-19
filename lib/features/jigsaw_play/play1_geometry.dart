@@ -43,6 +43,10 @@ StripLayout stripLayoutFor(Size body, double ar, int gridSize) =>
 class PanoramaLayout {
   final Rect boardRect;
   final Rect trayRect;
+
+  /// Fixed 52 dp page bar under the tray view,
+  /// always reserved (§2.11), even for one page.
+  final Rect pageBarRect;
   final Size pieceSize;
   final int columns;
   final int rowsPerPage;
@@ -52,6 +56,7 @@ class PanoramaLayout {
   const PanoramaLayout({
     required this.boardRect,
     required this.trayRect,
+    required this.pageBarRect,
     required this.pieceSize,
     required this.columns,
     required this.rowsPerPage,
