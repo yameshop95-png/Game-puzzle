@@ -21,13 +21,14 @@
 // so every old fixture still means an old save) but
 // NOT the schema bump, the migration, or the DAO
 // read/write wiring -- those are feat work. Two
-// locked asserts must move with the schema bump and
-// are NOT edited here because section 2.13(C) does
-// not list them: UNIT-DB-15 (schemaVersion 2) and
-// SAV1-T1-07 (file stamped 2 after the v1 migration).
-// They are declared in the PR description for Opus;
-// the feat must not land before that listing is
-// approved.
+// locked asserts move with the schema bump: Opus
+// delta verdict 19/12/2026 approved adding exactly
+// UNIT-DB-15 and SAV1-T1-07 to section 2.13(C), only
+// the version literal 2 -> 3 (plus names carrying
+// the number), edited in THIS test PR so the feat
+// never touches a test file; both are red by design
+// on the stub. Any other test red because of schema
+// 3 is outside the table: stop and ask.
 //
 // Every database is a real temporary file, never
 // in-memory (S1-02 / SAVE-1 pattern). Old files are
@@ -65,6 +66,23 @@ class _SchemaUser extends QueryExecutorUser {
     QueryExecutor executor,
     OpeningDetails details,
   ) async {}
+}
+
+/// Opens at 2 but records what the file carried
+/// BEFORE drift re-stamps user_version.
+class _VersionProbe extends QueryExecutorUser {
+  int? seen;
+
+  @override
+  int get schemaVersion => 2;
+
+  @override
+  Future<void> beforeOpen(
+    QueryExecutor executor,
+    OpeningDetails details,
+  ) async {
+    seen = details.versionBefore;
+  }
 }
 
 // Physical DDL of schema 1 and 2, transcribed from
@@ -327,7 +345,19 @@ void main() {
     expect(low!.hintsUsed, 0);
     expect(tryDecodeInProgressSave(high, gridSize: 3), isNotNull);
     expect(tryDecodeInProgressSave(low, gridSize: 3), isNotNull);
-    expect(await db.progressDao.allInProgress(), hasLength(2));
+    final all = await db.progressDao.allInProgress();
+    expect(all, hasLength(2));
+    expect(
+      {for (final s in all) s.imageId: s.hintsUsed},
+      {'animals_1_01': 3, 'animals_1_02': 0},
+    );
+    // Raw out-of-range value straight into decode:
+    // accepted, never discarded.
+    expect(tryDecodeInProgressSave(save(hintsUsed: 9), gridSize: 3), isNotNull);
+    expect(
+      tryDecodeInProgressSave(save(hintsUsed: -2), gridSize: 3),
+      isNotNull,
+    );
   });
 
   test('PLAY-T1-H09 a failed migration leaves the file at 2 '
@@ -347,15 +377,24 @@ void main() {
     await closeDb(db);
 
     final raw = NativeDatabase(dbFile);
-    await raw.ensureOpen(_SchemaUser(2));
-    final v = await raw.runSelect('PRAGMA user_version', []);
-    expect(v.single['user_version'], 2);
+    final probe = _VersionProbe();
+    await raw.ensureOpen(probe);
+    // drift re-stamps user_version to the opener's
+    // schemaVersion after beforeOpen, so a PRAGMA read
+    // here would always say 2; versionBefore is what
+    // the file actually carried after the failed open.
+    expect(probe.seen, 2);
     final rows = await raw.runSelect(
       'SELECT image_id, best_time FROM progress',
       [],
     );
     expect(rows, hasLength(1));
     expect(rows.single['best_time'], 95);
+    final st = await raw.runSelect(
+      "SELECT value FROM settings WHERE key = 'theme_mode'",
+      [],
+    );
+    expect(st.single['value'], 'dark');
     await raw.close();
 
     // DAO half of "no 0-piece save": even carrying a

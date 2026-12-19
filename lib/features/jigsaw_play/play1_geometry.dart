@@ -158,8 +158,6 @@ HintOutcome useHint({
   required bool hintShowing,
 }) => throw UnimplementedError('PLAY-1 test stub');
 
-int clampHintsUsed(int raw) => throw UnimplementedError('PLAY-1 test stub');
-
 /// Strip contents: tray order minus placed, relative
 /// order preserved, no holes (§2.12).
 List<int> stripPieces(List<int> trayOrder, Set<int> placed) =>

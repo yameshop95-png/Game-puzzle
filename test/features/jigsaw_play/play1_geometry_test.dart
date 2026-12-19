@@ -32,6 +32,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/data/progress_dao.dart' show clampHintsUsed;
 import 'package:game_puzzle/features/jigsaw_play/play1_geometry.dart';
 
 const eps = 0.05;

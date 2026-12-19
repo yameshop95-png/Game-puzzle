@@ -356,3 +356,11 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         .go();
   }
 }
+
+/// PLAY-1 section 2.12: exactly 3 hints per game,
+/// one source for DAO decode and the play screen.
+const int kHintsPerGame = 3;
+
+/// Clamps a stored hints_used into 0..kHintsPerGame;
+/// decode never discards a game for it. Test-PR stub.
+int clampHintsUsed(int raw) => throw UnimplementedError('PLAY-1 test stub');

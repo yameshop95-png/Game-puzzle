@@ -235,7 +235,7 @@ void main() {
   });
 
   test('SAV1-T1-07 migration: a raw-SQL schema-1 file opens at '
-      'schema 2 with every old row intact', () async {
+      'schema 3 with every old row intact', () async {
     // The schema-1 DDL, transcribed as constants from
     // the schema definition in lib/data/app_database.g.dart
     // of main at commit 3ac621159c8aad0236585d398ed5436dba559d2f, the last
@@ -321,7 +321,10 @@ void main() {
     // the app's own connection, never via the
     // schemaVersion getter (a constant).
     final v2 = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(v2.read<int>('user_version'), 2);
+    // PLAY-1 controlled edit (Opus delta verdict
+    // 19/12/2026): stamp 2 -> 3, hints_used column;
+    // red by design on the test-PR stub.
+    expect(v2.read<int>('user_version'), 3);
     await db.close();
     opened.remove(db);
 
@@ -329,7 +332,7 @@ void main() {
     // in_progress on every open loses the row here.
     db = openDb();
     final again = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(again.read<int>('user_version'), 2);
+    expect(again.read<int>('user_version'), 3);
     final kept = await db.select(db.inProgress).get();
     expect(kept, hasLength(1));
     expect(kept.single.imageId, 'animals_1_01');
