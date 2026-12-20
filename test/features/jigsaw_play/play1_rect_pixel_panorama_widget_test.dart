@@ -1627,4 +1627,749 @@ void main() {
     );
     h.dispose();
   });
+
+  // ---- Section 2.15(F) completion (20/12, erratum
+  // #194 merged main 41cf2373) ----
+  // TS02..TS05: the text-scale 2.0 views/games TS01 did
+  // not cover. PW08..PW14: mid-game body change, Start
+  // sheet kept, page/offset, clock/hints, 1 s boundary
+  // both sides, no [] / no repeating timer, 7 dp slop
+  // not leaking into stuck M, hint scrolling stuck M.
+  // Mutants each case is built to redden are named in
+  // the case; feat does not exist yet, so the evidence
+  // level here is RED-by-design on the old screen plus
+  // analyze -- mutant runs belong to the feat slice.
+  // Games are PUSHED routes so a real Back stands in
+  // the AppBar (TS01's home route had none).
+
+  Future<void> pump215(
+    WidgetTester tester, {
+    required Size view,
+    int imgW = 600,
+    int imgH = 600,
+    int grid = 6,
+    JigsawFraming framing = JigsawFraming.full,
+    ThemeMode mode = ThemeMode.light,
+    double textScale = 1,
+    String? id,
+    InProgressSave? initialSave,
+    bool waitDealt = true,
+    Duration advance = const Duration(milliseconds: 400),
+  }) async {
+    useView(tester, view);
+    seq++;
+    lastAssetId = id ?? 's215_$seq';
+    final image = await tester.runAsync(() => _solid(imgW, imgH));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _capKey,
+        child: MaterialApp(
+          theme: buildPaperFoxTheme(PaperFoxTokens.light),
+          darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+          themeMode: mode,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (ctx) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(ctx).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => JigsawPlayScreen(
+                        asset: _asset(lastAssetId, framing),
+                        initialSave: initialSave,
+                        image: image!,
+                        gridSize: grid,
+                        progressDao: dao,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Open game'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.runAsync(() async {
+      await precacheImage(image!, tester.element(find.byType(MaterialApp)));
+    });
+    await tester.tap(find.text('Open game'));
+    await tester.pump();
+    await pumpRealDb(tester);
+    if (waitDealt) await waitPlay1Dealt(tester, pieceCount: grid * grid);
+    if (advance > Duration.zero) await tester.pump(advance);
+  }
+
+  void setView215(WidgetTester tester, Size logical) {
+    tester.view.physicalSize = logical * 2.75;
+    tester.view.display.size = logical * 2.75;
+  }
+
+  /// Section 2.15(E)/(F) AppBar result on one surface:
+  /// no exception, Preview/Hint/Sound REAL hit extent
+  /// (binding hit test, TS01 method), Back/Preview/
+  /// Hint/Sound pairwise non-overlapping, hint count
+  /// unclipped with glyph pixels. [require48] is false
+  /// only for 320x568, outside the section 2.4 phone
+  /// envelope minimum (A23/iPhone/tablet/PC): there a
+  /// sub-48 hit is declared (printed), never asserted
+  /// away, while exception/overlap/count stay hard.
+  Future<void> assertAppBar215(
+    WidgetTester tester,
+    Size view, {
+    bool require48 = true,
+    required String where,
+  }) async {
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: 'scale 2.0 no overflow anywhere: $where',
+    );
+    final win = Offset.zero & view;
+    bool hits(RenderObject root, Offset pt) {
+      for (final e in tester.hitTestOnBinding(pt).path) {
+        final target = e.target;
+        if (target is RenderObject) {
+          RenderObject? x = target;
+          while (x != null) {
+            if (identical(x, root)) return true;
+            x = x.parent;
+          }
+        }
+      }
+      return false;
+    }
+
+    final rects = <String, Rect>{};
+    final back = find.byType(BackButton);
+    expect(back, findsOneWidget, reason: 'real Back route: $where');
+    rects['Back'] = tester.getRect(back);
+    for (final label in ['Preview', 'Hint, 3 left', 'Sound']) {
+      final f = find.bySemanticsLabel(label);
+      expect(f, findsOneWidget, reason: '$label: $where');
+      final r = tester.getRect(f);
+      rects[label] = r;
+      expect(
+        r.left >= win.left &&
+            r.top >= win.top &&
+            r.right <= win.right &&
+            r.bottom <= win.bottom,
+        isTrue,
+        reason: '$label fully in frame $r: $where',
+      );
+      final root = f.evaluate().first.renderObject!;
+      expect(hits(root, r.center), isTrue, reason: '$label centre: $where');
+      double extent(bool horizontal) {
+        double? lo;
+        double? hi;
+        final from = (horizontal ? r.left : r.top) - 12;
+        final to = (horizontal ? r.right : r.bottom) + 12;
+        for (var v = from; v <= to; v += 0.5) {
+          final pt = horizontal
+              ? Offset(v, r.center.dy)
+              : Offset(r.center.dx, v);
+          if (hits(root, pt)) {
+            lo ??= v;
+            hi = v;
+          }
+        }
+        return lo == null ? 0 : hi! - lo + 0.5;
+      }
+
+      final w = extent(true);
+      final hgt = extent(false);
+      if (require48) {
+        expect(
+          w,
+          greaterThanOrEqualTo(47.999),
+          reason: '$label REAL hit width $w >=48: $where',
+        );
+        expect(
+          hgt,
+          greaterThanOrEqualTo(47.999),
+          reason: '$label REAL hit height $hgt >=48: $where',
+        );
+      } else {
+        // Declared, section 0.4: the measured numbers
+        // ride the test log, they are not a pass claim.
+        debugPrint('2.15(F) 320 declared hit $label ${w}x$hgt ($where)');
+        expect(w, greaterThan(0), reason: '$label touchable: $where');
+        expect(hgt, greaterThan(0), reason: '$label touchable: $where');
+      }
+    }
+    final labels = rects.keys.toList();
+    for (var i = 0; i < labels.length; i++) {
+      for (var j = i + 1; j < labels.length; j++) {
+        expect(
+          rects[labels[i]]!.deflate(0.01).overlaps(rects[labels[j]]!),
+          isFalse,
+          reason:
+              '${labels[i]}/${labels[j]} never overlap: $where '
+              '${rects[labels[i]]} vs ${rects[labels[j]]}',
+        );
+      }
+    }
+    final hint = rects['Hint, 3 left']!;
+    final counts = <Element>[];
+    for (final e
+        in find
+            .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+            .evaluate()) {
+      final w = e.widget as Text;
+      final plain = w.data ?? w.textSpan?.toPlainText() ?? '';
+      if (!plain.contains('3')) continue;
+      final r = tester.getRect(find.byElementPredicate((x) => x == e));
+      if (r.overlaps(hint)) counts.add(e);
+    }
+    expect(counts, isNotEmpty, reason: 'visible hint count 3: $where');
+    final shot = await _capture(tester);
+    for (final e in counts) {
+      final r = tester.getRect(find.byElementPredicate((x) => x == e));
+      expect(
+        r.left >= win.left &&
+            r.top >= win.top &&
+            r.right <= win.right &&
+            r.bottom <= win.bottom,
+        isTrue,
+        reason: 'hint count unclipped $r: $where',
+      );
+      expect(
+        (e.renderObject! as RenderParagraph).didExceedMaxLines,
+        isFalse,
+        reason: 'hint count never truncated: $where',
+      );
+      var lo = 1 << 30;
+      var hi = -1;
+      for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
+        for (var x = r.left.ceil(); x < r.right.floor(); x++) {
+          final (cr, cg, cb) = _px(shot, Offset(x.toDouble(), y.toDouble()));
+          final lum = cr + cg + cb;
+          if (lum < lo) lo = lum;
+          if (lum > hi) hi = lum;
+        }
+      }
+      expect(
+        hi - lo,
+        greaterThan(180),
+        reason: 'hint glyphs visible, spread ${hi - lo}: $where',
+      );
+    }
+  }
+
+  testWidgets('PLAY-T1-TS02 scale 2.0 stuck-portrait panorama '
+      '384x785: AppBar result, M surface, light+dark', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump215(
+        tester,
+        view: const Size(384, 785),
+        imgW: 1212,
+        imgH: 500,
+        framing: JigsawFraming.originalRatio,
+        textScale: 2,
+        mode: mode,
+        waitDealt: false,
+      );
+      await tester.pump(const Duration(milliseconds: 900));
+      await waitPlay1Dealt(tester, pieceCount: 36);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Start'), findsNothing);
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      expect(find.bySemanticsLabel('Next page'), findsNothing);
+      await assertAppBar215(
+        tester,
+        const Size(384, 785),
+        where: 'stuck pano ${mode.name}',
+      );
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-TS03 scale 2.0 A23 landscape 784.7x359.8: '
+      'panorama page bar and square landscape, light+dark', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump215(
+        tester,
+        view: const Size(784.7, 359.8),
+        imgW: 1212,
+        imgH: 500,
+        framing: JigsawFraming.originalRatio,
+        textScale: 2,
+        mode: mode,
+      );
+      expect(
+        find.bySemanticsLabel('Next page'),
+        findsOneWidget,
+        reason: 'section 2.11 page bar survives scale 2.0',
+      );
+      await assertAppBar215(
+        tester,
+        const Size(784.7, 359.8),
+        where: 'A23 pano landscape ${mode.name}',
+      );
+      // Square landscape: the grid surface of section
+      // 2.15(F). Surface identity beyond "no page bar"
+      // is GR01's at scale 1.0; at 2.0 the AppBar may
+      // legitimately grow (2.15(E)) and shrink the
+      // body, so no board number is invented here.
+      await pump215(
+        tester,
+        view: const Size(784.7, 359.8),
+        textScale: 2,
+        mode: mode,
+      );
+      expect(find.bySemanticsLabel('Next page'), findsNothing);
+      expect(trayRects(tester), isNotEmpty);
+      await assertAppBar215(
+        tester,
+        const Size(784.7, 359.8),
+        where: 'A23 square landscape ${mode.name}',
+      );
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-TS04 scale 2.0 iPhone 390x844 and '
+      '844x390, light+dark', (tester) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump215(
+        tester,
+        view: const Size(390, 844),
+        textScale: 2,
+        mode: mode,
+      );
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      await assertAppBar215(
+        tester,
+        const Size(390, 844),
+        where: 'iPhone portrait ${mode.name}',
+      );
+      await pump215(
+        tester,
+        view: const Size(844, 390),
+        textScale: 2,
+        mode: mode,
+      );
+      expect(trayRects(tester), isNotEmpty);
+      await assertAppBar215(
+        tester,
+        const Size(844, 390),
+        where: 'iPhone landscape ${mode.name}',
+      );
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-TS05 scale 2.0 320x568 JP-28 view: no '
+      'exception/overlap, count unclipped, hit declared, light+dark', (
+    tester,
+  ) async {
+    final h = tester.ensureSemantics();
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      await pump215(
+        tester,
+        view: const Size(320, 568),
+        textScale: 2,
+        mode: mode,
+      );
+      await assertAppBar215(
+        tester,
+        const Size(320, 568),
+        require48: false,
+        where: '320x568 ${mode.name}',
+      );
+    }
+    h.dispose();
+  });
+
+  InProgressSave save215(String id, {int hints = 1}) => InProgressSave(
+    imageId: id,
+    gridSize: 6,
+    placed: const {
+      'gridSize': 6,
+      'placed': {
+        '0': [0, 0],
+      },
+    },
+    trayOrder: [for (var i = 35; i >= 0; i--) i],
+    elapsedMs: 61000,
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(1764316800000),
+    hintsUsed: hints,
+  );
+
+  testWidgets('PLAY-T1-PW08 locked landscape, body turns portrait '
+      'mid-game: M at once, no sheet/wait, state kept', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(784.7, 359.8),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      id: 'pw08',
+      initialSave: save215('pw08'),
+    );
+    expect(find.bySemanticsLabel('Next page'), findsOneWidget);
+    expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    final calls = orientationCalls.length;
+    setView215(tester, const Size(384, 785));
+    // One frame only: a second 1 s wait mutant is still
+    // inert/sheeted here, section 2.15(C) says at once.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(
+      orientationCalls.length,
+      calls,
+      reason: 'no re-lock, no [] on mid-game body change',
+    );
+    expect(play1Painter(tester).board.isHome(0), isTrue);
+    expect(
+      find.bySemanticsLabel('Hint, 2 left'),
+      findsOneWidget,
+      reason: 'hints_used never reset by surface change',
+    );
+    final g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: 'playable immediately, no second deadline',
+    );
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW09 Start sheet kept when body returns '
+      'portrait before tap; tap plays M', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+      advance: Duration.zero,
+    );
+    for (var i = 0; i < 40 && orientationCalls.where(isLockCall).isEmpty; i++) {
+      await pumpRealDb(tester);
+    }
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    setView215(tester, const Size(784.7, 359.8));
+    await tester.pump();
+    await pumpRealDb(tester);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Start'), findsOneWidget);
+    // Body back to portrait before the tap, then well
+    // past the original 1 s mark: the sheet-removal
+    // mutant (2.15(F)) and a fresh-deadline mutant both
+    // lose the sheet here.
+    setView215(tester, const Size(384, 785));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      find.text('Start'),
+      findsOneWidget,
+      reason: 'sheet kept until tapped, no new deadline',
+    );
+    expect(
+      orientationCalls.where(isRestoreCall),
+      isEmpty,
+      reason: 'lock never withdrawn under the sheet',
+    );
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.bySemanticsLabel('Scroll pieces right'),
+      findsOneWidget,
+      reason: 'surface of the body at tap time: portrait is M',
+    );
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    final g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(play1Painter(tester).dragPieceId, isNotNull);
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW10 page 0 first landscape, offset and '
+      'page kept clamped across surfaces', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.bySemanticsLabel('Scroll pieces right'));
+    await tester.pump(const Duration(milliseconds: 400));
+    final offset = play1Painter(tester).trayScrollOffset;
+    expect(offset, greaterThan(0), reason: 'precondition: scrolled M');
+    setView215(tester, const Size(784.7, 359.8));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.bySemanticsLabel('Page 1 of 5'),
+      findsOneWidget,
+      reason: 'page 0 at first landscape entry of the route',
+    );
+    await tester.tap(find.bySemanticsLabel('Next page'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.bySemanticsLabel('Page 2 of 5'), findsOneWidget);
+    setView215(tester, const Size(384, 785));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      moreOrLessEquals(offset, epsilon: 0.5),
+      reason: 'M offset kept in session, clamped not reset',
+    );
+    setView215(tester, const Size(784.7, 359.8));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      find.bySemanticsLabel('Page 2 of 5'),
+      findsOneWidget,
+      reason: 'page kept clamped, not reset to 0',
+    );
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW11 clock: no save in the wait, restored '
+      'elapsed continues, never reset across surfaces', (tester) async {
+    final h = tester.ensureSemantics();
+    final before = save215('pw11');
+    await tester.runAsync(() => dao.saveInProgress(before));
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      id: 'pw11',
+      initialSave: before,
+      waitDealt: false,
+      advance: Duration.zero,
+    );
+    for (var i = 0; i < 40 && orientationCalls.where(isLockCall).isEmpty; i++) {
+      await pumpRealDb(tester);
+    }
+    await tester.pump(const Duration(milliseconds: 900));
+    await pumpRealDb(tester);
+    var stored = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
+    expect(
+      stored!.updatedAt,
+      before.updatedAt,
+      reason: 'no interaction, no clock, no save in the 1 s wait',
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    // A real move writes the save: elapsed continues
+    // from 61000 (reset mutant red), hints stay 1.
+    // Limit declared: the solve clock is a real
+    // Stopwatch, fake pumps cannot prove the exact
+    // start millisecond; PW12 pins playability at the
+    // boundary and this case pins no-write/no-reset.
+    await placeHomeViaSemantics(
+      tester,
+      play1Painter(tester).trayOrder.order.firstWhere((p) => p != 0),
+    );
+    await pumpRealDb(tester);
+    stored = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
+    expect(stored!.elapsedMs, greaterThanOrEqualTo(61000));
+    expect(stored.elapsedMs, lessThan(61000 + 60000));
+    expect(stored.hintsUsed, 1);
+    setView215(tester, const Size(784.7, 359.8));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    setView215(tester, const Size(384, 785));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await placeHomeViaSemantics(
+      tester,
+      play1Painter(tester).trayOrder.order.firstWhere(
+        (p) => !play1Painter(tester).board.isPlaced(p),
+      ),
+    );
+    await pumpRealDb(tester);
+    final after = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
+    expect(
+      after!.elapsedMs,
+      greaterThanOrEqualTo(stored.elapsedMs),
+      reason: 'surface changes never reset or stop the clock',
+    );
+    expect(after.hintsUsed, 1);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW12 1 s boundary both sides, no [], no '
+      'repeating timer', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+      advance: Duration.zero,
+    );
+    // Lock observed with zero fake time advanced (real
+    // DB pumps only), so the deadline is 1000 ms from
+    // here within one frame.
+    for (var i = 0; i < 40 && orientationCalls.where(isLockCall).isEmpty; i++) {
+      await pumpRealDb(tester);
+    }
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    await tester.pump(const Duration(milliseconds: 950));
+    final early = trayRects(tester);
+    if (early.isNotEmpty) {
+      final g0 = await tester.startGesture(early.first.center);
+      await g0.moveBy(const Offset(0, -30));
+      await tester.pump();
+      expect(
+        play1Painter(tester).dragPieceId,
+        isNull,
+        reason: '950 ms: still waiting, inert',
+      );
+      await g0.cancel();
+      await tester.pump();
+    }
+    expect(find.text('Start'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 150));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      orientationCalls.where(isRestoreCall),
+      isEmpty,
+      reason: 'deadline never calls []: late rotation stays possible',
+    );
+    final g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: '1100 ms: playable M, no extra wait',
+    );
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    final calls = orientationCalls.length;
+    await tester.pump(const Duration(seconds: 5));
+    expect(
+      orientationCalls.length,
+      calls,
+      reason: 'no repeating timer re-locking or restoring',
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW13 7 dp panorama slop never leaks into '
+      'stuck M: 8/17 dp no grab, 19 dp grabs', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      waitDealt: false,
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    var g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -8));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNull,
+      reason: '8 dp grabs in the panorama tray, never in M',
+    );
+    await g.moveBy(const Offset(0, -9));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNull,
+      reason: '17 dp: M candidate past 12, grab only at 18',
+    );
+    await g.moveBy(const Offset(0, -2));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: '19 dp: M grab law on the stuck surface',
+    );
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW14 hint in stuck M scrolls the strip, '
+      'never flips a page', (tester) async {
+    final h = tester.ensureSemantics();
+    await pump215(
+      tester,
+      view: const Size(384, 785),
+      imgW: 1212,
+      imgH: 500,
+      framing: JigsawFraming.originalRatio,
+      id: 'pw14',
+      initialSave: save215('pw14', hints: 0),
+      waitDealt: false,
+    );
+    await tester.pump(const Duration(milliseconds: 900));
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.bySemanticsLabel('Scroll pieces right'));
+    await tester.pump(const Duration(milliseconds: 400));
+    final first = play1Painter(tester).trayOrder.order.firstWhere(
+      (p) => !play1Painter(tester).board.isPlaced(p),
+    );
+    expect(
+      visibleTrayPieceRect(tester, first),
+      isNull,
+      reason: 'precondition: scrolled away from the hint piece',
+    );
+    await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      visibleTrayPieceRect(tester, first),
+      isNotNull,
+      reason: 'hint scrolls M to the piece (2.15(B))',
+    );
+    expect(
+      find.bySemanticsLabel('Next page'),
+      findsNothing,
+      reason: 'no page surface to flip in stuck M',
+    );
+    expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1700));
+    h.dispose();
+  });
 }
