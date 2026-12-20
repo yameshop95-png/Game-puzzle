@@ -210,7 +210,7 @@ class JigsawPlayScreen extends StatefulWidget {
 }
 
 class _JigsawPlayScreenState extends State<JigsawPlayScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   late final Board _board;
 
   /// The dealt tray (PLAY-1 sections 2.7, 2.13(A)):
@@ -479,6 +479,39 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// true while the body is stuck portrait; the
   /// surface is then chosen by the body (2.15).
   bool get _panoramaLock => _orientationLock?.panoramaLock ?? false;
+
+  /// The 260 ms strip compaction slide (section
+  /// 2.12): an AnimationController, never a Timer,
+  /// so nothing is left pending when a route or a
+  /// test ends mid-slide; painter only, ease-out.
+  late final AnimationController _slide =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 260),
+      )..addListener(() {
+        if (mounted) setState(() {});
+      });
+  Map<int, int> _slideSlots = const {};
+
+  /// Starts the slide from the strip as it stood
+  /// before a board change: every piece still in the
+  /// strip whose slot moved slides from its old slot;
+  /// a piece that just came back stands in its own
+  /// relative place and the pieces after it make room.
+  void _beginSlide(List<int> before) {
+    final after = _trayOrderOrNull == null ? const <int>[] : _stripIds;
+    final slots = <int, int>{};
+    for (var i = 0; i < after.length; i++) {
+      final was = before.indexOf(after[i]);
+      if (was >= 0 && was != i) slots[after[i]] = was - i;
+    }
+    _slideSlots = slots;
+    if (slots.isEmpty) {
+      _slide.stop();
+      return;
+    }
+    _slide.forward(from: 0);
+  }
 
   int? _selectedPieceId;
   double _maxTravel = 0;
@@ -828,6 +861,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     _hintTimer?.cancel();
     _inertiaTimer?.cancel();
     _rotationDeadline?.cancel();
+    _slide.dispose();
     // Every exit restores the unrestricted default
     // while the token is still this route's; a
     // replaced route restores nothing (section 2.11).
@@ -840,10 +874,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       if (_board.isPlaced(id)) id,
   });
 
-  /// The unplaced piece whose touch rect owns [pos] on
-  /// [layout], or null. Touch is the slot rect, never
-  /// the silhouette: a neighbour's overhanging tab can
-  /// never steal a touch (sections 2.1, 2.12).
   /// A panorama slot stands on the page only whole
   /// (section 2.11: whole rows per page). The next
   /// row's touch rect reaches into the 6 dp bottom
@@ -854,6 +884,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       touch.right <= frame.right + 1e-6 &&
       touch.bottom <= frame.bottom + 1e-6;
 
+  /// The unplaced piece whose touch rect owns [pos] on
+  /// [layout], or null. Touch is the slot rect, never
+  /// the silhouette: a neighbour's overhanging tab can
+  /// never steal a touch (sections 2.1, 2.12).
   int? _trayPieceAt(PlayLayout layout, Offset pos) {
     switch (layout) {
       case StripPlayLayout():
@@ -1138,8 +1172,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       justCompleted = _resolvePlacement(pieceId, target);
     } else if (_board.isPlaced(pieceId) &&
         layout.trayDropRect.contains(centre)) {
+      final before = _stripIds;
       UnplacePiece(pieceId).apply(_board);
       _boardVersion++;
+      _beginSlide(before);
       _enqueueSavePoint();
     }
     setState(() {
@@ -1183,8 +1219,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// piece is announced too, after the dragged
   /// piece's own announcement.
   bool _resolvePlacement(int pieceId, CellPos target) {
+    final before = _stripIds;
     final result = PlacePiece(pieceId, target).apply(_board);
     _boardVersion++;
+    _beginSlide(before);
     if (result.isCorrect) {
       _announce('Piece ${_trayOrder.indexOf(pieceId) + 1} placed correctly');
     }
@@ -1959,6 +1997,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                           dragBodySize: _dragBodySize,
                           trayPathCache: _trayPathCache,
                           trayPage: _trayPage,
+                          slideSlots: _slideSlots,
+                          slideProgress: Curves.easeOut.transform(_slide.value),
                           framing: widget.asset.jigsawFraming,
                           focalX: widget.asset.focalX,
                           focalY: widget.asset.focalY,

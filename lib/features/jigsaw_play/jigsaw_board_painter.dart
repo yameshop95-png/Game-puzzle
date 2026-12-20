@@ -180,6 +180,15 @@ class JigsawBoardPainter extends CustomPainter {
   /// Panorama page (section 2.11); unused elsewhere.
   final int trayPage;
 
+  /// The 260 ms compaction slide (section 2.12),
+  /// painter only: piece id to how many strip slots
+  /// it stood from its final slot when the board
+  /// changed, and the eased progress 0..1. Hit test
+  /// and semantics never read either -- they stand on
+  /// the final positions from the first frame.
+  final Map<int, int> slideSlots;
+  final double slideProgress;
+
   /// Design tokens for the board bed, grid and
   /// tray colours (contract UI-1 §2 D2). Defaults
   /// to the light set so existing constructions
@@ -214,6 +223,8 @@ class JigsawBoardPainter extends CustomPainter {
     this.dragBodySize,
     this.trayPathCache,
     this.trayPage = 0,
+    this.slideSlots = const {},
+    this.slideProgress = 1,
     this.framing = JigsawFraming.full,
     this.focalX = 0,
     this.focalY = 0,
@@ -396,7 +407,12 @@ class JigsawBoardPainter extends CustomPainter {
         final ids = _stripIds;
         for (var i = 0; i < ids.length; i++) {
           if (ids[i] == dragPieceId) continue;
-          final body = layout.strip.slotBodyRect(i, trayScrollOffset);
+          final slots = slideSlots[ids[i]] ?? 0;
+          final body = layout.strip
+              .slotBodyRect(i, trayScrollOffset)
+              .shift(
+                Offset(slots * layout.strip.pitchW * (1 - slideProgress), 0),
+              );
           if (body.right < layout.pieceArea.left - 40 ||
               body.left > layout.pieceArea.right + 40) {
             continue;
@@ -573,6 +589,8 @@ class JigsawBoardPainter extends CustomPainter {
       oldDelegate.dragCenter != dragCenter ||
       oldDelegate.dragBodySize != dragBodySize ||
       oldDelegate.trayPage != trayPage ||
+      oldDelegate.slideSlots != slideSlots ||
+      oldDelegate.slideProgress != slideProgress ||
       oldDelegate.hintCell != hintCell ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.trayScrollOffset != trayScrollOffset ||
