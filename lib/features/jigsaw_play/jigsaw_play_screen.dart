@@ -30,7 +30,7 @@ import 'play1_geometry.dart'
         stripInertiaOffsets,
         stripPieces,
         useHint;
-import 'play_layout.dart';
+import 'jigsaw_layout.dart';
 
 /// Which area owns the active pointer, decided at the
 /// down point and never re-decided (PLAY-1 section 2.12).
@@ -518,8 +518,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
 
   /// Strip offset: session-only, never saved, clamped in
   /// build to the current strip (section 2.12).
-  double _trayScroll = 0;
-  double _downTrayScroll = 0;
+  double _stripOffset = 0;
+  double _downStripOffset = 0;
 
   /// The layout computed by the latest build, so the
   /// pointer machine between builds reads the same
@@ -531,7 +531,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
 
   PlayLayout get _geometry =>
       _layout ??
-      playLayoutFor(
+      jigsawLayoutFor(
         body: const Size(390, 788),
         ar: _aspectRatio ?? 1,
         gridSize: widget.gridSize,
@@ -899,7 +899,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       case StripPlayLayout():
         if (!layout.pieceArea.contains(pos)) return null;
         final index =
-            ((pos.dx - layout.strip.stripRect.left + _trayScroll) /
+            ((pos.dx - layout.strip.stripRect.left + _stripOffset) /
                     layout.strip.pitchW)
                 .floor();
         final ids = _stripIds;
@@ -930,7 +930,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     switch (layout) {
       case StripPlayLayout():
         final index = _stripIds.indexOf(pieceId);
-        return index < 0 ? null : layout.strip.slotBodyRect(index, _trayScroll);
+        return index < 0
+            ? null
+            : layout.strip.slotBodyRect(index, _stripOffset);
       case GridPlayLayout():
         final slot = _trayOrder.indexOf(pieceId);
         return slot < 0 || slot >= layout.grid.slots.length
@@ -975,7 +977,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       _activePointer = event.pointer;
       _pointerKind = kind;
       _downPos = pos;
-      _downTrayScroll = _trayScroll;
+      _downStripOffset = _stripOffset;
     }
 
     if (layout.boardRect.contains(pos)) {
@@ -1057,8 +1059,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         case StripGesture.scroll:
           final maxScroll = layout.strip.maxScrollFor(_stripIds.length);
           setState(() {
-            _trayScroll =
-                (_downTrayScroll - (event.localPosition.dx - _downPos.dx))
+            _stripOffset =
+                (_downStripOffset - (event.localPosition.dx - _downPos.dx))
                     .clamp(0.0, maxScroll);
           });
         case StripGesture.grab:
@@ -1099,7 +1101,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   void _startInertia(StripPlayLayout layout, Duration releaseStamp) {
     final stillMs = (releaseStamp - _lastMoveStamp).inMilliseconds;
     final offsets = stripInertiaOffsets(
-      offset: _trayScroll,
+      offset: _stripOffset,
       lastDx: _lastDx,
       maxScroll: layout.strip.maxScrollFor(_stripIds.length),
       stillMsBeforeRelease: stillMs < 0 ? 0 : stillMs,
@@ -1112,7 +1114,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         timer.cancel();
         return;
       }
-      setState(() => _trayScroll = offsets[index++]);
+      setState(() => _stripOffset = offsets[index++]);
       if (index >= offsets.length) timer.cancel();
     });
   }
@@ -1355,7 +1357,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         case StripPlayLayout():
           final index = _stripIds.indexOf(piece);
           if (index >= 0) {
-            _trayScroll = (index * layout.strip.pitchW).clamp(
+            _stripOffset = (index * layout.strip.pitchW).clamp(
               0.0,
               layout.strip.maxScrollFor(_stripIds.length),
             );
@@ -1429,7 +1431,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         StripPlayLayout() => () {
           final index = _stripIds.indexOf(id);
           if (index < 0) return null;
-          final touch = layout.strip.slotTouchRect(index, _trayScroll);
+          final touch = layout.strip.slotTouchRect(index, _stripOffset);
           final seen = touch.intersect(layout.pieceArea);
           return seen.isEmpty ? null : seen;
         }(),
@@ -1510,7 +1512,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         void go(double delta) {
           _inertiaTimer?.cancel();
           setState(
-            () => _trayScroll = (_trayScroll + delta).clamp(0.0, maxScroll),
+            () => _stripOffset = (_stripOffset + delta).clamp(0.0, maxScroll),
           );
         }
 
@@ -1520,13 +1522,13 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
           row.right - 72,
           row.center.dy + 3,
         );
-        final fraction = maxScroll <= 0 ? 0.0 : _trayScroll / maxScroll;
+        final fraction = maxScroll <= 0 ? 0.0 : _stripOffset / maxScroll;
         return [
           _trayButton(
             rect: Rect.fromLTWH(row.left, row.top, 64, 48),
             label: 'Scroll pieces left',
             icon: Icons.chevron_left,
-            enabled: _trayScroll > 0,
+            enabled: _stripOffset > 0,
             onPressed: () => go(-step),
             tokens: tokens,
           ),
@@ -1534,7 +1536,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             rect: Rect.fromLTWH(row.right - 64, row.top, 64, 48),
             label: 'Scroll pieces right',
             icon: Icons.chevron_right,
-            enabled: _trayScroll < maxScroll,
+            enabled: _stripOffset < maxScroll,
             onPressed: () => go(step),
             tokens: tokens,
           ),
@@ -1950,7 +1952,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 if (_isOriginalRatio && _aspectRatio == null) {
                   return const SizedBox.expand();
                 }
-                final layout = playLayoutFor(
+                final layout = jigsawLayoutFor(
                   body: constraints.biggest,
                   ar: _aspectRatio ?? 1,
                   gridSize: widget.gridSize,
@@ -1965,7 +1967,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 // the new axis's legal range (contract
                 // LAND-1 §2.4, LAN-T1-08).
                 if (layout is StripPlayLayout && _trayOrderOrNull != null) {
-                  _trayScroll = _trayScroll.clamp(
+                  _stripOffset = _stripOffset.clamp(
                     0.0,
                     layout.strip.maxScrollFor(_stripIds.length),
                   );
@@ -1990,7 +1992,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                           dragCenter: _dragCenter,
                           hintCell: _hintCell,
                           selectedPieceId: _selectedPieceId,
-                          trayScrollOffset: _trayScroll,
+                          trayScrollOffset: _stripOffset,
                           boardVersion: _boardVersion,
                           tokens: PaperFoxTokens.of(context),
                           layout: layout,

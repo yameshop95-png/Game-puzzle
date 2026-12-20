@@ -7,7 +7,7 @@ import '../../engine/jigsaw/board.dart';
 import '../../services/asset_loader.dart' show JigsawFraming;
 import '../../theme/paper_fox_tokens.dart';
 import 'play1_geometry.dart' show snapCellForCenter, stripPieces;
-import 'play_layout.dart';
+import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 
@@ -239,7 +239,7 @@ class JigsawBoardPainter extends CustomPainter {
     final gridSize = board.gridSize;
     final layout =
         this.layout ??
-        playLayoutFor(
+        jigsawLayoutFor(
           body: size,
           ar: 1,
           gridSize: gridSize,
