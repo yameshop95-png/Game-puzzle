@@ -22,12 +22,14 @@ enum PlayOrientationDecision {
   /// never carries into this one.
   unlocked,
 
-  /// The physical display could not be read at route
-  /// entry. Section 2.11 is explicit: stop and
-  /// present this state, never substitute the app
-  /// window for the display. No orientation request
-  /// was made for the verdict; the screen must not
-  /// start play on a guessed surface.
+  /// A panorama candidate (section 2.11 (a)) whose
+  /// physical display could not be read at route
+  /// entry: stop and present this state, never
+  /// substitute the app window for the display. No
+  /// orientation request was made for the verdict;
+  /// the screen must not start play on a guessed
+  /// surface. Every other game is decided by (a)
+  /// alone and plays [unlocked].
   displayUnavailable,
 }
 
@@ -185,7 +187,21 @@ class PlayOrientationLock {
     final decided = _decision;
     if (decided != null) return decided;
     final sd = _shortestDisplayDp;
-    if (sd == null) {
+    // Section 2.11 (a) alone, through the one predicate:
+    // with Sd = 0 and Lc = infinity part (b) always holds,
+    // so this is true exactly when framing/ratio make the
+    // game a panorama candidate. Only then does the
+    // verdict need Sd; every other game is decided by
+    // (a) and plays unlocked, display read or not
+    // (sections 2.2, 2.11: every other game keeps its
+    // path).
+    final candidate = isPanoramaLock(
+      ar: ar,
+      originalRatio: originalRatio,
+      shortestDisplayDp: 0,
+      longestWindowDp: double.infinity,
+    );
+    if (sd == null && candidate) {
       // Section 2.11: stop and present, never
       // substitute the window. No request is made;
       // release() still restores the default if this
@@ -193,12 +209,14 @@ class PlayOrientationLock {
       // cannot leak past this route's exit.
       return _decision = PlayOrientationDecision.displayUnavailable;
     }
-    final locked = isPanoramaLock(
-      ar: ar,
-      originalRatio: originalRatio,
-      shortestDisplayDp: sd,
-      longestWindowDp: _longestWindowDp,
-    );
+    final locked =
+        sd != null &&
+        isPanoramaLock(
+          ar: ar,
+          originalRatio: originalRatio,
+          shortestDisplayDp: sd,
+          longestWindowDp: _longestWindowDp,
+        );
     _decision = locked
         ? PlayOrientationDecision.panoramaLocked
         : PlayOrientationDecision.unlocked;
