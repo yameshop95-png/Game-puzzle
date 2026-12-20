@@ -26,6 +26,7 @@
 // and TrayOrder.shuffled, which 2.13(A) keeps as the
 // decode-failure fallback only; it does not pin the
 // screen order, so it needs no 2.13(C) rewrite.
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'dart:ui';
@@ -50,66 +51,113 @@ bool overlaps(Rect a, Rect b) =>
     a.top < b.bottom - 1e-9 &&
     b.top < a.bottom - 1e-9;
 
+/// Section 2.12 baseline, recomputed independently in
+/// the test from the contract words (cap-8 / 92 / 96*ar,
+/// tab term, phase-3 degradation) so the 2.17 sweep can
+/// assert invariants against it without trusting the
+/// implementation's own baseline. Never used to derive
+/// an expected enlarged size: those are pinned numbers.
+({double pw, double ph, double areaH, double bw, double bh, bool phase3})
+_baseline212(double w, double h, double ar) {
+  var pw = math.min((w - 16) / 3 - 8, math.min(92.0, 96 * ar));
+  var ph = pw / ar;
+  final tab = 0.20 * math.sqrt(pw * ph);
+  var areaH = math.max(76.0, math.max(ph + 24, ph + 2 * tab + 2));
+  var availH = h - 24 - (areaH + 48);
+  final phase3 = availH < 180;
+  if (phase3) {
+    areaH = math.min(areaH, math.max(64.0, h - 24 - 180 - 48));
+    ph = math.min(ph, (areaH - 2) / (1 + 0.4 * math.sqrt(ar)));
+    pw = ph * ar;
+    availH = h - 24 - (areaH + 48);
+  }
+  final bw = math.min(w - 16, math.min(640.0, availH * ar));
+  return (pw: pw, ph: ph, areaH: areaH, bw: bw, bh: bw / ar, phase3: phase3);
+}
+
 void main() {
   group('PLAY-T1-M strip geometry', () {
-    test('PLAY-T1-M01 A23 square: tab term makes strip 178.8', () {
+    test('PLAY-T1-M01 A23 square 120dp: tab term makes areaH 170, '
+        'strip 218', () {
+      // Section 2.17(C): baseline 92, slack 158.2, the
+      // enlargement is NOT blocked by cap-8 = 114.67
+      // (keeping cap-8 in step 3 is the 2.17(F) mutant
+      // and goes red at 114.67 here). Dropping the tab
+      // term gives areaH max(76, 120+24) = 144, red
+      // against 170.
       final l = stripLayoutFor(a23Portrait, 1, 6);
       expectSize(l.boardRect.size, 368, 368);
       expect(l.boardRect.left, closeTo(8, eps));
-      expect(l.boardRect.top, closeTo(87.1, eps));
-      expectSize(l.pieceSize, 92, 92);
-      expect(l.areaH, closeTo(130.8, eps));
-      expect(l.stripRect.height, closeTo(178.8, eps));
-      expect(l.pitchW, closeTo(104, eps));
+      expect(l.boardRect.top, closeTo(67.5, eps));
+      expectSize(l.pieceSize, 120, 120);
+      expect(l.areaH, closeTo(170, eps));
+      expect(l.stripRect.height, closeTo(218, eps));
+      expect(l.pitchW, closeTo(132, eps));
     });
 
-    test('PLAY-T1-M02 A23 garden/space/a1p23 match contract table', () {
+    test('PLAY-T1-M02 A23 garden/space/a1p23 match 2.17 table', () {
+      // Garden eats all 28.67 dp of slack (board top 8);
+      // a constant-only 92/96 -> 120 mutant with no slack
+      // cap shrinks its board and goes red. Space is the
+      // zero-slack witness: not one number moves.
       final garden = stripLayoutFor(a23Portrait, 0.740, 6);
       expectSize(garden.boardRect.size, 368, 497.30);
-      expectSize(garden.pieceSize, 71.04, 96);
+      expectSize(garden.pieceSize, 86.82, 117.33);
+      expect(garden.boardRect.top, closeTo(8, eps));
+      expect(garden.pitchW, closeTo(98.82, eps));
       final space = stripLayoutFor(a23Portrait, 0.601, 6);
       expectSize(space.boardRect.size, 318.07, 529.23);
       expectSize(space.pieceSize, 57.70, 96);
       final train = stripLayoutFor(a23Portrait, 1.5842, 6);
       expectSize(train.boardRect.size, 368, 232.29);
-      expectSize(train.pieceSize, 92, 58.07);
+      expectSize(train.pieceSize, 120, 75.75);
+      expect(train.pitchW, closeTo(132, eps));
     });
 
-    test('PLAY-T1-M03 board cap 640 on tablet audit body', () {
+    test('PLAY-T1-M03 board cap 640 on tablet audit body, body 120', () {
       final l = stripLayoutFor(const Size(834, 1032), 1, 6);
       expectSize(l.boardRect.size, 640, 640);
+      expectSize(l.pieceSize, 120, 120);
+      expect(l.pitchW, closeTo(132, eps));
     });
 
-    test('PLAY-T1-M04 phase-3 short body: strip floor 112, touch >=48', () {
+    test('PLAY-T1-M04 phase-3 short body: strip floor 112, touch >=48, '
+        'degraded body 44.29 unchanged', () {
       final l = stripLayoutFor(const Size(428, 304), 1, 6);
       expect(l.stripRect.height, closeTo(112, eps));
       expect(l.areaH, closeTo(64, eps));
       expectSize(l.boardRect.size, 168, 168);
+      expectSize(l.pieceSize, 44.29, 44.29);
       expect(l.pitchW, greaterThanOrEqualTo(48));
       expect(l.areaH, greaterThanOrEqualTo(48));
     });
 
-    test('PLAY-T1-M05 JP-28 body 320x568 does not crash, real geometry', () {
+    test('PLAY-T1-M05 JP-28 body 320x568: body 120, board 304', () {
       final l = stripLayoutFor(const Size(320, 568), 1, 6);
       expectSize(l.boardRect.size, 304, 304);
+      expectSize(l.pieceSize, 120, 120);
       expect(l.stripRect.bottom, closeTo(560, eps));
     });
 
-    test('PLAY-T1-M06 sweep: touch >=48, board positive and inside', () {
+    test('PLAY-T1-M06 sweep: touch >=48, board inside, and every '
+        '2.17 invariant against the independent 2.12 baseline', () {
       // Domain is the contract 2.12 sweep domain
       // (W 280-1100 x H 280-1200), coarser step here;
-      // 280 dp is inside the domain.
+      // 280 dp is inside the domain. Baseline
+      // comparisons use 1e-9 dp (2.17(B)(iii)): the board
+      // is EXACTLY the baseline board in every case, the
+      // body never shrinks, 120 caps both axes, one piece
+      // always scrolls fully into view, and a phase-3
+      // case is the baseline unchanged.
       for (var w = 280.0; w <= 1100; w += 40) {
         for (var h = 280.0; h <= 1200; h += 40) {
           for (final ar in [0.55, 0.74, 1.0, 1.5842, 2.4242]) {
             final l = stripLayoutFor(Size(w, h), ar, 6);
-            expect(
-              l.pitchW,
-              greaterThanOrEqualTo(48 - 1e-9),
-              reason: '$w x $h ar $ar',
-            );
-            expect(l.areaH, greaterThanOrEqualTo(48 - 1e-9));
-            expect(l.boardRect.width, greaterThan(0));
+            final b = _baseline212(w, h, ar);
+            final why = '$w x $h ar $ar';
+            expect(l.pitchW, greaterThanOrEqualTo(48 - 1e-9), reason: why);
+            expect(l.areaH, greaterThanOrEqualTo(48 - 1e-9), reason: why);
+            expect(l.boardRect.width, greaterThan(0), reason: why);
             expect(l.boardRect.right, lessThanOrEqualTo(w - 8 + 1e-9));
             expect(l.boardRect.left, greaterThanOrEqualTo(8 - 1e-9));
             expect(l.boardRect.top, greaterThanOrEqualTo(0));
@@ -119,7 +167,106 @@ void main() {
             );
             expect(l.stripRect.bottom, lessThanOrEqualTo(h + 1e-9));
             expect(l.boardRect.width / l.boardRect.height, closeTo(ar, 1e-9));
+            expect(l.boardRect.width, closeTo(b.bw, 1e-9), reason: why);
+            expect(l.boardRect.height, closeTo(b.bh, 1e-9), reason: why);
+            expect(
+              l.pieceSize.width,
+              greaterThanOrEqualTo(b.pw - 1e-9),
+              reason: why,
+            );
+            expect(
+              l.pieceSize.width,
+              lessThanOrEqualTo(120 + 1e-9),
+              reason: why,
+            );
+            expect(
+              l.pieceSize.height,
+              lessThanOrEqualTo(120 + 1e-9),
+              reason: why,
+            );
+            expect(l.pitchW, lessThanOrEqualTo(w - 16 + 1e-9), reason: why);
+            if (b.phase3) {
+              expect(l.pieceSize.width, closeTo(b.pw, 1e-9), reason: why);
+              expect(l.pieceSize.height, closeTo(b.ph, 1e-9), reason: why);
+              expect(l.areaH, closeTo(b.areaH, 1e-9), reason: why);
+            }
           }
+        }
+      }
+    });
+
+    test('PLAY-T1-M13 2.17(F) mutant cases: phase-3 slack, no phase-3 '
+        'rerun, zero slack, narrow body, height cap, 1e-9 slack', () {
+      // Enlarging phase 3 too: 360x300 Westminster has
+      // 22.1 dp of nominal slack under the strip floor
+      // and must stay 92 x 37.95 (mutant: 120 x 49.5).
+      // M04 cannot kill that mutant (428x304 slack 0).
+      var l = stripLayoutFor(const Size(360, 300), 2.4242, 6);
+      expectSize(l.pieceSize, 92, 37.95);
+      expectSize(l.boardRect.size, 344, 141.90);
+      expect(l.stripRect.height, closeTo(112, eps));
+      // Re-running phase 3 after enlarging: 280x340
+      // ar 1.70 ends with availH 158.6 < 180 and must
+      // keep body 120 (mutant: 96.1), board unchanged.
+      l = stripLayoutFor(const Size(280, 340), 1.70, 6);
+      expectSize(l.pieceSize, 120, 70.59);
+      expectSize(l.boardRect.size, 264, 155.29);
+      expect(l.pitchW, closeTo(132, eps));
+      // Enlarging at zero slack while the areaH floor 76
+      // binds: 400x340 ar 2.00 stays 92 (mutant: 94.5).
+      l = stripLayoutFor(const Size(400, 340), 2.00, 6);
+      expectSize(l.pieceSize, 92, 46);
+      expectSize(l.boardRect.size, 384, 192);
+      // Slack that is 0 in exact arithmetic but 2.8e-14
+      // in doubles (2.17(B)(i)): 560x380 ar 2.30 is 92,
+      // never 105.9.
+      l = stripLayoutFor(const Size(560, 380), 2.30, 6);
+      expectSize(l.pieceSize, 92, 40);
+      expectSize(l.boardRect.size, 533.6, 232);
+      // Dropping W-16-12: only red below W 148, so the
+      // pure-function case is pinned -- 140x600 square
+      // is 112 with pitch 124 = W-16 (mutant: 120/132,
+      // a piece could never scroll fully into view).
+      l = stripLayoutFor(const Size(140, 600), 1, 6);
+      expectSize(l.pieceSize, 112, 112);
+      expect(l.pitchW, closeTo(124, eps));
+      // Width-only cap (no 120*ar): 400x1200 ar 0.6 is
+      // height-capped at 72 x 120 (mutant height > 120).
+      l = stripLayoutFor(const Size(400, 1200), 0.6, 6);
+      expectSize(l.pieceSize, 72, 120);
+      expectSize(l.boardRect.size, 384, 640);
+    });
+
+    test('PLAY-T1-M14 the 120 cap does not leak: panorama B keeps 92, '
+        'landscape grid keeps its cell caps', () {
+      // B: the P03 body where kPanoramaTrayBodyMaxW is
+      // the binding term -- exactly 92, so a shared-
+      // constant mutant that raises B with M goes red.
+      final b = panoramaLayoutFor(const Size(784.7, 287.5), 1.8203, 4);
+      expectSize(b.pieceSize, 92.0, 50.54);
+      expect(b.pieceSize.width, lessThanOrEqualTo(92 + 1e-9));
+      // Grid: section 2.5 caps, not 120. Square/crop
+      // body gm <= 1.0 x cell gm and original <= 1.5 x,
+      // on roomy bodies where a 120 strip cap would
+      // otherwise let bodies grow past the cell cap.
+      for (final (body, ar, g, square) in [
+        (const Size(1112, 754), 1.0, 6, true),
+        (const Size(1280, 720), 1.0, 4, true),
+        (const Size(1112, 754), 1.5842, 6, false),
+        (const Size(1280, 720), 0.75, 6, false),
+      ]) {
+        final l = gridLayoutFor(body, ar, g, squareFraming: square);
+        expect(l, isNotNull, reason: '$body ar $ar g $g');
+        final cellGm = math.sqrt(
+          (l!.boardRect.width / g) * (l.boardRect.height / g),
+        );
+        for (final slot in l.slots) {
+          final gm = math.sqrt(slot.body.width * slot.body.height);
+          expect(
+            gm,
+            lessThanOrEqualTo((square ? 1.0 : 1.5) * cellGm + 1e-9),
+            reason: '$body ar $ar g $g: grid cell cap, never M 120',
+          );
         }
       }
     });
@@ -135,9 +282,11 @@ void main() {
       final l = stripLayoutFor(a23Portrait, 0.740, 6);
       // Contract 2.12: maxScroll =
       // max(0, n*pitchW - (W-16)); no end gap, no extra
-      // padding. pw = min(368/3-8, 92, 96*0.74) = 71.04,
-      // pitchW = max(48, pw+12) = 83.04, W-16 = 368.
-      expect(l.maxScrollFor(36), closeTo(36 * 83.04 - 368, eps));
+      // padding. Section 2.17 garden: body 86.8243 (all
+      // slack eaten), pitchW 98.8243, W-16 = 368, so
+      // maxScrollFor(36) = 3189.68 (2.17(E)).
+      expect(l.pitchW, closeTo(98.82, eps));
+      expect(l.maxScrollFor(36), closeTo(3189.68, 0.1));
       expect(l.maxScrollFor(2), 0);
       final first = l.slotTouchRect(0, 0);
       expect(first.width, closeTo(l.pitchW, eps));

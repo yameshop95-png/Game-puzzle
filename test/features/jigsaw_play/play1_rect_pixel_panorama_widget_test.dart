@@ -186,9 +186,10 @@ int _changed(_Shot a, _Shot b, Rect r) {
 /// a text rect or semantics box cannot stand in for the
 /// real touch area).
 Set<RenderObject> _tapTargets(Finder control) => {
-  for (final e in find
-      .descendant(of: control, matching: find.byType(RawGestureDetector))
-      .evaluate())
+  for (final e
+      in find
+          .descendant(of: control, matching: find.byType(RawGestureDetector))
+          .evaluate())
     if ((e.widget as RawGestureDetector).gestures.isNotEmpty) e.renderObject!,
 };
 
@@ -369,21 +370,31 @@ void main() {
     expect(c01.left, moreOrLessEquals(c00.right, epsilon: 0.5));
     expect(c10.top, moreOrLessEquals(c00.bottom, epsilon: 0.5));
     expect(c00.width, moreOrLessEquals(368 / 6, epsilon: 0.5));
-    // Strip: pitch 104 x areaH 130.8 (tab term kept:
-    // max(76,ph+24) would give 116 and go red here).
+    // Strip, section 2.17: pitch 132 x areaH 170 (tab
+    // term kept: max(76,ph+24) would give 144 and go red
+    // here). At 120 dp the 368 viewport holds exactly 2
+    // full slots plus 1 partial of 104 dp -- the old
+    // take(3)-all-equal assertion is wrong at this size,
+    // so the real rects are pinned one by one.
     final tray = trayRects(tester);
-    expect(tray.length, greaterThanOrEqualTo(3));
-    for (final r in tray.take(3)) {
-      expect(r.width, moreOrLessEquals(104, epsilon: 1));
-      expect(r.height, moreOrLessEquals(130.8, epsilon: 1));
+    expect(tray.length, 3, reason: '2 full + 1 partial, no ghost nodes');
+    for (final (i, w) in [(0, 132.0), (1, 132.0), (2, 104.0)]) {
+      final r = tray[i];
+      expect(r.width, moreOrLessEquals(w, epsilon: 1), reason: 'slot $i');
+      expect(r.height, moreOrLessEquals(170, epsilon: 1), reason: 'slot $i');
       expect(r.width, greaterThanOrEqualTo(47.999));
       expect(r.height, greaterThanOrEqualTo(47.999));
       expect(r.bottom, lessThanOrEqualTo(body.bottom));
     }
     expect(
       tray[1].left - tray[0].left,
-      moreOrLessEquals(104, epsilon: 1),
+      moreOrLessEquals(132, epsilon: 1),
       reason: 'slots contiguous, no hole at deal',
+    );
+    expect(
+      tray[2].left - tray[1].left,
+      moreOrLessEquals(132, epsilon: 1),
+      reason: 'the partial slot still starts one pitch on',
     );
     for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
       final r = tester.getRect(find.bySemanticsLabel(label));
@@ -406,7 +417,8 @@ void main() {
       'keep true ratio on A23', (tester) async {
     final h = tester.ensureSemantics();
     useView(tester, const Size(384, 785));
-    // Garden-like ar 0.74: 368 x 497.3, pitch 83.04.
+    // Garden-like ar 0.74: 368 x 497.3, section 2.17
+    // body 86.82 x 117.33 (all slack eaten), pitch 98.82.
     await pump(
       tester,
       imgW: 370,
@@ -416,7 +428,7 @@ void main() {
     var board = boardOf(tester, 3);
     expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
     expect(board.height, moreOrLessEquals(497.3, epsilon: 0.6));
-    expect(trayRects(tester).first.width, moreOrLessEquals(83.04, epsilon: 1));
+    expect(trayRects(tester).first.width, moreOrLessEquals(98.82, epsilon: 1));
     expect(
       find.bySemanticsLabel('Next page'),
       findsNothing,
@@ -574,11 +586,19 @@ void main() {
     expect(play1Painter(tester).board.isHome(order[1]), isTrue);
     await tester.pump(const Duration(milliseconds: 300));
     final after = trayRects(tester);
-    for (var i = 1; i < after.length && i < 4; i++) {
-      if (after[i].width < 100) break; // partial at the edge
+    // Section 2.17: pitch 132, and the partial slot at
+    // the edge is 104 dp wide, so the old "width < 100
+    // means partial" threshold is broken by design.
+    // Pin the real rects instead: 2 full + 1 partial,
+    // every slot one pitch after the previous.
+    expect(after.length, 3, reason: '2 full + 1 partial after compaction');
+    expect(after[0].width, moreOrLessEquals(132, epsilon: 1));
+    expect(after[1].width, moreOrLessEquals(132, epsilon: 1));
+    expect(after[2].width, moreOrLessEquals(104, epsilon: 1));
+    for (var i = 1; i < after.length; i++) {
       expect(
         after[i].left - after[i - 1].left,
-        moreOrLessEquals(104, epsilon: 1),
+        moreOrLessEquals(132, epsilon: 1),
         reason: 'no hole, no paper dot slot in M',
       );
     }
@@ -668,20 +688,162 @@ void main() {
       );
       expect(
         presses,
-        10,
-        reason: '$label: one 368 dp viewport per press, maxScroll 3376',
+        12,
+        reason:
+            '$label: one 368 dp viewport per press, '
+            'section 2.17 maxScroll 4384 (36 x 132 - 368)',
       );
     }
 
     await pressToEnd('Scroll pieces right');
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      moreOrLessEquals(4384, epsilon: 1),
+      reason: 'clamped exactly at maxScroll, no overscroll',
+    );
     final last = visibleTrayPieceRect(tester, order.last);
     expect(last, isNotNull, reason: 'last piece reached by real buttons');
-    expect(last!.width, moreOrLessEquals(104, epsilon: 1));
+    expect(last!.width, moreOrLessEquals(132, epsilon: 1));
     expect(last.height, greaterThanOrEqualTo(47.999));
     await pressToEnd('Scroll pieces left');
     final first = visibleTrayPieceRect(tester, order.first);
     expect(first, isNotNull, reason: 'first piece reached by real buttons');
-    expect(first!.width, moreOrLessEquals(104, epsilon: 1));
+    expect(first!.width, moreOrLessEquals(132, epsilon: 1));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R08 drag piece is cell size 1.0 on the FIRST '
+      'drag frame: no tray size, no shrink animation, light+dark', (
+    tester,
+  ) async {
+    final h = tester.ensureSemantics();
+    // Paul 21/12/2026, correcting any gradual reading:
+    // "co ngay luc nhac nhu contract" -- the piece
+    // shrinks the moment it is lifted, exactly as the
+    // contract says. Section 2.17 makes this visible:
+    // 6x6 square strip body 120, cell 368/6 = 61.33.
+    // Three mutants must go red here: keeping the strip
+    // size, animating the shrink over time, and keeping
+    // the strip size until the piece reaches the board.
+    // So the size is measured in pixels on the first
+    // frame a drag exists (pump with NO duration after
+    // the grab move), with the displayed centre ABOVE
+    // the board (body y 40; board top 67.5, 12 dp snap
+    // expansion 55.5, so no target outline and the piece
+    // has not "entered" the painting), and again one
+    // 16 ms frame later: an animation is still near 120
+    // on the first frame and a different size on the
+    // second. Probes sit near the corners, where tabs
+    // and sockets (central on each edge) cannot reach:
+    // 27 dp from the centre is inside the 61.33 body
+    // (half 30.67), 35 dp is outside it; 46 dp on the
+    // axes is past even a full tab (30.67 + 12.27).
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      useView(tester, const Size(384, 785));
+      await pump(tester, imgW: 600, imgH: 600, grid: 6, mode: mode);
+      final body = play1BodyRect(tester);
+      expect(
+        trayRects(tester).first.width,
+        moreOrLessEquals(132, epsilon: 1),
+        reason: '$mode precondition: 120 dp strip piece',
+      );
+      final g = await tester.startGesture(trayRects(tester).first.center);
+      await g.moveBy(const Offset(0, -13));
+      await tester.pump();
+      expect(
+        play1Painter(tester).dragPieceId,
+        isNull,
+        reason: '$mode 13 dp is only the vertical candidate',
+      );
+      // One move to the finger whose displayed centre
+      // (full 48 dp lift) is body (192, 40), then the
+      // first drag frame with no time passing.
+      final centre = body.topLeft + const Offset(192, 40);
+      await g.moveTo(centre + const Offset(0, 48));
+      await tester.pump();
+      expect(
+        play1Painter(tester).dragPieceId,
+        isNotNull,
+        reason: '$mode grabbed',
+      );
+      for (final frame in ['first', 'after 16 ms']) {
+        if (frame != 'first') {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        final shot = await _capture(tester);
+        for (final d in const [
+          Offset(0, 0),
+          Offset(27, 25),
+          Offset(-27, 25),
+          Offset(27, -25),
+          Offset(-27, -25),
+        ]) {
+          expect(
+            _dist(_px(shot, centre + d), _artPx),
+            lessThan(12),
+            reason: '$mode $frame frame: $d inside the 61.33 cell body',
+          );
+        }
+        for (final d in const [
+          Offset(35, 25),
+          Offset(-35, -25),
+          Offset(25, 35),
+          Offset(-25, -35),
+          Offset(46, 0),
+          Offset(-46, 0),
+          Offset(0, 46),
+        ]) {
+          expect(
+            _dist(_px(shot, centre + d), _artPx),
+            greaterThan(40),
+            reason:
+                '$mode $frame frame: $d outside a 61.33 piece; '
+                'a 120 dp strip-size or still-shrinking piece is '
+                'artwork here',
+          );
+        }
+      }
+      await g.cancel();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-R09 offset re-clamped when the body (and so '
+      'maxScroll) changes', (tester) async {
+    final h = tester.ensureSemantics();
+    // Section 2.17(F) mutant: offset not re-clamped after
+    // the pitch/viewport changes with the body. A23
+    // square at the end is 4384; the same game on a
+    // tablet portrait body (834 wide, pitch still 132)
+    // has maxScroll 36 x 132 - 818 = 3934, so an
+    // unclamped offset leaves the strip scrolled past
+    // its end.
+    useView(tester, const Size(384, 785));
+    await pump(tester, imgW: 600, imgH: 600, grid: 6);
+    final right = find.bySemanticsLabel('Scroll pieces right');
+    for (var i = 0; i < 40 && !play1IsDisabled(tester, right); i++) {
+      await tester.tap(right.first);
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      moreOrLessEquals(4384, epsilon: 1),
+    );
+    tester.view.physicalSize = const Size(834, 1088) * 2.75;
+    tester.view.display.size = const Size(834, 1088) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      play1Painter(tester).trayScrollOffset,
+      moreOrLessEquals(3934, epsilon: 1),
+      reason: 're-clamped to the new body maxScroll, not kept at 4384',
+    );
+    expect(
+      visibleTrayPieceRect(tester, play1Painter(tester).trayOrder.order.last),
+      isNotNull,
+      reason: 'the last piece is really on screen at the clamped end',
+    );
     h.dispose();
   });
 
@@ -1052,6 +1214,15 @@ void main() {
       );
       expect(t.height, greaterThanOrEqualTo(47.999));
     }
+    // Section 2.17 size, pinned here for the first time:
+    // stuck-portrait M is enlarged like a normal portrait
+    // game. ar 1212/500 = 2.424, body 120 x 49.50, pitch
+    // 132, areaH 82.33; 2 full slots + 1 partial 104.
+    expect(strip.length, 3, reason: '120dp M: 2 full + 1 partial');
+    expect(strip[0].width, moreOrLessEquals(132, epsilon: 1));
+    expect(strip[1].width, moreOrLessEquals(132, epsilon: 1));
+    expect(strip[2].width, moreOrLessEquals(104, epsilon: 1));
+    expect(strip[0].height, moreOrLessEquals(82.33, epsilon: 1));
     expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
     expect(find.bySemanticsLabel('Next page'), findsNothing);
     final g1 = await tester.startGesture(trayRects(tester).first.center);
@@ -1617,6 +1788,15 @@ void main() {
     // whichever order apply/decay takes. The band below
     // kills no-inertia, half and double mutants without
     // pinning that order.
+    // Index audit at 120 dp (2.17(E)): only 3 slots are
+    // visible (132 + 132 + 104 partial), so [2] is the
+    // partial slot -- its centre is still inside the
+    // strip and still touches the slot owner, and the
+    // -24 dp travel below stays on screen. [1] later is
+    // a full slot. No case in this file may index an M
+    // strip past [2] at A23 square; the [3] in UP01 is a
+    // panorama B page (8 slots) and is unaffected.
+    expect(trayRects(tester).length, 3);
     var g = await tester.startGesture(trayRects(tester)[2].center);
     // Pointer timeStamps follow the pump clock, so a feat
     // timing stillness from event timestamps or from the
