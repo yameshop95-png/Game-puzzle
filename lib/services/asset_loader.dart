@@ -21,15 +21,11 @@ const List<String> _requiredKeys = [
 ];
 
 /// How the jigsaw board frames a picture (contract
-/// CROP-1 §2.6). Only the two values of the 91-picture
-/// stage exist here: `"original_ratio"` is reserved for
-/// the 34-picture PR and must be rejected until the
-/// runtime can draw it; the loader rejects it (and any
-/// other value or type) with a [FormatException].
-/// PLAY-1 TEST-PR STUB: [originalRatio] exists only so
-/// the locked PLAY-1 widget tests compile; the loader
-/// still rejects the manifest string until the feat
-/// opens it with the runtime (contract section 2.9).
+/// CROP-1 §2.6, PLAY-1 §2.9). The loader accepts
+/// exactly `"full"`, `"focal_crop"` and
+/// `"original_ratio"` ([originalRatio], the picture
+/// at its true decoded ratio); any other value or
+/// type is rejected with a [FormatException].
 enum JigsawFraming { full, focalCrop, originalRatio }
 
 /// Một hình đã nạp từ manifest. Bất biến (contract S1-01, SA-4).
@@ -223,9 +219,12 @@ class AssetLoader {
         jigsawFraming = JigsawFraming.full;
       } else if (value == 'focal_crop') {
         jigsawFraming = JigsawFraming.focalCrop;
+      } else if (value == 'original_ratio') {
+        jigsawFraming = JigsawFraming.originalRatio;
       } else {
         throw const FormatException(
-          'manifest field "jigsaw_framing" must be "full" or "focal_crop"',
+          'manifest field "jigsaw_framing" must be "full", '
+          '"focal_crop" or "original_ratio"',
         );
       }
     }
