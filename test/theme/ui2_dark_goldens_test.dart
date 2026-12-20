@@ -36,6 +36,7 @@ import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_store.dart';
+import '../helpers/play1_widget_helper.dart';
 
 Future<void> _loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -393,6 +394,10 @@ void main() {
       ),
       dark: true,
     );
+    // PLAY-1 sections 2.7 and 2.13(A)(5): the fresh deal
+    // lands after decode, off the UI isolate; capture the
+    // dealt board, never whatever a fixed 30 ms caught.
+    await waitPlay1Dealt(tester);
     await expectLater(
       find.byType(JigsawPlayScreen),
       matchesGoldenFile('../goldens/jigsaw_play_dark.png'),
