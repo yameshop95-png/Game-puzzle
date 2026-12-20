@@ -122,6 +122,36 @@ final _artPx = (
   (_art.b * 255).round(),
 );
 
+/// Global rect of the first [digit] glyph inside [para],
+/// asserted inside the Text's own laid-out box. A count
+/// wrapped onto a clipped second line, faded, or cut by
+/// a softWrap:false clip still passes a whole-Text rect
+/// and didExceedMaxLines (no maxLines set), so the glyph
+/// itself is measured (2.15(E)/(F): count not cut).
+Rect _digitRect(RenderParagraph para, String digit) {
+  final at = para.text
+      .toPlainText(includeSemanticsLabels: false)
+      .indexOf(digit);
+  expect(at, greaterThanOrEqualTo(0), reason: 'digit $digit in the count');
+  final boxes = para.getBoxesForSelection(
+    TextSelection(baseOffset: at, extentOffset: at + 1),
+  );
+  expect(boxes, isNotEmpty, reason: 'digit $digit laid out');
+  final local = boxes.first.toRect();
+  expect(
+    local.left >= -0.01 &&
+        local.top >= -0.01 &&
+        local.right <= para.size.width + 0.01 &&
+        local.bottom <= para.size.height + 0.01,
+    isTrue,
+    reason: 'digit $digit inside its laid-out Text: $local vs ${para.size}',
+  );
+  return Rect.fromPoints(
+    para.localToGlobal(local.topLeft),
+    para.localToGlobal(local.bottomRight),
+  );
+}
+
 /// Pixels inside [r] that differ between two shots.
 int _changed(_Shot a, _Shot b, Rect r) {
   var n = 0;
@@ -138,6 +168,21 @@ int _changed(_Shot a, _Shot b, Rect r) {
   }
   return n;
 }
+
+/// The tap recognizers a finger can really fire inside
+/// [control]: every GestureDetector/InkWell under the
+/// labelled node (a RawGestureDetector with at least one
+/// recognizer). A painted box, a Text or a bare
+/// pointer listener inside the node absorbs a hit but
+/// fires nothing, so it never counts as touch (2.15(F):
+/// a text rect or semantics box cannot stand in for the
+/// real touch area).
+Set<RenderObject> _tapTargets(Finder control) => {
+  for (final e in find
+      .descendant(of: control, matching: find.byType(RawGestureDetector))
+      .evaluate())
+    if ((e.widget as RawGestureDetector).gestures.isNotEmpty) e.renderObject!,
+};
 
 void main() {
   late Directory dir;
@@ -1146,21 +1191,10 @@ void main() {
         expect(win.contains(r.center), isTrue, reason: '$label in frame');
       }
       // True when the binding's real hit test at [pt]
-      // reaches [root] or anything under it: the finger,
-      // not the semantics box.
-      bool hits(RenderObject root, Offset pt) {
-        for (final e in tester.hitTestOnBinding(pt).path) {
-          final target = e.target;
-          if (target is RenderObject) {
-            RenderObject? x = target;
-            while (x != null) {
-              if (identical(x, root)) return true;
-              x = x.parent;
-            }
-          }
-        }
-        return false;
-      }
+      // reaches one of the control's tap recognizers
+      // (_tapTargets): the finger, not the semantics box.
+      bool hits(Set<RenderObject> taps, Offset pt) =>
+          tester.hitTestOnBinding(pt).path.any((e) => taps.contains(e.target));
 
       final rects = <String, Rect>{};
       for (final label in ['Preview', 'Hint, 3 left', 'Sound']) {
@@ -1178,7 +1212,8 @@ void main() {
           isTrue,
           reason: '$label fully in frame, not just its centre: $r',
         );
-        final root = f.evaluate().first.renderObject!;
+        final root = _tapTargets(f);
+        expect(root, isNotEmpty, reason: '$label has a real tap recognizer');
         expect(hits(root, r.center), isTrue, reason: '$label centre hits');
         // Real hit extent along the centre lines, sampled
         // every 0.5 dp a little past the semantics box;
@@ -1246,7 +1281,7 @@ void main() {
       );
       final shot = await _capture(tester);
       for (final e in counts) {
-        final r = tester.getRect(find.byElementPredicate((x) => x == e));
+        final r = _digitRect(e.renderObject! as RenderParagraph, '3');
         expect(
           r.left >= win.left &&
               r.top >= win.top &&
@@ -1732,19 +1767,8 @@ void main() {
       reason: 'scale 2.0 no overflow anywhere: $where',
     );
     final win = Offset.zero & view;
-    bool hits(RenderObject root, Offset pt) {
-      for (final e in tester.hitTestOnBinding(pt).path) {
-        final target = e.target;
-        if (target is RenderObject) {
-          RenderObject? x = target;
-          while (x != null) {
-            if (identical(x, root)) return true;
-            x = x.parent;
-          }
-        }
-      }
-      return false;
-    }
+    bool hits(Set<RenderObject> taps, Offset pt) =>
+        tester.hitTestOnBinding(pt).path.any((e) => taps.contains(e.target));
 
     final rects = <String, Rect>{};
     final back = find.byType(BackButton);
@@ -1763,7 +1787,8 @@ void main() {
         isTrue,
         reason: '$label fully in frame $r: $where',
       );
-      final root = f.evaluate().first.renderObject!;
+      final root = _tapTargets(f);
+      expect(root, isNotEmpty, reason: '$label tap recognizer: $where');
       expect(hits(root, r.center), isTrue, reason: '$label centre: $where');
       double extent(bool horizontal) {
         double? lo;
@@ -1830,7 +1855,7 @@ void main() {
     expect(counts, isNotEmpty, reason: 'visible hint count 3: $where');
     final shot = await _capture(tester);
     for (final e in counts) {
-      final r = tester.getRect(find.byElementPredicate((x) => x == e));
+      final r = _digitRect(e.renderObject! as RenderParagraph, '3');
       expect(
         r.left >= win.left &&
             r.top >= win.top &&
@@ -1886,6 +1911,22 @@ void main() {
         tester,
         const Size(384, 785),
         where: 'stuck pano ${mode.name}',
+      );
+      // Normal M on the same 384x785 view, pushed so the
+      // real Back stands: TS01's home route has no Back,
+      // and 2.15(F) pins Back/Preview/Hint/Sound
+      // non-overlap on this view for BOTH games.
+      await pump215(
+        tester,
+        view: const Size(384, 785),
+        textScale: 2,
+        mode: mode,
+      );
+      expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+      await assertAppBar215(
+        tester,
+        const Size(384, 785),
+        where: 'normal M 384 ${mode.name}',
       );
     }
     h.dispose();
@@ -2019,6 +2060,13 @@ void main() {
     );
     expect(find.bySemanticsLabel('Next page'), findsOneWidget);
     expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    // Spend one hint on the landscape surface first, so
+    // "kept" is more than the restored save: a surface
+    // change that re-reads hints from the save or from
+    // the route entry (a refund, 2.15(D)) goes red below.
+    await tester.tap(find.bySemanticsLabel('Hint, 2 left'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
     final calls = orientationCalls.length;
     setView215(tester, const Size(384, 785));
     // One frame only: a second 1 s wait mutant is still
@@ -2035,9 +2083,9 @@ void main() {
     );
     expect(play1Painter(tester).board.isHome(0), isTrue);
     expect(
-      find.bySemanticsLabel('Hint, 2 left'),
+      find.bySemanticsLabel('Hint, 1 left'),
       findsOneWidget,
-      reason: 'hints_used never reset by surface change',
+      reason: 'hint spent in landscape stays spent: no reset, no refund',
     );
     final g = await tester.startGesture(trayRects(tester).first.center);
     await g.moveBy(const Offset(0, -30));
@@ -2048,7 +2096,8 @@ void main() {
       reason: 'playable immediately, no second deadline',
     );
     await g.cancel();
-    await tester.pump(const Duration(milliseconds: 400));
+    // Outlive the 1.6 s hint glow started above.
+    await tester.pump(const Duration(milliseconds: 1700));
     h.dispose();
   });
 
@@ -2176,6 +2225,13 @@ void main() {
     for (var i = 0; i < 40 && orientationCalls.where(isLockCall).isEmpty; i++) {
       await pumpRealDb(tester);
     }
+    // 3 s of REAL time inside the 1 s wait (fake time
+    // does not move): the clock stands here (2.15(D)), so
+    // a real Stopwatch started at route entry or at the
+    // lock call carries these 3 s past the upper bound.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 3)),
+    );
     await tester.pump(const Duration(milliseconds: 900));
     await pumpRealDb(tester);
     var stored = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
@@ -2187,27 +2243,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await waitPlay1Dealt(tester, pieceCount: 36);
     await tester.pump(const Duration(milliseconds: 400));
-    // A real move writes the save: elapsed continues
-    // from 61000 (reset mutant red), hints stay 1.
-    // Limit declared: the solve clock is a real
-    // Stopwatch, fake pumps cannot prove the exact
-    // start millisecond; PW12 pins playability at the
-    // boundary and this case pins no-write/no-reset.
+    // 3 s of real AND fake time after the deadline,
+    // before any touch: the clock runs from the moment
+    // the game is playable, not from the first move
+    // (2.15(D)), whichever clock the feat keeps. The
+    // exact start millisecond stays unprovable with a
+    // real Stopwatch (declared); the two bounds below pin
+    // it to the second on both sides. A real move then
+    // writes the save; hints stay 1.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 3)),
+    );
+    await tester.pump(const Duration(seconds: 3));
     await placeHomeViaSemantics(
       tester,
       play1Painter(tester).trayOrder.order.firstWhere((p) => p != 0),
     );
     await pumpRealDb(tester);
     stored = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
-    expect(stored!.elapsedMs, greaterThanOrEqualTo(61000));
-    expect(stored.elapsedMs, lessThan(61000 + 60000));
+    expect(
+      stored!.elapsedMs,
+      greaterThanOrEqualTo(61000 + 3000),
+      reason: 'restored clock runs from the deadline, not from the first move',
+    );
+    expect(
+      stored.elapsedMs,
+      lessThan(61000 + 3000 + 2500),
+      reason: 'the 3 s of real time spent inside the 1 s wait never count',
+    );
     expect(stored.hintsUsed, 1);
+    // 2 s of real AND fake time on each surface of the
+    // round trip: a clock reset (to 0 or to the save),
+    // paused on one surface or stopped by a change falls
+    // short of the bound below.
     setView215(tester, const Size(784.7, 359.8));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pump(const Duration(seconds: 2));
     setView215(tester, const Size(384, 785));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    await tester.pump(const Duration(seconds: 2));
     await placeHomeViaSemantics(
       tester,
       play1Painter(tester).trayOrder.order.firstWhere(
@@ -2218,8 +2300,8 @@ void main() {
     final after = await tester.runAsync(() => dao.inProgressFor('pw11', 6));
     expect(
       after!.elapsedMs,
-      greaterThanOrEqualTo(stored.elapsedMs),
-      reason: 'surface changes never reset or stop the clock',
+      greaterThanOrEqualTo(stored.elapsedMs + 4000),
+      reason: 'surface changes never reset, pause or stop the clock',
     );
     expect(after.hintsUsed, 1);
     h.dispose();
@@ -2260,8 +2342,9 @@ void main() {
     }
     expect(find.text('Start'), findsNothing);
     await tester.pump(const Duration(milliseconds: 150));
+    // waitPlay1Dealt moves no fake time: the playable
+    // check below stands at 1100 ms, as declared.
     await waitPlay1Dealt(tester, pieceCount: 36);
-    await tester.pump(const Duration(milliseconds: 100));
     expect(
       orientationCalls.where(isRestoreCall),
       isEmpty,
