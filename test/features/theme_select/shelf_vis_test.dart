@@ -1145,7 +1145,7 @@ void main() {
     handle.dispose();
   });
 
-  test('SHV-T1-12 re-lock inventory applied: UI5-T1-14, masterpiece labels, '
+  test('SHV-T1-12 re-lock inventory applied: UI-5 veil, masterpiece labels, '
       'no old veil/dim asserts left in locked tests', () {
     String read(String p) => File(p).readAsStringSync();
     final folio = read('test/features/theme_select/shelf_folio_test.dart');
