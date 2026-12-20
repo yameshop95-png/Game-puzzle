@@ -2464,7 +2464,14 @@ if [ "$STEP" = "SAVE-1" ]; then
     # writes jigsaw_framing/focal for the 71
     # focal_crop paintings from the locked table;
     # every other content/ path stays forbidden.
-    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json)$" || true)
+    # Erratum (PLAY-1 section 7, section 2.13(C),
+    # METHOD 7886606357 slice E): exactly three
+    # filenames pass - board.dart (snap tolerance
+    # rule deleted), config/game_config.json (its
+    # key deleted), persistence_restart.yaml
+    # (changed by the PLAY-1 test PR). No other
+    # engine/config/maestro path passes.
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json|lib/engine/jigsaw/board\.dart|config/game_config\.json|\.maestro/persistence_restart\.yaml)$" || true)
     if [ -n "$sv_bad" ]; then
       echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
       echo "$sv_bad"

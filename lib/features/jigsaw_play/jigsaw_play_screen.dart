@@ -19,6 +19,7 @@ import 'jigsaw_board_painter.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
+import 'play1_geometry.dart' show dragCenterFor, snapCellForCenter;
 
 /// The 3x3 jigsaw play screen (contract S1-04).
 ///
@@ -71,7 +72,6 @@ class JigsawPlayScreen extends StatefulWidget {
   final PuzzleAsset asset;
   final ImageProvider image;
   final Random? rng;
-  final double snapToleranceRatio;
   final int gridSize;
 
   /// Fired exactly once when the last piece lands home,
@@ -123,7 +123,6 @@ class JigsawPlayScreen extends StatefulWidget {
     required this.asset,
     required this.image,
     this.rng,
-    this.snapToleranceRatio = 0.2,
     this.gridSize = 3,
     this.onCompleted,
     this.initialSave,
@@ -192,7 +191,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   Timer? _longPressTimer;
   int? _dragPieceId;
   Offset? _dragCenter;
-  Offset _grabOffset = Offset.zero;
 
   // Tap-to-place state (contract S2-02). _selectedPieceId
   // is the piece chosen by a tap (SA-J2-1); it is read
@@ -224,6 +222,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// read the same geometry the painter was given
   /// (invariant I4).
   JigsawLayout? _layout;
+
+  /// Body size of the latest build (PLAY-1 section
+  /// 2.6: the dynamic lift is a function of the
+  /// finger and the body height H).
+  Size _bodySize = const Size(390, 788);
 
   /// The current geometry. The fallback (the
   /// reference device's portrait body) is unreachable
@@ -380,23 +383,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     super.dispose();
   }
 
-  /// Body-local centre of a board cell (the body's top is
-  /// the board's top — contract §8), read from the one
-  /// layout (contract LAND-1 §2.1, invariant I4).
-  Offset _cellCentre(CellPos pos) {
-    final layout = _geometry;
-    return Offset(
-      layout.boardRect.left + layout.cell * (pos.col + 0.5),
-      layout.boardRect.top + layout.cell * (pos.row + 0.5),
-    );
-  }
-
-  /// Body-local VISIBLE centre of a piece's stable
-  /// tray slot: its slot rect (contract LAND-1 §2.1:
-  /// [_slotCentre] IS `slotRect.center`) at the
-  /// current scroll offset.
-  Offset _slotCentre(int pieceId) =>
-      _geometry.slotRect(_trayOrder.indexOf(pieceId), _trayScroll).center;
 
   /// Hit-tests a body-local point: a placed piece on the
   /// board, or an unplaced piece in the tray. Returns the
@@ -470,13 +456,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   }
 
   void _beginDrag(int pieceId, Offset pointerPos) {
-    final centre = _board.isPlaced(pieceId)
-        ? _cellCentre(_board.positionOf(pieceId)!)
-        : _slotCentre(pieceId);
+    // PLAY-1 section 2.6: no grab offset. The one
+    // displayed centre is dragCenterFor(finger, H);
+    // painter, target outline and drop all read it.
     setState(() {
       _dragPieceId = pieceId;
-      _grabOffset = centre - pointerPos;
-      _dragCenter = centre;
+      _dragCenter = dragCenterFor(pointerPos, _bodySize.height);
     });
   }
 
@@ -494,7 +479,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       final clearSelection = travel > 18 && _selectedPieceId != null;
       setState(() {
         if (clearSelection) _selectedPieceId = null;
-        _dragCenter = event.localPosition + _grabOffset;
+        _dragCenter = dragCenterFor(
+          event.localPosition,
+          _bodySize.height,
+        );
       });
       return;
     }
@@ -548,7 +536,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       return;
     }
     final pieceId = _dragPieceId;
-    final centre = _dragCenter;
+    // PLAY-1 section 2.6/2.16: a drop resolves from
+    // the real release position, never the last move.
+    // A cancel is not a drop: the piece returns.
+    final centre = event is PointerUpEvent
+        ? dragCenterFor(event.localPosition, _bodySize.height)
+        : null;
     if (pieceId == null || centre == null) {
       setState(() {
         _dragPieceId = null;
@@ -562,11 +555,19 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     // §2.1, invariant I4). The board changes only
     // here, through the shared PlacePiece command.
     final layout = _geometry;
-    final target = _board.snapTarget(
-      (centre.dx - layout.boardRect.left) / layout.cell,
-      (centre.dy - layout.boardRect.top) / layout.cell,
-      widget.snapToleranceRatio,
+    // PLAY-1 section 2.6/2.16: snap by displayed
+    // centre, board expanded 12 dp, half-open cells.
+    // The expanded board is checked first, so where
+    // board and tray touch the board wins. The old
+    // tolerance-ratio rule is deleted, not kept.
+    final cellIndex = snapCellForCenter(
+      layout.boardRect,
+      widget.gridSize,
+      centre,
     );
+    final target = cellIndex == null
+        ? null
+        : CellPos(cellIndex ~/ widget.gridSize, cellIndex % widget.gridSize);
     var justCompleted = false;
     if (target != null) {
       justCompleted = _resolvePlacement(pieceId, target);
@@ -688,7 +689,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// selected, re-tapped to deselect, or switched
   /// to; an empty board cell receives the selected
   /// piece, mapped by the cell containing the point
-  /// (floor, SA-J2-3 — never snapTarget); anything
+  /// (floor, SA-J2-3 — never the drop snap); anything
   /// else (empty tray bed, outside the play areas)
   /// leaves the selection untouched.
   void _handleTapAt(Offset pos) {
@@ -891,6 +892,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
               widget.gridSize,
             );
             _layout = layout;
+            _bodySize = constraints.biggest;
             // Rotating mid-game keeps the game (I5):
             // only the geometry is recomputed, and the
             // tray offset is clamped HERE, in build, to
