@@ -3551,6 +3551,30 @@ if [ "$STEP" = "SNAP-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# SHELF-VIS-1 branch (contract SHELF-VIS-1 §7.2): the
+# 13 SHV ids declared exactly once across the two test
+# files, both locked, stub constants present. Pixel
+# behaviour is the tests' job, not this gate's.
+if [ "$STEP" = "SHELF-VIS-1" ]; then
+  shv_fail() { echo "FAIL: $1 (contract SHELF-VIS-1)"; exit 1; }
+  shv_joined=$(mktemp)
+  cat test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart | awk '
+    { if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print }
+    END { if (hold != "") print hold }' > "$shv_joined"
+  for shv_id in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+    shv_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SHV-T1-$shv_id" "$shv_joined" || true)
+    [ "$shv_c" = "1" ] || { rm -f "$shv_joined"; shv_fail "SHV-T1-$shv_id declared $shv_c times, expected exactly 1"; }
+  done
+  rm -f "$shv_joined"
+  if grep -nE "skip:[[:space:]]*[^f[:space:]]" test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart; then shv_fail "skip in SHV tests"; fi
+  grep -q "shelf_vis_test.dart" harness/tests.lock || shv_fail "shelf_vis_test.dart not locked"
+  grep -q "shelf_vis_navigation_test.dart" harness/tests.lock || shv_fail "shelf_vis_navigation_test.dart not locked"
+  grep -q "shelfLockedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "dim constant missing"
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 # INSET-1 branch (contract INSET-1 §7): one SafeArea
 # wrapping each body, Completion + ModeSelect. This
 # text gate only keeps the mechanism from drifting;

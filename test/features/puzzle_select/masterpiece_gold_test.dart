@@ -221,7 +221,7 @@ void main() {
     expect(pillDecoration.border?.top.color, tokens.masterpieceGold);
     expect(pillDecoration.border?.top.width, 1.5);
     expect(
-      find.bySemanticsLabel('Puzzle 7, Eta, masterpiece'),
+      find.bySemanticsLabel('Puzzle 7, masterpiece' /* SHELF-VIS-1 §4.12 re-lock: title hidden */),
       findsOneWidget,
     );
 

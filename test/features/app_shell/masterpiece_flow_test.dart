@@ -122,7 +122,7 @@ void main() {
       expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
       expect(find.text('Masterpiece'), findsOneWidget);
       expect(
-        find.bySemanticsLabel('Puzzle 1, Weaning the Calves, masterpiece'),
+        find.bySemanticsLabel('Puzzle 1, masterpiece' /* SHELF-VIS-1 §4.12 re-lock: title hidden */),
         findsOneWidget,
       );
 

@@ -202,9 +202,17 @@ class PuzzleTile extends StatelessWidget {
 
   const PuzzleTile({super.key, required this.card, required this.onTap});
 
+  /// SHELF-VIS-1 §3 dòng 1: masterpiece chưa giải giấu
+  /// tranh và tên thật, khoá hay mở.
+  bool get _hidden => card.asset.masterpiece && !card.solved;
+
   String get _label {
     final base = 'Puzzle ${card.position}, ${card.asset.title}';
-    final named = card.asset.masterpiece ? '$base, masterpiece' : base;
+    final named = _hidden
+        ? 'Puzzle ${card.position}, masterpiece'
+        : card.asset.masterpiece
+        ? '$base, masterpiece'
+        : base;
     if (card.locked) return '$named, locked';
     if (card.solved) return '$named, solved';
     final percent = card.inProgressPercent;
@@ -260,24 +268,57 @@ class PuzzleTile extends StatelessWidget {
                     // the record's focal crop) — the
                     // old flat-600 default died with
                     // the screen class.
-                    AdaptiveThumbImage(
-                      thumbPath: card.asset.thumbPath,
-                      focalX: card.asset.focalX,
-                      focalY: card.asset.focalY,
-                    ),
-                    // Contract UI-4 §2.3: an unsolved
-                    // tile's picture sits dimmed under
-                    // a token overlay — a plain
-                    // coloured layer, never a filter
-                    // (§8 bans them on this surface).
-                    if (!card.solved)
-                      Positioned.fill(
-                        child: ExcludeSemantics(
-                          child: Container(
-                            color: tokens.surface.withValues(alpha: 0.45),
+                    if (_hidden)
+                      // SHELF-VIS-1 §2.2: không decode thumb —
+                      // nền đặc + "?" 0.52 x cao hộp tranh,
+                      // đo bằng LayoutBuilder trên chính hộp.
+                      LayoutBuilder(
+                        builder: (context, constraints) => Container(
+                          color: PaperFoxTokens.masterpieceVeilColor,
+                          alignment: Alignment.center,
+                          child: ExcludeSemantics(
+                            child: Text(
+                              '?',
+                              textScaler: TextScaler.noScaling,
+                              style: TextStyle(
+                                color: PaperFoxTokens.masterpieceQuestionColor,
+                                fontSize:
+                                    PaperFoxTokens.masterpieceQuestionScale *
+                                    constraints.maxHeight,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: Theme.of(
+                                  context,
+                                ).textTheme.titleLarge?.fontFamily,
+                              ),
+                            ),
                           ),
                         ),
+                      )
+                    else ...[
+                      AdaptiveThumbImage(
+                        thumbPath: card.asset.thumbPath,
+                        focalX: card.asset.focalX,
+                        focalY: card.asset.focalY,
                       ),
+                      // SHELF-VIS-1 §2.1/§3: chỉ khoá mua mới
+                      // dim 40% đen ấm cố định hai mode + đĩa
+                      // khoá tâm; mở được rõ 100%.
+                      if (card.locked) ...[
+                        Positioned.fill(
+                          child: ExcludeSemantics(
+                            child: Container(
+                              color: PaperFoxTokens.shelfLockedDimColor
+                                  .withValues(
+                                    alpha: PaperFoxTokens.shelfLockedDimAlpha,
+                                  ),
+                            ),
+                          ),
+                        ),
+                        const Center(
+                          child: ExcludeSemantics(child: ShelfLockDisc()),
+                        ),
+                      ],
+                    ],
                     if (card.asset.masterpiece)
                       Positioned(
                         top: 8,
@@ -313,13 +354,9 @@ class PuzzleTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (card.locked)
-                      const Positioned(
-                        top: 8,
-                        right: 8,
-                        child: ExcludeSemantics(child: Icon(Icons.lock)),
-                      )
-                    else if (card.solved)
+                    // §3: khoá thắng mộc/% (T5/T7p/T9); đĩa tâm
+                    // hoặc đen+"?" là dấu hiệu duy nhất.
+                    if (!card.locked && card.solved)
                       Positioned(
                         top: 8,
                         right: 8,
@@ -329,7 +366,7 @@ class PuzzleTile extends StatelessWidget {
                               : const _TileSeal(),
                         ),
                       )
-                    else if (card.inProgressPercent != null)
+                    else if (!card.locked && card.inProgressPercent != null)
                       Positioned(
                         top: 8,
                         right: 8,
@@ -365,7 +402,9 @@ class PuzzleTile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${card.position}. ${card.asset.title}',
+                        _hidden
+                            ? '${card.position}. Masterpiece'
+                            : '${card.position}. ${card.asset.title}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         // Contract UI-1 D3: picture titles use
@@ -510,4 +549,32 @@ class _TileSealMasterpiece extends StatelessWidget {
       ),
     );
   }
+}
+
+/// SHELF-VIS-1 §2.1: đĩa khoá dùng chung tile + ô
+/// triptych — kem 36dp, viền mực 1.5dp, icon mực 20dp,
+/// cố định giống hệt light/dark. Dấu hiệu thị giác,
+/// không nút, không semantics riêng (nơi gọi bọc
+/// ExcludeSemantics).
+class ShelfLockDisc extends StatelessWidget {
+  const ShelfLockDisc({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: PaperFoxTokens.shelfLockDiscDiameter,
+    height: PaperFoxTokens.shelfLockDiscDiameter,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: PaperFoxTokens.shelfLockDiscFace,
+      border: Border.all(
+        color: PaperFoxTokens.shelfLockDiscInk,
+        width: PaperFoxTokens.shelfLockDiscBorderWidth,
+      ),
+    ),
+    child: const Icon(
+      Icons.lock,
+      color: PaperFoxTokens.shelfLockDiscInk,
+      size: PaperFoxTokens.shelfLockDiscIconSize,
+    ),
+  );
 }
