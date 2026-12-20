@@ -1818,8 +1818,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
 
   /// The Start sheet (sections 2.11/2.15(C)): large
   /// words, one button at least 56 dp tall, the
-  /// system text scale honoured whole (the column
-  /// scrolls instead of clipping at 2.0), and no
+  /// system text scale honoured whole (at 2.0 the
+  /// column fits every locked phone body without
+  /// scrolling, LAND-1 I2), and no
   /// timer of any kind -- it stands until tapped,
   /// whatever the body does under it. The geometry
   /// under it already follows the current body, so
@@ -1832,39 +1833,34 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     return Positioned.fill(
       child: ColoredBox(
         color: tokens.surface,
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'This wide painting is shown sideways so the '
-                      'pieces stay large.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _onStartSheet,
-                      style: FilledButton.styleFrom(
-                        // 58, not 56: pixel snapping on a
-                        // fractional ratio must never read
-                        // the section 2.11 floor short.
-                        minimumSize: const Size(160, 58),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 12,
-                        ),
-                      ),
-                      child: const Text('Start'),
-                    ),
-                  ],
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'This wide painting is shown sideways so the '
+                  'pieces stay large.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
-              ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _onStartSheet,
+                  style: FilledButton.styleFrom(
+                    // 58, not 56: pixel snapping on a
+                    // fractional ratio must never read
+                    // the section 2.11 floor short.
+                    minimumSize: const Size(160, 58),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 12,
+                    ),
+                  ),
+                  child: const Text('Start'),
+                ),
+              ],
             ),
           ),
         ),
@@ -1878,25 +1874,23 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// as well as the AppBar.
   Widget _displayUnavailable(BuildContext context) {
     return Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'This painting cannot be shown on this display.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
-                child: const Text('Back'),
-              ),
-            ],
-          ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'This painting cannot be shown on this display.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
+              child: const Text('Back'),
+            ),
+          ],
         ),
       ),
     );
