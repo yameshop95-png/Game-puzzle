@@ -291,6 +291,23 @@ class JigsawBoardPainter extends CustomPainter {
         outerColor: PaperFoxTokens.hintOuter,
         innerColor: PaperFoxTokens.hintInner,
       );
+      // Section 2.12: the hinted piece itself is lit
+      // too, where it stands in the tray (strip, grid
+      // or page), clipped exactly like the tray.
+      final inTray = !board.isPlaced(hintId) && hintId != dragPieceId;
+      final trayRect = inTray ? trayBodyRect(layout, hintId) : null;
+      if (trayRect != null) {
+        canvas.save();
+        final clip = _trayClip(layout);
+        if (clip != null) canvas.clipRect(clip);
+        _strokeTwoLayer(
+          canvas,
+          _path(hintId, trayRect, trayPathCache ?? pathCache),
+          outerColor: PaperFoxTokens.hintOuter,
+          innerColor: PaperFoxTokens.hintInner,
+        );
+        canvas.restore();
+      }
     }
 
     final selected = selectedPieceId;
