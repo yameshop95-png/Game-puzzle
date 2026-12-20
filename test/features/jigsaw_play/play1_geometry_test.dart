@@ -643,6 +643,45 @@ void main() {
       expect(snapCellForCenter(sq, 4, const Offset(388, 9)), 3);
       expect(snapCellForCenter(sq, 4, const Offset(388.01, 9)), isNull);
       expect(snapCellForCenter(sq, 4, const Offset(9, 388)), 12);
+      // Retired snap case 29 (erratum PR #194, E2
+      // section 3, still awaiting Opus max + Paul's own
+      // section-0): a non-finite centre -- NaN or either
+      // infinity, on either axis or both -- has NO
+      // target and never crashes. Returning null is the
+      // whole assertion: an implementation that floors
+      // or clamps before checking finiteness throws on
+      // NaN and goes red here, and one that clamps
+      // infinity into the board returns a cell and goes
+      // red too. The old tolerance API threw
+      // ArgumentError; the centre rule deliberately does
+      // not (a stray pointer sample must not kill a
+      // game), so do not "restore" the throw.
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        expect(
+          snapCellForCenter(board, 6, Offset(bad, board.center.dy)),
+          isNull,
+          reason: 'non-finite centre x=$bad: no target, no crash',
+        );
+        expect(
+          snapCellForCenter(board, 6, Offset(board.center.dx, bad)),
+          isNull,
+          reason: 'non-finite centre y=$bad: no target, no crash',
+        );
+        expect(
+          snapCellForCenter(board, 6, Offset(bad, bad)),
+          isNull,
+          reason: 'non-finite centre both axes $bad',
+        );
+      }
+      expect(
+        snapCellForCenter(board, 6, const Offset(double.nan, double.infinity)),
+        isNull,
+        reason: 'mixed non-finite centre',
+      );
     });
   });
 

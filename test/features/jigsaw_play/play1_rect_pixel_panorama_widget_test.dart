@@ -1091,36 +1091,203 @@ void main() {
     h.dispose();
   });
 
+  // TS01 tightened 20/12 (erratum PR #194 section
+  // 2.15(E)/(F), still awaiting Opus max + Paul's own
+  // section-0: this case pins the result that text
+  // names, it does not approve the erratum). The first
+  // draft asserted only no exception, the M buttons and
+  // AppBar centres in frame. Now, light AND dark:
+  // Preview / Hint / Sound semantics rects >= 48 dp in
+  // BOTH dimensions, fully in frame, pairwise
+  // non-overlapping, AND the REAL hit extent measured
+  // by hit-testing the binding along each rect's centre
+  // lines -- semantics alone can lie (measured on the
+  // pre-PLAY-1 screen at scale 2.0, 20/12: Sound
+  // semantics 48x48 standing 341.1..389.1 in a 384
+  // window, real hit only the 40 dp disc, 39x40 dp;
+  // RenderFlex overflowed by 5.1 px). A feat that
+  // keeps a 40 dp gesture inside a 48 dp semantics box
+  // must go red here. PR-test pins the feat must
+  // honour: semantics labels "Preview", "Hint, 3 left"
+  // (section 2.12 hint wording, already pinned by the
+  // save/snap slice) and "Sound"; the remaining count
+  // is a visible Text carrying the digit inside the
+  // Hint control (section 2.12: the button shows
+  // 3/2/1/0), never truncated, never outside the
+  // window, with real glyph pixels in both modes.
+  // Still NOT covered, declared: a landscape or
+  // narrower-than-A23 phone body at scale 2.0 --
+  // section 2.15(F) leaves that breadth to Opus when
+  // reviewing the erratum.
   testWidgets('PLAY-T1-TS01 text scale 2.0 portrait M: no exception, '
-      'controls in frame and tappable', (tester) async {
+      'Preview/Hint/Sound real hit >=48 both ways, hint count '
+      'unclipped, light+dark', (tester) async {
     final h = tester.ensureSemantics();
-    useView(tester, const Size(384, 785));
-    await pump(tester, imgW: 600, imgH: 600, grid: 6, textScale: 2);
-    expect(tester.takeException(), isNull, reason: 'scale 2.0 no overflow');
-    final win = Offset.zero & const Size(384, 785);
-    for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
-      final r = tester.getRect(find.bySemanticsLabel(label));
-      expect(r.height, greaterThanOrEqualTo(48), reason: label);
-      expect(r.width, greaterThanOrEqualTo(64), reason: label);
-      expect(win.contains(r.center), isTrue, reason: '$label in frame');
-    }
-    for (final f in [
-      find.text('Preview'),
-      find.bySemanticsLabel(RegExp(r'^Hint')),
-      find.bySemanticsLabel('Sound'),
-    ]) {
-      expect(f, findsWidgets);
-      expect(
-        win.contains(tester.getRect(f.first).center),
-        isTrue,
-        reason: 'AppBar control reachable at scale 2.0',
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      useView(tester, const Size(384, 785));
+      await pump(
+        tester,
+        imgW: 600,
+        imgH: 600,
+        grid: 6,
+        textScale: 2,
+        mode: mode,
       );
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'scale 2.0 no overflow anywhere, ${mode.name}',
+      );
+      final win = Offset.zero & const Size(384, 785);
+      for (final label in ['Scroll pieces left', 'Scroll pieces right']) {
+        final r = tester.getRect(find.bySemanticsLabel(label));
+        expect(r.height, greaterThanOrEqualTo(48), reason: label);
+        expect(r.width, greaterThanOrEqualTo(64), reason: label);
+        expect(win.contains(r.center), isTrue, reason: '$label in frame');
+      }
+      // True when the binding's real hit test at [pt]
+      // reaches [root] or anything under it: the finger,
+      // not the semantics box.
+      bool hits(RenderObject root, Offset pt) {
+        for (final e in tester.hitTestOnBinding(pt).path) {
+          final target = e.target;
+          if (target is RenderObject) {
+            RenderObject? x = target;
+            while (x != null) {
+              if (identical(x, root)) return true;
+              x = x.parent;
+            }
+          }
+        }
+        return false;
+      }
+
+      final rects = <String, Rect>{};
+      for (final label in ['Preview', 'Hint, 3 left', 'Sound']) {
+        final f = find.bySemanticsLabel(label);
+        expect(f, findsOneWidget, reason: '$label at scale 2.0');
+        final r = tester.getRect(f);
+        rects[label] = r;
+        expect(r.width, greaterThanOrEqualTo(47.999), reason: '$label $r');
+        expect(r.height, greaterThanOrEqualTo(47.999), reason: '$label $r');
+        expect(
+          r.left >= win.left &&
+              r.top >= win.top &&
+              r.right <= win.right &&
+              r.bottom <= win.bottom,
+          isTrue,
+          reason: '$label fully in frame, not just its centre: $r',
+        );
+        final root = f.evaluate().first.renderObject!;
+        expect(hits(root, r.center), isTrue, reason: '$label centre hits');
+        // Real hit extent along the centre lines, sampled
+        // every 0.5 dp a little past the semantics box;
+        // the sample width is added back so an exact
+        // 48 dp target measures 48, not 47.5.
+        double extent(bool horizontal) {
+          double? lo;
+          double? hi;
+          final from = (horizontal ? r.left : r.top) - 12;
+          final to = (horizontal ? r.right : r.bottom) + 12;
+          for (var v = from; v <= to; v += 0.5) {
+            final pt = horizontal
+                ? Offset(v, r.center.dy)
+                : Offset(r.center.dx, v);
+            if (hits(root, pt)) {
+              lo ??= v;
+              hi = v;
+            }
+          }
+          return lo == null ? 0 : hi! - lo + 0.5;
+        }
+
+        expect(
+          extent(true),
+          greaterThanOrEqualTo(47.999),
+          reason: '$label REAL hit width >=48 at scale 2.0, ${mode.name}',
+        );
+        expect(
+          extent(false),
+          greaterThanOrEqualTo(47.999),
+          reason: '$label REAL hit height >=48 at scale 2.0, ${mode.name}',
+        );
+      }
+      final labels = rects.keys.toList();
+      for (var i = 0; i < labels.length; i++) {
+        for (var j = i + 1; j < labels.length; j++) {
+          expect(
+            rects[labels[i]]!.deflate(0.01).overlaps(rects[labels[j]]!),
+            isFalse,
+            reason:
+                '${labels[i]} and ${labels[j]} never steal each '
+                "other's touches: ${rects[labels[i]]} vs "
+                '${rects[labels[j]]}',
+          );
+        }
+      }
+      // The remaining count the eye sees: a Text carrying
+      // the digit 3, standing on the Hint control.
+      final hint = rects['Hint, 3 left']!;
+      final counts = <Element>[];
+      for (final e
+          in find
+              .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+              .evaluate()) {
+        final w = e.widget as Text;
+        final plain = w.data ?? w.textSpan?.toPlainText() ?? '';
+        if (!plain.contains('3')) continue;
+        final r = tester.getRect(find.byElementPredicate((x) => x == e));
+        if (r.overlaps(hint)) counts.add(e);
+      }
+      expect(
+        counts,
+        isNotEmpty,
+        reason: 'visible hint count 3 on the Hint control, ${mode.name}',
+      );
+      final shot = await _capture(tester);
+      for (final e in counts) {
+        final r = tester.getRect(find.byElementPredicate((x) => x == e));
+        expect(
+          r.left >= win.left &&
+              r.top >= win.top &&
+              r.right <= win.right &&
+              r.bottom <= win.bottom,
+          isTrue,
+          reason: 'hint count fully in frame, unclipped: $r',
+        );
+        final para = e.renderObject! as RenderParagraph;
+        expect(
+          para.didExceedMaxLines,
+          isFalse,
+          reason: 'hint count never truncated/ellipsised at scale 2.0',
+        );
+        // Glyphs really painted, both modes: the count
+        // rect holds a real light/dark spread, never a
+        // blank or same-colour bed.
+        var lo = 1 << 30;
+        var hi = -1;
+        for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
+          for (var x = r.left.ceil(); x < r.right.floor(); x++) {
+            final (cr, cg, cb) = _px(shot, Offset(x.toDouble(), y.toDouble()));
+            final lum = cr + cg + cb;
+            if (lum < lo) lo = lum;
+            if (lum > hi) hi = lum;
+          }
+        }
+        expect(
+          hi - lo,
+          greaterThan(180),
+          reason:
+              'hint count glyphs visible in ${mode.name}: '
+              'luminance spread ${hi - lo}',
+        );
+      }
+      // Geometry follows the real body, not the text: the
+      // square board is still the A23 M board.
+      final board = boardOf(tester, 6);
+      expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+      expect(trayRects(tester), isNotEmpty);
     }
-    // Geometry follows the real body, not the text: the
-    // square board is still the A23 M board.
-    final board = boardOf(tester, 6);
-    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
-    expect(trayRects(tester), isNotEmpty);
     h.dispose();
   });
 
