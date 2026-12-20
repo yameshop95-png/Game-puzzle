@@ -660,6 +660,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     // inputs once per route. Rotation re-runs this
     // method; the ??= keeps the first photograph.
     _orientationLock ??= PlayOrientationLock.enter(context);
+    // Square and cropped paintings are ar = 1 by
+    // definition, decode or error alike, so their
+    // verdict is known at entry and they keep the old
+    // path whole (section 2.2 last sentence): only an
+    // original_ratio route waits for decode and ratio.
+    if (!_isOriginalRatio) _decideOrientation();
     final stream = widget.image.resolve(createLocalImageConfiguration(context));
     if (stream.key == _imageStream?.key) return;
     final oldListener = _imageListener;
