@@ -51,6 +51,15 @@ class InProgress extends Table {
   IntColumn get elapsedMs => integer().named('elapsed_ms')();
   DateTimeColumn get updatedAt => dateTime().named('updated_at')();
 
+  /// Hints already spent in this game, 0..3 (contract
+  /// PLAY-1 section 2.12): the one additive column of
+  /// PLAY-1, default 0 so a save written before schema
+  /// 3 reads as no hint spent. The DAO clamps a stored
+  /// value outside 0..3 on decode, never discarding
+  /// the game.
+  IntColumn get hintsUsed =>
+      integer().named('hints_used').withDefault(const Constant(0))();
+
   @override
   Set<Column> get primaryKey => {imageId, gridSize};
 }
@@ -69,18 +78,27 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.production() : super(driftDatabase(name: 'game_puzzle'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
-  /// The app's first migration (contract SAVE-1 §2.8,
-  /// OP-6(a) pinned mechanism): onUpgrade only ADDS the
-  /// in-progress table; progress/settings are never
-  /// touched, dropped or recreated.
+  /// Additive migrations only; progress/settings are
+  /// never touched, dropped or recreated. Schema 2
+  /// (contract SAVE-1 section 2.8, OP-6(a) pinned
+  /// mechanism) added the in-progress table; schema 3
+  /// (contract PLAY-1 section 2.12) adds exactly the
+  /// hints_used column. A file older than 2 creates the
+  /// table in its current shape, column included, so
+  /// the column is added only to a schema-2 file --
+  /// never twice. A schema-2 file missing the table is
+  /// corrupt: the upgrade throws and the file stays at
+  /// 2 with its rows, never silently repaired.
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(inProgress);
+      } else if (from == 2) {
+        await m.addColumn(inProgress, inProgress.hintsUsed);
       }
     },
   );

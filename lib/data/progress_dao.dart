@@ -46,11 +46,9 @@ class InProgressSave {
 
   /// PLAY-1 section 2.12: hints already spent in this
   /// game, 0..3. Default 0 = an old save / old fixture.
-  /// Test-PR stub: the DAO does not read or write it
-  /// yet (feat work, pinned red by
-  /// test/data/play1_hints_used_test.dart); decode must
-  /// clamp a stored value outside 0..3, never discard
-  /// the game.
+  /// Stored in the hints_used column (schema 3); decode
+  /// clamps a stored value outside 0..3 through
+  /// [clampHintsUsed], never discarding the game.
   final int hintsUsed;
 
   const InProgressSave({
@@ -271,6 +269,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
           .toList(),
       elapsedMs: row.elapsedMs,
       updatedAt: row.updatedAt,
+      hintsUsed: clampHintsUsed(row.hintsUsed),
     );
   }
 
@@ -287,6 +286,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         trayOrder: jsonEncode(save.trayOrder),
         elapsedMs: save.elapsedMs,
         updatedAt: save.updatedAt,
+        hintsUsed: Value(save.hintsUsed),
       ),
       mode: InsertMode.insertOrReplace,
     );

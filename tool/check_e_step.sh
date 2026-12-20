@@ -2372,7 +2372,8 @@ fi
 #     once, in the §4 file the contract pins it to
 #     (01/05/06/07/11 in the DAO file, the rest in
 #     the restore file);
-#   - schemaVersion is 2, with MigrationStrategy,
+#   - schemaVersion is 3 (PLAY-1 erratum below), with
+#     MigrationStrategy,
 #     onUpgrade and createTable in app_database.dart;
 #     no deleteTable / DROP TABLE there;
 #   - harness/tests.lock carries every new test
@@ -2426,8 +2427,13 @@ if [ "$STEP" = "SAVE-1" ]; then
       exit 1
     fi
   done
-  if ! grep -qE "schemaVersion => 2" lib/data/app_database.dart; then
-    echo "FAIL: schemaVersion is not 2 in app_database.dart (contract SAVE-1 §8)"
+  # Erratum (PLAY-1 section 2.12, Opus verdict 19/12/2026,
+  # UNIT-DB-15 + SAV1-T1-07): the additive hints_used
+  # column is schema 3, so this one assert moves 2 -> 3.
+  # Every other SAVE-1 assert (MigrationStrategy,
+  # onUpgrade, createTable, no DROP) is unchanged.
+  if ! grep -qE "schemaVersion => 3" lib/data/app_database.dart; then
+    echo "FAIL: schemaVersion is not 3 in app_database.dart (contract SAVE-1 §8, PLAY-1 section 2.12 erratum)"
     exit 1
   fi
   for sv_sign in MigrationStrategy onUpgrade createTable; do
