@@ -1571,75 +1571,204 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     }
   }
 
-  /// This screen's AppBar (contract MENU-1
-  /// §2.5.2): [implyLeading] is false while the
-  /// Sound overlay stands over the game, so the
-  /// overlay's own back disc is the one "Back" on
-  /// screen.
-  AppBar _appBar({required bool implyLeading}) {
+  /// One measured AppBar action: the real laid-out
+  /// words at the system text scale, 6 dp of padding
+  /// each side, never under 48 dp in either
+  /// dimension (section 2.15(E)). The same style is
+  /// handed to the Text itself, inherit off, so the
+  /// measurement is the widget, not a guess at it.
+  Size _measuredAction(String text, TextStyle style, BuildContext context) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final size = Size(
+      max(48.0, painter.width.ceilToDouble() + 13),
+      max(48.0, painter.height.ceilToDouble()),
+    );
+    painter.dispose();
+    return size;
+  }
+
+  /// A word action of the play AppBar: one semantics
+  /// node (container, button, the tap wired to the
+  /// same callback), and inside it a real opaque tap
+  /// target the whole measured size -- the finger
+  /// gets every dp the node claims (section
+  /// 2.15(E)/(F)).
+  Widget _wordAction({
+    required String label,
+    required String words,
+    required Size size,
+    required TextStyle style,
+    required bool enabled,
+    required VoidCallback? onTap,
+  }) {
+    return Semantics(
+      container: true,
+      label: label,
+      button: true,
+      enabled: enabled,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: SizedBox.fromSize(
+            size: size,
+            child: Center(
+              child: Text(words, maxLines: 1, softWrap: false, style: style),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// This screen's AppBar (contract MENU-1 section
+  /// 2.5.2; PLAY-1 section 2.15(E)). [implyLeading]
+  /// is false while the Sound overlay stands over
+  /// the game, so the overlay's own back disc is the
+  /// one "Back" on screen.
+  ///
+  /// Layout only, in the one reading section 2.15(E)
+  /// allows: the title truncates first, button
+  /// padding is the 6 dp the screen already had, and
+  /// when the measured Preview/Hint/Sound cannot
+  /// stand beside Back and a title stub, the three
+  /// actions move to a Wrap in the AppBar's own
+  /// bottom, as tall as the rows they really take.
+  /// The text scale is never clamped, no word becomes
+  /// an icon, nothing goes into an overflow menu, and
+  /// the bar is never hidden. At scale 1 the measured
+  /// row fits every phone width, so the bar stays the
+  /// one 56 dp row it always was. The width is the
+  /// LayoutBuilder constraint the screen was given,
+  /// never the window read a second way.
+  AppBar _appBar(
+    BuildContext context, {
+    required double width,
+    required bool implyLeading,
+  }) {
+    final theme = Theme.of(context);
+    final base = (theme.textTheme.labelLarge ?? const TextStyle(fontSize: 14))
+        .copyWith(inherit: false);
+    final hintsLeft = kHintsPerGame - _hintsUsed;
+    final previewSize = _measuredAction('Preview', base, context);
+    final hintSize = _measuredAction('Hint $hintsLeft', base, context);
+    const soundSize = Size(48, 48);
+    final sizes = [previewSize, hintSize, soundSize];
+    final hasBack = ModalRoute.of(context)?.canPop ?? false;
+    // Back (when the route has one, whoever currently
+    // shows it) plus a title stub that truncates; the
+    // plan is the same with the Sound overlay open or
+    // shut, so the bar never jumps under it.
+    final oneRow =
+        (hasBack ? 56.0 : 0.0) +
+            64 +
+            sizes.fold(0.0, (sum, s) => sum + s.width) <=
+        width;
+    final tallest = sizes.fold(0.0, (m, s) => max(m, s.height));
+    // The Wrap rows, simulated on the measured sizes
+    // so the bottom is exactly as tall as they stand.
+    var bottomHeight = 0.0;
+    if (!oneRow) {
+      var rowWidth = 0.0;
+      var rowHeight = 0.0;
+      for (final s in sizes) {
+        if (rowWidth > 0 && rowWidth + s.width > width) {
+          bottomHeight += rowHeight;
+          rowWidth = 0;
+          rowHeight = 0;
+        }
+        rowWidth += s.width;
+        rowHeight = max(rowHeight, s.height);
+      }
+      bottomHeight += rowHeight;
+    }
+    final enabledStyle = base.copyWith(color: theme.colorScheme.primary);
+    final actions = <Widget>[
+      // A raw Listener around the tap target: a tap
+      // recognizer only resolves on release, but
+      // Preview must show WHILE pressed (contract
+      // S1-04 section 3).
+      Listener(
+        onPointerDown: (_) {
+          if (_phase == _OrientationPhase.playable) {
+            setState(() => _showPreview = true);
+          }
+        },
+        onPointerUp: (_) => setState(() => _showPreview = false),
+        onPointerCancel: (_) => setState(() => _showPreview = false),
+        child: _wordAction(
+          label: 'Preview',
+          words: 'Preview',
+          size: previewSize,
+          style: enabledStyle,
+          enabled: true,
+          onTap: () {},
+        ),
+      ),
+      _wordAction(
+        label: 'Hint, $hintsLeft left',
+        words: 'Hint $hintsLeft',
+        size: hintSize,
+        style: hintsLeft > 0
+            ? enabledStyle
+            : base.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        enabled: hintsLeft > 0,
+        onTap: hintsLeft > 0 ? _onHint : null,
+      ),
+      // Contract MENU-1 section 2.5.1: the in-game
+      // Sound action, a speaker in a disc. The shared
+      // disc catches touches on its 40 dp disc only,
+      // so this screen wraps it locally in the opaque
+      // 48x48 it stands in (section 2.15(E): the
+      // shared widget is not changed, the picture is
+      // not changed, one "Sound" node stands).
+      Semantics(
+        container: true,
+        label: 'Sound',
+        button: true,
+        onTap: widget.onSoundAction ?? () {},
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onSoundAction ?? () {},
+            child: SizedBox.fromSize(
+              size: soundSize,
+              child: MenuDiscButton(
+                icon: Icons.volume_up,
+                semanticsLabel: 'Sound',
+                onPressed: widget.onSoundAction ?? () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
     return AppBar(
       automaticallyImplyLeading: implyLeading,
+      toolbarHeight: oneRow ? max(kToolbarHeight, tallest) : kToolbarHeight,
+      actionsPadding: EdgeInsets.zero,
       title: Text(
         widget.asset.title,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      actions: [
-        // A raw Listener, not a GestureDetector: the
-        // detector's onTapDown only fires after the
-        // gesture arena resolves (on release, against
-        // the button's own recognizer), but Preview
-        // must show WHILE pressed (contract §3).
-        Listener(
-          onPointerDown: (_) {
-            if (_phase == _OrientationPhase.playable) {
-              setState(() => _showPreview = true);
-            }
-          },
-          onPointerUp: (_) => setState(() => _showPreview = false),
-          onPointerCancel: (_) => setState(() => _showPreview = false),
-          child: TextButton(
-            onPressed: () {},
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-            ),
-            child: const Text('Preview', maxLines: 1, softWrap: false),
-          ),
-        ),
-        Semantics(
-          container: true,
-          label: 'Hint, ${kHintsPerGame - _hintsUsed} left',
-          button: true,
-          enabled: _hintsUsed < kHintsPerGame,
-          onTap: _hintsUsed < kHintsPerGame ? _onHint : null,
-          child: ExcludeSemantics(
-            child: TextButton(
-              onPressed: _hintsUsed < kHintsPerGame ? _onHint : null,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-              ),
-              child: Text(
-                'Hint ${kHintsPerGame - _hintsUsed}',
-                maxLines: 1,
-                softWrap: false,
+      actions: oneRow ? actions : null,
+      bottom: oneRow
+          ? null
+          : PreferredSize(
+              preferredSize: Size.fromHeight(bottomHeight),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: actions,
               ),
             ),
-          ),
-        ),
-        // Contract MENU-1 §2.5.1: the in-game
-        // Sound action — a speaker in a disc,
-        // semantics label "Sound". The shell
-        // wires it to the Sound overlay (§2.5);
-        // unwired surfaces keep it inert, exactly
-        // as drawn for the locked play goldens.
-        MenuDiscButton(
-          icon: Icons.volume_up,
-          semanticsLabel: 'Sound',
-          onPressed: widget.onSoundAction ?? () {},
-        ),
-      ],
     );
   }
 
@@ -1732,159 +1861,177 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   @override
   Widget build(BuildContext context) {
     final overlayOpen = widget.soundOverlayOpen;
-    return Scaffold(
-      appBar: overlayOpen == null
-          ? _appBar(implyLeading: true)
-          : PreferredSize(
-              preferredSize: const Size.fromHeight(kToolbarHeight),
-              child: ValueListenableBuilder<bool>(
-                valueListenable: overlayOpen,
-                builder: (context, isOpen, _) => _appBar(implyLeading: !isOpen),
-              ),
+    // The AppBar plan (section 2.15(E)) reads the
+    // width this screen was really given, so the one
+    // outer LayoutBuilder hands it down; body geometry
+    // still comes from the SafeArea LayoutBuilder
+    // below and from nowhere else.
+    return LayoutBuilder(
+      builder: (context, screen) {
+        final bar = _appBar(
+          context,
+          width: screen.maxWidth,
+          implyLeading: true,
+        );
+        return Scaffold(
+          appBar: overlayOpen == null
+              ? bar
+              : PreferredSize(
+                  preferredSize: bar.preferredSize,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: overlayOpen,
+                    builder: (context, isOpen, _) => _appBar(
+                      context,
+                      width: screen.maxWidth,
+                      implyLeading: !isOpen,
+                    ),
+                  ),
+                ),
+          // Contract LAND-1 §2.5: geometry is computed on
+          // the body AFTER SafeArea, in exactly one way —
+          // SafeArea over a LayoutBuilder; W and H are the
+          // LayoutBuilder's constraints, and every
+          // body-local coordinate (painter, Listener,
+          // hit test, overlay, Preview) is relative to
+          // the safe area's top-left corner.
+          body: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                // The real body, recorded before every early
+                // return: the rotation machine judges this
+                // size and no other (section 2.15(A)).
+                _noteRealBody(constraints.biggest);
+                if (_phase == _OrientationPhase.unavailable) {
+                  return _displayUnavailable(context);
+                }
+                // PLAY-1 section 2.2: an original_ratio route
+                // whose ratio is not settled draws no board
+                // at all -- never a square board that then
+                // jumps. No pieces, no interaction, no save,
+                // the clock still; the AppBar stays.
+                if (_isOriginalRatio && _aspectRatio == null) {
+                  return const SizedBox.expand();
+                }
+                final layout = playLayoutFor(
+                  body: constraints.biggest,
+                  ar: _aspectRatio ?? 1,
+                  gridSize: widget.gridSize,
+                  panoramaLock: _panoramaLock,
+                  squareFraming: !_isOriginalRatio,
+                );
+                _layout = layout;
+                _bodySize = constraints.biggest;
+                // Rotating mid-game keeps the game (I5):
+                // only the geometry is recomputed, and the
+                // tray offset is clamped HERE, in build, to
+                // the new axis's legal range (contract
+                // LAND-1 §2.4, LAN-T1-08).
+                if (layout is StripPlayLayout && _trayOrderOrNull != null) {
+                  _trayScroll = _trayScroll.clamp(
+                    0.0,
+                    layout.strip.maxScrollFor(_stripIds.length),
+                  );
+                }
+                if (layout is PanoramaPlayLayout) {
+                  _trayPage = _trayPage.clamp(0, layout.panorama.pages - 1);
+                }
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(
+                        key: const ValueKey('jigsaw-board-painter'),
+                        painter: JigsawBoardPainter(
+                          image: _uiImage,
+                          board: _board,
+                          trayOrder: PaintedTrayOrder(
+                            _trayOrderOrNull?.order ?? const <int>[],
+                          ),
+                          pieceShapes: _pieceShapes,
+                          pathCache: _pathCache,
+                          dragPieceId: _dragPieceId,
+                          dragCenter: _dragCenter,
+                          hintCell: _hintCell,
+                          selectedPieceId: _selectedPieceId,
+                          trayScrollOffset: _trayScroll,
+                          boardVersion: _boardVersion,
+                          tokens: PaperFoxTokens.of(context),
+                          layout: layout,
+                          dragBodySize: _dragBodySize,
+                          trayPathCache: _trayPathCache,
+                          trayPage: _trayPage,
+                          framing: widget.asset.jigsawFraming,
+                          focalX: widget.asset.focalX,
+                          focalY: widget.asset.focalY,
+                        ),
+                      ),
+                    ),
+                    if (_showPreview)
+                      Positioned(
+                        left: layout.boardRect.left,
+                        top: layout.boardRect.top,
+                        width: layout.boardRect.width,
+                        height: layout.boardRect.height,
+                        child: Opacity(
+                          key: const ValueKey('jigsaw-preview-overlay'),
+                          opacity: 0.7,
+                          // Contract CROP-1 §2.2.4: the preview
+                          // matches the board per class —
+                          // focal_crop covers the board rect at
+                          // the focal alignment (the same crop
+                          // square the painter cuts), full keeps
+                          // today's fill of the whole picture.
+                          child: Image(
+                            image: widget.image,
+                            fit:
+                                widget.asset.jigsawFraming ==
+                                    JigsawFraming.focalCrop
+                                ? BoxFit.cover
+                                : BoxFit.fill,
+                            alignment:
+                                widget.asset.jigsawFraming ==
+                                    JigsawFraming.focalCrop
+                                ? Alignment(
+                                    widget.asset.focalX,
+                                    widget.asset.focalY,
+                                  )
+                                : Alignment.center,
+                          ),
+                        ),
+                      ),
+                    Positioned.fill(
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: _onPointerDown,
+                        onPointerMove: _onPointerMove,
+                        onPointerUp: _onPointerEnd,
+                        onPointerCancel: _onPointerEnd,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                    // The accessibility layer (contract S2-04):
+                    // transparent, pointer-transparent, drawn
+                    // last but never painted. Before the deal
+                    // there are no piece numbers to speak
+                    // (PLAY-1 section 2.7), so no overlay.
+                    // In the wait and under the sheet the game
+                    // is inert whole: the pointer machine
+                    // guards on _interactive, and no piece
+                    // node or tray control is built at all,
+                    // so semantics cannot act either.
+                    if (_trayOrderOrNull != null &&
+                        _phase == _OrientationPhase.playable)
+                      _semanticsOverlay(layout),
+                    if (_trayOrderOrNull != null &&
+                        _phase == _OrientationPhase.playable)
+                      ..._trayControls(layout, PaperFoxTokens.of(context)),
+                    if (_phase == _OrientationPhase.sheet) _startSheet(context),
+                  ],
+                );
+              },
             ),
-      // Contract LAND-1 §2.5: geometry is computed on
-      // the body AFTER SafeArea, in exactly one way —
-      // SafeArea over a LayoutBuilder; W and H are the
-      // LayoutBuilder's constraints, and every
-      // body-local coordinate (painter, Listener,
-      // hit test, overlay, Preview) is relative to
-      // the safe area's top-left corner.
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // The real body, recorded before every early
-            // return: the rotation machine judges this
-            // size and no other (section 2.15(A)).
-            _noteRealBody(constraints.biggest);
-            if (_phase == _OrientationPhase.unavailable) {
-              return _displayUnavailable(context);
-            }
-            // PLAY-1 section 2.2: an original_ratio route
-            // whose ratio is not settled draws no board
-            // at all -- never a square board that then
-            // jumps. No pieces, no interaction, no save,
-            // the clock still; the AppBar stays.
-            if (_isOriginalRatio && _aspectRatio == null) {
-              return const SizedBox.expand();
-            }
-            final layout = playLayoutFor(
-              body: constraints.biggest,
-              ar: _aspectRatio ?? 1,
-              gridSize: widget.gridSize,
-              panoramaLock: _panoramaLock,
-              squareFraming: !_isOriginalRatio,
-            );
-            _layout = layout;
-            _bodySize = constraints.biggest;
-            // Rotating mid-game keeps the game (I5):
-            // only the geometry is recomputed, and the
-            // tray offset is clamped HERE, in build, to
-            // the new axis's legal range (contract
-            // LAND-1 §2.4, LAN-T1-08).
-            if (layout is StripPlayLayout && _trayOrderOrNull != null) {
-              _trayScroll = _trayScroll.clamp(
-                0.0,
-                layout.strip.maxScrollFor(_stripIds.length),
-              );
-            }
-            if (layout is PanoramaPlayLayout) {
-              _trayPage = _trayPage.clamp(0, layout.panorama.pages - 1);
-            }
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    key: const ValueKey('jigsaw-board-painter'),
-                    painter: JigsawBoardPainter(
-                      image: _uiImage,
-                      board: _board,
-                      trayOrder: PaintedTrayOrder(
-                        _trayOrderOrNull?.order ?? const <int>[],
-                      ),
-                      pieceShapes: _pieceShapes,
-                      pathCache: _pathCache,
-                      dragPieceId: _dragPieceId,
-                      dragCenter: _dragCenter,
-                      hintCell: _hintCell,
-                      selectedPieceId: _selectedPieceId,
-                      trayScrollOffset: _trayScroll,
-                      boardVersion: _boardVersion,
-                      tokens: PaperFoxTokens.of(context),
-                      layout: layout,
-                      dragBodySize: _dragBodySize,
-                      trayPathCache: _trayPathCache,
-                      trayPage: _trayPage,
-                      framing: widget.asset.jigsawFraming,
-                      focalX: widget.asset.focalX,
-                      focalY: widget.asset.focalY,
-                    ),
-                  ),
-                ),
-                if (_showPreview)
-                  Positioned(
-                    left: layout.boardRect.left,
-                    top: layout.boardRect.top,
-                    width: layout.boardRect.width,
-                    height: layout.boardRect.height,
-                    child: Opacity(
-                      key: const ValueKey('jigsaw-preview-overlay'),
-                      opacity: 0.7,
-                      // Contract CROP-1 §2.2.4: the preview
-                      // matches the board per class —
-                      // focal_crop covers the board rect at
-                      // the focal alignment (the same crop
-                      // square the painter cuts), full keeps
-                      // today's fill of the whole picture.
-                      child: Image(
-                        image: widget.image,
-                        fit:
-                            widget.asset.jigsawFraming ==
-                                JigsawFraming.focalCrop
-                            ? BoxFit.cover
-                            : BoxFit.fill,
-                        alignment:
-                            widget.asset.jigsawFraming ==
-                                JigsawFraming.focalCrop
-                            ? Alignment(
-                                widget.asset.focalX,
-                                widget.asset.focalY,
-                              )
-                            : Alignment.center,
-                      ),
-                    ),
-                  ),
-                Positioned.fill(
-                  child: Listener(
-                    behavior: HitTestBehavior.translucent,
-                    onPointerDown: _onPointerDown,
-                    onPointerMove: _onPointerMove,
-                    onPointerUp: _onPointerEnd,
-                    onPointerCancel: _onPointerEnd,
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-                // The accessibility layer (contract S2-04):
-                // transparent, pointer-transparent, drawn
-                // last but never painted. Before the deal
-                // there are no piece numbers to speak
-                // (PLAY-1 section 2.7), so no overlay.
-                // In the wait and under the sheet the game
-                // is inert whole: the pointer machine
-                // guards on _interactive, and no piece
-                // node or tray control is built at all,
-                // so semantics cannot act either.
-                if (_trayOrderOrNull != null &&
-                    _phase == _OrientationPhase.playable)
-                  _semanticsOverlay(layout),
-                if (_trayOrderOrNull != null &&
-                    _phase == _OrientationPhase.playable)
-                  ..._trayControls(layout, PaperFoxTokens.of(context)),
-                if (_phase == _OrientationPhase.sheet) _startSheet(context),
-              ],
-            );
-          },
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
