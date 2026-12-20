@@ -1,19 +1,19 @@
 /// PLAY-1 pure geometry / colour / gesture API.
 ///
 /// Contract PLAY-1 §2.3, §2.5, §2.6, §2.11, §2.12,
-/// §2.13(A)(B), §2.15, §2.16, as merged on main
-/// 41cf2373. This is the one geometry source (I4) for
+/// §2.13(A)(B), §2.15, §2.16, §2.17, as merged on
+/// main feee772a. This is the one geometry source (I4) for
 /// painter, hit test, semantics, hint and target
 /// outline: every rect here is a real drawn/touched
 /// rect, never a nominal model.
 ///
-/// Scope of this slice (feat A, METHOD issue #2
-/// comment 7886606357): the §2.12 strip base only.
-/// The §2.17 120 dp strip widening step is NOT here;
-/// [_stripBaseLayout] is kept separate so that step
-/// can attach after it once §2.17 is merged and the
-/// test PR is updated. No screen, painter or save
-/// code lives in this file.
+/// The strip is the §2.12 base ([_stripBaseLayout])
+/// plus the §2.17 120 dp widening attached after it
+/// in [stripLayoutFor] (verdict 7896070719 §5.3 step
+/// 3; draft in parallel -- the §5.3 step 1 Opus delta
+/// review of test PR #192 had not run when this was
+/// built). No screen, painter or save code lives in
+/// this file.
 library;
 
 import 'dart:math' as math;
@@ -75,8 +75,79 @@ class StripLayout {
   }
 }
 
-StripLayout stripLayoutFor(Size body, double ar, int gridSize) =>
-    _stripBaseLayout(body, ar, gridSize);
+/// §2.17(B): base first, widen after, only out of
+/// vertical slack. Step 1 is the §2.12 base verbatim
+/// ([_stripBaseLayout], phase 3 included). Step 2:
+/// if phase 3 fired (`availH` before degradation
+/// < 180) or `slack = availH0 - bh0 <= 1e-9` dp --
+/// (B)(i), a height-bound board has slack exactly 0
+/// but doubles can read 2.8e-14 -- the geometry IS
+/// the base, not one number moved (short bodies,
+/// split, height-bound paintings, and the phase-3
+/// case with nominal slack under the strip floor).
+/// Step 3, only otherwise: `A = areaH0 + slack`;
+/// `pwSlack = ar*min(A-24, (A-2)/(1+0.4*sqrt(ar)))`
+/// (the exact inverse of the `ph+24` and
+/// `ph+2*tab+2` terms of `areaH`, since
+/// `tab = 0.20*ph*sqrt(ar)`; the 76 floor holds by
+/// itself because `A > areaH0 >= 76`);
+/// `pw = max(pw0, min(120, 120*ar, W-16-12, pwSlack))`,
+/// `ph = pw/ar` -- 120 caps the width, `120*ar` caps
+/// the height at `ph <= 120`, `W-16-12` keeps
+/// `pitchW <= W-16` so one piece always scrolls
+/// fully into view, `pwSlack` is the slack cap, and
+/// `max(pw0, ...)` means the body never shrinks
+/// below the base. The `cap-8` term lives only in
+/// step 1 and does NOT block the widening (it would
+/// stop A23 at 114.67, not the 120 Paul chose).
+/// Then `tab/areaH/stripH/availH`/board/
+/// `pitchW = max(48, pw+12)` are recomputed with the
+/// same §2.12 formulas, the 48 dp control row kept,
+/// the board centred in the new `availH`.
+///
+/// (B)(ii): phase 3 is judged ONCE, on the base, and
+/// is never re-run after widening, so `availH` may
+/// end below 180 while the board stays exactly the
+/// base board. Guaranteed, not hoped:
+/// `areaH - areaH0 <= slack`, so the new board is
+/// exactly the base board in every case -- the board
+/// never shrinks to feed the strip; touch stays
+/// >= 48 each way. §2.17(A): panorama B keeps its
+/// own [kPanoramaTrayBodyMaxW] and the landscape
+/// grid keeps its §2.5 cell caps; nothing here is
+/// shared with them. The drag piece stays exactly
+/// cell size 1.0 (§2.12), so lifting a 120 dp strip
+/// piece shrinks it to the cell on the first drag
+/// frame -- no animation, no tray size (Paul, R08).
+StripLayout stripLayoutFor(Size body, double ar, int gridSize) {
+  final base = _stripBaseLayout(body, ar, gridSize);
+  final layout0 = base.layout;
+  final slack = base.availH - layout0.boardRect.height;
+  if (base.phase3 || slack <= _eps) return layout0;
+  final w = body.width;
+  final h = body.height;
+  final a = layout0.areaH + slack;
+  final pwSlack = ar * math.min(a - 24, (a - 2) / (1 + 0.4 * math.sqrt(ar)));
+  final pw = math.max(
+    layout0.pieceSize.width,
+    math.min(120.0, math.min(120 * ar, math.min(w - 16 - 12, pwSlack))),
+  );
+  if (pw == layout0.pieceSize.width) return layout0;
+  final ph = pw / ar;
+  final tab = 0.20 * math.sqrt(pw * ph);
+  final areaH = math.max(76.0, math.max(ph + 24, ph + 2 * tab + 2));
+  final stripH = areaH + 48;
+  final availH = h - 24 - stripH;
+  final bw = math.min(w - 16, math.min(640.0, availH * ar));
+  final bh = bw / ar;
+  return StripLayout(
+    boardRect: Rect.fromLTWH((w - bw) / 2, 8 + (availH - bh) / 2, bw, bh),
+    stripRect: Rect.fromLTWH(8, h - 8 - stripH, w - 16, stripH),
+    pieceSize: Size(pw, ph),
+    areaH: areaH,
+    pitchW: math.max(48.0, pw + 12),
+  );
+}
 
 /// The §2.12 base geometry, verbatim constants.
 ///
@@ -105,7 +176,16 @@ StripLayout stripLayoutFor(Size body, double ar, int gridSize) =>
 /// §2.12 (the strip body is sized by the strip, not
 /// by the board cell); the parameter stays in the
 /// locked signature.
-StripLayout _stripBaseLayout(Size body, double ar, int gridSize) {
+///
+/// Returns the base layout with the two facts §2.17(B)
+/// step 2 needs and the layout alone cannot state:
+/// whether phase 3 fired (judged on `availH` BEFORE
+/// degradation) and the base `availH0`.
+({StripLayout layout, bool phase3, double availH}) _stripBaseLayout(
+  Size body,
+  double ar,
+  int gridSize,
+) {
   final w = body.width;
   final h = body.height;
   final cap = (w - 16) / 3;
@@ -114,7 +194,8 @@ StripLayout _stripBaseLayout(Size body, double ar, int gridSize) {
   final tab = 0.20 * math.sqrt(pw * ph);
   var areaH = math.max(76.0, math.max(ph + 24, ph + 2 * tab + 2));
   var availH = h - 24 - (areaH + 48);
-  if (availH < 180) {
+  final phase3 = availH < 180;
+  if (phase3) {
     areaH = math.min(areaH, math.max(64.0, h - 24 - 180 - 48));
     ph = math.min(ph, (areaH - 2) / (1 + 0.4 * math.sqrt(ar)));
     pw = ph * ar;
@@ -123,12 +204,16 @@ StripLayout _stripBaseLayout(Size body, double ar, int gridSize) {
   final stripH = areaH + 48;
   final bw = math.min(w - 16, math.min(640.0, availH * ar));
   final bh = bw / ar;
-  return StripLayout(
-    boardRect: Rect.fromLTWH((w - bw) / 2, 8 + (availH - bh) / 2, bw, bh),
-    stripRect: Rect.fromLTWH(8, h - 8 - stripH, w - 16, stripH),
-    pieceSize: Size(pw, ph),
-    areaH: areaH,
-    pitchW: math.max(48.0, pw + 12),
+  return (
+    layout: StripLayout(
+      boardRect: Rect.fromLTWH((w - bw) / 2, 8 + (availH - bh) / 2, bw, bh),
+      stripRect: Rect.fromLTWH(8, h - 8 - stripH, w - 16, stripH),
+      pieceSize: Size(pw, ph),
+      areaH: areaH,
+      pitchW: math.max(48.0, pw + 12),
+    ),
+    phase3: phase3,
+    availH: availH,
   );
 }
 
