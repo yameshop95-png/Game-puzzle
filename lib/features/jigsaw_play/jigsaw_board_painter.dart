@@ -4,12 +4,67 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../engine/jigsaw/board.dart';
-import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart' show JigsawFraming;
 import '../../theme/paper_fox_tokens.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
+
+/// The tray permutation as painted (PLAY-1 sections
+/// 2.7, 2.13(A); Opus Q3, issue #2 comment 7892783706):
+/// EMPTY before a fresh colour deal lands, the full
+/// permutation after it and on every restore. The engine
+/// `TrayOrder` cannot be empty (its factories reject it,
+/// and the SAVE-1 gate keeps that file out of this step),
+/// so the painter window carries this read-only view of
+/// the same order list; the screen still owns the engine
+/// object once dealt. Tests read [order] exactly as
+/// before -- `waitPlay1Dealt` waits for its real length.
+class PaintedTrayOrder {
+  const PaintedTrayOrder(this.order);
+
+  final List<int> order;
+
+  int get length => order.length;
+
+  int indexOf(int pieceId) => order.indexOf(pieceId);
+
+  List<int> toList() => List<int>.of(order);
+
+  @override
+  bool operator ==(Object other) =>
+      other is PaintedTrayOrder && identical(other.order, order);
+
+  @override
+  int get hashCode => identityHashCode(order);
+}
+
+/// The one source rect S (contract CROP-1 section
+/// 2.2.1/2.2.3, PLAY-1 section 2.13(A)(1)): the whole
+/// image for `full`/`original_ratio`, the focal crop
+/// square (side = short side, Alignment semantics, focal
+/// already clamped to [-1,1] by the loader) for
+/// `focal_crop`. The painter calls it with the display
+/// image's w/h and the colour deal with the original
+/// image's w/h -- one definition, never a second copy.
+Rect jigsawSourceRect({
+  required JigsawFraming framing,
+  required double focalX,
+  required double focalY,
+  required int width,
+  required int height,
+}) {
+  if (framing == JigsawFraming.focalCrop) {
+    final c = math.min(width, height).toDouble();
+    return Rect.fromLTWH(
+      (1 + focalX) / 2 * (width - c),
+      (1 + focalY) / 2 * (height - c),
+      c,
+      c,
+    );
+  }
+  return Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
+}
 
 /// Paints the whole play area — board, tray, hint border
 /// and the lifted piece — from ONE decoded [ui.Image]
@@ -44,7 +99,7 @@ import 'piece_shape.dart';
 /// square at (16, 0); the tray as the strip under the
 /// board in portrait or the column on the right in
 /// landscape; tray slot `i` is the piece's index in
-/// the FULL [TrayOrder] permutation (contract §8
+/// the FULL tray permutation (contract §8
 /// clarification: slots are stable, placed pieces
 /// leave gaps).
 class JigsawBoardPainter extends CustomPainter {
@@ -54,7 +109,7 @@ class JigsawBoardPainter extends CustomPainter {
   final ui.Image? image;
 
   final Board board;
-  final TrayOrder trayOrder;
+  final PaintedTrayOrder trayOrder;
 
   /// The deterministic silhouette of every piece
   /// (contract S3-08 §3), keyed by pieceId = home cell.
@@ -213,6 +268,9 @@ class JigsawBoardPainter extends CustomPainter {
     for (var id = 0; id < board.totalPieces; id++) {
       if (id == dragPieceId || board.isPlaced(id)) continue;
       final slot = trayOrder.indexOf(id);
+      // Before the fresh deal the tray is empty
+      // (PLAY-1 section 2.7): no piece is drawn.
+      if (slot < 0) continue;
       final slotOrigin = layout.slotRect(slot, trayScrollOffset).topLeft;
       _drawTrayPiece(canvas, id, slotOrigin, cell);
     }
@@ -257,10 +315,13 @@ class JigsawBoardPainter extends CustomPainter {
           ),
           cell,
         );
-      } else {
+      } else if (trayOrder.indexOf(selected) >= 0) {
         final slot = trayOrder.indexOf(selected);
         final slotOrigin = layout.slotRect(slot, trayScrollOffset).topLeft;
         path = _trayPath(selected, slotOrigin, cell);
+      } else {
+        // Not dealt yet: nothing can be selected.
+        path = Path();
       }
       _strokeTwoLayer(
         canvas,
@@ -447,18 +508,13 @@ class JigsawBoardPainter extends CustomPainter {
     // clamped source minus S's offset before dividing by
     // the cell size, so the picture stays continuous
     // across tabs and is not shifted by the crop offset.
-    final Rect source;
-    if (framing == JigsawFraming.focalCrop) {
-      final c = math.min(img.width, img.height).toDouble();
-      source = Rect.fromLTWH(
-        (1 + focalX) / 2 * (img.width - c),
-        (1 + focalY) / 2 * (img.height - c),
-        c,
-        c,
-      );
-    } else {
-      source = Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble());
-    }
+    final source = jigsawSourceRect(
+      framing: framing,
+      focalX: focalX,
+      focalY: focalY,
+      width: img.width,
+      height: img.height,
+    );
     final cellW = source.width / gridSize;
     final cellH = source.height / gridSize;
     var src = Rect.fromLTRB(
@@ -486,6 +542,7 @@ class JigsawBoardPainter extends CustomPainter {
   bool shouldRepaint(JigsawBoardPainter oldDelegate) =>
       oldDelegate.image != image ||
       oldDelegate.boardVersion != boardVersion ||
+      oldDelegate.trayOrder != trayOrder ||
       oldDelegate.dragPieceId != dragPieceId ||
       oldDelegate.dragCenter != dragCenter ||
       oldDelegate.hintCell != hintCell ||

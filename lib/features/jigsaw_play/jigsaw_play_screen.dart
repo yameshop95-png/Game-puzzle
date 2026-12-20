@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -19,7 +21,53 @@ import 'jigsaw_board_painter.dart';
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
-import 'play1_geometry.dart' show dragCenterFor, snapCellForCenter;
+import 'play1_geometry.dart'
+    show colorTrayOrder, dragCenterFor, snapCellForCenter;
+
+/// The one resolver of the ORIGINAL encoded bytes
+/// behind the provider the shell handed down (PLAY-1
+/// section 2.13(A); Opus Q3, issue #2 comment
+/// 7892783706). Public API only, one path for the app
+/// and the tests -- no constructor parameter and no
+/// test branch:
+///
+/// * [ResizeImage] -> its inner provider (the app hands
+///   `ResizeImage(AssetImage(play), width: 1080)`; the
+///   display image keeps that size, the bytes here are
+///   the untouched original);
+/// * [MemoryImage] -> its bytes (the locked tests);
+/// * [AssetBundleImageProvider] -> the asset key for
+///   [config], loaded from its own bundle.
+///
+/// Any other provider type is "no pixels": null, and
+/// the caller keeps the shuffled fallback (section
+/// 2.13(A)(5)) -- declared, never guessed around.
+Future<Uint8List?> originalImageBytes(
+  ImageProvider provider,
+  ImageConfiguration config,
+) async {
+  if (provider is ResizeImage) {
+    return originalImageBytes(provider.imageProvider, config);
+  }
+  if (provider is MemoryImage) return provider.bytes;
+  if (provider is AssetBundleImageProvider) {
+    final key = await provider.obtainKey(config);
+    // A missing asset is "no pixels", never a thrown
+    // FlutterError out of the deal: the display stream
+    // reports the same failure and section 2.2 runs.
+    // (PlatformAssetBundle.load can also throw
+    // synchronously, before any future exists.)
+    ByteData? data;
+    try {
+      data = await key.bundle.load(key.name);
+    } catch (_) {
+      data = null;
+    }
+    if (data == null) return null;
+    return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+  }
+  return null;
+}
 
 /// The 3x3 jigsaw play screen (contract S1-04).
 ///
@@ -139,7 +187,58 @@ class JigsawPlayScreen extends StatefulWidget {
 class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     with WidgetsBindingObserver {
   late final Board _board;
-  late final TrayOrder _trayOrder;
+
+  /// The dealt tray (PLAY-1 sections 2.7, 2.13(A)):
+  /// null until a fresh game is dealt by colour (or by
+  /// the shuffled fallback); a restore carries its
+  /// saved permutation from initState and never
+  /// recomputes colour. Before the deal the painter's
+  /// tray is empty, no save is written and the tray
+  /// does not interact.
+  TrayOrder? _trayOrderOrNull;
+
+  /// The dealt tray; every caller sits behind
+  /// [_interactive] or a null check, so this is only
+  /// read once the deal has landed.
+  TrayOrder get _trayOrder => _trayOrderOrNull!;
+
+  /// True when this route restored a save: no original
+  /// decode and no colour work, ever (section
+  /// 2.13(A)(5)).
+  bool _isRestore = false;
+
+  /// The true picture ratio w/h (PLAY-1 sections 2.1,
+  /// 2.2): 1 for `full`/`focal_crop`; for
+  /// `original_ratio` the header ratio of the original
+  /// bytes, known only once the display decode outcome
+  /// is known too, so the board never draws square and
+  /// jumps, and no lock is taken then dropped (Opus
+  /// Q3 point 5). The rectangle layout that consumes
+  /// it is slice D2; this slice resolves and gates it.
+  double? _aspectRatio;
+
+  /// The section 2.2 decode-error flag: the display
+  /// image failed, so the game runs flat-coloured at
+  /// ar = 1, unlocked, shuffled on a fresh deal, with
+  /// interaction and the clock running from the error.
+  bool _imageError = false;
+
+  /// Completes with the display decode outcome (true =
+  /// decoded, false = error). The deal and the ratio
+  /// both wait for it (Opus Q3 point 5).
+  final Completer<bool> _displayOutcome = Completer<bool>();
+
+  bool _loadStarted = false;
+
+  bool get _isOriginalRatio =>
+      widget.asset.jigsawFraming == JigsawFraming.originalRatio;
+
+  /// Interaction (and saving) may run: dealt, and --
+  /// for `original_ratio` -- the ratio is settled.
+  /// Square/crop keep today's path apart from the deal
+  /// itself (section 2.2 last sentence, section 2.7).
+  bool get _interactive =>
+      _trayOrderOrNull != null && (!_isOriginalRatio || _aspectRatio != null);
 
   /// Play time accumulated by earlier sessions of this
   /// board (contract SAVE-1 §2.1/§2.3, OP-2(a)): the
@@ -258,15 +357,17 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     }
     if (restored != null) {
       _board = restored.board;
-      _trayOrder = restored.trayOrder;
+      _trayOrderOrNull = restored.trayOrder;
+      _isRestore = true;
       _restoredElapsedMs = save!.elapsedMs;
     } else {
+      // PLAY-1 section 2.7: a fresh game is NOT dealt
+      // here any more. The colour deal needs the
+      // original pixels (section 2.13(A)); until it
+      // lands the tray is empty, inert and unsaved.
       _board = Board.square(widget.gridSize);
-      _trayOrder = TrayOrder.shuffled(
-        pieceCount: _board.totalPieces,
-        rng: widget.rng ?? Random(),
-      );
     }
+    if (!_isOriginalRatio) _aspectRatio = 1;
     _pieceShapes = PieceShapeMap.forPuzzle(widget.asset.id, widget.gridSize);
   }
 
@@ -293,6 +394,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   void _enqueueSavePoint() {
     final dao = widget.progressDao;
     if (dao == null) return;
+    // PLAY-1 sections 2.2/2.7: no save before the deal,
+    // and none for an original_ratio route whose ratio
+    // is not settled yet.
+    if (!_interactive) return;
     if (_completedFired || _board.isComplete) return;
     final snapshot = InProgressSave(
       imageId: widget.asset.id,
@@ -352,18 +457,178 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       (info, _) {
         if (!mounted) return;
         // SA-S5-4: the solve clock starts when the
-        // decoded image is first set.
-        if (_uiImage == null) _stopwatch.start();
+        // decoded image is first set -- except on an
+        // original_ratio route, where section 2.2 keeps
+        // the clock still until the ratio is settled
+        // (_loadPlay1 starts it then).
+        if (_uiImage == null && !_isOriginalRatio) _stopwatch.start();
         setState(() => _uiImage = info.image);
+        if (!_displayOutcome.isCompleted) _displayOutcome.complete(true);
       },
       // A missing play image (e.g. the shell wiring before
       // real content exists) must never crash the screen:
-      // the painter falls back to flat colours.
-      onError: (_, _) {},
+      // the painter falls back to flat colours. PLAY-1
+      // section 2.2: this is now a real error state --
+      // ar = 1, flat colours, no orientation lock,
+      // shuffled fresh deal, clock from the error.
+      onError: (_, _) {
+        if (!mounted) return;
+        setState(() => _imageError = true);
+        if (!_displayOutcome.isCompleted) _displayOutcome.complete(false);
+      },
     );
     stream.addListener(listener);
     _imageStream = stream;
     _imageListener = listener;
+    if (!_loadStarted) {
+      _loadStarted = true;
+      unawaited(_loadPlay1(createLocalImageConfiguration(context)));
+    }
+  }
+
+  /// PLAY-1 slice D1 (sections 2.1-2.2, 2.7, 2.10,
+  /// 2.13(A); Opus Q3, issue #2 comment 7892783706):
+  /// settle the ratio and deal a fresh game by colour.
+  ///
+  /// The original bytes come from the one resolver
+  /// ([originalImageBytes]) behind the handed-down
+  /// provider; the display image keeps its own single
+  /// ImageStream decode (1080 in the app) and is never
+  /// re-decoded on lift, place or unplace (section
+  /// 2.10). A restore never decodes the original and
+  /// never computes colour -- for `original_ratio` it
+  /// reads the header of the same bytes only. The route
+  /// uses the ratio (board, the section 2.11 lock in
+  /// slice D4, interaction) only after the display
+  /// decode outcome is known.
+  Future<void> _loadPlay1(ImageConfiguration config) async {
+    Uint8List? bytes;
+    if (!_isRestore || _isOriginalRatio) {
+      try {
+        bytes = await originalImageBytes(widget.image, config);
+      } catch (_) {
+        bytes = null; // No pixels: the fallback below.
+      }
+    }
+    // Header ratio from the SAME original bytes
+    // (fresh and restore): exact w/h, never the 1080
+    // resize rounding, never the CROP table's r, never
+    // a per-painting constant (Opus Q3 point 5).
+    double? headerAr;
+    if (_isOriginalRatio && bytes != null) {
+      try {
+        final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
+        if (descriptor.height > 0) {
+          headerAr = descriptor.width / descriptor.height;
+        }
+        descriptor.dispose();
+        buffer.dispose();
+      } catch (_) {
+        headerAr = null;
+      }
+    }
+    // The colour decode runs beside the display decode,
+    // not after it (section 2.10, the open-screen
+    // measure); a display error still discards it and
+    // takes the section 2.2 shuffled path below.
+    final colour = (_isRestore || bytes == null)
+        ? Future<List<int>?>.value()
+        : _colourOrder(bytes);
+    final decoded = await _displayOutcome.future;
+    if (!mounted) return;
+    if (!decoded || _imageError) {
+      // Section 2.2 error path, restore included:
+      // ar = 1, flat colours, no lock, shuffled deal.
+      setState(() {
+        _aspectRatio = 1;
+        _trayOrderOrNull ??= _shuffledFallback();
+      });
+      if (!_stopwatch.isRunning) _stopwatch.start();
+      return;
+    }
+    if (_isOriginalRatio) {
+      final img = _uiImage;
+      // Header unreadable but the display image decoded:
+      // its w/h, with the declared <= 1 px ResizeImage
+      // rounding (Opus Q3 point 5).
+      _aspectRatio =
+          headerAr ?? (img == null ? 1 : img.width / img.height);
+    }
+    if (_isRestore) {
+      setState(() {});
+      if (_isOriginalRatio && !_stopwatch.isRunning) _stopwatch.start();
+      return;
+    }
+    final order = await colour;
+    if (!mounted) return;
+    setState(() {
+      _trayOrderOrNull = order == null
+          ? _shuffledFallback()
+          : TrayOrder.fromList(order);
+    });
+    if (_isOriginalRatio && !_stopwatch.isRunning) _stopwatch.start();
+  }
+
+  /// The one place GAME_SEED / widget.rng still deals
+  /// (sections 2.7, 2.13(A)(5)): decode error, no
+  /// pixels, or a body with no pixel centre.
+  TrayOrder _shuffledFallback() => TrayOrder.shuffled(
+    pieceCount: _board.totalPieces,
+    rng: widget.rng ?? Random(),
+  );
+
+  /// The section 2.13(A) colour order, or null on any
+  /// failure: the ORIGINAL bytes decoded once at
+  /// original resolution (`ui.instantiateImageCodec`
+  /// with no target size -- targetWidth/targetHeight/
+  /// cacheWidth are forbidden), straight RGBA, the
+  /// ui.Image disposed at once, [colorTrayOrder] run
+  /// off the UI isolate on the bytes, the bytes then
+  /// released with this frame. S is the painter's one
+  /// [jigsawSourceRect], called with the original w/h.
+  Future<List<int>?> _colourOrder(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      final width = image.width;
+      final height = image.height;
+      final data = await image.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      );
+      image.dispose();
+      codec.dispose();
+      if (data == null) return null;
+      final source = jigsawSourceRect(
+        framing: widget.asset.jigsawFraming,
+        focalX: widget.asset.focalX,
+        focalY: widget.asset.focalY,
+        width: width,
+        height: height,
+      );
+      // Transferred, not copied, into the worker isolate
+      // (Opus Q3 point 6: ~9.9 MB worst case, once).
+      final transferable = TransferableTypedData.fromList([
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      ]);
+      final gridSize = widget.gridSize;
+      final left = source.left;
+      final top = source.top;
+      final sourceWidth = source.width;
+      final sourceHeight = source.height;
+      return await Isolate.run(
+        () => colorTrayOrder(
+          rgba: transferable.materialize().asUint8List(),
+          width: width,
+          height: height,
+          source: Rect.fromLTWH(left, top, sourceWidth, sourceHeight),
+          gridSize: gridSize,
+        ),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -418,7 +683,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   bool _inBoard(Offset pos) => _geometry.boardRect.contains(pos);
 
   void _onPointerDown(PointerDownEvent event) {
-    if (_completed || _activePointer != null) return;
+    if (_completed || _activePointer != null || !_interactive) return;
     _maxTravel = 0;
     _dragFromLongPress = false;
     final hit = _hitTest(event.localPosition);
@@ -692,6 +957,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// else (empty tray bed, outside the play areas)
   /// leaves the selection untouched.
   void _handleTapAt(Offset pos) {
+    if (!_interactive) return;
     final hit = _hitTest(pos);
     if (hit != null) {
       setState(() {
@@ -721,6 +987,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   }
 
   void _onHint() {
+    if (!_interactive) return;
     final unplaced = _trayOrder.visible(_board.isPlaced);
     if (unplaced.isEmpty) return;
     _hintTimer?.cancel();
@@ -886,6 +1153,14 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // PLAY-1 section 2.2: an original_ratio route
+            // whose ratio is not settled draws no board
+            // at all -- never a square board that then
+            // jumps. No pieces, no interaction, no save,
+            // the clock still; the AppBar stays.
+            if (_isOriginalRatio && _aspectRatio == null) {
+              return const SizedBox.expand();
+            }
             final layout = jigsawLayoutFor(
               constraints.biggest,
               widget.gridSize,
@@ -906,7 +1181,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                     painter: JigsawBoardPainter(
                       image: _uiImage,
                       board: _board,
-                      trayOrder: _trayOrder,
+                      trayOrder: PaintedTrayOrder(
+                        _trayOrderOrNull?.order ?? const <int>[],
+                      ),
                       pieceShapes: _pieceShapes,
                       pathCache: _pathCache,
                       dragPieceId: _dragPieceId,
@@ -968,8 +1245,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 ),
                 // The accessibility layer (contract S2-04):
                 // transparent, pointer-transparent, drawn
-                // last but never painted.
-                _semanticsOverlay(layout),
+                // last but never painted. Before the deal
+                // there are no piece numbers to speak
+                // (PLAY-1 section 2.7), so no overlay.
+                if (_trayOrderOrNull != null) _semanticsOverlay(layout),
               ],
             );
           },
