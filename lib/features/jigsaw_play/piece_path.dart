@@ -5,9 +5,10 @@
 // (and the 0.22/0.05 Bezier controls) are of
 // u = sqrt(cellW*cellH), while the edge length is the real
 // side; a square cell has u = cell, so its geometry is
-// unchanged. kTrayShapeScale stays until the screen slice
-// deletes it together with the S3-08 gate erratum (METHOD
-// issue #2 comment 7886606357, slice A item 10).
+// unchanged. PLAY-1 D2: the old tray shape scale is gone
+// with the S3-08 gate erratum (METHOD issue #2 comment
+// 7886606357) -- a tray piece is drawn at its real body
+// rect, never a scaled-down board cell.
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
@@ -22,9 +23,6 @@ const double kTabHeadDiameter = 0.32;
 
 /// Tab neck width, as a fraction of u = sqrt(cellW*cellH) (S3-08 §4.1, PLAY-1 §2.5).
 const double kTabNeckWidth = 0.18;
-
-/// Scale of a piece's silhouette inside its tray slot (§4.1).
-const double kTrayShapeScale = 1 / 1.4;
 
 /// Builds the closed silhouette path of one piece inside
 /// [cellRect] (contract §4.2): clockwise from the top-left

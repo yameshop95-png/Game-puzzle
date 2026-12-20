@@ -1478,8 +1478,8 @@ fi
 #   - piece_path.dart declares the four pinned constants
 #     and PiecePathCache;
 #   - the painter clips to the silhouette, exposes the
-#     §5.6 test window, uses kTrayShapeScale (never the
-#     literal 1.4) and never uses saveLayer (§5.1);
+#     §5.6 test window, never the literal 1.4 and never
+#     uses saveLayer (§5.1; tray scale deleted, PLAY-1 D2);
 #   - no hardcoded price in lib (standing S3 gate).
 if [ "$STEP" = "S3-08" ]; then
   js_files="harness/contracts/S3-08.md lib/features/jigsaw_play/piece_shape.dart lib/features/jigsaw_play/piece_path.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/features/jigsaw_play/jigsaw_play_screen.dart test/features/jigsaw_play/piece_shape_test.dart test/features/jigsaw_play/piece_path_test.dart test/features/jigsaw_play/jigsaw_shape_paint_test.dart"
@@ -1530,7 +1530,11 @@ if [ "$STEP" = "S3-08" ]; then
     echo "FAIL: .hashCode member access in piece_shape.dart (contract S3-08 §9)"
     exit 1
   fi
-  for js_const in kTabDepth kTabHeadDiameter kTabNeckWidth kTrayShapeScale PiecePathCache; do
+  # PLAY-1 D2 erratum (METHOD 7886606357): the tray shape
+  # scale is deleted -- tray pieces draw at their real
+  # body rects (PLAY-1 sections 2.5/2.12), so the gate
+  # no longer requires it in piece_path or the painter.
+  for js_const in kTabDepth kTabHeadDiameter kTabNeckWidth PiecePathCache; do
     if ! grep -q "$js_const" lib/features/jigsaw_play/piece_path.dart; then
       echo "FAIL: $js_const missing from piece_path.dart"
       exit 1
@@ -1548,12 +1552,8 @@ if [ "$STEP" = "S3-08" ]; then
     echo "FAIL: painter window field shapeSeed missing (contract S3-08 §5.6)"
     exit 1
   fi
-  if ! grep -q "kTrayShapeScale" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
-    echo "FAIL: painter does not use kTrayShapeScale (contract S3-08 §9)"
-    exit 1
-  fi
   if grep -q "1\.4" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
-    echo "FAIL: literal 1.4 in the painter — use kTrayShapeScale (contract S3-08 §9)"
+    echo "FAIL: literal 1.4 in the painter (contract S3-08 §9, PLAY-1 D2 erratum)"
     exit 1
   fi
   if grep -q "saveLayer" lib/features/jigsaw_play/jigsaw_board_painter.dart; then

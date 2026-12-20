@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
@@ -18,11 +17,23 @@ import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 import '../menu/menu_disc_button.dart';
 import 'jigsaw_board_painter.dart';
-import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
 import 'play1_geometry.dart'
-    show colorTrayOrder, dragCenterFor, snapCellForCenter;
+    show
+        StripGesture,
+        colorTrayOrder,
+        dragCenterFor,
+        snapCellForCenter,
+        stripGestureFor,
+        stripInertiaOffsets,
+        stripPieces,
+        useHint;
+import 'play_layout.dart';
+
+/// Which area owns the active pointer, decided at the
+/// down point and never re-decided (PLAY-1 section 2.12).
+enum _PointerKind { board, strip, fixedTray }
 
 /// The one resolver of the ORIGINAL encoded bytes
 /// behind the provider the shell handed down (PLAY-1
@@ -107,7 +118,7 @@ Future<Uint8List?> originalImageBytes(
 /// LAND-1 adds the landscape layout (contract LAND-1
 /// §2, option B): the body is a SafeArea over a
 /// LayoutBuilder, and every build computes ONE
-/// [JigsawLayout] from the LayoutBuilder's constraints
+/// [PlayLayout] from the LayoutBuilder's constraints
 /// — the painter, the hit test, the semantics overlay
 /// and Preview all read that one object (invariant
 /// I4). When the portrait layout does not fit the
@@ -263,6 +274,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// long as this State (contract S3-08 §5.7).
   late final PieceShapeMap _pieceShapes;
   final PiecePathCache _pathCache = PiecePathCache();
+  final PiecePathCache _trayPathCache = PiecePathCache();
 
   int _boardVersion = 0;
 
@@ -279,61 +291,58 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   CellPos? _hintCell;
   Timer? _hintTimer;
 
-  // Drag state machine (contract §8/§9). At most one
-  // pointer is tracked; _dragPieceId is set once a drag
-  // has actually begun (immediately for board pieces,
-  // after the long-press for tray pieces).
+  // Pointer machine (PLAY-1 sections 2.6, 2.11, 2.12).
+  // At most one pointer; no long-press anywhere. Board
+  // pieces drag at the down, the strip decides scroll or
+  // grab once at 12/18 dp, a fixed tray grabs past its
+  // slop. Inertia timing reads event timestamps and
+  // deltas only, never a wall clock.
   int? _activePointer;
+  _PointerKind _pointerKind = _PointerKind.board;
   Offset _downPos = Offset.zero;
-  Offset _lastPos = Offset.zero;
   int? _pendingTrayPiece;
-  Timer? _longPressTimer;
   int? _dragPieceId;
   Offset? _dragCenter;
+  Size? _dragBodySize;
+  final List<Offset> _moves = [];
+  StripGesture _stripDecision = StripGesture.undecided;
+  double _lastDx = 0;
+  Duration _lastMoveStamp = Duration.zero;
+  Timer? _inertiaTimer;
+  int _trayPage = 0;
+  int _hintsUsed = 0;
 
-  // Tap-to-place state (contract S2-02). _selectedPieceId
-  // is the piece chosen by a tap (SA-J2-1); it is read
-  // back through the painter, like the hint cell.
-  // _maxTravel is the largest displacement from the
-  // down point during the active gesture — a tap is an
-  // up with _maxTravel <= 18 (SA-J2-2/5). _dragFromLongPress
-  // marks a drag begun by the tray long-press timer: its
-  // release resolves as a drop, never as a tap (SA-J2-5).
+  /// The route panorama bool (section 2.11). Slice D4
+  /// connects PlayOrientationLock; until that wiring
+  /// lands no route is locked, so B is built and tested
+  /// through geometry but not entered from here.
+  final bool _panoramaLock = false;
+
   int? _selectedPieceId;
   double _maxTravel = 0;
-  bool _dragFromLongPress = false;
 
-  // Tray scrolling (contract §8 clarification): the
-  // strip is wider than the screen, so a tray gesture
-  // that moves before the long-press fires — or that
-  // starts on empty tray bed — scrolls the strip
-  // instead of picking a piece up (MUSE_STEPS §6).
-  // In the landscape layout the same mechanism runs
-  // on the vertical axis (contract LAND-1 §2.4).
+  /// Strip offset: session-only, never saved, clamped in
+  /// build to the current strip (section 2.12).
   double _trayScroll = 0;
-  bool _scrollingTray = false;
   double _downTrayScroll = 0;
 
-  /// The layout computed by the latest build
-  /// (contract LAND-1 §2.5): the LayoutBuilder in
-  /// [build] stores it here so the pointer machine
-  /// and the tap branch — which run between builds —
-  /// read the same geometry the painter was given
-  /// (invariant I4).
-  JigsawLayout? _layout;
+  /// The layout computed by the latest build, so the
+  /// pointer machine between builds reads the same
+  /// geometry the painter was given (invariant I4).
+  PlayLayout? _layout;
 
-  /// Body size of the latest build (PLAY-1 section
-  /// 2.6: the dynamic lift is a function of the
-  /// finger and the body height H).
+  /// Body size of the latest build (section 2.6 lift).
   Size _bodySize = const Size(390, 788);
 
-  /// The current geometry. The fallback (the
-  /// reference device's portrait body) is unreachable
-  /// in practice: no pointer or semantics event can
-  /// arrive before the first build has stored a
-  /// layout.
-  JigsawLayout get _geometry =>
-      _layout ?? jigsawLayoutFor(const Size(390, 788), widget.gridSize);
+  PlayLayout get _geometry =>
+      _layout ??
+      playLayoutFor(
+        body: const Size(390, 788),
+        ar: _aspectRatio ?? 1,
+        gridSize: widget.gridSize,
+        panoramaLock: _panoramaLock,
+        squareFraming: !_isOriginalRatio,
+      );
 
   @override
   void initState() {
@@ -360,6 +369,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       _trayOrderOrNull = restored.trayOrder;
       _isRestore = true;
       _restoredElapsedMs = save!.elapsedMs;
+      _hintsUsed = clampHintsUsed(save.hintsUsed);
     } else {
       // PLAY-1 section 2.7: a fresh game is NOT dealt
       // here any more. The colour deal needs the
@@ -406,6 +416,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       trayOrder: _trayOrder.toList(),
       elapsedMs: _elapsedTotal.inMilliseconds,
       updatedAt: DateTime.now(),
+      hintsUsed: _hintsUsed,
     );
     final delete = _board.placedCount == 0;
     _saveChain = _saveChain.then((_) async {
@@ -552,8 +563,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       // Header unreadable but the display image decoded:
       // its w/h, with the declared <= 1 px ResizeImage
       // rounding (Opus Q3 point 5).
-      _aspectRatio =
-          headerAr ?? (img == null ? 1 : img.width / img.height);
+      _aspectRatio = headerAr ?? (img == null ? 1 : img.width / img.height);
     }
     if (_isRestore) {
       setState(() {});
@@ -644,186 +654,290 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
-    _longPressTimer?.cancel();
+    _inertiaTimer?.cancel();
     super.dispose();
   }
 
-  /// Hit-tests a body-local point: a placed piece on the
-  /// board, or an unplaced piece in the tray. Returns the
-  /// piece id and whether it sits in the tray. All rects
-  /// come from the one layout (contract LAND-1 §2.1,
-  /// invariant I4): the board rect in both orientations,
-  /// and the tray — the strip under the board in
-  /// portrait, the column on the right in landscape —
-  /// where the slot index runs along the tray's scroll
-  /// axis (x in portrait, y in landscape).
-  ({int pieceId, bool fromTray})? _hitTest(Offset pos) {
-    final layout = _geometry;
-    final cell = layout.cell;
-    if (layout.boardRect.contains(pos)) {
-      final col = ((pos.dx - layout.boardRect.left) / cell).floor();
-      final row = ((pos.dy - layout.boardRect.top) / cell).floor();
-      final piece = _board.pieceAt(CellPos(row, col));
-      if (piece != null) return (pieceId: piece, fromTray: false);
-      return null;
+  List<int> get _stripIds => stripPieces(_trayOrder.order, {
+    for (var id = 0; id < _board.totalPieces; id++)
+      if (_board.isPlaced(id)) id,
+  });
+
+  /// The unplaced piece whose touch rect owns [pos] on
+  /// [layout], or null. Touch is the slot rect, never
+  /// the silhouette: a neighbour's overhanging tab can
+  /// never steal a touch (sections 2.1, 2.12).
+  int? _trayPieceAt(PlayLayout layout, Offset pos) {
+    switch (layout) {
+      case StripPlayLayout():
+        if (!layout.pieceArea.contains(pos)) return null;
+        final index =
+            ((pos.dx - layout.strip.stripRect.left + _trayScroll) /
+                    layout.strip.pitchW)
+                .floor();
+        final ids = _stripIds;
+        return index < 0 || index >= ids.length ? null : ids[index];
+      case GridPlayLayout():
+        for (var slot = 0; slot < layout.grid.slots.length; slot++) {
+          if (layout.grid.slots[slot].touch.contains(pos)) {
+            if (slot >= _trayOrder.order.length) return null;
+            final id = _trayOrder.order[slot];
+            return _board.isPlaced(id) ? null : id;
+          }
+        }
+        return null;
+      case PanoramaPlayLayout():
+        if (!layout.viewRect.contains(pos)) return null;
+        for (var slot = 0; slot < _trayOrder.order.length; slot++) {
+          final touch = layout.panorama.slotTouchRect(slot, _trayPage);
+          if (touch.contains(pos) && touch.overlaps(layout.viewRect)) {
+            final id = _trayOrder.order[slot];
+            return _board.isPlaced(id) ? null : id;
+          }
+        }
+        return null;
     }
-    if (layout.trayRect.contains(pos)) {
-      final slot = layout.sideTray
-          ? ((pos.dy - layout.trayRect.top + _trayScroll) / cell).floor()
-          : ((pos.dx - layout.boardRect.left + _trayScroll) / cell).floor();
-      if (slot < 0 || slot >= _trayOrder.length) return null;
-      final piece = _trayOrder.order[slot];
-      if (!_board.isPlaced(piece)) return (pieceId: piece, fromTray: true);
-    }
-    return null;
   }
 
-  bool _inTray(Offset pos) => _geometry.trayRect.contains(pos);
+  Rect? _trayBodyOf(PlayLayout layout, int pieceId) {
+    switch (layout) {
+      case StripPlayLayout():
+        final index = _stripIds.indexOf(pieceId);
+        return index < 0 ? null : layout.strip.slotBodyRect(index, _trayScroll);
+      case GridPlayLayout():
+        final slot = _trayOrder.indexOf(pieceId);
+        return slot < 0 || slot >= layout.grid.slots.length
+            ? null
+            : layout.grid.slots[slot].body;
+      case PanoramaPlayLayout():
+        final slot = _trayOrder.indexOf(pieceId);
+        return slot < 0 ? null : layout.slotBodyRect(slot, _trayPage);
+    }
+  }
+
+  /// Hit-tests a body-local point against the one
+  /// layout (invariant I4): a placed board piece, or
+  /// an unplaced tray piece by its touch rect.
+  ({int pieceId, bool fromTray})? _hitTest(Offset pos) {
+    final layout = _geometry;
+    if (layout.boardRect.contains(pos)) {
+      final cell = layout.cellSize(widget.gridSize);
+      final col = ((pos.dx - layout.boardRect.left) / cell.width).floor();
+      final row = ((pos.dy - layout.boardRect.top) / cell.height).floor();
+      final piece = _board.pieceAt(CellPos(row, col));
+      return piece == null ? null : (pieceId: piece, fromTray: false);
+    }
+    final tray = _trayPieceAt(layout, pos);
+    return tray == null ? null : (pieceId: tray, fromTray: true);
+  }
 
   bool _inBoard(Offset pos) => _geometry.boardRect.contains(pos);
 
   void _onPointerDown(PointerDownEvent event) {
     if (_completed || _activePointer != null || !_interactive) return;
+    _inertiaTimer?.cancel();
     _maxTravel = 0;
-    _dragFromLongPress = false;
-    final hit = _hitTest(event.localPosition);
-    if (hit == null) {
-      // Empty tray bed: the gesture scrolls the strip.
-      // An empty board cell: nothing to drag or scroll,
-      // but the pointer is still tracked so its release
-      // can land as a tap placement (contract S2-02 §7).
-      if (_inTray(event.localPosition) || _inBoard(event.localPosition)) {
-        _activePointer = event.pointer;
-        _downPos = event.localPosition;
-        _lastPos = event.localPosition;
-        _downTrayScroll = _trayScroll;
-        _scrollingTray = _inTray(event.localPosition);
+    _moves.clear();
+    _stripDecision = StripGesture.undecided;
+    _pendingTrayPiece = null;
+    _lastDx = 0;
+    _lastMoveStamp = event.timeStamp;
+    final pos = event.localPosition;
+    final layout = _geometry;
+    void track(_PointerKind kind) {
+      _activePointer = event.pointer;
+      _pointerKind = kind;
+      _downPos = pos;
+      _downTrayScroll = _trayScroll;
+    }
+
+    if (layout.boardRect.contains(pos)) {
+      track(_PointerKind.board);
+      final hit = _hitTest(pos);
+      if (hit != null) {
+        _beginDrag(hit.pieceId, pos, body: layout.cellSize(widget.gridSize));
       }
       return;
     }
-    _activePointer = event.pointer;
-    _downPos = event.localPosition;
-    _lastPos = event.localPosition;
-    _downTrayScroll = _trayScroll;
-    if (hit.fromTray) {
-      _pendingTrayPiece = hit.pieceId;
-      _longPressTimer = Timer(kLongPressTimeout, () {
-        if (mounted && _pendingTrayPiece == hit.pieceId) {
-          _pendingTrayPiece = null;
-          _dragFromLongPress = true;
-          _beginDrag(hit.pieceId, _lastPos);
-        }
-      });
-    } else {
-      _beginDrag(hit.pieceId, event.localPosition);
+    switch (layout) {
+      case StripPlayLayout():
+        if (!layout.pieceArea.contains(pos)) return;
+        track(_PointerKind.strip);
+        _pendingTrayPiece = _trayPieceAt(layout, pos);
+      case GridPlayLayout():
+        if (!layout.grid.panelRect.contains(pos)) return;
+        track(_PointerKind.fixedTray);
+        _pendingTrayPiece = _trayPieceAt(layout, pos);
+      case PanoramaPlayLayout():
+        if (!layout.viewRect.contains(pos)) return;
+        track(_PointerKind.fixedTray);
+        _pendingTrayPiece = _trayPieceAt(layout, pos);
     }
   }
 
-  void _beginDrag(int pieceId, Offset pointerPos) {
-    // PLAY-1 section 2.6: no grab offset. The one
-    // displayed centre is dragCenterFor(finger, H);
-    // painter, target outline and drop all read it.
+  /// Begins a drag. The body size is set in the SAME
+  /// setState as the piece and centre (Paul 21/12): a
+  /// strip piece is the board cell exactly from the
+  /// first frame it is lifted, never shrunk gradually.
+  void _beginDrag(
+    int pieceId,
+    Offset pointerPos, {
+    required Size body,
+    bool clearSelection = false,
+  }) {
     setState(() {
+      if (clearSelection) _selectedPieceId = null;
       _dragPieceId = pieceId;
+      _dragBodySize = body;
       _dragCenter = dragCenterFor(pointerPos, _bodySize.height);
     });
   }
 
+  /// Drag body from a fixed tray (section 2.6): the cell
+  /// scaled by clamp(gm(source)/gm(cell), 1, 1.5). The
+  /// strip's exact-cell rule is NOT applied here.
+  Size _fixedDragBody(PlayLayout layout, int pieceId) {
+    final cell = layout.cellSize(widget.gridSize);
+    final source = _trayBodyOf(layout, pieceId)?.size ?? cell;
+    final factor =
+        (sqrt(source.width * source.height) / sqrt(cell.width * cell.height))
+            .clamp(1.0, 1.5);
+    return Size(cell.width * factor, cell.height * factor);
+  }
+
   void _onPointerMove(PointerMoveEvent event) {
     if (event.pointer != _activePointer) return;
-    _lastPos = event.localPosition;
+    _lastDx = event.delta.dx;
+    _lastMoveStamp = event.timeStamp;
     final travel = (event.localPosition - _downPos).distance;
     if (travel > _maxTravel) _maxTravel = travel;
     if (_dragPieceId != null) {
-      // A drag that has really begun (travel past the
-      // 18 dp slop) clears any tap selection (contract
-      // S2-02 §7, SA-J2-6). Tray scrolling never reaches
-      // this branch — _dragPieceId is null there — so a
-      // scroll keeps the selection (SA-J2-5).
       final clearSelection = travel > 18 && _selectedPieceId != null;
       setState(() {
         if (clearSelection) _selectedPieceId = null;
-        _dragCenter = dragCenterFor(
-          event.localPosition,
-          _bodySize.height,
-        );
+        _dragCenter = dragCenterFor(event.localPosition, _bodySize.height);
       });
       return;
     }
-    if (_pendingTrayPiece != null &&
-        (event.localPosition - _downPos).distance > 18) {
-      // Moved before the long-press fired: not a pickup —
-      // the gesture becomes a tray scroll instead
-      // (contract §8 clarification + MUSE_STEPS §6).
-      _longPressTimer?.cancel();
-      _pendingTrayPiece = null;
-      _scrollingTray = true;
-    }
-    if (_scrollingTray) {
-      // The scroll axis follows the layout (contract
-      // LAND-1 §2.4): horizontal for the portrait strip
-      // (the S1-04 formula, unchanged), vertical for
-      // the landscape column — swipe up increases the
-      // offset, later slots move up; the other axis is
-      // ignored.
-      final layout = _geometry;
-      final next = layout.sideTray
-          ? (_downTrayScroll + _downPos.dy - event.localPosition.dy).clamp(
-              0.0,
-              layout.maxTrayScroll,
-            )
-          : (_downTrayScroll + _downPos.dx - event.localPosition.dx).clamp(
-              0.0,
-              layout.maxTrayScroll,
+    final layout = _geometry;
+    if (_pointerKind == _PointerKind.strip && layout is StripPlayLayout) {
+      // One decision for the whole pointer (section
+      // 2.12): 12 dp locks scroll or grab-candidate,
+      // 18 dp grabs. Never re-decided, no long-press.
+      _moves.add(event.localPosition - _downPos);
+      _stripDecision = stripGestureFor(_moves, released: false);
+      switch (_stripDecision) {
+        case StripGesture.scroll:
+          final maxScroll = layout.strip.maxScrollFor(_stripIds.length);
+          setState(() {
+            _trayScroll =
+                (_downTrayScroll - (event.localPosition.dx - _downPos.dx))
+                    .clamp(0.0, maxScroll);
+          });
+        case StripGesture.grab:
+          final piece = _pendingTrayPiece;
+          if (piece != null) {
+            _pendingTrayPiece = null;
+            _beginDrag(
+              piece,
+              event.localPosition,
+              body: layout.cellSize(widget.gridSize),
+              clearSelection: true,
             );
-      setState(() => _trayScroll = next);
+          }
+        case StripGesture.undecided:
+        case StripGesture.tap:
+          break;
+      }
+      return;
     }
+    if (_pointerKind == _PointerKind.fixedTray) {
+      // Grid 18 dp, panorama 7 dp, any direction
+      // (sections 2.6, 2.11); under it the release is
+      // a tap.
+      final slop = layout is PanoramaPlayLayout ? 7.0 : 18.0;
+      final piece = _pendingTrayPiece;
+      if (piece != null && travel >= slop) {
+        _pendingTrayPiece = null;
+        _beginDrag(
+          piece,
+          event.localPosition,
+          body: _fixedDragBody(layout, piece),
+          clearSelection: true,
+        );
+      }
+    }
+  }
+
+  void _startInertia(StripPlayLayout layout, Duration releaseStamp) {
+    final stillMs = (releaseStamp - _lastMoveStamp).inMilliseconds;
+    final offsets = stripInertiaOffsets(
+      offset: _trayScroll,
+      lastDx: _lastDx,
+      maxScroll: layout.strip.maxScrollFor(_stripIds.length),
+      stillMsBeforeRelease: stillMs < 0 ? 0 : stillMs,
+    );
+    if (offsets.isEmpty) return;
+    var index = 0;
+    _inertiaTimer?.cancel();
+    _inertiaTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+      if (!mounted || index >= offsets.length) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _trayScroll = offsets[index++]);
+      if (index >= offsets.length) timer.cancel();
+    });
+  }
+
+  void _clearDrag() {
+    setState(() {
+      _dragPieceId = null;
+      _dragCenter = null;
+      _dragBodySize = null;
+    });
   }
 
   void _onPointerEnd(PointerEvent event) {
     if (event.pointer != _activePointer) return;
-    _longPressTimer?.cancel();
-    _pendingTrayPiece = null;
-    _scrollingTray = false;
     _activePointer = null;
-    // Tap path (contract S2-02 §3/§6, SA-J2-2/5): an up
-    // with at most 18 dp of travel, in a gesture that
-    // never became a long-press pickup, is a tap — any
-    // not-really-begun board drag is simply cancelled
-    // and the tap is handled on its own terms.
-    if (event is PointerUpEvent && _maxTravel <= 18 && !_dragFromLongPress) {
-      setState(() {
-        _dragPieceId = null;
-        _dragCenter = null;
-      });
+    final kind = _pointerKind;
+    final layout = _geometry;
+    _pendingTrayPiece = null;
+    if (event is! PointerUpEvent) {
+      // A cancel is not a drop, not a tap, no inertia.
+      _clearDrag();
+      return;
+    }
+    if (kind == _PointerKind.strip && _dragPieceId == null) {
+      if (_stripDecision == StripGesture.scroll) {
+        if (layout is StripPlayLayout) {
+          _startInertia(layout, event.timeStamp);
+        }
+        return;
+      }
+      if (_stripDecision == StripGesture.grab) return;
+      _handleTap();
+      return;
+    }
+    if (kind == _PointerKind.fixedTray && _dragPieceId == null) {
+      _handleTap();
+      return;
+    }
+    if (kind == _PointerKind.board && _maxTravel <= 18) {
+      _clearDrag();
       _handleTap();
       return;
     }
     final pieceId = _dragPieceId;
-    // PLAY-1 section 2.6/2.16: a drop resolves from
-    // the real release position, never the last move.
-    // A cancel is not a drop: the piece returns.
-    final centre = event is PointerUpEvent
-        ? dragCenterFor(event.localPosition, _bodySize.height)
-        : null;
-    if (pieceId == null || centre == null) {
-      setState(() {
-        _dragPieceId = null;
-        _dragCenter = null;
-      });
+    if (pieceId == null) {
+      _clearDrag();
       return;
     }
-    // The drop point is the piece centre, in cell units
-    // (contract E2 via S1-04 §7), measured from the
-    // board rect of the one layout (contract LAND-1
-    // §2.1, invariant I4). The board changes only
-    // here, through the shared PlacePiece command.
-    final layout = _geometry;
-    // PLAY-1 section 2.6/2.16: snap by displayed
-    // centre, board expanded 12 dp, half-open cells.
-    // The expanded board is checked first, so where
-    // board and tray touch the board wins. The old
-    // tolerance-ratio rule is deleted, not kept.
+    // Section 2.6/2.16: the real release position, snap
+    // by displayed centre, board expanded 12 dp checked
+    // first so the board wins where board and tray touch.
+    final centre = dragCenterFor(event.localPosition, _bodySize.height);
     final cellIndex = snapCellForCenter(
       layout.boardRect,
       widget.gridSize,
@@ -835,23 +949,16 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     var justCompleted = false;
     if (target != null) {
       justCompleted = _resolvePlacement(pieceId, target);
-    } else if (_board.isPlaced(pieceId) && _inTray(centre)) {
-      // Contract S3-07 §4: a board piece dropped on the tray
-      // returns to the tray (UnplacePiece) — the safety net
-      // that frees a cell on a full board. A tray piece
-      // dropped back on the tray stays a cancelled drag
-      // (contract S1-04 Đ6): no command is applied.
+    } else if (_board.isPlaced(pieceId) &&
+        layout.trayDropRect.contains(centre)) {
       UnplacePiece(pieceId).apply(_board);
       _boardVersion++;
-      // Contract SAVE-1 §2.2: the unplace changed the
-      // board — a save point (an emptied board turns
-      // the write into the OP-7(a) delete inside
-      // _enqueueSavePoint).
       _enqueueSavePoint();
     }
     setState(() {
       _dragPieceId = null;
       _dragCenter = null;
+      _dragBodySize = null;
       if (justCompleted) _completed = true;
     });
     if (justCompleted) _fireCompleted();
@@ -968,9 +1075,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     final selected = _selectedPieceId;
     if (selected == null || !_inBoard(pos)) return;
     final layout = _geometry;
+    final cell = layout.cellSize(widget.gridSize);
     final target = CellPos(
-      ((pos.dy - layout.boardRect.top) / layout.cell).floor(),
-      ((pos.dx - layout.boardRect.left) / layout.cell).floor(),
+      ((pos.dy - layout.boardRect.top) / cell.height).floor(),
+      ((pos.dx - layout.boardRect.left) / cell.width).floor(),
     );
     // The target cell is empty (the hit test above
     // found no piece there), so the outcome is placed
@@ -986,46 +1094,70 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     if (justCompleted) _fireCompleted();
   }
 
+  /// One hint press (section 2.12, every surface):
+  /// exactly 3 per game through the pure [useHint],
+  /// first unplaced piece by tray order, brought into
+  /// view on M/B, home lit 1.6 s, counted once at flash
+  /// time. A hint on an empty board writes no save; the
+  /// session count rides the first real save.
   void _onHint() {
-    if (!_interactive) return;
-    final unplaced = _trayOrder.visible(_board.isPlaced);
-    if (unplaced.isEmpty) return;
+    if (!_interactive || _completed) return;
+    final outcome = useHint(
+      trayOrder: _trayOrder.order,
+      placed: {
+        for (var id = 0; id < _board.totalPieces; id++)
+          if (_board.isPlaced(id)) id,
+      },
+      hintsUsed: _hintsUsed,
+      dragging: _dragPieceId != null,
+      previewOpen: _showPreview,
+      hintShowing: _hintCell != null,
+    );
+    final piece = outcome.pieceId;
+    if (piece == null) return;
+    _inertiaTimer?.cancel();
+    final layout = _geometry;
+    setState(() {
+      _hintsUsed = outcome.hintsUsed;
+      _hintCell = _board.homeOf(piece);
+      switch (layout) {
+        case StripPlayLayout():
+          final index = _stripIds.indexOf(piece);
+          if (index >= 0) {
+            _trayScroll = (index * layout.strip.pitchW).clamp(
+              0.0,
+              layout.strip.maxScrollFor(_stripIds.length),
+            );
+          }
+        case PanoramaPlayLayout():
+          final slot = _trayOrder.indexOf(piece);
+          final perPage = layout.panorama.columns * layout.panorama.rowsPerPage;
+          if (slot >= 0 && perPage > 0) {
+            _trayPage = (slot ~/ perPage).clamp(0, layout.panorama.pages - 1);
+          }
+        case GridPlayLayout():
+          break;
+      }
+    });
+    if (_board.placedCount > 0) _enqueueSavePoint();
     _hintTimer?.cancel();
-    setState(() => _hintCell = _board.homeOf(unplaced.first));
-    _hintTimer = Timer(const Duration(milliseconds: 1200), () {
+    _hintTimer = Timer(const Duration(milliseconds: 1600), () {
       if (mounted) setState(() => _hintCell = null);
     });
   }
 
-  /// The semantics overlay (contract S2-04 §2/§3/§5,
-  /// SA-J4-1/2/5): one transparent node per piece and
-  /// per empty cell, positioned on the rect the
-  /// painter draws for it — board cell, or tray slot
-  /// shifted by the strip's scroll offset. Rects
-  /// follow the board/tray STATE at this build, not
-  /// the transient drag position: mid-drag, the
-  /// lifted piece's node stays at its source rect.
-  ///
-  /// The layer never claims a hit: its render
-  /// objects are plain semantics annotations over
-  /// childless boxes, whose hit tests fall through,
-  /// so physical pointer behaviour is unchanged
-  /// (the [Listener] below keeps every pointer) —
-  /// the whole pre-S2-04 gesture suite is the
-  /// evidence. It is deliberately NOT wrapped in
-  /// [IgnorePointer]: on this SDK an ignored subtree
-  /// gets `isBlockingUserActions`, which would
-  /// disable the very `onTap` actions SA-J4-5
-  /// requires (the deviation from SA-J4-1's letter
-  /// is recorded in contract S2-04 §2). A node's
-  /// `onTap` travels through the semantics tree —
-  /// the TalkBack double-tap — and re-enters the
-  /// shared tap branch at the node's centre.
-  Widget _semanticsOverlay(JigsawLayout layout) {
-    final cell = layout.cell;
+  /// The semantics overlay (S2-04 under PLAY-1): empty
+  /// cells and placed pieces on their real cell rects;
+  /// tray pieces only while really visible -- on M the
+  /// touch rect intersected with the piece area (no
+  /// ghost node off-frame, section 2.12), on B the
+  /// current page, on the grid every slot. A piece's
+  /// number is its full tray-order index + 1, stable
+  /// under compaction.
+  Widget _semanticsOverlay(PlayLayout layout) {
     final nodes = <Widget>[];
-
     void addNode(Rect rect, String label) {
+      if (rect.isEmpty) return;
       nodes.add(
         Positioned(
           left: rect.left,
@@ -1041,55 +1173,191 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       );
     }
 
-    // Empty cells: activating one places the
-    // selected piece there (or does nothing when
-    // nothing is selected, like a physical tap).
-    // An occupied cell has no empty-cell node — its
-    // piece carries a node of its own.
     for (var row = 0; row < _board.gridSize; row++) {
       for (var col = 0; col < _board.gridSize; col++) {
         if (_board.pieceAt(CellPos(row, col)) != null) continue;
         addNode(
-          Rect.fromLTWH(
-            layout.boardRect.left + cell * col,
-            layout.boardRect.top + cell * row,
-            cell,
-            cell,
-          ),
+          layout.cellRect(widget.gridSize, row, col),
           'Empty cell, row ${row + 1} column ${col + 1}',
         );
       }
     }
-
-    // Pieces, labelled by current position (SA-J4-2).
-    // A tray piece's node sits exactly on its slot
-    // rect of the one layout (contract LAND-1 §2.1) —
-    // the strip slot in portrait, the column slot in
-    // landscape.
     for (var id = 0; id < _board.totalPieces; id++) {
       final number = _trayOrder.indexOf(id) + 1;
       final suffix = _selectedPieceId == id ? ', selected' : '';
       final pos = _board.positionOf(id);
       if (pos != null) {
         addNode(
-          Rect.fromLTWH(
-            layout.boardRect.left + cell * pos.col,
-            layout.boardRect.top + cell * pos.row,
-            cell,
-            cell,
-          ),
+          layout.cellRect(widget.gridSize, pos.row, pos.col),
           'Piece $number, row ${pos.row + 1} column ${pos.col + 1}, '
           '${_board.isHome(id) ? 'placed correctly' : 'placed'}$suffix',
         );
-      } else {
-        addNode(
-          layout.slotRect(_trayOrder.indexOf(id), _trayScroll),
-          'Piece $number, in tray, not placed$suffix',
-        );
+        continue;
+      }
+      final Rect? rect = switch (layout) {
+        StripPlayLayout() => () {
+          final index = _stripIds.indexOf(id);
+          if (index < 0) return null;
+          final touch = layout.strip.slotTouchRect(index, _trayScroll);
+          final seen = touch.intersect(layout.pieceArea);
+          return seen.isEmpty ? null : seen;
+        }(),
+        GridPlayLayout() => () {
+          final slot = _trayOrder.indexOf(id);
+          return slot < 0 || slot >= layout.grid.slots.length
+              ? null
+              : layout.grid.slots[slot].touch;
+        }(),
+        PanoramaPlayLayout() => () {
+          final slot = _trayOrder.indexOf(id);
+          if (slot < 0) return null;
+          final touch = layout.panorama.slotTouchRect(slot, _trayPage);
+          final seen = touch.intersect(layout.viewRect);
+          return seen.isEmpty ? null : seen;
+        }(),
+      };
+      if (rect != null) {
+        addNode(rect, 'Piece $number, in tray, not placed$suffix');
       }
     }
-
     return Positioned.fill(child: Stack(children: nodes));
+  }
+
+  /// A real tray control: explicit semantics (container,
+  /// button, enabled either way), a visible dim when
+  /// disabled in both modes, and a tap target the full
+  /// size of its rect.
+  Widget _trayButton({
+    required Rect rect,
+    required String label,
+    required IconData icon,
+    required bool enabled,
+    required VoidCallback onPressed,
+    required PaperFoxTokens tokens,
+  }) {
+    return Positioned(
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      child: Semantics(
+        container: true,
+        label: label,
+        button: true,
+        enabled: enabled,
+        onTap: enabled ? onPressed : null,
+        child: ExcludeSemantics(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: enabled ? onPressed : null,
+            child: Container(
+              decoration: BoxDecoration(
+                color: enabled ? tokens.primary : tokens.progressTrack,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                icon,
+                size: 28,
+                color: enabled ? tokens.onPrimary : tokens.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// M control row (section 2.12): two 64x48 buttons,
+  /// one viewport per press, clamped, no wrap, and a
+  /// position indicator with no semantics of its own.
+  /// B page bar (section 2.11) is the same shape.
+  List<Widget> _trayControls(PlayLayout layout, PaperFoxTokens tokens) {
+    switch (layout) {
+      case StripPlayLayout():
+        final row = layout.controlRow;
+        final maxScroll = layout.strip.maxScrollFor(_stripIds.length);
+        final step = layout.strip.stripRect.width;
+        void go(double delta) {
+          _inertiaTimer?.cancel();
+          setState(
+            () => _trayScroll = (_trayScroll + delta).clamp(0.0, maxScroll),
+          );
+        }
+
+        final track = Rect.fromLTRB(
+          row.left + 72,
+          row.center.dy - 3,
+          row.right - 72,
+          row.center.dy + 3,
+        );
+        final fraction = maxScroll <= 0 ? 0.0 : _trayScroll / maxScroll;
+        return [
+          _trayButton(
+            rect: Rect.fromLTWH(row.left, row.top, 64, 48),
+            label: 'Scroll pieces left',
+            icon: Icons.chevron_left,
+            enabled: _trayScroll > 0,
+            onPressed: () => go(-step),
+            tokens: tokens,
+          ),
+          _trayButton(
+            rect: Rect.fromLTWH(row.right - 64, row.top, 64, 48),
+            label: 'Scroll pieces right',
+            icon: Icons.chevron_right,
+            enabled: _trayScroll < maxScroll,
+            onPressed: () => go(step),
+            tokens: tokens,
+          ),
+          if (track.width > 24)
+            Positioned(
+              left: track.left,
+              top: track.top,
+              width: track.width,
+              height: track.height,
+              child: ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Container(color: tokens.progressTrack),
+                      ),
+                      Positioned(
+                        left: fraction * (track.width - 24),
+                        top: 0,
+                        width: 24,
+                        height: track.height,
+                        child: Container(color: tokens.progressFill),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ];
+      case PanoramaPlayLayout():
+        final bar = layout.panorama.pageBarRect;
+        final pages = layout.panorama.pages;
+        return [
+          _trayButton(
+            rect: Rect.fromLTWH(bar.left, bar.top + 2, 64, 48),
+            label: 'Previous page',
+            icon: Icons.chevron_left,
+            enabled: _trayPage > 0,
+            onPressed: () => setState(() => _trayPage--),
+            tokens: tokens,
+          ),
+          _trayButton(
+            rect: Rect.fromLTWH(bar.right - 64, bar.top + 2, 64, 48),
+            label: 'Next page',
+            icon: Icons.chevron_right,
+            enabled: _trayPage < pages - 1,
+            onPressed: () => setState(() => _trayPage++),
+            tokens: tokens,
+          ),
+        ];
+      case GridPlayLayout():
+        return const [];
+    }
   }
 
   /// This screen's AppBar (contract MENU-1
@@ -1099,33 +1367,64 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// screen.
   AppBar _appBar({required bool implyLeading}) {
     return AppBar(
-        automaticallyImplyLeading: implyLeading,
-        title: Text(widget.asset.title),
-        actions: [
-          // A raw Listener, not a GestureDetector: the
-          // detector's onTapDown only fires after the
-          // gesture arena resolves (on release, against
-          // the button's own recognizer), but Preview
-          // must show WHILE pressed (contract §3).
-          Listener(
-            onPointerDown: (_) => setState(() => _showPreview = true),
-            onPointerUp: (_) => setState(() => _showPreview = false),
-            onPointerCancel: (_) => setState(() => _showPreview = false),
-            child: TextButton(onPressed: () {}, child: const Text('Preview')),
+      automaticallyImplyLeading: implyLeading,
+      title: Text(
+        widget.asset.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: [
+        // A raw Listener, not a GestureDetector: the
+        // detector's onTapDown only fires after the
+        // gesture arena resolves (on release, against
+        // the button's own recognizer), but Preview
+        // must show WHILE pressed (contract §3).
+        Listener(
+          onPointerDown: (_) => setState(() => _showPreview = true),
+          onPointerUp: (_) => setState(() => _showPreview = false),
+          onPointerCancel: (_) => setState(() => _showPreview = false),
+          child: TextButton(
+            onPressed: () {},
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+            ),
+            child: const Text('Preview', maxLines: 1, softWrap: false),
           ),
-          TextButton(onPressed: _onHint, child: const Text('Hint')),
-          // Contract MENU-1 §2.5.1: the in-game
-          // Sound action — a speaker in a disc,
-          // semantics label "Sound". The shell
-          // wires it to the Sound overlay (§2.5);
-          // unwired surfaces keep it inert, exactly
-          // as drawn for the locked play goldens.
-          MenuDiscButton(
-            icon: Icons.volume_up,
-            semanticsLabel: 'Sound',
-            onPressed: widget.onSoundAction ?? () {},
+        ),
+        Semantics(
+          container: true,
+          label: 'Hint, ${kHintsPerGame - _hintsUsed} left',
+          button: true,
+          enabled: _hintsUsed < kHintsPerGame,
+          onTap: _hintsUsed < kHintsPerGame ? _onHint : null,
+          child: ExcludeSemantics(
+            child: TextButton(
+              onPressed: _hintsUsed < kHintsPerGame ? _onHint : null,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+              ),
+              child: Text(
+                'Hint ${kHintsPerGame - _hintsUsed}',
+                maxLines: 1,
+                softWrap: false,
+              ),
+            ),
           ),
-        ],
+        ),
+        // Contract MENU-1 §2.5.1: the in-game
+        // Sound action — a speaker in a disc,
+        // semantics label "Sound". The shell
+        // wires it to the Sound overlay (§2.5);
+        // unwired surfaces keep it inert, exactly
+        // as drawn for the locked play goldens.
+        MenuDiscButton(
+          icon: Icons.volume_up,
+          semanticsLabel: 'Sound',
+          onPressed: widget.onSoundAction ?? () {},
+        ),
+      ],
     );
   }
 
@@ -1139,8 +1438,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
               preferredSize: const Size.fromHeight(kToolbarHeight),
               child: ValueListenableBuilder<bool>(
                 valueListenable: overlayOpen,
-                builder: (context, isOpen, _) =>
-                    _appBar(implyLeading: !isOpen),
+                builder: (context, isOpen, _) => _appBar(implyLeading: !isOpen),
               ),
             ),
       // Contract LAND-1 §2.5: geometry is computed on
@@ -1161,9 +1459,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             if (_isOriginalRatio && _aspectRatio == null) {
               return const SizedBox.expand();
             }
-            final layout = jigsawLayoutFor(
-              constraints.biggest,
-              widget.gridSize,
+            final layout = playLayoutFor(
+              body: constraints.biggest,
+              ar: _aspectRatio ?? 1,
+              gridSize: widget.gridSize,
+              panoramaLock: _panoramaLock,
+              squareFraming: !_isOriginalRatio,
             );
             _layout = layout;
             _bodySize = constraints.biggest;
@@ -1172,7 +1473,15 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             // tray offset is clamped HERE, in build, to
             // the new axis's legal range (contract
             // LAND-1 §2.4, LAN-T1-08).
-            _trayScroll = _trayScroll.clamp(0.0, layout.maxTrayScroll);
+            if (layout is StripPlayLayout && _trayOrderOrNull != null) {
+              _trayScroll = _trayScroll.clamp(
+                0.0,
+                layout.strip.maxScrollFor(_stripIds.length),
+              );
+            }
+            if (layout is PanoramaPlayLayout) {
+              _trayPage = _trayPage.clamp(0, layout.panorama.pages - 1);
+            }
             return Stack(
               children: [
                 Positioned.fill(
@@ -1194,6 +1503,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                       boardVersion: _boardVersion,
                       tokens: PaperFoxTokens.of(context),
                       layout: layout,
+                      dragBodySize: _dragBodySize,
+                      trayPathCache: _trayPathCache,
+                      trayPage: _trayPage,
                       framing: widget.asset.jigsawFraming,
                       focalX: widget.asset.focalX,
                       focalY: widget.asset.focalY,
@@ -1204,8 +1516,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                   Positioned(
                     left: layout.boardRect.left,
                     top: layout.boardRect.top,
-                    width: layout.boardSide,
-                    height: layout.boardSide,
+                    width: layout.boardRect.width,
+                    height: layout.boardRect.height,
                     child: Opacity(
                       key: const ValueKey('jigsaw-preview-overlay'),
                       opacity: 0.7,
@@ -1249,6 +1561,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 // there are no piece numbers to speak
                 // (PLAY-1 section 2.7), so no overlay.
                 if (_trayOrderOrNull != null) _semanticsOverlay(layout),
+                if (_trayOrderOrNull != null)
+                  ..._trayControls(layout, PaperFoxTokens.of(context)),
               ],
             );
           },
