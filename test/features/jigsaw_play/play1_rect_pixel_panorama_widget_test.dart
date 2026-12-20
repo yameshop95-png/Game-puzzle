@@ -138,10 +138,18 @@ Rect _digitRect(RenderParagraph para, String digit) {
   );
   expect(boxes, isNotEmpty, reason: 'digit $digit laid out');
   final local = boxes.first.toRect();
+  // Letter spacing sits half before and half after each
+  // glyph, and the laid-out width stops short of the last
+  // glyph's trailing half: an unclipped "3" ending
+  // "Hint 3" stands 0.05 dp past it with the M3 button
+  // label's 0.1 spacing (Flutter 3.50.1). Sideways, allow
+  // that half plus sub-pixel rounding; a wrapped, clipped
+  // or faded digit is a whole glyph or line away.
+  final side = 0.5 + (para.text.style?.letterSpacing ?? 0.0).abs() / 2;
   expect(
-    local.left >= -0.01 &&
+    local.left >= -side &&
         local.top >= -0.01 &&
-        local.right <= para.size.width + 0.01 &&
+        local.right <= para.size.width + side &&
         local.bottom <= para.size.height + 0.01,
     isTrue,
     reason: 'digit $digit inside its laid-out Text: $local vs ${para.size}',
@@ -1266,10 +1274,19 @@ void main() {
       final counts = <Element>[];
       for (final e
           in find
-              .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+              .descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(RichText),
+              )
               .evaluate()) {
-        final w = e.widget as Text;
-        final plain = w.data ?? w.textSpan?.toPlainText() ?? '';
+        // RichText, not Text: a Text with a semanticsLabel
+        // puts a Semantics render object over its paragraph,
+        // while a RichText element's render object is always
+        // the painted RenderParagraph (Text, Text.rich and a
+        // bare RichText alike).
+        final plain = (e.widget as RichText).text.toPlainText(
+          includeSemanticsLabels: false,
+        );
         if (!plain.contains('3')) continue;
         final r = tester.getRect(find.byElementPredicate((x) => x == e));
         if (r.overlaps(hint)) counts.add(e);
@@ -1699,6 +1716,12 @@ void main() {
       RepaintBoundary(
         key: _capKey,
         child: MaterialApp(
+          // A fresh app, so a fresh Navigator, per call. With
+          // the old app kept, a second pump215 in one test
+          // finds the last game still pushed: its home route
+          // is offstage (the tap throws) or, mid-transition,
+          // the tap lands on the old game and opens nothing.
+          key: ValueKey('app215_$seq'),
           theme: buildPaperFoxTheme(PaperFoxTokens.light),
           darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
           themeMode: mode,
@@ -1761,6 +1784,22 @@ void main() {
     bool require48 = true,
     required String where,
   }) async {
+    // Measure the settled route only: pump215's default
+    // 400 ms advance stops 50 ms short of the 450 ms push
+    // transition (Flutter 3.50.1), where the whole page
+    // still sits 0.1 dp right and a flush-right Sound reads
+    // past the window.
+    final route = ModalRoute.of<Object?>(
+      tester.element(find.byType(JigsawPlayScreen)),
+    )!;
+    for (var i = 0; i < 20 && !route.animation!.isCompleted; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(
+      route.animation!.isCompleted,
+      isTrue,
+      reason: 'push transition over before measuring: $where',
+    );
     expect(
       tester.takeException(),
       isNull,
@@ -1844,10 +1883,15 @@ void main() {
     final counts = <Element>[];
     for (final e
         in find
-            .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+            .descendant(
+              of: find.byType(AppBar),
+              matching: find.byType(RichText),
+            )
             .evaluate()) {
-      final w = e.widget as Text;
-      final plain = w.data ?? w.textSpan?.toPlainText() ?? '';
+      // RichText, not Text: see TS01.
+      final plain = (e.widget as RichText).text.toPlainText(
+        includeSemanticsLabels: false,
+      );
       if (!plain.contains('3')) continue;
       final r = tester.getRect(find.byElementPredicate((x) => x == e));
       if (r.overlaps(hint)) counts.add(e);
