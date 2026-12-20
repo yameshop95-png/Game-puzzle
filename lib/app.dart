@@ -1872,7 +1872,6 @@ Future<void> _onWordCompleted(
   );
 }
 
-
 /// Shown when a theme has no level-1 puzzle yet
 /// (contract §5): a plain scaffold, never a crash. The
 /// Semantics label is the exact wording the contract

@@ -20,6 +20,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import '../../data/progress_dao.dart' show kHintsPerGame;
+
 enum PlaySurface { stripM, panoramaB, gridLandscape }
 
 enum StripGesture { undecided, scroll, grab, tap }
@@ -864,7 +866,9 @@ HintOutcome useHint({
   required bool hintShowing,
 }) {
   final noop = HintOutcome(pieceId: null, hintsUsed: hintsUsed);
-  if (hintsUsed >= 3 || dragging || previewOpen || hintShowing) return noop;
+  if (hintsUsed >= kHintsPerGame || dragging || previewOpen || hintShowing) {
+    return noop;
+  }
   for (final id in trayOrder) {
     if (!placed.contains(id)) {
       return HintOutcome(pieceId: id, hintsUsed: hintsUsed + 1);

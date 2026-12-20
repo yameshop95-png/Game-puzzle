@@ -383,7 +383,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     super.dispose();
   }
 
-
   /// Hit-tests a body-local point: a placed piece on the
   /// board, or an unplaced piece in the tray. Returns the
   /// piece id and whether it sits in the tray. All rects

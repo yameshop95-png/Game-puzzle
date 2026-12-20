@@ -205,7 +205,6 @@ class Board {
   /// Whether every piece is home.
   bool get isComplete => correctlyPlacedCount == totalPieces;
 
-
   /// Exports the board state using JSON-basic types only:
   /// `{'gridSize': N, 'placed': {'<pieceId>': [row, col], ...}}`.
   /// Only placed pieces appear in `placed`.
