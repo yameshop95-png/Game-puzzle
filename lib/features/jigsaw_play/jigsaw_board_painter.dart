@@ -420,7 +420,16 @@ class JigsawBoardPainter extends CustomPainter {
         canvas.clipRect(layout.viewRect);
         for (var slot = 0; slot < trayOrder.order.length; slot++) {
           final touch = layout.panorama.slotTouchRect(slot, trayPage);
-          if (!touch.overlaps(layout.viewRect)) continue;
+          // Whole rows only (section 2.11): the next
+          // row's tabs must not peek into the 6 dp
+          // bottom padding, the same rule the hit test
+          // and the semantics overlay keep.
+          if (touch.left < layout.viewRect.left - 1e-6 ||
+              touch.top < layout.viewRect.top - 1e-6 ||
+              touch.right > layout.viewRect.right + 1e-6 ||
+              touch.bottom > layout.viewRect.bottom + 1e-6) {
+            continue;
+          }
           final id = trayOrder.order[slot];
           final body = layout.slotBodyRect(slot, trayPage);
           if (board.isPlaced(id) || id == dragPieceId) {

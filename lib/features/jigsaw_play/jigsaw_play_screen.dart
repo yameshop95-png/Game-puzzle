@@ -13,6 +13,7 @@ import '../../engine/jigsaw/board.dart';
 import '../../engine/jigsaw/commands.dart';
 import '../../engine/jigsaw/tray_order.dart';
 import '../../services/asset_loader.dart';
+import '../../services/play_orientation_lock.dart';
 import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 import '../menu/menu_disc_button.dart';
@@ -34,6 +35,19 @@ import 'play_layout.dart';
 /// Which area owns the active pointer, decided at the
 /// down point and never re-decided (PLAY-1 section 2.12).
 enum _PointerKind { board, strip, fixedTray }
+
+/// The route orientation phase (PLAY-1 sections
+/// 2.11/2.15). One route moves forward only:
+/// undecided until the real ratio is judged, then
+/// straight to playable (unlocked, or locked with
+/// the body already landscape), or through the
+/// 1 s rotation wait to the Start sheet (the body
+/// turned landscape in time) or to playable M
+/// (the deadline passed still portrait). The sheet
+/// ends only at its button. No phase is ever
+/// re-entered mid-game: a later body change picks
+/// the surface by the body alone (section 2.15(C)).
+enum _OrientationPhase { undecided, waiting, sheet, playable, unavailable }
 
 /// The one resolver of the ORIGINAL encoded bytes
 /// behind the provider the shell handed down (PLAY-1
@@ -248,8 +262,156 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// for `original_ratio` -- the ratio is settled.
   /// Square/crop keep today's path apart from the deal
   /// itself (section 2.2 last sentence, section 2.7).
-  bool get _interactive =>
+  bool get _ready =>
       _trayOrderOrNull != null && (!_isOriginalRatio || _aspectRatio != null);
+
+  /// Dealt AND playable: no interaction, no save and
+  /// no clock in the 1 s rotation wait or under the
+  /// Start sheet (sections 2.11/2.15(A)/(D)).
+  bool get _interactive => _ready && _phase == _OrientationPhase.playable;
+
+  /// The route's orientation lock, claimed on the
+  /// first didChangeDependencies and released in
+  /// dispose. The screen reads only its bool and its
+  /// verdict; the window, the display and the
+  /// platform channel live in the service.
+  PlayOrientationLock? _orientationLock;
+
+  _OrientationPhase _phase = _OrientationPhase.undecided;
+
+  /// The one 1 s rotation deadline, started at the
+  /// lock call. Never repeating, never restarted:
+  /// it is cancelled when the sheet shows and fires
+  /// at most once (section 2.15(A)).
+  Timer? _rotationDeadline;
+
+  /// The real body after AppBar/SafeArea, recorded by
+  /// the LayoutBuilder on every build -- the only
+  /// size the waiting machine judges (section
+  /// 2.15(A)), never a default and never the window.
+  Size? _realBodySize;
+
+  /// True only while a locked route still waits for
+  /// its first real body, so that body is judged as
+  /// the entry body and not as a rotation.
+  bool _awaitingFirstBody = false;
+
+  bool _phaseTransitionScheduled = false;
+
+  /// The clock's old start points (decode, error,
+  /// settled original) set this; the stopwatch itself
+  /// starts only once the game is playable too, so
+  /// waiting and sheet time never counts.
+  bool _clockWanted = false;
+
+  void _wantClock() {
+    _clockWanted = true;
+    _maybeStartClock();
+  }
+
+  void _maybeStartClock() {
+    if (_clockWanted &&
+        _phase == _OrientationPhase.playable &&
+        !_stopwatch.isRunning &&
+        !_completed) {
+      _stopwatch.start();
+    }
+  }
+
+  /// Judges the section 2.11 threshold once, when the
+  /// decode outcome and the real ratio are both known
+  /// (a decode failure decides at ar = 1, so it never
+  /// locks), and enters the phase that verdict and
+  /// the real entry body name.
+  void _decideOrientation() {
+    final lock = _orientationLock;
+    if (lock == null || lock.decision != null) return;
+    final decision = lock.decide(
+      ar: _aspectRatio ?? 1,
+      originalRatio: _isOriginalRatio,
+    );
+    switch (decision) {
+      case PlayOrientationDecision.displayUnavailable:
+        _phase = _OrientationPhase.unavailable;
+      case PlayOrientationDecision.unlocked:
+        _phase = _OrientationPhase.playable;
+      case PlayOrientationDecision.panoramaLocked:
+        final body = _realBodySize;
+        if (body != null && body.width > body.height) {
+          // Entered already landscape: no wait, no sheet.
+          _phase = _OrientationPhase.playable;
+        } else {
+          _phase = _OrientationPhase.waiting;
+          _awaitingFirstBody = body == null;
+          _rotationDeadline = Timer(
+            const Duration(seconds: 1),
+            _onRotationDeadline,
+          );
+        }
+    }
+    _maybeStartClock();
+  }
+
+  /// The deadline, exactly once. A body that turned
+  /// landscape inside it shows the sheet; a body
+  /// still portrait plays M at once -- the lock is
+  /// not withdrawn and no timer is re-armed, so a
+  /// late rotation stays possible (section 2.15(A)).
+  void _onRotationDeadline() {
+    _rotationDeadline = null;
+    if (!mounted || _phase != _OrientationPhase.waiting) return;
+    final body = _realBodySize;
+    setState(() {
+      _phase = (!_awaitingFirstBody && body != null && body.width > body.height)
+          ? _OrientationPhase.sheet
+          : _OrientationPhase.playable;
+      _awaitingFirstBody = false;
+    });
+    _maybeStartClock();
+  }
+
+  /// Called from the LayoutBuilder with the real
+  /// body. Build only records and, when the waiting
+  /// machine must move, schedules the move after the
+  /// frame -- never a setState inside build.
+  void _noteRealBody(Size body) {
+    _realBodySize = body;
+    if (_phase != _OrientationPhase.waiting || _phaseTransitionScheduled) {
+      return;
+    }
+    if (!_awaitingFirstBody && body.width <= body.height) return;
+    _phaseTransitionScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _phaseTransitionScheduled = false;
+      if (!mounted || _phase != _OrientationPhase.waiting) return;
+      final now = _realBodySize;
+      if (now == null) return;
+      if (_awaitingFirstBody) {
+        _awaitingFirstBody = false;
+        if (now.width <= now.height) return;
+        // The entry body itself was landscape.
+        _rotationDeadline?.cancel();
+        _rotationDeadline = null;
+        setState(() => _phase = _OrientationPhase.playable);
+        _maybeStartClock();
+        return;
+      }
+      if (now.width <= now.height) return;
+      // Rotated inside the deadline: the wait ends
+      // here and the sheet stands until tapped, even
+      // if the body returns portrait (section
+      // 2.15(C)).
+      _rotationDeadline?.cancel();
+      _rotationDeadline = null;
+      setState(() => _phase = _OrientationPhase.sheet);
+    });
+  }
+
+  void _onStartSheet() {
+    if (_phase != _OrientationPhase.sheet) return;
+    setState(() => _phase = _OrientationPhase.playable);
+    _maybeStartClock();
+  }
 
   /// Play time accumulated by earlier sessions of this
   /// board (contract SAVE-1 §2.1/§2.3, OP-2(a)): the
@@ -312,11 +474,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   int _trayPage = 0;
   int _hintsUsed = 0;
 
-  /// The route panorama bool (section 2.11). Slice D4
-  /// connects PlayOrientationLock; until that wiring
-  /// lands no route is locked, so B is built and tested
-  /// through geometry but not entered from here.
-  final bool _panoramaLock = false;
+  /// The route panorama bool (section 2.11), the one
+  /// thing geometry may read of the lock. It stays
+  /// true while the body is stuck portrait; the
+  /// surface is then chosen by the body (2.15).
+  bool get _panoramaLock => _orientationLock?.panoramaLock ?? false;
 
   int? _selectedPieceId;
   double _maxTravel = 0;
@@ -460,6 +622,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Section 2.11, before every early return: claim
+    // the ownership token and photograph the entry
+    // inputs once per route. Rotation re-runs this
+    // method; the ??= keeps the first photograph.
+    _orientationLock ??= PlayOrientationLock.enter(context);
     final stream = widget.image.resolve(createLocalImageConfiguration(context));
     if (stream.key == _imageStream?.key) return;
     final oldListener = _imageListener;
@@ -472,7 +639,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         // original_ratio route, where section 2.2 keeps
         // the clock still until the ratio is settled
         // (_loadPlay1 starts it then).
-        if (_uiImage == null && !_isOriginalRatio) _stopwatch.start();
+        if (_uiImage == null && !_isOriginalRatio) _wantClock();
         setState(() => _uiImage = info.image);
         if (!_displayOutcome.isCompleted) _displayOutcome.complete(true);
       },
@@ -551,11 +718,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     if (!decoded || _imageError) {
       // Section 2.2 error path, restore included:
       // ar = 1, flat colours, no lock, shuffled deal.
+      _aspectRatio = 1;
+      _decideOrientation();
       setState(() {
-        _aspectRatio = 1;
         _trayOrderOrNull ??= _shuffledFallback();
       });
-      if (!_stopwatch.isRunning) _stopwatch.start();
+      _wantClock();
       return;
     }
     if (_isOriginalRatio) {
@@ -565,9 +733,13 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       // rounding (Opus Q3 point 5).
       _aspectRatio = headerAr ?? (img == null ? 1 : img.width / img.height);
     }
+    // Decode and ratio are both known: judge the lock
+    // now, before the colour deal, interaction or
+    // clock (sections 2.2/2.11).
+    _decideOrientation();
     if (_isRestore) {
       setState(() {});
-      if (_isOriginalRatio && !_stopwatch.isRunning) _stopwatch.start();
+      if (_isOriginalRatio) _wantClock();
       return;
     }
     final order = await colour;
@@ -577,7 +749,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
           ? _shuffledFallback()
           : TrayOrder.fromList(order);
     });
-    if (_isOriginalRatio && !_stopwatch.isRunning) _stopwatch.start();
+    if (_isOriginalRatio) _wantClock();
   }
 
   /// The one place GAME_SEED / widget.rng still deals
@@ -655,6 +827,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
     _inertiaTimer?.cancel();
+    _rotationDeadline?.cancel();
+    // Every exit restores the unrestricted default
+    // while the token is still this route's; a
+    // replaced route restores nothing (section 2.11).
+    _orientationLock?.release();
     super.dispose();
   }
 
@@ -667,6 +844,16 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// [layout], or null. Touch is the slot rect, never
   /// the silhouette: a neighbour's overhanging tab can
   /// never steal a touch (sections 2.1, 2.12).
+  /// A panorama slot stands on the page only whole
+  /// (section 2.11: whole rows per page). The next
+  /// row's touch rect reaches into the 6 dp bottom
+  /// padding; that sliver is no node and no touch.
+  bool _slotWholeIn(Rect touch, Rect frame) =>
+      touch.left >= frame.left - 1e-6 &&
+      touch.top >= frame.top - 1e-6 &&
+      touch.right <= frame.right + 1e-6 &&
+      touch.bottom <= frame.bottom + 1e-6;
+
   int? _trayPieceAt(PlayLayout layout, Offset pos) {
     switch (layout) {
       case StripPlayLayout():
@@ -690,7 +877,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         if (!layout.viewRect.contains(pos)) return null;
         for (var slot = 0; slot < _trayOrder.order.length; slot++) {
           final touch = layout.panorama.slotTouchRect(slot, _trayPage);
-          if (touch.contains(pos) && touch.overlaps(layout.viewRect)) {
+          if (touch.contains(pos) && _slotWholeIn(touch, layout.viewRect)) {
             final id = _trayOrder.order[slot];
             return _board.isPlaced(id) ? null : id;
           }
@@ -1212,8 +1399,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
           final slot = _trayOrder.indexOf(id);
           if (slot < 0) return null;
           final touch = layout.panorama.slotTouchRect(slot, _trayPage);
-          final seen = touch.intersect(layout.viewRect);
-          return seen.isEmpty ? null : seen;
+          return _slotWholeIn(touch, layout.viewRect) ? touch : null;
         }(),
       };
       if (rect != null) {
@@ -1346,6 +1532,31 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             onPressed: () => setState(() => _trayPage--),
             tokens: tokens,
           ),
+          // The middle label of section 2.11: x / y to
+          // the eye, "Page x of y" to TalkBack, inside
+          // the bar between the two buttons so it can
+          // never cut a touch target.
+          if (bar.width > 128)
+            Positioned(
+              left: bar.left + 64,
+              top: bar.top,
+              width: bar.width - 128,
+              height: bar.height,
+              child: Semantics(
+                container: true,
+                label: 'Page ${_trayPage + 1} of $pages',
+                child: ExcludeSemantics(
+                  child: Center(
+                    child: Text(
+                      '${_trayPage + 1} / $pages',
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           _trayButton(
             rect: Rect.fromLTWH(bar.right - 64, bar.top + 2, 64, 48),
             label: 'Next page',
@@ -1380,7 +1591,11 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         // the button's own recognizer), but Preview
         // must show WHILE pressed (contract §3).
         Listener(
-          onPointerDown: (_) => setState(() => _showPreview = true),
+          onPointerDown: (_) {
+            if (_phase == _OrientationPhase.playable) {
+              setState(() => _showPreview = true);
+            }
+          },
           onPointerUp: (_) => setState(() => _showPreview = false),
           onPointerCancel: (_) => setState(() => _showPreview = false),
           child: TextButton(
@@ -1428,6 +1643,92 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     );
   }
 
+  /// The Start sheet (sections 2.11/2.15(C)): large
+  /// words, one button at least 56 dp tall, the
+  /// system text scale honoured whole (the column
+  /// scrolls instead of clipping at 2.0), and no
+  /// timer of any kind -- it stands until tapped,
+  /// whatever the body does under it. The geometry
+  /// under it already follows the current body, so
+  /// the tap plays the surface of the body at tap
+  /// time. Piece semantics and controls are not
+  /// built in this phase, so TalkBack reads the
+  /// message and the button, never a piece.
+  Widget _startSheet(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    return Positioned.fill(
+      child: ColoredBox(
+        color: tokens.surface,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'This wide painting is shown sideways so the '
+                      'pieces stay large.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _onStartSheet,
+                      style: FilledButton.styleFrom(
+                        // 58, not 56: pixel snapping on a
+                        // fractional ratio must never read
+                        // the section 2.11 floor short.
+                        minimumSize: const Size(160, 58),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 12,
+                        ),
+                      ),
+                      child: const Text('Start'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Section 2.11 stop state: the physical display
+  /// could not be read, so no surface is guessed and
+  /// no game starts. The way back stands in the body
+  /// as well as the AppBar.
+  Widget _displayUnavailable(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'This painting cannot be shown on this display.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () => Navigator.of(context).maybePop(),
+                style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
+                child: const Text('Back'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final overlayOpen = widget.soundOverlayOpen;
@@ -1451,6 +1752,13 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
+            // The real body, recorded before every early
+            // return: the rotation machine judges this
+            // size and no other (section 2.15(A)).
+            _noteRealBody(constraints.biggest);
+            if (_phase == _OrientationPhase.unavailable) {
+              return _displayUnavailable(context);
+            }
             // PLAY-1 section 2.2: an original_ratio route
             // whose ratio is not settled draws no board
             // at all -- never a square board that then
@@ -1560,9 +1868,18 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 // last but never painted. Before the deal
                 // there are no piece numbers to speak
                 // (PLAY-1 section 2.7), so no overlay.
-                if (_trayOrderOrNull != null) _semanticsOverlay(layout),
-                if (_trayOrderOrNull != null)
+                // In the wait and under the sheet the game
+                // is inert whole: the pointer machine
+                // guards on _interactive, and no piece
+                // node or tray control is built at all,
+                // so semantics cannot act either.
+                if (_trayOrderOrNull != null &&
+                    _phase == _OrientationPhase.playable)
+                  _semanticsOverlay(layout),
+                if (_trayOrderOrNull != null &&
+                    _phase == _OrientationPhase.playable)
                   ..._trayControls(layout, PaperFoxTokens.of(context)),
+                if (_phase == _OrientationPhase.sheet) _startSheet(context),
               ],
             );
           },
