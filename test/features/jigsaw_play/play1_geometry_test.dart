@@ -245,29 +245,62 @@ void main() {
       final b = panoramaLayoutFor(const Size(784.7, 287.5), 1.8203, 4);
       expectSize(b.pieceSize, 92.0, 50.54);
       expect(b.pieceSize.width, lessThanOrEqualTo(92 + 1e-9));
-      // Grid: section 2.5 caps, not 120. Square/crop
-      // body gm <= 1.0 x cell gm and original <= 1.5 x,
-      // on roomy bodies where a 120 strip cap would
-      // otherwise let bodies grow past the cell cap.
-      for (final (body, ar, g, square) in [
-        (const Size(1112, 754), 1.0, 6, true),
-        (const Size(1280, 720), 1.0, 4, true),
-        (const Size(1112, 754), 1.5842, 6, false),
-        (const Size(1280, 720), 0.75, 6, false),
+      // Grid: section 2.5 caps, not 120. The cap only
+      // bites where the 2.13(B) pre-cap body is above it,
+      // so the first two bodies are cases where it binds
+      // (2.13(B) solver, script): 1100x304 square g6
+      // pre-cap gm 59.83 > cell 48.00 (1.0x); 856x304
+      // ar 0.55 g4 original pre-cap 83.11 > 1.5 x 53.40
+      // = 80.09. There the body gm IS the cap, so a 120
+      // cap in its place goes red. On the roomy tablet/PC
+      // bodies the cap does not bind (pre-cap 70.7/113.8/
+      // 71.6/90.0), so only the upper bound is kept there.
+      for (final (body, ar, g, square, binds) in [
+        (const Size(1100, 304), 1.0, 6, true, true),
+        (const Size(856, 304), 0.55, 4, false, true),
+        (const Size(1112, 754), 1.0, 6, true, false),
+        (const Size(1280, 720), 1.0, 4, true, false),
+        (const Size(1112, 754), 1.5842, 6, false, false),
+        (const Size(1280, 720), 0.75, 6, false, false),
       ]) {
         final l = gridLayoutFor(body, ar, g, squareFraming: square);
         expect(l, isNotNull, reason: '$body ar $ar g $g');
         final cellGm = math.sqrt(
           (l!.boardRect.width / g) * (l.boardRect.height / g),
         );
+        final cap = (square ? 1.0 : 1.5) * cellGm;
         for (final slot in l.slots) {
           final gm = math.sqrt(slot.body.width * slot.body.height);
           expect(
             gm,
-            lessThanOrEqualTo((square ? 1.0 : 1.5) * cellGm + 1e-9),
+            lessThanOrEqualTo(cap + 1e-9),
             reason: '$body ar $ar g $g: grid cell cap, never M 120',
           );
+          if (binds) {
+            expect(
+              gm,
+              closeTo(cap, 1e-9),
+              reason: '$body ar $ar g $g: the cell cap binds here',
+            );
+          }
         }
+      }
+      // A grid body above 120 stays above it: 1280x720
+      // square g3 is 146.17 (col 3x3, cap 234.67), so a
+      // min(cell cap, 120) mutant goes red here.
+      final big = gridLayoutFor(
+        const Size(1280, 720),
+        1.0,
+        3,
+        squareFraming: true,
+      );
+      expect(big, isNotNull);
+      for (final slot in big!.slots) {
+        expect(
+          math.sqrt(slot.body.width * slot.body.height),
+          greaterThan(121),
+          reason: '1280x720 square g3 body 146.17, never clipped to 120',
+        );
       }
     });
 
@@ -286,7 +319,7 @@ void main() {
       // slack eaten), pitchW 98.8243, W-16 = 368, so
       // maxScrollFor(36) = 3189.68 (2.17(E)).
       expect(l.pitchW, closeTo(98.82, eps));
-      expect(l.maxScrollFor(36), closeTo(3189.68, 0.1));
+      expect(l.maxScrollFor(36), closeTo(3189.68, eps));
       expect(l.maxScrollFor(2), 0);
       final first = l.slotTouchRect(0, 0);
       expect(first.width, closeTo(l.pitchW, eps));
