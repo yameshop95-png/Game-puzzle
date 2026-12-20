@@ -7,12 +7,6 @@ import 'package:flutter/widgets.dart';
 /// precedent: pure decisions in a feature-local
 /// layout file.
 
-/// The lock veil's alpha on the folio's third cover
-/// print (contract UI-5 §2.3): production constant,
-/// read by the contrast test — never restated as a
-/// literal there.
-const double shelfLockVeilAlpha = 0.75;
-
 /// Contract UI-5 §2.6: the single decode dimension
 /// for a cover-fit cell — `ceil(max(cellWidth,
 /// cellHeight × imageAspect) × devicePixelRatio)`,

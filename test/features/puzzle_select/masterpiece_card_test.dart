@@ -158,11 +158,11 @@ void main() {
       // card has none.
       expect(find.text('Masterpiece'), findsNWidgets(3));
       expect(
-        find.bySemanticsLabel('Puzzle 1, Alpha, masterpiece'),
+        find.bySemanticsLabel('Puzzle 1, masterpiece' /* SHELF-VIS-1 §4.12 re-lock: title hidden */),
         findsOneWidget,
       );
       expect(
-        find.bySemanticsLabel('Puzzle 2, Beta, masterpiece, locked'),
+        find.bySemanticsLabel('Puzzle 2, masterpiece, locked' /* SHELF-VIS-1 §4.12 re-lock: title hidden */),
         findsOneWidget,
       );
       expect(
