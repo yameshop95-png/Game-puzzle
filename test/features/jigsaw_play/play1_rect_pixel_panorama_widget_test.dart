@@ -193,7 +193,33 @@ Set<RenderObject> _tapTargets(Finder control) => {
     if ((e.widget as RawGestureDetector).gestures.isNotEmpty) e.renderObject!,
 };
 
+/// The app's real families, loaded once for the whole
+/// file (precedent: theme_invariance_test,
+/// jigsaw_landscape_test). Without them flutter_test
+/// paints every glyph as one solid box, so a glyph-
+/// pixel assert (TS01-TS05 hint count) can neither pass
+/// nor fail on meaning (Opus, issue #2, 20/12).
+Future<void> _loadFamily(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final path in files) {
+    loader.addFont(rootBundle.load(path));
+  }
+  await loader.load();
+}
+
 void main() {
+  setUpAll(() async {
+    await _loadFamily('Fraunces', const [
+      'assets/fonts/Fraunces-400.ttf',
+      'assets/fonts/Fraunces-600.ttf',
+      'assets/fonts/Fraunces-900.ttf',
+    ]);
+    await _loadFamily('Atkinson Hyperlegible', const [
+      'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+      'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+    ]);
+  });
+
   late Directory dir;
   late AppDatabase db;
   late ProgressDao dao;
@@ -1291,26 +1317,41 @@ void main() {
       expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
       expect(find.bySemanticsLabel('Next page'), findsNothing);
       // The piece the eye sees is the solid artwork, in
-      // both modes: most of a middle touch rect is art
-      // (body plus tabs), never a veil or a blank bed.
+      // both modes: most of EVERY middle touch rect is
+      // art (body plus tabs), never a veil or a blank
+      // bed. Middle = the smallest real touch rects: an
+      // outer slot's rect runs to the panel edge
+      // (section 2.13(B) partition), so its art share
+      // says nothing about a veil. Picked from the real
+      // rects, never by list position (trayRects sorts
+      // by left only).
       final shot = await _capture(tester);
-      final r = tray[18];
-      var art = 0;
-      var total = 0;
-      for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
-        for (var x = r.left.ceil(); x < r.right.floor(); x++) {
-          total++;
-          if (_dist(_px(shot, Offset(x.toDouble(), y.toDouble())), _artPx) <
-              12) {
-            art++;
+      final minArea = tray
+          .map((t) => t.width * t.height)
+          .reduce((a, b) => a < b ? a : b);
+      final middle = [
+        for (final t in tray)
+          if (t.width * t.height <= minArea + 1) t,
+      ];
+      expect(middle, isNotEmpty);
+      for (final r in middle) {
+        var art = 0;
+        var total = 0;
+        for (var y = r.top.ceil(); y < r.bottom.floor(); y++) {
+          for (var x = r.left.ceil(); x < r.right.floor(); x++) {
+            total++;
+            if (_dist(_px(shot, Offset(x.toDouble(), y.toDouble())), _artPx) <
+                12) {
+              art++;
+            }
           }
         }
+        expect(
+          art / total,
+          greaterThan(0.4),
+          reason: 'grid artwork unveil in ${mode.name}: $art/$total at $r',
+        );
       }
-      expect(
-        art / total,
-        greaterThan(0.4),
-        reason: 'grid artwork unveil in ${mode.name}: $art/$total',
-      );
     }
     h.dispose();
   });
@@ -2251,6 +2292,54 @@ void main() {
         require48: false,
         where: '320x568 ${mode.name}',
       );
+    }
+    h.dispose();
+  });
+
+  // Section 2.11 Start sheet at text scale 2.0 on the
+  // locked phone landscape bodies (A23, 640x360): no
+  // exception, the words and the >=56 dp Start stand
+  // whole inside the body -- never pushed past it into
+  // a scroll (LAND-1 I2) and never clipped.
+  testWidgets('PLAY-T1-TS06 scale 2.0 Start sheet on phone landscape '
+      'bodies: no exception, words and Start whole in the body', (
+    tester,
+  ) async {
+    final h = tester.ensureSemantics();
+    for (final land in const [Size(784.7, 359.8), Size(640, 360)]) {
+      useView(tester, Size(land.height, land.width));
+      await pump(
+        tester,
+        imgW: 1212,
+        imgH: 500,
+        grid: 6,
+        framing: JigsawFraming.originalRatio,
+        textScale: 2,
+        waitDealt: false,
+      );
+      tester.view.physicalSize = land * 2.75;
+      tester.view.display.size = land * 2.75;
+      await tester.pump();
+      await pumpRealDb(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull, reason: 'sheet at 2.0 $land');
+      final body = play1BodyRect(tester);
+      final start = find.ancestor(
+        of: find.text('Start'),
+        matching: find.byType(FilledButton),
+      );
+      for (final f in [find.textContaining('shown sideways'), start]) {
+        final r = tester.getRect(f);
+        expect(
+          r.left >= body.left - 0.01 &&
+              r.top >= body.top - 0.01 &&
+              r.right <= body.right + 0.01 &&
+              r.bottom <= body.bottom + 0.01,
+          isTrue,
+          reason: '$r whole in body $body at $land',
+        );
+      }
+      expect(tester.getRect(start).height, greaterThanOrEqualTo(56));
     }
     h.dispose();
   });

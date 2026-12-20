@@ -35,6 +35,7 @@ import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_store.dart';
+import '../helpers/play1_widget_helper.dart';
 
 Future<void> _loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -127,6 +128,7 @@ Future<(List<String>, List<Size>, List<Offset>)> _snapshot(
   required bool dark,
   GlobalKey<ScaffoldMessengerState>? messengerKey,
   bool showSnackBar = false,
+  Future<void> Function(WidgetTester tester)? settle,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -142,6 +144,7 @@ Future<(List<String>, List<Size>, List<Offset>)> _snapshot(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
   );
   await tester.pump();
+  if (settle != null) await settle(tester);
   if (showSnackBar) {
     messengerKey!.currentState!.showSnackBar(
       const SnackBar(content: Text('Saved')),
@@ -212,6 +215,7 @@ void main() {
     String id,
     Widget Function() build, {
     bool snackBar = false,
+    Future<void> Function(WidgetTester tester)? settle,
   }) async {
     final keyLight = GlobalKey<ScaffoldMessengerState>();
     final keyDark = GlobalKey<ScaffoldMessengerState>();
@@ -221,6 +225,7 @@ void main() {
       dark: false,
       messengerKey: keyLight,
       showSnackBar: snackBar,
+      settle: settle,
     );
     final dark = await _snapshot(
       tester,
@@ -228,6 +233,7 @@ void main() {
       dark: true,
       messengerKey: keyDark,
       showSnackBar: snackBar,
+      settle: settle,
     );
     expect(
       dark.$1,
@@ -293,6 +299,12 @@ void main() {
         image: MemoryImage(_onePixelPng),
         rng: math.Random(42),
       ),
+      // PLAY-1 sections 2.7 and 2.13(A)(5): a fresh deal
+      // lands only after decode, off the UI isolate, so
+      // both themes are compared once the 3x3 deal has
+      // landed (bounded wait, shared PLAY-1 helper),
+      // never at a fixed 30 ms that load can outrun.
+      settle: (t) => waitPlay1Dealt(t),
     );
   });
 

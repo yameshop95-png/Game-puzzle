@@ -97,6 +97,7 @@ import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/play1_widget_helper.dart';
 
 /// Whole-second fixture moments (drift stores
 /// DateTime as epoch seconds, S1-02 §3), strictly
@@ -722,15 +723,26 @@ void main() {
       findsOneWidget,
     );
     // The tray holds the other seven pieces under
-    // their saved numbers (counted with the widget
-    // finder — lesson (a)).
-    expect(
-      find
-          .bySemanticsLabel(RegExp(r'^Piece \d+, in tray, not placed$'))
-          .evaluate()
-          .length,
-      7,
-    );
+    // their saved numbers. PLAY-1 section 2.12 (M):
+    // only pieces in the strip's frame carry a node,
+    // so each one is reached through the real
+    // "Scroll pieces right/left" controls (shared
+    // PLAY-1 helper), never counted in one frame.
+    final trayIds = [
+      for (final id in painter.trayOrder.order)
+        if (!painter.board.isPlaced(id)) id,
+    ];
+    expect(trayIds, const [8, 7, 6, 5, 4, 3, 2]);
+    for (final id in trayIds) {
+      await revealTrayPiece(tester, id);
+      expect(find.bySemanticsLabel(trayLabelFor(tester, id)), findsOneWidget);
+    }
+    for (final n in [n0, n1]) {
+      expect(
+        find.bySemanticsLabel('Piece $n, in tray, not placed'),
+        findsNothing,
+      );
+    }
     expect(tester.takeException(), isNull);
     handle.dispose();
   });
