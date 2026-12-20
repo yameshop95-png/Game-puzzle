@@ -362,5 +362,7 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
 const int kHintsPerGame = 3;
 
 /// Clamps a stored hints_used into 0..kHintsPerGame;
-/// decode never discards a game for it. Test-PR stub.
-int clampHintsUsed(int raw) => throw UnimplementedError('PLAY-1 test stub');
+/// decode never discards a game for it (PLAY-1 §2.12:
+/// an old save reads as 0, an out-of-range value is
+/// clamped 0-3, never a reason to drop the game).
+int clampHintsUsed(int raw) => raw.clamp(0, kHintsPerGame);
