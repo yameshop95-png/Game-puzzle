@@ -70,6 +70,12 @@ const double kTrayCornerRadiusDp = 12;
 const double kTrayRimDp = 4;
 const double kTrayEdgeDp = 1;
 
+/// Section 2.20(D)(2): badge arc target, a pure function
+/// of the two integers, 2*pi*correct/total, straight from
+/// the piece counts with no rounding or cutting step.
+double badgeSweepRadians(int correct, int total) =>
+    throw UnimplementedError('PLAY-1 test stub');
+
 class PanoramaLayout {
   final Rect boardRect;
   final Rect trayRect;
