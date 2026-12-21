@@ -23,6 +23,7 @@ import 'piece_shape.dart';
 import 'play1_geometry.dart'
     show
         StripGesture,
+        badgeSweepRadians,
         kTrayCornerRadiusDp,
         colorTrayOrder,
         dragCenterFor,
@@ -32,13 +33,6 @@ import 'play1_geometry.dart'
         stripPieces,
         useHint;
 import 'jigsaw_layout.dart';
-
-/// PLAY-1 section 2.20(D)(2): the badge arc sweep,
-/// exactly 360 degrees times correct over total --
-/// never a rounded percent. Pure, so the arc, its
-/// animation and any future case read one function.
-double badgeSweepRadians(int correct, int total) =>
-    total <= 0 ? 0 : 2 * pi * correct / total;
 
 /// The measured section 2.20(D) cluster: one plan for
 /// the portrait row and the landscape AppBar. Built by
@@ -97,8 +91,8 @@ class _ClusterPlan {
       : max(touchH, badgeD) + 12;
 }
 
-/// The swell of the 100 percent effect (section
-/// 2.20(D)(2)): at most about 6 percent and back,
+/// The swell of the full-count effect (section
+/// 2.20(D)(2)): at most about 0.06 of its size and back,
 /// paint only. Declared marks of the about 1.8 s the
 /// contract leaves unpinned: the arc closes in its own
 /// 320 ms, one soft shine travels the rim 200-1100 ms,
@@ -754,7 +748,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       });
   Map<int, int> _slideSlots = const {};
 
-  /// The one 100 percent effect of the badge (section
+  /// The one full-count effect of the badge (section
   /// 2.20(D)(2)), about 1.8 s, held by the screen and
   /// not by the badge widget: the badge moves between
   /// the portrait row and the landscape bar when the
@@ -2160,15 +2154,15 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   /// brass, not the track alpha) and the
   /// masterpieceGold arc from 12 o'clock clockwise,
   /// sweeping exactly 360 x correct/total through
-  /// [badgeSweepRadians], never a rounded percent.
+  /// [badgeSweepRadians], never a rounded share.
   /// The number updates at once, the arc travels in at
   /// most 320 ms, Reduce Motion stands it there
-  /// immediately. No percent, no remaining count, no
+  /// immediately. No share sign, no remaining count, no
   /// press, no gesture, no live region.
   ///
   /// The semantics node stands OUTSIDE the swell
   /// transform, so its rect is the badge rect through
-  /// every frame of the 100 percent effect; the effect
+  /// every frame of the full-count effect; the effect
   /// itself is paint only and adds no node.
   Widget _badge(
     BuildContext context,

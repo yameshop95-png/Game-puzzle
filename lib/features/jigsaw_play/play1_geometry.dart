@@ -291,7 +291,7 @@ const double kTrayEdgeDp = 1;
 /// of the two integers, 2*pi*correct/total, straight from
 /// the piece counts with no rounding or cutting step.
 double badgeSweepRadians(int correct, int total) =>
-    throw UnimplementedError('PLAY-1 test stub');
+    2 * math.pi * correct / total;
 
 class PanoramaLayout {
   final Rect boardRect;
