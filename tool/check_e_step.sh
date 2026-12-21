@@ -3642,6 +3642,47 @@ if [ "$STEP" = "INSET-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# PLAY-1 branch, slice G badge gates ONLY (contract
+# PLAY-1 section 2.20(G), erratum 21/12/2026): the badge
+# sweep is the pure function badgeSweepRadians(correct,
+# total) = 2pi x correct/total, never through a rounded
+# or truncated share. The numeric case PLAY-T1-N15 proves
+# the function; this text gate only proves something under
+# lib/features/jigsaw_play/ outside play1_geometry.dart
+# calls it, and that no share-name stands in that directory
+# at all. That the function's result goes straight into
+# drawArc is one line the feat reviewer reads (erratum
+# limit, stated plainly).
+# No blur grep here on purpose: section 2.20(G) keeps the
+# existing gates -- LAND-1 above already forbids
+# BackdropFilter/ImageFilter/MaskFilter.blur/ShaderMask/
+# FragmentShader directory-wide under
+# lib/features/jigsaw_play/, and S3-08 forbids saveLayer
+# in jigsaw_board_painter.dart (that grep covers the
+# painter file only; the badge painter lives in the play
+# screen, a scope note for the reviewer, not silently
+# widened here).
+# NOT the whole PLAY-1 gate, and no ci.yml line in this
+# slice: the section 2.19(G) tray-token gates, the
+# section 2.20(G) in-play clock-text list (pinned by the
+# test PR; no pinned list found in this tree), and the
+# section 7 minimum list (scrollables, snap names,
+# signature, PLAY-T1 IDs, manifest counts) still have to
+# land, with the final list reviewed, before a PLAY-1
+# ci.yml line may claim this step is gated.
+if [ "$STEP" = "PLAY-1" ]; then
+  p1_fail() { echo "FAIL: $1 (contract PLAY-1 section 2.20(G))"; exit 1; }
+  [ -f lib/features/jigsaw_play/play1_geometry.dart ] || p1_fail "lib/features/jigsaw_play/play1_geometry.dart does not exist"
+  p1_calls=$(grep -rnF --exclude='play1_geometry.dart' 'badgeSweepRadians(' lib/features/jigsaw_play/ || true)
+  [ -n "$p1_calls" ] || p1_fail "'badgeSweepRadians(' is called 0 times under lib/features/jigsaw_play/ outside play1_geometry.dart, expected at least 1"
+  p1_share=$(grep -rniE 'percent|pct' lib/features/jigsaw_play/ || true)
+  if [ -n "$p1_share" ]; then
+    echo "$p1_share"
+    p1_fail "'percent'/'pct' (case-insensitive) stands under lib/features/jigsaw_play/, expected 0 times"
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;
