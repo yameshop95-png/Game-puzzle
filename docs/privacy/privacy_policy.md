@@ -1,6 +1,6 @@
 # Privacy Policy — PaperFox Jigsaw Puzzles
 
-**Effective date: [INSERT PUBLICATION DATE] (this version replaces the version effective 1 December 2026)**
+**Effective date: 22 December 2026 (this version replaces the version effective 1 December 2026)**
 
 ## 1. Who we are
 
@@ -12,16 +12,16 @@ PaperFox Jigsaw Puzzles (the "app") is developed and published by **TRƯƠNG MIN
 
 This policy explains what information the app collects, how and why it is collected, who processes it, how long it is kept, and the choices and rights you have. It is written to follow the structure of the Australian Privacy Principles (APPs) in the Privacy Act 1988 (Cth).
 
-The app has **no user accounts**, never asks for your name, email address, or any other direct identifier, and contains **no analytics or tracking of any kind**. We do not know which puzzles you play, how often you open the app, or where you are.
+The app has **no user accounts**, never asks for your name, email address, or any other direct identifier, and contains **no analytics or tracking of ours, and no advertising (see section 2 for the one diagnostic log Google's own billing library sends to Google)**. We do not know which puzzles you play, how often you open the app, or where you are.
 
 ## 2. The information we collect and hold
 
-Through the app, the only information collected is what is needed to sell and restore content packs:
+Through the app, the only information collected is what is needed to sell and restore content packs, apart from Google's billing-library diagnostic log described below:
 
 - **Anonymous purchase identifier.** Our purchases provider, RevenueCat, assigns an anonymous app user ID to manage purchases. This identifier is not linked to your name, account, or hardware device identifiers (such as an IMEI or MAC address), and we do not attach any account or personal identifier to it. It is **not** the Android Advertising ID, which the app does not access at all (see section 6).
 - **Purchase history.** When you buy a content pack, Google Play processes the payment and RevenueCat records the transaction (such as the product ID and purchase status) under that anonymous ID, so the app can unlock and restore your content. The app never sees or stores your payment card or Google account details.
 
-The app contains **no analytics, tracking, crash-reporting or diagnostics SDK**: the app itself does not collect or send usage data, crash reports or diagnostics to us or to any third party. (If you have device diagnostics enabled in your Android settings, Android and Google Play may separately collect system-level crash diagnostics under Google's own policies.)
+The app contains **no analytics, tracking or crash-reporting software of ours**, and we receive no usage data, gameplay data or crash reports. One exception is outside our control and we would rather state it plainly: purchases are handled by Google's Play Billing Library, code supplied by Google and built into the app. That library sends Google its own technical diagnostic log about billing operations — Google describes it as logging about API usage, such as success and failure, and service connection issues, used to improve the Play Billing Library and support errors. This can happen when the app connects to Google Play, including to check purchases you already own, not only when you buy something. The log goes to Google, not to us: we never receive it, cannot see it, and the app adds no gameplay, progress or personal information to it. Google does not offer us a switch to turn it off. It is handled by Google under the Google Privacy Policy. (Separately, if you have device diagnostics enabled in your Android settings, Android and Google Play may collect system-level crash diagnostics under Google's own policies.)
 
 **What stays on your device.** Your game progress (solved puzzles, best times, settings) is stored only on your device in the app's local database. It is not sent to us or to any third party. It may, however, be included in your device's own backups (for example Android Auto Backup) if you have backups turned on; those backups are stored by your backup provider under its own policies, not by us.
 
@@ -50,7 +50,7 @@ One third-party service provider processes information on our behalf through an 
 
 RevenueCat processes this information as our service provider.
 
-**App store and payment platform (independent provider):** **Google Play (Google LLC)** (https://policies.google.com/privacy) distributes the app and processes in-app payments independently under Google's own terms and privacy policy, not as our service provider. We never receive your payment card or Google account details.
+**App store and payment platform (independent provider):** **Google Play (Google LLC)** (https://policies.google.com/privacy) distributes the app and processes in-app payments, including the billing-library diagnostic log described in section 2, independently under Google's own terms and privacy policy, not as our service provider. We never receive your payment card or Google account details.
 
 ## 6. Advertising
 
@@ -60,7 +60,7 @@ The app contains **no advertising** and does not access the Android Advertising 
 
 We are based in Australia. Our service provider listed in section 5 (RevenueCat, Inc.) is based in the **United States** and may process information on servers located in the United States and other countries where it operates its global cloud infrastructure (it is not practicable to list every country in which its servers operate).
 
-Before disclosing information to this overseas service provider, we take steps that are reasonable in the circumstances to protect it: we select an established provider that publishes standard data-processing and security terms, encrypt all data transmitted from the app in transit, remove Advertising ID permissions, include no analytics or tracking software, and minimise the data sent so that no direct personal identifiers are collected by the app.
+Before disclosing information to this overseas service provider, we take steps that are reasonable in the circumstances to protect it: we select an established provider that publishes standard data-processing and security terms, encrypt all data transmitted from the app in transit, remove Advertising ID permissions, include no analytics or tracking software of ours, and minimise the data sent so that no direct personal identifiers are collected by the app.
 
 ## 8. Security
 
@@ -71,7 +71,7 @@ Data transmitted from the app is encrypted in transit using TLS. Information hel
 - Data stored on your device is deleted when you uninstall the app or clear the app's data (apart from any backup copy stored by your device's own backup service, as described in section 2).
 - Purchase records held by RevenueCat can be deleted on request. The app has no accounts and does not display any purchase ID, so to find your records we need your Google Play order ID — the code beginning with "GPA." shown on your Google Play receipt and in your Play order history. Contact us at the email in section 1, include that order ID, and we will delete the RevenueCat purchase data associated with it within **30 days**. Google Play keeps its own transaction records under Google's policies (and if you later restore purchases in the app, Google Play's receipt will create a new anonymous purchase record in RevenueCat).
 - Because the app has no accounts, there is no account to delete.
-- The app collects no analytics or usage data, so there is no such data to retain or delete.
+- The app collects no analytics or usage data, so there is no such data to retain or delete. Google's billing-library diagnostic log is held by Google under its own policies; we do not receive it and cannot delete individual records of it.
 
 ## 10. Accessing and correcting your information
 
