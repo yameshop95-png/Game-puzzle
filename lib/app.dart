@@ -1,9 +1,8 @@
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
-    show AssetBundle, SystemUiOverlayStyle, rootBundle;
+    show AssetBundle, SystemUiOverlayStyle;
 
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
@@ -880,7 +879,6 @@ class _MyAppState extends State<MyApp> {
       }
       save = null;
     }
-    final tolerance = await _snapToleranceRatio();
     if (!context.mounted) {
       _navInFlight = false;
       return;
@@ -901,7 +899,6 @@ class _MyAppState extends State<MyApp> {
           context,
           _dao,
           asset,
-          tolerance,
           _analytics,
           gridSize: card.gridSize,
           initialSave: save,
@@ -1200,7 +1197,6 @@ class _MyAppState extends State<MyApp> {
       _reloadThemes();
       return;
     }
-    final tolerance = await _snapToleranceRatio();
     if (!context.mounted || !session.alive) {
       _navInFlight = false;
       return;
@@ -1230,7 +1226,6 @@ class _MyAppState extends State<MyApp> {
             context,
             _dao,
             asset,
-            tolerance,
             gs,
             _analytics,
             soundService: _soundService,
@@ -1356,7 +1351,6 @@ Future<void> _startJigsaw(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance,
   int gridSize,
   AnalyticsService analytics, {
   SoundService? soundService,
@@ -1417,7 +1411,6 @@ Future<void> _startJigsaw(
           context,
           dao,
           asset,
-          tolerance,
           analytics,
           gridSize: gridSize,
           initialSave: save,
@@ -1463,7 +1456,6 @@ Widget _playScreen(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance,
   AnalyticsService analytics, {
   int gridSize = 3,
   InProgressSave? initialSave,
@@ -1480,7 +1472,6 @@ Widget _playScreen(
           width: 1080,
         ),
         rng: _seededRng(),
-        snapToleranceRatio: tolerance,
         gridSize: gridSize,
         // Contract SAVE-1 §2.2/§2.3: the screen always
         // gets the shell's DAO (its save points persist
@@ -1500,7 +1491,6 @@ Widget _playScreen(
           context,
           dao,
           asset,
-          tolerance,
           elapsed,
           analytics,
           gridSize: gridSize,
@@ -1649,7 +1639,6 @@ Future<void> _onPuzzleCompleted(
   BuildContext context,
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance,
   Duration elapsed,
   AnalyticsService analytics, {
   int gridSize = 3,
@@ -1727,7 +1716,6 @@ Future<void> _onPuzzleCompleted(
                 context,
                 dao,
                 asset,
-                tolerance,
                 analytics,
                 gridSize: gridSize,
                 soundService: soundService,
@@ -1882,29 +1870,6 @@ Future<void> _onWordCompleted(
       ),
     ),
   );
-}
-
-/// The shell's snap tolerance comes from
-/// `config/game_config.json` (contract §6); 0.2 is the
-/// settled default when the key or the file is absent.
-Future<double> _snapToleranceRatio() async {
-  try {
-    // cache: false — the cached future of a bundled
-    // string can outlive the caller (in tests it never
-    // completes in a later test's zone; the file is
-    // tiny and read once per navigation).
-    final raw = await rootBundle.loadString(
-      'config/game_config.json',
-      cache: false,
-    );
-    final decoded = jsonDecode(raw);
-    if (decoded is Map && decoded['snapToleranceRatio'] is num) {
-      return (decoded['snapToleranceRatio'] as num).toDouble();
-    }
-  } catch (_) {
-    // Fall through to the default.
-  }
-  return 0.2;
 }
 
 /// Shown when a theme has no level-1 puzzle yet

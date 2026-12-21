@@ -341,6 +341,7 @@
       "short_side_px": 2099
     },
     "image_id": "landscapes_1_08",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -503,6 +504,7 @@
       "short_side_px": 2814
     },
     "image_id": "landscapes_1_12",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -665,6 +667,7 @@
       "short_side_px": 2981
     },
     "image_id": "landscapes_1_16",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -786,6 +789,7 @@
       "short_side_px": 3111
     },
     "image_id": "landscapes_1_19",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -948,6 +952,7 @@
       "short_side_px": 3020
     },
     "image_id": "landscapes_1_23",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1112,6 +1117,7 @@
     },
     "image_id": "space_1_02",
     "focal": [0, 0],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -1479,6 +1485,7 @@
       "short_side_px": 2438
     },
     "image_id": "space_1_11",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -2094,6 +2101,7 @@
     },
     "image_id": "maps_1_01",
     "focal": [0, 0],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2137,6 +2145,7 @@
     },
     "image_id": "maps_1_02",
     "focal": [0, -0.1],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2180,6 +2189,7 @@
     },
     "image_id": "maps_1_03",
     "focal": [0, 0],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2266,6 +2276,7 @@
       "short_side_px": 4592
     },
     "image_id": "maps_1_05",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2396,6 +2407,7 @@
       "short_side_px": 3580
     },
     "image_id": "maps_1_08",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2438,6 +2450,7 @@
       "short_side_px": 4596
     },
     "image_id": "maps_1_09",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2480,6 +2493,7 @@
       "short_side_px": 4472
     },
     "image_id": "maps_1_10",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2566,6 +2580,7 @@
       "short_side_px": 4508
     },
     "image_id": "maps_1_12",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2652,6 +2667,7 @@
       "short_side_px": 4524
     },
     "image_id": "maps_1_14",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2738,6 +2754,7 @@
       "short_side_px": 4846
     },
     "image_id": "maps_1_16",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2780,6 +2797,7 @@
       "short_side_px": 4360
     },
     "image_id": "maps_1_17",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2822,6 +2840,7 @@
       "short_side_px": 5300
     },
     "image_id": "maps_1_18",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2864,6 +2883,7 @@
       "short_side_px": 4770
     },
     "image_id": "maps_1_19",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2906,6 +2926,7 @@
       "short_side_px": 4744
     },
     "image_id": "maps_1_20",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2948,6 +2969,7 @@
       "short_side_px": 2957
     },
     "image_id": "maps_1_21",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -2990,6 +3012,7 @@
       "short_side_px": 5576
     },
     "image_id": "maps_1_22",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -3032,6 +3055,7 @@
       "short_side_px": 4398
     },
     "image_id": "maps_1_23",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -3074,6 +3098,7 @@
       "short_side_px": 4462
     },
     "image_id": "maps_1_24",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -3117,6 +3142,7 @@
       "short_side_px": 3920
     },
     "image_id": "maps_1_25",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "map": {
       "sovereignty_checked": true
@@ -3160,6 +3186,7 @@
     },
     "image_id": "a1p2",
     "focal": [0.1, 0],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3200,6 +3227,7 @@
     },
     "image_id": "a1p3",
     "focal": [-0.15, 0.3],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3362,6 +3390,7 @@
       "short_side_px": 3067
     },
     "image_id": "a1p7",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3401,6 +3430,7 @@
       "short_side_px": 3482
     },
     "image_id": "a1p8",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3481,6 +3511,7 @@
       "short_side_px": 2608
     },
     "image_id": "a1p10",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3561,6 +3592,7 @@
       "short_side_px": 2852
     },
     "image_id": "a1p12",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3600,6 +3632,7 @@
       "short_side_px": 2759
     },
     "image_id": "a1p13",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3680,6 +3713,7 @@
       "short_side_px": 2672
     },
     "image_id": "a1p15",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3719,6 +3753,7 @@
       "short_side_px": 2912
     },
     "image_id": "a1p16",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3758,6 +3793,7 @@
       "short_side_px": 2916
     },
     "image_id": "a1p17",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3797,6 +3833,7 @@
       "short_side_px": 2960
     },
     "image_id": "a1p18",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3877,6 +3914,7 @@
       "short_side_px": 2193
     },
     "image_id": "a1p20",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -3998,6 +4036,7 @@
       "short_side_px": 2963
     },
     "image_id": "a1p23",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4037,6 +4076,7 @@
       "short_side_px": 2866
     },
     "image_id": "a1p24",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "masterpiece": true,
     "publication_year": null,
@@ -4077,6 +4117,7 @@
       "short_side_px": 2496
     },
     "image_id": "a1p25",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4117,6 +4158,7 @@
     },
     "image_id": "landmarks_1_01",
     "focal": [0, 0],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4198,6 +4240,7 @@
     },
     "image_id": "landmarks_1_03",
     "focal": [-0.1, -0.05],
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4401,6 +4444,7 @@
       "short_side_px": 4709
     },
     "image_id": "landmarks_1_08",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4440,6 +4484,7 @@
       "short_side_px": 8921
     },
     "image_id": "landmarks_1_09",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4602,6 +4647,7 @@
       "short_side_px": 4352
     },
     "image_id": "landmarks_1_13",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4641,6 +4687,7 @@
       "short_side_px": 4508
     },
     "image_id": "landmarks_1_14",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4680,6 +4727,7 @@
       "short_side_px": 4126
     },
     "image_id": "landmarks_1_15",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4719,6 +4767,7 @@
       "short_side_px": 4644
     },
     "image_id": "landmarks_1_16",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4758,6 +4807,7 @@
       "short_side_px": 4813
     },
     "image_id": "landmarks_1_17",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4797,6 +4847,7 @@
       "short_side_px": 4068
     },
     "image_id": "landmarks_1_18",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4918,6 +4969,7 @@
       "short_side_px": 4165
     },
     "image_id": "landmarks_1_21",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -4998,6 +5050,7 @@
       "short_side_px": 3354
     },
     "image_id": "landmarks_1_23",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "publication_year": null,
     "reviewed_by": "James",
@@ -5037,6 +5090,7 @@
       "short_side_px": 12955
     },
     "image_id": "landmarks_1_24",
+    "jigsaw_framing": "original_ratio",
     "level": 1,
     "masterpiece": true,
     "publication_year": null,

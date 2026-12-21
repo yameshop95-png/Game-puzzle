@@ -1478,8 +1478,8 @@ fi
 #   - piece_path.dart declares the four pinned constants
 #     and PiecePathCache;
 #   - the painter clips to the silhouette, exposes the
-#     §5.6 test window, uses kTrayShapeScale (never the
-#     literal 1.4) and never uses saveLayer (§5.1);
+#     §5.6 test window, never the literal 1.4 and never
+#     uses saveLayer (§5.1; tray scale deleted, PLAY-1 D2);
 #   - no hardcoded price in lib (standing S3 gate).
 if [ "$STEP" = "S3-08" ]; then
   js_files="harness/contracts/S3-08.md lib/features/jigsaw_play/piece_shape.dart lib/features/jigsaw_play/piece_path.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/features/jigsaw_play/jigsaw_play_screen.dart test/features/jigsaw_play/piece_shape_test.dart test/features/jigsaw_play/piece_path_test.dart test/features/jigsaw_play/jigsaw_shape_paint_test.dart"
@@ -1530,7 +1530,11 @@ if [ "$STEP" = "S3-08" ]; then
     echo "FAIL: .hashCode member access in piece_shape.dart (contract S3-08 §9)"
     exit 1
   fi
-  for js_const in kTabDepth kTabHeadDiameter kTabNeckWidth kTrayShapeScale PiecePathCache; do
+  # PLAY-1 D2 erratum (METHOD 7886606357): the tray shape
+  # scale is deleted -- tray pieces draw at their real
+  # body rects (PLAY-1 sections 2.5/2.12), so the gate
+  # no longer requires it in piece_path or the painter.
+  for js_const in kTabDepth kTabHeadDiameter kTabNeckWidth PiecePathCache; do
     if ! grep -q "$js_const" lib/features/jigsaw_play/piece_path.dart; then
       echo "FAIL: $js_const missing from piece_path.dart"
       exit 1
@@ -1548,12 +1552,8 @@ if [ "$STEP" = "S3-08" ]; then
     echo "FAIL: painter window field shapeSeed missing (contract S3-08 §5.6)"
     exit 1
   fi
-  if ! grep -q "kTrayShapeScale" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
-    echo "FAIL: painter does not use kTrayShapeScale (contract S3-08 §9)"
-    exit 1
-  fi
   if grep -q "1\.4" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
-    echo "FAIL: literal 1.4 in the painter — use kTrayShapeScale (contract S3-08 §9)"
+    echo "FAIL: literal 1.4 in the painter (contract S3-08 §9, PLAY-1 D2 erratum)"
     exit 1
   fi
   if grep -q "saveLayer" lib/features/jigsaw_play/jigsaw_board_painter.dart; then
@@ -2372,7 +2372,8 @@ fi
 #     once, in the §4 file the contract pins it to
 #     (01/05/06/07/11 in the DAO file, the rest in
 #     the restore file);
-#   - schemaVersion is 2, with MigrationStrategy,
+#   - schemaVersion is 3 (PLAY-1 erratum below), with
+#     MigrationStrategy,
 #     onUpgrade and createTable in app_database.dart;
 #     no deleteTable / DROP TABLE there;
 #   - harness/tests.lock carries every new test
@@ -2426,8 +2427,13 @@ if [ "$STEP" = "SAVE-1" ]; then
       exit 1
     fi
   done
-  if ! grep -qE "schemaVersion => 2" lib/data/app_database.dart; then
-    echo "FAIL: schemaVersion is not 2 in app_database.dart (contract SAVE-1 §8)"
+  # Erratum (PLAY-1 section 2.12, Opus verdict 19/12/2026,
+  # UNIT-DB-15 + SAV1-T1-07): the additive hints_used
+  # column is schema 3, so this one assert moves 2 -> 3.
+  # Every other SAVE-1 assert (MigrationStrategy,
+  # onUpgrade, createTable, no DROP) is unchanged.
+  if ! grep -qE "schemaVersion => 3" lib/data/app_database.dart; then
+    echo "FAIL: schemaVersion is not 3 in app_database.dart (contract SAVE-1 §8, PLAY-1 section 2.12 erratum)"
     exit 1
   fi
   for sv_sign in MigrationStrategy onUpgrade createTable; do
@@ -2458,7 +2464,14 @@ if [ "$STEP" = "SAVE-1" ]; then
     # writes jigsaw_framing/focal for the 71
     # focal_crop paintings from the locked table;
     # every other content/ path stays forbidden.
-    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json)$" || true)
+    # Erratum (PLAY-1 section 7, section 2.13(C),
+    # METHOD 7886606357 slice E): exactly three
+    # filenames pass - board.dart (snap tolerance
+    # rule deleted), config/game_config.json (its
+    # key deleted), persistence_restart.yaml
+    # (changed by the PLAY-1 test PR). No other
+    # engine/config/maestro path passes.
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json|lib/engine/jigsaw/board\.dart|config/game_config\.json|\.maestro/persistence_restart\.yaml)$" || true)
     if [ -n "$sv_bad" ]; then
       echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
       echo "$sv_bad"
@@ -3626,6 +3639,47 @@ if [ "$STEP" = "INSET-1" ]; then
   for in_f in $in_tests; do
     grep -q "$in_f" harness/tests.lock || in_fail "$in_f missing from harness/tests.lock"
   done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# PLAY-1 branch, slice G badge gates ONLY (contract
+# PLAY-1 section 2.20(G), erratum 21/12/2026): the badge
+# sweep is the pure function badgeSweepRadians(correct,
+# total) = 2pi x correct/total, never through a rounded
+# or truncated share. The numeric case PLAY-T1-N15 proves
+# the function; this text gate only proves something under
+# lib/features/jigsaw_play/ outside play1_geometry.dart
+# calls it, and that no share-name stands in that directory
+# at all. That the function's result goes straight into
+# drawArc is one line the feat reviewer reads (erratum
+# limit, stated plainly).
+# No blur grep here on purpose: section 2.20(G) keeps the
+# existing gates -- LAND-1 above already forbids
+# BackdropFilter/ImageFilter/MaskFilter.blur/ShaderMask/
+# FragmentShader directory-wide under
+# lib/features/jigsaw_play/, and S3-08 forbids saveLayer
+# in jigsaw_board_painter.dart (that grep covers the
+# painter file only; the badge painter lives in the play
+# screen, a scope note for the reviewer, not silently
+# widened here).
+# NOT the whole PLAY-1 gate, and no ci.yml line in this
+# slice: the section 2.19(G) tray-token gates, the
+# section 2.20(G) in-play clock-text list (pinned by the
+# test PR; no pinned list found in this tree), and the
+# section 7 minimum list (scrollables, snap names,
+# signature, PLAY-T1 IDs, manifest counts) still have to
+# land, with the final list reviewed, before a PLAY-1
+# ci.yml line may claim this step is gated.
+if [ "$STEP" = "PLAY-1" ]; then
+  p1_fail() { echo "FAIL: $1 (contract PLAY-1 section 2.20(G))"; exit 1; }
+  [ -f lib/features/jigsaw_play/play1_geometry.dart ] || p1_fail "lib/features/jigsaw_play/play1_geometry.dart does not exist"
+  p1_calls=$(find lib/features/jigsaw_play -type f -name '*.dart' ! -name 'play1_geometry.dart' | sort | while IFS= read -r p1_f; do awk -v blank_strings=1 -f tool/strip_comments.awk "$p1_f" | grep -nF 'badgeSweepRadians(' | sed "s|^|$p1_f:|"; done)
+  [ -n "$p1_calls" ] || p1_fail "'badgeSweepRadians(' is called 0 times under lib/features/jigsaw_play/ outside play1_geometry.dart, expected at least 1"
+  p1_share=$(grep -rniE 'percent|pct' lib/features/jigsaw_play/ || true)
+  if [ -n "$p1_share" ]; then
+    echo "$p1_share"
+    p1_fail "'percent'/'pct' (case-insensitive) stands under lib/features/jigsaw_play/, expected 0 times"
+  fi
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
