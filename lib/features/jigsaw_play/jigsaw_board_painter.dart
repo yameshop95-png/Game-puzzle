@@ -407,7 +407,7 @@ class JigsawBoardPainter extends CustomPainter {
   /// 24 dp in (KG02) -- and the paper dot is trayCream
   /// at alpha 0.40 (section 2.19(C): 2.83:1 light /
   /// 2.89:1 dark on the well from the hex values,
-  /// inside the 1.4-4.5 band KG11 pins; solid cream
+  /// inside the contrast band KG11 pins; solid cream
   /// would read as a piece).
   void _paintTrayBed(Canvas canvas, Rect bed) {
     final well = _trayWell(bed);
