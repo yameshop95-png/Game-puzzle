@@ -2455,7 +2455,15 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         color: tokens.surface,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            // 6 and the 8 below, not 12 and 16: way A
+            // (section 2.20(A)) can grow the landscape bar
+            // at text scale 2.0 -- the badge grows with its
+            // number -- and the body the sheet stands in is
+            // that much shorter. The words keep their whole
+            // scale and the button its floor; only the air
+            // around them gives, so the sheet still fits a
+            // phone landscape body without scrolling.
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -2465,7 +2473,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _onStartSheet,
                   style: FilledButton.styleFrom(
