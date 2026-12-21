@@ -81,26 +81,45 @@ Future<void> _dragOnBoard(
 ) => dragBoardPieceToCentre(tester, pieceId, cellRect, to);
 
 /// A miss under PLAY-1: every point on the board (plus
-/// its 12 dp snap expansion, section 2.12) snaps into
-/// a cell, so "outside tolerance" only means outside
-/// board+12 -- here, derived from the real top-row
-/// rect, 40 dp above the board.
-///
-/// PR-test pin: 40 dp (> the 12 dp expansion, with
-/// room for any board frame). If the feat's real
-/// layout fails the precondition below, the case is
-/// stopped and a ruling requested -- the offset is
-/// never tuned and the point never moved into the
-/// board-tray gap.
+/// its 12 dp snap expansion, section 2.6) snaps into a
+/// cell, so "outside tolerance" only means outside
+/// board+12. Sections 2.12/2.17 centre the board in
+/// what the strip leaves and let the strip eat that
+/// slack, so neither a band above the board nor a
+/// board-strip gap is guaranteed (2.17(C): A23 garden
+/// board top 8; the CI 320x560 square body leaves
+/// 15 dp, under the old 40 dp pin). Every M body has
+/// the strip's 48 dp control row outside board+12
+/// (gap >= 8, piece area >= 64 above it), so the miss
+/// is its centre, midway between the real "Scroll
+/// pieces" buttons (the non-interactive position
+/// indicator, no slot owner), checked against the
+/// real cell rects: derived from the rule, never a
+/// tuned offset, never the board-strip gap (Opus
+/// ruling T6, issue #2, 21/12/2026).
 Offset _missPoint(WidgetTester tester) {
-  final r = _cellRect(0, 1);
-  final above = Offset(r.center.dx, r.top - 40);
-  expect(
-    above.dy,
-    greaterThan(play1BodyRect(tester).top),
-    reason: 'miss point inside the body, above board+12',
+  final left = tester.getRect(
+    find.bySemanticsLabel('Scroll pieces left').first,
   );
-  return above;
+  final right = tester.getRect(
+    find.bySemanticsLabel('Scroll pieces right').first,
+  );
+  final miss = Offset(
+    (left.center.dx + right.center.dx) / 2,
+    (left.center.dy + right.center.dy) / 2,
+  );
+  final board = _cells.values.reduce((a, b) => a.expandToInclude(b));
+  expect(
+    board.inflate(12).contains(miss),
+    isFalse,
+    reason: 'miss point outside board+12',
+  );
+  expect(
+    play1BodyRect(tester).contains(miss),
+    isTrue,
+    reason: 'miss point inside the body, in the strip control row',
+  );
+  return miss;
 }
 
 /// Real rect of a tray piece still in the strip, the
