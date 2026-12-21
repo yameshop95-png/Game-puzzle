@@ -193,7 +193,7 @@ if errors:
     for e in errors:
         print(f"FAIL: {e}")
     sys.exit(1)
-print(f"OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, {len(actual_perms)} permissions equal to the measured expected_perms set, tracking meta-data and components absent)")
+print("OK: manifest (package, versionCode, minSdk 24, targetSdk >= 36, exactly 5 permissions equal to the measured expected_perms set, tracking meta-data and components absent)")
 PYEOF
 
 # --- bundle content checks (SA-RL-6 alignment, SA-RL-7 strings + R8) ---
