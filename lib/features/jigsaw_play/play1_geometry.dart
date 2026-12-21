@@ -22,12 +22,23 @@ class StripLayout {
   final Size pieceSize;
   final double areaH;
   final double pitchW;
+
+  /// PLAY-1 section 2.20(B): the button-row height the
+  /// screen measured and passed in (60 dp at text scale
+  /// 1.0 on portrait M, 0 on every other surface), and
+  /// `rowRect = (8, stripRect.top - rowH, W-16, rowH)`.
+  /// TEST-PR STUB defaults keep the section 2.17 call
+  /// sites compiling; the feat fills both for real.
+  final double rowH;
+  final Rect rowRect;
   const StripLayout({
     required this.boardRect,
     required this.stripRect,
     required this.pieceSize,
     required this.areaH,
     required this.pitchW,
+    this.rowH = 0,
+    this.rowRect = Rect.zero,
   });
   double maxScrollFor(int piecesInStrip) =>
       throw UnimplementedError('PLAY-1 test stub');
@@ -37,8 +48,27 @@ class StripLayout {
       throw UnimplementedError('PLAY-1 test stub');
 }
 
-StripLayout stripLayoutFor(Size body, double ar, int gridSize) =>
-    throw UnimplementedError('PLAY-1 test stub');
+/// Section 2.20(B)(3), one reading: with [rowH] > 0 the
+/// body, areaH, stripH, availH and board are exactly
+/// sections 2.12+2.17 on the lowered body `(W, H-rowH)`;
+/// the strip still sits at the real body bottom and
+/// [StripLayout.rowRect] stands directly above it.
+/// `rowH = 0` (every surface but portrait M) must match
+/// section 2.17 byte for byte on the same body.
+StripLayout stripLayoutFor(
+  Size body,
+  double ar,
+  int gridSize, {
+  double rowH = 0,
+}) => throw UnimplementedError('PLAY-1 test stub');
+
+/// Section 2.19(B) tray shape, names pinned by the test
+/// PR as the contract asks: well corner radius R, the
+/// outer rim f lying wholly OUTSIDE trayBedRect, and the
+/// 1 dp edge line outside the rim (f + 1 <= 6).
+const double kTrayCornerRadiusDp = 12;
+const double kTrayRimDp = 4;
+const double kTrayEdgeDp = 1;
 
 class PanoramaLayout {
   final Rect boardRect;
