@@ -1515,8 +1515,8 @@ void main() {
         reason:
             '${mode.name} arc stops at 60 degrees '
             '(standing arc red; a rounded-percent arc is '
-            '0.4 dp away here and no pixel case kills it, '
-            'declared for the reviewer)',
+            '0.4 dp away here; that mutant is red in '
+            'the number case PLAY-T1-N15)',
       );
       // Border: same colour and 1 dp weight as the pill.
       final pill = tester.getRect(find.bySemanticsLabel('Preview'));
@@ -2272,5 +2272,31 @@ void main() {
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
     }
     h.dispose();
+  });
+
+  test('PLAY-T1-N15 badge sweep is a pure function of pieces: '
+      '2*pi*correct/total, no percent step (2.20(F)(11))', () {
+    double deg(int c, int t) => badgeSweepRadians(c, t) * 180 / math.pi;
+    expect(deg(0, 36), 0);
+    expect(
+      deg(1, 36),
+      closeTo(10, 1e-9),
+      reason: 'rounded percent 10.8, cut percent 7.2',
+    );
+    expect(deg(6, 36), closeTo(60, 1e-9), reason: 'rounded percent 61.2');
+    expect(deg(13, 36), closeTo(130, 1e-9), reason: 'rounded percent 129.6');
+    expect(deg(35, 36), closeTo(350, 1e-9), reason: 'rounded percent 349.2');
+    expect(badgeSweepRadians(36, 36), closeTo(2 * math.pi, 1e-12));
+    expect(deg(1, 9), closeTo(40, 1e-9));
+    expect(deg(1, 16), closeTo(22.5, 1e-9));
+    for (final t in [9, 16, 36]) {
+      for (var p = 0; p <= t; p++) {
+        expect(
+          badgeSweepRadians(p, t),
+          closeTo(2 * math.pi * p / t, 1e-12),
+          reason: '$p/$t',
+        );
+      }
+    }
   });
 }
