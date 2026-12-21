@@ -2366,14 +2366,25 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   }) {
     final tokens = PaperFoxTokens.of(context);
     final elements = portrait
-        ? <(Size, Widget)>[(const Size(48, 48), _soundAction())]
-        : <(Size, Widget)>[
-            (Size(plan.previewW, plan.touchH), _previewPill(plan, tokens)),
-            (Size(plan.badgeD, plan.badgeD), _badge(context, plan, tokens)),
-            (Size(plan.hintW, plan.touchH), _hintPill(plan, tokens)),
-            (const Size(48, 48), _soundAction()),
+        ? <({Size size, Widget child})>[
+            (size: const Size(48, 48), child: _soundAction()),
+          ]
+        : <({Size size, Widget child})>[
+            (
+              size: Size(plan.previewW, plan.touchH),
+              child: _previewPill(plan, tokens),
+            ),
+            (
+              size: Size(plan.badgeD, plan.badgeD),
+              child: _badge(context, plan, tokens),
+            ),
+            (
+              size: Size(plan.hintW, plan.touchH),
+              child: _hintPill(plan, tokens),
+            ),
+            (size: const Size(48, 48), child: _soundAction()),
           ];
-    final sizes = [for (final e in elements) e.$1];
+    final sizes = [for (final e in elements) e.size];
     final gaps = 8.0 * (elements.length - 1);
     final hasBack = ModalRoute.of(context)?.canPop ?? false;
     // Back (when the route has one, whoever currently
@@ -2409,7 +2420,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     final actions = <Widget>[
       for (var i = 0; i < elements.length; i++) ...[
         if (i > 0) const SizedBox(width: 8),
-        elements[i].$2,
+        elements[i].child,
       ],
     ];
     return AppBar(
@@ -2430,7 +2441,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 spacing: 8,
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [for (final e in elements) e.$2],
+                children: [for (final e in elements) e.child],
               ),
             ),
     );
