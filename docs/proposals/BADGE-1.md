@@ -26,7 +26,7 @@ Bấm **+ piece** vài lần xem cung chạy, **Play finish** xem hiệu ứng 1
 | Lựa chọn | Giá trị | Lý do |
 |---|---|---|
 | Đường kính = chiều cao nút | 48 dp | Vòng cũ to hơn hai nút nên hàng lệch. Bằng nhau thì hàng thẳng, và 48dp là hàng điều khiển PLAY-1 §2.12. |
-| Nền và viền giống nút | viền 1,5 dp, nâu óc chó (sáng) / nâu nhạt (tối) | Huy hiệu đọc như cùng một bộ với hai nút. Màu lấy theo viền nút trong ảnh D; khi hàng nút thật vào code thì truyền đúng màu/độ dày viền của nút qua `rimColor`/`fillColor`/`rimWidth`. |
+| Nền và viền giống nút | viền 1,5 dp; sáng: `onSurfaceVariant` / nền `surface`; tối: `slotBorder` / nền `tray` | Huy hiệu đọc như cùng một bộ với hai nút. Màu lấy từ token gần nhất với viền nút trong ảnh D (luật UI-1 §2 D2 cấm màu cứng trong `lib/features/`); khi hàng nút thật vào code thì truyền đúng màu/độ dày viền của nút qua `rimColor`/`fillColor`/`rimWidth`. |
 | Chữ "6/36" Fraunces đậm 600 + "pieces" nghiêng nhỏ, **bỏ %** | 30% / 17% đường kính | Khay bên dưới đã có "30 left" và thanh tiến độ; đếm mảnh dễ hơn đọc phần trăm. Fraunces là font có chân đã đóng gói (UI-1), hợp tranh thế kỷ 19. |
 | Cung đồng mảnh trên vạch mờ, bắt đầu 12 giờ, chạy theo chiều kim đồng hồ | cung 2,5 dp, vạch 1 dp (viền 22%), cách viền 4,5 dp | Như kim đồng hồ quả quýt. Mảnh và nhạt hơn vòng cũ nên không giống app tập thể dục. Màu là `masterpieceGold` sẵn có (A97A0F sáng / E3B341 tối), nổi trên cả hai nền. |
 | Cung chạy tới số mới khi đặt mảnh | 320 ms, ease-out cubic | Chuyển động gắn với hành động của người chơi, đủ ngắn để không chờ, đủ dài để mắt thấy cung lớn thêm. |
@@ -34,7 +34,7 @@ Bấm **+ piece** vài lần xem cung chạy, **Play finish** xem hiệu ứng 1
 
 ## 4. Hiệu ứng khi đạt 100% — từng lựa chọn và lý do
 
-Tổng 1,8 giây, chạy **một lần**, rồi đứng yên. Không pháo giấy, không nhấp nháy.
+Tổng 1,8 giây, chạy **một lần**, rồi đứng yên. Không pháo giấy, không nhấp nháy. Hiệu ứng không làm chậm màn hoàn thành (xem §5 mục 1).
 
 | Pha | Thời điểm | Lý do |
 |---|---|---|
@@ -49,7 +49,7 @@ Tổng 1,8 giây, chạy **một lần**, rồi đứng yên. Không pháo giấ
 
 ## 5. Điểm cần Paul / James phán nếu đi tiếp
 
-1. Màn hoàn thành hiện ngay khi đặt mảnh cuối hay chờ? Hiệu ứng cần ~1,5 s mới đọc trọn; nếu màn hoàn thành che ngay thì người chơi không kịp thấy.
+1. **Đã có lựa chọn của James (21/12/2026): "Hiện ngay"** — màn hoàn thành hiện ngay khi đặt mảnh cuối, không chờ hiệu ứng. Huy hiệu không giữ, không trì hoãn gì: hiệu ứng chỉ là trang trí, chạy được bao nhiêu thì chạy, bị màn hoàn thành che thì thôi. Paul vẫn có thể phán khác ở contract.
 2. Màu và độ dày viền cuối cùng của hàng nút D (huy hiệu sẽ theo đúng nút).
-3. Vệt sáng ở nền sáng cố ý nhẹ; muốn rõ hơn thì tăng độ sáng vệt (hiện pha 55% trắng vào màu đồng).
+3. Vệt sáng ở nền sáng cố ý nhẹ; muốn rõ hơn thì tăng độ sáng vệt (hiện pha 55% tông sáng nhất của theme vào màu đồng).
 4. Hàng nút D dùng chữ "Look", contract hiện hành gọi là "Preview".

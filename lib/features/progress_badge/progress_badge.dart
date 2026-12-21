@@ -24,6 +24,12 @@ import '../../theme/paper_fox_tokens.dart';
 /// of the word "pieces". With "Remove animations" on,
 /// it shows the finished state at once.
 ///
+/// The finish is decoration only and never holds
+/// anything up: James chose (21/12/2026, "Hiện ngay")
+/// that the completion screen shows at once when the
+/// last piece lands, covering the badge mid-finish if
+/// it must.
+///
 /// Not wired into the play screen: the real control
 /// row is still waiting on contract PLAY-1.
 class ProgressBadge extends StatefulWidget {
@@ -59,15 +65,18 @@ class ProgressBadge extends StatefulWidget {
   /// The border width of the buttons beside it.
   final double rimWidth;
 
-  /// The draft rim: a warm walnut brown in light mode,
-  /// a lighter tan in dark mode, matching design D's
-  /// pill borders.
+  /// The draft rim, from the theme tokens (UI-1 §2 D2:
+  /// no raw colours under lib/features/): the deep
+  /// brown of secondary text in light mode, the
+  /// slot-border tan in dark mode — the nearest tokens
+  /// to design D's pill borders.
   static Color defaultRimColor(PaperFoxTokens t) =>
-      t.isDark ? const Color(0xFFA88A64) : const Color(0xFF6E4F35);
+      t.isDark ? t.slotBorder : t.onSurfaceVariant;
 
-  /// The draft fill: design D's pill fill.
+  /// The draft fill: the page surface in light mode,
+  /// the tray brown in dark mode.
   static Color defaultFillColor(PaperFoxTokens t) =>
-      t.isDark ? const Color(0xFF2E2519) : const Color(0xFFFFFBF3);
+      t.isDark ? t.tray : t.surface;
 
   @override
   State<ProgressBadge> createState() => _ProgressBadgeState();
@@ -196,6 +205,13 @@ class _ProgressBadgeState extends State<ProgressBadge>
                   rimColor: rim,
                   fillColor: fill,
                   brassColor: brass,
+                  // The sheen is the brass lifted toward the
+                  // lightest tone of the theme.
+                  shineColor: Color.lerp(
+                    brass,
+                    tokens.isDark ? tokens.ink : tokens.surface,
+                    0.55,
+                  )!,
                   trackColor: rim.withValues(alpha: 0.22),
                   rimWidth: widget.rimWidth,
                   phase: phase,
@@ -351,6 +367,7 @@ class ProgressBadgePainter extends CustomPainter {
     required this.rimColor,
     required this.fillColor,
     required this.brassColor,
+    required this.shineColor,
     required this.trackColor,
     required this.rimWidth,
     required this.phase,
@@ -360,6 +377,7 @@ class ProgressBadgePainter extends CustomPainter {
   final Color rimColor;
   final Color fillColor;
   final Color brassColor;
+  final Color shineColor;
   final Color trackColor;
   final double rimWidth;
   final BadgeFinalePhase phase;
@@ -429,7 +447,7 @@ class ProgressBadgePainter extends CustomPainter {
     final head = phase.sheen;
     if (head != null && phase.sheenAlpha > 0) {
       const tail = 0.16; // of the circle
-      final shine = Color.lerp(brassColor, Colors.white, 0.55)!;
+      final shine = shineColor;
       final start = -math.pi / 2 + 2 * math.pi * (head - tail);
       final shader = SweepGradient(
         startAngle: 0,
@@ -535,6 +553,7 @@ class ProgressBadgePainter extends CustomPainter {
       old.rimColor != rimColor ||
       old.fillColor != fillColor ||
       old.brassColor != brassColor ||
+      old.shineColor != shineColor ||
       old.rimWidth != rimWidth ||
       old.phase.sheen != phase.sheen ||
       old.phase.sheenAlpha != phase.sheenAlpha ||
