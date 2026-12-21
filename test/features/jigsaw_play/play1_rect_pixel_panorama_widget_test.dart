@@ -2768,4 +2768,273 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1700));
     h.dispose();
   });
+  // ---- Section 2.18: physical display unreadable ----
+  // Erratum 21/12/2026 (Opus 7899391582, section 3(b)
+  // step 1). Display unreadable is set on the real test
+  // view (display.size = Size.zero); orientation calls
+  // are read off the platform channel as in PW01-PW14.
+  // RED by design before the feat section 2.18(G) slice:
+  // PW15-PW18 hit the stop screen; PW19 pins CHINH 2.
+  // Mutants (each red on its own case, run separately on
+  // the feat): keep the stop screen (PW15-PW18); treat
+  // unknown Sd as < 600 (PW15-PW18); substitute the
+  // window short side for Sd (PW15-PW18); decide unlocked
+  // without calling [] (PW15, PW16, PW18); re-read Sd or
+  // re-evaluate the lock mid-route (PW17); stop screen
+  // for every game (PW19). No new pixel or text-scale
+  // case: M and the landscape grid already carry them.
+
+  testWidgets('PLAY-T1-PW15 display unreadable, portrait '
+      'panorama: unlocked M, no stop screen, no wait',
+      (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason: 'Sd unknown: clause (b) 2.11 unmet, never '
+          'forced landscape: $orientationCalls',
+    );
+    expect(
+      orientationCalls.where(isRestoreCall),
+      isNotEmpty,
+      reason: 'unlocked route requests [] (2.18(B)): '
+          '$orientationCalls',
+    );
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+      reason: 'no stop screen for this case (2.18(B))',
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    final strip = trayRects(tester);
+    expect(strip, isNotEmpty);
+    for (final t in strip) {
+      expect(
+        t.top,
+        greaterThanOrEqualTo(board.bottom),
+        reason: 'portrait body is M: strip below the board',
+      );
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    // No 1 s deadline: the strip grabs at once.
+    final g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: 'playable immediately, no deadline (2.18(B))',
+    );
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW16 display unreadable, landscape '
+      'panorama: unlocked fixed grid, 36 nodes >=48',
+      (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(784.7, 359.8));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason: 'Sd unknown: no landscape lock: $orientationCalls',
+    );
+    expect(
+      orientationCalls.where(isRestoreCall),
+      isNotEmpty,
+      reason: 'unlocked route requests [] (2.18(B)): '
+          '$orientationCalls',
+    );
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+    final board = boardOf(tester, 6);
+    final tray = trayRects(tester);
+    expect(
+      tray,
+      hasLength(36),
+      reason: 'landscape body is the fixed grid 2.13(B), '
+          'every piece standing',
+    );
+    for (final t in tray) {
+      expect(
+        t.left,
+        greaterThanOrEqualTo(board.right + 11.5),
+        reason: 'grid right of the board + 12 (eps 0.5)',
+      );
+      expect(t.width, greaterThanOrEqualTo(48));
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW17 display unreadable, rotate '
+      'mid-game: grid, late readable display never locks',
+      (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    // Player rotates by hand; the display is still
+    // unreadable, so the surface follows the body.
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Start'), findsNothing);
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+    );
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+    var board = boardOf(tester, 6);
+    var tray = trayRects(tester);
+    expect(tray, hasLength(36), reason: 'mid-game rotation: grid');
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+      expect(t.width, greaterThanOrEqualTo(48));
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    // The display becomes readable late, phone-sized:
+    // the route decision stands (2.18(D)), rotating back
+    // and forth past 1 s never locks mid-game.
+    tester.view.display.size = const Size(784.7, 359.8) * 2.75;
+    tester.view.physicalSize = const Size(384, 785) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason: 'Sd never re-read mid-route (2.18(D)): '
+          '$orientationCalls',
+    );
+    expect(find.text('Start'), findsNothing);
+    board = boardOf(tester, 6);
+    tray = trayRects(tester);
+    expect(tray, hasLength(36), reason: 'still the grid');
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW18 locked panorama replaced while '
+      'display unreadable: lock released, last call []',
+      (tester) async {
+    final h = tester.ensureSemantics();
+    final image = await pumpRoutedPano(tester);
+    expect(orientationCalls.where(isLockCall), isNotEmpty);
+    final mark = orientationCalls.length;
+    tester.view.display.size = Size.zero;
+    Navigator.of(tester.element(find.byType(JigsawPlayScreen)))
+        .pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => JigsawPlayScreen(
+          asset: _asset('routed_pano_unreadable',
+              JigsawFraming.originalRatio),
+          image: image,
+          gridSize: 6,
+          progressDao: dao,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await pumpRealDb(tester);
+    await waitPlay1Dealt(tester, pieceCount: 36);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+      orientationCalls.skip(mark).where(isLockCall),
+      isEmpty,
+      reason: 'new route never locks: $orientationCalls',
+    );
+    expect(
+      orientationCalls.skip(mark).where(isRestoreCall),
+      isNotEmpty,
+      reason: 'the left-over lock is released with [] '
+          '(2.18(B)): $orientationCalls',
+    );
+    expect(
+      isRestoreCall(orientationCalls.last),
+      isTrue,
+      reason: 'last call is []: $orientationCalls',
+    );
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    final board = boardOf(tester, 6);
+    final tray = trayRects(tester);
+    expect(tray, hasLength(36), reason: 'new route playable: grid');
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+      expect(t.width, greaterThanOrEqualTo(48));
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW19 display unreadable, square 3x3: '
+      'plays M, never blocked (CHINH 2)', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    tester.view.display.size = Size.zero;
+    await pump(tester, imgW: 800, imgH: 800, grid: 3);
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+      reason: 'a non-panorama game is never blocked (2.18(B))',
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason: 'no lock: $orientationCalls',
+    );
+    expect(
+      orientationCalls.where(isRestoreCall),
+      isNotEmpty,
+      reason: 'unlocked route requests []: $orientationCalls',
+    );
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    h.dispose();
+  });
+
 }
