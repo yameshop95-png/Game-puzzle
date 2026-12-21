@@ -32,6 +32,13 @@ import 'play1_geometry.dart'
         useHint;
 import 'jigsaw_layout.dart';
 
+/// PLAY-1 section 2.20(D)(2): the badge arc sweep,
+/// exactly 360 degrees times correct over total --
+/// never a rounded percent. Pure, so the arc, its
+/// animation and any future case read one function.
+double badgeSweepRadians(int correct, int total) =>
+    total <= 0 ? 0 : 2 * pi * correct / total;
+
 /// Which area owns the active pointer, decided at the
 /// down point and never re-decided (PLAY-1 section 2.12).
 enum _PointerKind { board, strip, fixedTray }
@@ -1925,6 +1932,14 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                   gridSize: widget.gridSize,
                   panoramaLock: _panoramaLock,
                   squareFraming: !_isOriginalRatio,
+                  // Section 2.20(B): the measured button
+                  // row, 60 dp at text scale 1.0 (48 touch
+                  // + 6 + 6); jigsawLayoutFor zeroes it on
+                  // every landscape body. The measured
+                  // one/two-row plan for larger text scales
+                  // replaces this constant with the row
+                  // widgets (slice 3).
+                  rowH: 60,
                 );
                 _layout = layout;
                 _bodySize = constraints.biggest;

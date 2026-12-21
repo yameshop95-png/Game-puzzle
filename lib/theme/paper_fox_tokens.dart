@@ -125,15 +125,14 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   /// [tertiaryFox]).
   final Color masterpieceGold;
 
-  /// PLAY-1 section 2.19(A) tray fields. TEST-PR STUB
-  /// ONLY (contract section 12.3): the fields exist so
-  /// the locked PLAY-T1-KG cases compile, with a
-  /// transparent default that no pixel or value case can
-  /// pass. The feat fills the light/dark pairs of
-  /// section 2.19(A) in the constructor sets, copyWith
-  /// and lerp, reads them only in the board painter and
-  /// the play screen, and never maps them into the
-  /// ColorScheme. [tray] keeps its locked value.
+  /// PLAY-1 section 2.19(A) tray fields: the recessed
+  /// well, the outer rim (same value as the well in this
+  /// edition, still its own field) and the cream of tray
+  /// button borders/icons, the page label and the paper
+  /// dots. Read only in the board painter and the play
+  /// screen, never mapped into the ColorScheme. [tray]
+  /// keeps its locked value and no longer fills the play
+  /// tray.
   final Color trayWell;
   final Color trayRim;
   final Color trayCream;
@@ -163,6 +162,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     onSnackbar: Color(0xFFFAF5EA),
     selectInnerThemed: Color(0xFF1565C0),
     masterpieceGold: Color(0xFFA97A0F),
+    trayWell: Color(0xFF5A3F2A),
+    trayRim: Color(0xFF5A3F2A),
+    trayCream: Color(0xFFFAF5EA),
   );
 
   /// The approved tier-1 DARK set (contract UI-2
@@ -193,6 +195,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     onSnackbar: Color(0xFFF1E6CF),
     selectInnerThemed: Color(0xFF64B5F6),
     masterpieceGold: Color(0xFFE3B341),
+    trayWell: Color(0xFF4A3222),
+    trayRim: Color(0xFF4A3222),
+    trayCream: Color(0xFFF1E6CF),
   );
 
   // The six board constants, locked verbatim by
@@ -254,6 +259,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     Color? onSnackbar,
     Color? selectInnerThemed,
     Color? masterpieceGold,
+    Color? trayWell,
+    Color? trayRim,
+    Color? trayCream,
   }) {
     return PaperFoxTokens(
       surface: surface ?? this.surface,
@@ -277,6 +285,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
       onSnackbar: onSnackbar ?? this.onSnackbar,
       selectInnerThemed: selectInnerThemed ?? this.selectInnerThemed,
       masterpieceGold: masterpieceGold ?? this.masterpieceGold,
+      trayWell: trayWell ?? this.trayWell,
+      trayRim: trayRim ?? this.trayRim,
+      trayCream: trayCream ?? this.trayCream,
     );
   }
 
@@ -314,11 +325,10 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
         other.selectInnerThemed,
         t,
       )!,
-      masterpieceGold: Color.lerp(
-        masterpieceGold,
-        other.masterpieceGold,
-        t,
-      )!,
+      masterpieceGold: Color.lerp(masterpieceGold, other.masterpieceGold, t)!,
+      trayWell: Color.lerp(trayWell, other.trayWell, t)!,
+      trayRim: Color.lerp(trayRim, other.trayRim, t)!,
+      trayCream: Color.lerp(trayCream, other.trayCream, t)!,
     );
   }
 }

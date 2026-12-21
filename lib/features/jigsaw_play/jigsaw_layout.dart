@@ -138,7 +138,14 @@ PlayLayout jigsawLayoutFor({
   required int gridSize,
   required bool panoramaLock,
   required bool squareFraming,
+  double rowH = 0,
 }) {
+  // Section 2.20(B): the button row exists only on
+  // portrait M. The screen measures and passes rowH;
+  // a landscape body (grid, panorama, or the strip
+  // fallback) always lays out with rowH 0, so the row
+  // can never leak into a landscape surface here.
+  final portraitRowH = body.width <= body.height ? rowH : 0.0;
   final surface = playSurfaceFor(
     body: body,
     ar: ar,
@@ -157,8 +164,12 @@ PlayLayout jigsawLayoutFor({
         squareFraming: squareFraming,
       );
       if (grid != null) return GridPlayLayout(grid);
-      return StripPlayLayout(stripLayoutFor(body, ar, gridSize));
+      return StripPlayLayout(
+        stripLayoutFor(body, ar, gridSize, rowH: portraitRowH),
+      );
     case PlaySurface.stripM:
-      return StripPlayLayout(stripLayoutFor(body, ar, gridSize));
+      return StripPlayLayout(
+        stripLayoutFor(body, ar, gridSize, rowH: portraitRowH),
+      );
   }
 }

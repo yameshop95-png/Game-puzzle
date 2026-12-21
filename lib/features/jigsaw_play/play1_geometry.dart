@@ -44,9 +44,8 @@ class StripLayout {
   /// PLAY-1 section 2.20(B): the button-row height the
   /// screen measured and passed in (60 dp at text scale
   /// 1.0 on portrait M, 0 on every other surface), and
-  /// `rowRect = (8, stripRect.top - rowH, W-16, rowH)`.
-  /// TEST-PR STUB defaults keep the section 2.17 call
-  /// sites compiling; the feat fills both for real.
+  /// `rowRect = (8, stripRect.top - rowH, W-16, rowH)`,
+  /// a zero-height rect at the strip top when rowH is 0.
   final double rowH;
   final Rect rowRect;
   const StripLayout({
@@ -130,7 +129,47 @@ class StripLayout {
 /// cell size 1.0 (§2.12), so lifting a 120 dp strip
 /// piece shrinks it to the cell on the first drag
 /// frame -- no animation, no tray size (Paul, R08).
-StripLayout stripLayoutFor(Size body, double ar, int gridSize, {double rowH = 0}) {
+StripLayout stripLayoutFor(
+  Size body,
+  double ar,
+  int gridSize, {
+  double rowH = 0,
+}) {
+  // Section 2.20(B)(3), one reading, by delegation so
+  // there is no second copy of the formulas: the piece
+  // body, areaH, stripH, availH and board are exactly
+  // sections 2.12+2.17 on the lowered body (W, H-rowH)
+  // -- phase 3 judged once on that lowered body, slack
+  // feeds the row before the board shrinks, and a body
+  // with no slack keeps its section 2.12 base while the
+  // board takes the shortfall (option (a)). The board
+  // keeps the lowered body's coordinates; the strip
+  // moves back down to the real body bottom
+  // (8, H-8-stripH, W-16, stripH), exactly rowH below
+  // the lowered strip; rowRect stands directly above
+  // it. rowH = 0 (every surface but portrait M) is
+  // section 2.17 on the same body, with a zero-height
+  // rowRect at the strip top, never Rect.zero.
+  final lowered = _stripLayout217(
+    Size(body.width, body.height - rowH),
+    ar,
+    gridSize,
+  );
+  final stripRect = lowered.stripRect.shift(Offset(0, rowH));
+  return StripLayout(
+    boardRect: lowered.boardRect,
+    stripRect: stripRect,
+    pieceSize: lowered.pieceSize,
+    areaH: lowered.areaH,
+    pitchW: lowered.pitchW,
+    rowH: rowH,
+    rowRect: Rect.fromLTWH(8, stripRect.top - rowH, body.width - 16, rowH),
+  );
+}
+
+/// Sections 2.12+2.17 on one body, unchanged; the row
+/// of section 2.20(B) exists only in [stripLayoutFor].
+StripLayout _stripLayout217(Size body, double ar, int gridSize) {
   final base = _stripBaseLayout(body, ar, gridSize);
   final layout0 = base.layout;
   final slack = base.availH - layout0.boardRect.height;
