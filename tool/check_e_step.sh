@@ -3673,7 +3673,7 @@ fi
 if [ "$STEP" = "PLAY-1" ]; then
   p1_fail() { echo "FAIL: $1 (contract PLAY-1 section 2.20(G))"; exit 1; }
   [ -f lib/features/jigsaw_play/play1_geometry.dart ] || p1_fail "lib/features/jigsaw_play/play1_geometry.dart does not exist"
-  p1_calls=$(grep -rnF --exclude='play1_geometry.dart' 'badgeSweepRadians(' lib/features/jigsaw_play/ || true)
+  p1_calls=$(find lib/features/jigsaw_play -type f -name '*.dart' ! -name 'play1_geometry.dart' | sort | while IFS= read -r p1_f; do awk -v blank_strings=1 -f tool/strip_comments.awk "$p1_f" | grep -nF 'badgeSweepRadians(' | sed "s|^|$p1_f:|"; done)
   [ -n "$p1_calls" ] || p1_fail "'badgeSweepRadians(' is called 0 times under lib/features/jigsaw_play/ outside play1_geometry.dart, expected at least 1"
   p1_share=$(grep -rniE 'percent|pct' lib/features/jigsaw_play/ || true)
   if [ -n "$p1_share" ]; then
