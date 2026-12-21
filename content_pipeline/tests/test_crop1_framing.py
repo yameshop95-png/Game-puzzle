@@ -1,12 +1,12 @@
 """CROP-T1-06, schema/validator half — contract CROP-1 §2.6/§4.6.
 
-Written and hash-locked before the implementation: on the test
-branch the schema does not know `jigsaw_framing` at all
-(additionalProperties: false), so the two acceptance cases are
-RED by design while the rejection cases already hold for the
-wrong reason — the feat must keep them red-rejecting for the
-right one (an enum of exactly "full" | "focal_crop"), which is
-what the mutant that accepts "original_ratio" checks.
+PLAY-1 B2 stage (contract PLAY-1 §2.9, §4 item 8; Opus ruling
+7902708122 section 7): the 54-picture PR opens "original_ratio"
+together with the runtime that can draw it, so the enum is exactly
+"full" | "focal_crop" | "original_ratio" — three values, no more.
+On the test branch the schema still has two values, so the
+original_ratio acceptance case is RED by design; unknown and
+wrong-type values must stay rejected.
 
 Scope (§7 item 2): only the non-table part. No focal table, no
 manifest data, no table cross-check in this file.
@@ -39,13 +39,14 @@ class Crop1FramingTests(unittest.TestCase):
         res = validate(record(jigsaw_framing="focal_crop", focal=[1, 0]))
         self.assertTrue(res.ok, res.errors)
 
-    def test_crop_t1_06_original_ratio_is_reserved_and_rejected(self):
-        # §2.6: at the 71-picture stage "original_ratio" is a
-        # reserved value; schema/validator reject it exactly
-        # like an unknown value. Only the 54-picture PR opens
-        # it, together with the runtime that can draw it.
+    def test_crop_t1_06_original_ratio_passes_at_the_54_stage(self):
+        # PLAY-1 §2.9: the 54-picture PR opens "original_ratio".
+        # 8 of the 54 keep a thumbnail focal (e.g. a1p2 [0.1, 0]),
+        # so it must pass with and without focal.
         res = validate(record(jigsaw_framing="original_ratio"))
-        self.assertFalse(res.ok, "original_ratio must be rejected here")
+        self.assertTrue(res.ok, res.errors)
+        res = validate(record(jigsaw_framing="original_ratio", focal=[0.1, 0]))
+        self.assertTrue(res.ok, res.errors)
 
     def test_crop_t1_06_unknown_and_wrong_type_rejected(self):
         for bad in ["centre_crop", "exception", "", 3, True, ["focal_crop"], None]:
