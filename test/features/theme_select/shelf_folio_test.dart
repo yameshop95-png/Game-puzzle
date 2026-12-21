@@ -12,7 +12,7 @@
 // parameters (puzzleProvider, onPuzzleSelected,
 // openThemeId, onOpenThemeChanged, suggestedProvider,
 // onSuggestedSelected — accepted, not read yet), the
-// shelfLockVeilAlpha constant (shelf_layout.dart) and
+// SHELF-VIS-1 dim constants (paper_fox_tokens.dart; the UI-5 veil constant is gone) and
 // PuzzleAsset.focalX / focalY (asset_loader.dart).
 // The Generator must not edit, skip, or loosen these
 // tests.
@@ -33,7 +33,7 @@
 //    composite, and the widget half asserts the
 //    disc/icon colours in both themes. The veil
 //    token, the 3.0 threshold and
-//    `shelfLockVeilAlpha` = 0.75 are unchanged.
+//    old 0.75 alpha held until SHELF-VIS-1 §2.1 (now fixed #140F0A at 0.40).
 //  * UI5-T1-17 / UI5-T1-22 / UI5-T1-24 ride the old
 //    navigation on the stub (theme tap pushes the
 //    old puzzle select screen); each case carries an
@@ -85,7 +85,6 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
-import 'package:game_puzzle/features/theme_select/shelf_layout.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -460,11 +459,15 @@ bool _paintsColor(Element element, bool Function(Color color) test) {
 /// the constant is read from production code, never
 /// restated as a literal.
 bool _isVeil(Element element, PaperFoxTokens tokens) {
+  // SHELF-VIS-1 §4.12(a) re-lock: the veil is the FIXED
+  // warm-black dim (mode-invariant), never a mode token.
+  // [tokens] stays in the signature so call sites prove
+  // the same layer in both modes.
   return _paintsColor(element, (color) {
-    return (color.a - shelfLockVeilAlpha).abs() <= 0.01 &&
-        color.r == tokens.surface.r &&
-        color.g == tokens.surface.g &&
-        color.b == tokens.surface.b;
+    return (color.a - PaperFoxTokens.shelfLockedDimAlpha).abs() <= 0.01 &&
+        color.r == PaperFoxTokens.shelfLockedDimColor.r &&
+        color.g == PaperFoxTokens.shelfLockedDimColor.g &&
+        color.b == PaperFoxTokens.shelfLockedDimColor.b;
   });
 }
 
@@ -922,7 +925,7 @@ void main() {
     // and the icon swapped roles): (i) surface on
     // ink (the icon on the disc); (ii) ink on the
     // composite of the theme's surface at
-    // shelfLockVeilAlpha over #000000 and over
+    // the old alpha (SHELF-VIS-1: now fixed #140F0A at shelfLockedDimAlpha) over #000000 and over
     // #FFFFFF, the smaller ratio of the two (the
     // disc on the veiled cell). The alpha is the
     // production constant, never a literal restated
@@ -930,16 +933,29 @@ void main() {
     // 0.35 fails (ii).
     for (final tokens in [PaperFoxTokens.light, PaperFoxTokens.dark]) {
       expect(
-        _contrast(tokens.surface, tokens.ink),
+        _contrast(
+          PaperFoxTokens.shelfLockDiscInk,
+          PaperFoxTokens.shelfLockDiscFace,
+        ),
         greaterThanOrEqualTo(3.0),
         reason: 'surface on ink (${tokens.isDark ? 'dark' : 'light'})',
       );
-      final veil = tokens.surface.withValues(alpha: shelfLockVeilAlpha);
+      final veil = PaperFoxTokens.shelfLockedDimColor.withValues(
+        alpha: PaperFoxTokens.shelfLockedDimAlpha,
+      );
       final overBlack = Color.alphaBlend(veil, const Color(0xFF000000));
       final overWhite = Color.alphaBlend(veil, const Color(0xFFFFFFFF));
+      // SHELF-VIS-1: cream face carries dark pictures,
+      // ink border carries light ones — max of the two.
       final smaller = math.min(
-        _contrast(tokens.ink, overBlack),
-        _contrast(tokens.ink, overWhite),
+        math.max(
+          _contrast(PaperFoxTokens.shelfLockDiscFace, overBlack),
+          _contrast(PaperFoxTokens.shelfLockDiscInk, overBlack),
+        ),
+        math.max(
+          _contrast(PaperFoxTokens.shelfLockDiscFace, overWhite),
+          _contrast(PaperFoxTokens.shelfLockDiscInk, overWhite),
+        ),
       );
       expect(
         smaller,
@@ -952,7 +968,7 @@ void main() {
 
     // Widget half: on the rendered folio, cell 3's
     // veil is a surface painted with the surface
-    // token at alpha == shelfLockVeilAlpha (±0.01),
+    // token (SHELF-VIS-1: now fixed #140F0A at shelfLockedDimAlpha ±0.01),
     // its disc is painted with the ink token and
     // the lock icon inside it with the surface
     // token (erratum §4.3-E2), in Light and in
@@ -994,7 +1010,10 @@ void main() {
         find.descendant(
           of: folio,
           matching: find.byElementPredicate(
-            (e) => _paintsColor(e, (color) => color == tokens.ink),
+            (e) => _paintsColor(
+              e,
+              (color) => color == PaperFoxTokens.shelfLockDiscFace,
+            ),
           ),
         ),
         findsWidgets,
@@ -1005,7 +1024,7 @@ void main() {
       );
       expect(
         lockIcon.color,
-        tokens.surface,
+        PaperFoxTokens.shelfLockDiscInk,
         reason: 'the lock icon is painted with the surface token (E2)',
       );
     }
@@ -1313,8 +1332,8 @@ void main() {
   testWidgets('UI5-T1-19 the ink line follows the data: after the last free '
       'tile at freeCount 2 and at freeCount 3, absent when owned, '
       'present at freeCount 0', (
-    tester,
-  ) async {
+      tester,
+    ) async {
     const inkLabel = 'The Level 1 Pack unlocks all remaining prints';
     Future<void> pumpWith(List<PuzzleCardViewModel> cards) async {
       await tester.pumpWidget(const MaterialApp(home: SizedBox()));
@@ -1405,8 +1424,8 @@ void main() {
 
   testWidgets('UI5-FIX-A1a-C1 switching folios after a failed drawer load '
       'releases the failed theme: its next open loads again', (
-    tester,
-  ) async {
+      tester,
+    ) async {
     // SỬA-KHÓA CÓ KIỂM SOÁT (soát feat A1a, mục
     // C-1): the case the review asked for. A
     // failed load is cached as an empty drawer;
@@ -1416,12 +1435,12 @@ void main() {
     // close path, so the failed theme stayed
     // empty for the screen's whole life.
     final provider = _FlakyPuzzleProvider(
-      {
-        'animals': _fourTiles(locked: const [false, false, false, false]),
-        'landscapes': [_tile('landscapes_1_01', 'landscapes', 'First', 1)],
-      },
-      failTheme: 'animals',
-    );
+        {
+          'animals': _fourTiles(locked: const [false, false, false, false]),
+          'landscapes': [_tile('landscapes_1_01', 'landscapes', 'First', 1)],
+        },
+        failTheme: 'animals',
+      );
     await _pumpShelf(
       tester,
       themes: _catalog(animals: _themeVm('animals', 'Animals', puzzles: 4)),

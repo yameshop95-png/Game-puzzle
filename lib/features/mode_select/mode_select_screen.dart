@@ -126,92 +126,98 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Image(
-                image: widget.image,
-                height: 160,
-                fit: BoxFit.contain,
-                // A missing thumb must never break the
-                // picker: render an empty box instead of
-                // surfacing the load error.
-                errorBuilder: (_, _, _) => const SizedBox(height: 160),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                widget.asset.title,
-                style: Theme.of(context).textTheme.headlineSmall,
-                textAlign: TextAlign.center,
-              ),
-              // The story hook (contract S4-05 §4): the
-              // first sentence of the asset's story,
-              // under the title. A null hook (the first
-              // sentence IS the word sentence, or the
-              // story is empty) renders nothing at all —
-              // no widget, no placeholder gap.
-              if (storyHook(widget.asset.textEn, widget.asset.textEnWord)
-                  case final hook?) ...[
-                const SizedBox(height: 12),
+      // INSET-1: one SafeArea outside the scroll view
+      // (contract §2.1, the Menu pattern), defaults on
+      // all four sides, no other argument — the last
+      // button ends the scroll inside the safe area.
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Image(
+                  image: widget.image,
+                  height: 160,
+                  fit: BoxFit.contain,
+                  // A missing thumb must never break the
+                  // picker: render an empty box instead of
+                  // surfacing the load error.
+                  errorBuilder: (_, _, _) => const SizedBox(height: 160),
+                ),
+                const SizedBox(height: 16),
                 Text(
-                  hook,
-                  style: Theme.of(context).textTheme.bodyLarge,
+                  widget.asset.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
                   textAlign: TextAlign.center,
                 ),
-              ],
-              const SizedBox(height: 24),
-              Text(
-                'Grid size',
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              // A Wrap, not a Row (contract S2-03 §2):
-              // the chips sit on one row when there is
-              // room and wrap instead of overflowing
-              // at 200% text on a narrow screen.
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final size in widget.gridSizes)
-                    ChoiceChip(
-                      label: Text('$size×$size'),
-                      selected: _gridSize == size,
-                      // SA-MP-4: under the masterpiece
-                      // lock only the largest chip stays
-                      // tappable; the rest are disabled.
-                      onSelected: widget.isMasterpiece && size != _largestSize
-                          ? null
-                          : (_) => setState(() => _gridSize = size),
-                    ),
+                // The story hook (contract S4-05 §4): the
+                // first sentence of the asset's story,
+                // under the title. A null hook (the first
+                // sentence IS the word sentence, or the
+                // story is empty) renders nothing at all —
+                // no widget, no placeholder gap.
+                if (storyHook(widget.asset.textEn, widget.asset.textEnWord)
+                    case final hook?) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    hook,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                    textAlign: TextAlign.center,
+                  ),
                 ],
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
+                const SizedBox(height: 24),
+                Text(
+                  'Grid size',
+                  style: Theme.of(context).textTheme.titleMedium,
+                  textAlign: TextAlign.center,
                 ),
-                onPressed: _gridSize == null
-                    ? null
-                    : () => widget.onJigsawSelected(_gridSize!),
-                child: const Text('Jigsaw'),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
+                const SizedBox(height: 8),
+                // A Wrap, not a Row (contract S2-03 §2):
+                // the chips sit on one row when there is
+                // room and wrap instead of overflowing
+                // at 200% text on a narrow screen.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final size in widget.gridSizes)
+                      ChoiceChip(
+                        label: Text('$size×$size'),
+                        selected: _gridSize == size,
+                        // SA-MP-4: under the masterpiece
+                        // lock only the largest chip stays
+                        // tappable; the rest are disabled.
+                        onSelected: widget.isMasterpiece && size != _largestSize
+                            ? null
+                            : (_) => setState(() => _gridSize = size),
+                      ),
+                  ],
                 ),
-                onPressed: widget.asset.textEnWord == null
-                    ? null
-                    : widget.onWordsSelected,
-                child: const Text('Words'),
-              ),
-            ],
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  onPressed: _gridSize == null
+                      ? null
+                      : () => widget.onJigsawSelected(_gridSize!),
+                  child: const Text('Jigsaw'),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(56),
+                  ),
+                  onPressed: widget.asset.textEnWord == null
+                      ? null
+                      : widget.onWordsSelected,
+                  child: const Text('Words'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

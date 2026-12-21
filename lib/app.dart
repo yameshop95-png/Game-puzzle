@@ -671,7 +671,7 @@ class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Game Puzzle',
+      title: 'PaperFox',
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
       darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
       themeMode: _themeMode,

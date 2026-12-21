@@ -14,7 +14,7 @@
          Normal, install-time, no data. -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <application
-        android:label="Game Puzzle"
+        android:label="PaperFox"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

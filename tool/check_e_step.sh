@@ -3561,6 +3561,84 @@ if [ "$STEP" = "SNAP-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+# SHELF-VIS-1 branch (contract SHELF-VIS-1 §7.2): the
+# 13 SHV ids declared exactly once across the two test
+# files, both locked, stub constants present. Pixel
+# behaviour is the tests' job, not this gate's.
+if [ "$STEP" = "SHELF-VIS-1" ]; then
+  shv_fail() { echo "FAIL: $1 (contract SHELF-VIS-1)"; exit 1; }
+  shv_joined=$(mktemp)
+  cat test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart | awk '
+    { if (hold != "") { $0 = hold $0; hold = "" }
+      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+      print }
+    END { if (hold != "") print hold }' > "$shv_joined"
+  for shv_id in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+    shv_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SHV-T1-$shv_id" "$shv_joined" || true)
+    [ "$shv_c" = "1" ] || { rm -f "$shv_joined"; shv_fail "SHV-T1-$shv_id declared $shv_c times, expected exactly 1"; }
+  done
+  rm -f "$shv_joined"
+  if grep -nE "skip:[[:space:]]*[^f[:space:]]" test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart; then shv_fail "skip in SHV tests"; fi
+  grep -q "shelf_vis_test.dart" harness/tests.lock || shv_fail "shelf_vis_test.dart not locked"
+  grep -q "shelf_vis_navigation_test.dart" harness/tests.lock || shv_fail "shelf_vis_navigation_test.dart not locked"
+  grep -q "shelfLockedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "dim constant missing"
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# INSET-1 branch (contract INSET-1 §7): one SafeArea
+# wrapping each body, Completion + ModeSelect. This
+# text gate only keeps the mechanism from drifting;
+# the result is decided by the §4 tests and the §6.2
+# real-device gate.
+if [ "$STEP" = "INSET-1" ]; then
+  in_fail() { echo "FAIL: $1 (contract INSET-1 §7)"; exit 1; }
+  for in_f in lib/features/completion/completion_screen.dart lib/features/mode_select/mode_select_screen.dart; do
+    in_n=$(grep -c 'body: SafeArea(' "$in_f" || true)
+    [ "$in_n" = "1" ] || in_fail "'body: SafeArea(' stands $in_n times in $in_f, expected exactly 1"
+    in_n=$(grep -o 'SafeArea(' "$in_f" | wc -l)
+    [ "$in_n" = "1" ] || in_fail "'SafeArea(' stands $in_n times in $in_f, expected exactly 1"
+    # No argument besides child: — from 'body: SafeArea('
+    # to the first 'child:' only whitespace may stand,
+    # one-line or multi-line formatter shapes alike.
+    # Blocks minimum:/top:/left:/right:/bottom:/
+    # maintainBottomViewPadding:.
+    in_between=$(awk '
+      /body: SafeArea\(/ { on=1; sub(/.*body: SafeArea\(/, "") }
+      on {
+        if ($0 ~ /child:/) { sub(/child:.*/, ""); printf "%s", $0; exit }
+        printf "%s", $0
+      }' "$in_f")
+    in_trim=$(printf '%s' "$in_between" | tr -d ' \t\r\n')
+    [ -z "$in_trim" ] || in_fail "SafeArea in $in_f carries an argument besides child: '$in_trim'"
+    for in_s in 'minimum:' 'maintainBottomViewPadding'; do
+      in_n=$(grep -c "$in_s" "$in_f" || true)
+      [ "$in_n" = "0" ] || in_fail "'$in_s' stands $in_n times in $in_f, expected 0 (baseline main: 0)"
+    done
+  done
+  # SystemChrome: baseline main edb3eda stands 0 times in
+  # lib/ (measured 19/12/2026) and this step's diff touches
+  # only the two target files, so "no new SystemChrome in
+  # lib/" for INSET-1 = 0 in those two files. Not a
+  # lib/-wide absolute 0: this gate runs in CI on every
+  # later PR, and PLAY-1 owns orientation locking (§3).
+  for in_f in lib/features/completion/completion_screen.dart lib/features/mode_select/mode_select_screen.dart; do
+    if grep -q 'SystemChrome' "$in_f"; then in_fail "SystemChrome stands in $in_f (baseline: 0)"; fi
+  done
+  in_tests="test/features/completion/completion_inset_test.dart test/features/mode_select/mode_select_inset_test.dart"
+  for in_id in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
+    # shellcheck disable=SC2086
+    grep -hqE "testWidgets\([[:space:]]*'INSET-T1-$in_id" $in_tests || in_fail "INSET-T1-$in_id in no testWidgets name"
+  done
+  # No ID outside 01..13 in a testWidgets name.
+  # shellcheck disable=SC2086
+  in_bad=$(grep -hoE "testWidgets\([[:space:]]*'INSET-T1-[0-9]+" $in_tests | grep -oE '[0-9]+$' | sort -u | grep -vE '^(01|02|03|04|05|06|07|08|09|10|11|12|13)$' || true)
+  [ -z "$in_bad" ] || in_fail "INSET-T1 ID outside 01..13: $in_bad"
+  for in_f in $in_tests; do
+    grep -q "$in_f" harness/tests.lock || in_fail "$in_f missing from harness/tests.lock"
+  done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
 subdir=""
 case "$STEP" in
   E1) subdir="jigsaw" ;;
