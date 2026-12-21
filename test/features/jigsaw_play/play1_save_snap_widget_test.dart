@@ -181,6 +181,7 @@ void main() {
     final h = tester.ensureSemantics();
     usePlay1View(tester);
     await pump(tester);
+    await waitPlay1Dealt(tester);
     await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
     await tester.pump();
     expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
