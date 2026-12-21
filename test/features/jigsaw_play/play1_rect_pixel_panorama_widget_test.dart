@@ -1575,6 +1575,17 @@ void main() {
       expect(board.left, greaterThanOrEqualTo(bodyR.left));
       expect(board.bottom,
           lessThanOrEqualTo(rects['Preview']!.top + 0.5));
+      expect(
+        board.bottom,
+        lessThanOrEqualTo(
+          tester
+                  .getRect(find.bySemanticsLabel(
+                      RegExp(r'^\d+ of \d+ pieces placed correctly$')))
+                  .top +
+              0.5,
+        ),
+        reason: 'board never on the upper (badge) row of the two-row plan',
+      );
       expect(trayRects(tester), isNotEmpty);
     }
     h.dispose();

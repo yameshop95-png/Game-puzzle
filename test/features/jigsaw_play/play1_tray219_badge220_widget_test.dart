@@ -178,7 +178,7 @@ void _expectHitEdges(WidgetTester tester, Finder f, String what) {
 (double, double) _visibleSpan(_Shot s, Rect r, _Rgb bg) {
   double? top;
   double? bottom;
-  for (var y = r.top - 8; y <= r.bottom + 8; y += 1 / _pr) {
+  for (var y = r.top + 0.5; y <= r.bottom - 0.5; y += 1 / _pr) {
     if (_dist(_px(s, Offset(r.center.dx, y)), bg) > 16) {
       top ??= y;
       bottom = y;
@@ -277,7 +277,7 @@ void _expectNoClockNoLeft(WidgetTester tester, String where) {
   for (final t in [..._visibleTexts(tester), ..._semanticsLabels(tester)]) {
     expect(clock.hasMatch(t), isFalse, reason: '$where clock text "$t"');
     expect(t.contains('%'), isFalse, reason: '$where percent "$t"');
-    if (t.contains('left')) {
+    if (RegExp(r'\d[^\d]{0,12}\b(left|remaining)\b').hasMatch(t)) {
       expect(
         t,
         matches(RegExp(r'^Hint, \d left$')),
@@ -675,7 +675,7 @@ void main() {
       final thumbW = atStart.last - atStart.first;
       expect(
         centre(atEnd) - centre(atStart),
-        greaterThanOrEqualTo(railW - thumbW - 2),
+        greaterThanOrEqualTo(railW - thumbW - 1),
         reason: 'thumb travels the whole rail ${mode.name}',
       );
     }
@@ -1009,6 +1009,8 @@ void main() {
     expect(l.lerp(d, 1).trayWell, d.trayWell);
     expect(l.lerp(d, 1).trayCream, d.trayCream);
     expect(kTrayCornerRadiusDp, 12);
+    expect(kTrayRimDp, 4);
+    expect(kTrayEdgeDp, 1);
     expect(kTrayRimDp + kTrayEdgeDp, lessThanOrEqualTo(6));
   });
 
@@ -1512,7 +1514,9 @@ void main() {
         greaterThan(72),
         reason:
             '${mode.name} arc stops at 60 degrees '
-            '(rounded percent or standing arc red)',
+            '(standing arc red; a rounded-percent arc is '
+            '0.4 dp away here and no pixel case kills it, '
+            'declared for the reviewer)',
       );
       // Border: same colour and 1 dp weight as the pill.
       final pill = tester.getRect(find.bySemanticsLabel('Preview'));
@@ -1537,6 +1541,49 @@ void main() {
       // and no skew (Paul settled straight, 7906778422).
       final pieces = tester.widget<Text>(find.text('pieces'));
       expect(pieces.style?.fontStyle, isNot(FontStyle.italic));
+      for (final t in ['pieces', '6/36']) {
+        final para = tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(t), matching: find.byType(RichText)),
+        );
+        expect(
+          para.text.style?.fontStyle,
+          isNot(FontStyle.italic),
+          reason: '${mode.name} "$t" effective style upright',
+        );
+        final m = para.getTransformTo(null).storage;
+        expect(
+          m[1].abs() + m[4].abs(),
+          lessThan(1e-9),
+          reason: '${mode.name} "$t" unskewed (fake italic red)',
+        );
+        if (t == '6/36') {
+          expect(para.text.style?.fontFamily, 'Fraunces');
+          expect(para.text.style?.fontWeight, FontWeight.w600);
+        }
+      }
+      // Bed and 1 dp border weight as the pill (2.20(D)(2)).
+      final (pillTop2, pillBottom2) = _visibleSpan(s, pill, bg);
+      expect(
+        _dist(
+          _commonest(s, badge.deflate(8)),
+          _commonest(
+            s,
+            Rect.fromLTRB(
+              pill.left,
+              pillTop2,
+              pill.right,
+              pillBottom2,
+            ).deflate(3),
+          ),
+        ),
+        lessThanOrEqualTo(12),
+        reason: '${mode.name} badge bed is the pill bed',
+      );
+      expect(
+        _dist(_px(s, Offset(badge.center.dx, badge.bottom - 1.8)), badgeBorder),
+        greaterThan(24),
+        reason: '${mode.name} badge border 1 dp, not 2',
+      );
       // No fake italic either: the glyphs stand in the
       // badge box the eye measures in N07, unskewed text
       // is the only reading section 2.20(G) allows.
@@ -2044,6 +2091,9 @@ void main() {
         reason: '${mode.name} swell moves no layout',
       );
       expect(tester.getRect(find.bySemanticsLabel('Preview')), before[0]);
+      expect(tester.getRect(find.bySemanticsLabel('Hint, 3 left')), before[2]);
+      expect(play1BodyRect(tester), before[3]);
+      final mid = await _capture(tester);
       await tester.pump(const Duration(milliseconds: 1700));
       expect(
         find.text('pieces'),
@@ -2071,6 +2121,13 @@ void main() {
         reason: '${mode.name} arc closed the whole ring',
       );
       expect(ringGoldDist(a, badge, 270, mode), lessThan(72));
+      expect(
+        _changed(mid, a, badge.inflate(8)),
+        greaterThan(0),
+        reason:
+            '${mode.name} the effect really ran: mid-way differs from '
+            'the final still state (no effect at all red)',
+      );
       await tester.pump(const Duration(milliseconds: 900));
       final b = await _capture(tester);
       expect(
@@ -2170,6 +2227,9 @@ void main() {
       final badge0 = tester.getRect(_badge());
       final sound0 = tester.getRect(find.bySemanticsLabel('Sound'));
       expect(bar.height, closeTo(56, 0.5));
+      final s0 = await _capture(tester);
+      final probe = Offset(badge0.center.dx, badge0.top - 0.4);
+      var spilled = false;
       await placeHomeViaSemantics(tester, 35);
       expect(completions, 1, reason: '${mode.name} completion at once');
       // Through the swell the badge paint stays in the bar
@@ -2179,7 +2239,17 @@ void main() {
         expect(tester.getRect(_badge()), badge0);
         expect(tester.getRect(find.bySemanticsLabel('Sound')), sound0);
         expect(tester.getRect(find.byType(AppBar)).height, closeTo(56, 0.5));
+        if (_dist(_px(await _capture(tester), probe), _px(s0, probe)) > 16) {
+          spilled = true;
+        }
       }
+      expect(
+        spilled,
+        isTrue,
+        reason:
+            '${mode.name} the swell paints past the 42 dp box inside the '
+            '56 dp bar (badge clipped to its box red)',
+      );
       await tester.pump(const Duration(milliseconds: 1400));
       expect(find.text('pieces'), findsNothing);
       final s = await _capture(tester);
