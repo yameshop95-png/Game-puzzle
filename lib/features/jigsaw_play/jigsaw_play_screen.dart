@@ -40,6 +40,261 @@ import 'jigsaw_layout.dart';
 double badgeSweepRadians(int correct, int total) =>
     total <= 0 ? 0 : 2 * pi * correct / total;
 
+/// The measured section 2.20(D) cluster: one plan for
+/// the portrait row and the landscape AppBar. Built by
+/// the screen from the real fonts at the system text
+/// scale; every number the contract leaves open is
+/// declared where it is measured.
+class _ClusterPlan {
+  const _ClusterPlan({
+    required this.pillStyle,
+    required this.numberStyle,
+    required this.piecesStyle,
+    required this.previewW,
+    required this.hintW,
+    required this.pillH,
+    required this.touchH,
+    required this.badgeD,
+    required this.piecesH,
+  });
+
+  final TextStyle pillStyle;
+  final TextStyle numberStyle;
+  final TextStyle piecesStyle;
+  final double previewW;
+  final double hintW;
+
+  /// The visible pill: 36 dp proposed at scale 1.0,
+  /// larger with its words, never clamped.
+  final double pillH;
+
+  /// The touch box the pill stands in, at least 48 dp.
+  final double touchH;
+
+  /// The badge diameter: 42 dp settled at scale 1.0,
+  /// larger with its number.
+  final double badgeD;
+
+  /// The laid-out height of 'pieces', so the laurel can
+  /// take its box without the number moving.
+  final double piecesH;
+
+  /// Whether the portrait row of [width] (W-16) is the
+  /// two rows of section 2.20(E)(1): the badge stands
+  /// on the row centre, so each pill must clear it with
+  /// the cluster's 8 dp gap on its own side.
+  bool twoRowsFor(double width) =>
+      previewW + 8 > width / 2 - badgeD / 2 ||
+      hintW + 8 > width / 2 - badgeD / 2;
+
+  /// The one number the screen hands the pure geometry
+  /// (section 2.20(B)(1)): 60 dp at scale 1.0 (48 touch
+  /// + 6 + 6), the real measured height plus the same
+  /// 6 dp above and below at every other scale, two
+  /// rows and their 8 dp gap included.
+  double rowHFor(double bodyWidth) => twoRowsFor(bodyWidth - 16)
+      ? 6 + badgeD + 8 + touchH + 6
+      : max(touchH, badgeD) + 12;
+}
+
+/// The swell of the 100 percent effect (section
+/// 2.20(D)(2)): at most about 6 percent and back,
+/// paint only. Declared marks of the about 1.8 s the
+/// contract leaves unpinned: the arc closes in its own
+/// 320 ms, one soft shine travels the rim 200-1100 ms,
+/// the swell stands 288-900 ms with its peak near
+/// 594 ms, one warm halo comes and goes 300-1400 ms,
+/// and the laurel replaces 'pieces' from 1200 ms.
+/// Then still: no loop, no blink, no ticker.
+double _badgeSwell(double? t) {
+  if (t == null) return 1;
+  const from = 288 / 1800;
+  const to = 900 / 1800;
+  if (t <= from || t >= to) return 1;
+  return 1 + 0.06 * sin(pi * (t - from) / (to - from));
+}
+
+/// The badge face (section 2.20(D)(2)): card bed, the
+/// faint track, the brass arc, the one shine and the
+/// one halo of the effect, the two small laurel
+/// branches of the final state, and the pills' own
+/// 1 dp slotBorder rim over all of it. Every colour a
+/// theme token, the halo a radial gradient -- never a
+/// blur, never a layer (sections 2.19(B), 2.20(G); the
+/// reference of PR #199 blurred its halo and is not
+/// copied). The words are real Text over this paint.
+class _BadgePainter extends CustomPainter {
+  const _BadgePainter({
+    required this.tokens,
+    required this.sweep,
+    required this.effectT,
+    required this.finished,
+  });
+
+  final PaperFoxTokens tokens;
+
+  /// The arc as it stands this frame, on its way to
+  /// [badgeSweepRadians] of the count.
+  final double sweep;
+
+  /// The effect clock, 0..1 of about 1.8 s, or null
+  /// when no effect runs.
+  final double? effectT;
+
+  /// The final still state: laurel, no 'pieces'.
+  final bool finished;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = size.center(Offset.zero);
+    final r = size.width / 2;
+    // The ring: 2.5 dp of brass whose outer edge stands
+    // 2 dp inside the rim, so rim, track and arc read
+    // as three things in both modes (declared).
+    final ringR = r - 3.25;
+    final t = effectT;
+    if (t != null) {
+      // One warm halo in and out, 300-1400 ms, reaching
+      // 5 dp past the badge: inside the 56 dp landscape
+      // bar and the portrait row, layout never moved.
+      const from = 300 / 1800;
+      const to = 1400 / 1800;
+      if (t > from && t < to) {
+        final strength = sin(pi * (t - from) / (to - from));
+        canvas.drawCircle(
+          centre,
+          r + 5,
+          Paint()
+            ..shader = ui.Gradient.radial(
+              centre,
+              r + 5,
+              [
+                tokens.masterpieceGold.withValues(alpha: 0.38 * strength),
+                tokens.masterpieceGold.withValues(alpha: 0),
+              ],
+              [r / (r + 5), 1],
+            ),
+        );
+      }
+    }
+    canvas.drawCircle(centre, r, Paint()..color = tokens.card);
+    final ring = Rect.fromCircle(center: centre, radius: ringR);
+    canvas.drawCircle(
+      centre,
+      ringR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color = tokens.slotBorder.withValues(alpha: 0.30),
+    );
+    if (sweep > 0) {
+      canvas.drawArc(
+        ring,
+        -pi / 2,
+        min(sweep, 2 * pi),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..color = tokens.masterpieceGold,
+      );
+    }
+    if (t != null) {
+      // One soft shine around the rim, exactly one
+      // turn, 200-1100 ms: a cream head and its fading
+      // trail over the brass, no flash.
+      const from = 200 / 1800;
+      const to = 1100 / 1800;
+      if (t > from && t < to) {
+        final head = -pi / 2 + 2 * pi * (t - from) / (to - from);
+        const segments = 9;
+        const step = 0.11;
+        for (var i = 0; i < segments; i++) {
+          canvas.drawArc(
+            ring,
+            head - step * (i + 1),
+            step,
+            false,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3.2
+              ..strokeCap = StrokeCap.round
+              ..color = tokens.trayCream.withValues(
+                alpha: 0.85 * (1 - i / segments),
+              ),
+          );
+        }
+      }
+    }
+    if (finished) _laurel(canvas, centre, size.width / 42);
+    canvas.drawCircle(
+      centre,
+      r - 0.5,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = tokens.slotBorder,
+    );
+  }
+
+  /// Two small laurel branches where 'pieces' stood,
+  /// drawn, no asset and no new token: a slotBorder
+  /// stem curving out from the bottom centre and four
+  /// brass leaves along it, mirrored. [s] is the badge
+  /// against its 42 dp, so the branches grow with it.
+  void _laurel(Canvas canvas, Offset centre, double s) {
+    final stem = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9 * s
+      ..strokeCap = StrokeCap.round
+      ..color = tokens.slotBorder;
+    final leaf = Paint()..color = tokens.masterpieceGold;
+    for (final side in [-1.0, 1.0]) {
+      Offset at(double x, double y) => centre + Offset(side * x * s, y * s);
+      canvas.drawPath(
+        Path()
+          ..moveTo(at(1.5, 11.5).dx, at(1.5, 11.5).dy)
+          ..quadraticBezierTo(
+            at(9, 11.5).dx,
+            at(9, 11.5).dy,
+            at(12.5, 4.5).dx,
+            at(12.5, 4.5).dy,
+          ),
+        stem,
+      );
+      // Leaves along the curve, each leaning out of the
+      // stem the way a laurel leaf stands.
+      for (final (x, y, lean) in [
+        (4.0, 10.2, -0.5),
+        (7.5, 9.6, -0.9),
+        (10.5, 7.8, -1.2),
+        (12.5, 4.5, -1.5),
+      ]) {
+        canvas.save();
+        canvas.translate(at(x, y).dx, at(x, y).dy);
+        canvas.rotate(side * lean);
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(0, -2.2 * s),
+            width: 2.6 * s,
+            height: 5.2 * s,
+          ),
+          leaf,
+        );
+        canvas.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BadgePainter old) =>
+      old.tokens != tokens ||
+      old.sweep != sweep ||
+      old.effectT != effectT ||
+      old.finished != finished;
+}
+
 /// Which area owns the active pointer, decided at the
 /// down point and never re-decided (PLAY-1 section 2.12).
 enum _PointerKind { board, strip, fixedTray }
@@ -218,7 +473,7 @@ class JigsawPlayScreen extends StatefulWidget {
 }
 
 class _JigsawPlayScreenState extends State<JigsawPlayScreen>
-    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   late final Board _board;
 
   /// The dealt tray (PLAY-1 sections 2.7, 2.13(A)):
@@ -498,6 +753,31 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         if (mounted) setState(() {});
       });
   Map<int, int> _slideSlots = const {};
+
+  /// The one 100 percent effect of the badge (section
+  /// 2.20(D)(2)), about 1.8 s, held by the screen and
+  /// not by the badge widget: the badge moves between
+  /// the portrait row and the landscape bar when the
+  /// phone turns, and the effect must neither restart
+  /// nor replay for that. Started only by the move that
+  /// completes the board, never by a restore, never
+  /// under Reduce Motion; when it stands still no
+  /// ticker runs (section 2.14).
+  late final AnimationController _badgeEffect = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  /// Runs the badge effect once for the completing
+  /// move. The completion screen is never waited for:
+  /// onCompleted fires in the same move, and the effect
+  /// being cut by it is the accepted reading of section
+  /// 2.20(D)(2). Reduce Motion runs no phase at all --
+  /// the badge stands in its final still state.
+  void _startBadgeEffect() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    _badgeEffect.forward(from: 0);
+  }
 
   /// Starts the slide from the strip as it stood
   /// before a board change: every piece still in the
@@ -874,6 +1154,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     _inertiaTimer?.cancel();
     _rotationDeadline?.cancel();
     _slide.dispose();
+    _badgeEffect.dispose();
     // Every exit restores the unrestricted default
     // while the token is still this route's; a
     // replaced route restores nothing (section 2.11).
@@ -1189,6 +1470,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       final before = _stripIds;
       UnplacePiece(pieceId).apply(_board);
       _boardVersion++;
+      // Out of a complete board is the ordinary badge
+      // again (section 2.20(D)(2)): no effect runs on.
+      _badgeEffect.stop();
       _beginSlide(before);
       _enqueueSavePoint();
     }
@@ -1261,6 +1545,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     }
     if (result.justCompleted) {
       _announce('Puzzle completed');
+      _startBadgeEffect();
     }
     // Contract SAVE-1 §2.2: the placement changed the
     // board — a save point. For the completing move
@@ -1507,8 +1792,12 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 borderRadius: BorderRadius.only(
                   topLeft: const Radius.circular(8),
                   topRight: const Radius.circular(8),
-                  bottomLeft: Radius.circular(outerLeft ? kTrayCornerRadiusDp : 8),
-                  bottomRight: Radius.circular(outerLeft ? 8 : kTrayCornerRadiusDp),
+                  bottomLeft: Radius.circular(
+                    outerLeft ? kTrayCornerRadiusDp : 8,
+                  ),
+                  bottomRight: Radius.circular(
+                    outerLeft ? 8 : kTrayCornerRadiusDp,
+                  ),
                 ),
               ),
               child: Icon(icon, size: 28, color: cream),
@@ -1644,41 +1933,122 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     }
   }
 
-  /// One measured AppBar action: the real laid-out
-  /// words at the system text scale, 6 dp of padding
-  /// each side, never under 48 dp in either
-  /// dimension (section 2.15(E)). The same style is
-  /// handed to the Text itself, inherit off, so the
-  /// measurement is the widget, not a guess at it.
-  Size _measuredAction(String text, TextStyle style, BuildContext context) {
+  /// The real laid-out size of [text] in [style] at the
+  /// system text scale (sections 2.15(E), 2.20(A)/(E)).
+  /// The same style is handed to the Text itself,
+  /// inherit off, so the measurement is the widget, not
+  /// a guess at it. The scale is never clamped.
+  Size _measuredText(String text, TextStyle style, BuildContext context) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final size = Size(
-      max(48.0, painter.width.ceilToDouble() + 13),
-      max(48.0, painter.height.ceilToDouble()),
-    );
+    final size = painter.size;
     painter.dispose();
     return size;
   }
 
-  /// A word action of the play AppBar: one semantics
-  /// node (container, button, the tap wired to the
-  /// same callback), and inside it a real opaque tap
-  /// target the whole measured size -- the finger
-  /// gets every dp the node claims (section
-  /// 2.15(E)/(F)).
-  Widget _wordAction({
+  /// The one measured plan of the section 2.20(D)
+  /// cluster, shared by the portrait row and the
+  /// landscape AppBar so the three elements have one
+  /// definition and only their place changes.
+  ///
+  /// Measured on the LONGEST strings the game can show
+  /// ('Preview', 'Hint · $kHintsPerGame',
+  /// '$total/$total', 'pieces'), never on the strings
+  /// of the moment: the row, the bar and the geometry
+  /// must not move as pieces land or hints are spent
+  /// (section 2.20(B)(1)).
+  ///
+  /// Declared feat numbers the contract leaves open,
+  /// measured in Flutter with the real fonts first
+  /// (scale 1.0 / 2.0: 'Preview' 48.2/95.7 dp,
+  /// 'Hint · 3' 45.5/90.2, '36/36' Fraunces 600 at
+  /// 11.5 sp 32.9/65.9, 'pieces' at 9 sp 26.0/52.1):
+  /// pill padding 12 dp each side, 6 dp between the
+  /// 20 dp icon and the words, stadium radius (half
+  /// the pill height), visible pill the words plus
+  /// 12 dp and never under the proposed 36 dp, touch
+  /// never under 48 dp; badge number 11.5 sp Fraunces
+  /// 600 and 'pieces' 9 sp upright, the diameter the
+  /// number plus 9 dp (1 border + 1 gap + 2.5 ring,
+  /// both sides) and never under the settled 42 dp,
+  /// so 42 dp at scale 1.0 and 75 dp at 2.0; 8 dp
+  /// between the elements of the cluster. At 2.0 the
+  /// measured cluster is 146 + 8 + 75 + 8 + 141 =
+  /// 378 dp, wider than W-16 on both 384 and 390 dp
+  /// phones, so the portrait plan really is two rows
+  /// there -- measured, not padded into being. The
+  /// 36 dp pill still waits for Paul's A23 hand
+  /// (section 2.20(D)(1)).
+  _ClusterPlan _clusterPlan(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = PaperFoxTokens.of(context);
+    final pillStyle =
+        (theme.textTheme.labelLarge ?? const TextStyle(fontSize: 14)).copyWith(
+          inherit: false,
+          color: tokens.ink,
+        );
+    final numberStyle = TextStyle(
+      inherit: false,
+      fontFamily: 'Fraunces',
+      fontWeight: FontWeight.w600,
+      fontSize: 11.5,
+      color: tokens.ink,
+    );
+    final piecesStyle = TextStyle(
+      inherit: false,
+      fontFamily: 'Atkinson Hyperlegible',
+      fontSize: 9,
+      color: tokens.ink,
+    );
+    final total = widget.gridSize * widget.gridSize;
+    final preview = _measuredText('Preview', pillStyle, context);
+    final hint = _measuredText('Hint · $kHintsPerGame', pillStyle, context);
+    final number = _measuredText('$total/$total', numberStyle, context);
+    final pieces = _measuredText('pieces', piecesStyle, context);
+    double pillWidth(Size words) =>
+        12 + 20 + 6 + words.width.ceilToDouble() + 12;
+    final pillH = max(36.0, max(preview.height, hint.height) + 12);
+    final badgeD = [
+      42.0,
+      number.width.ceilToDouble() + 9,
+      pieces.width.ceilToDouble() + 14,
+      number.height + pieces.height + 13,
+    ].fold(0.0, max);
+    return _ClusterPlan(
+      pillStyle: pillStyle,
+      numberStyle: numberStyle,
+      piecesStyle: piecesStyle,
+      previewW: max(48.0, pillWidth(preview)),
+      hintW: max(48.0, pillWidth(hint)),
+      pillH: pillH,
+      touchH: max(48.0, pillH),
+      badgeD: badgeD,
+      piecesH: pieces.height,
+    );
+  }
+
+  /// One pill of section 2.20(D)(1)/(3)/(4): card bed,
+  /// 1 dp slotBorder rim, 20 dp icon and the words in
+  /// ink, the visible pill centred in a touch box of
+  /// at least 48 dp whose whole area really presses.
+  /// Spent is the same shape dimmer: onSurfaceVariant
+  /// words and icon, the rim at 0.45 alpha (declared).
+  /// One semantics node, its rect the touch rect.
+  Widget _pill({
+    required _ClusterPlan plan,
+    required PaperFoxTokens tokens,
     required String label,
     required String words,
-    required Size size,
-    required TextStyle style,
+    required IconData icon,
+    required double width,
     required bool enabled,
     required VoidCallback? onTap,
   }) {
+    final ink = enabled ? tokens.ink : tokens.onSurfaceVariant;
     return Semantics(
       container: true,
       label: label,
@@ -1689,10 +2059,265 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: SizedBox.fromSize(
-            size: size,
+          child: SizedBox(
+            width: width,
+            height: plan.touchH,
             child: Center(
-              child: Text(words, maxLines: 1, softWrap: false, style: style),
+              child: Container(
+                width: width,
+                height: plan.pillH,
+                decoration: BoxDecoration(
+                  color: tokens.card,
+                  border: Border.all(
+                    color: enabled
+                        ? tokens.slotBorder
+                        : tokens.slotBorder.withValues(alpha: 0.45),
+                    width: 1,
+                  ),
+                  borderRadius: BorderRadius.circular(plan.pillH / 2),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 20, color: ink),
+                    const SizedBox(width: 6),
+                    Text(
+                      words,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: plan.pillStyle.copyWith(color: ink),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Preview (section 2.20(D)(1)): one label on every
+  /// surface, and the behaviour it always had -- the
+  /// sample stands WHILE pressed, only in the playable
+  /// phase. A raw Listener around the tap target: a
+  /// tap recognizer only resolves on release.
+  Widget _previewPill(_ClusterPlan plan, PaperFoxTokens tokens) {
+    return Listener(
+      onPointerDown: (_) {
+        if (_phase == _OrientationPhase.playable) {
+          setState(() => _showPreview = true);
+        }
+      },
+      onPointerUp: (_) => setState(() => _showPreview = false),
+      onPointerCancel: (_) => setState(() => _showPreview = false),
+      child: _pill(
+        plan: plan,
+        tokens: tokens,
+        label: 'Preview',
+        words: 'Preview',
+        icon: Icons.visibility_outlined,
+        width: plan.previewW,
+        enabled: true,
+        onTap: () {},
+      ),
+    );
+  }
+
+  /// Hint (section 2.20(D)(3)): 'Hint · x' in one Text,
+  /// the meaning, count, no-op, save and 1.6 s flash
+  /// of section 2.12 unchanged; spent is visibly
+  /// disabled in both modes.
+  Widget _hintPill(_ClusterPlan plan, PaperFoxTokens tokens) {
+    final hintsLeft = kHintsPerGame - _hintsUsed;
+    return _pill(
+      plan: plan,
+      tokens: tokens,
+      label: 'Hint, $hintsLeft left',
+      words: 'Hint · $hintsLeft',
+      icon: Icons.lightbulb_outline,
+      width: plan.hintW,
+      enabled: hintsLeft > 0,
+      onTap: hintsLeft > 0 ? _onHint : null,
+    );
+  }
+
+  /// Pieces on the board in their own home cell right
+  /// now (section 2.20(D)(2)): a wrong-cell piece never
+  /// counts, the piece in the hand never counts, and
+  /// taking one out drops the number at once.
+  int get _badgeCorrect {
+    final drag = _dragPieceId;
+    final inHand = drag != null && _board.isHome(drag) ? 1 : 0;
+    return _board.correctlyPlacedCount - inHand;
+  }
+
+  /// The badge (section 2.20(D)(2)): 42 dp settled at
+  /// scale 1.0, the pills' card bed and 1 dp
+  /// slotBorder rim, a faint track (slotBorder at 0.30
+  /// alpha, declared; the locked cases measure the
+  /// brass, not the track alpha) and the
+  /// masterpieceGold arc from 12 o'clock clockwise,
+  /// sweeping exactly 360 x correct/total through
+  /// [badgeSweepRadians], never a rounded percent.
+  /// The number updates at once, the arc travels in at
+  /// most 320 ms, Reduce Motion stands it there
+  /// immediately. No percent, no remaining count, no
+  /// press, no gesture, no live region.
+  ///
+  /// The semantics node stands OUTSIDE the swell
+  /// transform, so its rect is the badge rect through
+  /// every frame of the 100 percent effect; the effect
+  /// itself is paint only and adds no node.
+  Widget _badge(
+    BuildContext context,
+    _ClusterPlan plan,
+    PaperFoxTokens tokens,
+  ) {
+    final total = widget.gridSize * widget.gridSize;
+    final correct = _badgeCorrect;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return Semantics(
+      container: true,
+      label: '$correct of $total pieces placed correctly',
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: plan.badgeD,
+          height: plan.badgeD,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: badgeSweepRadians(correct, total)),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 320),
+            curve: Curves.easeOut,
+            builder: (context, sweep, _) => AnimatedBuilder(
+              animation: _badgeEffect,
+              builder: (context, _) {
+                // The effect phases run only while the
+                // board really stands complete; a piece
+                // taken out mid-effect is the ordinary
+                // badge again at once.
+                final t = correct == total && _badgeEffect.isAnimating
+                    ? _badgeEffect.value
+                    : null;
+                // Final still state: restored complete,
+                // Reduce Motion, or the effect past its
+                // laurel mark (1.2 s of about 1.8 s).
+                final finished =
+                    correct == total && (t == null || t >= 1200 / 1800);
+                return Transform.scale(
+                  scale: _badgeSwell(t),
+                  child: CustomPaint(
+                    painter: _BadgePainter(
+                      tokens: tokens,
+                      sweep: sweep,
+                      effectT: t,
+                      finished: finished,
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$correct/$total',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: plan.numberStyle,
+                          ),
+                          // The laurel REPLACES the word:
+                          // 'pieces' leaves the tree in the
+                          // final state, and the box it
+                          // stood in keeps the number still.
+                          if (finished)
+                            SizedBox(height: plan.piecesH)
+                          else
+                            Text(
+                              'pieces',
+                              maxLines: 1,
+                              softWrap: false,
+                              style: plan.piecesStyle,
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The portrait button row on [rowRect] (sections
+  /// 2.20(B)/(D)/(E)(1)): Preview against the left
+  /// edge, the badge on the row centre, Hint against
+  /// the right, 6 dp above and below at scale 1.0 so
+  /// the 48 dp touch never stands on the tray rim 5 dp
+  /// over the strip. When the measured cluster cannot
+  /// stand in one row it is exactly two -- the badge
+  /// centred above, the pills below -- and rowH, which
+  /// the geometry already received, is that real
+  /// height. Reading order is Preview, badge, Hint in
+  /// both plans: the child order never changes.
+  Widget _portraitRow(
+    BuildContext context,
+    Rect rowRect,
+    _ClusterPlan plan,
+    PaperFoxTokens tokens,
+  ) {
+    final twoRows = plan.twoRowsFor(rowRect.width);
+    final pillTop = twoRows
+        ? 6 + plan.badgeD + 8
+        : (rowRect.height - plan.touchH) / 2;
+    final badgeTop = twoRows ? 6.0 : (rowRect.height - plan.badgeD) / 2;
+    return Positioned(
+      left: rowRect.left,
+      top: rowRect.top,
+      width: rowRect.width,
+      height: rowRect.height,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(left: 0, top: pillTop, child: _previewPill(plan, tokens)),
+          Positioned(
+            left: (rowRect.width - plan.badgeD) / 2,
+            top: badgeTop,
+            child: _badge(context, plan, tokens),
+          ),
+          Positioned(right: 0, top: pillTop, child: _hintPill(plan, tokens)),
+        ],
+      ),
+    );
+  }
+
+  /// The in-game Sound action (contract MENU-1 section
+  /// 2.5.1), unchanged by section 2.20: a speaker in a
+  /// disc. The shared disc catches touches on its 40 dp
+  /// disc only, so this screen wraps it locally in the
+  /// opaque 48x48 it stands in (section 2.15(E): the
+  /// shared widget is not changed, the picture is not
+  /// changed, one "Sound" node stands). It stands last
+  /// in the landscape cluster and alone in the portrait
+  /// bar.
+  Widget _soundAction() {
+    return Semantics(
+      container: true,
+      label: 'Sound',
+      button: true,
+      onTap: widget.onSoundAction ?? () {},
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onSoundAction ?? () {},
+          child: SizedBox.fromSize(
+            size: const Size(48, 48),
+            child: MenuDiscButton(
+              icon: Icons.volume_up,
+              semanticsLabel: 'Sound',
+              onPressed: widget.onSoundAction ?? () {},
             ),
           ),
         ),
@@ -1701,38 +2326,55 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
   }
 
   /// This screen's AppBar (contract MENU-1 section
-  /// 2.5.2; PLAY-1 section 2.15(E)). [implyLeading]
-  /// is false while the Sound overlay stands over
-  /// the game, so the overlay's own back disc is the
-  /// one "Back" on screen.
+  /// 2.5.2; PLAY-1 sections 2.15(E), 2.20(A)).
+  /// [implyLeading] is false while the Sound overlay
+  /// stands over the game, so the overlay's own back
+  /// disc is the one "Back" on screen.
   ///
-  /// Layout only, in the one reading section 2.15(E)
-  /// allows: the title truncates first, button
-  /// padding is the 6 dp the screen already had, and
-  /// when the measured Preview/Hint/Sound cannot
-  /// stand beside Back and a title stub, the three
-  /// actions move to a Wrap in the AppBar's own
-  /// bottom, as tall as the rows they really take.
-  /// The text scale is never clamped, no word becomes
-  /// an icon, nothing goes into an overflow menu, and
-  /// the bar is never hidden. At scale 1 the measured
-  /// row fits every phone width, so the bar stays the
-  /// one 56 dp row it always was. The width is the
-  /// LayoutBuilder constraint the screen was given,
-  /// never the window read a second way.
+  /// Portrait M keeps back, title and Sound only: the
+  /// cluster stands in its row over the tray, and the
+  /// title gets the width Preview and Hint gave back.
+  /// Every landscape surface -- B panorama, the grid,
+  /// the strip fallback -- carries the same three
+  /// elements in the bar, way A, in the order back,
+  /// title, Preview, badge, Hint, Sound; the title
+  /// truncates first, one line, ellipsis, and no button
+  /// word or badge number is ever cut for it. The place
+  /// is the measured plan this bar always had: every
+  /// element measured by its real words, icon and
+  /// padding, touch at least 48 dp, the badge one
+  /// measured element of the same list and no button;
+  /// beside back and a 64 dp title stub it is one row
+  /// of max(kToolbarHeight, tallest), otherwise the
+  /// whole cluster goes to a Wrap in the bar's own
+  /// bottom, as tall as the rows it really takes, and
+  /// the body the geometry receives is what the grown
+  /// bar leaves, with rowH 0. At scale 1.0 the 56 dp
+  /// bar holds the 42 dp badge and the 48 dp touch, so
+  /// landscape loses 0 dp. The text scale is never
+  /// clamped, no word becomes an icon, nothing goes
+  /// into an overflow menu, and the bar is never
+  /// hidden. The width is the LayoutBuilder constraint
+  /// the screen was given, never the window read a
+  /// second way.
   AppBar _appBar(
     BuildContext context, {
     required double width,
     required bool implyLeading,
+    required bool portrait,
+    required _ClusterPlan plan,
   }) {
-    final theme = Theme.of(context);
-    final base = (theme.textTheme.labelLarge ?? const TextStyle(fontSize: 14))
-        .copyWith(inherit: false);
-    final hintsLeft = kHintsPerGame - _hintsUsed;
-    final previewSize = _measuredAction('Preview', base, context);
-    final hintSize = _measuredAction('Hint $hintsLeft', base, context);
-    const soundSize = Size(48, 48);
-    final sizes = [previewSize, hintSize, soundSize];
+    final tokens = PaperFoxTokens.of(context);
+    final elements = portrait
+        ? <(Size, Widget)>[(const Size(48, 48), _soundAction())]
+        : <(Size, Widget)>[
+            (Size(plan.previewW, plan.touchH), _previewPill(plan, tokens)),
+            (Size(plan.badgeD, plan.badgeD), _badge(context, plan, tokens)),
+            (Size(plan.hintW, plan.touchH), _hintPill(plan, tokens)),
+            (const Size(48, 48), _soundAction()),
+          ];
+    final sizes = [for (final e in elements) e.$1];
+    final gaps = 8.0 * (elements.length - 1);
     final hasBack = ModalRoute.of(context)?.canPop ?? false;
     // Back (when the route has one, whoever currently
     // shows it) plus a title stub that truncates; the
@@ -1741,86 +2383,34 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     final oneRow =
         (hasBack ? 56.0 : 0.0) +
             64 +
-            sizes.fold(0.0, (sum, s) => sum + s.width) <=
+            sizes.fold(0.0, (sum, s) => sum + s.width) +
+            gaps <=
         width;
     final tallest = sizes.fold(0.0, (m, s) => max(m, s.height));
     // The Wrap rows, simulated on the measured sizes
-    // so the bottom is exactly as tall as they stand.
+    // and the same 8 dp spacing, so the bottom is
+    // exactly as tall as they stand.
     var bottomHeight = 0.0;
     if (!oneRow) {
       var rowWidth = 0.0;
       var rowHeight = 0.0;
       for (final s in sizes) {
-        if (rowWidth > 0 && rowWidth + s.width > width) {
+        final extra = rowWidth > 0 ? 8.0 : 0.0;
+        if (rowWidth > 0 && rowWidth + extra + s.width > width) {
           bottomHeight += rowHeight;
           rowWidth = 0;
           rowHeight = 0;
         }
-        rowWidth += s.width;
+        rowWidth += (rowWidth > 0 ? 8.0 : 0.0) + s.width;
         rowHeight = max(rowHeight, s.height);
       }
       bottomHeight += rowHeight;
     }
-    final enabledStyle = base.copyWith(color: theme.colorScheme.primary);
     final actions = <Widget>[
-      // A raw Listener around the tap target: a tap
-      // recognizer only resolves on release, but
-      // Preview must show WHILE pressed (contract
-      // S1-04 section 3).
-      Listener(
-        onPointerDown: (_) {
-          if (_phase == _OrientationPhase.playable) {
-            setState(() => _showPreview = true);
-          }
-        },
-        onPointerUp: (_) => setState(() => _showPreview = false),
-        onPointerCancel: (_) => setState(() => _showPreview = false),
-        child: _wordAction(
-          label: 'Preview',
-          words: 'Preview',
-          size: previewSize,
-          style: enabledStyle,
-          enabled: true,
-          onTap: () {},
-        ),
-      ),
-      _wordAction(
-        label: 'Hint, $hintsLeft left',
-        words: 'Hint $hintsLeft',
-        size: hintSize,
-        style: hintsLeft > 0
-            ? enabledStyle
-            : base.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        enabled: hintsLeft > 0,
-        onTap: hintsLeft > 0 ? _onHint : null,
-      ),
-      // Contract MENU-1 section 2.5.1: the in-game
-      // Sound action, a speaker in a disc. The shared
-      // disc catches touches on its 40 dp disc only,
-      // so this screen wraps it locally in the opaque
-      // 48x48 it stands in (section 2.15(E): the
-      // shared widget is not changed, the picture is
-      // not changed, one "Sound" node stands).
-      Semantics(
-        container: true,
-        label: 'Sound',
-        button: true,
-        onTap: widget.onSoundAction ?? () {},
-        child: ExcludeSemantics(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onSoundAction ?? () {},
-            child: SizedBox.fromSize(
-              size: soundSize,
-              child: MenuDiscButton(
-                icon: Icons.volume_up,
-                semanticsLabel: 'Sound',
-                onPressed: widget.onSoundAction ?? () {},
-              ),
-            ),
-          ),
-        ),
-      ),
+      for (var i = 0; i < elements.length; i++) ...[
+        if (i > 0) const SizedBox(width: 8),
+        elements[i].$2,
+      ],
     ];
     return AppBar(
       automaticallyImplyLeading: implyLeading,
@@ -1837,9 +2427,10 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
           : PreferredSize(
               preferredSize: Size.fromHeight(bottomHeight),
               child: Wrap(
+                spacing: 8,
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: actions,
+                children: [for (final e in elements) e.$2],
               ),
             ),
     );
@@ -1907,10 +2498,29 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     // below and from nowhere else.
     return LayoutBuilder(
       builder: (context, screen) {
+        // Section 2.20(A)/(B): the cluster is measured
+        // once, and the surface side is decided before
+        // the bar is built, without a loop. The portrait
+        // bar is known first -- back, title, Sound, one
+        // 56 dp row -- so the body it would leave is
+        // known too; W <= H of that body is portrait M,
+        // and otherwise the landscape bar, never shorter
+        // than the portrait one, can only leave a shorter
+        // body, so the side can never flip under the bar
+        // it chose. The body itself still comes from the
+        // SafeArea LayoutBuilder below and nowhere else.
+        final plan = _clusterPlan(context);
+        final padding = MediaQuery.paddingOf(context);
+        final bodyWidth = screen.maxWidth - padding.horizontal;
+        final portrait =
+            bodyWidth <=
+            screen.maxHeight - padding.top - kToolbarHeight - padding.bottom;
         final bar = _appBar(
           context,
           width: screen.maxWidth,
           implyLeading: true,
+          portrait: portrait,
+          plan: plan,
         );
         return Scaffold(
           appBar: overlayOpen == null
@@ -1923,6 +2533,8 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                       context,
                       width: screen.maxWidth,
                       implyLeading: !isOpen,
+                      portrait: portrait,
+                      plan: plan,
                     ),
                   ),
                 ),
@@ -1954,14 +2566,21 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                   gridSize: widget.gridSize,
                   panoramaLock: _panoramaLock,
                   squareFraming: !_isOriginalRatio,
-                  // Section 2.20(B): the measured button
-                  // row, 60 dp at text scale 1.0 (48 touch
-                  // + 6 + 6); jigsawLayoutFor zeroes it on
-                  // every landscape body. The measured
-                  // one/two-row plan for larger text scales
-                  // replaces this constant with the row
-                  // widgets (slice 3).
-                  rowH: 60,
+                  // Section 2.20(B)(1): the row measured
+                  // before the geometry, exactly one number
+                  // -- 60 dp at text scale 1.0 (48 touch + 6
+                  // + 6), the real one/two-row height at
+                  // every other scale, and 0 on every
+                  // landscape body, where the cluster stands
+                  // in the bar and the geometry receives the
+                  // body the bar really leaves. The row is
+                  // kept in the geometry through the wait and
+                  // under the Start sheet, whose faces show
+                  // no row (section 2.20(A)), so the board
+                  // never jumps when the sheet ends; the
+                  // contract does not say this in so many
+                  // words, declared for the reviewer.
+                  rowH: portrait ? plan.rowHFor(constraints.maxWidth) : 0,
                 );
                 _layout = layout;
                 _bodySize = constraints.biggest;
@@ -2054,6 +2673,25 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                         child: const SizedBox.expand(),
                       ),
                     ),
+                    // The portrait button row (section
+                    // 2.20(D)), over the pointer listener so
+                    // its touch is its own, and before the
+                    // piece nodes and tray controls so
+                    // TalkBack reads AppBar, then Preview,
+                    // badge, Hint, then the tray (section
+                    // 2.20(E)(2)). The wait and the Start
+                    // sheet show no row (section 2.20(A));
+                    // landscape carries the cluster in the
+                    // bar instead, never both.
+                    if (portrait &&
+                        layout is StripPlayLayout &&
+                        _phase == _OrientationPhase.playable)
+                      _portraitRow(
+                        context,
+                        layout.strip.rowRect,
+                        plan,
+                        PaperFoxTokens.of(context),
+                      ),
                     // The accessibility layer (contract S2-04):
                     // transparent, pointer-transparent, drawn
                     // last but never painted. Before the deal
