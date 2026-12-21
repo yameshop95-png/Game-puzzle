@@ -20,6 +20,7 @@ import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
@@ -69,6 +70,31 @@ Future<MemoryImage> _image() async {
 }
 
 void main() {
+  setUpAll(() async {
+    for (final (family, files) in [
+      (
+        'Fraunces',
+        const [
+          'assets/fonts/Fraunces-400.ttf',
+          'assets/fonts/Fraunces-600.ttf',
+          'assets/fonts/Fraunces-900.ttf',
+        ],
+      ),
+      (
+        'Atkinson Hyperlegible',
+        const [
+          'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+          'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+        ],
+      ),
+    ]) {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(rootBundle.load(f));
+      }
+      await loader.load();
+    }
+  });
   late Directory dir;
   late AppDatabase db;
   late ProgressDao dao;
@@ -304,7 +330,7 @@ void main() {
     // expansion, derived from the real cell rect. A
     // centre clamped into the board would place (0,1).
     final r01 = emptyCellRect(tester, 0, 1);
-    final above = Offset(r01.center.dx, r01.top - 40);
+    final above = Offset(r01.center.dx, r01.top - 24);
     expect(above.dy, greaterThan(play1BodyRect(tester).top));
     await dragTrayPieceToCentre(
       tester,
