@@ -67,6 +67,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
@@ -461,6 +462,31 @@ Color _previewOf(Color source, Color card) => Color.fromARGB(
 );
 
 void main() {
+  setUpAll(() async {
+    for (final (family, files) in [
+      (
+        'Fraunces',
+        const [
+          'assets/fonts/Fraunces-400.ttf',
+          'assets/fonts/Fraunces-600.ttf',
+          'assets/fonts/Fraunces-900.ttf',
+        ],
+      ),
+      (
+        'Atkinson Hyperlegible',
+        const [
+          'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+          'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+        ],
+      ),
+    ]) {
+      final loader = FontLoader(family);
+      for (final f in files) {
+        loader.addFont(rootBundle.load(f));
+      }
+      await loader.load();
+    }
+  });
   group('CROP-1 board pixels (contract §4.1/§4.3/§4.4)', () {
     testWidgets('CROP-T1-01 a 2.42 landscape and a 0.60 portrait crop '
         'to the focal square on the M board, cut-away colour nowhere, '

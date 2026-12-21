@@ -376,6 +376,7 @@ void main() {
       RepaintBoundary(
         key: _capKey,
         child: MaterialApp(
+          key: UniqueKey(),
           theme: buildPaperFoxTheme(PaperFoxTokens.light),
           darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
           themeMode: mode,
@@ -765,7 +766,7 @@ void main() {
         await tester.pump();
         await g.moveTo(start + Offset(-rest, 0));
         await tester.pump(const Duration(milliseconds: 200));
-        await g.up();
+        await g.up(timeStamp: const Duration(milliseconds: 200));
         await tester.pump(const Duration(milliseconds: 400));
       }
       expect(
@@ -948,10 +949,22 @@ void main() {
     final (bed, _) = await pumpM(tester, mode);
     final order = play1Painter(tester).trayOrder.order;
     final shapes = play1Painter(tester).pieceShapes;
-    final piece = order.firstWhere((p) => shapes.shapeFor(p).top == 1);
-    final r = await revealTrayPiece(tester, piece);
-    await tester.pump(const Duration(milliseconds: 400));
-    return (bed, Offset(r.center.dx, bed.top + 2));
+    // A slot cut by the strip edge has a cut rect whose
+    // centre is not the tab: take the first top-tab piece
+    // the real buttons show whole.
+    final pitchW = stripLayoutFor(
+      play1BodyRect(tester).size,
+      1,
+      6,
+      rowH: 60,
+    ).pitchW;
+    for (final piece in order.where((p) => shapes.shapeFor(p).top == 1)) {
+      final r = await revealTrayPiece(tester, piece);
+      if (r.width < pitchW - 0.5) continue;
+      await tester.pump(const Duration(milliseconds: 400));
+      return (bed, Offset(r.center.dx, bed.top + 2));
+    }
+    fail('no top-tab piece is shown whole by the real buttons');
   }
 
   testWidgets('PLAY-T1-KG08 M top tab shown whole, artwork 1 dp '
@@ -2145,8 +2158,8 @@ void main() {
     h.dispose();
   });
 
-  testWidgets('PLAY-T1-N13 Reduce Motion and restored-complete '
-      'are static at once, unplace returns to normal, '
+  testWidgets('PLAY-T1-N13 Reduce Motion is static at once, a '
+      'complete save deals fresh (SAVE-1 2.5(iv)), '
       'light+dark (2.20(F)(10))', (tester) async {
     final h = tester.ensureSemantics();
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
@@ -2171,38 +2184,29 @@ void main() {
             'no phase runs',
       );
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
-      // Restored already complete: final, never replayed.
-      await pump(
-        tester,
-        mode: mode,
-        saveFor: (id) => _save6(id, home: [for (var i = 0; i < 36; i++) i]),
-      );
-      expect(find.text('36/36'), findsOneWidget);
-      expect(find.text('pieces'), findsNothing);
+      // The final state stands still on this board.
       final badge = tester.getRect(_badge());
       final a = await _capture(tester);
       await tester.pump(const Duration(milliseconds: 600));
       expect(
         _changed(a, await _capture(tester), badge.inflate(8)),
         0,
-        reason: '${mode.name} restored complete never replays',
+        reason: '${mode.name} final state never replays',
       );
       expect(SchedulerBinding.instance.transientCallbackCount, 0);
-      // Take a piece back out: the ordinary badge returns.
-      final body = play1BodyRect(tester);
-      final l = stripLayoutFor(body.size, 1, 6, rowH: 60);
-      final board = l.boardRect.shift(body.topLeft);
-      await dragBoardPieceToCentre(
+      // SAVE-1 2.5(iv): a complete save is corrupt, so it
+      // opens a fresh deal and no restore is ever complete;
+      // a complete board takes no gesture (kept rule), so
+      // no piece leaves it. Neither state is staged here.
+      await pump(
         tester,
-        0,
-        Rect.fromLTWH(board.left, board.top, board.width / 6, board.height / 6),
-        l.stripRect.shift(body.topLeft).center,
+        mode: mode,
+        saveFor: (id) => _save6(id, home: [for (var i = 0; i < 36; i++) i]),
       );
-      await tester.pump(const Duration(milliseconds: 500));
       expect(
-        find.text('35/36'),
+        find.text('0/36'),
         findsOneWidget,
-        reason: '${mode.name} back to normal',
+        reason: '${mode.name} complete save deals fresh (SAVE-1 2.5(iv))',
       );
       expect(find.text('pieces'), findsOneWidget);
     }
