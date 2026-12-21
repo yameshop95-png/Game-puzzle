@@ -40,12 +40,23 @@ class StripLayout {
   final Size pieceSize;
   final double areaH;
   final double pitchW;
+
+  /// PLAY-1 section 2.20(B): the button-row height the
+  /// screen measured and passed in (60 dp at text scale
+  /// 1.0 on portrait M, 0 on every other surface), and
+  /// `rowRect = (8, stripRect.top - rowH, W-16, rowH)`.
+  /// TEST-PR STUB defaults keep the section 2.17 call
+  /// sites compiling; the feat fills both for real.
+  final double rowH;
+  final Rect rowRect;
   const StripLayout({
     required this.boardRect,
     required this.stripRect,
     required this.pieceSize,
     required this.areaH,
     required this.pitchW,
+    this.rowH = 0,
+    this.rowRect = Rect.zero,
   });
 
   /// §2.12: `max(0, n*pitchW - (W-16))`; the strip
@@ -119,7 +130,7 @@ class StripLayout {
 /// cell size 1.0 (§2.12), so lifting a 120 dp strip
 /// piece shrinks it to the cell on the first drag
 /// frame -- no animation, no tray size (Paul, R08).
-StripLayout stripLayoutFor(Size body, double ar, int gridSize) {
+StripLayout stripLayoutFor(Size body, double ar, int gridSize, {double rowH = 0}) {
   final base = _stripBaseLayout(body, ar, gridSize);
   final layout0 = base.layout;
   final slack = base.availH - layout0.boardRect.height;
@@ -228,6 +239,14 @@ const double kPanoramaRowMinH = 52;
 /// §2.11 named constant: maximum panorama tray body
 /// width.
 const double kPanoramaTrayBodyMaxW = 92;
+
+/// Section 2.19(B) tray shape, names pinned by the test
+/// PR as the contract asks: well corner radius R, the
+/// outer rim f lying wholly OUTSIDE trayBedRect, and the
+/// 1 dp edge line outside the rim (f + 1 <= 6).
+const double kTrayCornerRadiusDp = 12;
+const double kTrayRimDp = 4;
+const double kTrayEdgeDp = 1;
 
 class PanoramaLayout {
   final Rect boardRect;

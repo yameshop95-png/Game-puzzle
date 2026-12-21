@@ -69,7 +69,6 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
-import 'package:game_puzzle/features/jigsaw_play/play1_geometry.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -736,12 +735,16 @@ void main() {
       await _pump(tester, grid: 6, textScale: 2);
       expect(play1Painter(tester).board.totalPieces, 36);
       expect(tester.takeException(), isNull);
-      // The screen IS the one geometry source on the
-      // real painted body; touch never under 48.
+      // 2.20(F)(9) named rewrite: at scale 2.0 the row
+      // height is the measured two-row plan (2.20(E)(1))
+      // and the contract pins no number for it, so the
+      // screen cannot be checked against a rowH this
+      // test invents. What 2.20 does pin is checked
+      // exactly on real rects: square board inside the
+      // body, never on the row, touch never under 48,
+      // last piece reachable. Exact pinned rowH geometry
+      // lives in PLAY-T1-N01/N02.
       final body = play1BodyRect(tester);
-      final layout = stripLayoutFor(body.size, 1, 6);
-      expect(layout.pitchW, greaterThanOrEqualTo(47.999));
-      expect(layout.areaH, greaterThanOrEqualTo(47.999));
       final cells = captureCellRects(tester, 6);
       final board = Rect.fromLTRB(
         cells[(0, 0)]!.left,
@@ -749,11 +752,16 @@ void main() {
         cells[(5, 5)]!.right,
         cells[(5, 5)]!.bottom,
       );
-      final want = layout.boardRect.shift(body.topLeft);
-      expect(board.left, closeTo(want.left, 0.5));
-      expect(board.top, closeTo(want.top, 0.5));
-      expect(board.width, closeTo(want.width, 0.5));
-      expect(board.height, closeTo(want.height, 0.5));
+      expect(board.width, closeTo(board.height, 0.5));
+      expect(board.left, greaterThanOrEqualTo(body.left));
+      expect(board.right, lessThanOrEqualTo(body.right));
+      final badge = tester.getRect(find.bySemanticsLabel(
+          RegExp(r'^\d+ of \d+ pieces placed correctly$')));
+      final preview = tester.getRect(find.bySemanticsLabel('Preview'));
+      expect(board.bottom, lessThanOrEqualTo(badge.top + 0.5),
+          reason: 'board never on the button row');
+      expect(preview.width, greaterThanOrEqualTo(47.999));
+      expect(preview.height, greaterThanOrEqualTo(47.999));
       expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
       expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
       final last = await revealTrayPiece(tester, _order(tester).last);

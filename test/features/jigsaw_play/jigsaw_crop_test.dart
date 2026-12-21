@@ -379,9 +379,14 @@ Rect _boardFromEmptyCells(WidgetTester tester) {
 }
 
 /// The one geometry source, in global coordinates.
+/// Portrait M at text scale 1.0 carries the section
+/// 2.20 button row, rowH 60 (named rewrite 2.20(F)(9):
+/// the input changed, the exact-rect assert did not).
 Rect _expectedStripBoard(WidgetTester tester, double ar) {
   final body = play1BodyRect(tester);
-  return stripLayoutFor(body.size, ar, 3).boardRect.shift(body.topLeft);
+  return stripLayoutFor(body.size, ar, 3, rowH: 60)
+      .boardRect
+      .shift(body.topLeft);
 }
 
 Future<_Shot> _capture(WidgetTester tester) async {

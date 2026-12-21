@@ -443,8 +443,13 @@ void main() {
       'keep true ratio on A23', (tester) async {
     final h = tester.ensureSemantics();
     useView(tester, const Size(384, 785));
-    // Garden-like ar 0.74: 368 x 497.3, section 2.17
-    // body 86.82 x 117.33 (all slack eaten), pitch 98.82.
+    // Garden-like ar 0.74. Section 2.20(F)(9) named
+    // rewrite: the 60 dp button row eats the slack first
+    // and the board takes the shortfall (2.20(B)(3)/(C)),
+    // so 368 x 497.3 / piece 86.82 x 117.33 / pitch 98.82
+    // become 344.8 x 466.0, the exact 2.12 base piece
+    // 71.0 x 96, pitch 83.04. Input change, no loosening:
+    // the same epsilons pin the new contract numbers.
     await pump(
       tester,
       imgW: 370,
@@ -452,9 +457,9 @@ void main() {
       framing: JigsawFraming.originalRatio,
     );
     var board = boardOf(tester, 3);
-    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
-    expect(board.height, moreOrLessEquals(497.3, epsilon: 0.6));
-    expect(trayRects(tester).first.width, moreOrLessEquals(98.82, epsilon: 1));
+    expect(board.width, moreOrLessEquals(344.8, epsilon: 0.5));
+    expect(board.height, moreOrLessEquals(466.0, epsilon: 0.6));
+    expect(trayRects(tester).first.width, moreOrLessEquals(83.04, epsilon: 1));
     expect(
       find.bySemanticsLabel('Next page'),
       findsNothing,
@@ -754,19 +759,31 @@ void main() {
     // So the size is measured in pixels on the first
     // frame a drag exists (pump with NO duration after
     // the grab move), with the displayed centre ABOVE
-    // the board (body y 40; board top 67.5, 12 dp snap
-    // expansion 55.5, so no target outline and the piece
-    // has not "entered" the painting), and again one
+    // the board, and again one
     // 16 ms frame later: an animation is still near 120
     // on the first frame and a different size on the
-    // second. Probes sit near the corners, where tabs
-    // and sockets (central on each edge) cannot reach:
-    // 27 dp from the centre is inside the 61.33 body
-    // (half 30.67), 35 dp is outside it; 46 dp on the
-    // axes is past even a full tab (30.67 + 12.27).
+    // second. 2.20(F)(9) named rewrite: the button row
+    // moved the square board top from 67.5 to 37.5, so
+    // no centre above that board can carry the probes;
+    // the case runs on the ar 1.584 painting instead
+    // (strip piece still 120 wide, board 368 x 232.3,
+    // top about 132, cell 61.33 x 38.7, centre body
+    // y 60, above the 12 dp snap expansion). Probes sit
+    // near the corners, where tabs and sockets (central
+    // on each edge) cannot reach: 27 x 15 dp from the
+    // centre is inside the cell body (half 30.67 x
+    // 19.36), 35 dp sideways and 24 dp down are outside
+    // it; 46 dp on the x axis is past even a full tab.
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
       useView(tester, const Size(384, 785));
-      await pump(tester, imgW: 600, imgH: 600, grid: 6, mode: mode);
+      await pump(
+        tester,
+        imgW: 792,
+        imgH: 500,
+        grid: 6,
+        framing: JigsawFraming.originalRatio,
+        mode: mode,
+      );
       final body = play1BodyRect(tester);
       expect(
         trayRects(tester).first.width,
@@ -782,9 +799,9 @@ void main() {
         reason: '$mode 13 dp is only the vertical candidate',
       );
       // One move to the finger whose displayed centre
-      // (full 48 dp lift) is body (192, 40), then the
+      // (full 48 dp lift) is body (192, 60), then the
       // first drag frame with no time passing.
-      final centre = body.topLeft + const Offset(192, 40);
+      final centre = body.topLeft + const Offset(192, 60);
       await g.moveTo(centre + const Offset(0, 48));
       await tester.pump();
       expect(
@@ -799,10 +816,10 @@ void main() {
         final shot = await _capture(tester);
         for (final d in const [
           Offset(0, 0),
-          Offset(27, 25),
-          Offset(-27, 25),
-          Offset(27, -25),
-          Offset(-27, -25),
+          Offset(27, 15),
+          Offset(-27, 15),
+          Offset(27, -15),
+          Offset(-27, -15),
         ]) {
           expect(
             _dist(_px(shot, centre + d), _artPx),
@@ -811,13 +828,13 @@ void main() {
           );
         }
         for (final d in const [
-          Offset(35, 25),
-          Offset(-35, -25),
-          Offset(25, 35),
-          Offset(-25, -35),
+          Offset(35, 15),
+          Offset(-35, -15),
+          Offset(27, 24),
+          Offset(-27, -24),
           Offset(46, 0),
           Offset(-46, 0),
-          Offset(0, 46),
+          Offset(0, 34),
         ]) {
           expect(
             _dist(_px(shot, centre + d), _artPx),
@@ -1484,13 +1501,10 @@ void main() {
       // the digit 3, standing on the Hint control.
       final hint = rects['Hint, 3 left']!;
       final counts = <Element>[];
-      for (final e
-          in find
-              .descendant(
-                of: find.byType(AppBar),
-                matching: find.byType(RichText),
-              )
-              .evaluate()) {
+      // 2.20(F)(9): Hint stands in the portrait row now,
+      // so the count is searched on the whole screen and
+      // still must stand on the Hint control itself.
+      for (final e in find.byType(RichText).evaluate()) {
         // RichText, not Text: a Text with a semanticsLabel
         // puts a Semantics render object over its paragraph,
         // while a RichText element's render object is always
@@ -1546,10 +1560,32 @@ void main() {
               'luminance spread ${hi - lo}',
         );
       }
-      // Geometry follows the real body, not the text: the
-      // square board is still the A23 M board.
+      // Geometry follows the real body and the measured
+      // row (2.20(B)/(E)(1)): the contract pins no board
+      // number at scale 2.0, because rowH is the real
+      // two-row plan, so the 368 of the AppBar-only era
+      // is replaced by the invariants 2.20 does pin --
+      // square, inside the body, never on the row or tray
+      // (named rewrite, 2.20(F)(9); exact rowH geometry
+      // is PLAY-T1-N01/N02/N08).
       final board = boardOf(tester, 6);
-      expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+      final bodyR = play1BodyRect(tester);
+      expect(board.width, moreOrLessEquals(board.height, epsilon: 0.5));
+      expect(board.width, lessThanOrEqualTo(368.5));
+      expect(board.left, greaterThanOrEqualTo(bodyR.left));
+      expect(board.bottom,
+          lessThanOrEqualTo(rects['Preview']!.top + 0.5));
+      expect(
+        board.bottom,
+        lessThanOrEqualTo(
+          tester
+                  .getRect(find.bySemanticsLabel(
+                      RegExp(r'^\d+ of \d+ pieces placed correctly$')))
+                  .top +
+              0.5,
+        ),
+        reason: 'board never on the upper (badge) row of the two-row plan',
+      );
       expect(trayRects(tester), isNotEmpty);
     }
     h.dispose();
@@ -2102,13 +2138,10 @@ void main() {
     }
     final hint = rects['Hint, 3 left']!;
     final counts = <Element>[];
-    for (final e
-        in find
-            .descendant(
-              of: find.byType(AppBar),
-              matching: find.byType(RichText),
-            )
-            .evaluate()) {
+    // 2.20(F)(9): portrait Hint is in the button row,
+    // landscape in the AppBar; search the screen, keep
+    // the on-the-control overlap assert.
+    for (final e in find.byType(RichText).evaluate()) {
       // RichText, not Text: see TS01.
       final plain = (e.widget as RichText).text.toPlainText(
         includeSemanticsLabels: false,

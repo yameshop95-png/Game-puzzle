@@ -520,7 +520,8 @@ void main() {
         _setSurface(tester, surface);
         await _pump(tester);
         final body = play1BodyRect(tester);
-        final layout = stripLayoutFor(body.size, 1, 3);
+        // 2.20(F)(9): portrait M carries the 60 dp row.
+        final layout = stripLayoutFor(body.size, 1, 3, rowH: 60);
         _expectRect(
           _boardOf(tester, 3),
           layout.boardRect.shift(body.topLeft),
