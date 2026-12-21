@@ -19,18 +19,12 @@ enum PlayOrientationDecision {
 
   /// Every other game: the unrestricted default was
   /// requested, so a lock left by the previous route
-  /// never carries into this one.
+  /// never carries into this one. A physical display
+  /// that could not be read is unlocked too (section
+  /// 2.18): the device cannot be shown to be a phone,
+  /// so part (b) of section 2.11 does not hold and the
+  /// surface follows the body.
   unlocked,
-
-  /// A panorama candidate (section 2.11 (a)) whose
-  /// physical display could not be read at route
-  /// entry: stop and present this state, never
-  /// substitute the app window for the display. No
-  /// orientation request was made for the verdict;
-  /// the screen must not start play on a guessed
-  /// surface. Every other game is decided by (a)
-  /// alone and plays [unlocked].
-  displayUnavailable,
 }
 
 /// Orientation locking for one jigsaw play route
@@ -102,8 +96,9 @@ class PlayOrientationLock {
   /// A display that cannot be read — no view, an
   /// empty or non-finite size, a non-positive pixel
   /// ratio — is kept as that fact, not repaired from
-  /// the window: [decide] then returns
-  /// [PlayOrientationDecision.displayUnavailable].
+  /// the window: `Sd` stays unknown and [decide]
+  /// returns [PlayOrientationDecision.unlocked]
+  /// (section 2.18).
   ///
   /// [MediaQuery.sizeOf] registers a size dependency,
   /// so the caller's `didChangeDependencies` runs
@@ -153,12 +148,6 @@ class PlayOrientationLock {
   /// body, not by clearing this flag.
   bool get panoramaLock => _decision == PlayOrientationDecision.panoramaLocked;
 
-  /// Whether the display was unreadable at entry, so
-  /// the screen can present that state before any
-  /// aspect ratio arrives instead of waiting on a
-  /// verdict that can only stop.
-  bool get displayUnavailable => _shortestDisplayDp == null;
-
   /// Judges the section 2.11 threshold once, through
   /// the one pure predicate [isPanoramaLock], and
   /// makes this route's one orientation request:
@@ -187,28 +176,10 @@ class PlayOrientationLock {
     final decided = _decision;
     if (decided != null) return decided;
     final sd = _shortestDisplayDp;
-    // Section 2.11 (a) alone, through the one predicate:
-    // with Sd = 0 and Lc = infinity part (b) always holds,
-    // so this is true exactly when framing/ratio make the
-    // game a panorama candidate. Only then does the
-    // verdict need Sd; every other game is decided by
-    // (a) and plays unlocked, display read or not
-    // (sections 2.2, 2.11: every other game keeps its
-    // path).
-    final candidate = isPanoramaLock(
-      ar: ar,
-      originalRatio: originalRatio,
-      shortestDisplayDp: 0,
-      longestWindowDp: double.infinity,
-    );
-    if (sd == null && candidate) {
-      // Section 2.11: stop and present, never
-      // substitute the window. No request is made;
-      // release() still restores the default if this
-      // route owns the token, so a predecessor's lock
-      // cannot leak past this route's exit.
-      return _decision = PlayOrientationDecision.displayUnavailable;
-    }
+    // Section 2.18: an unreadable display means Sd is
+    // unknown, part (b) of section 2.11 does not hold,
+    // and the game plays unlocked on the surface the
+    // body gives it. No stop screen, no guessed phone.
     final locked =
         sd != null &&
         isPanoramaLock(
@@ -258,8 +229,8 @@ class PlayOrientationLock {
   /// `display` is non-nullable in this SDK but
   /// asserts when the view has no display, and a
   /// zero or non-finite size is no display either;
-  /// all of those are the section 2.11 stop, never a
-  /// window in disguise.
+  /// all of those leave Sd unknown (section 2.18),
+  /// never a window in disguise.
   static double? _readShortestDisplayDp(BuildContext context) {
     final Size size;
     final double ratio;

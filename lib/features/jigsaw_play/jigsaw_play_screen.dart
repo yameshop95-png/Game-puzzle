@@ -47,7 +47,7 @@ enum _PointerKind { board, strip, fixedTray }
 /// ends only at its button. No phase is ever
 /// re-entered mid-game: a later body change picks
 /// the surface by the body alone (section 2.15(C)).
-enum _OrientationPhase { undecided, waiting, sheet, playable, unavailable }
+enum _OrientationPhase { undecided, waiting, sheet, playable }
 
 /// The one resolver of the ORIGINAL encoded bytes
 /// behind the provider the shell handed down (PLAY-1
@@ -331,8 +331,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
       originalRatio: _isOriginalRatio,
     );
     switch (decision) {
-      case PlayOrientationDecision.displayUnavailable:
-        _phase = _OrientationPhase.unavailable;
       case PlayOrientationDecision.unlocked:
         _phase = _OrientationPhase.playable;
       case PlayOrientationDecision.panoramaLocked:
@@ -1870,34 +1868,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     );
   }
 
-  /// Section 2.11 stop state: the physical display
-  /// could not be read, so no surface is guessed and
-  /// no game starts. The way back stands in the body
-  /// as well as the AppBar.
-  Widget _displayUnavailable(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'This painting cannot be shown on this display.',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
-              child: const Text('Back'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final overlayOpen = widget.soundOverlayOpen;
@@ -1941,9 +1911,6 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                 // return: the rotation machine judges this
                 // size and no other (section 2.15(A)).
                 _noteRealBody(constraints.biggest);
-                if (_phase == _OrientationPhase.unavailable) {
-                  return _displayUnavailable(context);
-                }
                 // PLAY-1 section 2.2: an original_ratio route
                 // whose ratio is not settled draws no board
                 // at all -- never a square board that then
