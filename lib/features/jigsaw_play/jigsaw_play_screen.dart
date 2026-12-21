@@ -23,6 +23,7 @@ import 'piece_shape.dart';
 import 'play1_geometry.dart'
     show
         StripGesture,
+        kTrayCornerRadiusDp,
         colorTrayOrder,
         dragCenterFor,
         snapCellForCenter,
@@ -1471,7 +1472,20 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
     required bool enabled,
     required VoidCallback onPressed,
     required PaperFoxTokens tokens,
+    required bool outerLeft,
   }) {
+    // Section 2.19(E)(1): a 1 dp trayCream border and
+    // icon, no fill (the well shows through); disabled
+    // is the same shape dimmer. Declared feat number:
+    // disabled alpha 0.45 -- the peak contrast on the
+    // well falls well under the enabled cream in both
+    // modes and the chevron still reads. The corner
+    // against the well's own corner is rounded R = 12,
+    // the others keep 8; no clip on the touch area, so
+    // the corner outside K still presses.
+    final cream = enabled
+        ? tokens.trayCream
+        : tokens.trayCream.withValues(alpha: 0.45);
     return Positioned(
       left: rect.left,
       top: rect.top,
@@ -1489,14 +1503,15 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             onTap: enabled ? onPressed : null,
             child: Container(
               decoration: BoxDecoration(
-                color: enabled ? tokens.primary : tokens.progressTrack,
-                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: cream, width: 1),
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(8),
+                  topRight: const Radius.circular(8),
+                  bottomLeft: Radius.circular(outerLeft ? kTrayCornerRadiusDp : 8),
+                  bottomRight: Radius.circular(outerLeft ? 8 : kTrayCornerRadiusDp),
+                ),
               ),
-              child: Icon(
-                icon,
-                size: 28,
-                color: enabled ? tokens.onPrimary : tokens.onSurfaceVariant,
-              ),
+              child: Icon(icon, size: 28, color: cream),
             ),
           ),
         ),
@@ -1536,6 +1551,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             enabled: _stripOffset > 0,
             onPressed: () => go(-step),
             tokens: tokens,
+            outerLeft: true,
           ),
           _trayButton(
             rect: Rect.fromLTWH(row.right - 64, row.top, 64, 48),
@@ -1544,6 +1560,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             enabled: _stripOffset < maxScroll,
             onPressed: () => go(step),
             tokens: tokens,
+            outerLeft: false,
           ),
           if (track.width > 24)
             Positioned(
@@ -1582,6 +1599,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             enabled: _trayPage > 0,
             onPressed: () => setState(() => _trayPage--),
             tokens: tokens,
+            outerLeft: true,
           ),
           // The middle label of section 2.11: x / y to
           // the eye, "Page x of y" to TalkBack, inside
@@ -1603,6 +1621,9 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
                       maxLines: 1,
                       softWrap: false,
                       textAlign: TextAlign.center,
+                      // Section 2.19(E)(3): trayCream on the
+                      // well, size and style as before.
+                      style: TextStyle(color: tokens.trayCream),
                     ),
                   ),
                 ),
@@ -1615,6 +1636,7 @@ class _JigsawPlayScreenState extends State<JigsawPlayScreen>
             enabled: _trayPage < pages - 1,
             onPressed: () => setState(() => _trayPage++),
             tokens: tokens,
+            outerLeft: false,
           ),
         ];
       case GridPlayLayout():

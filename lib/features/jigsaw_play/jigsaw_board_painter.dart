@@ -6,7 +6,13 @@ import 'package:flutter/material.dart';
 import '../../engine/jigsaw/board.dart';
 import '../../services/asset_loader.dart' show JigsawFraming;
 import '../../theme/paper_fox_tokens.dart';
-import 'play1_geometry.dart' show snapCellForCenter, stripPieces;
+import 'play1_geometry.dart'
+    show
+        kTrayCornerRadiusDp,
+        kTrayEdgeDp,
+        kTrayRimDp,
+        snapCellForCenter,
+        stripPieces;
 import 'jigsaw_layout.dart';
 import 'piece_path.dart';
 import 'piece_shape.dart';
@@ -265,7 +271,7 @@ class JigsawBoardPainter extends CustomPainter {
         gridPaint,
       );
     }
-    canvas.drawRect(layout.trayBedRect, Paint()..color = tokens.tray);
+    _paintTrayBed(canvas, layout.trayBedRect);
 
     for (var id = 0; id < board.totalPieces; id++) {
       if (id == dragPieceId) continue;
@@ -298,8 +304,7 @@ class JigsawBoardPainter extends CustomPainter {
       final trayRect = inTray ? trayBodyRect(layout, hintId) : null;
       if (trayRect != null) {
         canvas.save();
-        final clip = _trayClip(layout);
-        if (clip != null) canvas.clipRect(clip);
+        _clipTray(canvas, layout);
         _strokeTwoLayer(
           canvas,
           _path(hintId, trayRect, trayPathCache ?? pathCache),
@@ -326,8 +331,7 @@ class JigsawBoardPainter extends CustomPainter {
         final rect = trayBodyRect(layout, selected);
         if (rect != null) {
           canvas.save();
-          final clip = _trayClip(layout);
-          if (clip != null) canvas.clipRect(clip);
+          _clipTray(canvas, layout);
           _strokeSelection(
             canvas,
             _path(selected, rect, trayPathCache ?? pathCache),
@@ -380,11 +384,75 @@ class JigsawBoardPainter extends CustomPainter {
     }
   }
 
-  Rect? _trayClip(PlayLayout layout) => switch (layout) {
-    StripPlayLayout() => layout.pieceArea,
-    PanoramaPlayLayout() => layout.viewRect,
-    GridPlayLayout() => null,
-  };
+  /// The well K of section 2.19(B)(1): trayBedRect with
+  /// four corners of radius R.
+  RRect _trayWell(Rect bed) =>
+      RRect.fromRectAndRadius(bed, const Radius.circular(kTrayCornerRadiusDp));
+
+  /// Section 2.19(B): the one tray drawing for the
+  /// three surfaces, reading trayBedRect only. Order,
+  /// after the board and its grid, where the flat tray
+  /// fill used to be: the 1 dp slotBorder edge line,
+  /// the 4 dp rim lying wholly OUTSIDE the rect (so a
+  /// strip tab 1 dp from the edge is never covered),
+  /// the flat well, then exactly one inner shadow --
+  /// drawShadow of the frame around K (a large rect
+  /// minus K, even-odd), clipped into K, under every
+  /// piece and dot so the picture is never veiled. No
+  /// blur, no offscreen layer. Declared feat numbers
+  /// (the
+  /// contract pins them here): shadow elevation 3 --
+  /// large enough to read as a recess at the well edge,
+  /// small enough that the flat well colour is exact
+  /// 24 dp in (KG02) -- and the paper dot is trayCream
+  /// at alpha 0.40 (section 2.19(C): 2.83:1 light /
+  /// 2.89:1 dark on the well from the hex values,
+  /// inside the 1.4-4.5 band KG11 pins; solid cream
+  /// would read as a piece).
+  void _paintTrayBed(Canvas canvas, Rect bed) {
+    final well = _trayWell(bed);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        bed.inflate(kTrayRimDp + kTrayEdgeDp),
+        const Radius.circular(kTrayCornerRadiusDp + kTrayRimDp + kTrayEdgeDp),
+      ),
+      Paint()..color = tokens.slotBorder,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        bed.inflate(kTrayRimDp),
+        const Radius.circular(kTrayCornerRadiusDp + kTrayRimDp),
+      ),
+      Paint()..color = tokens.trayRim,
+    );
+    canvas.drawRRect(well, Paint()..color = tokens.trayWell);
+    canvas.save();
+    canvas.clipRRect(well);
+    final frame = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(bed.inflate(64))
+      ..addRRect(well);
+    canvas.drawShadow(frame, PaperFoxTokens.dragShadow, 3, false);
+    canvas.restore();
+  }
+
+  /// Section 2.19(D): tray pieces, dots and the hint /
+  /// selection border of a piece in the tray draw in K
+  /// intersected with the rectangle clip the surface
+  /// already had (M pieceArea, B viewRect; the grid,
+  /// which had no clip, now clips to K alone). Drawing
+  /// only: touch, hit test and semantics keep the old
+  /// rects. Board pieces, the dragged piece and the
+  /// target outline are never clipped here.
+  void _clipTray(Canvas canvas, PlayLayout layout) {
+    canvas.clipRRect(_trayWell(layout.trayBedRect));
+    final rect = switch (layout) {
+      StripPlayLayout() => layout.pieceArea,
+      PanoramaPlayLayout() => layout.viewRect,
+      GridPlayLayout() => null,
+    };
+    if (rect != null) canvas.clipRect(rect);
+  }
 
   /// The unplaced pieces in strip order (section 2.12:
   /// compacted, no holes), empty before the deal.
@@ -415,12 +483,15 @@ class JigsawBoardPainter extends CustomPainter {
 
   void _paintTray(Canvas canvas, PlayLayout layout) {
     final cache = trayPathCache ?? pathCache;
-    void dot(Rect body) =>
-        canvas.drawCircle(body.center, 4, Paint()..color = tokens.slotBorder);
+    void dot(Rect body) => canvas.drawCircle(
+      body.center,
+      4,
+      Paint()..color = tokens.trayCream.withValues(alpha: 0.40),
+    );
     switch (layout) {
       case StripPlayLayout():
         canvas.save();
-        canvas.clipRect(layout.pieceArea);
+        _clipTray(canvas, layout);
         final ids = _stripIds;
         for (var i = 0; i < ids.length; i++) {
           if (ids[i] == dragPieceId) continue;
@@ -438,6 +509,8 @@ class JigsawBoardPainter extends CustomPainter {
         }
         canvas.restore();
       case GridPlayLayout():
+        canvas.save();
+        _clipTray(canvas, layout);
         for (var slot = 0; slot < trayOrder.order.length; slot++) {
           if (slot >= layout.grid.slots.length) break;
           final id = trayOrder.order[slot];
@@ -448,9 +521,10 @@ class JigsawBoardPainter extends CustomPainter {
             _drawPiece(canvas, id, body, cache);
           }
         }
+        canvas.restore();
       case PanoramaPlayLayout():
         canvas.save();
-        canvas.clipRect(layout.viewRect);
+        _clipTray(canvas, layout);
         for (var slot = 0; slot < trayOrder.order.length; slot++) {
           final touch = layout.panorama.slotTouchRect(slot, trayPage);
           // Whole rows only (section 2.11): the next
