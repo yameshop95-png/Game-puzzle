@@ -74,6 +74,28 @@ PuzzleAsset _realAsset(String imageId) {
     final record = raw as Map<String, dynamic>;
     if (record['image_id'] == imageId) {
       final text = record['text'] as Map<String, dynamic>;
+      // Framing and focal MUST come from the record, exactly
+      // as AssetLoader._parseRecord reads them (fix per
+      // Claude 7942884182): absent jigsaw_framing means
+      // full; focal_crop maps to JigsawFraming.focalCrop;
+      // focal is the record's [x, y] clamped to [-1, 1],
+      // absent means the centre (0, 0). Defaulting these
+      // rendered the focal_crop paintings (a1p1,
+      // maps_1_06) in the wrong frame.
+      var framing = JigsawFraming.full;
+      final framingRaw = record['jigsaw_framing'];
+      if (framingRaw == 'focal_crop') {
+        framing = JigsawFraming.focalCrop;
+      } else if (framingRaw != null && framingRaw != 'full') {
+        throw StateError('unknown jigsaw_framing $framingRaw for $imageId');
+      }
+      var focalX = 0.0;
+      var focalY = 0.0;
+      final focalRaw = record['focal'];
+      if (focalRaw is List && focalRaw.length == 2) {
+        focalX = (focalRaw[0] as num).toDouble().clamp(-1.0, 1.0);
+        focalY = (focalRaw[1] as num).toDouble().clamp(-1.0, 1.0);
+      }
       return PuzzleAsset(
         id: imageId,
         theme: record['theme'] as String,
@@ -85,6 +107,9 @@ PuzzleAsset _realAsset(String imageId) {
         thumbPath: 'packs/x/thumb.webp',
         creator: 'A Painter',
         institution: 'the_met',
+        focalX: focalX,
+        focalY: focalY,
+        jigsawFraming: framing,
       );
     }
   }
