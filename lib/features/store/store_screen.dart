@@ -51,7 +51,7 @@ class StoreScreen extends StatefulWidget {
   State<StoreScreen> createState() => _StoreScreenState();
 }
 
-class _StoreScreenState extends State<StoreScreen> {
+class _StoreScreenState extends State<StoreScreen> with WidgetsBindingObserver {
   bool _loading = true;
   bool _owned = false;
   bool _busy = false;
@@ -60,7 +60,37 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// A pending payment can complete while this screen stays open;
+  /// re-check the entitlement when the app comes back to the
+  /// foreground so the card can flip to Owned on its own
+  /// (audit 22/12/2026, goi 4).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_owned && !_busy && !_loading) {
+      _recheckOwned();
+    }
+  }
+
+  Future<void> _recheckOwned() async {
+    final owned = await widget.entitlementService.hasEntitlement(
+      widget.entitlementId,
+    );
+    if (!mounted) return;
+    if (owned) {
+      setState(() {
+        _owned = true;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -89,9 +119,20 @@ class _StoreScreenState extends State<StoreScreen> {
     });
     final outcome = await widget.storeService.purchase(widget.productId);
     if (!mounted) return;
+    var owned = outcome == PurchaseOutcome.purchased;
+    if (outcome == PurchaseOutcome.failed) {
+      // Play may have taken the payment while the SDK call failed
+      // (e.g. network lost after purchase): re-check the
+      // entitlement once before reporting failure
+      // (audit 22/12/2026, goi 4).
+      owned = await widget.entitlementService.hasEntitlement(
+        widget.entitlementId,
+      );
+      if (!mounted) return;
+    }
     setState(() {
       _busy = false;
-      if (outcome == PurchaseOutcome.purchased) {
+      if (owned) {
         _owned = true;
       }
     });
@@ -99,7 +140,13 @@ class _StoreScreenState extends State<StoreScreen> {
       case PurchaseOutcome.purchased:
         _showMessage('Purchase complete.');
       case PurchaseOutcome.failed:
-        _showMessage('Purchase failed. Check your connection and try again.');
+        if (owned) {
+          _showMessage('Purchase complete.');
+        } else {
+          _showMessage(
+            'Purchase failed. Check your connection and try again.',
+          );
+        }
       case PurchaseOutcome.pending:
         _showMessage(
           'Payment pending. The pack unlocks when payment completes.',

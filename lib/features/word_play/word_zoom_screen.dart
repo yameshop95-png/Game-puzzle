@@ -45,6 +45,18 @@ class WordZoomScreen extends StatefulWidget {
 class _WordZoomScreenState extends State<WordZoomScreen> {
   final TransformationController _controller = TransformationController();
 
+  /// One-shot guard for the Close control: its raw Listener fires
+  /// onPointerUp per pointer, so two fingers lifting in the same
+  /// frame would pop twice and remove the word board route under
+  /// this screen (audit 22/12/2026, goi 3B).
+  bool _closing = false;
+
+  void _close() {
+    if (_closing) return;
+    _closing = true;
+    Navigator.of(context).pop();
+  }
+
   /// Where the pending double-tap landed, in the zoom
   /// area's own coordinates (the focal point of the
   /// double-tap rule).
@@ -219,7 +231,7 @@ class _WordZoomScreenState extends State<WordZoomScreen> {
                     label: 'Close artwork',
                     icon: Icons.close,
                     enabled: true,
-                    onTap: () => Navigator.of(context).pop(),
+                    onTap: _close,
                   ),
                   const SizedBox(width: 12),
                   _barControl(
