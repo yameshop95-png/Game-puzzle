@@ -1755,6 +1755,16 @@ if [ "$STEP" = "S4-02" ]; then
       exit 1
     fi
   done
+  # Fable CHINH 7932731782 (C6): the S4-02 gate must
+  # also pin the 5 permissions that REMAIN, not only
+  # the 3 removed ones (NO-ANALYTICS-1 section 0.4
+  # expected_perms set).
+  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.VIBRATE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION; do
+    if ! grep -qF "$pp_perm" "$pp_ds"; then
+      echo "FAIL: data_safety.md permission table must list the remaining $pp_perm (NO-ANALYTICS-1 section 0.4)"
+      exit 1
+    fi
+  done
   pp_pol="docs/privacy/privacy_policy.md"
   for pp_sec in "## 1. Who we are" "## 2. The information we collect and hold" "## 3. How we collect and hold information" "## 4. Why we collect, use and disclose information" "## 5. Who processes information on our behalf (third parties)" "## 6. Advertising" "## 7. Disclosure to overseas recipients" "## 8. Security" "## 9. Data retention and deletion" "## 10. Accessing and correcting your information" "## 11. Children" "## 12. Complaints" "## 13. Changes to this policy" "## 14. Contact us" "PaperFoxtail" "PaperFox Jigsaw Puzzles" "Auto Backup" "RevenueCat"; do
     if ! grep -qF "$pp_sec" "$pp_pol"; then
@@ -3531,6 +3541,7 @@ if [ "$STEP" = "SNAP-1" ]; then
   grep -q '"android.permission.VIBRATE"' tool/check_release_aab.sh || sn_fail "check_release_aab.sh expected_perms must carry android.permission.VIBRATE"
   grep -q "exactly 5" tool/check_release_aab.sh || sn_fail "check_release_aab.sh must say exactly 5 permissions (contract NO-ANALYTICS-1 section 0.4, Paul section 0 on PR #181 head 4d4eb513)"
   if grep -q "exactly 7" tool/check_release_aab.sh; then sn_fail "check_release_aab.sh still says exactly 7"; fi
+  if grep -q "exactly 6" tool/check_release_aab.sh; then sn_fail "check_release_aab.sh still says exactly 6"; fi
   sn_kt="android/app/src/main/kotlin/com/paperfox/game_puzzle/MainActivity.kt"
   grep -q "snapHaptic" lib/services/haptics_service.dart || sn_fail "snapHaptic missing from haptics_service.dart"
   grep -q "snapHaptic" "$sn_kt" || sn_fail "snapHaptic missing from MainActivity.kt"
