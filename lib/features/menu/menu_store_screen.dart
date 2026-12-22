@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/entitlement_service.dart';
+import '../../services/purchase_reconcile.dart';
 import '../../services/store_service.dart';
 import 'menu_disc_button.dart';
 
@@ -85,24 +86,28 @@ class _MenuStoreScreenState extends State<MenuStoreScreen> {
   /// pack owned on this screen at once (the
   /// outcome itself certifies the entitlement is
   /// active, SA-ST-1), so Level 1 reads Owned
-  /// without waiting for a reload.
+  /// without waiting for a reload. A failed
+  /// purchase is reconciled against the
+  /// entitlement first, through the same shared
+  /// road the S3-02 screen uses
+  /// (purchase_reconcile.dart): Play may have
+  /// taken the payment while the SDK call failed
+  /// (audit 22/12/2026; Fable 7961809459 item 1).
   Future<void> _buy() async {
     if (_busy) return;
     setState(() => _busy = true);
     final outcome = await widget.storeService.purchase(widget.productId);
     if (!mounted) return;
+    final owned = await purchaseOutcomeOwned(
+      outcome: outcome,
+      entitlementService: widget.entitlementService,
+      entitlementId: widget.entitlementId,
+    );
+    if (!mounted) return;
     setState(() => _busy = false);
-    switch (outcome) {
-      case PurchaseOutcome.purchased:
-        _showMessage('Purchase complete.');
-        setState(() => _owned = true);
-      case PurchaseOutcome.failed:
-        _showMessage('Purchase failed. Check your connection and try again.');
-      case PurchaseOutcome.pending:
-        _showMessage('Payment pending. The pack unlocks when payment completes.');
-      case PurchaseOutcome.cancelled:
-        break;
-    }
+    if (owned) setState(() => _owned = true);
+    final message = purchaseOutcomeMessage(outcome, owned: owned);
+    if (message != null) _showMessage(message);
   }
 
   /// The Restore road (§2.6.3): the same SA-SR

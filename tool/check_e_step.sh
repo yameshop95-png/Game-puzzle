@@ -1893,8 +1893,11 @@ if [ "$STEP" = "NO-ANALYTICS-1" ]; then
   for na_id in NA1-T1-01 NA1-T1-02 NA1-T1-03 NA1-T1-04 NA1-T1-05 NA1-T1-06 NA1-T1-07; do
     # Count only a real test( declaration carrying the ID: a bare
     # grep also matches the ID left behind in a comment after the
-    # test itself was deleted (audit 22/12/2026, goi 5A).
-    na_n=$(grep -cE "test\([[:space:]]*'$na_id" "$na_test" || true)
+    # test itself was deleted (audit 22/12/2026, goi 5A). The
+    # pattern is anchored to line start (leading whitespace
+    # allowed) so a commented-out test( does not count either
+    # (Fable 7961809459 item 4).
+    na_n=$(grep -cE "^[[:space:]]*test\([[:space:]]*'$na_id" "$na_test" || true)
     if [ "$na_n" != "1" ]; then
       echo "FAIL: $na_id stands $na_n times as a test( in $na_test, expected exactly 1"
       exit 1

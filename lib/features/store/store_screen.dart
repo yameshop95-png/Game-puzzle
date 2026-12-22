@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/entitlement_service.dart';
+import '../../services/purchase_reconcile.dart';
 import '../../services/store_service.dart';
 
 /// The store screen (contract S3-02, SA-ST-5):
@@ -13,11 +14,16 @@ import '../../services/store_service.dart';
 /// arrive through the constructor and the shell
 /// does the wiring (SA-ST-8).
 ///
-/// Outcomes (SA-ST-6): a purchase keeps the user
-/// on this screen — the card flips to Owned with
-/// a confirmation; a cancellation is silent; a
-/// failure and a pending payment each get their
-/// pinned message.
+/// Outcomes (SA-ST-6, as amended by the audit-A
+/// erratum): a purchase keeps the user on this
+/// screen — the card flips to Owned with a
+/// confirmation; a cancellation is silent; a
+/// pending payment gets its pinned message; and a
+/// failure is reconciled against the entitlement
+/// first (see purchase_reconcile.dart) — Owned
+/// with the completion message when the payment
+/// did land, the pinned failure message only when
+/// it did not.
 ///
 /// Restore (contract S3-03, SA-SR-1/2/3): a
 /// TextButton labelled exactly "Restore" sits
@@ -119,42 +125,24 @@ class _StoreScreenState extends State<StoreScreen> with WidgetsBindingObserver {
     });
     final outcome = await widget.storeService.purchase(widget.productId);
     if (!mounted) return;
-    var owned = outcome == PurchaseOutcome.purchased;
-    if (outcome == PurchaseOutcome.failed) {
-      // Play may have taken the payment while the SDK call failed
-      // (e.g. network lost after purchase): re-check the
-      // entitlement once before reporting failure
-      // (audit 22/12/2026, goi 4).
-      owned = await widget.entitlementService.hasEntitlement(
-        widget.entitlementId,
-      );
-      if (!mounted) return;
-    }
+    // Play may have taken the payment while the SDK call failed:
+    // reconcile against the entitlement before reporting the
+    // outcome — the shared road both store surfaces use
+    // (audit 22/12/2026, goi 4; Fable 7961809459 item 1).
+    final owned = await purchaseOutcomeOwned(
+      outcome: outcome,
+      entitlementService: widget.entitlementService,
+      entitlementId: widget.entitlementId,
+    );
+    if (!mounted) return;
     setState(() {
       _busy = false;
       if (owned) {
         _owned = true;
       }
     });
-    switch (outcome) {
-      case PurchaseOutcome.purchased:
-        _showMessage('Purchase complete.');
-      case PurchaseOutcome.failed:
-        if (owned) {
-          _showMessage('Purchase complete.');
-        } else {
-          _showMessage(
-            'Purchase failed. Check your connection and try again.',
-          );
-        }
-      case PurchaseOutcome.pending:
-        _showMessage(
-          'Payment pending. The pack unlocks when payment completes.',
-        );
-      case PurchaseOutcome.cancelled:
-        // Silent by design (contract S3-02, Phu 1).
-        break;
-    }
+    final message = purchaseOutcomeMessage(outcome, owned: owned);
+    if (message != null) _showMessage(message);
   }
 
   Future<void> _restore() async {

@@ -136,11 +136,11 @@ def validate(manifest: dict) -> Result:
     # it as a double and throws FormatException, failing the whole
     # manifest load. Reject float forms for the int fields the loader
     # parses strictly (audit 22/12/2026, goi 6A).
-    for field in ("level", "creation_year"):
-        v = manifest.get(field)
+    for fname in ("level", "creation_year"):
+        v = manifest.get(fname)
         if isinstance(v, float):
             res.errors.append(
-                f"schema: {field}: {v!r} is a float, must be an integer"
+                f"schema: {fname}: {v!r} is a float, must be an integer"
             )
     if res.errors:
         return res
@@ -294,6 +294,12 @@ def check_duplicates(manifests: list[dict]) -> list[str]:
     seen_id: set[str] = set()
     for m in manifests:
         iid = m.get("image_id", "?")
+        # A non-string image_id (list/dict from a malformed
+        # manifest) is unhashable: report it instead of throwing
+        # TypeError on the set lookup below (Fable 7961809459 nit).
+        if not isinstance(iid, str):
+            errors.append(f"duplicate: image_id {iid!r} is not a string")
+            continue
         # Duplicate image_id: the app derives play paths and progress
         # keys from the id, so two records sharing one collide
         # (audit 22/12/2026, goi 6A).

@@ -361,7 +361,10 @@ esac
 MAX_BYTES=$((150 * 1024 * 1024))
 SIZE_MB=$(python3 -c "print(f'{$SIZE_MAX / 1048576:.1f}')")
 echo "Download size (get-size total MAX): $SIZE_MAX bytes ($SIZE_MB MB), limit 150 MB"
-if [ "$SIZE_MAX" -gt "$MAX_BYTES" ]; then
+# Compare as arbitrary-precision integers via python3: a shell
+# -gt silently wraps on values beyond the shell's integer range
+# (Fable 7961809459 nit).
+if python3 -c "import sys; sys.exit(0 if $SIZE_MAX > $MAX_BYTES else 1)"; then
   fail "download size MAX $SIZE_MAX bytes exceeds the 150 MB limit"
 fi
 echo "OK: download size within the 150 MB limit"
