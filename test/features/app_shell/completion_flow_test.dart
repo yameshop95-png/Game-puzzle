@@ -8,11 +8,9 @@
 //
 // The database is a real file through two opens, per the
 // S1-02 pattern (SA-DB-5) — INT-CS-03 reopens the same file
-// to prove restart persistence. Drags follow the S1-04 §8
-// geometry and read board state through the painter, exactly
-// like the WID-JP tests; the tray order comes from the app
-// (unseeded in tests), so helpers read it from the painter
-// instead of assuming a seed.
+// to prove restart persistence. Drags follow PLAY-1
+// section 2.13(C) (real rects/controls, colour order
+// read live from the painter, never a seed).
 import 'dart:convert';
 import 'dart:io';
 
@@ -29,6 +27,7 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/play1_widget_helper.dart';
 
 /// A [ProgressDao] that records every markSolved call and
 /// then performs it for real.
@@ -117,46 +116,6 @@ void _useEmulatorSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
-
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-}
-
-double _trayScroll = 0;
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
-
-double _scrollForSlot(WidgetTester tester, int slot) {
-  final contentCenter = 16 + _cell(tester) * (slot + 0.5);
-  final maxScroll = _cell(tester) * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  return desired.clamp(0.0, maxScroll);
-}
-
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final target = _scrollForSlot(tester, slot);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
-
 JigsawBoardPainter _painter(WidgetTester tester) {
   final paint = tester.widget<CustomPaint>(
     find.byKey(const ValueKey('jigsaw-board-painter')),
@@ -164,27 +123,33 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   return paint.painter! as JigsawBoardPainter;
 }
 
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
-  await _scrollTrayTo(tester, slot);
-  final gesture = await tester.startGesture(_slotCenter(tester, slot));
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
+
+/// PLAY-1 section 2.13(C), helper/toạ độ only: no 112 dp
+/// strip, long-press, recomputed geometry or assumed
+/// order. The fresh colour deal is waited out, the piece
+/// is revealed through the real controls and dragged by
+/// real pointer (lift inverted) to the real semantics
+/// rect of its still-empty home cell; the 260 ms M
+/// compaction slide is waited out before later rects.
+/// Flow intent and every assertion are unchanged.
+Future<void> _dragHomePlay1(WidgetTester tester, int pieceId) async {
+  final handle = tester.ensureSemantics();
+  try {
+    await waitPlay1Dealt(tester);
+    final home = _painter(tester).board.homeOf(pieceId);
+    await dragTrayPieceToCentre(
+      tester,
+      pieceId,
+      emptyCellRect(tester, home.row, home.col).center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+  } finally {
+    handle.dispose();
+  }
 }
 
-/// Places one piece on its home cell, reading the tray slot
-/// and the home cell from the live painter state.
-Future<void> _placeHome(WidgetTester tester, int pieceId) async {
-  final painter = _painter(tester);
-  final home = painter.board.homeOf(pieceId);
-  await _dragFromTray(
-    tester,
-    painter.trayOrder.indexOf(pieceId),
-    _cellCenter(tester, home.row, home.col),
-  );
-}
+Future<void> _placeHome(WidgetTester tester, int pieceId) =>
+    _dragHomePlay1(tester, pieceId);
 
 /// drift answers from a background isolate; give the real
 /// event loop a turn so pending DB work lands, then settle.
@@ -196,7 +161,6 @@ Future<void> _pumpReal(WidgetTester tester) async {
 }
 
 Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
-  _trayScroll = 0;
   await tester.pumpWidget(
     MyApp(
       dao: dao,

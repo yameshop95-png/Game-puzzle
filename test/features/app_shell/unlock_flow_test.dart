@@ -26,6 +26,8 @@ import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
 import 'package:game_puzzle/services/game_config.dart';
 
+import '../../helpers/play1_widget_helper.dart';
+
 /// One manifest record with the full key set the S1-01
 /// parser requires; only image_id varies.
 Map<String, dynamic> _record(String id) {
@@ -394,16 +396,15 @@ void main() {
       await _pumpReal(tester);
       expect(find.byType(JigsawPlayScreen), findsOneWidget);
 
-      // Solve the 3x3 by dragging every piece home; the
-      // geometry and painter reads are the INT-CS pattern
-      // from completion_flow_test.
-      double boardSide =
-          tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-      double cell = boardSide / 3;
-      Offset cellCenter(int row, int col) =>
-          Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-      var trayScroll = 0.0;
-      double trayCenterY = 56 + boardSide + 8 + 56;
+      // Solve the 3x3 by dragging every piece home.
+      // PLAY-1 section 2.13(C), helper/toạ độ only:
+      // fresh colour deal waited out, real controls
+      // reveal each piece, real-pointer drag (lift
+      // inverted) to the real semantics rect of its
+      // still-empty home cell, 260 ms M compaction
+      // waited out. No 112 dp strip, long-press,
+      // recomputed geometry or assumed order; flow
+      // intent and assertions unchanged.
       JigsawBoardPainter painter() =>
           tester
                   .widget<CustomPaint>(
@@ -411,37 +412,20 @@ void main() {
                   )
                   .painter!
               as JigsawBoardPainter;
-      Future<void> scrollTrayTo(int slot) async {
-        final contentCenter = 16 + cell * (slot + 0.5);
-        final maxScroll = cell * 9 - boardSide;
-        final desired = (contentCenter - (16 + boardSide / 2)).clamp(
-          0.0,
-          maxScroll,
-        );
-        final delta = desired - trayScroll;
-        if (delta == 0) return;
-        final gesture = await tester.startGesture(
-          Offset(16 + boardSide / 2, trayCenterY),
-        );
-        await gesture.moveBy(Offset(-delta, 0));
-        await tester.pump();
-        await gesture.up();
-        await tester.pump();
-        trayScroll = desired;
-      }
-
-      for (var piece = 0; piece < 9; piece++) {
-        final p = painter();
-        final home = p.board.homeOf(piece);
-        final slot = p.trayOrder.indexOf(piece);
-        await scrollTrayTo(slot);
-        final from = Offset(16 + cell * (slot + 0.5) - trayScroll, trayCenterY);
-        final gesture = await tester.startGesture(from);
-        await tester.pump(const Duration(milliseconds: 600));
-        await gesture.moveTo(cellCenter(home.row, home.col));
-        await tester.pump();
-        await gesture.up();
-        await tester.pump();
+      final semantics = tester.ensureSemantics();
+      try {
+        await waitPlay1Dealt(tester);
+        for (var piece = 0; piece < 9; piece++) {
+          final home = painter().board.homeOf(piece);
+          await dragTrayPieceToCentre(
+            tester,
+            piece,
+            emptyCellRect(tester, home.row, home.col).center,
+          );
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      } finally {
+        semantics.dispose();
       }
       expect(painter().board.isComplete, isTrue);
       await _pumpReal(tester);

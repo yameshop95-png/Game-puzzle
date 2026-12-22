@@ -36,6 +36,7 @@ import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_store.dart';
+import '../helpers/play1_widget_helper.dart';
 
 Future<void> _loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -384,6 +385,13 @@ void main() {
   });
 
   testWidgets('UI2-T5-13 jigsaw_play_dark', (tester) async {
+    // PLAY-1 erratum lat F section 2.13(C) point 1:
+    // display.size equals this case's surface (the
+    // 390x844 surface shot() sets) and is restored in
+    // tearDown. The shared shot() itself stays
+    // byte-unchanged, per the erratum.
+    tester.view.display.size = const Size(390, 844);
+    addTearDown(tester.view.display.resetSize);
     await shot(
       tester,
       JigsawPlayScreen(
@@ -393,6 +401,10 @@ void main() {
       ),
       dark: true,
     );
+    // PLAY-1 sections 2.7 and 2.13(A)(5): the fresh deal
+    // lands after decode, off the UI isolate; capture the
+    // dealt board, never whatever a fixed 30 ms caught.
+    await waitPlay1Dealt(tester);
     await expectLater(
       find.byType(JigsawPlayScreen),
       matchesGoldenFile('../goldens/jigsaw_play_dark.png'),

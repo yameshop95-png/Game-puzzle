@@ -1,141 +1,131 @@
-# persistence_restart.yaml — S1-05 (contract harness/contracts/S1-05.md §8, SA-S5-7)
+# persistence_restart.yaml -- PLAY-1 rewrite (contract
+# harness/contracts/PLAY-1.md sections 2.12/2.13(A)(C)),
+# replacing the S1-05/S3-09a seed-42 flow.
 #
-# Solve puzzle a1p1, stop the app, relaunch, and check the
-# Animals card shows the solve (persistence across restart).
+# Solve puzzle a1p1 (animals/1, grid 3), stop the app,
+# relaunch, and check the Animals card shows the solve
+# (persistence across restart). Intent unchanged.
 #
-# Requires: --dart-define=GAME_SEED=42, puzzle a1p1 (animals/1)
-# Build the app with that define before running this flow,
-# e.g. flutter build apk --debug --dart-define=GAME_SEED=42
-# and install it on the emulator first.
+# No GAME_SEED and no test-only back door: a fresh game
+# deals by the one warm/cold colour rule (2.13(A)), and
+# for the shipped a1p1 asset at grid 3 that order is
+# pinned by locked test PLAY-T1-C05 as
+#   tray_order = [1, 2, 0, 4, 8, 7, 5, 6, 3]  (slot -> id)
+# If the asset or the formula changes, C05 goes red by
+# name and this flow must be re-derived, never patched
+# to green. GAME_SEED now only feeds the decode-failure
+# fallback, so the build needs no define:
+#   flutter build apk --debug   (or release), install,
+#   then run this flow on a PORTRAIT phone/emulator
+#   (a1p1 is focal-crop square, so portrait is the M
+#   bottom strip; landscape grid is a different surface
+#   and is not claimed here).
 #
-# Play mechanism (S3-09a, replacing the SA-S5-7 drag
-# geometry): tap-to-place on the S2-04 Semantics labels.
-# A tray piece carries the label "Piece N, in tray, not
-# placed" (N = TrayOrder position + 1, constant for the
-# whole board), an empty cell "Empty cell, row R column
-# C", and a placed piece "Piece N, row R column C,
-# placed correctly" (1-based row/column). Tapping the
-# tray piece selects it; tapping the cell places it.
+# Why there are no swipes: a tray piece's semantics
+# number is its index in the full tray_order + 1, stable
+# under compaction (2.12). The M strip has no holes --
+# placing a piece slides the rest forward (260 ms), so
+# placing Piece 1, then 2, ... in number order always
+# leaves the next piece at the FRONT of the strip, fully
+# visible at offset 0. The old flow's fixed-slot swipe
+# geometry (900,1168)->(200,1168) is therefore deleted,
+# not re-tuned. waitForAnimationToEnd after each place
+# keeps the next tap off a still-sliding piece.
 #
-# The tray does NOT reflow when a piece is placed: slot
-# centres stay on the full TrayOrder index, centre =
-# 191 + 349*s - scroll in device px (1080x2340,
-# density 160). One tray swipe (900, 1168) -> (200,
-# 1168), 300 ms, moves the scroll about 700 px:
-#   scroll 0    -> slots 0-2 visible
-#   scroll ~700 -> slots 3-4, centres 539 and 888
-#   scroll ~1400 -> slots 5-6, centres 537 and 886
-#   scroll 2096 (max) -> slots 7-8, centres 540 and 889
-# A scroll swipe is inserted before steps 4, 6 and 8,
-# and every piece tap is gated by an assertVisible on
-# its tray label.
+# Labels (unchanged semantics): "Piece N, in tray, not
+# placed", "Empty cell, row R column C", "Piece N, row R
+# column C, placed correctly" (1-based). Tap-to-place is
+# kept by 2.12 (tap piece = select, tap empty cell =
+# place). Homes: Piece 1 (id 1) r1c2, 2 (2) r1c3,
+# 3 (0) r1c1, 4 (4) r2c2, 5 (8) r3c3, 6 (7) r3c2,
+# 7 (5) r2c3, 8 (6) r3c1, 9 (3) r2c1.
 #
-# Tray order with GAME_SEED=42 is deterministic:
-# TrayOrder = [3, 4, 8, 0, 2, 1, 5, 6, 7] (slot -> id).
-# Pieces are placed in slot order; homes (row, column):
-#   Piece 1 (id 3) -> row 2, column 1
-#   Piece 2 (id 4) -> row 2, column 2
-#   Piece 3 (id 8) -> row 3, column 3
-#   Piece 4 (id 0) -> row 1, column 1
-#   Piece 5 (id 2) -> row 1, column 3
-#   Piece 6 (id 1) -> row 1, column 2
-#   Piece 7 (id 5) -> row 2, column 3
-#   Piece 8 (id 6) -> row 3, column 1
-#   Piece 9 (id 7) -> row 3, column 2
+# NOT YET RUN on a real device/emulator (PLAY-1 feat does
+# not exist yet; on the pre-PLAY-1 screen the colour
+# order and compaction are absent, so this flow is red
+# by design). It is not evidence until run green on the
+# feat build -- contract 2.13(C).
 appId: com.paperfox.game_puzzle
 ---
 - launchApp:
     clearState: true
 - assertVisible: "Animals theme, locked"
 - tapOn: "Animals theme, locked"
-# S3-04 (SA-PS-9): the theme tap now lands on the puzzle
-# select screen first — one extra mechanical tap on the
-# puzzle card. The finder is the card's Semantics label:
-# the band text sits inside ExcludeSemantics, so only
-# "Puzzle 1, Weaning the Calves" exists in the tree
-# (verdict 7343293321); the play segment below
-# uses tap-to-place (S3-09a).
+# Theme tap lands on puzzle select first (S3-04): the
+# card's Semantics label is the only finder in the tree.
 - tapOn: "Puzzle 1, Weaning the Calves"
-# S2-01 (SA-WP-1): the theme tap now lands on the mode
-# select screen (which shows the title), so one extra
-# mechanical tap picks Jigsaw; the drag geometry below
-# is unchanged (contract S2-01 §14).
+# Then mode select (S2-01): pick Jigsaw.
 - assertVisible: "Weaning the Calves"
 - tapOn: "Jigsaw"
 
-# --- Piece 1 (slot 0) -> home row 2, column 1
+# --- Piece 1 (id 1, front of the M strip) -> row 1, column 2
 - assertVisible: "Piece 1, in tray, not placed"
+- waitForAnimationToEnd
 - tapOn:
     text: "Piece 1, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 2 column 1"
+    text: "Empty cell, row 1 column 2"
     retryTapIfNoChange: false
-- assertVisible: "Piece 1, row 2 column 1, placed correctly"
+- assertVisible: "Piece 1, row 1 column 2, placed correctly"
+- waitForAnimationToEnd
 
-# --- Piece 2 (slot 1) -> home row 2, column 2
+# --- Piece 2 (id 2, front of the M strip) -> row 1, column 3
 - assertVisible: "Piece 2, in tray, not placed"
 - tapOn:
     text: "Piece 2, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 2 column 2"
+    text: "Empty cell, row 1 column 3"
     retryTapIfNoChange: false
-- assertVisible: "Piece 2, row 2 column 2, placed correctly"
+- assertVisible: "Piece 2, row 1 column 3, placed correctly"
+- waitForAnimationToEnd
 
-# --- Piece 3 (slot 2) -> home row 3, column 3
+# --- Piece 3 (id 0, front of the M strip) -> row 1, column 1
 - assertVisible: "Piece 3, in tray, not placed"
 - tapOn:
     text: "Piece 3, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 3 column 3"
+    text: "Empty cell, row 1 column 1"
     retryTapIfNoChange: false
-- assertVisible: "Piece 3, row 3 column 3, placed correctly"
+- assertVisible: "Piece 3, row 1 column 1, placed correctly"
+- waitForAnimationToEnd
 
-# --- Scroll the tray forward (~700 px)
-- swipe:
-    start: "900, 1168"
-    end: "200, 1168"
-    duration: 300
-
-# --- Piece 4 (slot 3) -> home row 1, column 1
+# --- Piece 4 (id 4, front of the M strip) -> row 2, column 2
 - assertVisible: "Piece 4, in tray, not placed"
 - tapOn:
     text: "Piece 4, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 1 column 1"
+    text: "Empty cell, row 2 column 2"
     retryTapIfNoChange: false
-- assertVisible: "Piece 4, row 1 column 1, placed correctly"
+- assertVisible: "Piece 4, row 2 column 2, placed correctly"
+- waitForAnimationToEnd
 
-# --- Piece 5 (slot 4) -> home row 1, column 3
+# --- Piece 5 (id 8, front of the M strip) -> row 3, column 3
 - assertVisible: "Piece 5, in tray, not placed"
 - tapOn:
     text: "Piece 5, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 1 column 3"
+    text: "Empty cell, row 3 column 3"
     retryTapIfNoChange: false
-- assertVisible: "Piece 5, row 1 column 3, placed correctly"
+- assertVisible: "Piece 5, row 3 column 3, placed correctly"
+- waitForAnimationToEnd
 
-# --- Scroll the tray forward (~700 px)
-- swipe:
-    start: "900, 1168"
-    end: "200, 1168"
-    duration: 300
-
-# --- Piece 6 (slot 5) -> home row 1, column 2
+# --- Piece 6 (id 7, front of the M strip) -> row 3, column 2
 - assertVisible: "Piece 6, in tray, not placed"
 - tapOn:
     text: "Piece 6, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 1 column 2"
+    text: "Empty cell, row 3 column 2"
     retryTapIfNoChange: false
-- assertVisible: "Piece 6, row 1 column 2, placed correctly"
+- assertVisible: "Piece 6, row 3 column 2, placed correctly"
+- waitForAnimationToEnd
 
-# --- Piece 7 (slot 6) -> home row 2, column 3
+# --- Piece 7 (id 5, front of the M strip) -> row 2, column 3
 - assertVisible: "Piece 7, in tray, not placed"
 - tapOn:
     text: "Piece 7, in tray, not placed"
@@ -144,14 +134,9 @@ appId: com.paperfox.game_puzzle
     text: "Empty cell, row 2 column 3"
     retryTapIfNoChange: false
 - assertVisible: "Piece 7, row 2 column 3, placed correctly"
+- waitForAnimationToEnd
 
-# --- Scroll the tray forward (~700 px)
-- swipe:
-    start: "900, 1168"
-    end: "200, 1168"
-    duration: 300
-
-# --- Piece 8 (slot 7) -> home row 3, column 1
+# --- Piece 8 (id 6, front of the M strip) -> row 3, column 1
 - assertVisible: "Piece 8, in tray, not placed"
 - tapOn:
     text: "Piece 8, in tray, not placed"
@@ -160,16 +145,16 @@ appId: com.paperfox.game_puzzle
     text: "Empty cell, row 3 column 1"
     retryTapIfNoChange: false
 - assertVisible: "Piece 8, row 3 column 1, placed correctly"
+- waitForAnimationToEnd
 
-# --- Piece 9 (slot 8) -> home row 3, column 2
+# --- Piece 9 (id 3, front of the M strip) -> row 2, column 1
 - assertVisible: "Piece 9, in tray, not placed"
 - tapOn:
     text: "Piece 9, in tray, not placed"
     retryTapIfNoChange: false
 - tapOn:
-    text: "Empty cell, row 3 column 2"
+    text: "Empty cell, row 2 column 1"
     retryTapIfNoChange: false
-
 
 # --- Completion screen (pushed after markSolved resolves)
 - assertVisible: "Completed"
