@@ -1,0 +1,603 @@
+/// The geometry of the vintage play screen (design mock
+/// "Ban chot v 22/12 e").
+///
+/// One [VintageLayout] is computed per build from the
+/// screen size, the system insets, the grid size and
+/// the text scale. The painters, the pointer machine,
+/// the semantics overlay, Preview and the widgets on
+/// top all read the same object, so two copies of the
+/// arithmetic can never drift apart (the rule the
+/// current play screen already follows with its own
+/// layout object).
+///
+/// Every number here is the mock's number. Where the
+/// mock is silent (tablets, very short windows) the
+/// same formulas run with a floor or a cap, noted on
+/// the line.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui';
+
+class VintageLayout {
+  VintageLayout._({
+    required this.size,
+    required this.landscape,
+    required this.gridSize,
+    required this.safeRect,
+    required this.menuRect,
+    required this.titleRect,
+    required this.matRect,
+    required this.boardRect,
+    required this.cell,
+    required this.previewCenter,
+    required this.badgeCenter,
+    required this.hintCenter,
+    required this.labelTop,
+    required this.labelHeight,
+    required this.controlWidth,
+    required this.trayRect,
+    required this.trayFrameRect,
+    required this.wellRect,
+    required this.slotWidth,
+    required this.slotHeight,
+    required this.pieceCore,
+    required this.arrowBackRect,
+    required this.arrowForwardRect,
+    required this.scrollBarRect,
+    required this.doneMatRect,
+    required this.storyRect,
+    required this.doneBadgeCenter,
+  });
+
+  /// Diameter of the count badge.
+  static const double badgeDiameter = 64;
+
+  /// Diameter of the Preview and Hint buttons.
+  static const double controlDiameter = 48;
+
+  /// The smallest touch target anywhere on the screen.
+  static const double touchFloor = 48;
+
+  /// Padding of the paper mat around the board.
+  static const double matPadding = 6;
+
+  /// Gap between tray slots.
+  static const double _landscapeSlotGap = 8;
+  static const double _portraitSlotGap = 6;
+
+  /// Height of the arrow bands at the top and the
+  /// bottom of the landscape tray.
+  static const double arrowBand = 44;
+
+  /// Height of the portrait top bar.
+  static const double portraitTopBar = 52;
+
+  /// The whole screen the layout was computed for.
+  final Size size;
+
+  /// True for the landscape arrangement (menu and
+  /// title on the left, board in the middle, controls
+  /// and a two-column tray on the right); false for
+  /// the portrait arrangement (title bar, board,
+  /// controls row, one-row tray).
+  final bool landscape;
+
+  final int gridSize;
+
+  /// The screen minus the insets the mock keeps clear.
+  final Rect safeRect;
+
+  /// The visible menu button: 48 in landscape (top
+  /// left), 40 in portrait (top right).
+  final Rect menuRect;
+
+  /// Where the painting's name block sits: the left
+  /// column in landscape, the middle of the top bar in
+  /// portrait.
+  final Rect titleRect;
+
+  /// The paper mat (board plus [matPadding]).
+  final Rect matRect;
+
+  /// The square board.
+  final Rect boardRect;
+
+  /// Side of one board cell.
+  final double cell;
+
+  /// Centres of the three controls above the tray.
+  final Offset previewCenter;
+  final Offset badgeCenter;
+  final Offset hintCenter;
+
+  /// Top and height of the "Preview" / "Hint" labels
+  /// under the two buttons.
+  final double labelTop;
+  final double labelHeight;
+
+  /// Width each of the two labelled controls may use.
+  final double controlWidth;
+
+  /// The wooden tray, its inner frame and the bed the
+  /// pieces lie in (the clip for tray pieces).
+  final Rect trayRect;
+  final Rect trayFrameRect;
+  final Rect wellRect;
+
+  /// Size of one tray slot, and the size a piece body
+  /// is drawn at inside it (at least 56 in landscape,
+  /// at least 48 in portrait, as in the mock).
+  final double slotWidth;
+  final double slotHeight;
+  final double pieceCore;
+
+  /// The "earlier pieces" and "more pieces" arrows:
+  /// up and down in landscape, left and right in
+  /// portrait. These are the drawn rects; the touch
+  /// targets are grown to [touchFloor].
+  final Rect arrowBackRect;
+  final Rect arrowForwardRect;
+
+  /// The portrait tray's scroll bar track; null in
+  /// landscape (the mock uses arrows only there).
+  final Rect? scrollBarRect;
+
+  /// At 100%: where the mat ends up, where the story
+  /// panel sits and where the badge comes to rest (the
+  /// panel's top right corner).
+  final Rect doneMatRect;
+  final Rect storyRect;
+  final Offset doneBadgeCenter;
+
+  /// Number of tray slots across the scroll axis: two
+  /// columns in landscape, one row in portrait.
+  int get trayCross => landscape ? 2 : 1;
+
+  /// The rect of tray slot [index] (an index into the
+  /// list of pieces still in the tray) at scroll
+  /// offset [scroll].
+  Rect slotRect(int index, double scroll) {
+    if (landscape) {
+      final column = index % 2;
+      final row = index ~/ 2;
+      return Rect.fromLTWH(
+        wellRect.left + 8 + column * (slotWidth + _landscapeSlotGap),
+        wellRect.top +
+            arrowBand +
+            row * (slotHeight + _landscapeSlotGap) -
+            scroll,
+        slotWidth,
+        slotHeight,
+      );
+    }
+    return Rect.fromLTWH(
+      wellRect.left + 8 + index * (slotWidth + _portraitSlotGap) - scroll,
+      wellRect.top + 6,
+      slotWidth,
+      slotHeight,
+    );
+  }
+
+  /// The furthest the tray may scroll with [count]
+  /// pieces in it.
+  double maxTrayScroll(int count) {
+    if (count <= 0) return 0;
+    if (landscape) {
+      final rows = (count + 1) ~/ 2;
+      final content =
+          arrowBand +
+          rows * slotHeight +
+          (rows - 1) * _landscapeSlotGap +
+          arrowBand;
+      return math.max(0.0, content - wellRect.height);
+    }
+    final content = 8 + count * slotWidth + (count - 1) * _portraitSlotGap + 8;
+    return math.max(0.0, content - wellRect.width);
+  }
+
+  /// How far one press of an arrow moves the tray:
+  /// seven tenths of what is visible, as in the mock.
+  double get arrowStep => (landscape ? wellRect.height : wellRect.width) * 0.7;
+
+  /// The touch target of an arrow: the drawn rect
+  /// grown to the 48 floor, kept inside the tray.
+  Rect arrowTouchRect(Rect drawn) {
+    final grownHeight = math.max(drawn.height, touchFloor);
+    final grownWidth = math.max(drawn.width, touchFloor);
+    final rect = Rect.fromCenter(
+      center: drawn.center,
+      width: grownWidth,
+      height: grownHeight,
+    );
+    final dx = rect.left < trayRect.left
+        ? trayRect.left - rect.left
+        : (rect.right > trayRect.right ? trayRect.right - rect.right : 0.0);
+    final dy = rect.top < trayRect.top
+        ? trayRect.top - rect.top
+        : (rect.bottom > trayRect.bottom ? trayRect.bottom - rect.bottom : 0.0);
+    return rect.shift(Offset(dx, dy));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is VintageLayout &&
+      other.size == size &&
+      other.landscape == landscape &&
+      other.gridSize == gridSize &&
+      other.safeRect == safeRect &&
+      other.matRect == matRect &&
+      other.trayRect == trayRect &&
+      other.wellRect == wellRect &&
+      other.slotWidth == slotWidth &&
+      other.slotHeight == slotHeight &&
+      other.pieceCore == pieceCore &&
+      other.labelHeight == labelHeight &&
+      other.storyRect == storyRect &&
+      other.doneMatRect == doneMatRect;
+
+  @override
+  int get hashCode => Object.hash(
+    size,
+    landscape,
+    gridSize,
+    safeRect,
+    matRect,
+    trayRect,
+    wellRect,
+    slotWidth,
+    slotHeight,
+    pieceCore,
+    labelHeight,
+    storyRect,
+    doneMatRect,
+  );
+}
+
+/// Computes the layout for a screen of [size] with
+/// system insets [left]/[top]/[right]/[bottom], a
+/// [gridSize] x [gridSize] board and the chrome text
+/// scale [labelScale] (the factor applied to the two
+/// button labels, already capped by the screen).
+VintageLayout vintageLayoutFor({
+  required Size size,
+  required int gridSize,
+  double insetLeft = 0,
+  double insetTop = 0,
+  double insetRight = 0,
+  double insetBottom = 0,
+  double labelScale = 1,
+}) {
+  final landscape = size.width > size.height;
+  return landscape
+      ? _landscape(
+          size,
+          gridSize,
+          insetLeft,
+          insetTop,
+          insetRight,
+          insetBottom,
+          labelScale,
+        )
+      : _portrait(
+          size,
+          gridSize,
+          insetLeft,
+          insetTop,
+          insetRight,
+          insetBottom,
+          labelScale,
+        );
+}
+
+double _atLeast(double value, double floor) => value < floor ? floor : value;
+
+/// Height of the label line under Preview and Hint:
+/// the mock's 14 px text on one line, scaled.
+double _labelHeight(double labelScale) => (16 * labelScale).ceilToDouble();
+
+VintageLayout _landscape(
+  Size size,
+  int gridSize,
+  double insetLeft,
+  double insetTop,
+  double insetRight,
+  double insetBottom,
+  double labelScale,
+) {
+  // The mock keeps 14 clear on each side, 8 on top
+  // and 10 at the bottom, or the device's own insets
+  // when those are larger.
+  final safe = Rect.fromLTRB(
+    _atLeast(insetLeft, 14),
+    _atLeast(insetTop, 8),
+    size.width - _atLeast(insetRight, 14),
+    size.height - _atLeast(insetBottom, 10),
+  );
+  final w = _atLeast(safe.width, 0);
+  final h = _atLeast(safe.height, 0);
+
+  // The tray is a quarter of the width: 211 on the
+  // mock's phone. It may grow on wide screens so the
+  // pieces keep pace with the board (cap 340: the
+  // mock does not draw tablets).
+  final trayWidth = (w * 0.25).clamp(211.0, 340.0);
+  const gaps = 26.0;
+  // The left column is 128 at least. Only on a short,
+  // narrow screen (16:9 phones and smaller, which the
+  // mock does not draw), where that would leave a
+  // small board, does the column give way: first to
+  // 96, and if the board is still under 240, to the
+  // menu button alone (62) — and then the name is
+  // left out (see titleRect below).
+  var side = math.min(h, w - trayWidth - gaps - 128);
+  if (side < math.min(h, 280.0)) {
+    side = math.min(math.min(h, 280.0), w - trayWidth - gaps - 96);
+  }
+  if (side < math.min(h, 240.0)) {
+    side = math.min(math.min(h, 240.0), w - trayWidth - gaps - 62);
+  }
+  side = _atLeast(side.floorToDouble(), 0);
+  final columnLeft = w - trayWidth - gaps - side;
+
+  final matRect = Rect.fromLTWH(
+    safe.left + columnLeft + 13,
+    safe.top + (h - side) / 2,
+    side,
+    side,
+  );
+  final boardRect = matRect.deflate(VintageLayout.matPadding);
+  final cell = boardRect.width / gridSize;
+
+  final menuRect = Rect.fromLTWH(safe.left, safe.top, 48, 48);
+  // The name block is centred in the column under the
+  // menu (60 from the top, 8 from the bottom).
+  // Under 96 there is no room for a name.
+  final titleRect = columnLeft < 96
+      ? Rect.zero
+      : Rect.fromLTRB(
+          safe.left,
+          safe.top + 60,
+          safe.left + columnLeft,
+          safe.bottom - 8,
+        );
+
+  final rightLeft = safe.left + columnLeft + 13 + side + 13;
+  final labelHeight = _labelHeight(labelScale);
+  // Button 48 under an 8 margin, 3 gap, then the label.
+  final controlsHeight = 8 + 48 + 3 + labelHeight;
+  final discY = safe.top + 8 + 24;
+  final previewCenter = Offset(rightLeft + 2 + 31, discY);
+  final hintCenter = Offset(rightLeft + trayWidth - 2 - 31, discY);
+  final badgeCenter = Offset(rightLeft + trayWidth / 2, safe.top + 32);
+
+  final trayRect = Rect.fromLTRB(
+    rightLeft,
+    safe.top + controlsHeight + 8,
+    rightLeft + trayWidth,
+    safe.bottom,
+  );
+  final trayFrameRect = trayRect.deflate(7);
+  final wellRect = trayFrameRect.deflate(1.5);
+  final slotWidth = _atLeast((wellRect.width - 16 - 8) / 2, 1);
+  final core = _atLeast((slotWidth / 1.5).floorToDouble(), 56);
+  final slotHeight = (core * 1.5).ceilToDouble();
+
+  final arrowBack = Rect.fromLTWH(
+    wellRect.left,
+    wellRect.top,
+    wellRect.width,
+    VintageLayout.arrowBand,
+  );
+  final arrowForward = Rect.fromLTWH(
+    wellRect.left,
+    wellRect.bottom - VintageLayout.arrowBand,
+    wellRect.width,
+    VintageLayout.arrowBand,
+  );
+
+  // 100%: the painting moves left, next to the menu,
+  // and the story takes the right; both the same
+  // width, 13 apart, centred top to bottom. The tray
+  // is gone, so the painting may be larger than the
+  // board was. On a very short screen the story keeps
+  // 320 of height so the text stays readable.
+  const left = 60.0;
+  final p = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
+  final storyInset = _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
+  final extra = _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
+  final doneMatRect = Rect.fromLTWH(
+    safe.left + left + extra,
+    safe.top + (h - p) / 2,
+    p,
+    p,
+  );
+  final storyRect = Rect.fromLTRB(
+    safe.left + left + extra + p + 13,
+    safe.top + storyInset,
+    safe.right - extra,
+    safe.bottom - storyInset,
+  );
+  final doneBadgeCenter = Offset(
+    storyRect.right - 12 - 32,
+    storyRect.top + 6 + 32,
+  );
+
+  return VintageLayout._(
+    size: size,
+    landscape: true,
+    gridSize: gridSize,
+    safeRect: safe,
+    menuRect: menuRect,
+    titleRect: titleRect,
+    matRect: matRect,
+    boardRect: boardRect,
+    cell: cell,
+    previewCenter: previewCenter,
+    badgeCenter: badgeCenter,
+    hintCenter: hintCenter,
+    labelTop: safe.top + 8 + 48 + 3,
+    labelHeight: labelHeight,
+    controlWidth: 62,
+    trayRect: trayRect,
+    trayFrameRect: trayFrameRect,
+    wellRect: wellRect,
+    slotWidth: slotWidth,
+    slotHeight: slotHeight,
+    pieceCore: core,
+    arrowBackRect: arrowBack,
+    arrowForwardRect: arrowForward,
+    scrollBarRect: null,
+    doneMatRect: doneMatRect,
+    storyRect: storyRect,
+    doneBadgeCenter: doneBadgeCenter,
+  );
+}
+
+VintageLayout _portrait(
+  Size size,
+  int gridSize,
+  double insetLeft,
+  double insetTop,
+  double insetRight,
+  double insetBottom,
+  double labelScale,
+) {
+  // 8 clear on each side, 10 on top and at the
+  // bottom, or the device's own insets when larger.
+  final safe = Rect.fromLTRB(
+    _atLeast(insetLeft, 8),
+    _atLeast(insetTop, 10),
+    size.width - _atLeast(insetRight, 8),
+    size.height - _atLeast(insetBottom, 10),
+  );
+  final w = _atLeast(safe.width, 0);
+  final h = _atLeast(safe.height, 0);
+  const topBar = VintageLayout.portraitTopBar;
+  const g = 12.0;
+
+  // The tray shows three pieces across. A piece body
+  // is never under 48; on wide screens it stops
+  // growing at 120 so the tray does not eat the board
+  // (the mock does not draw tablets).
+  final inner = w - 14 - 3 - 16;
+  final slotWidth = _atLeast(((inner - 12) / 3).floorToDouble(), 1);
+  final core = (slotWidth / 1.54).floorToDouble().clamp(48.0, 120.0);
+  final wellHeight = (core * 1.54).ceilToDouble() + 12;
+  const navHeight = 52.0;
+  final trayHeight = 14 + 3 + wellHeight + navHeight;
+
+  final labelHeight = _labelHeight(labelScale);
+  final controlsHeight = 8 + 48 + 3 + labelHeight;
+
+  final boardSide = _atLeast(
+    math
+        .min(w - 12, h - topBar - controlsHeight - 8 - trayHeight - 2 * g - 12)
+        .floorToDouble(),
+    0,
+  );
+  final matSide = boardSide + 2 * VintageLayout.matPadding;
+  // What is left over is shared by the two gaps above
+  // and below the mat.
+  final spare = _atLeast(
+    h - topBar - matSide - controlsHeight - 8 - trayHeight,
+    0,
+  );
+  final matRect = Rect.fromLTWH(
+    safe.left + (w - matSide) / 2,
+    safe.top + topBar + spare / 2,
+    matSide,
+    matSide,
+  );
+  final boardRect = matRect.deflate(VintageLayout.matPadding);
+  final cell = boardRect.width / gridSize;
+
+  final menuRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  final titleRect = Rect.fromLTRB(
+    safe.left + 44,
+    safe.top,
+    safe.right - 44,
+    safe.top + topBar,
+  );
+
+  final trayRect = Rect.fromLTWH(
+    safe.left,
+    safe.bottom - trayHeight,
+    w,
+    trayHeight,
+  );
+  final controlsTop = trayRect.top - 8 - controlsHeight;
+  final discY = controlsTop + 8 + 24;
+  final previewCenter = Offset(safe.left + 18 + 33, discY);
+  final hintCenter = Offset(safe.right - 18 - 33, discY);
+  final badgeCenter = Offset(safe.left + w / 2, controlsTop + 32);
+
+  final trayFrameRect = trayRect.deflate(7);
+  final framed = trayFrameRect.deflate(1.5);
+  final wellRect = Rect.fromLTWH(
+    framed.left,
+    framed.top,
+    framed.width,
+    wellHeight,
+  );
+  final navTop = wellRect.bottom;
+  final arrowBack = Rect.fromLTWH(framed.left + 8, navTop + 6, 52, 38);
+  final arrowForward = Rect.fromLTWH(framed.right - 8 - 52, navTop + 6, 52, 38);
+  final scrollBarRect = Rect.fromLTRB(
+    arrowBack.right + 12,
+    arrowBack.center.dy - 3,
+    arrowForward.left - 12,
+    arrowBack.center.dy + 3,
+  );
+
+  // 100%: the painting rises under the top bar and
+  // shrinks if needed; the story takes about 52% of
+  // the height, never under 300.
+  final storyMin = math.max(300.0, (h * 0.52).roundToDouble());
+  final scale = matSide <= 0
+      ? 1.0
+      : ((h - topBar - 2 * g - storyMin) / matSide).clamp(0.0, 1.0);
+  final doneSide = matSide * scale;
+  final doneMatRect = Rect.fromLTWH(
+    safe.left + (w - doneSide) / 2,
+    safe.top + topBar + g,
+    doneSide,
+    doneSide,
+  );
+  final storyTop = math.min(safe.top + topBar + g + doneSide + g, safe.bottom);
+  final storyRect = Rect.fromLTRB(safe.left, storyTop, safe.right, safe.bottom);
+  final doneBadgeCenter = Offset(
+    storyRect.right - 10 - 34,
+    storyRect.top + 6 + 32,
+  );
+
+  return VintageLayout._(
+    size: size,
+    landscape: false,
+    gridSize: gridSize,
+    safeRect: safe,
+    menuRect: menuRect,
+    titleRect: titleRect,
+    matRect: matRect,
+    boardRect: boardRect,
+    cell: cell,
+    previewCenter: previewCenter,
+    badgeCenter: badgeCenter,
+    hintCenter: hintCenter,
+    labelTop: controlsTop + 8 + 48 + 3,
+    labelHeight: labelHeight,
+    controlWidth: 66,
+    trayRect: trayRect,
+    trayFrameRect: trayFrameRect,
+    wellRect: wellRect,
+    slotWidth: slotWidth,
+    slotHeight: wellHeight - 12,
+    pieceCore: core,
+    arrowBackRect: arrowBack,
+    arrowForwardRect: arrowForward,
+    scrollBarRect: scrollBarRect,
+    doneMatRect: doneMatRect,
+    storyRect: storyRect,
+    doneBadgeCenter: doneBadgeCenter,
+  );
+}

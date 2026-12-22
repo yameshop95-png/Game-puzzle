@@ -1,0 +1,610 @@
+/// Painters of the vintage play screen (design mock
+/// "Ban chot v 22/12 e"): the board on its paper mat,
+/// and the wooden tray with the pieces still to place.
+///
+/// As on the current play screen, pieces have no
+/// widgets of their own: every piece is one
+/// `drawImageRect` from its home region of the ONE
+/// decoded picture, clipped to its jigsaw silhouette
+/// (the silhouettes and their cache are the ones the
+/// current screen uses, unchanged). What differs is
+/// the dress: paper mat, dashed cell lines, a recessed
+/// wood tray with two columns (landscape) or one row
+/// (portrait), and the pieces in the tray packed
+/// together with no gaps.
+library;
+
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+
+import '../../engine/jigsaw/board.dart';
+import '../../theme/paper_fox_tokens.dart';
+import '../../theme/vintage_palette.dart';
+import '../jigsaw_play/piece_path.dart';
+import '../jigsaw_play/piece_shape.dart';
+import 'vintage_icons.dart';
+import 'vintage_layout.dart';
+
+/// Everything needed to draw one piece of one puzzle:
+/// the decoded picture, the board (for home cells),
+/// the silhouettes and the crop.
+///
+/// The vintage board is always square, as in the mock,
+/// and the picture always covers it: the source is the
+/// largest square of the picture, placed by the
+/// asset's focal point (centre when the asset has
+/// none). A square picture is therefore shown whole,
+/// and a wide or tall one is cropped, never stretched.
+class VintagePieceArt {
+  const VintagePieceArt({
+    required this.image,
+    required this.board,
+    required this.shapes,
+    required this.cache,
+    required this.focalX,
+    required this.focalY,
+  });
+
+  /// Null while the picture is still loading, or when
+  /// it failed to load: pieces then paint as flat
+  /// colours, so the board stays playable.
+  final ui.Image? image;
+  final Board board;
+  final PieceShapeMap shapes;
+  final PiecePathCache cache;
+  final double focalX;
+  final double focalY;
+
+  /// The silhouette of [pieceId] for a cell of side
+  /// [cell] with its top-left corner at the origin.
+  Path localPath(int pieceId, double cell) =>
+      cache.localPath(shapes, pieceId, cell);
+
+  /// Draws [pieceId] with its cell's top-left corner
+  /// at the canvas origin, at cell side [cell]. The
+  /// caller positions and scales the canvas.
+  /// [seamWidth] is the width of the dark seam in the
+  /// caller's space.
+  void paintAtOrigin(
+    Canvas canvas,
+    int pieceId,
+    double cell, {
+    double seamWidth = 1,
+  }) {
+    final path = localPath(pieceId, cell);
+    final mapping = _sourceAndTarget(pieceId, cell);
+    if (mapping == null) {
+      canvas.drawPath(path, Paint()..color = _flatColour(pieceId));
+    } else {
+      final (source, target) = mapping;
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawImageRect(
+        image!,
+        source,
+        target,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      canvas.restore();
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = seamWidth
+        ..color = VintagePalette.pieceSeam,
+    );
+  }
+
+  Color _flatColour(int pieceId) =>
+      HSLColor.fromAHSL(1, (pieceId * 40) % 360, 0.45, 0.55).toColor();
+
+  /// The picture region for [pieceId] and where it
+  /// lands around the origin cell: the home cell of
+  /// the crop square, grown by the tab depth on every
+  /// side that carries a tab and clamped into the crop
+  /// square, so the picture runs on across the tabs
+  /// and an edge piece never shows what was cropped
+  /// away. The same mapping the current painter uses,
+  /// on the vintage crop.
+  (Rect, Rect)? _sourceAndTarget(int pieceId, double cell) {
+    final picture = image;
+    if (picture == null) return null;
+    final gridSize = board.gridSize;
+    final home = board.homeOf(pieceId);
+    final shape = shapes.shapeFor(pieceId);
+    final side = math.min(picture.width, picture.height).toDouble();
+    final crop = Rect.fromLTWH(
+      (1 + focalX) / 2 * (picture.width - side),
+      (1 + focalY) / 2 * (picture.height - side),
+      side,
+      side,
+    );
+    final step = side / gridSize;
+    var source = Rect.fromLTRB(
+      crop.left + (home.col - (shape.left == 1 ? kTabDepth : 0)) * step,
+      crop.top + (home.row - (shape.top == 1 ? kTabDepth : 0)) * step,
+      crop.left + (home.col + 1 + (shape.right == 1 ? kTabDepth : 0)) * step,
+      crop.top + (home.row + 1 + (shape.bottom == 1 ? kTabDepth : 0)) * step,
+    );
+    source = Rect.fromLTRB(
+      source.left.clamp(crop.left, crop.right),
+      source.top.clamp(crop.top, crop.bottom),
+      source.right.clamp(crop.left, crop.right),
+      source.bottom.clamp(crop.top, crop.bottom),
+    );
+    final target = Rect.fromLTRB(
+      ((source.left - crop.left) / step - home.col) * cell,
+      ((source.top - crop.top) / step - home.row) * cell,
+      ((source.right - crop.left) / step - home.col) * cell,
+      ((source.bottom - crop.top) / step - home.row) * cell,
+    );
+    return (source, target);
+  }
+}
+
+/// A 6 px contrast line under a 3 px main line along
+/// [path]: the hint and selection borders of the
+/// current screen. [unit] is one screen pixel in the
+/// canvas's current scale.
+void _strokeTwoLayer(
+  Canvas canvas,
+  Path path, {
+  required Color outer,
+  required Color inner,
+  double unit = 1,
+}) {
+  canvas.drawPath(
+    path,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 6 * unit
+      ..color = outer,
+  );
+  canvas.drawPath(
+    path,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 3 * unit
+      ..color = inner,
+  );
+}
+
+/// Paints the paper mat, the board bed with its dashed
+/// cell lines, the placed pieces, and the hint and
+/// selection borders on the board.
+///
+/// [matNow] is where the mat is drawn in this frame:
+/// the layout's mat while playing, and on its way to
+/// the layout's finished place once the puzzle is
+/// done. Everything on the mat is drawn through one
+/// canvas transform, so the board moves and shrinks as
+/// one sheet.
+class VintageBoardPainter extends CustomPainter {
+  VintageBoardPainter({
+    required this.art,
+    required this.layout,
+    required this.matNow,
+    required this.palette,
+    required this.tokens,
+    required this.boardVersion,
+    required this.dragPieceId,
+    required this.hintCell,
+    required this.selectedPieceId,
+  });
+
+  final VintagePieceArt art;
+  final VintageLayout layout;
+  final Rect matNow;
+  final VintagePalette palette;
+  final PaperFoxTokens tokens;
+
+  /// Bumped on every board change ([Board] is mutable).
+  final int boardVersion;
+
+  /// The piece lifted by a drag: not drawn here.
+  final int? dragPieceId;
+
+  /// The cell lit by Hint, or null.
+  final CellPos? hintCell;
+
+  /// The piece chosen by a tap, or null.
+  final int? selectedPieceId;
+
+  static final Map<int, List<Offset>> _dashCache = <int, List<Offset>>{};
+
+  /// Dash 2, gap 3, for the inner cell lines of a board
+  /// of side [side].
+  static List<Offset> _dashes(double side, int gridSize) {
+    final key = Object.hash(side, gridSize);
+    return _dashCache.putIfAbsent(key, () {
+      if (_dashCache.length > 8) _dashCache.clear();
+      final points = <Offset>[];
+      final step = side / gridSize;
+      for (var i = 1; i < gridSize; i++) {
+        final at = step * i;
+        for (var d = 0.0; d < side; d += 5) {
+          final end = math.min(d + 2, side);
+          points
+            ..add(Offset(at, d))
+            ..add(Offset(at, end))
+            ..add(Offset(d, at))
+            ..add(Offset(end, at));
+        }
+      }
+      return points;
+    });
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mat = layout.matRect;
+    if (mat.width <= 0 || matNow.width <= 0) return;
+    final board = art.board;
+    final gridSize = board.gridSize;
+    final side = layout.boardRect.width;
+    final cell = layout.cell;
+    const pad = VintageLayout.matPadding;
+
+    canvas.save();
+    canvas.translate(matNow.left, matNow.top);
+    canvas.scale(matNow.width / mat.width);
+
+    // The mat: soft shadow, paper, hairline.
+    final matLocal = Rect.fromLTWH(0, 0, mat.width, mat.height);
+    canvas.drawShadow(Path()..addRect(matLocal), palette.softShadow, 8, false);
+    canvas.drawRect(matLocal, Paint()..color = palette.mat);
+    canvas.drawRect(
+      matLocal.inflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = palette.matLine,
+    );
+
+    // The bed and its dashed cell lines.
+    canvas.translate(pad, pad);
+    canvas.drawRect(
+      Rect.fromLTWH(0, 0, side, side),
+      Paint()..color = palette.boardBed,
+    );
+    canvas.drawPoints(
+      ui.PointMode.lines,
+      _dashes(side, gridSize),
+      Paint()
+        ..strokeWidth = 1
+        ..color = palette.gridLine,
+    );
+
+    // Placed pieces, each at its cell.
+    for (var id = 0; id < board.totalPieces; id++) {
+      if (id == dragPieceId) continue;
+      final pos = board.positionOf(id);
+      if (pos == null) continue;
+      canvas.save();
+      canvas.translate(cell * pos.col, cell * pos.row);
+      art.paintAtOrigin(canvas, id, cell);
+      canvas.restore();
+    }
+
+    // Hint: the silhouette of the piece whose home
+    // cell is lit, black under yellow.
+    final hint = hintCell;
+    if (hint != null) {
+      final hintId = hint.row * gridSize + hint.col;
+      canvas.save();
+      canvas.translate(cell * hint.col, cell * hint.row);
+      _strokeTwoLayer(
+        canvas,
+        art.localPath(hintId, cell),
+        outer: PaperFoxTokens.hintOuter,
+        inner: PaperFoxTokens.hintInner,
+      );
+      canvas.restore();
+    }
+
+    // Selection on the board: white under blue.
+    final selected = selectedPieceId;
+    if (selected != null && selected != dragPieceId) {
+      final pos = board.positionOf(selected);
+      if (pos != null) {
+        canvas.save();
+        canvas.translate(cell * pos.col, cell * pos.row);
+        _strokeTwoLayer(
+          canvas,
+          art.localPath(selected, cell),
+          outer: PaperFoxTokens.selectOuter,
+          inner: tokens.selectInnerThemed,
+        );
+        canvas.restore();
+      }
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(VintageBoardPainter oldDelegate) =>
+      oldDelegate.art.image != art.image ||
+      oldDelegate.boardVersion != boardVersion ||
+      oldDelegate.dragPieceId != dragPieceId ||
+      oldDelegate.hintCell != hintCell ||
+      oldDelegate.selectedPieceId != selectedPieceId ||
+      oldDelegate.layout != layout ||
+      oldDelegate.matNow != matNow ||
+      oldDelegate.palette != palette ||
+      oldDelegate.tokens != tokens ||
+      oldDelegate.art.focalX != art.focalX ||
+      oldDelegate.art.focalY != art.focalY;
+}
+
+/// Paints the wooden tray, the pieces lying in it, its
+/// arrows (and, in portrait, its scroll bar), and —
+/// last, above everything — the piece a drag has
+/// lifted.
+class VintageTrayPainter extends CustomPainter {
+  VintageTrayPainter({
+    required this.art,
+    required this.layout,
+    required this.palette,
+    required this.tokens,
+    required this.trayPieces,
+    required this.trayScroll,
+    required this.boardVersion,
+    required this.dragPieceId,
+    required this.dragCenter,
+    required this.selectedPieceId,
+  });
+
+  final VintagePieceArt art;
+  final VintageLayout layout;
+  final VintagePalette palette;
+  final PaperFoxTokens tokens;
+
+  /// The pieces still in the tray, in tray order. A
+  /// piece lifted out of the tray stays in this list
+  /// until it is dropped, so the others do not jump
+  /// while it is in the air.
+  final List<int> trayPieces;
+  final double trayScroll;
+  final int boardVersion;
+  final int? dragPieceId;
+  final Offset? dragCenter;
+  final int? selectedPieceId;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tray = layout.trayRect;
+    if (tray.width > 0 && tray.height > 0) _paintTray(canvas);
+
+    // The lifted piece follows the finger at full cell
+    // size, with a shadow, above the board and tray.
+    final dragId = dragPieceId;
+    final centre = dragCenter;
+    if (dragId != null && centre != null) {
+      final cell = layout.cell;
+      canvas.save();
+      canvas.translate(centre.dx - cell / 2, centre.dy - cell / 2);
+      canvas.drawShadow(
+        art.localPath(dragId, cell),
+        PaperFoxTokens.dragShadow,
+        6,
+        false,
+      );
+      art.paintAtOrigin(canvas, dragId, cell);
+      canvas.restore();
+    }
+  }
+
+  void _paintTray(Canvas canvas) {
+    final tray = layout.trayRect;
+    final frame = layout.trayFrameRect;
+    final well = layout.wellRect;
+    final cell = layout.cell;
+
+    // Outer wood, with a soft shadow under it.
+    final outer = RRect.fromRectAndRadius(tray, const Radius.circular(18));
+    canvas.drawShadow(Path()..addRRect(outer), palette.softShadow, 4, false);
+    canvas.drawRRect(outer, Paint()..color = palette.wood);
+
+    // The recessed bed: flat wood, a shadow along the
+    // top edge, and the cream line around it.
+    final bed = RRect.fromRectAndRadius(frame, const Radius.circular(12));
+    canvas.drawRRect(bed, Paint()..color = palette.woodInner);
+    canvas.save();
+    canvas.clipRRect(bed);
+    final shade = Rect.fromLTWH(frame.left, frame.top, frame.width, 10);
+    canvas.drawRect(
+      shade,
+      Paint()
+        ..shader = ui.Gradient.linear(shade.topCenter, shade.bottomCenter, [
+          VintagePalette.trayBedShadow,
+          VintagePalette.clear,
+        ]),
+    );
+    canvas.restore();
+    canvas.drawRRect(
+      bed.deflate(0.75),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = VintagePalette.trayInnerLine,
+    );
+
+    // Pieces, clipped to the bed.
+    final count = trayPieces.length;
+    final scale = cell <= 0 ? 1.0 : layout.pieceCore / cell;
+    final clip = layout.landscape
+        ? RRect.fromRectAndRadius(well, const Radius.circular(10.5))
+        : RRect.fromRectAndCorners(
+            well,
+            topLeft: const Radius.circular(10.5),
+            topRight: const Radius.circular(10.5),
+          );
+    canvas.save();
+    canvas.clipRRect(clip);
+    if (cell > 0) {
+      for (var index = 0; index < count; index++) {
+        final id = trayPieces[index];
+        if (id == dragPieceId) continue;
+        final slot = layout.slotRect(index, trayScroll);
+        if (!slot.inflate(layout.pieceCore * 0.3).overlaps(well)) continue;
+        canvas.save();
+        canvas.translate(slot.center.dx, slot.center.dy);
+        canvas.scale(scale);
+        canvas.translate(-cell / 2, -cell / 2);
+        final path = art.localPath(id, cell);
+        canvas.drawShadow(
+          path,
+          VintagePalette.trayPieceShadow,
+          3 / scale,
+          false,
+        );
+        canvas.drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.4 / scale
+            ..color = VintagePalette.trayPieceEdge,
+        );
+        art.paintAtOrigin(canvas, id, cell, seamWidth: 1 / scale);
+        if (id == selectedPieceId) {
+          _strokeTwoLayer(
+            canvas,
+            path,
+            outer: PaperFoxTokens.selectOuter,
+            inner: tokens.selectInnerThemed,
+            unit: 1 / scale,
+          );
+        }
+        canvas.restore();
+      }
+    }
+    if (layout.landscape) _paintArrowBands(canvas, count);
+    canvas.restore();
+    if (!layout.landscape) _paintNavRow(canvas, count);
+  }
+
+  /// Landscape: the bed colour fades in over the top
+  /// and the bottom 44, each with a cream arrow. An
+  /// arrow that can go no further is drawn faint; with
+  /// no pieces left there are no arrows.
+  void _paintArrowBands(Canvas canvas, int count) {
+    if (count == 0) return;
+    final maxScroll = layout.maxTrayScroll(count);
+    final up = layout.arrowBackRect;
+    final down = layout.arrowForwardRect;
+    final solid = palette.woodInner;
+    final faded = solid.withValues(alpha: 0);
+    canvas.drawRect(
+      up,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          up.topCenter,
+          up.bottomCenter,
+          [solid, solid, faded],
+          const [0, 0.55, 1],
+        ),
+    );
+    canvas.drawRect(
+      down,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          down.bottomCenter,
+          down.topCenter,
+          [solid, solid, faded],
+          const [0, 0.55, 1],
+        ),
+    );
+    const cream = VintagePalette.cream;
+    final faint = cream.withValues(alpha: 0.3);
+    paintTrayTriangle(
+      canvas,
+      up.center,
+      up: true,
+      colour: trayScroll < 4 ? faint : cream,
+    );
+    paintTrayTriangle(
+      canvas,
+      down.center,
+      up: false,
+      colour: trayScroll >= maxScroll - 4 ? faint : cream,
+    );
+  }
+
+  /// Portrait: two arrow keys with the scroll bar
+  /// between them, under the row of pieces.
+  void _paintNavRow(Canvas canvas, int count) {
+    final maxScroll = layout.maxTrayScroll(count);
+    final atStart = trayScroll < 4;
+    final atEnd = trayScroll >= maxScroll - 4;
+
+    void key(Rect rect, AxisDirection direction, bool disabled) {
+      final alpha = disabled ? 0.35 : 1.0;
+      final shape = RRect.fromRectAndRadius(rect, const Radius.circular(10));
+      canvas.drawRRect(
+        shape,
+        Paint()
+          ..color = VintagePalette.trayKeyFace.withValues(
+            alpha: VintagePalette.trayKeyFace.a * alpha,
+          ),
+      );
+      canvas.drawRRect(
+        shape.deflate(0.75),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = VintagePalette.trayInnerLine.withValues(
+            alpha: VintagePalette.trayInnerLine.a * alpha,
+          ),
+      );
+      paintChevron(
+        canvas,
+        rect.center,
+        direction: direction,
+        colour: VintagePalette.cream.withValues(alpha: alpha),
+      );
+    }
+
+    key(layout.arrowBackRect, AxisDirection.left, atStart);
+    key(layout.arrowForwardRect, AxisDirection.right, atEnd);
+
+    final bar = layout.scrollBarRect;
+    if (bar == null || bar.width <= 0) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bar, const Radius.circular(3)),
+      Paint()..color = VintagePalette.trayBarTrack,
+    );
+    final viewport = layout.wellRect.width;
+    final content = viewport + maxScroll;
+    final share = content <= 0 ? 1.0 : (viewport / content).clamp(0.0, 1.0);
+    final offset = content <= 0 ? 0.0 : (trayScroll / content).clamp(0.0, 1.0);
+    final thumb = Rect.fromLTWH(
+      bar.left + bar.width * offset,
+      bar.top,
+      bar.width * share,
+      bar.height,
+    ).intersect(bar);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(thumb, const Radius.circular(3)),
+      Paint()..color = VintagePalette.brassLight,
+    );
+  }
+
+  @override
+  bool shouldRepaint(VintageTrayPainter oldDelegate) =>
+      oldDelegate.art.image != art.image ||
+      oldDelegate.boardVersion != boardVersion ||
+      oldDelegate.dragPieceId != dragPieceId ||
+      oldDelegate.dragCenter != dragCenter ||
+      oldDelegate.selectedPieceId != selectedPieceId ||
+      oldDelegate.trayScroll != trayScroll ||
+      oldDelegate.layout != layout ||
+      oldDelegate.palette != palette ||
+      oldDelegate.tokens != tokens ||
+      oldDelegate.trayPieces.length != trayPieces.length;
+}
