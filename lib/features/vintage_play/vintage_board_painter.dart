@@ -358,6 +358,7 @@ class VintageTrayPainter extends CustomPainter {
     required this.dragPieceId,
     required this.dragCenter,
     required this.selectedPieceId,
+    this.hintPieceId,
     this.dragScale = 1,
     this.dragTarget,
   });
@@ -387,6 +388,10 @@ class VintageTrayPainter extends CustomPainter {
   /// let go now, or null when it is over no cell.
   final CellPos? dragTarget;
   final int? selectedPieceId;
+
+  /// The piece a hint is pointing at, while it is lit:
+  /// outlined in the tray in the hint's colours.
+  final int? hintPieceId;
 
   /// The rect of board cell [pos] on screen.
   Rect cellRect(CellPos pos) => Rect.fromLTWH(
@@ -525,6 +530,15 @@ class VintageTrayPainter extends CustomPainter {
             unit: 1 / scale,
           );
         }
+        if (id == hintPieceId) {
+          _strokeTwoLayer(
+            canvas,
+            path,
+            outer: PaperFoxTokens.hintOuter,
+            inner: PaperFoxTokens.hintInner,
+            unit: 1 / scale,
+          );
+        }
         canvas.restore();
       }
     }
@@ -648,6 +662,7 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.dragScale != dragScale ||
       oldDelegate.dragTarget != dragTarget ||
       oldDelegate.selectedPieceId != selectedPieceId ||
+      oldDelegate.hintPieceId != hintPieceId ||
       oldDelegate.trayScroll != trayScroll ||
       oldDelegate.layout != layout ||
       oldDelegate.palette != palette ||

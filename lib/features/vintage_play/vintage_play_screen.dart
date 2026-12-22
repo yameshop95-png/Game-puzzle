@@ -103,6 +103,10 @@ class VintagePlayScreen extends StatefulWidget {
   /// PLAY-1: three per game).
   static const int hintsPerGame = 3;
 
+  /// How long a hint stays lit: the piece in the tray
+  /// and its home cell on the board (PLAY-1 §2.12).
+  static const Duration hintLit = Duration(milliseconds: 1600);
+
   /// The chrome (title, labels, menu) follows the
   /// system text size up to this factor; the story
   /// follows it all the way.
@@ -215,6 +219,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   int _game = 0;
 
   CellPos? _hintCell;
+  int? _hintPieceId;
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
 
@@ -238,6 +243,15 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   _PointerMode _mode = _PointerMode.idle;
   Offset _downPos = Offset.zero;
   int? _candidatePiece;
+
+  /// The arrow the tracked pointer went down on (-1, 1)
+  /// or 0.
+  int _downArrow = 0;
+
+  /// Whether the tracked pointer went down on a tray
+  /// that was still gliding and so only stopped it.
+  bool _caughtGlide = false;
+
   int? _dragPieceId;
   Offset? _dragCenter;
   double _dragScale = 1;
@@ -543,6 +557,16 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   bool _inWell(VintageLayout layout, Offset pos) =>
       layout.wellRect.contains(pos);
 
+  /// The tray arrow whose touch target holds [pos]:
+  /// -1 for "earlier pieces", 1 for "more pieces", 0 for
+  /// neither. With an empty tray there are no arrows.
+  int _arrowAt(VintageLayout layout, Offset pos) {
+    if (_trayPieces().isEmpty) return 0;
+    if (layout.arrowTouchRect(layout.arrowBackRect).contains(pos)) return -1;
+    if (layout.arrowTouchRect(layout.arrowForwardRect).contains(pos)) return 1;
+    return 0;
+  }
+
   ({int pieceId, bool fromTray})? _hitTest(VintageLayout layout, Offset pos) {
     final cell = layout.cell;
     if (cell <= 0) return null;
@@ -583,14 +607,20 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       return;
     }
     // A new touch stops a tray that is still gliding.
+    final wasGliding = _trayMotion.isAnimating;
     _trayMotion.stop();
     final pos = event.localPosition;
     final hit = _hitTest(layout, pos);
+    final arrow = _arrowAt(layout, pos);
     final _PointerMode mode;
     if (_inWell(layout, pos)) {
-      // On the tray: a piece's slot, or the bare bed
-      // (which can scroll but has nothing to pick up).
+      // On the tray: a piece's slot, the bare bed (which
+      // can scroll but has nothing to pick up), or an
+      // arrow band lying over the pieces.
       mode = _PointerMode.trayUndecided;
+    } else if (arrow != 0) {
+      // An arrow key beside the tray: a tap, or nothing.
+      mode = _PointerMode.arrowOnly;
     } else if (hit != null) {
       mode = _PointerMode.boardCandidate;
     } else if (_inBoard(layout, pos)) {
@@ -602,7 +632,15 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     }
     _activePointer = event.pointer;
     _mode = mode;
-    _candidatePiece = hit?.pieceId;
+    _downArrow = arrow;
+    // A touch that catches a gliding tray only stops it.
+    // It may scroll on from there, but it selects
+    // nothing and lifts nothing. An arrow is the
+    // exception: pressing it again and again must keep
+    // stepping.
+    _caughtGlide =
+        wasGliding && mode == _PointerMode.trayUndecided && arrow == 0;
+    _candidatePiece = _caughtGlide ? null : hit?.pieceId;
     _downPos = pos;
     _maxTravel = 0;
     _downTrayScroll = _trayScroll;
@@ -685,6 +723,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       case _PointerMode.trayScroll:
         _scrollTrayTo(layout, pos);
       case _PointerMode.tapOnly:
+      case _PointerMode.arrowOnly:
       case _PointerMode.idle:
         break;
     }
@@ -715,6 +754,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _activePointer = null;
     _mode = _PointerMode.idle;
     _candidatePiece = null;
+    _downArrow = 0;
+    _caughtGlide = false;
     _velocity = null;
     _dragPieceId = null;
     _dragCenter = null;
@@ -732,6 +773,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final velocity = _velocity;
     final downPos = _downPos;
     final travelled = _maxTravel;
+    final downArrow = _downArrow;
+    final caughtGlide = _caughtGlide;
     setState(_releasePointer);
     if (layout == null) return;
     switch (mode) {
@@ -767,8 +810,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       case _PointerMode.trayUndecided:
       case _PointerMode.trayGrab:
       case _PointerMode.boardCandidate:
-        // Let go before a scroll or a pick-up: a tap.
-        _handleTapAt(downPos);
+        // Let go before a scroll or a pick-up: a tap. On
+        // an arrow it presses the arrow, never the piece
+        // under it; a tap that only caught the gliding
+        // tray has done its work already.
+        if (downArrow != 0) {
+          _onArrow(forward: downArrow > 0);
+        } else if (!caughtGlide) {
+          _handleTapAt(downPos);
+        }
+      case _PointerMode.arrowOnly:
+        if (travelled <= kVintageGrab) _onArrow(forward: downArrow > 0);
       case _PointerMode.tapOnly:
         if (travelled <= kVintageGrab) _handleTapAt(downPos);
       case _PointerMode.idle:
@@ -907,15 +959,26 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final pieces = _trayPieces();
     if (pieces.isEmpty) return;
     _hintTimer?.cancel();
+    // The first piece of the tray's order that is not on
+    // the board: the piece itself lights up in the tray
+    // and so does its home cell, and the hint is counted
+    // here, as it lights.
+    final piece = pieces.first;
     setState(() {
       _hintsLeft--;
-      _hintCell = _board.homeOf(pieces.first);
+      _hintPieceId = piece;
+      _hintCell = _board.homeOf(piece);
     });
-    // The hinted piece is the first one in the tray:
-    // bring the start of the tray into view.
+    // The tray brings that piece to the middle of what
+    // is in view, as far as it can scroll: for the first
+    // piece that is the start of the tray.
     _glideTrayTo(0);
-    _hintTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _hintCell = null);
+    _hintTimer = Timer(VintagePlayScreen.hintLit, () {
+      if (!mounted) return;
+      setState(() {
+        _hintCell = null;
+        _hintPieceId = null;
+      });
     });
   }
 
@@ -931,6 +994,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _finalElapsed = _clock.elapsed;
     _hintTimer?.cancel();
     _hintCell = null;
+    _hintPieceId = null;
     _showPreview = false;
     _selectedPieceId = null;
     widget.soundService?.playCompletion(masterpiece: widget.asset.masterpiece);
@@ -983,6 +1047,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _finaleCountDone = false;
       _hintsLeft = VintagePlayScreen.hintsPerGame;
       _hintCell = null;
+      _hintPieceId = null;
       _selectedPieceId = null;
       _releasePointer();
       _trayScroll = 0;
@@ -1196,6 +1261,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                     dragCenter: _dragCenter,
                     dragScale: _dragScale,
                     dragTarget: _dragTarget,
+                    hintPieceId: _hintPieceId,
                     selectedPieceId: _selectedPieceId,
                   ),
                 ),
@@ -1336,8 +1402,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             controlsAlpha,
           ),
         ],
-        // Tray arrows: the painter draws them, these
-        // take the touch (48 at least) and the labels.
+        // Tray arrows: the painter draws them and the
+        // pointer machine takes their taps (48 at least),
+        // so a drag that starts on an arrow band still
+        // reaches the tray under it. These carry the
+        // labels and the screen reader's tap.
         if (playing && trayPieces.isNotEmpty) ...[
           Positioned.fromRect(
             key: const ValueKey('vintage-layer-arrow-back'),
@@ -1985,16 +2054,15 @@ class _ArrowTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No gesture detector here: touches fall through to
+    // the play surface, which presses the arrow on a tap
+    // and lets a drag through to the tray.
     return Semantics(
       button: true,
       label: label,
       onTap: onPressed,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: const SizedBox.expand(),
-      ),
+      child: const SizedBox.expand(),
     );
   }
 }
@@ -2091,6 +2159,10 @@ enum _PointerMode {
 
   /// Decided: a pick-up, once the finger has moved 18.
   trayGrab,
+
+  /// Down on an arrow key outside the tray's bed: a tap
+  /// presses the arrow, anything else does nothing.
+  arrowOnly,
 
   /// Down on a piece on the board; picked up at 18.
   boardCandidate,
