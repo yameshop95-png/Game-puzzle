@@ -28,8 +28,9 @@ tests.lock mà cổng vẫn báo OK — Fable bắt được bằng cách đếm
 1. **Integrity header** — lock mang hai dòng header ở đầu file:
    `# verify-lock-count: <số dòng entry>` và
    `# verify-lock-listhash: <sha256 của danh sách path đã sort, mỗi path một dòng>`.
-   Xoá/thêm/đổi bất kỳ dòng entry nào mà **không sinh lại header** →
-   `COUNT` và/hoặc `LISTHASH` FAIL. Đây là cơ chế bắt (a) và (b) **chỉ
+   Xoá/thêm dòng entry mà **không sinh lại header** → `COUNT` FAIL;
+   đổi path trong một dòng entry (số dòng giữ nguyên) → chỉ `LISTHASH`
+   FAIL, `COUNT` vẫn khớp (đúng ca K của harness, mục 3). Đây là cơ chế bắt (a) và (b) **chỉ
    trong trường hợp đó**: header nằm trong chính file nó bảo vệ nên tự
    bảo vệ — ai sinh lại header cho danh sách đã cắt thì header tự khớp
    với danh sách cắt và cổng qua. Giới hạn này viết đầy đủ ở đoạn
@@ -87,8 +88,10 @@ Harness `tool/test_verify_tests_lock.sh` dựng sandbox cho từng kiểu, chạ
 script được chỉ định lên sandbox và đối chiếu kỳ vọng. Chạy trên VM Linux,
 22/12/2026.
 
-**Trước vá** (script trên main `01ab0ad1`): C0 MET, **A–E đều UNMET với
-rc=0 và output `verify_tests_lock: OK`** — năm kiểu lọt đều qua cổng; F MET.
+**Trước vá** (script trên main `01ab0ad1`): C0 MET, **9 ca UNMET với
+rc=0 và output `verify_tests_lock: OK`** — A–E, H, I, J và K đều lọt qua
+cổng (đã chạy harness mới lên script main để đếm, không suy từ bản cũ);
+F MET; G qua ở cả hai script theo đúng thiết kế (giới hạn đã biết).
 
 **Sau vá** (script trong PR này): **ALL MET**.
 
@@ -119,7 +122,7 @@ script cũ chạy trên lock đã thêm header → `OK` (rc=0); diff của
 
 - Kiểm từng khối áp bằng diff thật: diff tests.lock chỉ +2 dòng header;
   script mới đọc lại toàn văn trước khi commit.
-- Tự làm mutant: harness A–F ở mục 3, chạy cả trước (lọt thật) và sau vá.
+- Tự làm mutant: harness A–K ở mục 3, chạy cả trước (lọt thật) và sau vá.
 - Text của verdict được kiểm lại: 5 mục content_pipeline khớp đúng các dòng
   Fable bắt ở #192 (7935610440).
 - Không đụng test đã khóa nào; tests.lock chỉ thêm comment header, entry

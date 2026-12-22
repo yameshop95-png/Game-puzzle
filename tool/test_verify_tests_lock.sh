@@ -24,9 +24,11 @@
 #   K   one path swapped for another, entry count unchanged, header stale
 #                                           -> FAIL (LISTHASH only)
 #
-# Against the pre-VERIFY-LOCK-1 script, cases A-E pass the gate (rc 0):
-# those five "UNMET" lines are the leak evidence. Against the patched
-# script every case must be MET.
+# Against the pre-VERIFY-LOCK-1 script, nine cases pass the gate (rc 0):
+# A-E, H, I, J and K — those nine "UNMET" lines are the leak evidence
+# (verified by running this harness against main's script). G passes
+# both scripts by design: it documents the known limit. Against the
+# patched script every case must be MET.
 #
 # Usage: bash tool/test_verify_tests_lock.sh [path-to-verify_tests_lock.sh]
 set -u
@@ -160,7 +162,8 @@ run_case "F content change is caught" "$d" fail "CHANGED: test/b_test\.dart"
 # the header over the truncated list. The header is self-referential, so
 # the gate passes: this case documents the limit, it must stay rc 0.
 d="$WORK/g"; build_base "$d"
-rm "$d/content_pipeline/tests/test_x.py"
+# The #192 shape exactly: the file stays on disk, only its lock line is
+# dropped, and the header is regenerated over the truncated list.
 grep -v "content_pipeline/tests/test_x.py" "$d/harness/tests.lock" > "$d/harness/lock.tmp"
 mv "$d/harness/lock.tmp" "$d/harness/tests.lock"
 regen_header "$d"
