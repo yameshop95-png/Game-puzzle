@@ -60,6 +60,8 @@ không server, tiến độ lưu local (SQLite qua drift).
 
 ## Analytics
 
+> **Thay thế 18/12/2026 (contract NO-ANALYTICS-1):** Paul quyết bỏ Analytics/Firebase toàn bộ — app không tracking, không SDK analytics/crash/diagnostics. Phần dưới giữ làm hồ sơ lịch sử.
+
 - **Firebase Analytics.** Sự kiện tối thiểu: `app_open`, `theme_selected`,
   `puzzle_start`, `puzzle_complete`, `paywall_view`, `purchase`, `restore`.
 - Mục tiêu soft launch (đo, không suy đoán): D1 ≥ 35%, D7 ≥ 12%,

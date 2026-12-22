@@ -1,4 +1,3 @@
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 
@@ -8,7 +7,6 @@ import 'data/progress_dao.dart';
 import 'services/app_info_service.dart';
 import 'services/audioplayers_sound_service.dart';
 import 'services/external_link_service.dart';
-import 'services/firebase_analytics_service.dart';
 import 'services/game_config.dart';
 import 'services/haptics_service.dart';
 import 'services/menu_settings_store.dart';
@@ -29,26 +27,14 @@ import 'theme/theme_mode_store.dart';
 /// downstream. A configure failure never stops
 /// the app from starting.
 ///
-/// Firebase is initialized the same way
-/// (contract S4-01, SA-AN-4): inside a
-/// try/catch, and the resolved default
-/// analytics service is passed into the shell.
-/// Until a Firebase project is configured (a
-/// separate later step — there is deliberately
-/// no provider config file in this step),
-/// initialization fails, the default provider
-/// resolves to the NoOp service, and the app
-/// runs without analytics.
+/// Contract NA1: the app carries no
+/// tracking SDK of any kind; startup goes
+/// config -> RevenueCat -> stored settings ->
+/// runApp.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Bundled font licenses (contract UI-1 §2 D3).
   registerFontLicenses();
-  try {
-    await Firebase.initializeApp();
-  } catch (_) {
-    // No configured Firebase project (yet):
-    // analytics resolves to NoOp downstream.
-  }
   final config = await StoreConfig.load();
   final gameConfig = await GameConfig.load();
   if (config.revenueCatApiKeyAndroid.isNotEmpty) {
@@ -64,8 +50,7 @@ Future<void> main() async {
   // Contract UI-2 §2 D2: the stored theme choice
   // is read BEFORE runApp, through the DAO the
   // shell will share, so the first frame already
-  // carries the player's mode. The read fires no
-  // analytics event; logAppOpen stays first.
+  // carries the player's mode.
   final dao = ProgressDao(AppDatabase.production());
   final initialThemeMode = await loadInitialThemeMode(dao);
   // Contract SOUND-1 §2.6.1: the stored sound
@@ -126,7 +111,6 @@ Future<void> main() async {
       initialThemeMode: initialThemeMode,
       storeConfig: config,
       gameConfig: gameConfig,
-      analytics: defaultAnalyticsService(),
       soundService: soundService,
       initialMusicEnabled: initialSoundSettings.musicEnabled,
       initialSoundEnabled: initialSoundSettings.soundEnabled,

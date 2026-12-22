@@ -34,13 +34,11 @@ import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/audioplayers_sound_service.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
 import 'package:game_puzzle/services/menu_settings_store.dart';
-import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/sound_backend.dart';
 import 'package:game_puzzle/services/sound_settings_store.dart';
 import 'package:game_puzzle/theme/theme_mode_store.dart';
 
 import '../services/fake_sound_service.dart';
-import '../helpers/fake_analytics.dart';
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_menu_services.dart';
 
@@ -713,14 +711,12 @@ void main() {
         entitlementId: 'level1',
         productId: 'level1_pack',
       );
-      final analytics = FakeAnalyticsSink();
       await tester.pumpWidget(
         MyApp(
           dao: dao,
           assetLoader: _fakeLoaderThree(),
           entitlementService: fake,
           storeService: fake,
-          analytics: SinkAnalyticsService(analytics),
         ),
       );
       await _pumpReal(tester);
@@ -739,10 +735,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('menu-row-store')));
       await _pumpReal(tester);
       expect(find.byType(MenuStoreScreen), findsOneWidget);
-      expect(
-        analytics.events.where((e) => e.name == 'paywall_view').length,
-        1,
-      );
       await tester.tap(find.text('Buy for FAKE STORE'));
       await _pumpReal(tester);
       expect(find.text('Owned'), findsOneWidget);

@@ -106,14 +106,44 @@ trong `pubspec.yaml` trước khi build.
 BUNDLETOOL=C:/tools/bundletool-all-1.18.3.jar bash tool/check_release_aab.sh build/app/outputs/bundle/release/app-release.aab
 ```
 
-Script kiểm (contract S4-03 SA-RL-5/6/7):
-đúng 7 quyền trong manifest và 3 quyền
-đã gỡ phải vắng; 3 meta-data analytics
-= false; package + versionCode khớp
+Script kiểm (contract S4-03 SA-RL-5/6/7,
+cập nhật NO-ANALYTICS-1 §6.1): tập quyền
+merged phải bằng đúng 5 quyền đã ghim trong
+`expected_perms` của script (INTERNET,
+ACCESS_NETWORK_STATE, VIBRATE, BILLING,
+DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION) —
+thừa hay thiếu quyền nào cũng đỏ
+[manifest-permissions]; 3 quyền đã gỡ
+(AD_ID, ACCESS_ADSERVICES_AD_ID,
+ACCESS_ADSERVICES_ATTRIBUTION) phải vắng; 3
+meta-data analytics cũ phải VẮNG và không
+thành phần manifest nào tên firebase/
+google_analytics/gms.measurement (manifest
+không có ngoại lệ nào); chuỗi sự
+kiện đã gỡ + URL web.app cũ = 0 trong
+libapp.so, URL privacy mới >= 1;
+proguard.map và entry trong bundle: tên gốc
+com.google.firebase./gms.measurement. là đỏ,
+trừ ngoại lệ hẹp NA1-E-ENC (erratum của
+contract NO-ANALYTICS-1 §0.7/§6.1a) — chỉ lớp
+có tên gốc bắt đầu đúng
+`com.google.firebase.encoders.` (dấu chấm
+cuối) và entry khớp toàn chuỗi
+`base/root/firebase-encoders(-[a-z0-9]+)*.properties`
+mới được miễn, vì thư viện encoders của
+Google datatransport chỉ đến bắc cầu qua Play
+Billing (không exclude để bảo vệ mua hàng/
+restore); gms.measurement không bao giờ được
+miễn. Mọi lần chạy script in các dòng
+`ALLOWED (NA1-E-ENC)` kèm toàn bộ danh sách
+lớp/entry được miễn, `INFO datatransport`
+(số lớp, chỉ thông tin, không ghim) và
+`NON-EXEMPT` map/entry (phải bằng 0 mới qua);
+package + versionCode khớp
 pubspec; minSdk 24; targetSdk ≥ 36; mọi
 `.so` 64-bit căn lề PT_LOAD ≥ 16 KB;
 kích thước tải ≤ 150 MB; `libapp.so` cả
-3 ABI có "No puzzles yet" và không có
+3 ABI có sentinel Level 1 Pack và không có
 "FAKE STORE"; có proguard.map (R8 đã
 chạy). Chỉ upload khi script in
 `check_release_aab: OK`.
