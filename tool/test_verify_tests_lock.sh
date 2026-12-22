@@ -13,6 +13,16 @@
 #   E   file whose path only matches a lock line through regex dots
 #       (test/a_test.dart vs test/a_testXdart) -> FAIL (UNLOCKED exact match)
 #   F   file content changed, lock untouched -> FAIL (CHANGED, classic case)
+#   G   entry dropped AND header regenerated over the truncated list
+#       (the #192 re-lock case)              -> rc 0: NOT caught, by design
+#                                                limit (header is
+#                                                self-referential)
+#   H   header lines removed                  -> FAIL (NOHEADER)
+#   I   duplicated entry line, header regenerated
+#                                           -> FAIL (DUPLICATE)
+#   J   empty line inserted                   -> FAIL (BADLINE)
+#   K   one path swapped for another, entry count unchanged, header stale
+#                                           -> FAIL (LISTHASH only)
 #
 # Against the pre-VERIFY-LOCK-1 script, cases A-E pass the gate (rc 0):
 # those five "UNMET" lines are the leak evidence. Against the patched
@@ -52,6 +62,24 @@ build_base() {
       cat harness/tests.lock.body
     } > harness/tests.lock
     rm harness/tests.lock.body
+  )
+}
+
+# regen_header <dir>: rewrite the two header lines from the lock's current
+# entry lines, using the contract formula (filter entry lines first).
+regen_header() {
+  local dir="$1"
+  (
+    cd "$dir"
+    grep -E '^[0-9a-f]{64}  ' harness/tests.lock > lock.entries
+    count=$(wc -l < lock.entries | tr -d ' ')
+    listhash=$(awk '{print $2}' lock.entries | LC_ALL=C sort | sha256sum | awk '{print $1}')
+    {
+      echo "# verify-lock-count: $count"
+      echo "# verify-lock-listhash: $listhash"
+      cat lock.entries
+    } > harness/tests.lock
+    rm lock.entries
   )
 }
 
@@ -127,6 +155,45 @@ run_case "E regex-dot lookalike does not unlock a_test.dart" "$d" fail "UNLOCKED
 d="$WORK/f"; build_base "$d"
 printf 'bravo-CHANGED\n' > "$d/test/b_test.dart"
 run_case "F content change is caught" "$d" fail "CHANGED: test/b_test\.dart"
+
+# G: the #192 case — drop an entry outside the scanned dirs AND regenerate
+# the header over the truncated list. The header is self-referential, so
+# the gate passes: this case documents the limit, it must stay rc 0.
+d="$WORK/g"; build_base "$d"
+rm "$d/content_pipeline/tests/test_x.py"
+grep -v "content_pipeline/tests/test_x.py" "$d/harness/tests.lock" > "$d/harness/lock.tmp"
+mv "$d/harness/lock.tmp" "$d/harness/tests.lock"
+regen_header "$d"
+run_case "G re-lock with fresh header is NOT caught (known limit)" "$d" ok ""
+
+# H: header lines removed entirely.
+d="$WORK/h"; build_base "$d"
+grep -v "^# verify-lock-" "$d/harness/tests.lock" > "$d/harness/lock.tmp"
+mv "$d/harness/lock.tmp" "$d/harness/tests.lock"
+run_case "H missing header is caught" "$d" fail "NOHEADER"
+
+# I: duplicate an entry line and regenerate the header, so only the
+# duplicate check can fire.
+d="$WORK/i"; build_base "$d"
+grep "test/b_test.dart" "$d/harness/tests.lock" > "$d/harness/dup.tmp"
+cat "$d/harness/dup.tmp" >> "$d/harness/tests.lock"
+rm "$d/harness/dup.tmp"
+regen_header "$d"
+run_case "I duplicated entry is caught" "$d" fail "DUPLICATE"
+
+# J: insert an empty line (entries and header otherwise untouched).
+d="$WORK/j"; build_base "$d"
+printf '\n' >> "$d/harness/tests.lock"
+run_case "J empty line is caught" "$d" fail "BADLINE: empty line"
+
+# K: swap one locked path for another file, entry count unchanged,
+# header left stale: COUNT still matches, only LISTHASH can fire.
+d="$WORK/k"; build_base "$d"
+printf 'zulu\n' > "$d/content_pipeline/tests/test_z.py"
+grep -v "content_pipeline/tests/test_y.py" "$d/harness/tests.lock" > "$d/harness/lock.tmp"
+mv "$d/harness/lock.tmp" "$d/harness/tests.lock"
+(cd "$d" && sha256sum content_pipeline/tests/test_z.py >> harness/tests.lock)
+run_case "K same-count path swap is caught by LISTHASH" "$d" fail "LISTHASH"
 
 echo "---"
 if [ $unmet -eq 0 ]; then

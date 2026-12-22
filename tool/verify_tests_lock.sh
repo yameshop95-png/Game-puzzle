@@ -7,9 +7,13 @@
 #   # verify-lock-listhash: <sha256 of the sorted entry paths, one per line>
 # and is parsed strictly (entry lines and the two header lines only), so a
 # lock entry can no longer disappear silently:
-#   - deleting a file together with its lock line  -> COUNT/LISTHASH mismatch
+#   - deleting a file together with its lock line, header left stale
+#                                                  -> COUNT/LISTHASH mismatch
 #   - deleting a line whose file lives outside the four scanned dirs
-#     (e.g. content_pipeline/...)                 -> COUNT/LISTHASH mismatch
+#     (e.g. content_pipeline/...), header stale  -> COUNT/LISTHASH mismatch
+#   The header is self-referential: a re-lock that regenerates the header
+#   over a truncated entry list passes this gate (the #192 case). See
+#   harness/contracts/VERIFY-LOCK-1.md section 2 for the exact limit.
 #   - commenting a lock line out                   -> COMMENTED
 #   - a missing trailing newline used to make the read loop skip the last
 #     entry                                          -> NOEOL + the loop now
@@ -17,11 +21,14 @@
 #   - the UNLOCKED scan used an unanchored regex, so test/a_test.dart could
 #     be "matched" by a line for test/a_testXdart    -> exact fixed-string
 #     whole-path comparison
-# Regenerate the header whenever entries are added/removed on purpose:
-#   count    = number of entry lines
-#   listhash = awk '{print $2}' harness/tests.lock | LC_ALL=C sort |
-#              sha256sum
-# Mutant harness: tool/test_verify_tests_lock.sh (cases A-F).
+# Regenerate the header whenever entries are added/removed on purpose.
+# Filter to entry lines FIRST: the unfiltered pipeline would also feed
+# the two header lines into the hash and produce a listhash the gate
+# itself then rejects (Fable CHỈNH 7953134483, point 1).
+#   count    = grep -cE '^[0-9a-f]{64}  ' harness/tests.lock
+#   listhash = grep -E '^[0-9a-f]{64}  ' harness/tests.lock |
+#              awk '{print $2}' | LC_ALL=C sort | sha256sum
+# Mutant harness: tool/test_verify_tests_lock.sh (cases A-K).
 set -u
 LOCK="harness/tests.lock"
 if [ ! -f "$LOCK" ]; then

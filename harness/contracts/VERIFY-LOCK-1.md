@@ -28,8 +28,12 @@ tests.lock mà cổng vẫn báo OK — Fable bắt được bằng cách đếm
 1. **Integrity header** — lock mang hai dòng header ở đầu file:
    `# verify-lock-count: <số dòng entry>` và
    `# verify-lock-listhash: <sha256 của danh sách path đã sort, mỗi path một dòng>`.
-   Xoá/thêm/đổi bất kỳ dòng entry nào mà không sinh lại header → `COUNT`
-   và/hoặc `LISTHASH` FAIL. Đây là cơ chế bắt (a) và (b).
+   Xoá/thêm/đổi bất kỳ dòng entry nào mà **không sinh lại header** →
+   `COUNT` và/hoặc `LISTHASH` FAIL. Đây là cơ chế bắt (a) và (b) **chỉ
+   trong trường hợp đó**: header nằm trong chính file nó bảo vệ nên tự
+   bảo vệ — ai sinh lại header cho danh sách đã cắt thì header tự khớp
+   với danh sách cắt và cổng qua. Giới hạn này viết đầy đủ ở đoạn
+   "Phạm vi tin cậy" dưới đây (sửa theo Fable CHỈNH 7953134483).
 2. **Parse nghiêm** — lock chỉ được chứa dòng entry dạng
    `<64 hex><2 spaces><path>` và hai dòng header. Mọi dòng `#` khác →
    `COMMENTED` FAIL (bắt (c)); dòng rỗng/dị dạng → `BADLINE`; trùng path →
@@ -43,18 +47,39 @@ tests.lock mà cổng vẫn báo OK — Fable bắt được bằng cách đếm
 Cố ý **không** mở rộng thư mục quét: `content_pipeline/` chứa file hợp lệ
 không khóa (`CONTENT_PIPELINE.md`, `manifest.schema.json`,
 `validate_manifest.py`) nên quét kiểu "mọi file phải có trong lock" sẽ đỏ
-giả; header là cơ chế đúng cho (b). Phạm vi tin cậy: header bắt việc dòng
-biến mất **âm thầm** (lỗi quy trình, rơi mục khi merge/khóa lại); người cố ý
-sinh lại header cho một lock đã cố ý cắt xén thì nằm ngoài cổng này, giống
-như việc sửa thẳng hash entry vốn luôn nằm ngoài cổng.
+giả; header là cơ chế cho (b) trong giới hạn ngay dưới đây.
+
+**Phạm vi tin cậy (viết lại đúng sự thật theo Fable CHỈNH 7953134483):**
+header được sinh từ chính file nó bảo vệ, nên nó là bằng chứng **tự khớp**,
+không phải bằng chứng đối chiếu với một nguồn ngoài. Hệ quả chính xác:
+
+- Cổng **bắt** việc dòng entry biến mất/thay đổi khi header bị để cũ
+  (quên sinh lại, merge làm rơi dòng nhưng giữ header, cắt xén mà không
+  biết phải sinh lại header).
+- Cổng **không bắt** ca khóa-lại-kèm-header-mới: khi một lần khóa lại sinh
+  header mới trên danh sách đã rơi mục, header khớp hoàn toàn với danh
+  sách thiếu đó và cổng báo OK. **Đây đúng là ca #192 đã xảy ra thật**
+  (7935610440): lúc khóa lại, lock rơi 5 mục `content_pipeline/` (165 →
+  158 mục); cổng này — kể cả bản đã vá — không lộ ra được, Fable bắt bằng
+  cách đếm/đối chiếu độc lập với main. Harness có ca G ghi rõ giới hạn
+  này (khóa lại + header mới → cổng qua, đúng kỳ vọng "không bắt").
+- Muốn bắt cả ca đó phải đối chiếu với nguồn ngoài file (danh sách path
+  bắt buộc, hoặc lock của nhánh base) — việc đó cần Paul quyết, **ngoài
+  phạm vi erratum này**. Sửa thẳng hash entry của file đã đổi cũng luôn
+  nằm ngoài mọi cổng dạng này.
 
 Tương thích ngược: hai dòng header bắt đầu bằng `#` nên parser cũ bỏ qua —
 đã kiểm chứng script cũ trên lock có header vẫn `OK` (mục 3). Các consumer
 khác của tests.lock (`check_e_step.sh` grep path) không bị ảnh hưởng.
 
-Khi thêm/bớt entry có chủ đích, sinh lại header:
-`count` = số dòng entry; `listhash` =
-`awk '{print $2}' harness/tests.lock | LC_ALL=C sort | sha256sum`.
+Khi thêm/bớt entry có chủ đích, sinh lại header — **lọc dòng entry
+trước** (không lọc thì hai dòng header cũng bị đưa vào hash, sinh ra
+listhash mà chính cổng sẽ bác; Fable CHỈNH 7953134483 điểm 1):
+`count` = `grep -cE '^[0-9a-f]{64}  ' harness/tests.lock`;
+`listhash` = `grep -E '^[0-9a-f]{64}  ' harness/tests.lock | awk '{print $2}' | LC_ALL=C sort | sha256sum`.
+Đã kiểm chứng trên lock thật của PR này: công thức có lọc cho đúng
+`count` 158 và listhash đã khai trong header; công thức không lọc cho
+hash khác.
 
 ## 3. Bằng chứng mutant (trước/sau)
 
@@ -76,6 +101,15 @@ rc=0 và output `verify_tests_lock: OK`** — năm kiểu lọt đều qua cổn
 | D thiếu newline + file cuối đổi | 1 | `NOEOL: harness/tests.lock must end with a newline` + `CHANGED: test/a_test.dart` |
 | E path gần giống qua regex | 1 | `UNLOCKED: test/a_test.dart` |
 | F đổi nội dung file (ca cổ điển) | 1 | `CHANGED: test/b_test.dart` |
+| G khóa lại + header mới trên danh sách đã rơi mục (ca #192) | 0 | `verify_tests_lock: OK` — **không bắt, đúng giới hạn đã ghi ở mục 2** |
+| H xoá hai dòng header | 1 | `NOHEADER: …` |
+| I trùng một dòng entry + sinh lại header | 1 | `DUPLICATE: test/b_test.dart` |
+| J thêm dòng rỗng | 1 | `BADLINE: empty line in harness/tests.lock` |
+| K đổi một path lấy path khác, số mục giữ nguyên, header cũ | 1 | `LISTHASH: …` (COUNT vẫn khớp) |
+
+Ca G–K thêm theo Fable CHỈNH 7953134483 (ca G ghi rõ cổng **không** bắt
+ca khóa-lại-kèm-header-mới; H–K lấp các ca harness còn thiếu). Harness
+toàn ca sau khi áp CHỈNH: **ALL MET** (C0 + A–K).
 
 Trên repo thật (158 entry): script mới → `verify_tests_lock: OK` (rc=0);
 script cũ chạy trên lock đã thêm header → `OK` (rc=0); diff của
