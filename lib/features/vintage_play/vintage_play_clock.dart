@@ -29,6 +29,10 @@ enum ClockHold {
   /// The app is not in the foreground: background,
   /// screen locked, or another window on top.
   lifecycle,
+
+  /// A new game is still being dealt: the tray is
+  /// empty and nothing can be moved yet.
+  deal,
 }
 
 class AssemblyClock {

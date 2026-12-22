@@ -24,6 +24,7 @@ import '../../theme/paper_fox_tokens.dart';
 import '../../theme/vintage_palette.dart';
 import '../jigsaw_play/piece_path.dart';
 import '../jigsaw_play/piece_shape.dart';
+import 'vintage_geometry.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
 
@@ -115,14 +116,13 @@ class VintagePieceArt {
     final gridSize = board.gridSize;
     final home = board.homeOf(pieceId);
     final shape = shapes.shapeFor(pieceId);
-    final side = math.min(picture.width, picture.height).toDouble();
-    final crop = Rect.fromLTWH(
-      (1 + focalX) / 2 * (picture.width - side),
-      (1 + focalY) / 2 * (picture.height - side),
-      side,
-      side,
+    final crop = vintageSourceSquare(
+      width: picture.width.toDouble(),
+      height: picture.height.toDouble(),
+      focalX: focalX,
+      focalY: focalY,
     );
-    final step = side / gridSize;
+    final step = crop.width / gridSize;
     var source = Rect.fromLTRB(
       crop.left + (home.col - (shape.left == 1 ? kTabDepth : 0)) * step,
       crop.top + (home.row - (shape.top == 1 ? kTabDepth : 0)) * step,
@@ -358,6 +358,8 @@ class VintageTrayPainter extends CustomPainter {
     required this.dragPieceId,
     required this.dragCenter,
     required this.selectedPieceId,
+    this.dragScale = 1,
+    this.dragTarget,
   });
 
   final VintagePieceArt art;
@@ -373,30 +375,72 @@ class VintageTrayPainter extends CustomPainter {
   final double trayScroll;
   final int boardVersion;
   final int? dragPieceId;
+
+  /// Where the centre of the lifted piece is shown.
   final Offset? dragCenter;
+
+  /// The lifted piece's size in board cells: 1, or up
+  /// to 1.5 for a piece out of the two-column tray.
+  final double dragScale;
+
+  /// The cell the lifted piece would land in if it were
+  /// let go now, or null when it is over no cell.
+  final CellPos? dragTarget;
   final int? selectedPieceId;
+
+  /// The rect of board cell [pos] on screen.
+  Rect cellRect(CellPos pos) => Rect.fromLTWH(
+    layout.boardRect.left + layout.cell * pos.col,
+    layout.boardRect.top + layout.cell * pos.row,
+    layout.cell,
+    layout.cell,
+  );
 
   @override
   void paint(Canvas canvas, Size size) {
     final tray = layout.trayRect;
     if (tray.width > 0 && tray.height > 0) _paintTray(canvas);
 
-    // The lifted piece follows the finger at full cell
-    // size, with a shadow, above the board and tray.
+    // The lifted piece is shown above the finger, with a
+    // shadow, above the board and the tray.
     final dragId = dragPieceId;
     final centre = dragCenter;
     if (dragId != null && centre != null) {
       final cell = layout.cell;
+      final scale = dragScale;
       canvas.save();
-      canvas.translate(centre.dx - cell / 2, centre.dy - cell / 2);
+      canvas.translate(centre.dx, centre.dy);
+      canvas.scale(scale);
+      canvas.translate(-cell / 2, -cell / 2);
       canvas.drawShadow(
         art.localPath(dragId, cell),
         PaperFoxTokens.dragShadow,
-        6,
+        6 / scale,
         false,
       );
-      art.paintAtOrigin(canvas, dragId, cell);
+      art.paintAtOrigin(canvas, dragId, cell, seamWidth: 1 / scale);
       canvas.restore();
+    }
+
+    // The cell the piece would land in, outlined ABOVE
+    // the piece (under it, the piece would hide the
+    // outline exactly when it is lined up). The same
+    // outline whether the cell is the right one or not
+    // and whether it is free or taken: it shows where
+    // the piece will go, never the answer.
+    final target = dragTarget;
+    if (dragId != null && target != null && layout.cell > 0) {
+      _strokeTwoLayer(
+        canvas,
+        Path()..addRRect(
+          RRect.fromRectAndRadius(
+            cellRect(target).deflate(1.5),
+            const Radius.circular(3),
+          ),
+        ),
+        outer: PaperFoxTokens.selectOuter,
+        inner: tokens.selectInnerThemed,
+      );
     }
   }
 
@@ -601,6 +645,8 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.boardVersion != boardVersion ||
       oldDelegate.dragPieceId != dragPieceId ||
       oldDelegate.dragCenter != dragCenter ||
+      oldDelegate.dragScale != dragScale ||
+      oldDelegate.dragTarget != dragTarget ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.trayScroll != trayScroll ||
       oldDelegate.layout != layout ||

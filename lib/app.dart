@@ -21,6 +21,7 @@ import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
+import 'features/vintage_play/vintage_colour_order.dart';
 import 'features/vintage_play/vintage_flag.dart';
 import 'features/vintage_play/vintage_play_screen.dart';
 import 'services/accessible_puzzles.dart';
@@ -1476,7 +1477,6 @@ Widget _playScreen(
     return _vintagePlayScreen(
       dao,
       asset,
-      tolerance,
       vintage,
       gridSize: gridSize,
       initialSave: initialSave,
@@ -1565,7 +1565,6 @@ String _themeDisplayName(String themeId) {
 Widget _vintagePlayScreen(
   ProgressDao dao,
   PuzzleAsset asset,
-  double tolerance,
   _VintageShell vintage, {
   int gridSize = 3,
   InProgressSave? initialSave,
@@ -1581,7 +1580,15 @@ Widget _vintagePlayScreen(
     image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
     themeName: _themeDisplayName(asset.theme),
     rng: _seededRng(),
-    snapToleranceRatio: tolerance,
+    // A new game deals the tray grouped by colour
+    // (PLAY-1 §2.13(A)), measured on the painting's
+    // own file at its own size.
+    trayOrderSource: () => loadVintageColourOrder(
+      loadBytes: () => rootBundle.load('content/${asset.playPath}'),
+      gridSize: gridSize,
+      focalX: asset.focalX,
+      focalY: asset.focalY,
+    ),
     gridSize: gridSize,
     progressDao: dao,
     initialSave: initialSave,
@@ -1590,6 +1597,13 @@ Widget _vintagePlayScreen(
     soundOverlayOpen: overlayOpen,
     onSolved: (elapsed) =>
         _onVintageSolved(dao, asset, elapsed, gridSize: gridSize),
+    // The display is kept awake for a game, not for
+    // the story after it: the hold is given back when
+    // the last piece lands and taken again by "Play
+    // again".
+    onPlayingChanged: wakelockService == null
+        ? null
+        : (playing) => wakelockService.setKeepScreenOn(playing && keepScreenOn),
     onNextPainting: () => vintage.onNextPainting(asset),
   );
   Widget result = soundOverlayBuilder == null

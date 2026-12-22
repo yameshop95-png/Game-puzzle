@@ -90,6 +90,12 @@ class VintageStoryPanel extends StatefulWidget {
   /// The beat before Skip and the chevron appear.
   static const Duration readyDelay = Duration(milliseconds: 900);
 
+  /// How long the three buttons take to come in. Until
+  /// then they do not answer: a second tap meant for
+  /// "Skip" (or for the last piece) must never land on
+  /// "Play again" and throw the finished game away.
+  static const Duration footDelay = Duration(milliseconds: 800);
+
   @override
   State<VintageStoryPanel> createState() => _VintageStoryPanelState();
 }
@@ -98,8 +104,14 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     with TickerProviderStateMixin {
   final ScrollController _scroll = ScrollController();
   Timer? _readyTimer;
+  Timer? _footTimer;
   bool _ready = false;
   bool _revealed = false;
+  bool _skipping = false;
+
+  /// True once the buttons have come in and may be
+  /// pressed.
+  bool _footArmed = false;
 
   /// Runs once when the time and buttons come in.
   late final AnimationController _reveal = AnimationController(
@@ -126,6 +138,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
       _ready = true;
       _revealed = true;
       _reveal.value = 1;
+      _armFootLater();
     } else if (widget.reduceMotion) {
       _ready = true;
     } else {
@@ -143,6 +156,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   @override
   void dispose() {
     _readyTimer?.cancel();
+    _footTimer?.cancel();
     _scroll.dispose();
     _reveal.dispose();
     _nod.dispose();
@@ -165,7 +179,29 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     } else {
       _reveal.forward();
     }
+    _armFootLater();
     WidgetsBinding.instance.addPostFrameCallback((_) => _stickToEnd());
+  }
+
+  /// The buttons answer only once they have come in —
+  /// also when they come in without an animation.
+  void _armFootLater() {
+    _footTimer?.cancel();
+    _footTimer = Timer(VintageStoryPanel.footDelay, () {
+      if (mounted) setState(() => _footArmed = true);
+    });
+  }
+
+  /// The room for the story changed (the phone was
+  /// turned, the buttons opened): the reader may now
+  /// be at the end without having scrolled. A clamped
+  /// scroll position tells no listener, so look again.
+  bool _onMetrics(ScrollMetricsNotification notification) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onScroll();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+    return false;
   }
 
   /// While the foot opens, the story stays at its end
@@ -180,7 +216,10 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   }
 
   Future<void> _onSkip() async {
-    if (_revealed) return;
+    // A second tap while the story is sliding to its
+    // end changes nothing.
+    if (_revealed || _skipping) return;
+    _skipping = true;
     if (_scroll.hasClients && !widget.reduceMotion) {
       await _scroll.animateTo(
         _scroll.position.maxScrollExtent,
@@ -367,17 +406,23 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         return Stack(
           children: [
             Positioned.fill(
-              child: SingleChildScrollView(
-                key: const ValueKey('vintage-story-scroll'),
-                controller: _scroll,
-                physics: const ClampingScrollPhysics(),
-                child: ConstrainedBox(
-                  // A story that fits still takes a pull
-                  // of 60 before the buttons come.
-                  constraints: BoxConstraints(
-                    minHeight: _revealed ? 0 : viewport + 60,
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: _onMetrics,
+                child: SingleChildScrollView(
+                  key: const ValueKey('vintage-story-scroll'),
+                  controller: _scroll,
+                  physics: const ClampingScrollPhysics(),
+                  child: ConstrainedBox(
+                    // A story that fits still takes a pull
+                    // of 60 before the buttons come.
+                    constraints: BoxConstraints(
+                      minHeight: _revealed ? 0 : viewport + 60,
+                    ),
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: content,
+                    ),
                   ),
-                  child: Align(alignment: Alignment.topCenter, child: content),
                 ),
               ),
             ),
@@ -481,48 +526,53 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              rise(
-                VintagePlankButton(
-                  label: 'Next painting',
-                  onPressed: widget.onNextPainting,
+          // Not until they have come in.
+          child: IgnorePointer(
+            key: const ValueKey('vintage-story-foot'),
+            ignoring: !_footArmed,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                rise(
+                  VintagePlankButton(
+                    label: 'Next painting',
+                    onPressed: widget.onNextPainting,
+                  ),
+                  0.22,
+                  0.80,
                 ),
-                0.22,
-                0.80,
-              ),
-              rise(
-                // Always side by side, as drawn. In a
-                // narrow panel each key takes a share of
-                // the row by the length of its words and
-                // its words shrink to fit; the 48 touch
-                // height stays.
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      flex: _backLabel.length,
-                      child: VintageIvoryButton(
-                        label: _backLabel,
-                        onPressed: widget.onBackToThemes,
+                rise(
+                  // Always side by side, as drawn. In a
+                  // narrow panel each key takes a share of
+                  // the row by the length of its words and
+                  // its words shrink to fit; the 48 touch
+                  // height stays.
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        flex: _backLabel.length,
+                        child: VintageIvoryButton(
+                          label: _backLabel,
+                          onPressed: widget.onBackToThemes,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      flex: _againLabel.length,
-                      child: VintageIvoryButton(
-                        label: _againLabel,
-                        onPressed: widget.onPlayAgain,
+                      const SizedBox(width: 8),
+                      Flexible(
+                        flex: _againLabel.length,
+                        child: VintageIvoryButton(
+                          label: _againLabel,
+                          onPressed: widget.onPlayAgain,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
+                  0.40,
+                  1,
                 ),
-                0.40,
-                1,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

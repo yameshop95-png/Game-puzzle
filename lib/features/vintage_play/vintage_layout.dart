@@ -24,6 +24,7 @@ class VintageLayout {
     required this.size,
     required this.landscape,
     required this.gridSize,
+    required this.bodyRect,
     required this.safeRect,
     required this.menuRect,
     required this.titleRect,
@@ -84,6 +85,12 @@ class VintageLayout {
   final bool landscape;
 
   final int gridSize;
+
+  /// The screen minus the device's own insets (status
+  /// bar, navigation bar, cut-outs): the "body" the
+  /// PLAY-1 contract measures the lift of a dragged
+  /// piece in.
+  final Rect bodyRect;
 
   /// The screen minus the insets the mock keeps clear.
   final Rect safeRect;
@@ -225,6 +232,7 @@ class VintageLayout {
       other.size == size &&
       other.landscape == landscape &&
       other.gridSize == gridSize &&
+      other.bodyRect == bodyRect &&
       other.safeRect == safeRect &&
       other.matRect == matRect &&
       other.trayRect == trayRect &&
@@ -241,6 +249,7 @@ class VintageLayout {
     size,
     landscape,
     gridSize,
+    bodyRect,
     safeRect,
     matRect,
     trayRect,
@@ -291,6 +300,18 @@ VintageLayout vintageLayoutFor({
 }
 
 double _atLeast(double value, double floor) => value < floor ? floor : value;
+
+/// The screen minus the device's own insets.
+Rect _body(Size size, double left, double top, double right, double bottom) {
+  final l = _atLeast(left, 0);
+  final t = _atLeast(top, 0);
+  return Rect.fromLTRB(
+    l,
+    t,
+    _atLeast(size.width - _atLeast(right, 0), l),
+    _atLeast(size.height - _atLeast(bottom, 0), t),
+  );
+}
 
 /// Height of the label line under Preview and Hint:
 /// the mock's 14 px text on one line, scaled.
@@ -427,6 +448,7 @@ VintageLayout _landscape(
     size: size,
     landscape: true,
     gridSize: gridSize,
+    bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
     safeRect: safe,
     menuRect: menuRect,
     titleRect: titleRect,
@@ -575,6 +597,7 @@ VintageLayout _portrait(
     size: size,
     landscape: false,
     gridSize: gridSize,
+    bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
     safeRect: safe,
     menuRect: menuRect,
     titleRect: titleRect,

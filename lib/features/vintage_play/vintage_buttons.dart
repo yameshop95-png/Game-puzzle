@@ -74,7 +74,12 @@ class _VintageRoundButtonState extends State<VintageRoundButton> {
   bool _down = false;
 
   void _setDown(bool down) {
-    if (_down == down) return;
+    // The finger can still be on a button that has
+    // left the screen (the controls fade away when the
+    // puzzle is finished). Its release then arrives
+    // here with nothing left to update: dispose has
+    // already let go.
+    if (!mounted || _down == down) return;
     setState(() => _down = down);
     widget.onHoldChanged?.call(down);
   }
@@ -82,8 +87,10 @@ class _VintageRoundButtonState extends State<VintageRoundButton> {
   @override
   void dispose() {
     // A button taken off the screen with a finger
-    // still on it must let go.
-    if (_down) widget.onHoldChanged?.call(false);
+    // still on it must let go — once.
+    final wasDown = _down;
+    _down = false;
+    if (wasDown) widget.onHoldChanged?.call(false);
     super.dispose();
   }
 
@@ -251,7 +258,7 @@ class _PressableState extends State<_Pressable> {
   bool _down = false;
 
   void _set(bool down) {
-    if (_down != down) setState(() => _down = down);
+    if (mounted && _down != down) setState(() => _down = down);
   }
 
   @override
