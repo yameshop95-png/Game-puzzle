@@ -5,8 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// exactly this, in the player's browser. The
 /// string stands exactly once in lib/ — the
 /// S4-02 gate counts it.
-const privacyPolicyUrl =
-    'https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy';
+const privacyPolicyUrl = 'https://paperfoxtail.com/privacy/';
 
 /// The external-link seam (contract MENU-1
 /// §2.8.2): the one place the app hands a URL to

@@ -1,7 +1,8 @@
 // Contract UI-2 §4 tests (T4) — the startup
 // theme read (loadInitialThemeMode), the shell's
-// initialThemeMode and the analytics silence of
-// a theme change. Written and hash-locked BEFORE
+// initialThemeMode and the real UI road of a
+// theme change (NO-ANALYTICS-1 §4.2).
+// Written and hash-locked BEFORE
 // the implementation exists (stacked-PR
 // process): on the test branch these tests are
 // RED because lib/theme/theme_mode_store.dart and
@@ -18,13 +19,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
-import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 import 'package:game_puzzle/theme/theme_mode_store.dart';
 
-import '../helpers/fake_analytics.dart';
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_store.dart';
 
@@ -152,13 +151,11 @@ void main() {
     Future<void> pumpShell(
       WidgetTester tester, {
       required ThemeMode initial,
-      required AnalyticsService analytics,
     }) async {
       await tester.pumpWidget(
         MyApp(
           dao: ProgressDao(openDb()),
           assetLoader: _fakeLoader(),
-          analytics: analytics,
           entitlementService: FakeEntitlementService(const {}),
           storeService: FakeStoreService(),
           initialThemeMode: initial,
@@ -173,7 +170,6 @@ void main() {
       await pumpShell(
         tester,
         initial: ThemeMode.dark,
-        analytics: NoOpAnalyticsService(),
       );
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.dark);
@@ -193,7 +189,6 @@ void main() {
         MyApp(
           dao: ProgressDao(openDb()),
           assetLoader: _fakeLoader(),
-          analytics: NoOpAnalyticsService(),
           entitlementService: FakeEntitlementService(const {}),
           storeService: FakeStoreService(),
         ),
@@ -208,17 +203,16 @@ void main() {
     });
 
     testWidgets(
-      'UI2-T4-09 changing the theme in Settings fires no analytics event',
+      'UI2-T4-09 changing the theme through Home, Menu and Setting turns the app dark',
       (tester) async {
-        final sink = FakeAnalyticsSink();
-        await pumpShell(
-          tester,
-          initial: ThemeMode.light,
-          analytics: SinkAnalyticsService(sink),
+        await pumpShell(tester, initial: ThemeMode.light);
+        // NO-ANALYTICS-1 §4.2: the visible road
+        // is the assertion now. Light first, so
+        // the dark result below cannot be vacuous.
+        expect(
+          Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+          Brightness.light,
         );
-        // WID-AN-01 still holds: app_open is first.
-        expect(sink.names.first, 'app_open');
-        final before = List<String>.of(sink.names);
 
         // MENU-1 §4.3 item 8: Settings is reached
         // through the Menu now (Home → Menu →
@@ -230,11 +224,9 @@ void main() {
         await tester.tap(find.text('Dark mode'));
         await _pumpReal(tester);
 
-        // The app is now dark — and not one extra
-        // event was logged for the change.
+        // The app is now dark.
         final context = tester.element(find.byType(Scaffold).first);
         expect(Theme.of(context).brightness, Brightness.dark);
-        expect(sink.names, before);
       },
     );
 
@@ -246,7 +238,6 @@ void main() {
         MyApp(
           dao: dao,
           assetLoader: _fakeLoader(),
-          analytics: NoOpAnalyticsService(),
           entitlementService: FakeEntitlementService(const {}),
           storeService: FakeStoreService(),
           initialThemeMode: ThemeMode.light,
@@ -293,7 +284,6 @@ void main() {
             MyApp(
               dao: ProgressDao(openDb()),
               assetLoader: _fakeLoader(),
-              analytics: NoOpAnalyticsService(),
               entitlementService: FakeEntitlementService(const {}),
               storeService: FakeStoreService(),
               initialThemeMode: mode,

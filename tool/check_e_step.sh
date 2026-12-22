@@ -1620,123 +1620,13 @@ if [ "$STEP" = "S3-09" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
-# S4-01 branch (contract S4-01 §12, SA-AN-9): the
-# analytics service layer over a Firebase sink.
-# Checks:
-#   - every lib/test/helper file of the step exists;
-#   - no skipped tests under the step's test dirs;
-#   - every UNIT-AN ID in the contract is declared in
-#     the services test and every WID-AN ID in the
-#     app-shell flow test;
-#   - the Firebase pins in pubspec.yaml are exact
-#     (firebase_core 5.2.0, firebase_analytics
-#     13.1.0, no caret);
-#   - minSdk = 24 in the app Gradle file;
-#   - the five static gates of verdict D7:
-#     (1) no google-services in the Gradle files;
-#     (2) the six privacy lines in the manifest
-#         (3 permission removes: gms AD_ID +
-#         ACCESS_ADSERVICES_AD_ID +
-#         ACCESS_ADSERVICES_ATTRIBUTION;
-#         3 meta-data false);
-#     (3) no setUserId / setUserProperty in lib/;
-#     (4) event-name string literals only in
-#         lib/services/analytics_events.dart;
-#     (5) lib/main.dart passes analytics: to MyApp;
-#   - no hardcoded price in lib (S3 done criteria,
-#     kept for S4).
+# S4-01 branch: SUPERSEDED by contract NO-ANALYTICS-1
+# (Paul, 18/12/2026: the tracking layer is removed
+# entirely). This branch asserts nothing about the
+# removed feature; the live gate is the NO-ANALYTICS-1
+# branch below, so there is never a second truth.
 if [ "$STEP" = "S4-01" ]; then
-  an_files="lib/services/analytics_events.dart lib/services/analytics_service.dart lib/services/firebase_analytics_service.dart lib/services/analytics_store_decorator.dart lib/app.dart lib/main.dart test/services/analytics_service_test.dart test/features/app_shell/analytics_flow_test.dart test/helpers/fake_analytics.dart"
-  for an_f in $an_files; do
-    if [ ! -f "$an_f" ]; then
-      echo "FAIL: $an_f does not exist"
-      exit 1
-    fi
-  done
-  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/services test/features/app_shell test/helpers | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
-                 grep -rnE "@Skip\(|markTestSkipped\(" test/services test/features/app_shell test/helpers || true; } )
-  if [ -n "$skip_hits" ]; then
-    echo "FAIL: skipped tests found under test/services, test/features/app_shell or test/helpers:"
-    echo "$skip_hits"
-    exit 1
-  fi
-  check_ids_in() {
-    an_prefix="$1"
-    an_file="$2"
-    an_ids=$(grep -oE "${an_prefix}-[0-9]+" "$contract" | sort -u)
-    if [ -z "$an_ids" ]; then
-      echo "FAIL: no ${an_prefix} test IDs found in $contract"
-      exit 1
-    fi
-    an_joined=$(mktemp)
-    awk '
-      {
-        if (hold != "") { $0 = hold $0; hold = "" }
-        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
-        print
-      }
-      END { if (hold != "") print hold }' "$an_file" > "$an_joined"
-    for an_id in $an_ids; do
-      if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${an_id}([^0-9]|$)" "$an_joined"; then
-        echo "FAIL: contract test ID $an_id has no test() declaration in $an_file"
-        rm -f "$an_joined"
-        exit 1
-      fi
-    done
-    rm -f "$an_joined"
-  }
-  check_ids_in "UNIT-AN" "test/services/analytics_service_test.dart"
-  check_ids_in "WID-AN" "test/features/app_shell/analytics_flow_test.dart"
-  if ! grep -qE "^[[:space:]]+firebase_core: 5\.2\.0[[:space:]]*$" pubspec.yaml; then
-    echo "FAIL: pubspec.yaml must pin firebase_core: 5.2.0 exactly"
-    exit 1
-  fi
-  if ! grep -qE "^[[:space:]]+firebase_analytics: 13\.1\.0[[:space:]]*$" pubspec.yaml; then
-    echo "FAIL: pubspec.yaml must pin firebase_analytics: 13.1.0 exactly"
-    exit 1
-  fi
-  if ! grep -qE "minSdk = 24" android/app/build.gradle.kts; then
-    echo "FAIL: android/app/build.gradle.kts must set minSdk = 24"
-    exit 1
-  fi
-  if grep -rn "google-services" android/ --include="*.kts" --include="*.gradle" --include="*.json"; then
-    echo "FAIL: google-services reference found in the Android build files"
-    exit 1
-  fi
-  an_manifest="android/app/src/main/AndroidManifest.xml"
-  for an_perm in com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
-    if ! grep -qE "uses-permission[^>]*${an_perm}[^>]*tools:node=\"remove\"" "$an_manifest"; then
-      echo "FAIL: manifest must remove the $an_perm permission (SA-AN-7)"
-      exit 1
-    fi
-  done
-  for an_meta in google_analytics_adid_collection_enabled google_analytics_default_allow_ad_personalization_signals firebase_analytics_collection_enabled; do
-    if ! grep -A2 "android:name=\"$an_meta\"" "$an_manifest" | grep -q 'android:value="false"'; then
-      echo "FAIL: manifest meta-data $an_meta must be present with android:value=\"false\" (SA-AN-7)"
-      exit 1
-    fi
-  done
-  if grep -rn "setUserId\|setUserProperty" lib/; then
-    echo "FAIL: setUserId/setUserProperty found in lib/ (forbidden, SA-AN-7)"
-    exit 1
-  fi
-  an_names="app_open theme_selected puzzle_start puzzle_complete paywall_view purchase restore"
-  for an_name in $an_names; do
-    an_hits=$(grep -rln "['\"]${an_name}['\"]" lib/ | grep -v "lib/services/analytics_events.dart" || true)
-    if [ -n "$an_hits" ]; then
-      echo "FAIL: event-name literal '${an_name}' found outside lib/services/analytics_events.dart:"
-      echo "$an_hits"
-      exit 1
-    fi
-  done
-  if ! grep -q "analytics:" lib/main.dart; then
-    echo "FAIL: lib/main.dart must pass analytics: into MyApp (SA-AN-4)"
-    exit 1
-  fi
-  if grep -rn '\$[0-9]' lib/; then
-    echo "FAIL: hardcoded price pattern found in lib/"
-    exit 1
-  fi
+  echo "check_e_step: S4-01 superseded by NO-ANALYTICS-1 (no asserts here; see that branch)"
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
@@ -1758,18 +1648,16 @@ fi
 #     stands exactly once in lib/ and onPrivacySelected
 #     is gone from the theme select screen (the
 #     bundled in-app screen itself is unchanged);
-#   - data_safety.md carries the full declaration: the 7
-#     app event names (each also checked against
-#     lib/services/analytics_events.dart) and the
-#     "Advertising ID" answer, the 6
-#     event parameter keys, the 4 Play data types, the 5
-#     SDK automatic events, App Instance ID, Firebase
-#     Installation ID, and the 9 merged-manifest
-#     permission names (6 present + 3 removed in S4-01);
-#   - privacy_policy.md carries the pinned sections of
-#     SA-PP-5 and names the app and the developer;
-#   - the iOS draft carries NSPrivacyTracking, Coarse
-#     Location and Purchase History;
+#   - data_safety.md (NO-ANALYTICS-1 section 2.3): the
+#     2 Part B types, the deletion URL, Ads/Advertising
+#     ID answers, the 3 removed permissions, and none
+#     of the removed types/identifiers; the
+#     MEASURED_SET_PENDING_CI marker FAILS the gate, so
+#     an unmeasured permission table can never merge;
+#   - privacy_policy.md carries the 14 Part A headings,
+#     no [INSERT placeholder, no removed-SDK name;
+#   - the iOS draft carries NSPrivacyTracking and
+#     Purchase History and none of the removed types;
 #   - no hardcoded price in lib (S3 done criteria, kept
 #     for S4).
 if [ "$STEP" = "S4-02" ]; then
@@ -1831,7 +1719,7 @@ if [ "$STEP" = "S4-02" ]; then
   # the URL itself: the policy URL string stands
   # exactly once in lib/ (its single declaration,
   # in lib/services/external_link_service.dart).
-  pp_url_n=$(grep -rF "https://paperfox-jigsaw-puzzles-67b64.web.app/privacy-policy" lib/ | wc -l)
+  pp_url_n=$(grep -rF "https://paperfoxtail.com/privacy/" lib/ | wc -l)
   if [ "$pp_url_n" != "1" ]; then
     echo "FAIL: the Privacy Policy URL stands $pp_url_n times in lib/, expected exactly 1 (MENU-1 erratum to SA-PP-2/SA-PP-4)"
     exit 1
@@ -1841,66 +1729,198 @@ if [ "$STEP" = "S4-02" ]; then
     exit 1
   fi
   pp_ds="docs/privacy/data_safety.md"
-  for pp_event in app_open theme_selected puzzle_start puzzle_complete paywall_view purchase restore; do
-    if ! grep -qF "\`$pp_event\`" "$pp_ds"; then
-      echo "FAIL: data_safety.md must list the app analytics event $pp_event (SA-PP-6)"
-      exit 1
-    fi
-    if ! grep -qF "'$pp_event'" lib/services/analytics_events.dart; then
-      echo "FAIL: lib/services/analytics_events.dart must define the event $pp_event (contract S4-01 §3)"
-      exit 1
-    fi
-  done
-  if ! grep -qF "Advertising ID" "$pp_ds"; then
-    echo "FAIL: data_safety.md must carry the Advertising ID declaration (SA-PP-6)"
+  if grep -qF "MEASURED_SET_PENDING_CI" "$pp_ds"; then
+    echo "FAIL: data_safety.md permission table is still unmeasured (MEASURED_SET_PENDING_CI; NO-ANALYTICS-1 section 0.4)"
     exit 1
   fi
-  for pp_key in theme_id image_id mode grid_size duration_seconds product_id; do
-    if ! grep -qF "$pp_key" "$pp_ds"; then
-      echo "FAIL: data_safety.md must list the event parameter key $pp_key (SA-PP-6)"
+  # NO-ANALYTICS-1 section 2.3: exactly the 2 Part B
+  # types, the deletion URL, and none of the removed
+  # types/identifiers. RevenueCat still collects the
+  # anonymous ID and purchase history.
+  for pp_req in "Financial info" "Purchase history" "Device or other IDs" "Advertising ID" "https://paperfoxtail.com/privacy/" "13+"; do
+    if ! grep -qF "$pp_req" "$pp_ds"; then
+      echo "FAIL: data_safety.md must carry: $pp_req (NO-ANALYTICS-1 section 2.3)"
       exit 1
     fi
   done
-  for pp_type in "Approximate location" "Device or other IDs" "App interactions" "Purchase history"; do
-    if ! grep -qF "$pp_type" "$pp_ds"; then
-      echo "FAIL: data_safety.md must declare the data type: $pp_type (SA-PP-6)"
+  for pp_gone in "Firebase" "Approximate location" "App interactions" "App Instance ID" "Firebase Installation ID"; do
+    if grep -qF "$pp_gone" "$pp_ds"; then
+      echo "FAIL: data_safety.md must not carry: $pp_gone (NO-ANALYTICS-1 section 2.3)"
       exit 1
     fi
   done
-  for pp_ev in first_open session_start user_engagement screen_view in_app_purchase; do
-    if ! grep -qF "$pp_ev" "$pp_ds"; then
-      echo "FAIL: data_safety.md must list the SDK automatic event $pp_ev (SA-PP-6)"
-      exit 1
-    fi
-  done
-  for pp_id_name in "App Instance ID" "Firebase Installation ID"; do
-    if ! grep -qF "$pp_id_name" "$pp_ds"; then
-      echo "FAIL: data_safety.md must name $pp_id_name under Device or other IDs (SA-PP-6)"
-      exit 1
-    fi
-  done
-  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.WAKE_LOCK com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION android.permission.VIBRATE com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+  for pp_perm in com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
     if ! grep -qF "$pp_perm" "$pp_ds"; then
-      echo "FAIL: data_safety.md permission table must list $pp_perm (SA-PP-6)"
+      echo "FAIL: data_safety.md permission table must list the removed $pp_perm"
+      exit 1
+    fi
+  done
+  # Fable CHINH 7932731782 (C6): the S4-02 gate must
+  # also pin the 5 permissions that REMAIN, not only
+  # the 3 removed ones (NO-ANALYTICS-1 section 0.4
+  # expected_perms set).
+  for pp_perm in android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE android.permission.VIBRATE com.android.vending.BILLING com.paperfox.game_puzzle.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION; do
+    if ! grep -qF "$pp_perm" "$pp_ds"; then
+      echo "FAIL: data_safety.md permission table must list the remaining $pp_perm (NO-ANALYTICS-1 section 0.4)"
       exit 1
     fi
   done
   pp_pol="docs/privacy/privacy_policy.md"
-  for pp_sec in "Privacy Policy" "PaperFoxtail" "PaperFox Jigsaw Puzzles" "## Data we collect" "## How we use data" "## Third parties" "## Advertising" "## Security" "## Data retention and deletion" "## Children" "## Changes to this policy" "## Contact"; do
+  for pp_sec in "## 1. Who we are" "## 2. The information we collect and hold" "## 3. How we collect and hold information" "## 4. Why we collect, use and disclose information" "## 5. Who processes information on our behalf (third parties)" "## 6. Advertising" "## 7. Disclosure to overseas recipients" "## 8. Security" "## 9. Data retention and deletion" "## 10. Accessing and correcting your information" "## 11. Children" "## 12. Complaints" "## 13. Changes to this policy" "## 14. Contact us" "PaperFoxtail" "PaperFox Jigsaw Puzzles" "Auto Backup" "RevenueCat"; do
     if ! grep -qF "$pp_sec" "$pp_pol"; then
-      echo "FAIL: privacy_policy.md is missing the pinned content: $pp_sec (SA-PP-5)"
+      echo "FAIL: privacy_policy.md is missing the pinned Part A content: $pp_sec"
+      exit 1
+    fi
+  done
+  if grep -qF "[INSERT" "$pp_pol"; then
+    echo "FAIL: privacy_policy.md still carries an [INSERT placeholder (NO-ANALYTICS-1 section 8.1: the effective date is the real publication date, never guessed)"
+    exit 1
+  fi
+  for pp_gone in "Firebase" "Google Analytics"; do
+    if grep -qF "$pp_gone" "$pp_pol"; then
+      echo "FAIL: privacy_policy.md must not name $pp_gone"
       exit 1
     fi
   done
   pp_ios="docs/privacy/ios_privacy_manifest.md"
-  for pp_ios_key in "NSPrivacyTracking" "Coarse Location" "Purchase History"; do
+  for pp_ios_key in "NSPrivacyTracking" "Purchase History"; do
     if ! grep -qF "$pp_ios_key" "$pp_ios"; then
-      echo "FAIL: ios_privacy_manifest.md must carry $pp_ios_key (SA-PP-7)"
+      echo "FAIL: ios_privacy_manifest.md must carry $pp_ios_key"
+      exit 1
+    fi
+  done
+  for pp_gone in "Coarse Location" "Product Interaction" "PurposeAnalytics" "Firebase"; do
+    if grep -qF "$pp_gone" "$pp_ios"; then
+      echo "FAIL: ios_privacy_manifest.md must not carry: $pp_gone (NO-ANALYTICS-1 section 2.3)"
       exit 1
     fi
   done
   if grep -rn '\$[0-9]' lib/; then
     echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# NO-ANALYTICS-1 branch (contract NO-ANALYTICS-1 section 7):
+# static absence gate for the full tracking removal, plus
+# the non-tracking gates that lived in S4-01. Source
+# absence does NOT prove the release bundle is clean;
+# tool/check_release_aab.sh decides that (section 6.1).
+if [ "$STEP" = "NO-ANALYTICS-1" ]; then
+  if grep -qiE "firebase|flutterfire" pubspec.yaml pubspec.lock; then
+    echo "FAIL: pubspec.yaml/pubspec.lock still name firebase"
+    exit 1
+  fi
+  if grep -rqiE "firebase|analytics" lib/; then
+    echo "FAIL: lib/ still names firebase/analytics:"
+    grep -rniE "firebase|analytics" lib/ | head -20
+    exit 1
+  fi
+  for na_gone in lib/services/analytics_events.dart lib/services/analytics_service.dart lib/services/analytics_store_decorator.dart lib/services/firebase_analytics_service.dart test/features/app_shell/analytics_flow_test.dart test/services/analytics_service_test.dart test/helpers/fake_analytics.dart; do
+    if [ -e "$na_gone" ]; then
+      echo "FAIL: $na_gone must be deleted"
+      exit 1
+    fi
+  done
+  na_manifest="android/app/src/main/AndroidManifest.xml"
+  for na_perm in com.google.android.gms.permission.AD_ID android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION; do
+    na_n=$(grep -cE "uses-permission[^>]*${na_perm}[^>]*tools:node=\"remove\"" "$na_manifest" || true)
+    if [ "$na_n" != "1" ]; then
+      echo "FAIL: manifest must remove $na_perm exactly once (found $na_n)"
+      exit 1
+    fi
+  done
+  for na_meta in google_analytics_adid_collection_enabled google_analytics_default_allow_ad_personalization_signals firebase_analytics_collection_enabled; do
+    if grep -qF "$na_meta" "$na_manifest"; then
+      echo "FAIL: manifest still carries meta-data $na_meta"
+      exit 1
+    fi
+  done
+  if ! grep -qF "android.permission.VIBRATE" "$na_manifest"; then
+    echo "FAIL: manifest must keep VIBRATE"
+    exit 1
+  fi
+  if ! grep -qE "minSdk = 24" android/app/build.gradle.kts; then
+    echo "FAIL: minSdk must stay 24"
+    exit 1
+  fi
+  if grep -rn "google-services" android/ --include="*.kts" --include="*.gradle" --include="*.json"; then
+    echo "FAIL: google-services reference in the Android build files"
+    exit 1
+  fi
+  na_url_n=$(grep -rF "https://paperfoxtail.com/privacy/" lib/ | wc -l)
+  if [ "$na_url_n" != "1" ]; then
+    echo "FAIL: the privacy URL stands $na_url_n times in lib/, expected exactly 1"
+    exit 1
+  fi
+  if grep -rqF "web.app" lib/ docs/privacy/; then
+    echo "FAIL: the old web.app URL still stands in lib/ or docs/privacy/"
+    exit 1
+  fi
+  if grep -rn "setUserId\|setUserProperty" lib/; then
+    echo "FAIL: setUserId/setUserProperty found in lib/"
+    exit 1
+  fi
+  if grep -rnE "\blogIn[[:space:]]*\(" lib/; then
+    echo "FAIL: logIn( found in lib/ (the purchases ID stays anonymous)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
+  # Erratum registrant (contract section 1.2): none
+  # tracked; a locally generated copy, if present
+  # after flutter pub get, must be firebase-free.
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    if [ -n "$(git ls-files | grep GeneratedPluginRegistrant || true)" ]; then
+      echo "FAIL: a GeneratedPluginRegistrant is tracked (erratum section 1.2)"
+      exit 1
+    fi
+  fi
+  for na_reg in android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java ios/Runner/GeneratedPluginRegistrant.m ios/Runner/GeneratedPluginRegistrant.h; do
+    if [ -f "$na_reg" ] && grep -qi firebase "$na_reg"; then
+      echo "FAIL: locally generated $na_reg still names firebase"
+      exit 1
+    fi
+  done
+  na_test="test/no_analytics/no_analytics_test.dart"
+  if [ ! -f "$na_test" ]; then
+    echo "FAIL: $na_test does not exist"
+    exit 1
+  fi
+  for na_id in NA1-T1-01 NA1-T1-02 NA1-T1-03 NA1-T1-04 NA1-T1-05 NA1-T1-06 NA1-T1-07; do
+    na_n=$(grep -cF "$na_id" "$na_test" || true)
+    if [ "$na_n" != "1" ]; then
+      echo "FAIL: $na_id stands $na_n times in $na_test, expected exactly 1"
+      exit 1
+    fi
+  done
+  skip_hits=$( { grep -rnE "skip[[:space:]]*:" test/no_analytics test/services test/features/app_shell test/helpers test/features/app_shell/unlock_flow_test.dart test/features/theme_select/shelf_folio_test.dart test/app_shell/menu_shell_test.dart test/app_shell/theme_mode_startup_test.dart test/features/menu/menu_screen_test.dart | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -rnE "@Skip\(|markTestSkipped\(" test/no_analytics test/services test/features/app_shell test/helpers test/features/theme_select/shelf_folio_test.dart test/app_shell/menu_shell_test.dart test/app_shell/theme_mode_startup_test.dart test/features/menu/menu_screen_test.dart || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests in the NO-ANALYTICS-1 test surface:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  if grep -qF "PENDING_EXACT_PERMS" tool/check_release_aab.sh; then
+    echo "FAIL: check_release_aab.sh still checks a permission SUBSET (PENDING_EXACT_PERMS; pin the measured set exact, section 0.4/7)"
+    exit 1
+  fi
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    if [ -n "$(git ls-files | grep -iE 'google-services\.json|GoogleService-Info\.plist' || true)" ]; then
+      echo "FAIL: a Firebase config file is tracked (by name, not content)"
+      exit 1
+    fi
+    na_plat=$(git ls-files ios android | xargs grep -il firebase 2>/dev/null || true)
+    if [ -n "$na_plat" ]; then
+      echo "FAIL: tracked platform files name firebase: $na_plat"
+      exit 1
+    fi
+  fi
+  if ! cmp -s assets/privacy/privacy_policy.md docs/privacy/privacy_policy.md; then
+    echo "FAIL: bundled policy must be byte-identical to docs/privacy/privacy_policy.md"
     exit 1
   fi
   echo "check_e_step: OK for $STEP"
@@ -3519,7 +3539,8 @@ if [ "$STEP" = "SNAP-1" ]; then
   sn_n=$(grep -c 'android.permission.VIBRATE' "$sn_manifest" || true)
   [ "$sn_n" = "1" ] || sn_fail "VIBRATE stands $sn_n times in $sn_manifest, expected exactly 1"
   grep -q '"android.permission.VIBRATE"' tool/check_release_aab.sh || sn_fail "check_release_aab.sh expected_perms must carry android.permission.VIBRATE"
-  grep -q "exactly 7" tool/check_release_aab.sh || sn_fail "check_release_aab.sh must say exactly 7 permissions"
+  grep -q "exactly 5" tool/check_release_aab.sh || sn_fail "check_release_aab.sh must say exactly 5 permissions (contract NO-ANALYTICS-1 section 0.4, Paul section 0 on PR #181 head 4d4eb513)"
+  if grep -q "exactly 7" tool/check_release_aab.sh; then sn_fail "check_release_aab.sh still says exactly 7"; fi
   if grep -q "exactly 6" tool/check_release_aab.sh; then sn_fail "check_release_aab.sh still says exactly 6"; fi
   sn_kt="android/app/src/main/kotlin/com/paperfox/game_puzzle/MainActivity.kt"
   grep -q "snapHaptic" lib/services/haptics_service.dart || sn_fail "snapHaptic missing from haptics_service.dart"

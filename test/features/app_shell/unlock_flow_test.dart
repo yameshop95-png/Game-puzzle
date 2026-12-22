@@ -22,14 +22,11 @@ import 'package:game_puzzle/features/menu/menu_screen.dart';
 import 'package:game_puzzle/features/menu/menu_store_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/services/analytics_service.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
 import 'package:game_puzzle/services/game_config.dart';
 
-import '../../helpers/fake_analytics.dart';
 import '../../helpers/play1_widget_helper.dart';
-
 /// One manifest record with the full key set the S1-01
 /// parser requires; only image_id varies.
 Map<String, dynamic> _record(String id) {
@@ -136,7 +133,6 @@ void main() {
     required AssetLoader loader,
     bool seedRestorable = false,
     GameConfig? gameConfig,
-    AnalyticsService? analytics,
   }) async {
     final dao = ProgressDao(openDb());
     final fake = DebugFakeStore(
@@ -152,7 +148,6 @@ void main() {
         entitlementService: fake,
         storeService: fake,
         gameConfig: gameConfig,
-        analytics: analytics,
       ),
     );
     await _pumpReal(tester);
@@ -458,13 +453,11 @@ void main() {
   );
 
   testWidgets(
-    'INT-UL-07 a locked card tap fires paywall_view exactly once; an open card tap fires none',
+    'INT-UL-07 a locked card tap opens the store; an open card tap opens mode select and never the store',
     (tester) async {
-      final sink = FakeAnalyticsSink();
       await pumpFakeApp(
         tester,
         loader: _loaderFor(['animals_1_01', 'animals_1_02', 'animals_1_03']),
-        analytics: SinkAnalyticsService(sink),
       );
 
       await openAnimals(tester);
@@ -475,14 +468,18 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
       await _pumpReal(tester);
       expect(find.byType(StoreScreen), findsOneWidget);
-      expect(sink.names.where((n) => n == 'paywall_view').length, 1);
 
       await tester.pageBack();
       await _pumpReal(tester);
       await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_01')));
       await _pumpReal(tester);
+      // NO-ANALYTICS-1 §4.2: the visible surface
+      // replaces the removed event count — an
+      // open card must never route to the store.
+      // Asserted first so the store-routing mutant
+      // dies on this line, not on the one below.
+      expect(find.byType(StoreScreen), findsNothing);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
-      expect(sink.names.where((n) => n == 'paywall_view').length, 1);
     },
   );
 

@@ -38,8 +38,10 @@ android {
         applicationId = "com.paperfox.game_puzzle"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // Pinned at 24 (contract S4-01, SA-AN-4):
-        // firebase_core 5.2.0 requires minSdk 24.
+        // Pinned at 24 (contract NO-ANALYTICS-1
+        // section 0.3): 24 is the tested floor and
+        // the SNAP-1 native branch is written for
+        // 24+; API 21-23 was never tested.
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

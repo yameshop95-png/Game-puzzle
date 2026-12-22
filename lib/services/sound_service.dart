@@ -1,7 +1,7 @@
 // Sound in app terms (contract SOUND-1 §2.2.1):
 // this file never imports a provider SDK, so the
 // rest of the app depends only on these types —
-// the AnalyticsService precedent of S4-01. The
+// a seam in app terms only. The
 // audioplayers-backed implementation lives in
 // audioplayers_sound_service.dart; tests use the
 // recording fakes of
@@ -111,8 +111,8 @@ abstract interface class SoundService {
 
 /// A [SoundService] that makes no sound at all:
 /// the safe default for tests and any surface
-/// that never wires sound (the NoOpAnalyticsService
-/// precedent). Its toggles report Paul's Q4
+/// that never wires sound. Its toggles report
+/// Paul's Q4
 /// first-run defaults — both on.
 class NoOpSoundService implements SoundService {
   const NoOpSoundService();
