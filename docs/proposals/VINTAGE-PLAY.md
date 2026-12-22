@@ -7,6 +7,10 @@ chỗ lệch để Paul quyết. File này là danh sách đó. Không contract 
 Code nằm sau một công tắc, **mặc định tắt**. Không bật thì app, các test đã khoá và bản build CI
 chạy y như trước.
 
+**Đợt 2 (23/12/2026):** bên soát ("Game design skills cho Android/iOS") đưa ba phần ở issue #2 —
+10 lỗi, 31 test P0, 6 luật PLAY-1 — và James bảo làm cả ba. Việc đã làm, việc chưa làm và các chỗ
+cần James/Paul chọn nằm ở **mục 7**. Các mục 2–6 dưới đây đã sửa theo trạng thái mới.
+
 ## 1. Thử
 
 ```
@@ -35,7 +39,8 @@ Trong test: `MyApp(vintagePlay: true)`.
 | ![](VINTAGE-PLAY/doc-360x800-dang-choi.jpg) | ![](VINTAGE-PLAY/ngang-640x360-dang-choi.jpg) | ![](VINTAGE-PLAY/doc-100-chu-to-200.jpg) | ![](VINTAGE-PLAY/doc-100-nut-toi.jpg) |
 
 Ảnh trên do `flutter test` dựng bằng đúng code và phông của game, ở cỡ màn ghi trong tên. **Không
-phải ảnh chụp từ máy thật.**
+phải ảnh chụp từ máy thật.** Ảnh dựng ở đợt 1 (head `5a43466`); đợt 2 không đổi bố cục, nhưng thứ
+tự mảnh trong khay của ván mới giờ theo màu nên khác ảnh, và ảnh chưa có viền ô đích lúc kéo.
 
 - **Ngang:** menu riêng ở góc trái trên; cột trái là tên tranh, vạch đồng, tên chủ đề, số mảnh; bên
   phải là Preview / huy hiệu đếm bằng đồng / Hint (nến) nằm trên khay gỗ 2 cột cuộn lên xuống.
@@ -44,13 +49,21 @@ phải ảnh chụp từ máy thật.**
 - **100%:** khay trượt ra; tranh dời sang trái (ngang) hoặc lên trên và nhỏ lại (dọc); khung truyện
   hiện ra. Lúc đầu chỉ có truyện. Đọc tới cuối hoặc bấm "Skip ›" thì hiện dòng nhỏ "Time played
   m:ss", rồi 3 nút: "Next painting" (tấm gỗ nâu), "Back to themes", "Play again" (hai nút ngà).
+- **Kéo thả (đợt 2, theo PLAY-1 §2.6 và §2.12):** kéo thẳng mảnh từ khay, không nhấn giữ. Mảnh
+  đang kéo nổi lên trên ngón tối đa 48dp (giảm dần khi ngón xuống sát mép dưới), ô sẽ nhận mảnh có
+  viền sáng, và mảnh rơi vào ô chứa tâm mảnh lúc nhả tay. Trong khay: vuốt dọc theo khay là cuộn,
+  kéo ngang khay là nhấc mảnh, quyết một lần ở 12dp; mảnh trên bàn nhấc ở 18dp.
+- **Thứ tự khay (đợt 2, theo PLAY-1 §2.13(A)):** ván mới chia mảnh theo màu của tranh (sáng trước,
+  trong mỗi dải thì ấm trước). Ván lưu dở giữ thứ tự đã lưu. Ảnh không đọc được thì xáo như cũ.
 - **Giờ:** không hiện khi chơi. Chỉ tính lúc lắp ghép: chạy từ khi bàn hiện, dừng ở mảnh cuối; đứng
   khi mở menu, khi app ra nền, khi khoá máy; ván lưu dở thì cộng dồn. Giữ Preview và xem Hint vẫn
   tính. Đọc truyện không tính.
 
-File: `lib/features/vintage_play/` (9 file) và `lib/theme/vintage_palette.dart`. `lib/app.dart` chỉ
-thêm nhánh rẽ sau công tắc (+186 dòng, không xoá dòng nào). Màn chơi và màn hoàn thành hiện tại,
-engine, save (schema 2), `test/`, `tests.lock`, contract, `config/`, `content/`, `ci.yml` không đổi.
+File: `lib/features/vintage_play/` (11 file) và `lib/theme/vintage_palette.dart`. `lib/app.dart` chỉ
+thêm nhánh rẽ sau công tắc (+200 dòng, không xoá dòng nào). Màn chơi và màn hoàn thành hiện tại,
+engine, save (schema 2), contract, `config/`, `content/`, `ci.yml` không đổi. Đợt 2 thêm 12 file
+test mới trong `test/features/vintage_play/` và 12 dòng mới trong `harness/tests.lock`; không file
+test cũ nào và không dòng khoá cũ nào bị sửa (xem mục 7.1 về việc ai viết và ai khoá).
 
 ## 3. Các chỗ bản chốt lệch contract — cần Paul phán
 
@@ -71,14 +84,14 @@ Mỗi dòng: bản chốt (code PR này) làm gì → contract nói gì (nguồn
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| B1 | Ngang, mọi tranh: khay 2 cột rộng khoảng 1/4 màn (211–340dp), cuộn dọc bằng vuốt và bằng hai dải mũi tên ▲ ▼. | Ngang không phải panorama: khay lưới hiện đủ mảnh, không cuộn. Panorama: khay B 2 cột lật trang bằng ▲/▼ 64×48, không cuộn bằng cử chỉ, không thanh cuộn. | PLAY-1 §2.1, §2.11, §2.12, §2.13(B) (PLAY-1.md:107, 165, 173, 175, 185, 211) |
+| B1 | Ngang, mọi tranh: khay 2 cột rộng khoảng 1/4 màn (211–340dp), cuộn dọc bằng vuốt và bằng hai dải mũi tên ▲ ▼. Đợt 2: luật cử chỉ 12dp/18dp của thanh dọc (§2.12) được dùng cho cả khay ngang này, đổi trục. | Ngang không phải panorama: khay lưới hiện đủ mảnh, không cuộn. Panorama: khay B 2 cột lật trang bằng ▲/▼ 64×48, không cuộn bằng cử chỉ, không thanh cuộn. | PLAY-1 §2.1, §2.11, §2.12, §2.13(B) (PLAY-1.md:107, 165, 173, 175, 185, 211) |
 | B2 | Khay gỗ nâu có viền trong màu kem và bóng đổ. | Lòng khay phẳng `#5A3F2A` / `#4A3222`, không viền kem. | PLAY-1 §2.19 (PLAY-1.md:318–327) |
 | B3 | Dọc: một hàng 3 mảnh, thân mảnh theo bề rộng màn (48–120dp); phím ◀ ▶ vẽ 52×38 (chạm ≥48); thanh cuộn màu đồng. | Cỡ mảnh theo luật nền/nới §2.17; nút ◀ ▶ ≥64×48; rãnh và cục trượt giữ `progressTrack` / `progressFill`. | PLAY-1 §2.12, §2.17, §2.19 (PLAY-1.md:195, 282, 323) |
-| B4 | Thứ tự khay xáo ngẫu nhiên như main. | Gom màu ấm/lạnh. | PLAY-1 §2.13(A) (PLAY-1.md:209) |
-| B5 | Bắt dính dùng `Board.snapTarget` và dung sai của main. | Dính theo ô chứa tâm mảnh; cỡ mảnh khi nhấc theo §2.6. Chưa có trên main. | PLAY-1 §2.6 (PLAY-1.md:140–143) |
+| B4 | Đợt 2: ván mới gom màu theo đúng công thức §2.13(A); tranh `a1p1` 3×3 ra đúng dãy ghim trong contract. | **Khớp** (đợt 1 còn xáo ngẫu nhiên). | PLAY-1 §2.13(A) (PLAY-1.md:209) |
+| B5 | Đợt 2: dính theo ô chứa tâm mảnh, bỏ dung sai; lift động L48; cỡ mảnh khi kéo 1,0–1,5× ô; kéo thẳng từ khay. | **Khớp** (đợt 1 còn dùng `Board.snapTarget` và nhấn giữ). | PLAY-1 §2.6 (PLAY-1.md:140–143) |
+| B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mảnh dồn chỗ ngay, không trượt; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 (PLAY-1.md:193, 195) |
 
-B4 và B5 không phải do bản chốt vẽ khác, mà do bản chốt không vẽ luật đó và main chưa có; em giữ
-cách của main để PR này không tự đặt luật.
+B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn; em ghi ra để Paul biết còn lệch.
 
 ### C. Tranh trên bàn
 
@@ -125,7 +138,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| G1 | 3 lượt mỗi ván; chọn mảnh đầu khay. | **Khớp.** | PLAY-1 §2.12 (PLAY-1.md:199) |
+| G1 | 3 lượt mỗi ván; chọn mảnh đầu khay. Đợt 2: bấm khi đang kéo mảnh, đang giữ Preview hoặc gợi ý trước còn sáng thì không làm gì và không trừ lượt. | **Khớp.** | PLAY-1 §2.12 (PLAY-1.md:199) |
 | G2 | Sáng ô đích 1,2 giây; chỉ ô, không làm nổi mảnh trong khay (khay cuộn về đầu để mảnh đó lộ ra). | Sáng mảnh và ô nhà 1,6 giây. | PLAY-1 §2.12 (PLAY-1.md:199, 509) |
 | G3 | Số lượt đã dùng không lưu theo ván: thoát rồi vào lại có lại 3 lượt. | `hints_used` lưu cùng ván. | PLAY-1 §2.12, §2.13 (PLAY-1.md:199, 220) |
 
@@ -143,7 +156,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 | # | Việc | Ghi chú |
 |---|---|---|
 | I1 | Công tắc mặc định tắt. | 25 file test đã khoá gọi `JigsawPlayScreen`, và `.maestro/persistence_restart.yaml` khẳng định "Completed" / "Play again". Bật mặc định cần PR test đi trước theo quy trình. |
-| I2 | PR này không thêm test trong `test/`. | Thư mục đã khoá và thuộc code owner. Bộ kiểm của em (mục 5) nằm ngoài kho; cần thì em đưa nguyên bộ cho người viết PR test. |
+| I2 | Đợt 2: PR này **có** thêm 12 file test mới trong `test/features/vintage_play/` và khoá chúng trong `harness/tests.lock`. | Quy trình của kho: PR test riêng đi trước, người viết code không tự viết và tự khoá test (`harness/MUSE_STEPS.md`). Ở đây James bảo phiên dựng viết cả test, nên test **không độc lập** với code. Thay đổi trong `test/` và `tests.lock` cần code owner duyệt. Xem mục 7.1. |
 | I3 | Không thêm phông hay ảnh. | Tấm gỗ "Next painting" vẽ bằng code, không dùng ảnh Canva của bản vẽ (PLAY-1 §3 cấm asset mới, PLAY-1.md:379). |
 
 ## 4. Những chỗ bản chốt không vẽ, em tự chọn
@@ -160,23 +173,30 @@ Paul hoặc James đổi được từng mục.
    trượt và mờ dần, hiện ngay trạng thái cuối.
 6. **Ảnh tranh không tải được:** mảnh tô màu phẳng, vẫn chơi được.
 7. **Nút lùi của máy:** đang mở menu thì đóng menu; không thì rời ván (ván được lưu).
-8. **Wakelock, tờ Sound, rung khi đặt mảnh:** dùng lại đúng dây nối của màn chơi hiện tại.
+8. **Wakelock, tờ Sound, rung khi đặt mảnh:** dùng lại đúng dây nối của màn chơi hiện tại. Đợt 2:
+   màn hình chỉ được giữ sáng trong lúc lắp ghép; giải xong thì thả, "Play again" thì giữ lại.
+9. **(Đợt 2) Thả mảnh về đúng ô nó đang nằm:** không tiếng, không lời đọc, không ghi lưu. Trước đó
+   (và trên màn chơi hiện tại) ca này vẫn kêu và ghi lưu lại.
+10. **(Đợt 2) Chờ chia bài:** ván mới chờ thứ tự màu tính xong rồi mới hiện mảnh trong khay; trong
+    lúc chờ khay trống, không thao tác được, giờ chưa chạy. Chưa đo trên máy thật là chờ bao lâu.
+11. **(Đợt 2) Sau khi truyện lộ dòng thời gian và 3 nút:** 3 nút chỉ nhận chạm sau 0,8 giây, để cú
+    bấm thứ hai vào "Skip ›" không trúng "Play again" (lỗi 5 của bên soát).
 
 Một điều thấy được khi cắt vuông: vài ảnh tranh có sẵn viền tối trong file (ví dụ `a1p1`), nên mép
 bàn lộ một vạch tối ở trên và dưới. Đó là dữ liệu ảnh, PR này không đụng `content/`.
 
 ## 5. Đã kiểm gì
 
+Trên head của đợt 2, chạy tại chỗ:
+
 - `flutter analyze`: sạch.
-- `flutter test` (bộ đã khoá, công tắc tắt): 875/875 đạt.
-- Toàn bộ cổng tĩnh của `ci.yml` chạy tại chỗ: engine purity, tests lock, 32 bước `check_e_step.sh`
-  và 6 bước E đều đạt.
-- Bộ kiểm riêng cho màn vintage, nằm ngoài kho: 208 phép thử đạt. Gồm đồng hồ (dừng khi mở menu, ra
-  nền, khoá máy; cộng dồn ván lưu; chơi lại tính từ 0), 3 lượt gợi ý, menu và Restart, điểm lưu,
-  kéo và chạm đặt mảnh, cuộn khay và phím mũi tên, truyện trước rồi nút, xoay máy giữa ván và ở màn
-  truyện, TalkBack, giảm chuyển động, cỡ chữ 1,0 / 1,3 / 2,0 ở 320×568, 568×320, 360×640, 640×360,
-  hình học ở 15 cỡ màn × 5 cỡ lưới, và cả app thật với công tắc bật (chơi, hoàn thành, ghi
-  `markSolved`, Next painting, tiếp tục ván lưu) lẫn tắt.
+- `flutter test`: **1151/1151 đạt** = 875 test đã khoá từ trước (công tắc tắt, không file nào đổi)
+  + 276 phép thử mới của màn vintage (mục 7.1). 276 phép thử mới còn được chạy thêm ở ba thứ tự
+  ngẫu nhiên, đều đạt.
+- Toàn bộ cổng tĩnh của `ci.yml`: engine purity, tests lock, 32 bước `check_e_step.sh`, 6 bước E
+  và độ phủ engine đều đạt.
+- Bộ kiểm 208 phép thử của đợt 1 nằm ngoài kho và viết cho cách kéo cũ (nhấn giữ, dung sai); nó
+  không còn chạy được với code mới và đã được thay bằng 276 phép thử trong kho.
 
 ## 6. Chưa kiểm được
 
@@ -185,3 +205,110 @@ bàn lộ một vạch tối ở trên và dưới. Đó là dữ liệu ảnh, 
 - Vì vậy chưa đo: độ mượt khi kéo mảnh và cuộn khay trên máy yếu, phông chữ và bóng đổ thật trên
   màn hình máy, tai thỏ / lỗ camera / thanh điều hướng cử chỉ, rung, âm thanh, TalkBack thật.
 - Chưa so từng điểm ảnh với bản vẽ; em so bằng mắt từng ảnh với ảnh bản chốt.
+- **Cảm giác kéo thả** (mượt, "độ hít", khớp êm như Puffies) là tiêu chí nghiệm thu hạng đầu của
+  bên soát và chỉ tay Paul trên A23 phán được. Test ở đây chỉ chứng minh mảnh rơi đúng ô theo luật.
+- **Luật 6 (đo máy thật và hiệu năng theo PLAY-1 §2.14 trên A23, bản bật công tắc):** chưa có số
+  nào. Gồm cả thời gian chờ chia bài theo màu ở ván mới (giải mã ảnh ở cỡ gốc).
+
+## 7. Đợt 2 (23/12/2026): ba phần bên soát đưa ở issue #2
+
+Nguồn: ba comment của phiên điều phối trên issue #2 (`7964270312` 10 lỗi, `7964381066` 31 test P0,
+`7964385732` 6 luật PLAY-1). Bên soát ghi rõ các lỗi là do đọc code ở head `5a43466`, chưa chạy
+trên máy. James bảo làm cả ba; thứ tự làm: test, rồi lỗi, rồi luật.
+
+### 7.1 Test P0 — đủ 31 ca
+
+12 file trong `test/features/vintage_play/` (11 file test + 1 file dùng chung), 276 phép thử, đều
+đạt. Mỗi tên phép thử bắt đầu bằng mã ca.
+
+| Nhóm | Ca | File |
+|---|---|---|
+| Đồng hồ và lưu | CLS-01, 02 | `vintage_clock_test.dart` |
+| | CLS-03 … 07 | `vintage_clock_save_test.dart` |
+| | CLS-09 (ở mức shell) | `vintage_shell_test.dart` |
+| Luật ghép | VGR-01 … 07 | `vintage_rules_test.dart` |
+| | VGR-09 | `vintage_tray_test.dart` |
+| | VGR-11 (ở mức shell) | `vintage_shell_test.dart` |
+| Màn 100% | FS100-01 … 06, VLS-08 | `vintage_finish_test.dart` |
+| Bố cục | VLS-01, 02 | `vintage_layout_test.dart` |
+| | VLS-04, 05 | `vintage_touch_test.dart` |
+| Công tắc và dây nối | WF-01, 02, 03 | `vintage_shell_test.dart` |
+
+Ngoài 31 ca P0 còn có test cho phần mới của đợt 2: `VBUG-01 … 10` (8 lỗi đã sửa, mục 7.2,
+`vintage_bugfix_test.dart`), `VP1-01 … 04` (lift, ô đích, cỡ mảnh kéo, khung cắt,
+`vintage_geometry_test.dart`), `VCO-01 … 05` (gom màu, `vintage_colour_order_test.dart`),
+`VTG-01 … 03` và `VDL-01 … 04` (cử chỉ khay và chia bài, `vintage_tray_test.dart`).
+
+**Phải nói thẳng:**
+
+- Test do chính phiên viết code viết và khoá, theo lời James. Chúng không độc lập như quy trình
+  của kho đòi (PR test riêng, người khác viết). Code owner cần duyệt `test/` và `tests.lock`.
+- "Test trước" ở đây là thứ tự làm việc và thứ tự commit, không phải bằng chứng đỏ-rồi-xanh: test
+  gọi các móc chỉ có ở code mới (`trayOrderSource`, `onPlayingChanged`, `vintage_geometry.dart`…),
+  nên với code cũ ở head `5a43466` chỉ file đồng hồ thuần (13 phép thử) chạy được và đạt; 10 file
+  còn lại không biên dịch được với code cũ. Vì vậy em không có bảng "ca nào đỏ trước khi sửa".
+- Không file test cũ nào bị sửa; không test nào bị bỏ qua hay tắt.
+
+**Ca mà kỳ vọng của bên soát không khớp luật hoặc code — em viết theo luật PLAY-1 mới:**
+
+| Ca | Danh sách P0 ghi | Test của em kiểm |
+|---|---|---|
+| VGR-01 | Nhấc mảnh khay bằng nhấn giữ 500 ms; thả "trong dung sai" của ô nhà. | Kéo thẳng, không nhấn giữ; rơi vào ô chứa tâm mảnh (luật 1 và 2 của chính bên soát, PLAY-1 §2.6). |
+| VGR-02 | Thả "ngoài dung sai" thì về khay. | Không còn dung sai: tâm mảnh ngoài bàn quá 12dp thì mảnh khay về khay, mảnh bàn ở nguyên ô (hoặc về khay nếu tâm nằm trong khay). |
+| VGR-09 | Khay theo "thứ tự xáo cố định". | Ván mới theo thứ tự màu (luật 3); xáo chỉ còn là đường dự phòng. Các vế còn lại (dồn sát, ô thứ i là mảnh thứ i, mảnh về đúng hạng) giữ nguyên. |
+| FS100-03, 05 | Ba nút bấm được ngay khi lộ. | Ba nút nhận chạm sau 0,8 giây (cách sửa lỗi 5). |
+| VLS-02 | Vùng chạm mũi tên ≥ 48. | Đúng, nhưng vì vậy vùng chạm mũi tên trên lấn 2dp vào hàng mảnh đầu, và trên A23 ngang vùng mũi tên dưới che 24dp của hàng thứ hai (xem lỗi 9). Test "tới được" tính theo điểm chạm lùi vào 4dp. |
+
+### 7.2 10 lỗi — sửa 8, để lại 2 cho James và Paul chọn
+
+| # | Lỗi bên soát nêu | Đã làm | Test |
+|---|---|---|---|
+| 1 | Gợi ý trừ lượt khi không làm gì | Bấm khi đang kéo, đang giữ Preview, hoặc gợi ý trước còn sáng: không trừ lượt. | VBUG-01 |
+| 2 | Giữ màn hình sáng sau khi giải xong | Thả ở mảnh cuối; "Play again"/Restart sau khi giải thì giữ lại. | VBUG-02 (màn và shell) |
+| 3 | Menu mở mà trình đọc màn hình vẫn đặt được mảnh, dùng được Hint | Khi menu mở: chạm, Hint, mũi tên, Preview đều bị bỏ qua; lớp menu chặn semantics bên dưới. | VBUG-03 |
+| 4 | Hệ điều hành huỷ cử chỉ giữa lúc kéo thì mảnh vẫn bị đặt | Huỷ chỉ trả mảnh về chỗ cũ: không đặt, không tiếng, không ghi lưu. | VBUG-04 |
+| 5 | Skip rồi bấm lại có thể trúng "Play again" | Ba nút chỉ nhận chạm sau 0,8 giây kể từ lúc lộ; bấm đúp Skip vô hại. Không thêm hộp hỏi lại. | VBUG-05 |
+| 6 | Kéo ngắn 13–18dp trong khay vừa cuộn vừa chọn nhầm | Một ngưỡng 12dp quyết cuộn hay nhấc; đã cuộn thì không còn là chạm. | VBUG-06, VTG-01 |
+| 7 | Chạm để dừng khay đang trôi bị coi là chạm mảnh | **Chưa đổi — cần chọn.** Hiện tại: chạm làm khay dừng và vẫn chọn mảnh dưới ngón. | — |
+| 8 | Xoay máy khi đang đọc truyện thì không lộ thời gian và ba nút | Đã xác nhận là lỗi thật (mốc cuộn bị kẹp lại mà không báo). Giờ khung truyện kiểm lại mốc cuộn khi kích thước đổi. | VBUG-08 |
+| 9 | Màn ngang: vùng mũi tên nuốt chạm của mảnh bên dưới | **Chưa đổi — cần chọn.** Đo được: hai vùng mũi tên cộng 96dp, bằng 35% chiều cao khay ở 844×390, 40% trên A23 ngang, 14% trên tablet. | — |
+| 10 | Hai ngón: giữ Preview, ngón kia đặt mảnh cuối thì lỗi `setState` sau dispose | Nút kiểm `mounted`; huỷ nút thì báo "thả" đúng một lần. | VBUG-10 |
+
+**Hai chỗ cần chọn (em nêu lựa chọn của em, quyết là của James và Paul):**
+
+- **Lỗi 7.** (a) Giữ như hiện tại. (b) Chạm lúc khay đang trôi chỉ làm khay dừng, không chọn mảnh —
+  như các danh sách cuộn thông thường. Em nghiêng về (b).
+- **Lỗi 9.** (a) Giữ như bản chốt: dải mũi tên là nút, che mảnh bên dưới. (b) Mũi tên chỉ nhận cú
+  chạm; cú kéo bắt đầu trên dải mũi tên thì đi xuống khay (cuộn hoặc nhấc mảnh bên dưới). (c) Thu
+  vùng chạm mũi tên còn phần giữa dải. Em nghiêng về (b): hình vẽ giữ đúng bản chốt, mảnh nào cũng
+  kéo được.
+
+### 7.3 6 luật PLAY-1 — gắn 3, 2 chờ Paul, 1 cần máy thật
+
+| # | Luật | Trạng thái |
+|---|---|---|
+| 1 | Dính theo ô chứa tâm mảnh, bỏ dung sai (§2.6) | **Đã gắn.** `snapToleranceRatio` và `Board.snapTarget` không còn trên đường thả của màn vintage. Bàn nới 12dp; điểm thả là vị trí nhả tay. Test VP1-02, VGR-01, VGR-02. |
+| 2 | Kéo thẳng từ khay; lift động L48; chốt 12dp, vớ 18dp; cỡ mảnh kéo 1,0–1,5× ô (§2.6, §2.12) | **Đã gắn.** Không còn nhấn giữ. Viền ô đích vẽ trên mảnh đang kéo. Test VP1-01, VP1-03, VTG-01 … 03, VGR-01 … 04. |
+| 3 | Gom màu ấm/lạnh một luật (§2.13(A)) | **Đã gắn** cho ván mới: đo màu trung bình thân mảnh trên ảnh giải mã ở cỡ gốc, tính ngoài luồng vẽ; ván lưu dở giữ thứ tự cũ; ảnh hỏng thì xáo. `a1p1` 3×3 ra đúng dãy ghim `[1,2,0,4,8,7,5,6,3]`. Test VCO-01 … 05, VDL-01 … 04. |
+| 4 | Gợi ý: lưu `hints_used`; sáng mảnh cùng ô nhà 1,6 giây (§2.12) | **Chưa làm — Paul quyết.** Bên soát ghi Paul có thể chốt biến thể hiện tại (chỉ sáng ô, 1,2 giây, không lưu số lượt). |
+| 5 | Panorama: khoá ngang, tấm Start, khay lật trang (§2.11) | **Chưa làm — Paul quyết.** Vắng hoàn toàn như bên soát ghi; màn vintage vẫn cắt vuông mọi tranh (mục C1). |
+| 6 | Đo máy thật và hiệu năng trên A23 (§2.14) | **Không làm được ở đây:** môi trường dựng không có máy Android. |
+
+**Lựa chọn của em cho hai luật chờ Paul:**
+
+- **Luật 4.** Theo PLAY-1 phần nhìn thấy (sáng cả mảnh trong khay lẫn ô nhà 1,6 giây, khay cuộn tới
+  mảnh đó) làm được ngay trong PR này. Phần lưu số lượt cần thêm một cột vào bảng lưu ván dở; cổng
+  SAVE-1 của kho đang ghim schema 2 và PR #196 (chưa gộp) đã đổi schema sang 3, nên em nghiêng về
+  lấy cột đó từ #196 thay vì thêm một lần đổi schema thứ hai ở PR này.
+- **Luật 5.** Để thành một bước riêng sau, vì cần hỗ trợ tỉ lệ thật của tranh trước (mục C1).
+
+### 7.4 Chưa làm và vì sao
+
+- Lỗi 7 và 9, luật 4 và 5: chờ James/Paul chọn (trên).
+- Luật 6 và mọi phép đo trên máy thật: không có máy.
+- Phần còn lại của §2.12 (quán tính 0,92, dồn chỗ trượt 260 ms, nút cuộn một khung nhìn): mục B6.
+- Không thêm chuyển động "hít" khi mảnh rơi vào ô: mảnh vào ô ngay lúc nhả tay. Nếu Paul cầm thử
+  thấy thiếu thì đó là việc tiếp theo; em không tự chọn thời lượng khi chưa ai cầm máy.
+- Ảnh chụp ở mục 2 chưa dựng lại cho đợt 2.
+- Không đăng gì lên issue #2; James chưa bảo đăng. Các chỗ lệch kỳ vọng nằm ở đây và ở mô tả PR.
+
