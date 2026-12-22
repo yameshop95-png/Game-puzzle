@@ -385,6 +385,13 @@ void main() {
   });
 
   testWidgets('UI2-T5-13 jigsaw_play_dark', (tester) async {
+    // PLAY-1 erratum lat F section 2.13(C) point 1:
+    // display.size equals this case's surface (the
+    // 390x844 surface shot() sets) and is restored in
+    // tearDown. The shared shot() itself stays
+    // byte-unchanged, per the erratum.
+    tester.view.display.size = const Size(390, 844);
+    addTearDown(tester.view.display.resetSize);
     await shot(
       tester,
       JigsawPlayScreen(

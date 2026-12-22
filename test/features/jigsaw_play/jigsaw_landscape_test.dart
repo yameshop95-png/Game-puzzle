@@ -57,12 +57,14 @@
 //    Hint lights the home cell of the first unplaced
 //    piece and counts one of three, light AND dark.
 //
-// LAN-T1-10 (goldens) is UNTOUCHED in this slice by
-// instruction: golden re-capture is the final step,
-// from the real feat, light+dark. Its old pump below
-// is the one remaining seeded/1px harness in this
-// file and must be rewritten with that re-capture --
-// declared here, not claimed done.
+// LAN-T1-10 (goldens): golden re-capture is the
+// final step, from the real feat, light+dark. Its
+// pump below is the seeded/1px harness of section
+// 2.13(C); the erratum lat F harness rewrite (display
+// .size per surface + waitPlay1Dealt in place of the
+// fixed 30 ms wait) is applied to it in this slice,
+// per Fable 7926066212 and Paul's section 0 on PR
+// #203 (7935195634).
 //
 // Behaviour-pure cases are not duplicated per mode:
 // geometry/order/gesture do not read the theme, and
@@ -654,7 +656,10 @@ void main() {
     // LAN-T1-10 — landscape goldens (§5.1). The PNGs are
     // generated from the real feat at the feat PR
     // (contract §5.2); on this branch both cases are red
-    // because the files do not exist yet.
+    // because the files do not exist yet. Harness per
+    // erratum lat F: display.size equals the surface,
+    // and the dealt board is awaited with
+    // waitPlay1Dealt, never a fixed real-time wait.
     // ---------------------------------------------------------------
 
     testWidgets('LAN-T1-10 golden jigsaw_play_landscape at 844x390', (
@@ -683,12 +688,17 @@ void main() {
 /// (real fonts via setUpAll below, light theme, real
 /// asset a1p1, 1px MemoryImage, Random(42)) with the
 /// surface set per case instead of the fixed portrait
-/// surface of UI-2.
+/// surface of UI-2. Erratum lat F: `display.size` is
+/// set to the same surface (the orientation lock reads
+/// it) and restored in tearDown, and the fixed 30 ms
+/// real-time wait is replaced by waitPlay1Dealt.
 Future<void> _shotLandscape(WidgetTester tester, Size surface) async {
   tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
+  tester.view.display.size = surface;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.display.resetSize);
   await tester.pumpWidget(
     MaterialApp(
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
@@ -700,8 +710,5 @@ Future<void> _shotLandscape(WidgetTester tester, Size surface) async {
     ),
   );
   await tester.pump();
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-  await tester.pump();
+  await waitPlay1Dealt(tester);
 }

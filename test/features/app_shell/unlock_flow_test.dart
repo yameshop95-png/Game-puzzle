@@ -27,6 +27,7 @@ import 'package:game_puzzle/services/debug_fake_store.dart';
 import 'package:game_puzzle/services/game_config.dart';
 
 import '../../helpers/play1_widget_helper.dart';
+
 /// One manifest record with the full key set the S1-01
 /// parser requires; only image_id varies.
 Map<String, dynamic> _record(String id) {
