@@ -10,9 +10,13 @@
 //
 // Bugs 7 and 9 of the review are choices about how the
 // screen should feel (a tap that stops a gliding tray;
-// how much of the tray the arrows may take). They are
-// left as they were for James and Paul to decide, so
-// there is no test for them here.
+// how much of the tray the arrows may take). James
+// chose on 23 Dec 2026 ("Ok e", to the question whether
+// to do both the first way): a tap that catches the
+// gliding tray only stops it, and the arrows take taps
+// only, so that a drag that starts on an arrow band
+// reaches the tray under it. Their tests are in
+// vintage_arrows_glide_test.dart (VBUG-07, VBUG-09).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
@@ -47,13 +51,14 @@ void main() {
         expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
         expect(boardPainter(tester).hintCell, lit);
       }
-      // Once it has gone out the next press counts.
-      await tester.pump(const Duration(milliseconds: 600));
+      // Once it has gone out (1.6 s after it lit) the
+      // next press counts.
+      await tester.pump(const Duration(milliseconds: 800));
       expect(boardPainter(tester).hintCell, isNull);
       await tester.tap(find.byKey(_hint));
       await tester.pump();
       expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1700));
     });
 
     testWidgets('VBUG-01 while a piece is in the air', (tester) async {
@@ -71,7 +76,7 @@ void main() {
       await tester.tap(find.byKey(_hint));
       await tester.pump();
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1700));
     });
 
     testWidgets('VBUG-01 while Preview is held', (tester) async {
@@ -97,7 +102,7 @@ void main() {
       await tester.tap(find.byKey(_hint));
       await tester.pump();
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 1300));
+      await tester.pump(const Duration(milliseconds: 1700));
     });
 
     testWidgets('VBUG-01 three real hints are still three, and the fourth '
@@ -109,7 +114,7 @@ void main() {
         await tester.pump();
         expect(boardPainter(tester).hintCell, boardOf(tester).homeOf(first));
         expect(find.bySemanticsLabel('Hint, $left left'), findsOneWidget);
-        await tester.pump(const Duration(milliseconds: 1300));
+        await tester.pump(const Duration(milliseconds: 1700));
         expect(boardPainter(tester).hintCell, isNull);
       }
       await tester.tap(find.byKey(_hint));

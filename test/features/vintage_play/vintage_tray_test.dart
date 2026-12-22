@@ -321,18 +321,18 @@ void main() {
         await pumpVintage(tester, device: device, grid: 6);
         final layout = liveLayout(tester);
         expect(trayPainter(tester).trayScroll, 0);
-        await tester.tap(find.byKey(const ValueKey('vintage-tray-forward')));
+        await pressArrow(tester, forward: true);
         await frames(tester, 400);
         expect(trayPainter(tester).trayScroll, closeTo(layout.arrowStep, 0.01));
-        await tester.tap(find.byKey(const ValueKey('vintage-tray-back')));
+        await pressArrow(tester, forward: false);
         await frames(tester, 400);
         expect(trayPainter(tester).trayScroll, 0);
-        await tester.tap(find.byKey(const ValueKey('vintage-tray-back')));
+        await pressArrow(tester, forward: false);
         await frames(tester, 400);
         expect(trayPainter(tester).trayScroll, 0, reason: 'no wrap');
         final max = layout.maxTrayScroll(36);
         for (var i = 0; i < 40; i++) {
-          await tester.tap(find.byKey(const ValueKey('vintage-tray-forward')));
+          await pressArrow(tester, forward: true);
           await frames(tester, 300);
         }
         expect(trayPainter(tester).trayScroll, closeTo(max, 0.01));

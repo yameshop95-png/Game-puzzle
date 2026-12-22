@@ -582,6 +582,44 @@ Future<void> dragFromBoard(
   await tester.pump();
 }
 
+/// Presses a tray arrow the way a finger does: a tap in
+/// the middle of its touch target.
+Future<void> pressArrow(WidgetTester tester, {required bool forward}) async {
+  final layout = liveLayout(tester);
+  final drawn = forward ? layout.arrowForwardRect : layout.arrowBackRect;
+  await tester.tapAt(layout.arrowTouchRect(drawn).center);
+}
+
+/// A quick scroll along the tray, let go while still
+/// moving, so that the tray glides on by itself. The
+/// first frame of the glide has been pumped.
+Future<void> flingTray(WidgetTester tester, {int fromSlot = 1}) async {
+  final layout = liveLayout(tester);
+  final step = layout.landscape ? const Offset(0, -30) : const Offset(-30, 0);
+  final gesture = await tester.startGesture(slotNow(tester, fromSlot).center);
+  for (var i = 1; i <= 5; i++) {
+    await gesture.moveBy(step, timeStamp: Duration(milliseconds: 10 * i));
+  }
+  await tester.pump();
+  await gesture.up(timeStamp: const Duration(milliseconds: 60));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+/// A point of the tray piece in slot [index] that lies
+/// inside [zone] right now, or null when the slot and
+/// the zone do not overlap by at least [least] each way.
+Offset? pointOfSlotIn(
+  WidgetTester tester,
+  int index,
+  Rect zone, {
+  double least = 6,
+}) {
+  final shared = slotNow(tester, index).intersect(zone);
+  if (shared.width < least || shared.height < least) return null;
+  return shared.center;
+}
+
 /// Taps the tray piece in slot [index], then [cell].
 Future<void> tapPlace(WidgetTester tester, int index, CellPos cell) async {
   await tester.tapAt(slotNow(tester, index).center);
