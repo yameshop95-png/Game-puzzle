@@ -129,7 +129,7 @@ contract NO-ANALYTICS-1 §0.7/§6.1a) — chỉ lớp
 có tên gốc bắt đầu đúng
 `com.google.firebase.encoders.` (dấu chấm
 cuối) và entry khớp toàn chuỗi
-`base/root/firebase-encoders(-[a-z0-9]+)*.properties`
+`base/root/firebase-encoders(-[a-z0-9]+)*\.properties`
 mới được miễn, vì thư viện encoders của
 Google datatransport chỉ đến bắc cầu qua Play
 Billing (không exclude để bảo vệ mua hàng/
