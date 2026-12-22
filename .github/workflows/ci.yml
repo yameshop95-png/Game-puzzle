@@ -132,7 +132,6 @@ jobs:
       - name: E-step pre-checks (when engine tests exist)
         if: hashFiles('test/engine/**') != ''
         run: |
-          
           found=0
           for c in harness/contracts/E*.md; do
             [ -e "$c" ] || continue
