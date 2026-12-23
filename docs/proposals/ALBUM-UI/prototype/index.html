@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giao diện album cho PaperFox</title>
+<meta name="claude:search" content="Bản nháp giao diện mới cho game ghép hình PaperFox Jigsaw Puzzles, bấm thử được trên điện thoại. Màn chính là bức tranh trong khung gỗ dưới hai luồng đèn sân khấu, cắt thành bộ ghép: các mảnh nằm úp rồi lật mặt lúc mở, con cáo ngủ giữ mảnh cuối cùng; mười bức tranh của năm chủ đề thay nhau, mỗi lần mở một bức. Phòng tranh treo 25 bức đúng tỉ lệ trên tường tối, thanh chọn chủ đề ở dưới. Màn xem tranh, màn chơi với thanh treo mảnh, màn hoàn thành với câu chuyện. Draft UI, mockup, prototype, jigsaw, museum.">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="bar">
+  <span class="bar-name">Bản nháp 4</span>
+  <label class="bar-pick"><span class="vh">Chọn màn</span>
+    <select id="go">
+      <option value="home">Màn chính</option>
+      <option value="wall">Phòng tranh</option>
+      <option value="view">Xem tranh</option>
+      <option value="play">Màn chơi</option>
+      <option value="done">Hoàn thành</option>
+    </select>
+  </label>
+  <button id="replay" type="button">Mở bức kế</button>
+  <button id="more" type="button" aria-expanded="false" aria-controls="sheet">Tuỳ chọn</button>
+</div>
+
+<div id="sheet" hidden>
+  <div class="sheet-in">
+    <p class="sheet-h">Tuỳ chọn xem thử</p>
+    <div class="sheet-row"><span>Nền</span>
+      <span class="seg"><button type="button" data-skin="light" class="on">Sáng</button><button type="button" data-skin="dark">Tối</button></span></div>
+    <div class="sheet-row"><span>Gói Level 1</span>
+      <span class="seg"><button type="button" data-pack="0" class="on">Chưa mua</button><button type="button" data-pack="1">Đã mua</button></span></div>
+    <div class="sheet-row"><span>Khay mảnh</span>
+      <span class="seg"><button type="button" data-tray="rail" class="on">Thanh treo</button><button type="button" data-tray="paper">Khay giấy</button></span></div>
+    <div class="sheet-row"><label for="pick">Tranh màn chính</label>
+      <select id="pick"></select></div>
+    <p class="sheet-note">Mỗi lần mở trang, màn chính hiện một bức khác trong 10 bức này, mỗi chủ đề 2 bức. Nút Mở bức kế chuyển sang bức tiếp theo.</p>
+    <p class="sheet-note">Đây là bản vẽ thử, chưa phải game. Ở màn chơi, chạm vào một mảnh thì mảnh tự vào chỗ (game thật kéo thả như PR 205), và chỉ chơi thử được bức đang nằm ở màn chính. Tranh, tên tranh, câu chuyện và hình con cáo lấy đúng từ game.</p>
+    <button type="button" id="sheet-x">Đóng</button>
+  </div>
+</div>
+
+<main id="stage" class="intro-0" data-skin="light" data-screen="home" data-tray="rail">
+  <p id="turn" hidden>Bản nháp này mới dựng màn dọc. Anh xoay dọc điện thoại hoặc mở cửa sổ cao hơn để xem.</p>
+
+  <!-- ============ HOME: the painting as a puzzle, the fox keeps the last piece ============ -->
+  <section class="screen" id="home" aria-label="PaperFox home">
+    <div class="frame" id="frame" aria-hidden="true"></div>
+    <canvas id="puz-sh" aria-hidden="true"></canvas>
+    <div class="puz" id="puz" aria-hidden="true"></div>
+    <i class="frame-sh" id="frame-sh" aria-hidden="true"></i>
+    <i class="puz-glint" id="puz-glint" aria-hidden="true"></i>
+    <button class="puz-hit" id="puz-hit" type="button" data-act="continue" tabindex="-1" aria-hidden="true"></button>
+    <div class="light" id="light" aria-hidden="true">
+      <i class="vig"></i><i class="pool"></i><i class="beam b1"></i><i class="beam b2"></i>
+      <b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b>
+    </div>
+    <i class="dark" id="dark" aria-hidden="true"></i>
+    <h1 class="wm plate" id="wm"><span>PaperFox</span></h1>
+    <button class="hm-menu plate" id="hm-menu" type="button" aria-label="Menu" data-act="menu">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 9h18M6 15h18M6 21h18"/></svg>
+    </button>
+
+    <div class="table" id="table">
+      <div class="lab">
+        <p class="eyebrow ink-in" id="h-eyebrow"></p>
+        <h2 class="title ink-in" id="h-title"></h2>
+        <p class="by ink-in" id="h-by"></p>
+        <div class="prog ink-in"><span class="scale" id="h-scale" role="img" aria-label="5 of 16 pieces"></span><span class="pc" aria-hidden="true"><b>5</b> of 16 pieces</span></div>
+        <button class="cta ink-in" type="button" data-act="continue">Continue <svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1l5 5-5 5"/></svg></button>
+      </div>
+      <button class="foxbtn" type="button" data-act="continue" tabindex="-1" aria-hidden="true">
+        <span class="fox" id="fox">
+          <img class="fox-body" src="img/fox-body.webp" alt="" width="640" height="640">
+          <img class="leaf-sh" id="leaf-sh" src="img/leaf-sh4.webp" alt="">
+          <img class="leaf" id="leaf" src="img/leaf.webp" alt="">
+        </span>
+      </button>
+      <button class="archive ink-in" type="button" data-act="rooms" aria-label="Collection Archive, 3 of 125 Prints Restored. Open the rooms">
+        <span>Collection Archive · <b>3</b> of 125 Prints Restored</span>
+        <svg viewBox="0 0 20 12" aria-hidden="true"><path d="M3 9.5l7-7 7 7"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ THE ROOM: one wall, 25 paintings hung in their true proportions ============ -->
+  <section class="screen onwall" id="wall" aria-label="Room" hidden>
+    <header class="w-top">
+      <button class="sealbtn" type="button" data-act="home" aria-label="Back to the table"><span class="seal"><img src="img/fox.webp" alt=""></span></button>
+      <p class="w-arch">Collection Archive<b><span id="w-tot">3</span> of 125 Prints Restored</b></p>
+      <button class="disc menu-btn" type="button" aria-label="Menu" data-act="menu">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 10h16M7 15h16M7 20h16"/></svg>
+      </button>
+    </header>
+    <div class="w-sign" id="w-sign">
+      <span class="w-num" id="w-num" aria-hidden="true">II</span>
+      <div><h2 id="w-name">Landscapes</h2><p id="w-count">1 of 25 solved · Includes 1 Masterpiece</p></div>
+    </div>
+    <div class="w-hang" id="hang"></div>
+    <p class="w-pack" id="w-pack"><span class="lockdisc mini" aria-hidden="true"></span><span>The Level 1 Pack unlocks all remaining prints</span></p>
+    <nav class="w-rooms" id="rooms" aria-label="Rooms"></nav>
+  </section>
+
+  <!-- ============ ONE PAINTING: wall label, grid size, mode ============ -->
+  <section class="screen onwall" id="view" aria-label="Painting" hidden>
+    <header class="w-top">
+      <button class="disc" type="button" aria-label="Back to the room" data-act="back-wall">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M18 7l-8 8 8 8"/></svg>
+      </button>
+      <p class="w-arch" id="v-eyebrow">Room II<b>2 of 25</b></p>
+      <span class="w-gap"></span>
+    </header>
+    <div class="scroll" id="v-scroll">
+      <div class="v-hang"><div class="v-frame" id="v-frame"><img id="v-img" alt=""></div></div>
+      <div class="v-card">
+        <h2 class="m-title" id="v-title">Jalais Hill, Pontoise</h2>
+        <p class="m-by" id="v-by">Camille Pissarro · 1867 · The Met</p>
+        <span class="rule-copper"></span>
+        <div id="v-story"><p class="story-h">The Story</p><p class="hook" id="hook"></p></div>
+        <p class="field-h" id="grid-h">Grid size</p>
+        <div class="grid-pick" role="radiogroup" aria-labelledby="grid-h">
+          <button type="button" role="radio" aria-checked="false" data-n="3"><i class="die d3" aria-hidden="true"></i><b>3×3</b></button>
+          <button type="button" role="radio" aria-checked="true" data-n="4"><i class="die d4" aria-hidden="true"></i><b>4×4</b></button>
+          <button type="button" role="radio" aria-checked="false" data-n="6"><i class="die d6" aria-hidden="true"></i><b>6×6</b></button>
+        </div>
+        <div class="v-btns">
+          <button class="btn-ink big" type="button" data-act="jigsaw">Jigsaw</button>
+          <button class="btn-line big" type="button" data-act="words">Words</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAY + FINISH (one screen, as in PR 205) ============ -->
+  <section class="screen" id="play" aria-label="Jigsaw" hidden>
+    <div class="p-title" id="p-title"><b id="p-name"></b><span id="p-sub">LANDSCAPES · 16 PIECES</span></div>
+    <button class="disc small menu-btn" id="p-menu" type="button" aria-label="Menu" data-act="menu-play">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 10h16M7 15h16M7 20h16"/></svg>
+    </button>
+
+    <div class="mat" id="mat">
+      <canvas id="board"></canvas>
+      <img id="peek" alt="" hidden>
+      <canvas id="hintc"></canvas>
+    </div>
+
+    <div class="ctl" id="c-prev">
+      <button class="disc" type="button" id="b-prev" aria-label="Preview, hold to see the painting">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M3.5 15c3.2-5 7-7.5 11.5-7.5S23.3 10 26.5 15c-3.2 5-7 7.5-11.5 7.5S6.7 20 3.5 15z"/><circle cx="15" cy="15" r="3.6"/><circle cx="15" cy="15" r=".9" class="fill"/></svg>
+      </button><span>Preview</span>
+    </div>
+    <canvas id="badge" aria-hidden="true"></canvas>
+    <p class="vh" id="badge-say" role="status"></p>
+    <div class="ctl" id="c-hint">
+      <button class="disc" type="button" id="b-hint" aria-label="Hint, 3 left">
+        <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M12.5 13.5h5V22h-5z"/><path d="M15 5.2c1.8 2 2.3 3.3 2.3 4.3a2.3 2.3 0 0 1-4.6 0c0-1 .5-2.3 2.3-4.3z" class="flame"/><path d="M8 22h14M21.5 22.3a2 2 0 1 0 2.2-2"/></svg>
+        <i id="hint-n">3</i>
+      </button><span>Hint</span>
+    </div>
+
+    <div class="tray" id="tray">
+      <i class="rail" id="rail" aria-hidden="true"></i>
+      <div class="well" id="well"></div>
+      <button class="key" id="k-l" type="button" aria-label="Earlier pieces"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6"/></svg></button>
+      <div class="sbar" aria-hidden="true"><i id="sthumb"></i></div>
+      <button class="key" id="k-r" type="button" aria-label="More pieces"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6"/></svg></button>
+    </div>
+
+    <article class="story" id="story" aria-label="The story of this painting">
+      <header class="s-head">
+        <p class="s-eyebrow" id="s-eyebrow">16 pieces · finished</p>
+        <h2 class="s-title" id="s-title"></h2>
+        <p class="s-by" id="s-by"></p>
+      </header>
+      <div class="s-body" id="s-body" tabindex="0">
+        <p class="story-h">The Story</p>
+        <p class="s-text" id="s-text"></p>
+        <div class="s-end" id="s-end">
+          <span class="seal tailpiece" aria-hidden="true"><img src="img/fox.webp" alt=""></span>
+          <p class="time"><i></i><span>Time played <b id="s-time">12:34</b></span><i></i></p>
+          <button class="btn-ink" type="button" data-act="next">Next painting</button>
+          <div class="s-pair">
+            <button class="btn-line" type="button" data-act="themes">Back to themes</button>
+            <button class="btn-line" type="button" data-act="again">Play again</button>
+          </div>
+        </div>
+      </div>
+      <i class="s-fade" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M3 2.5l7 7 7-7"/></svg></i>
+      <button class="skip" type="button" id="skip">Skip ›</button>
+    </article>
+
+    <div class="menu-sheet small" id="menu-play" hidden>
+      <ul>
+        <li class="row"><b>Sound</b><em>On</em></li>
+        <li class="row"><button type="button" data-act="themes">Back to themes</button></li>
+        <li class="row"><button type="button" data-act="again">Restart</button></li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="menu-sheet" id="menu-main" hidden>
+    <p class="ms-title">Menu</p>
+    <ul>
+      <li><b>Store</b><span>Level packs · Level 1 not purchased</span></li>
+      <li><b>Sound</b><span>Music on · Effects on · Feedback: Haptic</span></li>
+      <li><b>Setting</b><span>Theme: Light · Keep screen on: Off</span></li>
+      <li><b>Privacy</b><span>Privacy Policy — opens in your browser</span></li>
+    </ul>
+  </div>
+  <img class="trav" id="trav" alt="" hidden>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/picks.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# Round 4: assets for the paintings that take turns on the home screen.
+# usage: python3 -I prep4.py <repo> <out_dir> [preview.jpg [id ...]]
+import json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+repo, out = sys.argv[1], sys.argv[2]
+m = json.load(open(repo + '/content/manifest.json')); by = {p['image_id']: p for p in m}
+# hero = (y0%, y1%, centre x%, x min%, x max%): a square cut from the original, inside any paper margin;
+# rect = (x0%, y0%, x1%, y1%) for a tall sheet. hx, hy: which part of that cut a tall home frame keeps.
+PICKS = {
+ 'a1p5':            dict(hx=.53, hy=.5, hero=(1.2, 98.8, 60, 1.2, 98.8)),
+ 'a1p18':           dict(hx=.50, hy=.5, hero=(2.3, 96.8, 48, 2, 98.5), short='Rooster, Hen and Chicken'),
+ 'landscapes_1_13': dict(hx=.40, hy=.5, hero=(2.2, 97.6, 48.5, 1.7, 98), short='Under the Wave off Kanagawa'),
+ 'landscapes_1_21': dict(hx=.60, hy=.5, hero=(1.2, 99.3, 63, 1, 99.4)),
+ 'space_1_11':      dict(hx=.50, hy=.5, rect=(3.5, 4, 96.5, 96.5), short='Chart of the Signs of the Zodiac'),
+ 'space_1_25':      dict(hx=.50, hy=.5, hero=(14.5, 84, 49.5, 0, 100)),
+ 'maps_1_21':       dict(hx=.50, hy=.5, hero=(6.5, 93.5, 48, 0, 100)),
+ 'maps_1_16':       dict(hx=.62, hy=.5, hero=(6.5, 91, 49.5, 0, 100)),
+ 'landmarks_1_11':  dict(hx=.717, hy=.5, hero=(2.6, 96.8, 65.45, 2.3, 97.7), short='South Wind, Clear Sky (Red Fuji)'),
+ 'landmarks_1_02':  dict(hx=.50, hy=.5, hero=(.3, 99.7, 38, .3, 98.7)),
+}
+# James's rule (23 Dec): a Masterpiece never takes a turn on the home screen
+for _i in PICKS: assert not by[_i].get('masterpiece'), 'Masterpiece not allowed on the home screen: ' + _i
+def play(i): p = by[i]; return Image.open(f"{repo}/content/packs/{p['theme']}/1/{i}/play.webp").convert('RGB')
+def crop(im, ar, focal):   # the square board, as in round 1
+    w, h = im.size; fx, fy = (focal or [0, 0])
+    if w / h > ar: cw, ch = h * ar, h
+    else: cw, ch = w, w / ar
+    x = (w - cw) / 2 * (1 + fx); y = (h - ch) / 2 * (1 + fy)
+    return im.crop((int(x), int(y), int(x + cw), int(y + ch)))
+def board(i): return crop(play(i), 1.0, by[i].get('focal')).resize((1200, 1200), Image.LANCZOS)
+def hero_src(i, spec):
+    im = play(i); w, hh = im.size
+    if spec.get('rect'):
+        x0, y0, x1, y1 = spec['rect']; im = im.crop((round(w * x0 / 100), round(hh * y0 / 100), round(w * x1 / 100), round(hh * y1 / 100)))
+        k = min(1, 1000 / im.width); return im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    y0, y1, cx, xa, xb = spec['hero']; a, b = hh * y0 / 100, hh * y1 / 100; s = b - a
+    x = min(max(w * cx / 100 - s / 2, w * xa / 100), w * xb / 100 - s)
+    im = im.crop((round(x), round(a), round(x + s), round(b))); k = min(1200, im.width); return im.resize((k, k), Image.LANCZOS)
+def cover(src, wr, hx, hy):
+    SW, SH = src.size
+    if SW / SH > wr: sh, sw = SH, SH * wr
+    else: sw, sh = SW, SW / wr
+    x, y = (SW - sw) * hx, (SH - sh) * hy
+    return src.crop((round(x), round(y), round(x + sw), round(y + sh)))
+if len(sys.argv) > 3:   # preview sheet: each id at 5:7, 5:8 and 5:5 with the plates and the gap marked
+    ids = sys.argv[4:] or list(PICKS); f = ImageFont.truetype(out + '/fonts/AtkinsonHyperlegible-Bold.ttf', 13)
+    tw = 200; cols = len(ids); sh = Image.new('RGB', (cols * (tw + 8), 280 + 320 + 200 + 3 * 8 + 20), '#15100b'); d = ImageDraw.Draw(sh, 'RGBA')
+    for k, i in enumerate(ids):
+        spec = PICKS[i]; src = hero_src(i, spec); x = k * (tw + 8); y = 0
+        for rows in (7, 8, 5):
+            th = tw * rows // 5; im = cover(src, 5 / rows, spec['hx'], spec['hy']).resize((tw, th), Image.LANCZOS); sh.paste(im, (x, y)); c = tw / 5
+            d.rectangle((x, y, x + 2 * c, y + c), fill=(116, 67, 31, 240)); d.rectangle((x + 4 * c, y, x + tw, y + c), fill=(116, 67, 31, 240)); d.rectangle((x + 3 * c, y + th - c, x + 4 * c, y + th), fill=(20, 12, 6, 240)); y += th + 8
+        d.text((x + 2, y), i, fill='#ffd27a', font=f)
+    sh.save(sys.argv[3], quality=86); print(sh.size); sys.exit()
+os.makedirs(out + '/img', exist_ok=True); os.makedirs(out + '/js', exist_ok=True); rows = []
+for i, spec in PICKS.items():
+    p = by[i]; board(i).save(f'{out}/img/b-{i}.webp', quality=84, method=6)
+    lp = f'{out}/img/l-{i}.webp'
+    if not os.path.exists(lp): im = play(i); k = 1100 / max(im.size); im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(lp, quality=82, method=6)
+    hero_src(i, spec).save(f'{out}/img/h-{i}.webp', quality=84, method=6)
+    r = dict(id=i, hx=spec['hx'], hy=spec['hy'], story=p['text']['en'])
+    if spec.get('short'): r['short'] = spec['short']
+    rows.append(r)
+open(out + '/js/picks.js', 'w').write("/* The paintings that take turns on the home screen, one per fresh open: two from each of the game's five themes.\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
+print('wrote', len(rows))

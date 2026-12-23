@@ -1,0 +1,659 @@
+/* PaperFox draft: "the last piece".
+   Home: the painting cut as a jigsaw; pieces turn over on opening; the game's own fox keeps the last piece.
+   Ten paintings (two from each theme) take turns there, one per fresh open: js/picks.js.
+   Room: 25 paintings hung in their true proportions; lit means unlocked.
+   Play: the portrait layout maths of PR 205 (vintage_layout.dart), so the geometry is the game's; only the look is new.
+   Tapping a tray piece places it (the real game drags). */
+(function () {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
+const stage = $('#stage'), D = window.PF_DATA;
+/* "Xem mở đầu" is an explicit ask to watch the motion, so it plays even when the phone asks for less motion */
+const reduce = () => !stage.classList.contains('force') && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const css = n => getComputedStyle(stage).getPropertyValue(n).trim();
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const put = (n, x, y, w, h) => { n.style.left = x + 'px'; n.style.top = y + 'px'; if (w != null) n.style.width = w + 'px'; if (h != null) n.style.height = h + 'px'; };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const dprOf = () => Math.min(window.devicePixelRatio || 1, 3);
+const q = new URLSearchParams(location.search);
+const loaded = im => new Promise(r => { if (im.complete && im.naturalWidth) r(); else { im.addEventListener('load', r, { once: true }); im.addEventListener('error', r, { once: true }); } });
+const rectIn = e => { const a = e.getBoundingClientRect(), b = stage.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
+
+/* ---------- engraved scale ---------- */
+function scaleSVG(n, done) {
+  const step = 10, W = n * step;
+  let a = '', b = '';
+  for (let i = 0; i < n; i++) { const x = i * step + step / 2, h = (i % 5 === 4 || i === 0) ? 10 : 5.5, seg = `M${x},11v-${h}`; if (i < done) a += seg; else b += seg; }
+  return `<svg viewBox="0 0 ${W} 11" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M0,10.5H${W}" stroke="var(--slot)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none" opacity=".75"/>
+  <path d="${b}" stroke="var(--slot)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none" opacity=".62"/>
+  <path d="${a}" stroke="var(--ink)" stroke-width="2.2" vector-effect="non-scaling-stroke" fill="none"/></svg>`;
+}
+const KEYHOLE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.2a3.9 3.9 0 0 1 2.2 7.1l1.5 6.5H6.3l1.5-6.5A3.9 3.9 0 0 1 10 3.2z"/></svg>';
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+const INST = { the_met: 'The Met', rijksmuseum: 'Rijksmuseum', cleveland_museum_of_art: 'Cleveland Museum of Art', national_gallery_of_art: 'National Gallery of Art', smithsonian: 'Smithsonian' };
+
+/* ---------- sample state (what a new player has after a few days) ---------- */
+const ROOMS = [{ id: 'animals', name: 'Animals' }, { id: 'landscapes', name: 'Landscapes' }, { id: 'space', name: 'Space' }, { id: 'maps', name: 'Maps' }, { id: 'landmarks', name: 'Landmarks' }];
+const FREE = 2, SOLVED = new Set(['a1p1', 'landscapes_1_01', 'landmarks_1_01']);
+/* the paintings that take turns on the home screen; the one showing is the puzzle "on the table" (5 of 16 placed) */
+const PK = {}; (window.PF_PICKS || []).forEach(p => { if (D[p.id]) { PK[p.id] = p; D[p.id].story = p.story; } });
+/* the order of the turns: each neighbour comes from another theme and has other colours */
+const TURN = ['landscapes_1_13', 'a1p5', 'landmarks_1_11', 'maps_1_21', 'space_1_11', 'landscapes_1_21', 'a1p18', 'landmarks_1_02', 'maps_1_16', 'space_1_25'].filter(id => PK[id]);
+const TURN_KEY = 'pf-home-turn';
+let NOW = TURN[0];
+const itemsOf = id => Object.values(D).filter(p => p.theme === id).sort((a, b) => a.pos - b.pos);
+const isOpen = p => !p.mp && (S.pack || p.pos <= FREE || p.id === NOW);
+const roomOf = id => ROOMS.findIndex(r => r.id === D[id].theme);
+const S = { room: roomOf(NOW), pack: false, view: NOW };
+const shortTitle = id => (PK[id] && PK[id].short) || D[id].title;
+const maker = id => String(D[id].creator || '').replace(/\s*\(.*\)\s*$/, '');
+/* a fresh open shows the painting after the one shown last time; with nothing remembered it starts anywhere */
+function firstPick() {
+  const want = q.get('pick'); if (want && PK[want]) return want; if (want && TURN[+want - 1]) return TURN[+want - 1];
+  let last = null; try { last = localStorage.getItem(TURN_KEY); } catch (e) { last = null; }
+  const i = TURN.indexOf(last); return i < 0 ? TURN[Math.floor(Math.random() * TURN.length)] : TURN[(i + 1) % TURN.length];
+}
+
+/* ---------- jigsaw geometry (tab as in piece_path.dart: depth .20, head .32, neck .18 of the cell) ---------- */
+function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+function edge(c, len, s) {
+  if (!s) { c.lineTo(len, 0); return; }
+  const d = -s * len;
+  c.lineTo(len * .41, 0);
+  c.bezierCurveTo(len * .28, d * .05, len * .34, d * .20, len * .5, d * .20);
+  c.bezierCurveTo(len * .66, d * .20, len * .72, d * .05, len * .59, 0);
+  c.lineTo(len, 0);
+}
+function piecePath(ctx, s, t) {
+  const pts = [];
+  const rec = { lineTo: (x, y) => pts.push(['L', x, y]), bezierCurveTo: (a, b, c, d, e, f) => pts.push(['C', a, b, c, d, e, f]) };
+  const run = (x0, y0, ang, sd) => { const st = pts.length; edge(rec, s, sd); const c = Math.cos(ang), sn = Math.sin(ang);
+    for (let i = st; i < pts.length; i++) { const p = pts[i]; for (let j = 1; j < p.length; j += 2) { const x = p[j], y = p[j + 1]; p[j] = x0 + x * c - y * sn; p[j + 1] = y0 + x * sn + y * c; } } };
+  run(0, 0, 0, t.t); run(s, 0, Math.PI / 2, t.r); run(s, s, Math.PI, t.b); run(0, s, -Math.PI / 2, t.l);
+  ctx.beginPath(); ctx.moveTo(0, 0);
+  for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1], p[2]) : ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
+  ctx.closePath();
+}
+
+/* ---------- HOME: the painting as a framed puzzle under two stage lights ---------- */
+const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
+const backImg = new Image(); backImg.src = 'img/back.webp';
+/* put a painting on the table: pictures, the home label, the play header and the story all follow it */
+function setNow(id) {
+  if (!PK[id]) id = TURN[0];
+  NOW = id; S.view = id; const p = D[id], k = roomOf(id);
+  heroImg.src = `img/h-${id}.webp`; img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
+  $('#h-eyebrow').textContent = `Room ${ROMAN[k]} · ${ROOMS[k].name}`; $('#h-title').textContent = shortTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
+  $('#p-name').textContent = shortTitle(id); $('#s-title').textContent = p.title; $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
+  $('#s-text').textContent = p.story || '';
+  const pk = $('#pick'); if (pk) pk.value = id;
+  try { localStorage.setItem(TURN_KEY, id); } catch (e) { /* no storage: the next open starts anywhere */ }
+  return loaded(heroImg);
+}
+/* the label is narrow: a long title steps down in size until it takes no more room than two lines at full size
+   (a very long one may then sit on three smaller lines) */
+function fitTitle() {
+  const t = $('#h-title'); t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.style.display = 'block';
+  const cs = getComputedStyle(t), max = parseFloat(cs.fontSize) || 27, room = 2 * parseFloat(cs.lineHeight) + 1.5;
+  let fs = max; const over = () => t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > room;
+  while (fs > 15 && t.clientWidth && over()) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  t.style.display = ''; if (fs < max) t.style.webkitLineClamp = 3;
+}
+/* one line in the play header: step down before cutting with an ellipsis */
+function fitName() { const b = $('#p-name'); b.style.fontSize = ''; let fs = 21; while (fs > 15 && b.clientWidth && b.scrollWidth > b.clientWidth + 1) { fs -= 1; b.style.fontSize = fs + 'px'; } }
+let HG = null, GAP = null, HT = null;
+function heroGeom() {
+  const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : 10, iw = W - 2 * F, cell = iw / cols;
+  const rows = clamp(Math.floor((H - 2 * F - 246) / cell), 3, 8);
+  return { W, H, F, cols, rows, cell, iw, ph: rows * cell, fh: rows * cell + 2 * F, m: Math.ceil(cell * .27) };
+}
+/* the name plate (two cells) and the menu plate (one cell) are plain rectangles: no knob or hole cuts into the lettering.
+   Every edge that meets a plate or the frame is straight. */
+const PLATE = (x, y) => y === 0 && (x === 0 || x === 1 || x === HG.cols - 1);
+function heroTabs(cols, rows) {
+  const r = rng(41), Hh = [], V = [];
+  for (let y = 0; y < rows; y++) { Hh[y] = []; V[y] = []; for (let x = 0; x < cols; x++) {
+    Hh[y][x] = y === rows - 1 ? 0 : (r() < .5 ? 1 : -1); V[y][x] = x === cols - 1 ? 0 : (r() < .5 ? 1 : -1); } }
+  Hh[0][0] = Hh[0][1] = Hh[0][cols - 1] = 0; V[0][0] = V[0][1] = V[0][cols - 2] = 0;
+  return (x, y) => ({ t: y ? -Hh[y - 1][x] : 0, r: V[y][x], b: Hh[y][x], l: x ? -V[y][x - 1] : 0 });
+}
+function heroCanvas() {
+  const G = HG, S2 = G.cell + 2 * G.m, c = document.createElement('canvas'), dpr = dprOf();
+  c.width = Math.round(S2 * dpr); c.height = Math.round(S2 * dpr); c.style.width = S2 + 'px'; c.style.height = S2 + 'px';
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(G.m, G.m); return [c, g];
+}
+function seams(g, s, t, dark, light) {
+  g.save(); piecePath(g, s, t); g.clip(); g.translate(.9, .9); piecePath(g, s, t); g.lineWidth = 1.3; g.strokeStyle = light; g.stroke(); g.restore();
+  piecePath(g, s, t); g.lineWidth = 1; g.strokeStyle = dark; g.lineJoin = 'round'; g.stroke();
+}
+function heroFront(x, y) {
+  const G = HG, [c, g] = heroCanvas(), t = HT(x, y), s = G.cell;
+  const SH = heroImg.naturalHeight || 1200, SW = heroImg.naturalWidth || 1200, wr = G.iw / G.ph, pk = PK[NOW] || {};
+  let sw = SW, sh = SH; if (SW / SH > wr) sw = SH * wr; else sh = SW / wr;   /* fill the frame, keep the part named in picks.js */
+  const sx = (SW - sw) * (pk.hx == null ? .5 : pk.hx), sy = (SH - sh) * (pk.hy == null ? .5 : pk.hy);
+  g.save(); piecePath(g, s, t); g.clip(); g.drawImage(heroImg, sx, sy, sw, sh, -x * s, -y * s, G.iw, G.ph); g.restore();
+  seams(g, s, t, 'rgba(26,17,10,.5)', 'rgba(255,255,255,.18)'); c.className = 'ft'; return c;
+}
+function heroBack(x, y) {
+  const G = HG, [c, g] = heroCanvas(), t = HT(x, y), s = G.cell;
+  g.save(); piecePath(g, s, t); g.clip();
+  let pat = null; try { pat = g.createPattern(backImg, 'repeat'); } catch (e) { /* plain brown below */ }
+  g.fillStyle = pat || '#965C31'; g.translate(-x * s, -y * s); g.fillRect(x * s - G.m, y * s - G.m, s + 2 * G.m, s + 2 * G.m); g.translate(x * s, y * s);
+  const gr = g.createLinearGradient(0, 0, s, s); gr.addColorStop(0, 'rgba(255,236,200,.13)'); gr.addColorStop(1, 'rgba(30,12,0,.16)'); g.fillStyle = gr; g.fillRect(-G.m, -G.m, s + 2 * G.m, s + 2 * G.m);
+  g.restore();
+  seams(g, s, t, 'rgba(44,22,6,.8)', 'rgba(255,226,180,.26)'); c.className = 'bk'; return c;
+}
+function buildHero() {
+  const G = HG = heroGeom(), puz = $('#puz'), F = G.F, S2 = G.cell + 2 * G.m; HT = heroTabs(G.cols, G.rows); GAP = { x: 3, y: G.rows - 1 };
+  puz.innerHTML = ''; put(puz, F, F);
+  put($('#frame'), 0, 0, G.W, G.fh); $('#home').style.setProperty('--F', F + 'px');
+  /* the shadows the neighbours drop on the backing board show in the gap */
+  const sh = $('#puz-sh'), dpr = dprOf(); sh.width = Math.round(G.iw * dpr); sh.height = Math.round(G.ph * dpr); put(sh, F, F, G.iw, G.ph);
+  const sg = sh.getContext('2d'); sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, G.iw, G.ph);
+  /* the pieces turn over in a ripple that starts where the two lights cross */
+  const cx = (G.cols - 1) / 2, cy = G.rows * .42 - .5;
+  for (let y = 0; y < G.rows; y++) for (let x = 0; x < G.cols; x++) {
+    if ((x === GAP.x && y === GAP.y) || PLATE(x, y)) continue;
+    if (Math.abs(x - GAP.x) <= 1 && Math.abs(y - GAP.y) <= 1) { const far = 4000;   /* the shape is drawn far off-canvas; only its shadow lands here */
+      sg.save(); sg.translate(x * G.cell - far, y * G.cell); piecePath(sg, G.cell, HT(x, y));
+      sg.shadowColor = 'rgba(0,0,0,.85)'; sg.shadowBlur = 7 * dpr; sg.shadowOffsetX = far * dpr; sg.shadowOffsetY = 3 * dpr; sg.fillStyle = '#000'; sg.fill(); sg.restore(); }
+    const d = el('div', 'hp' + ((x + y) % 2 ? ' alt' : '')); put(d, x * G.cell - G.m, y * G.cell - G.m, S2, S2); d.dataset.x = x; d.dataset.y = y;
+    d.style.setProperty('--d', Math.round(430 + Math.hypot(x - cx, y - cy) * 210 + ((x * 7 + y * 13) % 5) * 13) + 'ms');
+    const fl = el('div', 'fl'); fl.append(heroBack(x, y), heroFront(x, y)); d.append(el('i', 'shd'), fl);
+    puz.appendChild(d);
+  }
+  const wm = $('#wm'), ws = $('span', wm), pw = 2 * G.cell;
+  put(wm, F, F, pw, G.cell); put($('#hm-menu'), F + (G.cols - 1) * G.cell, F, G.cell, G.cell);
+  wm.style.fontSize = '30px'; const tw = ws.getBoundingClientRect().width; if (tw > pw - 11) wm.style.fontSize = (30 * (pw - 11) / tw).toFixed(2) + 'px';
+  ['#light', '#puz-glint', '#frame-sh'].forEach(q => put($(q), F, F, G.iw, G.ph));
+  put($('#puz-hit'), F, F + G.cell, G.iw, G.ph - G.cell);
+  const tb = $('#table'); tb.style.top = G.fh + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min(G.H - G.fh - 46 - 20, G.W * .46), 132, 232)) + 'px');
+  $('#h-scale').innerHTML = scaleSVG(16, 5); fitTitle();
+  const mm = $('#menu-main'); if (stage.dataset.screen === 'home') mm.style.top = (F + G.cell + 6) + 'px';
+}
+/* once the pieces are face up, their backs are not needed */
+function freeBacks() { $$('#puz .hp .bk').forEach(c => { c.width = c.height = 0; c.remove(); }); }
+
+/* opening: the room is dark and every piece lies face down; two lights swing in and the pieces turn over */
+const INTRO_DARK = 650, INTRO_RUN = 3700;
+let introT = [];
+const introOn = () => stage.classList.contains('intro-0') || stage.classList.contains('intro-1');
+function intro(play, hold) {
+  const was = introOn();
+  introT.forEach(clearTimeout); introT = []; idleStop();
+  stage.classList.remove('intro-0', 'intro-1');
+  if (!play || reduce()) { if (was) freeBacks(); if (cur === 'home' && !giving) idleStart(); return; }
+  buildHero();
+  stage.classList.add('intro-0');
+  void stage.offsetWidth;
+  if (!hold) introRun();
+}
+function introRun() {
+  if (!stage.classList.contains('intro-0') || introT.length) return;
+  introT.push(setTimeout(() => { stage.classList.remove('intro-0'); stage.classList.add('intro-1'); }, INTRO_DARK));
+  introT.push(setTimeout(() => { stage.classList.remove('intro-1'); freeBacks(); idleStart(); }, INTRO_DARK + INTRO_RUN));
+}
+
+/* at rest, now and then one piece turns over to show its back and turns again */
+let idleT = 0, idleA = null;
+function idleStop() { clearTimeout(idleT); idleT = 0; if (idleA) { const a = idleA; idleA = null; a.forEach(x => x.cancel()); } }
+function idleStart(ms) { clearTimeout(idleT); idleT = 0; if (reduce()) return; idleT = setTimeout(idleFlip, ms || 5600); }
+function idleFlip() {
+  idleT = 0;
+  if (cur !== 'home' || giving || !HG || introOn()) return;
+  const ps = $$('#puz .hp'), d = ps[Math.floor(Math.random() * ps.length)], fl = d && $('.fl', d), ft = d && $('.ft', d), sd = d && $('.shd', d);
+  if (document.hidden || !fl || !ft || !fl.animate) { idleStart(4000); return; }
+  const bk = heroBack(+d.dataset.x, +d.dataset.y); bk.style.opacity = 0; fl.insertBefore(bk, ft); d.style.zIndex = 6;
+  const T = 1700, P = 'perspective(700px) ', k = (o, ry, sc, e) => ({ offset: o, transform: `${P}rotateY(${ry}deg) scale(${sc})`, easing: e || 'linear' });
+  const a = fl.animate([k(0, 0, 1, 'ease-out'), k(.14, 0, 1.18, 'ease-in'), k(.32, 90, 1.22), k(.321, -90, 1.22, 'ease-out'), k(.5, 0, 1.22, 'ease-in'),
+    k(.68, 90, 1.22), k(.681, -90, 1.22, 'ease-out'), k(.86, 0, 1.14, 'ease-in-out'), k(.95, 0, .98, 'ease-out'), k(1, 0, 1)], { duration: T });
+  const o = (v0, v1) => [{ offset: 0, opacity: v0 }, { offset: .32, opacity: v0 }, { offset: .321, opacity: v1 }, { offset: .68, opacity: v1 }, { offset: .681, opacity: v0 }, { offset: 1, opacity: v0 }];
+  const b = bk.animate(o(0, 1), { duration: T }), c = ft.animate(o(1, 0), { duration: T });
+  const s = sd.animate([{ offset: 0, opacity: 0, transform: 'translate(0,0) scale(.8)' }, { offset: .14, opacity: .5, transform: 'translate(3px,11px) scale(1.15)' }, { offset: .86, opacity: .45, transform: 'translate(3px,11px) scale(1.15)' }, { offset: 1, opacity: 0, transform: 'translate(0,0) scale(.8)' }], { duration: T });
+  idleA = [a, b, c, s];
+  const end = () => { bk.width = bk.height = 0; bk.remove(); d.style.zIndex = ''; if (idleA && idleA[0] === a) { idleA = null; if (cur === 'home' && !giving) idleStart(7600 + Math.random() * 3200); } };
+  a.onfinish = end; a.oncancel = end;
+}
+
+/* Continue: the fox's piece lifts, turns over in the air and drops into the gap */
+let giving = false;
+function resetHome() { giving = false; const h = $('#home'); h.classList.remove('giving', 'given'); $$('.lastfly', h).forEach(f => f.remove()); }
+function giveLast() {
+  if (giving) return; const home = $('#home'), leaf = $('#leaf');
+  if (reduce() || !home.animate || !HG) { go('play'); return; }
+  intro(false); giving = true; idleStop();
+  const G = HG, S2 = G.cell + 2 * G.m, fx = G.F + GAP.x * G.cell - G.m, fy = G.F + GAP.y * G.cell - G.m, lr = rectIn(leaf), k0 = .8;
+  const fly = el('div', 'lastfly'); put(fly, fx, fy, S2, S2);
+  const front = heroFront(GAP.x, GAP.y); front.style.opacity = 0;
+  const back = new Image(); back.src = leaf.src; back.alt = ''; const bw = lr.w / k0, bh = lr.h / k0; put(back, (S2 - bw) / 2, (S2 - bh) / 2, bw, bh); back.style.maxWidth = 'none';
+  fly.append(back, front); home.appendChild(fly); home.classList.add('giving');
+  const dx = lr.x + lr.w / 2 - (fx + S2 / 2), dy = lr.y + lr.h / 2 - (fy + S2 / 2), T = 940, cut = .56;
+  const a = fly.animate([
+    { offset: 0, transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(${k0}) rotateY(0deg)`, easing: 'cubic-bezier(.3,.7,.3,1)' },
+    { offset: .2, transform: `translate(${dx - 4}px,${dy - 20}px) rotate(-9deg) scale(${k0 * 1.22}) rotateY(0deg)`, easing: 'ease-in-out' },
+    { offset: cut, transform: `translate(${dx * .4}px,${dy * .4 - 26}px) rotate(-14deg) scale(1.1) rotateY(90deg)` },
+    { offset: cut + .001, transform: `translate(${dx * .4}px,${dy * .4 - 26}px) rotate(-14deg) scale(1.1) rotateY(-90deg)`, easing: 'cubic-bezier(.3,.7,.3,1)' },
+    { offset: .9, transform: 'translate(0px,0px) rotate(0deg) scale(1.06) rotateY(0deg)', easing: 'ease-out' },
+    { offset: 1, transform: 'translate(0px,0px) rotate(0deg) scale(1) rotateY(0deg)' }], { duration: T, fill: 'forwards' });
+  const b1 = back.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: cut }, { opacity: 0, offset: cut + .001 }, { opacity: 0, offset: 1 }], { duration: T, fill: 'forwards' });
+  const b2 = front.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: cut }, { opacity: 1, offset: cut + .001 }, { opacity: 1, offset: 1 }], { duration: T, fill: 'forwards' });
+  giveLast.anims = [a, b1, b2];
+  a.onfinish = () => { home.classList.remove('giving'); home.classList.add('given'); setTimeout(() => { if (giving) go('play'); }, 300); };
+}
+
+/* ---------- THE ROOM ---------- */
+function hangFit(items, Wd, Hd, gap) {
+  const build = h0 => {
+    const rows = []; let row = [], s = 0;
+    for (const it of items) { row.push(it); s += it.ar; if (s * h0 + gap * (row.length - 1) >= Wd) { rows.push({ row, s }); row = []; s = 0; } }
+    if (row.length) rows.push({ row, s, last: true });
+    let total = gap * (rows.length - 1);
+    for (const r of rows) { const hj = (Wd - gap * (r.row.length - 1)) / r.s; r.h = r.last ? Math.min(hj, h0 * 1.1) : hj; total += r.h; }
+    return { rows, total };
+  };
+  let fallback = null;
+  for (let h0 = 150; h0 >= 34; h0 -= 1) { const b = build(h0); if (b.total > Hd) continue; if (!fallback) fallback = b; const last = b.rows[b.rows.length - 1]; if (!last.last || last.row.length > 1) return b; if (h0 < 44) break; }
+  return fallback || build(34);
+}
+let wallT = 0;
+function buildWall(enter, dir) {
+  const R = ROOMS[S.room], items = itemsOf(R.id), hang = $('#hang'), wall = $('#wall');
+  $('#w-num').textContent = ROMAN[S.room]; $('#w-name').textContent = R.name;
+  const done = items.filter(p => SOLVED.has(p.id)).length;
+  $('#w-count').textContent = `${done} of ${items.length} solved · Includes 1 Masterpiece`;
+  $('#w-pack').hidden = S.pack; $('#w-pack .lockdisc').innerHTML = KEYHOLE;
+  $('#rooms').innerHTML = ROOMS.map((r, k) => `<button type="button" data-room="${k}" ${k === S.room ? 'aria-current="true"' : ''} aria-label="Room ${ROMAN[k]}, ${r.name}"><b aria-hidden="true">${ROMAN[k]}</b><span aria-hidden="true">${r.name}</span></button>`).join('');
+  const Wd = hang.clientWidth, Hd = hang.clientHeight - 14, L = hangFit(items, Wd, Hd, 8);
+  let y = Math.max(0, (Hd - L.total) * .45), i = 0, html = '', pools = '';
+  for (const r of L.rows) {
+    const wsum = r.row.reduce((a, p) => a + p.ar * r.h, 0) + 8 * (r.row.length - 1); let x = r.last ? (Wd - wsum) / 2 : 0;
+    for (const p of r.row) {
+      const w = p.ar * r.h, open = isOpen(p), solved = SOLVED.has(p.id), now = p.id === NOW;
+      const say = p.mp ? `${p.pos}. Masterpiece` : `${p.pos}. ${p.title}${solved ? ', restored' : now ? ', in progress' : open ? '' : ', locked'}`;
+      const st = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${r.h.toFixed(1)}px;--i:${i}`;
+      if (open) pools += `<i class="pool" style="left:${(x - w * .2).toFixed(1)}px;top:${(y - r.h * .42).toFixed(1)}px;width:${(w * 1.4).toFixed(1)}px;height:${(r.h * 1.62).toFixed(1)}px;--i:${i}"></i>`;
+      if (p.mp) html += `<button type="button" class="wt mp" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><b aria-hidden="true" style="font-size:${Math.round(r.h * .52)}px">?</b><i class="veil"></i></button>`;
+      else html += `<button type="button" class="wt ${open ? 'lit' : 'dim'}" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><img class="art" src="img/w-${p.id}.webp" alt="" decoding="async"><i class="veil"></i>${solved ? '<span class="seal"><img src="img/fox.webp" alt=""></span>' : ''}${now ? '<img class="nowleaf" src="img/leaf.webp" alt="">' : ''}</button>`;
+      x += w + 8; i++;
+    }
+    y += r.h + 8;
+  }
+  hang.innerHTML = pools + html;
+  wall.classList.remove('enter', 'slide-l', 'slide-r'); void wall.offsetWidth;
+  if (!reduce()) { if (enter) wall.classList.add('enter'); if (dir) wall.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
+  clearTimeout(wallT); wallT = setTimeout(() => wall.classList.remove('enter', 'slide-l', 'slide-r'), 2400);
+}
+function setRoom(k) { k = clamp(k, 0, ROOMS.length - 1); if (k === S.room) return; const dir = k > S.room ? 1 : -1; S.room = k; buildWall(true, dir); }
+let swipe = null, swiped = 0;
+function swipeOn(node, fn) {
+  node.addEventListener('pointerdown', e => { swipe = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  node.addEventListener('pointerup', e => { if (!swipe) return; const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null; if (fn(dx, dy)) { swiped = performance.now(); } });
+  node.addEventListener('pointercancel', () => { swipe = null; });
+}
+swipeOn($('#hang'), (dx, dy) => { if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.4) { setRoom(S.room + (dx < 0 ? 1 : -1)); return true; } });
+swipeOn($('#home'), (dx, dy) => { if (dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.4 && !giving) { go('wall', { from: 'home' }); return true; } });
+$('#hang').addEventListener('click', e => {
+  if (performance.now() - swiped < 350) return;
+  const t = e.target.closest('.wt'); if (!t) return; const p = D[t.dataset.id];
+  if (p.mp) toast('Masterpiece: mở khi đủ điều kiện, giữ như game');
+  else if (!isOpen(p)) toast('Tranh khoá: game mở Store, giữ như cũ');
+  else go('view', { id: p.id, from: t });
+});
+$('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) setRoom(+b.dataset.room); });
+
+/* ---------- ONE PAINTING ---------- */
+function fillView(id) {
+  const p = D[id], k = roomOf(id); S.view = id;
+  $('#v-eyebrow').innerHTML = `Room ${ROMAN[k]} · ${esc(ROOMS[k].name)}<b>${p.pos} of 25</b>`;
+  const vt = $('#v-title'); vt.textContent = p.title; vt.style.fontSize = p.title.length > 48 ? '19px' : p.title.length > 28 ? '22px' : ''; $('#v-by').textContent = [p.creator, p.year, INST[p.inst]].filter(Boolean).join(' · ');
+  const st = $('#v-story'); st.hidden = !p.story; if (p.story) $('#hook').textContent = (p.story.match(/^.*?\.(?=\s|$)/) || [p.story])[0];
+  const im = $('#v-img'); im.onerror = () => { im.onerror = null; im.src = `img/w-${id}.webp`; };   /* the draft keeps a large copy only of some paintings */
+  if (!im.src.endsWith(`img/l-${id}.webp`)) im.src = `img/l-${id}.webp`; im.alt = p.title;
+  const W = stage.clientWidth, H = stage.clientHeight, maxW = W - 44 - 16, maxH = clamp(H * .36, 150, 300), w = Math.min(maxW, maxH * p.ar), h = w / p.ar, fr = $('#v-frame');
+  fr.style.width = (w + 16) + 'px'; fr.style.height = (h + 16) + 'px'; $('#v-scroll').scrollTop = 0;
+}
+
+/* a picture travels between two places, so the screens feel like one room */
+function travel(src, from, to, ms, done) {
+  const t = $('#trav'); if (reduce() || !t.animate) { if (done) done(); return; }
+  t.getAnimations().forEach(a => a.cancel());
+  t.src = src; t.hidden = false; put(t, from.x, from.y, from.w, from.h);
+  const a = t.animate([{ left: from.x + 'px', top: from.y + 'px', width: from.w + 'px', height: from.h + 'px' }, { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px' }], { duration: ms, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' });
+  a.onfinish = () => { t.hidden = true; a.cancel(); if (done) done(); };
+}
+
+/* ---------- PLAY ---------- */
+const P = { N: 4, placed: new Set(), order: [], hints: 3, done: false, t0: 0, shown: 0, fin: 0, G: null, busy: 0 };
+const START = { 4: [5, 6, 9, 10, 13] };
+function tabsFor(n) {
+  const r = rng(7 + n * 31), H = [], V = [];
+  for (let y = 0; y < n; y++) { H[y] = []; V[y] = []; for (let x = 0; x < n; x++) { H[y][x] = y === n - 1 ? 0 : (r() < .5 ? 1 : -1); V[y][x] = x === n - 1 ? 0 : (r() < .5 ? 1 : -1); } }
+  return (x, y) => ({ t: y ? -H[y - 1][x] : 0, r: V[y][x], b: H[y][x], l: x ? -V[y][x - 1] : 0 });
+}
+function paintPiece(g, i, s, T, mode) {
+  const n = P.N, x = i % n, y = Math.floor(i / n);
+  if (mode) { g.save(); piecePath(g, s, T(x, y)); g.shadowColor = mode === 'fly' ? 'rgba(0,0,0,.42)' : 'rgba(0,0,0,.5)'; g.shadowBlur = mode === 'fly' ? 9 : 5; g.shadowOffsetY = mode === 'fly' ? 5 : 2.5; g.fillStyle = '#3a2a1c'; g.fill(); g.restore(); }
+  if (mode === 'tray') { piecePath(g, s, T(x, y)); g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,248,232,.85)'; g.lineJoin = 'round'; g.stroke(); }
+  piecePath(g, s, T(x, y)); g.save(); g.clip(); g.drawImage(img, -x * s, -y * s, s * n, s * n); g.restore();
+  g.lineWidth = 1; g.strokeStyle = 'rgba(40,28,18,.45)'; g.stroke();
+}
+function pieceCanvas(i, s, mode) {
+  const m = Math.ceil(s * .27), c = document.createElement('canvas'), dpr = dprOf(), S2 = s + 2 * m;
+  c.width = Math.round(S2 * dpr); c.height = Math.round(S2 * dpr); c.style.width = S2 + 'px'; c.style.height = S2 + 'px';
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(m, m); paintPiece(g, i, s, P.T, mode); c._m = m; return c;
+}
+
+/* PR 205 portrait layout */
+function geom() {
+  const W = stage.clientWidth, H = stage.clientHeight, sl = 8, st = 10, w = W - 16, h = H - 20;
+  const slotW = Math.floor((w - 33 - 12) / 3), core = clamp(Math.floor(slotW / 1.54), 48, 120), slotH = Math.ceil(core * 1.54);
+  const wellH = slotH + 12, trayH = 14 + 3 + wellH + 52, ctlH = 75;
+  const board = Math.floor(Math.min(w - 12, h - 52 - ctlH - 8 - trayH - 24 - 12)), mat = board + 12;
+  const trayY = st + h - trayH, ctlTop = trayY - 8 - ctlH, free = ctlTop - (st + 52) - mat;
+  const matX = (W - mat) / 2, matY = st + 52 + free / 2;
+  const storyH = Math.max(300, Math.floor(.52 * h)), storyY = st + h - storyH;
+  const dSide = Math.min(w, storyY - 12 - (st + 52) - 12), dX = (W - dSide) / 2, dY = st + 52 + 12;
+  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX, matY, storyH, storyY, dSide, dX, dY, cell: board / P.N };
+}
+function layoutPlay() {
+  const G = P.G = geom();
+  put($('#p-title'), 52, G.st, G.W - 104, 52); fitName();
+  put($('#p-menu'), G.W - 8 - 48 + 4, G.st + 2);
+  put($('#mat'), G.matX, G.matY, G.mat, G.mat);
+  const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
+  for (const c of [b, hc]) { c.width = Math.round(G.board * dpr); c.height = Math.round(G.board * dpr); c.style.width = G.board + 'px'; c.style.height = G.board + 'px'; }
+  const pk = $('#peek'); pk.style.width = G.board + 'px'; pk.style.height = G.board + 'px';
+  put($('#c-prev'), 59 - 33, G.ctlTop + 8);
+  put($('#c-hint'), G.W - 59 - 33, G.ctlTop + 8);
+  const bd = $('#badge'), BS = 64 + 28; bd.width = BS * dpr; bd.height = BS * dpr; put(bd, G.W / 2 - BS / 2, G.ctlTop + 8 + 24 - BS / 2, BS, BS);
+  const tray = $('#tray'); put(tray, G.sl, G.trayY, G.w, G.trayH);
+  const well = $('#well'); put(well, 8.5, 8.5, G.w - 17, G.wellH); well.style.padding = '6px 8px';
+  put($('#rail'), 8.5, 8.5 - 4, G.w - 17);
+  const ky = 8.5 + G.wellH + 6; put($('#k-l'), 16.5, ky); put($('#k-r'), G.w - 16.5 - 52, ky);
+  put($('.sbar'), 16.5 + 52 + 12, ky + 16, G.w - 2 * (16.5 + 52 + 12));
+  put($('#story'), G.sl, G.storyY, G.w, G.storyH);
+  const ms = $('#menu-play'); ms.style.right = '8px'; ms.style.top = (G.st + 52) + 'px';
+}
+function trayOrder() {
+  const n = P.N, c = document.createElement('canvas'); c.width = c.height = n * 8;
+  const g = c.getContext('2d', { willReadFrequently: true }); let stat = [];
+  try { g.drawImage(img, 0, 0, n * 8, n * 8); const d = g.getImageData(0, 0, n * 8, n * 8).data;
+    for (let i = 0; i < n * n; i++) { let l = 0, rb = 0; const x0 = (i % n) * 8, y0 = Math.floor(i / n) * 8;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const k = ((y0 + y) * n * 8 + x0 + x) * 4; l += .2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2]; rb += d[k] - d[k + 2]; }
+      stat.push({ i, l, rb }); }
+  } catch (e) { stat = [...Array(n * n).keys()].map(i => ({ i, l: -((i * 7) % (n * n)), rb: 0 })); }
+  stat.sort((a, b) => b.l - a.l);
+  const out = []; for (let k = 0; k < stat.length; k += n) out.push(...stat.slice(k, k + n).sort((a, b) => b.rb - a.rb).map(s => s.i));
+  return out;
+}
+function drawBoard() {
+  const G = P.G, c = $('#board'), g = c.getContext('2d'), dpr = dprOf(), n = P.N, s = G.cell;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board);
+  g.fillStyle = css('--bed'); g.fillRect(0, 0, G.board, G.board);
+  g.save(); g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = stage.dataset.skin === 'dark' ? 'rgba(205,191,168,.35)' : 'rgba(90,63,43,.38)';
+  g.beginPath(); for (let k = 1; k < n; k++) { const p = Math.round(k * s) + .5; g.moveTo(p, 0); g.lineTo(p, G.board); g.moveTo(0, p); g.lineTo(G.board, p); } g.stroke(); g.restore();
+  for (const i of P.placed) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); paintPiece(g, i, s, P.T, null); g.restore(); }
+}
+/* each piece hangs from the rail: a wire down to a small clip on its top edge */
+function swing(deg) { const w = $('#well'); if (stage.dataset.tray !== 'rail' || reduce()) return; w.style.setProperty('--sw', deg + 'deg'); clearTimeout(swing.t); swing.t = setTimeout(() => w.style.setProperty('--sw', '0deg'), 70); }
+function buildTray() {
+  const G = P.G, well = $('#well'), n = P.N; well.innerHTML = '';
+  for (const i of P.order) { if (P.placed.has(i)) continue;
+    const sl = el('button', 'slot'); sl.type = 'button'; sl.dataset.i = i; sl.style.width = G.slotW + 'px'; sl.style.height = G.slotH + 'px';
+    sl.setAttribute('aria-label', 'Piece ' + (i + 1) + ', tap to place');
+    const c = pieceCanvas(i, G.core, 'tray'), t = P.T(i % n, Math.floor(i / n)), top = c._m - (t.t === 1 ? .2 * G.core : 0);
+    const hg = el('span', 'hang', '<i class="wire"></i><i class="clipb"></i>'); hg.style.setProperty('--wl', Math.max(8, Math.round(top + 3)) + 'px'); hg.style.setProperty('--t0', (((i * 37) % 7) - 3) * .45 + 'deg');
+    hg.style.width = c.style.width; hg.style.margin = '0 auto'; hg.appendChild(c); sl.appendChild(hg); well.appendChild(sl); }
+  well.scrollLeft = 0; lastSL = 0; bar();
+}
+function bar() {
+  const well = $('#well'), w = well.scrollWidth || 1, c = well.clientWidth, t = $('#sthumb'), max = w - c;
+  t.style.width = Math.min(100, 100 * c / w) + '%'; t.style.left = (100 * well.scrollLeft / w) + '%';
+  $('#k-l').classList.toggle('end', well.scrollLeft < 4); $('#k-r').classList.toggle('end', well.scrollLeft > max - 4);
+}
+
+/* brass counter (64 across), drawn like vintage_badge.dart */
+const seg = (f, a, b) => clamp((f - a) / (b - a), 0, 1), eOut = t => 1 - (1 - t) * (1 - t), eIO = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2, eSine = t => -(Math.cos(Math.PI * t) - 1) / 2, eCub = t => 1 - Math.pow(1 - t, 3);
+function phase(f) { if (f <= 0) return { sheen: null, sa: 0, scale: 1, halo: 0, laurel: 0 };
+  const s = seg(f, .16, .62), on = s > 0 && s < 1, b = seg(f, .16, .50);
+  return { sheen: on ? eSine(s) : null, sa: on ? Math.sin(Math.PI * s) : 0, scale: 1 + .06 * Math.sin(Math.PI * b), halo: f < .40 ? eOut(seg(f, .16, .40)) : 1 - eIO(seg(f, .40, .85)), laurel: eOut(seg(f, .45, .80)) }; }
+function laurel(g, r, alpha, col) { const u = r / 24, rr = r * .52, cy = r * .04, a0 = .22, a1 = 1.20; g.save(); g.globalAlpha = alpha; g.fillStyle = col; g.strokeStyle = col; g.lineWidth = .8 * u; g.lineCap = 'round';
+  const at = (sd, a) => [sd * rr * Math.sin(a), cy + rr * Math.cos(a)];
+  const leaf = (bx, by, ax, ay, len, wd) => { const tx = bx + ax * len, ty = by + ay * len, mx = (bx + tx) / 2, my = (by + ty) / 2, cx = -ay * wd, cyy = ax * wd; g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(mx + cx, my + cyy, tx, ty); g.quadraticCurveTo(mx - cx, my - cyy, bx, by); g.fill(); };
+  for (const sd of [-1, 1]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const p = at(sd, a0 + (a1 - a0) * i / 12); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.stroke();
+    const up = a => [sd * Math.cos(a), -Math.sin(a)];
+    for (let k = 0; k < 3; k++) { const a = a0 + .12 + k * .30, p = at(sd, a), t = up(a); for (const turn of [-.75, .75]) { const ax = t[0] * Math.cos(turn) - t[1] * Math.sin(turn), ay = t[0] * Math.sin(turn) + t[1] * Math.cos(turn); leaf(p[0], p[1], ax, ay, 3.4 * u, .85 * u); } }
+    const p = at(sd, a1), t = up(a1); leaf(p[0], p[1], t[0], t[1], 3.2 * u, .85 * u); }
+  g.restore(); }
+function drawBadge() {
+  const c = $('#badge'), Dm = 64, dpr = dprOf(), S2 = 92, g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, S2, S2);
+  const ph = phase(P.fin), r = Dm / 2, total = P.N * P.N, frac = Math.min(1, P.shown / total);
+  g.translate(S2 / 2, S2 / 2); g.scale(ph.scale, ph.scale);
+  if (ph.halo > 0) { const gr = g.createRadialGradient(0, 0, r - 4, 0, 0, r + 13); gr.addColorStop(0, `rgba(169,122,15,${.38 * ph.halo})`); gr.addColorStop(1, 'rgba(169,122,15,0)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r + 13, 0, 7); g.fill(); }
+  g.fillStyle = '#FCF8EF'; g.beginPath(); g.arc(0, 0, r - .75, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#4B4137'; g.stroke();
+  const rr = r - 4.5; g.lineWidth = 1; g.strokeStyle = 'rgba(75,65,55,.22)'; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.stroke();
+  if (frac > 0) { g.lineWidth = 2.5; g.lineCap = frac >= 1 ? 'butt' : 'round'; g.strokeStyle = '#A97A0F'; g.beginPath(); g.arc(0, 0, rr, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * frac); g.stroke(); }
+  if (ph.sheen !== null && ph.sa > 0) { const tail = .16, st = -Math.PI / 2 + 2 * Math.PI * (ph.sheen - tail), steps = 24; g.lineWidth = 4; g.lineCap = 'butt';
+    for (let i = 0; i < steps; i++) { const t = i / steps, a = st + 2 * Math.PI * tail * t, al = ph.sa * (t < .85 ? t / .85 : (1 - t) / .15); g.strokeStyle = `rgba(255,240,200,${al})`; g.beginPath(); g.arc(0, 0, rr, a, a + 2 * Math.PI * tail / steps + .01); g.stroke(); } }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const txt = `${Math.round(P.shown)}/${total}`; let fs = Dm * .30; g.font = `600 ${fs}px Fraunces, Georgia, serif`; const w = g.measureText(txt).width; if (w > Dm * .70) { fs *= Dm * .70 / w; g.font = `600 ${fs}px Fraunces, Georgia, serif`; }
+  g.fillStyle = '#2A2520'; g.fillText(txt, 0, -1);
+  g.globalAlpha = 1 - ph.laurel; g.font = `400 ${Dm * .165}px Atkinson, Arial, sans-serif`; g.fillStyle = '#4B4137'; g.fillText('pieces', 0, -1 + Dm * .195); g.globalAlpha = 1;
+  if (ph.laurel > 0) laurel(g, r, ph.laurel, '#A97A0F');
+}
+let anim = null;
+function animTo(target, finale) {
+  cancelAnimationFrame(anim); const from = P.shown, t0 = performance.now();
+  $('#badge-say').textContent = target >= P.N * P.N ? `Puzzle complete, ${target} of ${target} pieces` : `${target} of ${P.N * P.N} pieces placed`;
+  if (reduce()) { P.shown = target; P.fin = finale ? 1 : 0; drawBadge(); return; }
+  const step = now => { const t = now - t0; P.shown = from + (target - from) * eCub(Math.min(1, t / 320)); P.fin = finale ? Math.min(1, t / 1800) : 0; drawBadge();
+    if (t < (finale ? 1800 : 320)) anim = requestAnimationFrame(step); else { P.shown = target; drawBadge(); } };
+  anim = requestAnimationFrame(step);
+}
+function place(i, slot) {
+  if (P.done || P.placed.has(i)) return;
+  const G = P.G, n = P.N, s = G.cell, sr = stage.getBoundingClientRect(), r = slot.getBoundingClientRect();
+  const fly = pieceCanvas(i, s, 'fly'); fly.className = 'fly';
+  const hx = G.matX + 6 + (i % n) * s - fly._m, hy = G.matY + 6 + Math.floor(i / n) * s - fly._m, k = G.core / s;
+  const sx = r.left - sr.left + r.width / 2 - (s / 2 + fly._m) * k, sy = r.top - sr.top + r.height / 2 - (s / 2 + fly._m) * k;
+  put(fly, hx, hy); $('#play').appendChild(fly);
+  P.placed.add(i); slot.remove(); bar(); P.busy++; swing(5);
+  const land = () => { fly.remove(); P.busy--; drawBoard(); if (P.placed.size === n * n && !P.busy) finish(); };
+  animTo(P.placed.size, false);
+  if (reduce() || !fly.animate) { land(); return; }
+  fly.animate([{ transform: `translate(${sx - hx}px,${sy - hy}px) scale(${k})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = land;
+}
+function resetPlay(n, fresh) {
+  P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now();
+  P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size;
+  P.order = trayOrder();
+  $('#p-sub').textContent = `${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `${n * n} pieces · finished`;
+  $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
+  const pl = $('#play'); pl.classList.remove('is-done');
+  for (const q of ['#mat', '#badge', '#tray', '#c-prev', '#c-hint', '#story']) { const e = $(q); e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = ''; }
+  const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
+  layoutPlay(); drawBoard(); buildTray(); drawBadge();
+  finT.forEach(clearTimeout); finT = [];
+  /* the pieces swing once as the rail comes to rest */
+  if (stage.dataset.tray === 'rail' && !reduce()) { const w = $('#well'); w.style.setProperty('--sw', '8deg'); requestAnimationFrame(() => requestAnimationFrame(() => w.style.setProperty('--sw', '0deg'))); }
+}
+
+/* 100%: the order and timings of PR 205's finish */
+let finT = [];
+function finish(instant) {
+  if (P.done) return; P.done = true;
+  const G = P.G, ms = instant || reduce() ? 1 : 0, E = 'cubic-bezier(.3,.7,.3,1)';
+  const sec = Math.max(1, Math.round((performance.now() - P.t0) / 1000));
+  $('#s-time').textContent = instant ? '12:34' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  $('#play').classList.add('is-done');
+  const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
+  T('#mat', `transform 500ms ${E}`, { transform: `translate(${G.dX - G.matX}px,${G.dY - G.matY}px) scale(${G.dSide / G.mat})` });
+  const bx = G.sl + G.w - 44, by = G.storyY + 38, b0x = G.W / 2, b0y = G.ctlTop + 32;
+  T('#badge', `transform 500ms ${E}`, { transform: `translate(${bx - b0x}px,${by - b0y}px)` });
+  T('#tray', `transform 500ms ${E}, opacity 400ms ease`, { transform: `translateY(${G.trayH * 1.3}px)`, opacity: 0 });
+  T('#c-prev', 'opacity 400ms ease', { opacity: 0 }); T('#c-hint', 'opacity 400ms ease', { opacity: 0 });
+  const st = $('#story'); st.style.transition = 'none'; st.style.transform = 'translateY(40px)'; st.style.opacity = 0; st.style.visibility = 'visible'; $('#badge').style.zIndex = 5;
+  const at = (t, fn) => finT.push(setTimeout(fn, ms ? 0 : t));
+  at(300, () => { st.style.transition = ms ? 'none' : `opacity 450ms ease, transform 550ms ${E}`; st.style.opacity = 1; st.style.transform = 'none'; storyOpen(); });
+  at(650, () => animTo(P.N * P.N, true));
+  at(900, () => st.classList.add('ready'));
+}
+function storyOpen() {
+  const sb = $('#s-body'), tx = $('#s-text'); tx.style.paddingBottom = '46px';
+  const over = sb.scrollHeight - sb.clientHeight; if (over < 60) tx.style.paddingBottom = (46 + 60 - Math.max(0, over)) + 'px';
+}
+function reveal() {
+  const st = $('#story'), sb = $('#s-body'); if (st.classList.contains('rev') || !P.done) return;
+  st.classList.add('rev'); $('#s-text').style.paddingBottom = '0px'; $('#s-end').style.display = 'flex'; st._lock = performance.now() + 800;
+  requestAnimationFrame(() => sb.scrollTo({ top: sb.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }));
+}
+$('#s-body').addEventListener('scroll', e => { const sb = e.currentTarget; if ($('#story').classList.contains('ready') && sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 6) reveal(); });
+$('#skip').addEventListener('click', () => { const sb = $('#s-body'); sb.scrollTo({ top: sb.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }); setTimeout(reveal, reduce() ? 0 : 380); });
+
+$('#well').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) place(+s.dataset.i, s); });
+let lastSL = 0;
+$('#well').addEventListener('scroll', () => { const w = $('#well'), dx = w.scrollLeft - lastSL; lastSL = w.scrollLeft; bar(); if (dx) swing(clamp(dx * .9, -11, 11)); });
+const nudge = dir => { const w = $('#well'); w.scrollBy({ left: dir * w.clientWidth * .7, behavior: reduce() ? 'auto' : 'smooth' }); };
+$('#k-l').addEventListener('click', () => nudge(-1)); $('#k-r').addEventListener('click', () => nudge(1));
+/* Preview: hold to see the picture at 70% over the board */
+const pv = $('#b-prev'), peek = v => { if (!P.done) $('#peek').hidden = !v; };
+pv.addEventListener('pointerdown', e => { pv.setPointerCapture && pv.setPointerCapture(e.pointerId); peek(true); });
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pv.addEventListener(t, () => peek(false));
+pv.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') peek(true); }); pv.addEventListener('keyup', () => peek(false));
+pv.addEventListener('contextmenu', e => e.preventDefault());
+/* Hint: lights the home cell of the first tray piece for 1.2 s; outline colours are the game's fixed ones */
+let hintOn = 0;
+$('#b-hint').addEventListener('click', () => {
+  if (P.done || hintOn || P.hints < 1) return; const first = $('#well .slot'); if (!first) return;
+  const i = +first.dataset.i, G = P.G, n = P.N, s = G.cell, c = $('#hintc'), g = c.getContext('2d'), dpr = dprOf();
+  $('#well').scrollTo({ left: 0, behavior: reduce() ? 'auto' : 'smooth' });
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board); g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); g.lineJoin = 'round';
+  piecePath(g, s, P.T(i % n, Math.floor(i / n))); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#FFD600'; g.stroke(); g.restore();
+  P.hints--; $('#hint-n').textContent = P.hints; $('#b-hint').setAttribute('aria-label', `Hint, ${P.hints} left`); $('#b-hint').classList.toggle('spent', P.hints < 1);
+  hintOn = setTimeout(() => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board); hintOn = 0; }, 1200);
+});
+
+/* ---------- prototype navigation ---------- */
+let toastT = 0;
+function toast(msg) { let t = $('#toast'); if (!t) { t = el('p'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:absolute;left:12px;right:12px;bottom:14px;z-index:30;margin:0;padding:10px 12px;background:#0E0A07;color:#F1E6CF;font:400 13.5px/1.4 Atkinson,Arial,sans-serif;border-radius:3px;text-align:center;box-shadow:0 0 0 1px rgba(241,230,207,.25)'; stage.appendChild(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); }
+let cur = 'home', navTok = 0;
+function show(id) { navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
+function swap(id, ms) {
+  ms = ms || 280; const a = $('#' + cur), b = $('#' + id);
+  if (cur === id || reduce()) { show(id); return; }
+  const tok = ++navTok; closeMenus();
+  $$('.screen').forEach(s => { if (s !== a && s !== b) { s.hidden = true; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; } });
+  b.hidden = false; b.style.zIndex = 3; b.style.transition = 'none'; b.style.opacity = 0; void b.offsetWidth; b.style.transition = `opacity ${ms}ms ease`; b.style.opacity = 1; cur = id;
+  setTimeout(() => { if (tok !== navTok) return; a.hidden = true; b.style.transition = ''; b.style.opacity = ''; b.style.zIndex = ''; }, ms + 40);
+}
+const SEL = { home: 'home', wall: 'wall', view: 'view', play: 'play', done: 'done' };
+function go(where, opt) {
+  opt = opt || {}; const from = cur, hard = opt.hard;
+  /* the board picture loads behind the opening; play waits for it */
+  if ((where === 'play' || where === 'done') && !(img.complete && img.naturalWidth)) { const id = NOW; loaded(img).then(() => { if (id === NOW && img.naturalWidth) go(where, opt); }); return; }
+  intro(false); idleStop();
+  if (where === 'home') { (hard ? show : swap)('home'); resetHome(); if (!HG) { buildHero(); freeBacks(); } idleStart(); }
+  else if (where === 'wall') {
+    if (opt.room != null) S.room = opt.room;
+    if (opt.from === 'home' || from === 'view') S.room = roomOf(from === 'view' ? S.view : NOW);
+    const fromRect = from === 'view' && !hard ? rectIn($('#v-img')) : null;
+    (hard ? show : swap)('wall', 320); buildWall(true);
+    const id = from === 'view' ? S.view : NOW, tile = $(`.wt[data-id="${id}"]`);
+    if (!hard && tile && (opt.from === 'home' || fromRect)) { tile.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect || { x: HG.F, y: HG.F, w: HG.iw, h: HG.ph }, rectIn(tile), 520, () => { tile.style.visibility = ''; }); }
+  }
+  else if (where === 'view') {
+    const id = opt.id || NOW, tile = opt.from, fromRect = tile ? rectIn(tile) : null;
+    fillView(id); (hard || !tile ? show : swap)('view', 320);
+    if (tile && !hard) { const fr = $('#v-frame'); fr.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect, rectIn($('#v-img')), 460, () => { fr.style.visibility = ''; }); }
+  }
+  else if (where === 'play') { (hard ? show : swap)('play', 300); resetPlay(opt.n || 4, opt.fresh); }
+  else if (where === 'done') { show('play'); resetPlay(4, false); P.t0 = performance.now() - 754000; for (let i = 0; i < 16; i++) P.placed.add(i); P.shown = 15; drawBoard(); buildTray(); drawBadge(); finish(false); }
+  stage.dataset.screen = where; $('#go').value = SEL[where] || 'home';
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) { if (!e.target.closest('.menu-sheet')) closeMenus(); return; }
+  const act = a.dataset.act;
+  if (a.closest('#s-end') && $('#story')._lock > performance.now()) return;
+  if (act === 'continue') { if (introOn() && !a.classList.contains('cta')) return; giveLast(); }
+  else if (act === 'rooms') go('wall', { from: 'home' });
+  else if (act === 'home') go('home');
+  else if (act === 'back-wall') go('wall');
+  else if (act === 'jigsaw') { if (S.view !== NOW) { toast('Bản nháp chỉ chơi thử được bức đang ghép dở ở màn chính'); return; } const n = +$('.grid-pick [aria-checked="true"]').dataset.n; go('play', { n, fresh: n !== 4 }); }
+  else if (act === 'words') toast('Words mode chưa dựng trong bản nháp này');
+  else if (act === 'themes' || act === 'next') { go('wall', { room: roomOf(NOW) }); if (act === 'next') toast('Next painting: game mở tranh kế tiếp, bản nháp quay về phòng tranh'); }
+  else if (act === 'again') go('play', { n: P.N, fresh: true });
+  else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.hidden = !was; e.stopPropagation(); }
+  else if (act === 'menu-play') { const m = $('#menu-play'), was = m.hidden; closeMenus(); m.hidden = !was; e.stopPropagation(); }
+});
+$$('.grid-pick button').forEach(b => b.addEventListener('click', () => $$('.grid-pick button').forEach(o => o.setAttribute('aria-checked', o === b ? 'true' : 'false'))));
+$('#go').addEventListener('change', e => { const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
+/* "Mở bức kế": the next painting in the turn, with its opening, so all ten can be seen without reopening the page */
+let turnTok = 0;
+function turnTo(id) { const tok = ++turnTok; stage.classList.add('force'); setNow(id).then(() => { if (tok !== turnTok) return; HG = null; go('home', { hard: true }); intro(true); }); }
+$('#replay').addEventListener('click', () => turnTo(TURN[(TURN.indexOf(NOW) + 1) % TURN.length]));
+const pickSel = $('#pick');
+pickSel.innerHTML = TURN.map((id, k) => `<option value="${id}">${k + 1}. ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('');
+pickSel.addEventListener('change', () => { openSheet(false); turnTo(pickSel.value); });
+const sheet = $('#sheet'), more = $('#more'), openSheet = v => { sheet.hidden = !v; more.setAttribute('aria-expanded', v ? 'true' : 'false'); };
+more.addEventListener('click', () => openSheet(sheet.hidden)); $('#sheet-x').addEventListener('click', () => openSheet(false));
+const seg1 = (attr, b) => $$(`[data-${attr}]`, sheet).forEach(o => o.classList.toggle('on', o === b));
+$$('[data-skin]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.skin = b.dataset.skin; seg1('skin', b); if (cur === 'play') { drawBoard(); drawBadge(); } if (cur === 'home') { buildHero(); freeBacks(); } else HG = null; }));
+$$('[data-pack]', sheet).forEach(b => b.addEventListener('click', () => { S.pack = b.dataset.pack === '1'; seg1('pack', b); if (cur === 'wall') buildWall(true); }));
+$$('[data-tray]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.tray = b.dataset.tray; seg1('tray', b); if (cur === 'play' && !P.done) { buildTray(); swing(7); } }));
+
+const tooShort = () => { $('#turn').hidden = stage.clientHeight >= 540; }; tooShort();
+let rz = 0;
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { tooShort(); intro(false);
+  if (cur === 'home') { buildHero(); freeBacks(); resetHome(); } else HG = null;
+  if (cur === 'wall') buildWall(false);
+  if (cur === 'view') fillView(S.view);
+  if (cur === 'play') { const done = P.done, keep = new Set(P.placed), n = P.N; resetPlay(n, true); P.placed = keep; P.shown = keep.size; drawBoard(); buildTray(); drawBadge(); if (done) finish(true); } }, 120); });
+
+/* ---------- boot ---------- */
+/* the opening waits until the page is visible and the stage is on screen (an app may load the page before it shows it) */
+function whenSeen(fn) {
+  let done = false, io = null;
+  const fire = () => { if (done || document.visibilityState !== 'visible') return; done = true; if (io) io.disconnect(); document.removeEventListener('visibilitychange', look); requestAnimationFrame(() => requestAnimationFrame(fn)); };
+  const look = () => { if (document.visibilityState !== 'visible') return;
+    if (!('IntersectionObserver' in window)) { fire(); return; }
+    if (!io) { io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) fire(); }, { threshold: .4 }); io.observe(stage); setTimeout(fire, 1500); } };
+  document.addEventListener('visibilitychange', look); look();
+}
+const first = q.get('s') || (location.hash || '').slice(1);
+const ready = Promise.all([document.fonts ? document.fonts.ready : 0, setNow(firstPick()), loaded(backImg)]);
+ready.then(() => {
+  if (document.fonts && document.fonts.load) return Promise.all([document.fonts.load('900 31px Fraunces'), document.fonts.load('600 19px Fraunces'), document.fonts.load('400 11px Atkinson')]).catch(() => 0);
+}).then(() => {
+  /* keep the open screen and the options across a republish */
+  const hot = window.claude && window.claude.hot;
+  const start = d => {
+    d = d || {};
+    /* after a republish the painting that was showing stays */
+    if (d.pick && PK[d.pick] && d.pick !== NOW && !start.kept) { start.kept = 1; setNow(d.pick).then(() => start(d)); return; }
+    const press = (attr, v) => { const b = $(`[data-${attr}="${v}"]`, sheet); if (b) b.click(); };
+    if (d.skin === 'dark' || q.get('skin') === 'dark') press('skin', 'dark');
+    if (d.pack || q.get('pack')) press('pack', '1');
+    if (d.tray === 'paper' || q.get('tray') === 'paper') press('tray', 'paper');
+    S.room = roomOf(NOW); if (d.room != null) S.room = clamp(+d.room || 0, 0, 4); if (q.get('room')) S.room = clamp(+q.get('room'), 0, 4);
+    const to = ['wall', 'view', 'play', 'done'].includes(d.screen) ? d.screen : first;
+    if (['wall', 'view', 'play', 'done'].includes(to)) { stage.classList.remove('intro-0'); go(to, { hard: true, id: q.get('id') || undefined, room: S.room }); }
+    else if (q.get('still')) { buildHero(); stage.classList.remove('intro-0'); freeBacks(); }
+    else if (q.get('now')) intro(true);
+    else { intro(true, true); whenSeen(introRun); }
+    if (reduce()) { stage.classList.remove('intro-0'); if (!HG && cur === 'home') { buildHero(); freeBacks(); } }
+  };
+  if (hot && hot.snapshot) hot.snapshot(() => ({ screen: stage.dataset.screen, skin: stage.dataset.skin, room: S.room, pack: S.pack, tray: stage.dataset.tray, pick: NOW }));
+  if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+  if (q.get('reveal')) setTimeout(() => { $('#story').classList.add('ready'); reveal(); }, 1400);
+  if (q.get('place')) setTimeout(() => { const s = $$('#well .slot'); for (let k = 0; k < +q.get('place') && s[k]; k++) place(+s[k].dataset.i, s[k]); }, 300);
+  if (q.get('give')) setTimeout(() => { giveLast(); const f = +q.get('gf'); if (f && giveLast.anims) giveLast.anims.forEach(x => { x.pause(); x.currentTime = f * 940; }); }, +q.get('give'));
+  if (q.get('idle')) setTimeout(() => { idleFlip(); const f = +q.get('if'); if (f && idleA) idleA.forEach(x => { x.pause(); x.currentTime = f * 1700; }); }, +q.get('idle'));
+  if (q.get('tap')) setTimeout(() => { const t = $(`.wt[data-id="${q.get('tap')}"]`); if (t) t.click(); }, 900);
+});
+})();
