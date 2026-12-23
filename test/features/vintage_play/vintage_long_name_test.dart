@@ -42,12 +42,14 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_buttons.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'vintage_test_harness.dart';
@@ -621,6 +623,137 @@ void main() {
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
+      });
+    }
+  });
+
+  // The review of 66dd10f (PR205-03): the rule was only
+  // measured on the square board. Upright, a tall board of
+  // a `full` painting's own shape grows into the room above
+  // it, and a long name at the mock's 21 took that room
+  // first. Now the name takes only what its least size
+  // needs before the board's own room.
+  group('VLN-06 every `full` painting at its own shape', () {
+    for (final (device, scale) in <(Device, double)>[
+      (_a23Bars, 1),
+      (_a23Bars, 1.35),
+      (a23Landscape, 1),
+      (a23Landscape, 1.35),
+    ]) {
+      testWidgets('VLN-06 ${device.name} at text size $scale: the name whole '
+          'and reading as 17 or more; the board at least nine tenths of what '
+          'it is with a short name, either way', (tester) async {
+        final landscape = device.size.width > device.size.height;
+        final key = landscape
+            ? _landscapeName
+            : const ValueKey<String>('vintage-portrait-name');
+        final entries =
+            (jsonDecode(File('content/manifest.json').readAsStringSync())
+                    as List<dynamic>)
+                .cast<Map<String, dynamic>>()
+                .where((entry) => entry['jigsaw_framing'] == null)
+                .toList();
+        expect(entries, hasLength(greaterThan(40)));
+        for (final entry in entries) {
+          final id = entry['image_id'] as String;
+          final title = entry['title'] as String;
+          // The painting itself, small: only its shape
+          // counts here.
+          final picture = (await tester.runAsync(() async {
+            final file = File(
+              'content/packs/${entry['theme']}/${entry['level']}/$id/'
+              'play.webp',
+            );
+            final codec = await ui.instantiateImageCodec(
+              file.readAsBytesSync(),
+              targetWidth: 96,
+            );
+            return (await codec.getNextFrame()).image;
+          }))!;
+          PuzzleAsset asset(String name) => PuzzleAsset(
+            id: id,
+            theme: entry['theme'] as String,
+            level: 1,
+            title: name,
+            textEn: testAsset.textEn,
+            playPath: testAsset.playPath,
+            thumbPath: testAsset.thumbPath,
+            creator: testAsset.creator,
+            institution: testAsset.institution,
+            creationYearText: testAsset.creationYearText,
+            focalX: 0,
+            focalY: 0,
+            jigsawFraming: JigsawFraming.full,
+          );
+          Future<Rect> boardWith(String name) async {
+            await pumpVintage(
+              tester,
+              device: device,
+              asset: asset(name),
+              image: TestImage.ready(picture),
+              textScale: scale,
+            );
+            await frames(tester, 100);
+            return liveLayout(tester).boardRect;
+          }
+
+          final short = await boardWith('Niagara');
+          await leaveScreen(tester);
+          final long = await boardWith(title);
+          expect(
+            long.width,
+            greaterThanOrEqualTo(short.width * 0.9 - 0.5),
+            reason: title,
+          );
+          expect(
+            long.height,
+            greaterThanOrEqualTo(short.height * 0.9 - 0.5),
+            reason: title,
+          );
+          final size = _fontSize(tester, key);
+          expect(size * scale, greaterThanOrEqualTo(17 - 0.05), reason: title);
+          expect(_whole(tester, key), isTrue, reason: title);
+          expect(tester.takeException(), isNull, reason: title);
+          await leaveScreen(tester);
+        }
+      });
+    }
+  });
+
+  // The review of 66dd10f (PR205-09): the store of text
+  // sizes was too small for a long name on its side, and
+  // the name was measured afresh on every frame.
+  group('VLN-07 the longest name is measured once, not on every frame', () {
+    for (final (device, scale) in <(Device, double)>[
+      (a23Landscape, 1),
+      (a23Landscape, 1.35),
+      (_narrow, 1.35),
+      (a23Portrait, 1.35),
+    ]) {
+      testWidgets('VLN-07 ${device.name} at text size $scale: a swipe of the '
+          'tray and the whole finish lay no text out again', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named(_longest),
+          save: almostSolved(3),
+          textScale: scale,
+        );
+        await frames(tester, 600);
+        final settled = VintageTextMeasure.layouts;
+        await flingTray(tester);
+        await frames(tester, 1000);
+        expect(VintageTextMeasure.layouts, settled, reason: 'tray');
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        // The finish may lay the name out for its new
+        // room once, never once a frame (80 frames ran).
+        expect(
+          VintageTextMeasure.layouts - settled,
+          lessThanOrEqualTo(8),
+          reason: 'finish',
+        );
+        expect(tester.takeException(), isNull);
       });
     }
   });

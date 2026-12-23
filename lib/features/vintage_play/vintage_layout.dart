@@ -735,7 +735,26 @@ VintageLayout _portrait(
   final wanted = portraitNameHeight == null
       ? topBar
       : portraitNameHeight(nameWidth);
-  final grow = (wanted - topBar).clamp(0.0, room - drop).toDouble();
+  var grow = (wanted - topBar).clamp(0.0, room - drop).toDouble();
+  // A tall board of the painting's own shape grows into
+  // that room too. The name takes from it first only
+  // what its smallest size needs; it gets the rest only
+  // if the board would not use it (review of 66dd10f,
+  // PR205-03): the text gets smaller before the board
+  // does, as on the square board.
+  if (aspect != 1 && boardSide > 0 && portraitNameLeast != null) {
+    final leastGrow = (portraitNameLeast(nameWidth) - topBar)
+        .clamp(0.0, room - drop)
+        .toDouble();
+    final tallest = _fit(
+      aspect,
+      math.max(boardSide, (w - 12).floorToDouble()),
+      boardSide + _atLeast(room - drop - leastGrow, 0),
+    );
+    final extra = _atLeast(tallest.height - boardSide, 0);
+    final most = math.max(leastGrow, room - drop - extra);
+    if (grow > most) grow = most;
+  }
   final nameTop = safe.top + drop;
   final nameBottom = nameTop + topBar + grow;
   final taken = drop + grow;
