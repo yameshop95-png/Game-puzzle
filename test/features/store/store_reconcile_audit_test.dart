@@ -10,9 +10,11 @@
 //     completes while the app is backgrounded flips
 //     the card to Owned when the app resumes, with
 //     no purchase in between.
-// The Menu store has no resume re-check by design —
-// see the resume note in the S3-02 erratum banner
-// in harness/contracts/S3-02.md.
+// The Menu store currently has no resume re-check;
+// that is a recorded asymmetry with StoreScreen, and
+// whether to add one is still undecided — see the
+// resume note in the S3-02 erratum banner in
+// harness/contracts/S3-02.md.
 // Every service is a fake.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

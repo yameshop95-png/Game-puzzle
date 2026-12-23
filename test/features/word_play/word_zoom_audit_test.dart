@@ -19,10 +19,13 @@
 // control's semantics tap action, twice back-to-back
 // with NO pump in between, which calls _close() twice
 // synchronously in the same frame. (The first version
-// of this test lifted two gestures with awaits between
-// them; the first lift had already popped and
-// unmounted the control before the second lift landed,
-// so the test passed even with the guard removed.
+// of this test lifted two raw-pointer gestures with
+// awaits between them; no frame ran between the two
+// lifts, so the control was never unmounted in
+// between — that version passed even with the guard
+// removed because the first pop cancelled the
+// remaining pointers, so the second pointer-up was
+// never dispatched and _close() ran only once.
 // Mutant-checked: with the guard removed, THIS version
 // goes red — the second tap pops the screen
 // underneath.)

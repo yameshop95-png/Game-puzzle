@@ -23,9 +23,14 @@
 // directly in AUDIT-A12-CODE-00 below, so an SDK
 // upgrade that stops the throw fails loudly there
 // instead of silently turning CODE-01/02 green-empty
-// again (delta review 7982935062 item F3). Exercised
-// only through fake offerings/purchase functions —
-// nothing here touches the real RevenueCat SDK.
+// again (delta review 7982935062 item F3). The
+// purchase paths are exercised only through fake
+// offerings/purchase functions, and no test here
+// calls the real RevenueCat backend; the one
+// exception is AUDIT-A12-CODE-00, which calls the
+// pinned package's own static
+// PurchasesErrorHelper.getErrorCode directly to
+// assert the premise above.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/services/revenuecat_store_service.dart';
