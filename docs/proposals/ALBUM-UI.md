@@ -81,6 +81,15 @@ có câu "toàn bộ phải bằng tiếng anh hết" (ghi ở 8008966320): từ
 tuỳ chọn, tiêu đề, mô tả và `lang` của trang bản nháp cũng bằng tiếng Anh. Tài liệu nội bộ, kể cả tệp
 này, vẫn viết tiếng Việt. Mục 15 kê từng mục. Tất cả là lời trong chat, chưa phải §0 của Paul.
 
+**Tên tranh không nhỏ hơn 17 (commit thứ mười ba).** Lúc 8:25 sáng 24/12, trong chat phòng build, Paul
+chốt cỡ nhỏ nhất của tên tranh là 17, tính bằng sp trong app thật, và áp cho cả bản dựng thử này (issue #2,
+8009455554, mục 3); luật tên dài ở 8008869064 mục 2: tên luôn đủ, xuống dòng, không "…", thu chữ trước,
+nhỏ nhất 17, rồi bàn nhường chỗ, bàn nhỏ quá 10% thì dừng và trình lại. Đo ở bản dựng thử, hai tên
+Hokusai dài nhất làm bàn phải nhỏ đi 14 đến 21% ở máy A23 và máy nhỏ hơn. Trình lại trong chat, câu trả
+lời lúc 9:50 sáng 24/12 là "Ok cho nhỏ hơn 10% đi": cho bàn nhỏ đi quá 10% khi cần. Commit thứ mười ba dựng
+theo đó; mục 16 ghi số đo. Tất cả là lời trong chat, chưa phải §0 của Paul. Số catalogue "No. N" và khung
+bàn nền tối giữ nguyên, chờ xác nhận lại (văn bản thống nhất, issue #2 comment 8011856107, L7 và D1).
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -556,11 +565,15 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     lượt, và nhãn cùng nút Continue đi theo bức nào (liên quan điểm 6). Câu trả lời 7 (mục 11) thêm
     một trường hợp: Masterpiece đang ghép dở hiện ở màn chính để hỏi chơi tiếp.
 27. **Tên tranh.** Từ commit thứ mười, mọi màn hiện **tên đầy đủ** trong manifest, không rút gọn,
-    không dấu "…" (câu 1, mục 13). Tên dài xuống dòng và nhỏ lại: ở nhãn màn chính tới 12 px (dưới
-    15 px chữ dùng nét 700 thay 900 cho dễ đọc, và khoảng cách trong nhãn khít lại), nhãn luôn nằm
-    giữa khung tranh và dải Collection Archive, không đè con cáo; ở thanh trên màn chơi tới 12 px, khối
-    tên và dòng phụ lớn dần xuống dưới nhưng không chạm nút lùi, Restart hay khung bàn. Tên dài nhất
-    trong cả 125 bức (145 ký tự, `landscapes_1_10`) đã thử theo cách đó (mục 7). Ảnh 04 và ảnh 15 chụp
+    không dấu "…" (câu 1, mục 13). Từ commit thứ mười ba, tên **không bao giờ nhỏ hơn 17 px** (17 sp
+    trong app thật; mục 16). Thanh trên màn chơi: một dòng nhỏ dần từ 21 tới 17 px, vẫn dài thì xuống
+    dòng ở 17 px; khối tên lớn dần xuống dưới, và bàn chơi nhường chỗ: khung bàn dịch xuống trong phần
+    trống của bàn vuông, không đủ thì bàn nhỏ lại (có thể quá 10%, theo câu trả lời lúc 9:50 ngày 24/12).
+    Nhãn màn chính: nhỏ dần tới 17 px, rồi dùng nét 700 và khoảng cách khít hơn; vẫn không vừa giữa khung
+    tranh và dải Collection Archive thì bức tranh màn chính bớt một hàng mảnh. Khung truyện ở màn hoàn
+    thành: tên nhỏ nhất 17 px, phần truyện cuộn nhường chỗ. Tên dài nhất trong cả 125 bức (145 ký tự,
+    `landscapes_1_10`) đã thử trên cả mười bức (mục 7, mục 16). Trước commit thứ mười ba, nhãn màn chính
+    xuống tới 12 px và thanh trên tới 11 px. Ảnh 04 và ảnh 15 chụp
     trước commit thứ mười. Tên tác giả vẫn bỏ phần trong ngoặc. Cột "Tên ngắn trên nhãn" ở mục 6 nay
     chỉ còn dùng cho ô chọn tranh của thanh công cụ bản nháp, không hiện trong giao diện.
 28. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
@@ -618,6 +631,16 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
+
+**Chạy lại ở commit thứ mười ba (tên không nhỏ hơn 17 px), trên đúng bản sao trong PR (`prototype/`).**
+Cả loạt `tools/run7.sh` chạy lại và đều qua. Thêm `tools/t14_floor.js`: đặt tên dài nhất cả bộ (145 ký
+tự) lên từng bức trong mười bức, đo nhãn màn chính rồi bấm Continue đo thanh trên màn chơi. `run7.sh`
+chạy nó ở 440×821, cỡ A23 (440×767), 375×667 và 360×740 (cửa sổ thử đóng sau 30 giây, nên mỗi lượt ba
+bức). Kết quả ở mọi cỡ và cả mười bức: tên đủ, 17 px, không cắt, thanh trên kết thúc trên khung bàn,
+nhãn màn chính nằm trong dải giữa khung tranh và dải Collection Archive. Bàn nhỏ đi bao nhiêu và tranh
+màn chính bớt mấy hàng ở mục 16. Tên dài nhất nền tối cũng chạy ở A23, 375×667 và 360×740
+(`longd…`). Cửa sổ ngang 821×440 vẫn hiện ghi chú "Draft note" xoay dọc, vì bản dựng thử chỉ có màn dọc;
+màn ngang thuộc PR #205.
 
 **Chạy lại ở commit thứ mười hai (thanh công cụ và bảng Options bằng tiếng Anh, lượt đo 375×667), trên
 đúng bản sao trong PR (`prototype/`).** Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ mười
@@ -826,8 +849,9 @@ và thứ tư):
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
 - Hộp Restart nền tối mới có ở màn dọc; bản dựng thử không có màn ngang.
-- Tên rất dài ở 12 px trên nhãn màn chính và 11 px trên thanh trên ở cỡ A23 mới xem trên máy tính;
-  chưa xem trên điện thoại thật và với chữ phóng to. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
+- Tên rất dài ở 17 px, bàn nhỏ đi tới 21% và tranh màn chính bớt một hàng mới xem trên máy tính; chưa
+  xem trên điện thoại thật và với chữ phóng to. Cỡ 17 sp của app thật không đổi được sang px của trình
+  duyệt một cách chắc chắn khi người dùng phóng to chữ. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -848,7 +872,7 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười hai. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười ba. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
@@ -941,7 +965,7 @@ Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyế
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
 
-| Câu | Trả lời trong chat | Bản dựng thử (commit thứ năm đến thứ mười hai) | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
+| Câu | Trả lời trong chat | Bản dựng thử (commit thứ năm đến thứ mười ba) | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
 |---|---|---|---|---|
 | 1. Màn hoàn thành | Câu chuyện trước, nút sau khi đọc xong; nút Skip hiện sẵn từ đầu cho ai không muốn đọc; bấm Skip thì ba nút và "Time played" hiện ngay | Đã dựng: Skip có khung, hiện cùng câu chuyện; bấm là hiện ngay | | S4-05 C1, UI-3 §2.2 (1) |
 | 2. Next painting | Có nút; bức kế chưa mua thì bấm vào mở Store mua gói Level | Đã dựng; Masterpiece hoặc hết chủ đề thì về phòng tranh | Bức kế là Masterpiece hoặc đã giải | UI-3, INSET-1 (10) |
@@ -1025,7 +1049,7 @@ sửa ở commit thứ mười một vì không cần Paul quyết, theo lời t
 | R3 | Hàng câu 9 ở mục 11 có sáu ô trong bảng năm cột | Đã sửa |
 | R7 | Trần 1,50 với tranh dọc "để sau" chưa ghi ở mục 5 điểm 2 và mục 11 câu 4 | Đã ghi ở cả hai chỗ |
 | N3 | Cột ở mục 11 ghi "commit thứ năm" | Đã đổi thành "commit thứ năm đến thứ mười một" |
-| N4 | Ở cỡ A23 (384×729) tên dài có thể đè khung bàn | Đo thật: có chạm 3 điểm. Đã sửa: thanh trên nhỏ tiếp tới 11 px; nay cách khung bàn 12 (mục 7) |
+| N4 | Ở cỡ A23 (384×729) tên dài có thể đè khung bàn | Đo thật: có chạm 3 điểm. Đã sửa: thanh trên nhỏ tiếp tới 11 px; nay cách khung bàn 12 (mục 7). Từ commit thứ mười ba tên không nhỏ hơn 17 px và bàn nhường chỗ (mục 16) |
 | N5 | Ghi chú trong khung game còn tiếng Việt; thanh công cụ và `lang="vi"` | Đã sửa trong khung game (tiếng Anh, "Draft note", `lang="en"`); thanh công cụ bản nháp giữ tiếng Việt vì không thuộc game; từ commit thứ mười hai cũng sang tiếng Anh (mục 15) |
 | R4, R5, R6 | Tên đủ, tai mảnh, mục 13 | Bản soát xác nhận đã đạt |
 | F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; chờ Paul |
@@ -1048,3 +1072,28 @@ cả ba và dựng theo hai câu trả lời. Các câu trả lời là lời tr
 
 Ngoài PR này: "Settings" ở menu chính của game thật (`menu_screen.dart:165`) thuộc một PR nhỏ riêng của
 phòng build (8008869064, câu 5); bản dựng thử không đụng vào mã game.
+
+## 16. Tên tranh nhỏ nhất 17 và bàn nhường chỗ (commit thứ mười ba)
+
+Nguồn: Paul trong chat phòng build lúc 8:25 sáng 24/12 (issue #2, 8009455554, mục 3): cỡ 17 tính bằng sp
+trong app thật, áp cho cả bản dựng thử này. Luật tên dài: 8008869064 mục 2. Câu trả lời trong chat lúc 9:50
+sáng 24/12: "Ok cho nhỏ hơn 10% đi", tức cho bàn nhỏ đi quá 10% khi cần. Lời trong chat, chưa phải §0.
+
+Đo với tên dài nhất cả bộ (145 ký tự) trên cả mười bức (`tools/t14_floor.js`). Bàn vuông là trường hợp
+nhường nhiều nhất; tranh ngang thường không phải nhỏ lại vì khung bàn còn chỗ dịch xuống.
+
+| Cửa sổ (khung game) | Thanh trên | Bàn vuông nhỏ đi | Tranh màn chính |
+|---|---|---|---|
+| 440×821 (384×783) | 17 px, 5 dòng | 7,3% (356 thành 330) | bớt 1 trong 7 hàng |
+| 440×767, cỡ A23 (384×729) | 17 px, 5 dòng | 14,3% (350 thành 300) | bớt 1 trong 6 hàng |
+| 375×667 (375×629) | 17 px, 5 dòng | 19,8% (253 thành 203) | bớt 1 trong 5 hàng |
+| 360×740 (360×702) | 17 px, 6 dòng | 20,8% (331 thành 262) | bớt 1 trong 6 hàng |
+| 430×932 (384×894) | 17 px, 5 dòng | 0% | bớt 1 trong 8 hàng |
+
+Với cả 125 tên (đo riêng ở bàn vuông, không đổi tranh), bàn phải nhỏ quá 10% chỉ với hai tên Hokusai
+(`landscapes_1_10`, 145 ký tự; `landscapes_1_13`, 139 ký tự) ở A23, 375×667 và 360×740, và thêm
+`landscapes_1_01` (83 ký tự, 12,3%) ở 375×667. Nhãn màn chính thiếu chỗ ở 17 px với 2 đến 4 tên ở mỗi cỡ
+(hai tên Hokusai, `landscapes_1_01`, `space_1_01`); với các tên đó, bức tranh màn chính bớt một hàng mảnh.
+
+Chưa làm: cỡ 17 sp trên máy thật khi người dùng phóng to chữ; tranh màn chính bớt hàng mới xem trên máy
+tính. Phần dựng vào game của luật này thuộc PR #205.

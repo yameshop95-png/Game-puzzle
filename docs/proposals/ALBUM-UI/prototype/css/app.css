@@ -395,7 +395,6 @@ img{display:block;max-width:100%}
 .p-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-height:52px}
 .p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;max-width:100%}
 .p-title b.wrap{white-space:normal;line-height:1.12;text-wrap:balance}
-.p-title.nosub span{display:none}
 .p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
 #p-back,#p-restart{width:48px;height:48px}
 #p-back svg,#p-restart svg{width:24px;height:24px}

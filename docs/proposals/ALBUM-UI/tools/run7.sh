@@ -5,7 +5,7 @@ B="$1"; O="$2"; LOG="$3"; mkdir -p "$O"; cd "$(dirname "$0")"
 run() { # name url wait script [width height]   (default 440x821; 440x767 gives the A23's 384x729 game frame)
   xvfb-run -a /usr/bin/python3.12 shot.py "$2" "${5:-440}" "${6:-821}" "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
   local e; e=$(grep -cE "jsErr|JS ERROR|TypeError|ReferenceError" "$O/$1.log")
-  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|T10[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
+  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|T10[A-Z]*|T14[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
 }
 S5="$(cat seam5.js; echo ';')"
 run flow   "$B?still=1&pick=8"                 27000 "$(cat flow7.js)"
@@ -48,4 +48,10 @@ run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
 run set     "$B?s=play&place=3&pick=1&pack=1"            2400 "$(cat t9_settings.js)"
 run setd    "$B?s=play&place=3&pick=5&pack=1&skin=dark"  2400 "$(cat t9_settings.js)"
+# Round 14 (24/12): a painting's name never below 17 px (17 sp); the board gives way, past 10% when needed (chat, 9:50);
+# the home painting gives up a row. The test window closes at 30 s, so each run takes three of the ten paintings.
+for wh in "440 821" "440 767" "375 667" "360 740"; do set -- $wh; for r in "0 3" "3 6" "6 8" "8 10"; do set -- $1 $2 $r
+  run "floor$1x$2-$3" "$B?still=1&pick=1&pack=1" 28000 "window.T14A=$3;window.T14B=$4;$(cat t14_floor.js)" $1 $2; done; done
+for wh in "440 767" "375 667" "360 740"; do set -- $wh; run "longd$1x$2" "$B?still=1&pick=1&pack=1&skin=dark" 5600 "$(cat t8_long.js)" $1 $2; done
+run turn "$B?still=1" 1500 "console.log('T14TURN shown=' + (getComputedStyle(document.getElementById('turn')).display !== 'none') + ' ' + document.getElementById('turn').textContent)" 821 440
 if [ -n "$LOG" ]; then echo "== missing files"; grep -a '" 404 ' "$LOG" | sed 's/.*GET //' | sort | uniq -c; fi

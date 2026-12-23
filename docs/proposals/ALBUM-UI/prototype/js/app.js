@@ -86,7 +86,7 @@ function piecePath(ctx, s, t, sy = s) {   /* s x sy cell; knobs keep one size on
   for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1], p[2]) : ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
   ctx.closePath();
 }
-window.PF_PIECE = piecePath;   /* read-only hook for tools/t10_knob.js, which measures the knobs */
+window.PF_PIECE = piecePath; window.PF_G = () => P.G; window.PF_HG = () => HG;   /* read-only hooks for tools/t10_knob.js (knobs) and tools/t14_floor.js (board and home painting size) */
 
 /* ---------- HOME: the painting as a framed puzzle under two stage lights ---------- */
 const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
@@ -104,7 +104,7 @@ function setNow(id) {
   NOW = id; S.view = id; syncLock(); const p = D[id], k = roomOf(id);
   heroImg.src = `img/h-${id}.webp`; img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
   $('#h-eyebrow').textContent = `${ROOMS[k].name} · No. ${catNo(id)}`;   /* the catalogue number takes the room numeral's place on this narrow label */ $('#h-title').textContent = labelTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
-  $('#p-name').textContent = labelTitle(id); $('#s-title').textContent = p.title; sizeBy($('#s-title'), p.title, [[40, 18], [80, 16]]); $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
+  $('#p-name').textContent = labelTitle(id); $('#s-title').textContent = p.title; sizeBy($('#s-title'), p.title, [[40, 18], [80, 17]]); $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
   $('#s-text').textContent = p.story || '';
   const pk = $('#pick'); if (pk) pk.value = id;
   try { localStorage.setItem(TURN_KEY, id); } catch (e) { /* no storage: the next open starts anywhere */ }
@@ -122,30 +122,26 @@ function fitTitle() {
   const onFrame = () => { const top = lab.offsetTop + parseFloat(lc.paddingTop), bot = lab.offsetTop + lab.offsetHeight - parseFloat(lc.paddingBottom);
     return top < 4 || (!!ar && bot > ar.offsetTop - 4); };
   let fs = max;
-  while (fs > 15 && t.clientWidth && (wide() || t.offsetHeight > room)) { fs -= 1; t.style.fontSize = fs + 'px'; }
-  if (t.clientWidth && (wide() || onFrame())) { t.style.fontWeight = '700'; t.style.letterSpacing = '0'; }   /* below 15 px the heaviest cut fills in; a lighter cut stays readable */
-  while (fs > 13 && t.clientWidth && (wide() || onFrame())) { fs -= 1; t.style.fontSize = fs + 'px'; }
-  if (t.clientWidth && onFrame()) lab.classList.add('tight');   /* the two longest names: the label's own gaps close up a little first */
-  while (fs > 12 && t.clientWidth && (wide() || onFrame())) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  while (fs > 17 && t.clientWidth && (wide() || t.offsetHeight > room)) { fs -= 1; t.style.fontSize = fs + 'px'; }   /* never below 17 (17 sp) */
+  if (t.clientWidth && (wide() || onFrame())) { t.style.fontWeight = '700'; t.style.letterSpacing = '0'; }   /* a long name: a lighter cut fits more letters per line */
+  if (t.clientWidth && onFrame()) lab.classList.add('tight');   /* then the label's own gaps close up a little */
   t.style.display = '';   /* no line limit and no ellipsis */
+  return onFrame() ? Math.ceil(lab.offsetTop + lab.offsetHeight - parseFloat(lc.paddingBottom) - (ar ? ar.offsetTop - 4 : 1e9)) : 0;   /* px still missing, if any */
 }
-/* the play header carries the whole name: one line, stepping down to 15 px; still too long, it wraps and steps down
-   (to 11 px, tighter lines below 13 px) until the name and its line fit between Back and Restart and above the board's
-   frame (never an ellipsis); if even that cannot fit, the line under the name is dropped rather than touching the board */
+/* the play header carries the whole name, never below 17 px (17 sp in the app): one line, stepping down from 21 to 17;
+   still too long, it wraps at 17 and the header grows downward. Returns the header's height, so the board can give way. */
 function fitName() {
-  const b = $('#p-name'), box = $('#p-title'), G = P.G, maxH = G ? G.matY - 4 - G.st : 84;
-  b.classList.remove('wrap'); b.style.fontSize = ''; b.style.lineHeight = ''; box.classList.remove('nosub'); let fs = 21; const wide = () => b.scrollWidth > b.clientWidth + 1;
-  while (fs > 15 && b.clientWidth && wide()) { fs -= 1; b.style.fontSize = fs + 'px'; }
-  if (!b.clientWidth || !wide()) return;
-  b.classList.add('wrap'); fs = 15; b.style.fontSize = fs + 'px';
-  while (fs > 11 && box.scrollHeight > maxH) { fs -= 1; b.style.fontSize = fs + 'px'; if (fs <= 12) b.style.lineHeight = '1.05'; }
-  if (box.scrollHeight > maxH) box.classList.add('nosub');   /* last resort on very small screens: the line under the name gives way, the board is never covered */
+  const b = $('#p-name'), box = $('#p-title');
+  b.classList.remove('wrap'); b.style.fontSize = ''; let fs = 21; const wide = () => b.scrollWidth > b.clientWidth + 1;
+  while (fs > 17 && b.clientWidth && wide()) { fs -= 1; b.style.fontSize = fs + 'px'; }
+  if (b.clientWidth && wide()) b.classList.add('wrap');
+  return box.offsetHeight;
 }
 let HG = null, GAP = null, HT = null;
-function heroGeom() {
+function heroGeom(less) {   /* less: rows the painting gives up so that a long name keeps 17 px (see buildHero) */
   const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : 10, iw = W - 2 * F, cell = iw / cols;
-  const rows = clamp(Math.floor((H - 2 * F - 246) / cell), 3, 8);
-  return { W, H, F, cols, rows, cell, iw, ph: rows * cell, fh: rows * cell + 2 * F, m: Math.ceil(cell * .27) };
+  const full = clamp(Math.floor((H - 2 * F - 246) / cell), 3, 8), rows = Math.max(3, full - (less || 0));
+  return { W, H, F, cols, rows, full, cell, iw, ph: rows * cell, fh: rows * cell + 2 * F, m: Math.ceil(cell * .27) };
 }
 /* the name plate (two cells) and the menu plate (one cell) are plain rectangles: no knob or hole cuts into the lettering.
    Every edge that meets a plate or the frame is straight. */
@@ -183,8 +179,8 @@ function heroBack(x, y) {
   g.restore();
   seams(g, s, t, 'rgba(44,22,6,.8)', 'rgba(255,226,180,.26)'); c.className = 'bk'; return c;
 }
-function buildHero() {
-  const G = HG = heroGeom(), puz = $('#puz'), F = G.F, S2 = G.cell + 2 * G.m; HT = heroTabs(G.cols, G.rows); GAP = { x: 3, y: G.rows - 1 };
+function buildHero(less) {
+  const G = HG = heroGeom(less), puz = $('#puz'), F = G.F, S2 = G.cell + 2 * G.m; HT = heroTabs(G.cols, G.rows); GAP = { x: 3, y: G.rows - 1 };
   puz.innerHTML = ''; put(puz, F, F);
   put($('#frame'), 0, 0, G.W, G.fh); $('#home').style.setProperty('--F', F + 'px');
   /* the shadows the neighbours drop on the backing board show in the gap */
@@ -208,7 +204,10 @@ function buildHero() {
   ['#light', '#puz-glint', '#frame-sh', '#home-veil'].forEach(q => put($(q), F, F, G.iw, G.ph)); put($('#home-lock'), F + G.iw / 2, F + G.ph / 2);
   put($('#puz-hit'), F, F + G.cell, G.iw, G.ph - G.cell);
   const tb = $('#table'); tb.style.top = G.fh + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min(G.H - G.fh - 46 - 20, G.W * .46), 132, 232)) + 'px');
-  $('#h-scale').innerHTML = scaleSVG(16, 5); fitTitle();
+  $('#h-scale').innerHTML = scaleSVG(16, 5);
+  /* the name never goes below 17 px: if it still does not fit between the frame and the archive strip, the painting
+     gives up a row of pieces (only the longest names, mostly on small phones) and is built again */
+  const miss = fitTitle(); if (miss > 0 && G.rows > 3) { buildHero((less || 0) + Math.ceil(miss / G.cell)); return; }
   const mm = $('#menu-main'); if (stage.dataset.screen === 'home') mm.style.top = (F + G.cell + 6) + 'px';
 }
 /* once the pieces are face up, their backs are not needed */
@@ -384,7 +383,7 @@ function pieceCanvas(i, s, mode, sy = s) {
 }
 
 /* PR 205 portrait layout */
-function geom() {
+function geom(hdr) {   /* hdr: the play header's height when a long name makes it taller than 52 */
   const W = stage.clientWidth, H = stage.clientHeight, sl = 8, st = 10, w = W - 16, h = H - 20;
   const slotW = Math.floor((w - 33 - 12) / 3), core = clamp(Math.floor(slotW / 1.54), 48, 120), slotH = Math.ceil(core * 1.54);
   const wellH = slotH + 12, trayH = 14 + 3 + wellH + 52, ctlH = 75;
@@ -394,15 +393,25 @@ function geom() {
   const storyH = Math.max(300, Math.floor(.52 * h)), storyY = st + h - storyH;
   const dSide = Math.min(w, storyY - 12 - (st + 52) - 12), dX = (W - dSide) / 2, dY = st + 52 + 12;
   /* the full group: a rectangle of the print's shape inside PR 205's square board area; the focal_crop group: the square */
-  const ar = (PK[NOW] && PK[NOW].bar) || 1, bw = Math.round(ar >= 1 ? board : board * ar), bh = Math.round(ar >= 1 ? board / ar : board);   /* whole px: the canvas matches */
-  const matW = bw + 12, matH = bh + 12, cw = bw / P.N, ch = bh / P.N;
+  const ar = (PK[NOW] && PK[NOW].bar) || 1;
+  const size = bd => [Math.round(ar >= 1 ? bd : bd * ar), Math.round(ar >= 1 ? bd / ar : bd)];   /* whole px: the canvas matches */
+  let [bw, bh] = size(board), top = matY + (mat - (bh + 12)) / 2, bd = board;
+  /* a long name: the board's frame starts 4 below the header. It first moves down inside the room the square board
+     had; only if that is not enough does the board shrink (P.G.shrink says by how much) */
+  const minTop = st + (hdr || 52) + 4, bottom = matY + mat;
+  if (top < minTop) {
+    top = minTop;
+    if (top + bh + 12 > bottom) { const roomH = bottom - top - 12; bd = Math.min(board, Math.floor(ar >= 1 ? roomH * ar : roomH)); [bw, bh] = size(bd); }
+  }
+  const matW = bw + 12, matH = bh + 12, cw = bw / P.N, ch = bh / P.N, shrink = 1 - bd / board;
   const tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);   /* a tray piece keeps its cell's shape */
-  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX: (W - matW) / 2, matY: matY + (mat - matH) / 2,
+  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX: (W - matW) / 2, matY: top, shrink,
     storyH, storyY, dSide, dX, dY, bw, bh, matW, matH, cw, ch, tx, ty, cell: cw };
 }
 function layoutPlay() {
-  const G = P.G = geom();
-  put($('#p-title'), 52, G.st, G.W - 104); $('#p-title').style.height = ''; fitName();   /* at least 52 high; a long whole name grows it downward, never past the board's frame */
+  let G = P.G = geom();
+  put($('#p-title'), 52, G.st, G.W - 104); $('#p-title').style.height = '';
+  const hdr = fitName(); if (G.st + hdr + 4 > G.matY) G = P.G = geom(hdr);   /* the whole name keeps its room; the board gives way */   /* at least 52 high; a long whole name grows it downward, never past the board's frame */
   put($('#p-back'), 4, G.st + 2); put($('#p-restart'), G.W - 8 - 48 + 4, G.st + 2);
   put($('#mat'), G.matX, G.matY, G.matW, G.matH);
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
