@@ -39,9 +39,13 @@ Future<void> main() async {
   final gameConfig = await GameConfig.load();
   if (config.revenueCatApiKeyAndroid.isNotEmpty) {
     try {
+      // A configure call that never completes must not keep the
+      // app from starting: the timeout lands in the same catch
+      // below and entitlement checks stay fail-closed
+      // (audit 22/12/2026, goi 4).
       await Purchases.configure(
         PurchasesConfiguration(config.revenueCatApiKeyAndroid),
-      );
+      ).timeout(const Duration(seconds: 10));
     } catch (_) {
       // The app still starts; entitlement checks
       // fail closed (contract S3-01, SA-ENT-5).

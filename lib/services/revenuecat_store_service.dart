@@ -105,7 +105,16 @@ class RevenueCatStoreService implements StoreService {
           ? PurchaseOutcome.purchased
           : PurchaseOutcome.failed;
     } on PlatformException catch (e) {
-      final code = PurchasesErrorHelper.getErrorCode(e);
+      // getErrorCode runs inside this catch clause, so an error it
+      // threw would escape purchase() entirely and break the
+      // "implementations never throw" contract (audit 22/12/2026,
+      // goi 4). Guard it on its own.
+      PurchasesErrorCode code;
+      try {
+        code = PurchasesErrorHelper.getErrorCode(e);
+      } catch (_) {
+        return PurchaseOutcome.failed;
+      }
       if (code == PurchasesErrorCode.purchaseCancelledError) {
         return PurchaseOutcome.cancelled;
       }
