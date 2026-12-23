@@ -20,7 +20,10 @@
 ///    finished painting starts below it;
 ///  * on a screen with no room to spare nothing
 ///    overflows: the name gets smaller and, only for
-///    a name too long for any size, is cut at the end.
+///    a name too long for any size, is cut at the end;
+///  * all of this on the square board, which each case
+///    checks it has, and the long name once more on
+///    the wide board of a `full` painting.
 ///
 /// The game's own fonts are loaded here, so that the
 /// lines break where they break on a phone.
@@ -33,6 +36,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'vintage_test_harness.dart';
@@ -51,7 +55,14 @@ const String _pantheon = 'Views of Rome: The Pantheon';
 
 const ValueKey<String> _nameKey = ValueKey<String>('vintage-portrait-name');
 
-PuzzleAsset _named(String title) => PuzzleAsset(
+/// The test painting under another name. It keeps the
+/// test painting's framing, so the board stays the
+/// square of the mock ([JigsawFraming.focalCrop]) unless
+/// [framing] says otherwise: a copy that left the
+/// framing out became a `full` painting, on a board of
+/// its own shape, without a word (review of 47fc92f,
+/// R7-TEST-04).
+PuzzleAsset _named(String title, {JigsawFraming? framing}) => PuzzleAsset(
   id: testAsset.id,
   theme: testAsset.theme,
   level: testAsset.level,
@@ -62,7 +73,16 @@ PuzzleAsset _named(String title) => PuzzleAsset(
   creator: testAsset.creator,
   institution: testAsset.institution,
   creationYearText: testAsset.creationYearText,
+  focalX: testAsset.focalX,
+  focalY: testAsset.focalY,
+  jigsawFraming: framing ?? testAsset.jigsawFraming,
 );
+
+/// The board is the square, as the name tests expect.
+void _expectSquareBoard(WidgetTester tester, String why) {
+  final board = liveLayout(tester).boardRect;
+  expect(board.width, closeTo(board.height, 0.01), reason: '$why: $board');
+}
 
 Future<void> _loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -146,11 +166,13 @@ void main() {
         'size, whole, its first line level with the menu key, and the board '
         'keeps its size', (tester) async {
       await pumpVintage(tester, device: _a23, asset: _named('Niagara'));
+      _expectSquareBoard(tester, 'Niagara');
       final shortBoard = liveLayout(tester).boardRect;
       final shortTop = tester.getRect(find.byKey(_nameKey)).top;
       await leaveScreen(tester);
 
       await pumpVintage(tester, device: _a23, asset: _named(_pantheon));
+      _expectSquareBoard(tester, _pantheon);
       final layout = liveLayout(tester);
       final paragraph = _paragraph(tester);
       expect(_fontSize(tester), 21);
@@ -179,6 +201,7 @@ void main() {
       final cut = <String>[];
       for (final name in names) {
         await pumpVintage(tester, device: _a23, asset: _named(name));
+        _expectSquareBoard(tester, name);
         final layout = liveLayout(tester);
         board ??= layout.boardRect.size;
         expect(layout.boardRect.size, board, reason: name);
@@ -206,6 +229,7 @@ void main() {
           asset: _named(_pantheon),
           textScale: scale,
         );
+        _expectSquareBoard(tester, '$scale');
         expect(_paragraph(tester).didExceedMaxLines, isFalse, reason: '$scale');
         expect(liveLayout(tester).boardRect.size, shortBoard, reason: '$scale');
         _expectClear(tester, name: '$_pantheon at $scale');
@@ -229,6 +253,7 @@ void main() {
       );
       for (final name in <String>[_pantheon, longest]) {
         await pumpVintage(tester, device: a23Portrait, asset: _named(name));
+        _expectSquareBoard(tester, name);
         final layout = liveLayout(tester);
         expect(layout.titleRect, shortLayout.titleRect, reason: name);
         expect(layout.boardRect, shortLayout.boardRect, reason: name);
@@ -241,6 +266,62 @@ void main() {
         }
         await leaveScreen(tester);
       }
+    });
+  });
+
+  // The review of 47fc92f (R6-PERF-09) found the name
+  // measured afresh on every build: every frame while
+  // the tray scrolls or the finish plays.
+  group('VPN-06 the name is measured once, not on every frame', () {
+    for (final device in <Device>[_a23, a23Landscape]) {
+      testWidgets('VPN-06 ${device.name}: a swipe of the tray and the whole '
+          'finish lay no text out again', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named(_pantheon),
+          save: almostSolved(3),
+          grid: 3,
+        );
+        await frames(tester, 600);
+        final settled = VintageTextMeasure.layouts;
+        await flingTray(tester);
+        await frames(tester, 1000);
+        expect(VintageTextMeasure.layouts, settled, reason: 'tray');
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        // The finish may lay the name out for its new
+        // room once, never once a frame (80 frames ran).
+        expect(
+          VintageTextMeasure.layouts - settled,
+          lessThanOrEqualTo(8),
+          reason: 'finish',
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('VPN-05 on a board of the painting\'s own shape', () {
+    testWidgets('VPN-05 A23: on the wide board of a `full` painting, '
+        '"$_pantheon" is on two lines at the mock\'s size, whole and clear '
+        'of everything', (tester) async {
+      await pumpVintage(
+        tester,
+        device: _a23,
+        asset: _named(_pantheon, framing: JigsawFraming.full),
+      );
+      final board = liveLayout(tester).boardRect;
+      expect(board.width, greaterThan(board.height + 1), reason: '$board');
+      expect(_fontSize(tester), 21);
+      expect(_paragraph(tester).didExceedMaxLines, isFalse, reason: 'not cut');
+      expect(
+        tester.getRect(find.byKey(_nameKey)).height,
+        closeTo(2 * 21 * 1.1, 1),
+        reason: 'two lines',
+      );
+      _expectClear(tester, name: _pantheon);
+      expect(tester.takeException(), isNull);
     });
   });
 }

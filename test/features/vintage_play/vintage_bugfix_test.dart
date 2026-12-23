@@ -29,7 +29,8 @@ const _hint = ValueKey<String>('vintage-hint-button');
 const _preview = ValueKey<String>('vintage-preview-button');
 
 /// The top bar's Restart button: it opens the small
-/// sheet ("Play again", "Settings") that took the
+/// box ("Start this puzzle again?", "Keep playing",
+/// "Restart", "Settings") that took the
 /// menu's place on 23/12.
 const _menu = ValueKey<String>('vintage-restart-button');
 const _skip = 'Skip \u203A';
@@ -152,8 +153,6 @@ void main() {
       await placeFirstHome(tester);
       await tester.tap(find.byKey(_menu));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-play-again')));
-      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
       await frames(tester, 500);
       expect(playing, <bool>[false, true]);
@@ -192,10 +191,12 @@ void main() {
         final open = spokenLabels(tester);
         expect(open.where(ofTheGame), isEmpty);
         expect(open, contains('Close'));
-        // The sheet holds two rows only; Back lies under
-        // it with the rest of the game.
-        expect(open, contains('Play again'));
+        // The box: the question and its three rows; Back
+        // lies under it with the rest of the game.
+        expect(open, contains('Start this puzzle again?'));
+        expect(open, contains('Keep playing'));
         expect(open.where((l) => l == 'Settings'), hasLength(1));
+        expect(open, isNot(contains('Play again')));
         expect(open, isNot(contains('Back')));
         expect(open, isNot(contains('Back to themes')));
         expect(open.where((l) => l.startsWith('Sound')), isEmpty);
@@ -259,7 +260,7 @@ void main() {
         await tester.tap(find.byKey(_menu));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byKey(const ValueKey('vintage-menu-play-again')),
+          find.byKey(const ValueKey('vintage-menu-restart-yes')),
           findsOneWidget,
         );
         final touch = await tester.startGesture(entry.value);
@@ -272,7 +273,7 @@ void main() {
         await touch.up();
         await frames(tester, 400);
         expect(
-          find.byKey(const ValueKey('vintage-menu-play-again')),
+          find.byKey(const ValueKey('vintage-menu-restart-yes')),
           findsNothing,
           reason: '${entry.key}: the menu closes',
         );
@@ -433,7 +434,12 @@ void main() {
         );
         await placeFirstHome(tester);
         await settleFinish(tester);
-        await tester.tap(find.text(_skip));
+        // The story read to its end (after Skip the
+        // buttons answer at once: FS100-02).
+        await tester.drag(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+          const Offset(0, -3000),
+        );
         // Until the buttons are on screen.
         for (
           var i = 0;
@@ -452,15 +458,9 @@ void main() {
         expect(boardOf(tester).isComplete, isTrue, reason: 'too early');
         expect(nexts, 0);
         expect(backs, 0);
-        // In: now they answer. After Skip that is 1.2 s
-        // after the press (they come at once, and "Play
-        // again" lies where Skip was); with reduced motion
-        // it is still 0.8 s.
-        await tester.pump(
-          reduceMotion
-              ? VintageStoryPanel.footDelay
-              : VintageStoryPanel.skipFootDelay,
-        );
+        // In: now they answer, 0.8 s after the reveal,
+        // with or without the rise.
+        await tester.pump(VintageStoryPanel.footDelay);
         await tester.pump();
         expect(tester.widget<IgnorePointer>(foot).ignoring, isFalse);
         await tester.tap(find.text('Next painting'));

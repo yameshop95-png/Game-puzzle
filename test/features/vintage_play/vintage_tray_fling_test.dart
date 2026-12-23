@@ -13,10 +13,10 @@
 // 7983370755, finding 2) found the arrow strip still
 // acting on a gliding tray. "Sửa cả hai", 23 Dec 2026.
 //
-// The short glide after an arrow press is left as it
-// is: pressing the arrow again and again keeps stepping
-// (VBUG-07). Whether that glide counts as "gliding" is
-// a question still open for Paul.
+// The short glide after an arrow press counts as
+// gliding too, since the chat's "Theo hết gợi ý" of 23
+// Dec 2026 (review of 47fc92f, question 3): a press in
+// those 260 ms only stops the tray (VBUG-07).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';

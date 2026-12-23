@@ -250,36 +250,87 @@ void main() {
       });
     }
 
-    testWidgets('FS100-02 the buttons answer when they did before they came '
-        'at once: not in the first 1.2 s after the press, then at once', (
-      tester,
-    ) async {
-      var nexts = 0;
-      await pumpVintage(
-        tester,
-        device: barsLandscape,
-        save: almostSolved(3),
-        onNext: () => nexts++,
-      );
+    // Changed in round 10 from "the buttons answer 1.2 s
+    // after the press": the review of 47fc92f asked
+    // whether that was "at once" (question 7), and the
+    // chat answered "Theo hết gợi ý": they answer as soon
+    // as they show. Chat words, for Paul to settle.
+    for (final device in <Device>[barsLandscape, barsPortrait]) {
+      testWidgets('FS100-02 ${device.name}: the buttons answer in the frame '
+          'after the press, except on the spot where Skip was', (tester) async {
+        var nexts = 0;
+        var backs = 0;
+        await pumpVintage(
+          tester,
+          device: device,
+          save: almostSolved(3),
+          onNext: () => nexts++,
+          onBack: () => backs++,
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        final skipAt = tester.getRect(find.text(_skip)).inflate(8);
+        await tester.tap(find.text(_skip));
+        await tester.pump();
+        final foot = find.byKey(const ValueKey('vintage-story-foot'));
+        expect(tester.widget<IgnorePointer>(foot).ignoring, isFalse);
+        // A button clear of where Skip was answers now.
+        final clear = <String>[
+          for (final label in <String>['Next painting', 'Back to themes'])
+            if (!tester.getRect(find.text(label)).overlaps(skipAt)) label,
+        ];
+        expect(clear, isNotEmpty);
+        await tester.tap(find.text(clear.first));
+        await tester.pump();
+        if (clear.first == 'Next painting') {
+          expect(nexts, 1);
+        } else {
+          expect(backs, 1);
+        }
+        expect(boardOf(tester).isComplete, isTrue);
+      });
+    }
+
+    testWidgets('FS100-02 the tap on Skip itself presses nothing that comes '
+        'to lie under the finger, and the spot answers once no tap has come '
+        'there for a double-tap time', (tester) async {
+      await pumpVintage(tester, device: barsLandscape, save: almostSolved(3));
       await placeFirstHome(tester);
       await settleFinish(tester);
-      final foot = find.byKey(const ValueKey('vintage-story-foot'));
-      await tester.tap(find.text(_skip));
+      final at = tester.getCenter(find.text(_skip));
+      // Held down on Skip, let go: one Skip, nothing more.
+      final finger = await tester.startGesture(at);
+      await tester.pump(const Duration(milliseconds: 80));
+      await finger.up();
       await tester.pump();
+      expect(_timeLine(), findsOneWidget);
+      // "Play again" now lies where Skip was.
       expect(
-        VintageStoryPanel.skipFootDelay,
-        const Duration(milliseconds: 1200),
+        tester
+            .getRect(
+              find
+                  .ancestor(
+                    of: find.text('Play again'),
+                    matching: find.byType(GestureDetector),
+                  )
+                  .first,
+            )
+            .contains(at),
+        isTrue,
+        reason: 'the case this guards',
       );
-      await tester.pump(const Duration(milliseconds: 1150));
-      expect(tester.widget<IgnorePointer>(foot).ignoring, isTrue);
-      await tester.tap(find.text('Next painting'), warnIfMissed: false);
-      await tester.pump();
-      expect(nexts, 0, reason: 'too early');
       await tester.pump(const Duration(milliseconds: 100));
-      expect(tester.widget<IgnorePointer>(foot).ignoring, isFalse);
-      await tester.tap(find.text('Next painting'));
+      await tester.tapAt(at);
       await tester.pump();
-      expect(nexts, 1);
+      expect(boardOf(tester).isComplete, isTrue, reason: 'second tap');
+      // Quiet for a double-tap time: the spot answers.
+      await tester.pump(
+        VintageStoryPanel.skipSpotQuiet + const Duration(milliseconds: 20),
+      );
+      await tester.tapAt(at);
+      await frames(tester, 500);
+      expect(boardOf(tester).placedCount, 0, reason: 'a new game');
+      expect(trayOf(tester), hasLength(9));
     });
 
     testWidgets('FS100-02 a double tap on Skip is one Skip', (tester) async {

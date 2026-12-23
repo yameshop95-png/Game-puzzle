@@ -18,7 +18,8 @@ import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'vintage_test_harness.dart';
 
 /// The top bar's Restart button, which opens the small
-/// sheet ("Play again", "Settings").
+/// box ("Start this puzzle again?", "Keep playing",
+/// "Restart", "Settings").
 const _menuButton = ValueKey<String>('vintage-restart-button');
 
 void main() {
@@ -234,7 +235,7 @@ void main() {
         await tester.tap(find.byKey(_menuButton));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byKey(const ValueKey('vintage-menu-play-again')),
+          find.byKey(const ValueKey('vintage-menu-restart-yes')),
           findsOneWidget,
         );
         // A long look at the sheet.
@@ -243,7 +244,7 @@ void main() {
 
       void expectClosed() {
         expect(
-          find.byKey(const ValueKey('vintage-menu-play-again')),
+          find.byKey(const ValueKey('vintage-menu-restart-yes')),
           findsNothing,
         );
         expect(

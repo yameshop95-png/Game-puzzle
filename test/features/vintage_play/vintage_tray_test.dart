@@ -503,8 +503,6 @@ void main() {
       Future<void> restart() async {
         await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
         await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(find.byKey(const ValueKey('vintage-menu-play-again')));
-        await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(
           find.byKey(const ValueKey('vintage-menu-restart-yes')),
         );

@@ -7,8 +7,12 @@
 // * VBUG-07: a touch that catches the tray while it is
 //   still gliding only stops it. It selects nothing and
 //   lifts nothing; the same finger may scroll on. The
-//   arrows are the exception, so that pressing one
-//   again and again keeps stepping.
+//   arrows were at first the exception, so that
+//   pressing one again and again kept stepping; since
+//   the chat's "Theo hết gợi ý" of 23 Dec 2026 (review
+//   of 47fc92f, question 3) the 260 ms the tray runs
+//   after a press count as gliding too, so a press in
+//   that time only stops it, as after a swipe.
 // * VBUG-09: the tray's arrows take taps only. A drag
 //   that starts on an arrow band goes to the tray under
 //   it: it scrolls, or lifts the piece it started on.
@@ -152,22 +156,27 @@ void main() {
       });
 
       testWidgets('VBUG-07 ${device.name}: an arrow pressed again while the '
-          'tray is still moving steps again', (tester) async {
+          'tray still runs after the first press only stops it, as after a '
+          'swipe; once at rest the arrow steps', (tester) async {
         await pumpVintage(tester, device: device, grid: 6);
         final layout = liveLayout(tester);
         await pressArrow(tester, forward: true);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
-        final partWay = trayPainter(tester).trayScroll;
-        expect(partWay, greaterThan(0));
-        expect(partWay, lessThan(layout.arrowStep));
+        await pressArrow(tester, forward: true);
+        final stopped = trayPainter(tester).trayScroll;
+        expect(stopped, greaterThan(0));
+        expect(stopped, lessThan(layout.arrowStep));
+        await frames(tester, 600);
+        expect(trayPainter(tester).trayScroll, closeTo(stopped, 0.01));
+        expect(trayPainter(tester).selectedPieceId, isNull);
+        // At rest, the next press steps again.
         await pressArrow(tester, forward: true);
         await frames(tester, 600);
         expect(
           trayPainter(tester).trayScroll,
-          closeTo(partWay + layout.arrowStep, 0.01),
+          closeTo(stopped + layout.arrowStep, 0.01),
         );
-        expect(trayPainter(tester).selectedPieceId, isNull);
       });
     }
 

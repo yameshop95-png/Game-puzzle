@@ -967,7 +967,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
         await tester.pump();
         expect(
-          find.byKey(const ValueKey('vintage-menu-play-again')),
+          find.byKey(const ValueKey('vintage-menu-restart-yes')),
           findsOneWidget,
           reason: 'the sheet is open',
         );

@@ -1,15 +1,16 @@
 // The top bar of the vintage play screen, as the
 // players chose it in the chat on 23/12/2026 (issue #2,
 // comments 7985388092 and 7985480153; chat words, not
-// a §0 of Paul's): a Back button, and a Restart button
-// that opens a small sheet with two rows only, "Play
-// again" and "Settings" (Sound sits in Settings). There
-// is no "Back to themes" row: Back does that, and the
-// game stays saved on the way out. A stray touch on
-// Restart loses nothing: it only opens the sheet; and
-// in a game not yet finished "Play again" first asks
-// "Start this puzzle again?" ("Restart" / "Keep
-// playing"), as the menu's Restart did.
+// a §0 of Paul's): a Back button, and a Restart button.
+// Restart opens one box, the same as the one chosen for
+// the album draft that night ("Giữ như cũ", "Chỉ thêm
+// nút setting", "Đổi thứ tự keep playing , restart và
+// setting"; and "cả 2 bản dọc ngang sáng tối"): the line
+// "Start this puzzle again?", then "Keep playing",
+// "Restart" and "Settings" (Sound sits in Settings). The
+// box is the question, so a stray touch on Restart loses
+// nothing. There is no "Back to themes" row: Back does
+// that, and the game stays saved on the way out.
 //
 // These tests are written and locked by the same
 // session that wrote the code: not independent, and
@@ -27,7 +28,8 @@ import 'vintage_test_harness.dart';
 
 const _back = ValueKey<String>('vintage-back-button');
 const _restart = ValueKey<String>('vintage-restart-button');
-const _playAgain = ValueKey<String>('vintage-menu-play-again');
+const _keep = ValueKey<String>('vintage-menu-restart-no');
+const _yes = ValueKey<String>('vintage-menu-restart-yes');
 const _settings = ValueKey<String>('vintage-menu-settings');
 const _sheet = ValueKey<String>('vintage-layer-menu-sheet');
 
@@ -195,11 +197,7 @@ void main() {
         await tester.tap(find.byKey(_back));
         await tester.pump();
         expect(backs, 1);
-        expect(
-          find.byKey(_playAgain),
-          findsNothing,
-          reason: 'Back opens nothing',
-        );
+        expect(find.byKey(_sheet), findsNothing, reason: 'Back opens nothing');
         // The shell takes the screen away: the game is
         // saved on the way out, as it was.
         await leaveScreen(tester);
@@ -266,62 +264,91 @@ void main() {
     });
   });
 
-  group('VTB-03 the Restart sheet: "Play again" and "Settings", nothing '
-      'else', () {
-    for (final device in <Device>[a23Portrait, a23Landscape]) {
-      testWidgets('VTB-03 ${device.name}: two rows in order, under the '
-          'Restart button, inside the screen', (tester) async {
-        var asked = 0;
-        await pumpVintage(
-          tester,
-          device: device,
-          save: saveWith(3, const <int>[0, 1, 2]),
-          onSoundAction: () => asked++,
-        );
-        await frames(tester, 600);
-        final layout = liveLayout(tester);
-        expect(find.byKey(_sheet), findsNothing, reason: 'closed at first');
-        await tester.tap(find.byKey(_restart));
-        await tester.pump(const Duration(milliseconds: 300));
-        expect(_sheetRows(tester), <String>['Play again', 'Settings']);
-        for (final gone in <String>[
-          'Back to themes',
-          'Sound',
-          'Restart',
-          'Keep playing',
-          'Start this puzzle again?',
-        ]) {
-          expect(
-            find.descendant(of: find.byKey(_sheet), matching: find.text(gone)),
-            findsNothing,
-            reason: gone,
+  group('VTB-03 the Restart box: the question, then Keep playing, '
+      'Restart, Settings', () {
+    for (final device in _devices) {
+      for (final dark in <bool>[false, true]) {
+        testWidgets('VTB-03 ${device.name}${dark ? ' dark' : ''}: the rows in '
+            'order, by the Restart button, inside the safe area; the box '
+            'takes the theme', (tester) async {
+          var asked = 0;
+          await pumpVintage(
+            tester,
+            device: device,
+            dark: dark,
+            save: saveWith(3, const <int>[0, 1, 2]),
+            onSoundAction: () => asked++,
           );
-        }
-        final sheet = tester.getRect(find.byKey(_sheet));
-        expect(sheet.top, greaterThan(layout.restartRect.bottom));
-        expect(sheet.top - layout.restartRect.bottom, lessThanOrEqualTo(6));
-        if (layout.landscape) {
-          expect(sheet.left, layout.restartRect.left);
-        } else {
-          expect(sheet.right, closeTo(layout.restartRect.right, 0.01));
-        }
-        final screen = Offset.zero & device.size;
-        expect(screen.contains(sheet.topLeft), isTrue);
-        expect(screen.contains(sheet.bottomRight), isTrue);
-        // Each row is touched in at least 48.
-        for (final row in <ValueKey<String>>[_playAgain, _settings]) {
-          expect(
-            tester.getRect(find.byKey(row)).height,
-            greaterThanOrEqualTo(48),
+          await frames(tester, 600);
+          final layout = liveLayout(tester);
+          expect(find.byKey(_sheet), findsNothing, reason: 'closed at first');
+          await tester.tap(find.byKey(_restart));
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(_sheetRows(tester), <String>[
+            'Start this puzzle again?',
+            'Keep playing',
+            'Restart',
+            'Settings',
+          ]);
+          for (final gone in <String>[
+            'Back to themes',
+            'Sound',
+            'Play again',
+          ]) {
+            expect(
+              find.descendant(
+                of: find.byKey(_sheet),
+                matching: find.text(gone),
+              ),
+              findsNothing,
+              reason: gone,
+            );
+          }
+          final sheet = tester.getRect(find.byKey(_sheet));
+          if (layout.landscape) {
+            // To the right of the two buttons, from the top.
+            expect(sheet.left, layout.restartRect.right + 8);
+            expect(sheet.top, layout.safeRect.top);
+          } else {
+            // Under Restart, against the right edge.
+            expect(sheet.top - layout.restartRect.bottom, 4);
+            expect(sheet.right, closeTo(layout.restartRect.right, 0.01));
+          }
+          final safe = layout.safeRect.inflate(0.01);
+          expect(safe.contains(sheet.topLeft), isTrue, reason: '$sheet');
+          expect(safe.contains(sheet.bottomRight), isTrue, reason: '$sheet');
+          // Each row is touched in at least 48 and lies
+          // wholly inside the box.
+          for (final row in <ValueKey<String>>[_keep, _yes, _settings]) {
+            final rect = tester.getRect(find.byKey(row));
+            expect(rect.height, greaterThanOrEqualTo(48), reason: '$row');
+            expect(sheet.inflate(0.01).contains(rect.bottomRight), isTrue);
+          }
+          // The box is the theme's card: light in light,
+          // dark in dark.
+          final card = VintagePalette.of(isDark: dark).card;
+          final inside = await colourAt(
+            tester,
+            Offset(
+              sheet.right - 12,
+              tester.getRect(find.byKey(_yes)).center.dy,
+            ),
           );
-        }
-        expect(asked, 0);
-        expect(tester.takeException(), isNull);
-      });
+          expect(_distance(inside, card), lessThan(12), reason: '$inside');
+          final luminance = inside.computeLuminance();
+          if (dark) {
+            expect(luminance, lessThan(0.1), reason: 'a dark box');
+          } else {
+            expect(luminance, greaterThan(0.7), reason: 'a light box');
+          }
+          expect(asked, 0);
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
 
     testWidgets('VTB-03 "Settings" opens the Sound sheet once and closes '
-        'the Restart sheet; the game is untouched', (tester) async {
+        'the box; the game is untouched', (tester) async {
       var asked = 0;
       final dao = FakeDao();
       await pumpVintage(
@@ -343,76 +370,64 @@ void main() {
       expect(dao.deletes, isEmpty);
     });
 
-    testWidgets('VTB-03 with no Sound sheet wired the sheet holds "Play '
-        'again" alone', (tester) async {
+    testWidgets('VTB-03 with no Sound sheet wired the box has no '
+        '"Settings"', (tester) async {
       await pumpVintage(tester, device: barsLandscape);
       await frames(tester, 600);
       await tester.tap(find.byKey(_restart));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(_sheetRows(tester), <String>['Play again']);
+      expect(_sheetRows(tester), <String>[
+        'Start this puzzle again?',
+        'Keep playing',
+        'Restart',
+      ]);
     });
 
     for (final finished in <bool>[false, true]) {
-      testWidgets(
-        finished
-            ? 'VTB-03 at 100% "Play again" in the sheet starts a new game '
-                  'at once: there is nothing to lose'
-            : 'VTB-03 in a game not yet finished "Play again" asks "Start '
-                  'this puzzle again?" first; only "Restart" clears it',
-        (tester) async {
-          final dao = FakeDao();
-          final playing = <bool>[];
-          await pumpVintage(
-            tester,
-            device: barsPortrait,
-            save: finished
-                ? almostSolved(3)
-                : saveWith(3, const <int>[0, 1, 2]),
-            dao: dao,
-            onPlayingChanged: playing.add,
-          );
-          await frames(tester, 600);
-          if (finished) {
-            await placeFirstHome(tester);
-            await settleFinish(tester);
-            expect(boardOf(tester).isComplete, isTrue);
-          }
-          await tester.tap(find.byKey(_restart));
-          await tester.pump(const Duration(milliseconds: 300));
-          await tester.tap(find.byKey(_playAgain));
-          await tester.pump(const Duration(milliseconds: 300));
-          if (!finished) {
-            // The sheet now asks, in the menu's old words.
-            expect(_sheetRows(tester), <String>[
-              'Start this puzzle again?',
-              'Restart',
-              'Keep playing',
-            ]);
-            await flushSaves(tester);
-            expect(boardOf(tester).correctlyPlacedCount, 3);
-            expect(dao.deletes, isEmpty, reason: 'not before the yes');
-            await tester.tap(
-              find.byKey(const ValueKey('vintage-menu-restart-yes')),
-            );
-          }
-          await frames(tester, 600);
-          await flushSaves(tester);
-          expect(find.byKey(_sheet), findsNothing);
-          expect(boardOf(tester).placedCount, 0);
-          expect(trayOf(tester), hasLength(9));
-          expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
-          if (finished) {
-            expect(playing, <bool>[false, true]);
-          } else {
-            expect(dao.deletes, <(String, int)>[(testAsset.id, 3)]);
-            expect(playing, isEmpty, reason: 'the game never stopped');
-          }
-        },
-      );
+      testWidgets('VTB-03 "Restart" in the box starts a new game at once'
+          '${finished ? ' (at 100%, the same box)' : ''}; nothing is lost '
+          'before it', (tester) async {
+        final dao = FakeDao();
+        final playing = <bool>[];
+        await pumpVintage(
+          tester,
+          device: barsPortrait,
+          save: finished ? almostSolved(3) : saveWith(3, const <int>[0, 1, 2]),
+          dao: dao,
+          onPlayingChanged: playing.add,
+        );
+        await frames(tester, 600);
+        if (finished) {
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          expect(boardOf(tester).isComplete, isTrue);
+        }
+        await tester.tap(find.byKey(_restart));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text('Start this puzzle again?'), findsOneWidget);
+        await flushSaves(tester);
+        if (!finished) {
+          expect(boardOf(tester).correctlyPlacedCount, 3);
+          expect(dao.deletes, isEmpty, reason: 'not before "Restart"');
+        }
+        await tester.tap(find.byKey(_yes));
+        await frames(tester, 600);
+        await flushSaves(tester);
+        expect(find.byKey(_sheet), findsNothing);
+        expect(boardOf(tester).placedCount, 0);
+        expect(trayOf(tester), hasLength(9));
+        expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+        if (finished) {
+          expect(playing, <bool>[false, true]);
+        } else {
+          expect(dao.deletes, <(String, int)>[(testAsset.id, 3)]);
+          expect(playing, isEmpty, reason: 'the game never stopped');
+        }
+      });
     }
 
-    testWidgets('VTB-03 "Keep playing" closes the sheet and keeps the game; '
-        'the next "Play again" asks again', (tester) async {
+    testWidgets('VTB-03 "Keep playing" closes the box and keeps the game; '
+        'the clock is held while the box is open', (tester) async {
       final dao = FakeDao();
       var now = Duration.zero;
       final solved = <Duration>[];
@@ -428,26 +443,13 @@ void main() {
       now += const Duration(seconds: 2);
       await tester.tap(find.byKey(_restart));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(_playAgain));
-      await tester.pump(const Duration(milliseconds: 300));
-      // The question holds the clock like the sheet.
       now += const Duration(seconds: 100);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-no')));
+      await tester.tap(find.byKey(_keep));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(_sheet), findsNothing);
       expect(boardOf(tester).correctlyPlacedCount, 8);
       await flushSaves(tester);
       expect(dao.deletes, isEmpty);
-      // Open again: the plain two rows, and "Play again"
-      // asks again.
-      await tester.tap(find.byKey(_restart));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(_sheetRows(tester), <String>['Play again']);
-      await tester.tap(find.byKey(_playAgain));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Start this puzzle again?'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Close'));
-      await tester.pump(const Duration(milliseconds: 300));
       now += const Duration(seconds: 3);
       await placeFirstHome(tester);
       expect(solved, <Duration>[const Duration(seconds: 5)]);
@@ -455,7 +457,7 @@ void main() {
   });
 
   group('VTB-04 a stray touch on Restart loses nothing', () {
-    testWidgets('VTB-04 opening and closing the sheet changes no piece, '
+    testWidgets('VTB-04 opening and closing the box changes no piece, '
         'saves nothing, deletes nothing; a touch on Back meanwhile only '
         'closes the sheet', (tester) async {
       final dao = FakeDao();
