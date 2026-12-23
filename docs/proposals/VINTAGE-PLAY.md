@@ -48,6 +48,12 @@ dùng chưa lưu được ở PR này vì cần một lần đổi schema chung 
 Paul xác nhận và một erratum trước khi gộp. Chi tiết, ảnh và các chỗ lệch ở **mục 13**; mục 13 thay các dòng A1
 (phần menu), E3, F1 và F2 ở bảng mục 3.
 
+**Đợt 10 (23/12/2026):** bảng hai dòng của đợt 9 nay là một hộp, giống hộp đã chọn cho PR #208: câu "Start this
+puzzle again?", rồi "Keep playing", "Restart", "Settings", ở cả dọc, ngang, sáng, tối. Cùng đợt: sửa các điểm của bản
+soát `7985895324` không cần Paul quyết, và dựng bốn gợi ý mà người dùng nhận bằng "Theo hết gợi ý" (tai mảnh theo
+PLAY-1 §2.5, khay đang trôi sau mũi tên, chờ ảnh theo PLAY-1 §2.2, nút sau Skip nhận chạm ngay). Lời chat, chưa phải
+§0. Chi tiết ở **mục 14**.
+
 ## 1. Thử
 
 ```
@@ -139,11 +145,12 @@ B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| C1 | Bàn luôn vuông. Mọi tranh được cắt vuông quanh tiêu điểm, không méo. Niagara (bản vẽ chốt) hiện đúng như vậy. | 54 tranh `original_ratio` (Niagara là một) chơi đúng tỉ lệ thật: bàn chữ nhật, không cắt, không giãn; panorama khoá ngang. Trên main hiện 54 tranh này là `full` (ép cả tranh vào ô vuông) trong lúc chờ PLAY-1. | CROP-1 §0 câu 5 và 12, §2 (CROP-1.md:15, 23, 68); PLAY-1 §2.1, §2.11 (PLAY-1.md:106, 167) |
-| C2 | Màn hoàn thành vẫn là bản cắt vuông đó. | Màn hoàn thành hiện trọn tranh. | CROP-1 §3 (CROP-1.md:99) |
+| C1 | Bản vẽ chốt: bàn luôn vuông, mọi tranh cắt vuông quanh tiêu điểm (Niagara vẽ như vậy); PR này làm vậy tới đợt 6. **Từ đợt 7:** 54 tranh full chơi trên bàn chữ nhật đúng tỉ lệ tranh, không cắt, không giãn, dài nhất 1,50; 71 tranh `focal_crop` giữ bàn vuông; tranh full dài hơn 1,50 (7 tranh, mục 14.2) bị game cắt tại tiêu điểm cho tới khi bên nội dung cắt. Panorama bỏ (mục 7.3). | 54 tranh `original_ratio` (Niagara là một) chơi đúng tỉ lệ thật: bàn chữ nhật, không cắt, không giãn; panorama khoá ngang. Trên main hiện 54 tranh này là `full` (ép cả tranh vào ô vuông) trong lúc chờ PLAY-1. | CROP-1 §0 câu 5 và 12, §2 (CROP-1.md:15, 23, 68); PLAY-1 §2.1, §2.11 (PLAY-1.md:106, 167) |
+| C2 | Bản vẽ chốt: màn hoàn thành là bản cắt vuông đó. **Từ đợt 6:** màn hoàn thành hiện cả bức tranh đúng tỉ lệ (mục 10.4) — **khớp**, trừ 7 tranh dài hơn 1,50 còn bị cắt như trên bàn. | Màn hoàn thành hiện trọn tranh. | CROP-1 §3 (CROP-1.md:99) |
 
 Với 54 tranh original, bảng đo của CROP-1 ghi rõ chủ thể không lọt khung vuông. Cắt vuông như bản
-chốt nghĩa là 54 tranh đó mất hai bên (hoặc trên dưới). Đây là chỗ lệch lớn nhất về nội dung.
+chốt nghĩa là 54 tranh đó mất hai bên (hoặc trên dưới). Tới đợt 6 đây là chỗ lệch lớn nhất về nội dung; từ đợt 7
+chỉ còn 7 tranh dài hơn 1,50 bị cắt (mục 11, mục 14.2).
 
 ### D. Hoàn thành
 
@@ -695,7 +702,10 @@ Lời trong chat (lời chat, chưa phải câu §0; Paul ghi lên GitHub nếu 
 
 - Hạ 8 dp, lấy từ khoảng trống quanh bàn; máy chật không còn khoảng trống thì không hạ.
 - Tên dài **xuống hàng** thay vì cắt bằng "…": cỡ 21, không vừa thì 19, rồi 17. Khối tên nở xuống dưới,
-  chỉ lấy phần trống phía trên bàn; **bàn không bao giờ nhỏ đi** và luôn cách khối tên ít nhất 12 dp.
+  chỉ lấy phần trống phía trên bàn; **bàn vuông không bao giờ nhỏ đi** và luôn cách khối tên ít nhất 12 dp.
+  *Sửa ở đợt 10 (bản soát `7985895324`, R6-NAME-08):* câu cũ "bàn không bao giờ nhỏ đi" chỉ đúng với bàn vuông.
+  Bàn cao của tranh dọc (từ đợt 7) thì thấp đi khi tên dài, và tranh ở màn hoàn thành nhỏ đi khi tên dài; bản soát
+  đo khoảng 20% với tên dài nhất trên A23 (em chưa tự đo). Nhận như vậy hay giới hạn số dòng tên là việc Paul quyết.
   Dòng đầu nằm ngang tâm nút menu.
 - Cỡ A23 thật theo ảnh (384 × 856 dp, thanh trên 27, thanh dưới 48): mọi tên trong `content/manifest.json`
   hiện đủ, không cắt. Ví dụ tên Pantheon 2 dòng cỡ 21; tên dài nhất (145 ký tự) 5 dòng cỡ 17.
@@ -813,10 +823,18 @@ xuất nội dung, trong game bàn theo tỉ lệ tranh và không cắt thêm.
 2. **Tranh dài hơn 1,5 khi chưa được cắt:** game cắt tạm tại điểm focal cho vừa 1,5. Đây là em chọn để không
    kéo giãn; khi bên nội dung cắt xong thì không còn tranh nào vào trường hợp này.
 3. **Hình tai mảnh trên ô chữ nhật:** S3-08 §4 ghim kích thước tai theo cạnh ô và chỉ nói tới ô vuông. Em
-   lấy cạnh ngắn cho cả bốn cạnh. Paul nhận hay chọn cách khác.
+   lấy cạnh ngắn cho cả bốn cạnh. Paul nhận hay chọn cách khác. *Đợt 10:* bản soát `7985895324` (R7-TAI-01)
+   chỉ ra PLAY-1 §2.5 đã ghim `u = sqrt(rộng × cao ô)`; với "Theo hết gợi ý" tai nay theo đúng công thức đó (mục 14.3).
 4. **Bàn ẩn tới khi ảnh nạp xong** (chỉ với tranh full). Thường chỉ vài khung hình; chưa đo trên máy thật.
+   *Đợt 10:* lúc chờ, khay, mũi tên, Hint, Preview cũng không nhận chạm và không ghi lưu, theo PLAY-1 §2.2 (mục 14.3).
 5. **`testAsset` trong bộ kiểm** được ghi là `focal_crop` để các test cũ tiếp tục kiểm bàn vuông; bàn chữ
    nhật có test riêng trên `fullAsset`.
+6. *Thêm ở đợt 10 (bản soát `7985895324`, R7-DOC-07):* đợt 7 còn chạm ba điều contract mà danh sách trên chưa kể:
+   **PLAY-1 §2.2** (tỉ lệ ảnh và trạng thái chờ trước khi giải mã ảnh; từ đợt 10 làm theo, mục 14.3), **PLAY-1 §2.5**
+   (tai mảnh trên ô chữ nhật; từ đợt 10 làm theo, mục 14.3) và **PLAY-1 §2.9** cùng **CROP-1 §2.6** (giá trị
+   `original_ratio` trong manifest đi cùng PR có runtime vẽ được nó). PR này không đổi manifest: 54 tranh vẫn là `full`
+   (không có `jigsaw_framing`), và màn vintage coi `full` là "chơi theo tỉ lệ thật". Khi đổi manifest sang
+   `original_ratio` theo §2.9 thì màn vintage cần nhận cả giá trị đó; việc này để Paul xếp thứ tự.
 
 ### 11.3 Test
 
@@ -935,6 +953,9 @@ mở PR thêm. Việc nối lưu số gợi ý vào màn vintage làm sau khi #1
 
 ## 13. Đợt 9 (23/12/2026): thanh trên mới, nút lùi và Restart
 
+*Đợt 10 thay bảng hai dòng của mục này bằng một hộp (mục 14.1). Mục 13 giữ lại để thấy đường đi; phần về nút
+lùi, hai nút ở thanh trên và trình đọc màn hình vẫn đúng.*
+
 **Nguồn, lời chat, chưa phải §0:** trong chat của phòng Game design người dùng chọn "cách 1" cho thanh trên
 (issue #2, comment `7985388092`): thanh trên chỉ có nút lùi và icon Restart; chạm Restart mở một bảng nhỏ có
 "Chơi lại" và "Cài đặt"; Sound nằm trong "Cài đặt". Trong chat điều phối người dùng bảo "Dựng luôn", rồi trả lời
@@ -1027,3 +1048,132 @@ nhắn không cho biết ai gõ. Chữ trên màn giữ tiếng Anh như phần 
 - Chữ lớn: bảng rộng cố định 210; ở cỡ chữ máy lớn (chữ khung dừng ở 1,35 lần) câu "Start this puzzle again?"
   xuống hàng; chưa có test riêng cho bảng ở chữ lớn.
 - Bản vẽ: hình mũi tên và vòng Restart do em vẽ theo nét của bộ icon, chưa có bản vẽ của James hay Paul.
+
+## 14. Đợt 10 (23/12/2026): hộp Restart mới; sửa theo bản soát `7985895324`; bốn gợi ý được nhận
+
+**Nguồn, đều là lời chat, chưa phải §0 của Paul.** Tài khoản dùng chung nên tin nhắn không cho biết ai gõ.
+
+- **Hộp Restart:** về hộp Restart của PR #208 người dùng nhắn "Giữ như cũ", "Chỉ thêm nút setting", "Đổi thứ tự
+  keep playing , restart và setting", rồi "Ủa làm lại hộp mới r mà, nhớ là cả 2 bản dọc ngang sáng tối nhé". PR này
+  dùng cùng hộp đó, theo kiểu vẽ của PR này, ở cả dọc, ngang, sáng, tối.
+- **Bản soát `7985895324`** (issue #2, head `47fc92f`, CHỈNH, 29 điểm): "Sửa cả hai PR", tức sửa các điểm không cần
+  Paul quyết.
+- **Bảy câu hỏi của bản soát:** điều phối đưa mỗi câu một gợi ý, người dùng trả lời "Theo hết gợi ý". Bốn gợi ý có
+  việc để làm (câu 1, 3, 6, 7); ba gợi ý là giữ nguyên (câu 2, 4, 5). Phòng build ghi ở issue #2 (`7992648986`) rằng
+  Paul trả lời cùng bảy ý đó trong chat của phòng build; vẫn là chat, chưa phải §0.
+
+### 14.1 Hộp Restart
+
+| Dọc, sáng | Dọc, tối |
+|---|---|
+| ![](VINTAGE-PLAY/hop-restart-doc-sang.jpg) | ![](VINTAGE-PLAY/hop-restart-doc-toi.jpg) |
+
+| Ngang, sáng | Ngang, tối |
+|---|---|
+| ![](VINTAGE-PLAY/hop-restart-ngang-sang.jpg) | ![](VINTAGE-PLAY/hop-restart-ngang-toi.jpg) |
+
+Ảnh chụp từ test ở cỡ A23 (384×729 và 784,7×359,8), tranh Niagara lưới 4×4; không phải ảnh máy thật. Bản cỡ đầy đủ
+nằm ở thư mục chung `game-puzzle/vintage-play-flutter/thanh-tren-moi/hop-restart-*.png`.
+
+- **Bấm Restart mở một hộp:** dòng "Start this puzzle again?", rồi "Keep playing", "Restart", "Settings", đúng thứ
+  tự đó. Hộp chính là câu hỏi: "Restart" chơi lại ngay, không hỏi thêm lần nữa; "Keep playing" chỉ đóng hộp;
+  "Settings" đóng hộp và mở tờ Sound như đợt 9. Shell không nối tờ Sound thì hộp không có "Settings".
+- **Chạm nhầm Restart không mất gì:** chỉ mở hộp. Hộp mở thì đồng hồ dừng. Chạm ra ngoài, chạm lại Restart hay bấm
+  nút lùi của máy đều đóng hộp.
+- **Ván đã xong (100%):** em chọn dùng cùng hộp đó; "Restart" bắt đầu ván mới như nút "Play again" trong khung
+  truyện. Một hộp cho mọi lúc dễ nhớ hơn, và ván đã xong đã được ghi là đã giải nên không mất gì.
+- **Màu:** hộp lấy màu thẻ của giao diện, nên sáng khi chơi sáng và tối khi chơi tối; chữ và đường kẻ theo bàn
+  chơi. Kiểu vẽ là của PR này, không chép giao diện album của PR #208.
+- **Chỗ đặt:** màn dọc, hộp treo dưới Restart, canh phải theo nút. Màn ngang, hộp đứng bên phải hai nút, từ mép trên:
+  đặt dưới Restart thì máy ngang thấp (568×320) bị tràn. Hộp rộng 210, luôn nằm trong vùng an toàn (test trên 10 cỡ
+  máy, sáng và tối).
+- **Trình đọc màn hình:** hộp được đọc bằng câu hỏi, rồi ba nút; dòng câu hỏi không bị đọc hai lần.
+
+Mục 13.2 mục 5 (hỏi lại trước khi xoá ván) nay là: hộp chính là câu hỏi, nên "Restart" trong hộp xoá ván ngay. Mục
+13.2 mục 1 (cần §0 và erratum PLAY-1 §2.20 cho thanh trên) vẫn nguyên.
+
+### 14.2 Sửa theo bản soát `7985895324`
+
+| Điểm | Đã làm |
+|---|---|
+| R7-TEST-03 | Ca VRB-01 "bàn vuông giống hệt trước" so một lời gọi với chính nó. Nay so với số in ra từ code bố cục trước đợt 7 (`bf77d15`) trên 7 cỡ máy × lưới 3, 4, 6: bàn, khung, màn hoàn thành, khung truyện, khay, tên, Preview, huy hiệu, Hint. Riêng khối tên màn ngang chỉ so mép trái, bề rộng và đáy, vì đợt 9 dời đỉnh của nó có chủ ý. |
+| R7-TEST-04 | VPN-01 đến 04 lặng lẽ chạy trên bàn 4:3. Hàm tạo tranh thử nay giữ `jigsaw_framing` và tiêu điểm của tranh gốc, và mỗi ca kiểm là bàn vuông. Thêm VPN-05: tên dài trên bàn rộng của tranh full. |
+| R7-TEST-05 | Thêm nhóm VRB-07 trên bàn chữ nhật, sáng và tối: Preview phủ cả bàn với cả bức tranh; Hint sáng ô nhà theo ô chữ nhật; kéo mảnh từ bàn sang ô trống, thả lên mảnh khác thì đổi chỗ; hình tranh liền qua tai sang ô bên, chỗ lõm cho thấy ô trống. Thêm một test hình học trên ô 1,5:1 cả hai chiều: tai nằm gọn trong cạnh, hai mảnh kề khớp đúng từng điểm, hai lõm đối nhau không chạm nhau. 31 ca P0 vẫn chạy trên bàn vuông như cũ. |
+| R7-CONTENT-06 | Không có cổng nào giữ thứ tự gộp. Em không thêm cổng: cổng nằm trong `tool/`, ngoài phạm vi PR này. Em ghi rõ 7 tranh full dài hơn 1,50 ở head này, đo trên `play.webp`: `a1p2` (2,07), `a1p23` (1,58), `landmarks_1_08` (2,42), `landmarks_1_23` (1,57), `landmarks_1_24` (2,15), `landscapes_1_08` (1,82), `space_1_02` (1,66, tranh dọc). Công tắc vẫn tắt. Trần 1,50 với tranh dài để sau (gợi ý 5). Thứ tự gộp với các PR cắt tranh là việc của Paul. |
+| R7-DOC-07 | Dòng C1, C2 ở mục 3 đã sửa theo đợt 6 và 7. Mục 11.2 thêm PLAY-1 §2.2, §2.5 và §2.9 (CROP-1 §2.6). |
+| R6-NAME-08 | Mục 10.2 viết lại: bàn vuông không nhỏ đi; bàn cao của tranh dọc thì thấp đi khi tên dài, và tranh ở màn hoàn thành nhỏ đi khi tên dài (bản soát đo khoảng 20% với tên dài nhất trên A23; em chưa tự đo). Hành vi chưa đổi. Nhận như vậy hay giới hạn số dòng tên là câu cho Paul, không nằm trong bảy gợi ý. |
+| R6-PERF-09 | Tên tranh không còn được đo lại mỗi khung hình. Kết quả đo được giữ theo chữ, cỡ chữ, bề rộng và cỡ chữ máy (file mới `vintage_text_measure.dart`, giữ tối đa 96 kết quả, xoá hết khi phông chữ đổi). VPN-06: vuốt khay không đo lại lần nào; cả màn hoàn thành đo lại nhiều nhất vài lần khi chỗ cho tên đổi, không phải mỗi khung hình. |
+
+**Đã sửa từ trước (trong danh sách "Chưa sửa" của bản soát):** thanh trên theo quyết trong chat (đợt 9, `13787f6`);
+dải mũi tên khi khay đang trôi sau cú vuốt (đợt 8, `f905270`).
+
+**Hai điểm mức vừa cần Paul quyết, nay làm theo gợi ý:** R7-TAI-01 (tai mảnh) và R7-CHO-02 (chờ ảnh), mục 14.3.
+
+### 14.3 Bảy gợi ý ("Theo hết gợi ý")
+
+1. **Tai mảnh:** theo PLAY-1 §2.5, `u = sqrt(rộng × cao ô)`; ô vuông thì như cũ. Ở ô dài nhất (1,5:1) tai sâu 0,245
+   cạnh ngắn và đầu tai rộng 0,39 cạnh ngắn: tai cách góc hơn 20% cạnh, hai mảnh kề khớp đúng, hai lõm đối nhau còn
+   cách nhau khoảng nửa ô. Trong khay mảnh vẫn vừa ô khay (tai sâu 0,16 thân, lề 0,25 thân). Hình tranh trong tai
+   và hình mảnh lấy cùng một hàm. Mục 11.2 mục 3 (tai theo cạnh ngắn) không còn.
+2. **Số gợi ý đã dùng:** không đổi; chờ PR #192 và #196 lên main. Hai test khoá không đụng.
+3. **Khay còn trôi 260 ms sau một lần bấm mũi tên:** chạm chỉ làm khay dừng, như sau cú vuốt, kể cả chạm lên mũi tên.
+   Vì vậy bấm mũi tên hai lần thật nhanh thì lần thứ hai chỉ dừng khay giữa chừng; bấm khi khay đã đứng yên thì đi
+   tiếp một bước. Điều này thay ngoại lệ "bấm mũi tên liên tục vẫn đi tiếp" của đợt 3 (lỗi 7, James trả lời "Ok e").
+4. **Viền ô đích:** giữ đen mờ với mép kem mảnh. Không đổi.
+5. **Trần 1,50 với tranh dọc:** để sau. Không đổi; code vẫn kẹp cả hai chiều, nên `space_1_02` bị cắt khoảng 10%.
+6. **Lúc chờ ảnh tranh (PLAY-1 §2.2):** ngoài bàn bị ẩn, khay, mũi tên, Hint và Preview cũng không nhận chạm, kể cả qua
+   trình đọc màn hình. Không ghi lưu, kể cả khi app xuống nền hay khi rời màn, nên ván khôi phục giữ nguyên bản lưu.
+   Đồng hồ chưa chạy. Nút lùi và hộp Restart vẫn chạy, nên ảnh chậm không giữ chân người chơi. Ảnh lỗi thì hết chờ:
+   bàn vuông, mảnh màu phẳng, chơi và tính giờ từ lúc lỗi. Ảnh không bao giờ tới mà cũng không báo lỗi thì bàn trống
+   cho tới khi người chơi bấm lùi; em không tự đặt giới hạn thời gian vì contract không có số đó.
+7. **Skip:** ba nút nhận chạm ngay từ khung hình sau khi bấm Skip (trước đây chờ 1,2 giây). Chính cú chạm Skip không bấm
+   được nút hiện ra dưới ngón tay, vì Flutter chọn nút lúc ngón chạm xuống. Riêng chỗ Skip vừa nằm ("Play again" nằm
+   đúng chỗ đó): chạm vào chỗ đó chưa có tác dụng cho tới khi một khoảng chạm đôi (300 ms) trôi qua mà không có chạm
+   nào ở đó; nhờ vậy chạm đôi lên Skip hay chạm liên tục không xoá màn hoàn thành. Mọi chỗ khác nhận chạm ngay. Phần
+   này em thêm để giữ an toàn. Đọc truyện tới cuối thì ba nút vẫn trồi lên trong 0,8 giây rồi mới nhận chạm như cũ,
+   vì câu hỏi chỉ nói về Skip.
+
+### 14.4 Chỗ lệch cho Paul
+
+1. **Hộp Restart** (lời chat) thay bảng hai dòng của đợt 9. Vẫn cần §0 và erratum PLAY-1 §2.20 cho thanh trên.
+2. **Cùng hộp ở 100%** (em chọn).
+3. **Bấm mũi tên liên tục** (gợi ý 3) đảo lại lựa chọn đợt 3 của James.
+4. **Chỗ Skip vừa nằm chặn chạm 300 ms** (em thêm cho gợi ý 7).
+5. **Ảnh không tới mà cũng không lỗi:** không có giới hạn thời gian.
+6. **Tên dài làm tranh ở màn hoàn thành và bàn của tranh dọc nhỏ đi** (R6-NAME-08), chưa đổi.
+7. **Thứ tự gộp với 7 tranh dài hơn 1,50** (R7-CONTENT-06).
+8. Bốn gợi ý dựng ở đợt này là lời chat; contract chưa đổi. Tai mảnh và chờ ảnh nay khớp PLAY-1 §2.5 và §2.2; khay
+   đang trôi và Skip vẫn cần Paul ghi nhận.
+
+### 14.5 Test
+
+- **`vintage_top_bar_test.dart` viết lại cho hộp, 45 phép thử** (27 ở đợt 9): VTB-03 nay kiểm trên 10 cỡ máy, sáng và
+  tối: bốn dòng đúng thứ tự, không còn "Play again", "Sound", "Back to themes"; hộp đúng chỗ ở dọc và ở ngang, nằm trong
+  vùng an toàn, mỗi nút chạm ít nhất 48; đo điểm ảnh: hộp đúng màu thẻ, tối khi chơi tối, sáng khi chơi sáng.
+  "Restart" trong hộp chơi lại ngay (ván chưa xong và ván đã xong); "Keep playing" giữ ván, đồng hồ dừng khi hộp mở;
+  "Settings" mở tờ Sound đúng một lần.
+- **Thêm ca mới:** VRB-01 (số bố cục trước đợt 7; tai theo `u`; tai vừa và khớp trên ô 1,5:1), VRB-05 (lúc chờ ảnh
+  không gì nhận chạm, kể cả trình đọc màn hình, không ghi lưu, nút lùi vẫn chạy; ảnh tới thì chơi như thường; ảnh lỗi
+  thì hết chờ, đồng hồ không tính lúc chờ), VRB-07 (10 ca, mục 14.2), VPN-05, VPN-06, FS100-02 (nút nhận chạm ngay
+  sau Skip trừ chỗ Skip vừa nằm; chạm đôi và chạm liên tục ở đó không xoá màn hoàn thành).
+- **Sửa ca của chính PR này** theo các quyết trên: VBUG-07 (bấm mũi tên lúc khay còn trôi chỉ dừng khay), VBUG-05 (nút
+  trồi lên khi đọc tới cuối vẫn chờ 0,8 giây), VBUG-03 (trình đọc màn hình đọc hộp bằng câu hỏi), và các ca còn bấm
+  bảng cũ (`vintage_bugfix`, `vintage_clock_save`, `vintage_hint`, `vintage_motion`, `vintage_rules`, `vintage_tray`).
+  Không test nào có từ trước PR này bị sửa; không test nào bị bỏ qua hay tắt. 12 dòng tương ứng trong
+  `harness/tests.lock` đã khoá lại. Các test này do chính phiên viết code viết và khoá: không độc lập, cần code owner
+  duyệt.
+- **Cố ý làm hỏng code rồi chạy test**, mỗi lần một chỗ, trả code lại nguyên sau mỗi lần: 20 cách, cả 20 làm test đỏ
+  (hộp: "Keep playing" chơi lại, "Restart" chỉ đóng, mất "Settings", mất câu hỏi, hộp luôn sáng, hộp ngang đặt dưới
+  Restart, trình đọc đọc "Restart"; tai theo cạnh ngắn; mũi tên lúc khay trôi vẫn đi tiếp; lúc chờ ảnh: chạm, chạm qua
+  trình đọc, Hint, mũi tên, Preview, ghi lưu; Skip: nút chờ 0,8 giây, không chặn chỗ Skip, chặn mãi không mở; đo tên mỗi
+  lần). Lần đầu 4 cách lọt (chạm và mũi tên qua trình đọc lúc chờ ảnh, mũi tên lúc khay trôi viết sai chỗ, hình tranh
+  trong tai theo cạnh ngắn); em thêm ca cho hai cách đầu, và cho hình mảnh và hình tranh trong tai dùng chung một hàm.
+- Tại chỗ: `flutter analyze` sạch; 500 phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ 1375 phép thử đạt (875
+  test đã khoá từ trước, không đổi, cộng 500); `tool/verify_tests_lock.sh` và 41 cổng tĩnh của kho đạt.
+
+### 14.6 Chưa kiểm được
+
+- Máy thật: hộp, Skip và khay chưa ai cầm trên A23; TalkBack chưa thử trên máy.
+- Chờ ảnh: chưa đo trên máy thật ảnh nạp lâu bao nhiêu.
+- Chữ lớn: hộp rộng cố định 210; ở cỡ chữ máy lớn câu hỏi xuống hàng; chưa có test riêng cho hộp ở chữ lớn.
+- Tai mảnh mới: mới kiểm bằng hình học và điểm ảnh trong test, chưa nhìn trên máy với tranh thật.
