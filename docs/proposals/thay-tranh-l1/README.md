@@ -1,0 +1,16 @@
+# Ảnh 4 tranh thay thế Level 1 (bỏ panorama) — bản xem trước
+
+Nhánh tài liệu này chỉ chứa ảnh xem trước (preview, cạnh dài 1600px) của 4 tranh
+Paul đã duyệt thay 4 tranh panorama Level 1 (quyết 14:41 AEDT 23/12/2026, truyện
+đã duyệt 15:58 AEDT 23/12/2026). Không đụng main, lib/, test/ hay dữ liệu game.
+File gốc đầy đủ nằm ở kho nội dung (content-staging), không nằm trong repo.
+
+| File | Vị trí thay | Tranh | Nguồn / giấy phép | Kích thước gốc | Tỉ lệ |
+|---|---|---|---|---|---|
+| 01-landmarks_1_08-dahl-vesuvius.jpg | landmarks_1_08 (thay Westminster) | *An Eruption of Vesuvius* — Johan Christian Dahl, 1824 | The Met 2019.167.1 (object 438159), CC0/Open Access | 3907×2629 | 1,49 |
+| 02-landmarks_1_24-olinda-frans-post.jpg | landmarks_1_24 (thay Niagara, GIỮ cờ masterpiece) | *View of Olinda, Brazil* — Frans Jansz Post, 1662 | Rijksmuseum SK-A-742, Public Domain/CC0 | 6848×4248 | 1,61 |
+| 03-a1p2-floating-feather-hondecoeter.jpg | a1p2 (thay The Horse Fair) | *A Pelican and other Birds near a Pool ('The Floating Feather')* — Melchior d'Hondecoeter, 1680 | Rijksmuseum SK-A-175, Public Domain/CC0 | 4000×4397 | 0,91 |
+| 04-landscapes_1_08-sierra-nevada-bierstadt.jpg | landscapes_1_08 (thay Heart of the Andes) | *Among the Sierra Nevada, California* — Albert Bierstadt, 1868 | Smithsonian SAAM 1977.107.1, CC0 | 10500×6298 | 1,67 |
+
+Chi tiết hồ sơ: comment kế hoạch thay tranh trên issue #2 (7980100775, toàn văn
+7982850493). Truyện 4 tranh: Paul đã duyệt bản nháp 15:58 AEDT 23/12/2026.
