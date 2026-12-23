@@ -189,6 +189,37 @@ class DuplicateTests(unittest.TestCase):
         b = make(image_id="lan-002", image__sha256="1" * 64, image__phash="f" * 16)
         self.assertEqual(check_duplicates([a, b]), [])
 
+    def test_same_image_id_is_reported(self):
+        # Audit A8: two records sharing one image_id collide in
+        # the app's play paths and progress keys.
+        a = make(image_id="lan-001")
+        b = make(image_id="lan-001", image__sha256="1" * 64, image__phash="f" * 16)
+        errors = check_duplicates([a, b])
+        self.assertTrue(any("image_id lan-001 appears more than once" in e for e in errors))
+
+    def test_non_string_image_id_is_reported_not_raised(self):
+        # Fable 7961809459 nit: a list/dict image_id is
+        # unhashable and used to throw TypeError.
+        a = make(image_id=["lan-001"])
+        errors = check_duplicates([a])
+        self.assertTrue(any("is not a string" in e for e in errors))
+
+
+class StrictIntTests(unittest.TestCase):
+    """Audit A8/A10: JSON Schema counts 1.0 as an integer, but
+    the Dart loader reads it as a double and throws, so float
+    forms of the strict int fields are rejected."""
+
+    def test_float_level_is_rejected(self):
+        res = validate(make(level=1.0))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("level" in e and "float" in e for e in res.errors))
+
+    def test_float_creation_year_is_rejected(self):
+        res = validate(make(creation_year=1889.0))
+        self.assertFalse(res.ok)
+        self.assertTrue(any("creation_year" in e and "float" in e for e in res.errors))
+
 
 def make_group(n, flag_at=None):
     """n valid records of one (theme, level) group, in order.

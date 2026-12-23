@@ -43,7 +43,10 @@ class GameConfig {
     final grids = <int>[];
     if (rawGrids is List) {
       for (final value in rawGrids) {
-        if (value is int && value >= 2) grids.add(value);
+        // Upper bound matches Board.square's own limit (64): a larger
+        // value would pass validation here and then throw ArgumentError
+        // when the board is built (audit 22/12/2026, goi 1A).
+        if (value is int && value >= 2 && value <= 64) grids.add(value);
       }
     }
     final rawThreshold = json['gateThreshold'];

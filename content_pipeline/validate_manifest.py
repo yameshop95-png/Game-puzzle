@@ -132,6 +132,19 @@ def validate(manifest: dict) -> Result:
     if res.errors:
         return res
 
+    # JSON Schema counts 1.0 as an integer, but the Dart loader reads
+    # it as a double and throws FormatException, failing the whole
+    # manifest load. Reject float forms for the int fields the loader
+    # parses strictly (audit 22/12/2026, goi 6A).
+    for fname in ("level", "creation_year"):
+        v = manifest.get(fname)
+        if isinstance(v, float):
+            res.errors.append(
+                f"schema: {fname}: {v!r} is a float, must be an integer"
+            )
+    if res.errors:
+        return res
+
     src = manifest["source"]
     rights = manifest["rights"]
     creator = manifest["creator"]
@@ -278,8 +291,22 @@ def check_duplicates(manifests: list[dict]) -> list[str]:
     errors: list[str] = []
     seen_phash: dict[str, str] = {}
     seen_sha: dict[str, str] = {}
+    seen_id: set[str] = set()
     for m in manifests:
         iid = m.get("image_id", "?")
+        # A non-string image_id (list/dict from a malformed
+        # manifest) is unhashable: report it instead of throwing
+        # TypeError on the set lookup below (Fable 7961809459 nit).
+        if not isinstance(iid, str):
+            errors.append(f"duplicate: image_id {iid!r} is not a string")
+            continue
+        # Duplicate image_id: the app derives play paths and progress
+        # keys from the id, so two records sharing one collide
+        # (audit 22/12/2026, goi 6A).
+        if iid in seen_id:
+            errors.append(f"duplicate: image_id {iid} appears more than once")
+        else:
+            seen_id.add(iid)
         ph = m.get("image", {}).get("phash")
         sh = m.get("image", {}).get("sha256")
         if ph:

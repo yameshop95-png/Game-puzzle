@@ -150,10 +150,14 @@ removed_perms = {
     "android.permission.ACCESS_ADSERVICES_ATTRIBUTION",
 }
 actual_perms = set()
-for el in root.iter("uses-permission"):
-    name = el.get(NS + "name")
-    if name:
-        actual_perms.add(name)
+# uses-permission-sdk-23 counts too: a permission declared that way
+# (even AD_ID) must not slip past the removed/extra checks
+# (audit 22/12/2026, goi 5B).
+for tag in ("uses-permission", "uses-permission-sdk-23"):
+    for el in root.iter(tag):
+        name = el.get(NS + "name")
+        if name:
+            actual_perms.add(name)
 for name in sorted(removed_perms & actual_perms):
     errors.append(f"removed permission is present in the manifest: {name}")
 print("MEASURED_PERMISSIONS: " + ", ".join(sorted(actual_perms)))
@@ -279,15 +283,20 @@ for abi in ("arm64-v8a", "armeabi-v7a", "x86_64"):
         errors.append(f"{path}: 'The Level 1 Pack unlocks all remaining prints' found {real} times, expected >= 1 (wrong app build?)")
     if fake != 0:
         errors.append(f"{path}: 'FAKE STORE' found {fake} times, expected 0 (debug fake store leaked into release)")
+    gone_total = 0
     for gone in (b"paywall_view", b"theme_selected", b"puzzle_start",
                  b"puzzle_complete", b"app_open", b"web.app"):
         n = data.count(gone)
+        gone_total += n
         if n:
             errors.append(f"{path}: removed string {gone!r} found {n} times, expected 0")
     new_url = data.count(b"https://paperfoxtail.com/privacy/")
     if new_url < 1:
         errors.append(f"{path}: the new privacy URL found {new_url} times, expected >= 1")
-    if real >= 1 and fake == 0:
+    # The OK line used to claim "removed events/old URL x0" without
+    # checking the gone strings or the URL count (audit 22/12/2026,
+    # goi 5B); only print it when it is actually true.
+    if real >= 1 and fake == 0 and gone_total == 0 and new_url >= 1:
         print(f"OK: {path} strings (sentinel x{real}, 'FAKE STORE' x0, removed events/old URL x0, new privacy URL x{new_url})")
 
 for name in sorted(n for n in names if n.endswith(".so")):
@@ -340,14 +349,22 @@ $BT_CMD build-apks --bundle="$AAB" --output="$WORK/app.apks" >/dev/null \
 SIZE_OUT=$($BT_CMD get-size total --apks="$WORK/app.apks") \
   || fail "bundletool get-size total failed"
 SIZE_MAX=$(printf '%s\n' "$SIZE_OUT" | awk -F, 'NR==2 {print $2}' | tr -d ' \r')
-if [ -z "$SIZE_MAX" ]; then
-  echo "$SIZE_OUT"
-  fail "could not parse get-size total output"
-fi
+case "$SIZE_MAX" in
+  ''|*[!0-9]*)
+    # A non-numeric value used to fall through the -gt test below
+    # and print OK without measuring anything (audit 22/12/2026,
+    # goi 5B). Fail closed instead.
+    echo "$SIZE_OUT"
+    fail "could not parse get-size total output"
+    ;;
+esac
 MAX_BYTES=$((150 * 1024 * 1024))
 SIZE_MB=$(python3 -c "print(f'{$SIZE_MAX / 1048576:.1f}')")
 echo "Download size (get-size total MAX): $SIZE_MAX bytes ($SIZE_MB MB), limit 150 MB"
-if [ "$SIZE_MAX" -gt "$MAX_BYTES" ]; then
+# Compare as arbitrary-precision integers via python3: a shell
+# -gt silently wraps on values beyond the shell's integer range
+# (Fable 7961809459 nit).
+if python3 -c "import sys; sys.exit(0 if $SIZE_MAX > $MAX_BYTES else 1)"; then
   fail "download size MAX $SIZE_MAX bytes exceeds the 150 MB limit"
 fi
 echo "OK: download size within the 150 MB limit"
