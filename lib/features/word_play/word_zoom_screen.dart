@@ -45,10 +45,14 @@ class WordZoomScreen extends StatefulWidget {
 class _WordZoomScreenState extends State<WordZoomScreen> {
   final TransformationController _controller = TransformationController();
 
-  /// One-shot guard for the Close control: its raw Listener fires
-  /// onPointerUp per pointer, so two fingers lifting in the same
-  /// frame would pop twice and remove the word board route under
-  /// this screen (audit 22/12/2026, goi 3B).
+  /// One-shot guard for the Close control, effective on the
+  /// semantics (accessibility) path: two tap activations can be
+  /// delivered in the same frame and would pop twice, removing
+  /// the word board route under this screen. The raw Listener
+  /// path cannot double-pop — the first pop cancels the
+  /// remaining pointers before a second pointer-up is
+  /// dispatched (audit 22/12/2026, goi 3B; mechanism wording
+  /// corrected after delta review 7982935062).
   bool _closing = false;
 
   void _close() {

@@ -17,9 +17,15 @@
 // NOT exercise the guard — getErrorCode returns
 // unknownError for those without throwing, which is
 // why the first version of this file passed even with
-// the guard removed. Exercised only through fake
-// offerings/purchase functions — nothing here
-// touches the real RevenueCat SDK.
+// the guard removed. The premise itself — that
+// getErrorCode actually throws for '-1' and 'NaN' on
+// the pinned purchases_flutter 11.0.6 — is asserted
+// directly in AUDIT-A12-CODE-00 below, so an SDK
+// upgrade that stops the throw fails loudly there
+// instead of silently turning CODE-01/02 green-empty
+// again (delta review 7982935062 item F3). Exercised
+// only through fake offerings/purchase functions —
+// nothing here touches the real RevenueCat SDK.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/services/revenuecat_store_service.dart';
@@ -53,6 +59,21 @@ Future<Offerings> _withPackage() async => Offerings({
 }, current: _offering([_package(_productId, 'A\$6.49')]));
 
 void main() {
+  test(
+    'AUDIT-A12-CODE-00 premise: on purchases_flutter 11.0.6 getErrorCode throws RangeError for code -1 and UnsupportedError for code NaN',
+    () {
+      expect(
+        () => PurchasesErrorHelper.getErrorCode(PlatformException(code: '-1')),
+        throwsA(isA<RangeError>()),
+      );
+      expect(
+        () =>
+            PurchasesErrorHelper.getErrorCode(PlatformException(code: 'NaN')),
+        throwsA(isA<UnsupportedError>()),
+      );
+    },
+  );
+
   test(
     'AUDIT-A12-CODE-01 a PlatformException with code -1 makes getErrorCode throw and still maps to failed',
     () async {

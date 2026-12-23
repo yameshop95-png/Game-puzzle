@@ -1,25 +1,31 @@
 // Audit A4 one-shot Close guard on the word zoom
 // screen (Fable CHỈNH nhẹ 7964896341 item 4; tightened
 // after Fable CHỈNH 7976607984 found the first version
-// green-empty): the Close control's raw Listener fires
-// onPointerUp per pointer, so two fingers lifting off
-// it in the same frame call _close() twice BEFORE any
-// frame runs — and the second call used to pop again,
-// removing the word board route UNDER the zoom screen
-// as well. The guard added by PR #207 (audit goi 3B)
-// must pop exactly once.
+// green-empty; mechanism wording corrected after the
+// delta review 7982935062): the route that can call
+// _close() twice in the same frame is the SEMANTICS
+// (accessibility) path — two tap activations delivered
+// back-to-back before any frame runs, where the second
+// call used to pop again and remove the word board
+// route UNDER the zoom screen as well. The raw-pointer
+// path cannot do this: the Close control's Listener
+// fires onPointerUp per pointer, but the first pop
+// cancels the remaining pointers before the second
+// pointer-up is ever dispatched. The guard added by
+// PR #207 (audit goi 3B) is what protects the
+// semantics path, and it must pop exactly once.
 //
-// The double activation is driven through the control's
-// semantics tap action, twice back-to-back with NO pump
-// in between, which calls _close() twice synchronously
-// in the same frame exactly like the two same-frame
-// pointer ups. (The first version of this test lifted
-// two gestures with awaits between them; the first lift
-// had already popped and unmounted the control before
-// the second lift landed, so the test passed even with
-// the guard removed. Mutant-checked: with the guard
-// removed, THIS version goes red — the second tap pops
-// the screen underneath.)
+// The double activation below is driven through the
+// control's semantics tap action, twice back-to-back
+// with NO pump in between, which calls _close() twice
+// synchronously in the same frame. (The first version
+// of this test lifted two gestures with awaits between
+// them; the first lift had already popped and
+// unmounted the control before the second lift landed,
+// so the test passed even with the guard removed.
+// Mutant-checked: with the guard removed, THIS version
+// goes red — the second tap pops the screen
+// underneath.)
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/word_play/word_zoom_screen.dart';
@@ -67,10 +73,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.bySemanticsLabel('Close artwork'), findsOneWidget);
 
-      // Two activations of Close in the SAME frame —
-      // the semantics twin of two fingers lifting off
-      // the raw Listener together (one onPointerUp per
-      // pointer, both before the next frame). No pump
+      // Two activations of Close in the SAME frame,
+      // both through the semantics tap action (the raw
+      // pointer path cannot double-fire like this: the
+      // first pop cancels the remaining pointers before
+      // a second pointer-up is dispatched). No pump
       // between the taps: _close() runs twice
       // synchronously, and only the one-shot guard
       // keeps the second run from popping again.
