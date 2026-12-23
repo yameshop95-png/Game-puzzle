@@ -2398,6 +2398,22 @@ class _BackgroundPainter extends CustomPainter {
 /// it needs more than three lines. A very long name
 /// may take more lines and shrink further (not under
 /// 12) so the whole block stays inside the column.
+/// The smallest size the painting's name takes on the
+/// play screen before the board gives way for it: 17
+/// as it reads at the usual text size. At a larger text
+/// size a long name gets smaller than 17 times that
+/// size, down to what reads as 17 ("Nếu v thì cho cỡ
+/// chữ nhỏ đi nhé", chat, 24 Dec 2026): the board then
+/// keeps nearly the size it has at the usual text size.
+/// So at a large text size such a name does not grow
+/// with the phone's text size, against the rule that
+/// text does; a short name with room to spare still
+/// does. The story panel keeps 17 times the text size.
+double _nameLeast(TextScaler scaler) {
+  final drawn = scaler.scale(17);
+  return drawn > 17 ? 17 * 17 / drawn : 17;
+}
+
 class _LandscapeName extends StatelessWidget {
   const _LandscapeName({
     required this.palette,
@@ -2426,10 +2442,12 @@ class _LandscapeName extends StatelessWidget {
   static double _below(TextScaler scaler) =>
       8 + 5 + 8 + scaler.scale(12) * 1.3 + 3 + scaler.scale(13) * 1.3;
 
-  /// The smallest width at which [title], at 17, fits a
-  /// name column [height] tall: every word on a line of
-  /// its own at most, and all the lines above what goes
-  /// under the name. 400 when no width up to it does.
+  /// The smallest width at which [title], at its least
+  /// size ([_nameLeast]: 17 at the usual text size),
+  /// fits a name column [height] tall: every word on a
+  /// line of its own at most, and all the lines above
+  /// what goes under the name. 400 when no width up to
+  /// it does.
   /// The layout widens the column (the board giving
   /// way) when it is narrower than this.
   static double neededWidth(
@@ -2440,7 +2458,7 @@ class _LandscapeName extends StatelessWidget {
   }) {
     const most = 400.0;
     // Measured as drawn: on the screen's own text style.
-    final style = base.merge(_style(17));
+    final style = base.merge(_style(_nameLeast(scaler)));
     final room = height - _below(scaler);
     var word = 0.0;
     for (final part in title.split(RegExp(r'\s+'))) {
@@ -2526,7 +2544,8 @@ class _LandscapeName extends StatelessWidget {
           0.0,
           column,
         );
-        final atPreferred = measureAt(17, preferred);
+        final least = _nameLeast(scaler);
+        final atPreferred = measureAt(least, preferred);
         final width = atPreferred.wordsFit && atPreferred.height <= room
             ? preferred
             : column;
@@ -2539,8 +2558,17 @@ class _LandscapeName extends StatelessWidget {
           size -= 1;
           m = measure(size);
         }
-        while ((m.height > room || !m.wordsFit) && size > 12) {
-          size -= 1;
+        // Smaller, to fit the room, down to its least
+        // size; the board has given way for that. Only
+        // with the board as small as it may be does the
+        // name get smaller still.
+        while ((m.height > room || !m.wordsFit) && size > least + 0.001) {
+          size = max(least, size - 1);
+          m = measure(size);
+        }
+        final last = min(12.0, least);
+        while ((m.height > room || !m.wordsFit) && size > last + 0.001) {
+          size = max(last, size - 1);
           m = measure(size);
         }
 
@@ -2648,8 +2676,18 @@ class _PortraitName extends StatelessWidget {
   /// The sizes the name may take, largest first: a
   /// long name first goes onto more lines at the
   /// mock's size, and only gets smaller when the room
-  /// above the board runs out.
-  static const List<double> _sizes = <double>[21, 19, 17];
+  /// above the board runs out; at a large text size,
+  /// down to what reads as 17 ([_nameLeast]).
+  static List<double> _sizesFor(TextScaler scaler) {
+    final least = _nameLeast(scaler);
+    return <double>[
+      21,
+      19,
+      17,
+      for (var size = 15.0; size > least + 0.01; size -= 2) size,
+      if (least < 17 - 0.01) least,
+    ];
+  }
 
   /// Room kept above and below the two lines of text,
   /// when there is room for it.
@@ -2733,13 +2771,14 @@ class _PortraitName extends StatelessWidget {
           width: width,
           base: base,
           scaler: scaler,
-          size: _sizes.first,
+          size: 21,
         ) +
         _bottom;
   }
 
   /// The height the name area needs at the least: the
-  /// whole name at 17 and the line under it (the room
+  /// whole name at its least size (17 at the usual
+  /// text size) and the line under it (the room
   /// below may go: the name is still whole without
   /// it). The layout lets the board give way when the
   /// room above it is less.
@@ -2757,7 +2796,7 @@ class _PortraitName extends StatelessWidget {
       width: width,
       base: base,
       scaler: scaler,
-      size: _sizes.last,
+      size: _sizesFor(scaler).last,
     );
   }
 
@@ -2774,11 +2813,12 @@ class _PortraitName extends StatelessWidget {
         // failing that, the smallest size, cut after the
         // lines that fit (only for a name too long for
         // any room the screen has).
-        var size = _sizes.last;
+        final sizes = _sizesFor(scaler);
+        var size = sizes.last;
         int? maxLines;
         var block = 0.0;
         var fits = false;
-        for (final candidate in _sizes) {
+        for (final candidate in sizes) {
           block = _blockHeight(
             title: title,
             kicker: kicker,

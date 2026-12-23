@@ -27,7 +27,7 @@ abstract final class VintageTextMeasure {
   /// How many answers are kept at most. The screen
   /// asks about one name, at a few sizes, at one or two
   /// widths: far fewer than this.
-  static const int limit = 96;
+  static const int limit = 512;
 
   static bool _listening = false;
 

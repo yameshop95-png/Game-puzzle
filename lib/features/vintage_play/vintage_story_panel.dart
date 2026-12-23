@@ -207,7 +207,14 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     Duration armAfter = VintageStoryPanel.footDelay,
   }) {
     if (_revealed) return;
-    setState(() => _revealed = true);
+    // A Skip before the beat (review of 66dd10f,
+    // PR205-04): the beat would start the chevron's nod
+    // behind the buttons and keep it going.
+    _readyTimer?.cancel();
+    setState(() {
+      _ready = true;
+      _revealed = true;
+    });
     _nod.stop();
     if (atOnce || widget.reduceMotion) {
       _reveal.value = 1;
@@ -722,10 +729,11 @@ class _RenderSpotShield extends RenderProxyBox {
 enum _PanelSlot { head, body, foot }
 
 /// Head on top, buttons at the foot, the story in
-/// between. The head and the foot take the height
-/// they need — the head up to what leaves the story
-/// [minBody], the foot up to what is left after that —
-/// and the story takes the rest. On a phone the mock
+/// between. The foot and the head take the height
+/// they need — the foot (the three buttons) first, up
+/// to what leaves the story [minBody], then the head up
+/// to what is left after that — and the story takes the
+/// rest. On a phone the mock
 /// was drawn for there is room for all of it; on a
 /// very small screen at a large text size nothing
 /// overflows: the head and the foot scroll instead.
@@ -737,27 +745,30 @@ class _PanelLayout extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final width = size.width;
-    // The head (with the painting's whole name) comes
-    // first; the story under it keeps at least
-    // [minBody].
-    final head = layoutChild(
-      _PanelSlot.head,
+    // The buttons come first: they are never squeezed
+    // out by a long name (review of 66dd10f, PR205-01);
+    // the story under the head keeps at least [minBody].
+    final foot = layoutChild(
+      _PanelSlot.foot,
       BoxConstraints(
         minWidth: width,
         maxWidth: width,
         maxHeight: math.max(0, size.height - minBody),
       ),
     );
-    positionChild(_PanelSlot.head, Offset.zero);
-    final foot = layoutChild(
-      _PanelSlot.foot,
+    positionChild(_PanelSlot.foot, Offset(0, size.height - foot.height));
+    // The head, with the painting's whole name, takes
+    // what is left above the story; a head taller than
+    // that scrolls.
+    final head = layoutChild(
+      _PanelSlot.head,
       BoxConstraints(
         minWidth: width,
         maxWidth: width,
-        maxHeight: math.max(0, size.height - head.height - minBody),
+        maxHeight: math.max(0, size.height - foot.height - minBody),
       ),
     );
-    positionChild(_PanelSlot.foot, Offset(0, size.height - foot.height));
+    positionChild(_PanelSlot.head, Offset.zero);
     layoutChild(
       _PanelSlot.body,
       BoxConstraints.tightFor(
