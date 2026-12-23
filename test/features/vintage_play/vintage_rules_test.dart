@@ -69,11 +69,12 @@ void main() {
         await gesture.moveBy(step);
         await tester.pump();
         expect(trayPainter(tester).dragPieceId, piece);
-        // The piece is shown above the finger, not where
-        // it was touched.
+        // The piece belongs above the finger, not where
+        // it was touched: that is the centre the drop is
+        // decided from, from the first moment.
         final finger = start + step * 2.0;
         expect(
-          trayPainter(tester).dragCenter,
+          motionPainter(tester).dragCenter,
           vintageDragCentre(finger, bodyBottom: layout.bodyRect.bottom),
         );
         // Still in the tray's list while in the air, so
@@ -89,7 +90,7 @@ void main() {
         );
         await gesture.moveTo(fingerFor(layout, centre));
         await tester.pump();
-        expect(trayPainter(tester).dragTarget, home, reason: 'outlined');
+        expect(motionPainter(tester).dragTarget, home, reason: 'outlined');
         await gesture.up();
         await frames(tester, 400);
         await flushSaves(tester);
@@ -98,7 +99,7 @@ void main() {
         expect(board.isHome(piece), isTrue);
         expect(trayOf(tester), isNot(contains(piece)));
         expect(trayPainter(tester).dragPieceId, isNull);
-        expect(trayPainter(tester).dragTarget, isNull);
+        expect(motionPainter(tester).dragTarget, isNull);
         expect(badge(tester).shown, 1);
         expect(sound.places, 1);
         expect(sound.completions, 0);
@@ -199,7 +200,7 @@ void main() {
       final gesture = await liftFromTray(tester, 0);
       await gesture.moveTo(finger);
       await tester.pump();
-      expect(trayPainter(tester).dragTarget, const CellPos(0, 1));
+      expect(motionPainter(tester).dragTarget, const CellPos(0, 1));
       await gesture.up();
       await tester.pump();
       expect(board.positionOf(piece), const CellPos(0, 1));
@@ -229,7 +230,7 @@ void main() {
       );
       await tester.pump();
       expect(trayPainter(tester).dragPieceId, piece);
-      expect(trayPainter(tester).dragTarget, const CellPos(0, 0));
+      expect(motionPainter(tester).dragTarget, const CellPos(0, 0));
       await tester.sendEventToBinding(
         PointerUpEvent(
           pointer: 9001,
@@ -252,7 +253,7 @@ void main() {
       final gesture = await liftFromTray(tester, 0);
       await gesture.moveTo(fingerFor(layout, far));
       await tester.pump();
-      expect(trayPainter(tester).dragTarget, isNull);
+      expect(motionPainter(tester).dragTarget, isNull);
       await gesture.up();
       await tester.pump();
       expect(board.isPlaced(piece), isFalse);
@@ -261,7 +262,7 @@ void main() {
       final again = await liftFromTray(tester, 0);
       await again.moveTo(fingerFor(layout, near));
       await tester.pump();
-      expect(trayPainter(tester).dragTarget, const CellPos(1, 0));
+      expect(motionPainter(tester).dragTarget, const CellPos(1, 0));
       await again.up();
       await tester.pump();
       expect(board.positionOf(piece), const CellPos(1, 0));
@@ -284,7 +285,7 @@ void main() {
       for (final cell in <CellPos>[home, wrong, taken]) {
         await gesture.moveTo(fingerFor(layout, cellCentre(layout, cell)));
         await tester.pump();
-        final painter = trayPainter(tester);
+        final painter = motionPainter(tester);
         // One fact reaches the painter: which cell.
         expect(painter.dragTarget, cell);
         expect(painter.cellRect(cell), cellRect(layout, cell));

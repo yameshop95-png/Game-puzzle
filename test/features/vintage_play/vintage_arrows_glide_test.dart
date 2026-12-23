@@ -240,7 +240,7 @@ void main() {
           final home = boardOf(tester).homeOf(piece);
           await gesture.moveTo(fingerFor(layout, cellCentre(layout, home)));
           await tester.pump();
-          expect(trayPainter(tester).dragTarget, home);
+          expect(motionPainter(tester).dragTarget, home);
           await gesture.up();
           await frames(tester, 400);
           expect(boardOf(tester).positionOf(piece), home);

@@ -23,6 +23,7 @@ import 'package:game_puzzle/features/vintage_play/vintage_badge.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_board_painter.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_geometry.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_motion.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/sound_service.dart';
@@ -475,6 +476,42 @@ VintageTrayPainter? trayPainterOrNull(WidgetTester tester) {
   final finder = find.byKey(const ValueKey('vintage-tray-painter'));
   if (finder.evaluate().isEmpty) return null;
   return tester.widget<CustomPaint>(finder).painter! as VintageTrayPainter;
+}
+
+/// The painter of the pieces in the air: the one a
+/// finger holds, with the outline of the cell under it,
+/// and those gliding to a place. What it reports about
+/// the held piece is live: it is read at the moment of
+/// asking, not at the last build.
+VintageMotionPainter motionPainter(WidgetTester tester) =>
+    tester
+            .widget<CustomPaint>(
+              find.byKey(const ValueKey('vintage-motion-painter')),
+            )
+            .painter!
+        as VintageMotionPainter;
+
+VintageMotion motionOf(WidgetTester tester) => motionPainter(tester).motion;
+
+/// Whether the tray is closing up or opening right now.
+bool traySliding(WidgetTester tester) {
+  final slide = trayPainterOrNull(tester)?.slide;
+  return slide != null && slide.value < 1;
+}
+
+/// Lets every piece in the air arrive and the tray
+/// close up: frames of 16 ms, the way a phone draws
+/// them, until nothing moves any more.
+Future<void> settleMotion(WidgetTester tester) async {
+  for (var frame = 0; frame < 200; frame++) {
+    if (!motionOf(tester).moving && !traySliding(tester)) break;
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  expect(motionOf(tester).moving, isFalse, reason: 'pieces still in the air');
+  expect(traySliding(tester), isFalse, reason: 'tray still sliding');
+  // The frame in which the board and the tray draw what
+  // has arrived.
+  await tester.pump();
 }
 
 Board boardOf(WidgetTester tester) => boardPainter(tester).art.board;

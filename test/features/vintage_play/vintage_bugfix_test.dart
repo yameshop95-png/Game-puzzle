@@ -297,14 +297,14 @@ void main() {
           fingerFor(layout, cellCentre(layout, board.homeOf(piece))),
         );
         await tester.pump();
-        expect(trayPainter(tester).dragTarget, board.homeOf(piece));
+        expect(motionPainter(tester).dragTarget, board.homeOf(piece));
         await gesture.cancel();
         await frames(tester, 400);
         await flushSaves(tester);
         expect(board.placedCount, 0);
         expect(trayOf(tester), before);
         expect(trayPainter(tester).dragPieceId, isNull);
-        expect(trayPainter(tester).dragTarget, isNull);
+        expect(motionPainter(tester).dragTarget, isNull);
         expect(boardPainter(tester).selectedPieceId, isNull);
         expect(badge(tester).shown, 0);
         expect(sound.places, 0);

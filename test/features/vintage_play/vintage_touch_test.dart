@@ -283,6 +283,10 @@ void main() {
         // and the tray has closed up — every slot shows
         // the piece that was one further on.
         await tapPlace(tester, 0, home);
+        // The piece is pulled into its cell and the tray
+        // closes up behind it: looked at once both have
+        // arrived.
+        await settleMotion(tester);
         var now = await coloursAt(tester, <Offset>[homeCentre, ...slotCentres]);
         expect(_sameColour(now[0], colours[0]), isTrue, reason: 'in its cell');
         for (var i = 0; i + 1 < count; i++) {
@@ -296,6 +300,7 @@ void main() {
         // Returned to the tray: the cell is bare again
         // and the slots show what they showed at first.
         await dragFromBoard(tester, home, layout.trayRect.center);
+        await settleMotion(tester);
         now = await coloursAt(tester, <Offset>[homeCentre, ...slotCentres]);
         expect(_sameColour(now[0], bed), isTrue, reason: 'the cell is bare');
         for (var i = 0; i < count; i++) {
@@ -312,8 +317,11 @@ void main() {
         final over = cellCentre(layout, const CellPos(1, 1));
         await gesture.moveTo(fingerFor(layout, over));
         await tester.pump();
-        expect(trayPainter(tester).dragCenter!.dx, closeTo(over.dx, 0.01));
-        expect(trayPainter(tester).dragCenter!.dy, closeTo(over.dy, 0.01));
+        expect(motionPainter(tester).dragCenter!.dx, closeTo(over.dx, 0.01));
+        expect(motionPainter(tester).dragCenter!.dy, closeTo(over.dy, 0.01));
+        // Once it has risen from its slot, that is where
+        // it is painted too.
+        await settleMotion(tester);
         now = await coloursAt(tester, <Offset>[over, slotCentres[1]]);
         expect(_sameColour(now[0], colours[1]), isTrue, reason: 'in the air');
         expect(
@@ -323,6 +331,7 @@ void main() {
         );
         await gesture.cancel();
         await tester.pump();
+        await settleMotion(tester);
         now = await coloursAt(tester, <Offset>[over, slotCentres[1]]);
         expect(_sameColour(now[0], bed), isTrue, reason: 'nothing was placed');
         expect(
