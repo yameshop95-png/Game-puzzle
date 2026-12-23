@@ -3,7 +3,7 @@
 
 ## 1. Yêu cầu cốt lõi (Paul chốt 23/12/2026)
 
-- **Giữ nguyên toàn bộ luật màn chơi PLAY-1** (đã nghiên cứu kĩ, đã khoá qua contract/test): bố cục dọc/ngang của bản Duet #205, hình học khay/bàn, snap theo tâm ô, kéo thẳng từ khay, Preview 70%, Hint 3/ván, panorama §2.11, nghi thức hoàn thành. **Không đổi luật, không đổi hình học.**
+- **Giữ nguyên toàn bộ luật màn chơi PLAY-1** (đã nghiên cứu kĩ, đã khoá qua contract/test): bố cục dọc/ngang của bản Duet #205, hình học khay/bàn, snap theo tâm ô, kéo thẳng từ khay, Preview 70%, Hint 3/ván, nghi thức hoàn thành. **Không đổi luật, không đổi hình học.** Một ngoại lệ đã chốt sau khi bản này soạn: **bỏ panorama** — quyết bỏ panorama của Paul (23/12/2026) thay cho §2.11, 4 tranh panorama Level 1 được thay bằng tranh khác theo kế hoạch thay tranh v2 (issue #2, comment 7984154184); không giữ cơ chế panorama §2.11.
 - **Thay lớp giao diện (skin)** để PaperFox có bản sắc riêng: nhìn sơ là nhận ra, không mang phong cách AI/đại trà.
 
 ## 2. Chuẩn nhận diện phải đạt — như Masterpieced và puffies.
