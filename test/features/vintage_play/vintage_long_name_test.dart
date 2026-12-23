@@ -11,10 +11,19 @@
 // trước, nhỏ nhất cỡ 17. Vẫn thiếu thì khung truyện
 // nhường bớt phần cuộn, còn màn ngang hẹp thu bàn vừa
 // đủ. Nếu bàn phải nhỏ đi quá 10% thì dừng và trình
-// lại." A name that would need the board smaller than
-// nine tenths is the case to report: the board stays at
-// nine tenths and the name gets smaller than 17 (on its
-// side) or is cut at its end (upright).
+// lại." Then, round 12, the same day, to the question
+// that report asked: "Ok cho nhỏ hơn 10% đi": the board
+// gives way as far as the name needs. The build keeps a
+// floor of its own, four tenths of the board's size, so
+// that the board stays playable; every name is whole at
+// 17 or more on the A23 at every text size. Only a name
+// that would need the board under that floor (a small
+// phone at a large text size) keeps the board at four
+// tenths and gets smaller than 17 (on its side) or is
+// cut at its end (upright): the cases reported. The
+// story panel's head, too tall for its room on such a
+// phone, scrolls, so that every line of the name can be
+// brought into view.
 //
 // These tests are written and locked by the same
 // session that wrote the code: not independent, and
@@ -47,6 +56,20 @@ const Device _narrow = Device('640x360', Size(640, 360));
 /// gives way to 62, where until round 11 the name was
 /// left out.
 const Device _smallest = Device('568x320', Size(568, 320));
+
+/// Paul's A23 upright as the phone has it, with its
+/// status bar and navigation bar (as in VPN).
+const Device _a23Bars = Device(
+  '384x856 with bars',
+  Size(384, 856),
+  top: 27,
+  bottom: 48,
+  dpr: 2.8125,
+);
+
+/// The share of the board the name may take at most:
+/// the board keeps four tenths of its size.
+const double _floor = 0.4;
 
 PuzzleAsset _named(String title) => PuzzleAsset(
   id: testAsset.id,
@@ -236,7 +259,7 @@ void main() {
     for (final device in <Device>[_narrow, _smallest]) {
       testWidgets('VLN-02 ${device.name}: "$_pantheon" whole at 17 or more, '
           'in the column under Back and Restart; the board gives way for it '
-          'by a tenth at most', (tester) async {
+          'and keeps four tenths at least', (tester) async {
         await pumpVintage(tester, device: device, asset: _named(_pantheon));
         await frames(tester, 300);
         final layout = liveLayout(tester);
@@ -255,8 +278,8 @@ void main() {
         final full = _boardWithoutName(device);
         expect(
           layout.boardRect.width,
-          greaterThanOrEqualTo(full * 0.9 - 0.5),
-          reason: 'a tenth at most',
+          greaterThanOrEqualTo(full * 0.4 - 0.5),
+          reason: 'four tenths kept at least',
         );
         expect(tester.takeException(), isNull);
       });
@@ -272,15 +295,20 @@ void main() {
     });
   });
 
-  group('VLN-03 every name, the board never gives more than a tenth', () {
+  group('VLN-03 every name: whole at 17 or more; the board gives way as far '
+      'as the name needs, keeping four tenths at least', () {
     for (final (device, scale) in <(Device, double)>[
       (a23Landscape, 1),
+      (a23Landscape, 1.35),
+      (_a23Bars, 1),
+      (_a23Bars, 1.35),
+      (a23Portrait, 1.35),
       (_narrow, 1),
       (_narrow, 1.35),
       (const Device('360x640', Size(360, 640)), 1.35),
     ]) {
       testWidgets('VLN-03 ${device.name} at text size $scale: whole at 17 or '
-          'more, or the board at nine tenths', (tester) async {
+          'more, or the board at four tenths', (tester) async {
         final full = _boardWithoutName(device, scale: scale);
         final landscape = device.size.width > device.size.height;
         final key = landscape
@@ -296,36 +324,171 @@ void main() {
             textScale: scale,
           );
           final board = liveLayout(tester).boardRect.width;
-          expect(board, greaterThanOrEqualTo(full * 0.9 - 0.5), reason: name);
+          expect(
+            board,
+            greaterThanOrEqualTo(full * _floor - 0.5),
+            reason: name,
+          );
           if (board < full - 0.5) gave++;
           expect(find.byKey(key), findsOneWidget, reason: '$name: shown');
           final size = _fontSize(tester, key);
           final whole = _whole(tester, key);
           if (landscape && scale == 1) {
-            // On its side at the usual text size even a
-            // name over the limit is never cut: it is set
-            // smaller instead, measured as it is drawn.
+            // On its side at the usual text size a name is
+            // never cut, measured as it is drawn.
             expect(whole, isTrue, reason: '$name: whole');
           }
           if (size < 17 || !whole) {
             over.add(name);
             expect(
               board,
-              lessThan(full * 0.9 + 1.5),
-              reason: '$name: only at nine tenths',
+              lessThan(full * _floor + 1.5),
+              reason: '$name: only at the floor',
             );
+          } else if (board < full - 0.5) {
+            // The board gave way only because the name
+            // needed it at 17.
+            expect(size, 17, reason: '$name: the text first');
           }
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
-        // On the A23 on its side, at the usual text size,
-        // every name is whole at 17 or more, and the board
-        // keeps its size for all but one (which takes less
-        // than a hundredth of it).
-        if (device == a23Landscape && scale == 1) {
-          expect(gave, lessThanOrEqualTo(1), reason: 'the board as it was');
+        // On the A23, either way up and at either text
+        // size, every name is whole at 17 or more: the
+        // board gives way as far as it needs, never to
+        // the floor.
+        if (device == a23Landscape ||
+            device == _a23Bars ||
+            device == a23Portrait) {
           expect(over, isEmpty, reason: '$over');
         }
+        // At the usual text size, on its side, the board
+        // keeps its size for all but one name (which takes
+        // less than a hundredth of it); upright, for all.
+        if (device == a23Landscape && scale == 1) {
+          expect(gave, lessThanOrEqualTo(1), reason: 'the board as it was');
+        }
+        if (device == _a23Bars && scale == 1) {
+          expect(gave, 0, reason: 'the board as it was');
+        }
+      });
+    }
+  });
+
+  group('VLN-04 the story panel at a large text size: the whole name can '
+      'always be read', () {
+    const head = ValueKey<String>('vintage-story-head');
+    ScrollPosition headPosition(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(head),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    List<String> longestNames(int count) =>
+        (_allNames()..sort((a, b) => b.length.compareTo(a.length)))
+            .take(count)
+            .toList();
+
+    for (final device in <Device>[a23Landscape, _a23Bars, a23Portrait]) {
+      testWidgets('VLN-04 ${device.name} at text size 1.35: each of the six '
+          'longest names is whole in the head as it opens, with no need to '
+          'scroll', (tester) async {
+        for (final name in longestNames(6)) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            save: almostSolved(3),
+            textScale: 1.35,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          // At most the head's own bottom margin and rule
+          // (8 and 1) are left to scroll; never the name.
+          expect(
+            headPosition(tester).maxScrollExtent,
+            lessThanOrEqualTo(9),
+            reason: name,
+          );
+          expect(headPosition(tester).pixels, 0, reason: name);
+          expect(
+            _fontSize(tester, _storyTitle),
+            greaterThanOrEqualTo(17),
+            reason: name,
+          );
+          expect(_whole(tester, _storyTitle), isTrue, reason: name);
+          final title = tester.getRect(find.byKey(_storyTitle));
+          final box = tester.getRect(find.byKey(head));
+          expect(box.inflate(0.5).contains(title.topLeft), isTrue);
+          expect(box.inflate(0.5).contains(title.bottomRight), isTrue);
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+      });
+    }
+
+    for (final device in <Device>[
+      _narrow,
+      const Device('720x360', Size(720, 360)),
+    ]) {
+      testWidgets('VLN-04 ${device.name} at text size 1.35: a name too tall '
+          'for the head is not cut: the head scrolls, and every line of the '
+          'name comes into view', (tester) async {
+        var scrolled = 0;
+        for (final name in longestNames(6)) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            save: almostSolved(3),
+            textScale: 1.35,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          expect(_whole(tester, _storyTitle), isTrue, reason: name);
+          expect(
+            _fontSize(tester, _storyTitle),
+            greaterThanOrEqualTo(17),
+            reason: name,
+          );
+          final box = tester.getRect(find.byKey(head));
+          final story = tester.getRect(
+            find.byKey(const ValueKey('vintage-story-scroll')),
+          );
+          expect(story.height, greaterThanOrEqualTo(64 - 0.5), reason: name);
+          final position = headPosition(tester);
+          // The name starts inside the head ...
+          var title = tester.getRect(find.byKey(_storyTitle));
+          expect(title.top, greaterThanOrEqualTo(box.top - 0.5), reason: name);
+          if (position.maxScrollExtent > 0) {
+            scrolled++;
+            // ... and, once a finger pushes the head up as
+            // far as it goes, ends inside it.
+            await tester.drag(find.byKey(head), const Offset(0, -400));
+            await frames(tester, 400);
+            expect(
+              position.pixels,
+              closeTo(position.maxScrollExtent, 0.5),
+              reason: name,
+            );
+            title = tester.getRect(find.byKey(_storyTitle));
+          }
+          expect(
+            title.bottom,
+            lessThanOrEqualTo(box.bottom + 0.5),
+            reason: name,
+          );
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+        // The two longest names of Hokusai's are too tall
+        // for the head here.
+        expect(scrolled, greaterThanOrEqualTo(2));
       });
     }
   });
