@@ -14,12 +14,22 @@ cần James/Paul chọn nằm ở **mục 7**. Các mục 2–6 dưới đây đ
 **Đợt 3 (23/12/2026, sau khi James chọn):** James chọn cách làm cho lỗi 7, lỗi 9 và kiểu gợi ý
 ("Ok e" cho câu hỏi làm cả ba theo phương án em nghiêng), và quyết bỏ bố cục panorama ("Bỏ
 panorama"). Cả ba chỗ đã làm và có test; mục 7 ghi lại. **Việc bỏ panorama đổi quyết định 19/12 của
-Paul trong PLAY-1 §2.11 nên cần Paul xác nhận** (mục 7.3).
+Paul trong PLAY-1 §2.11 nên cần Paul xác nhận** (mục 7.3). *Cập nhật 23/12:* comment `7974853417`
+trên PR này, đăng từ tài khoản chủ kho và ký tên Paul, xác nhận bỏ khung panorama; trong chat người
+dùng cũng cho biết Paul là người đang nhắn. Bên soát (issue #2, `7976382448`) chưa coi comment đó
+là câu §0 của Paul vì tài khoản dùng chung. PLAY-1 §2.11 chưa đổi; đổi contract vẫn là việc của
+Paul trên GitHub.
 
 **Đợt 4 (23/12/2026):** James bảo "Chỉnh game play kéo mảnh cho mượt đi" và chọn bản dựng game (PR
 này), sau khi phòng build ghi ở issue #2 rằng Paul cầm thử trên A23 thấy lực hút khi đặt mảnh "yếu,
 không tự nhiên, có vẻ lag". Đợt này chỉ chỉnh cảm giác và cách vẽ, **không đổi luật nào**. Việc đã
 làm, các con số để Paul chỉnh trên máy và các chỗ cần Paul quyết nằm ở **mục 8**.
+
+**Đợt 5 (23/12/2026):** người dùng gửi đoạn quay màn hình game "puffies." ("Đây là ghép mảnh game
+play puffie này"), bảo "Chỉnh pr 205 như vậy", rồi chọn viền ô đích "Viền đen đứt quãng", "đen mờ
+nhé". Cùng đợt: sửa lỗi khay nhảy một ô (DND-03) mà bản soát lại `7976382448` nêu. Việc đã làm,
+chỗ **không** làm (quầng sáng khi đặt đúng, vì luật đứng "không chớp sáng khi đặt mảnh") và các chỗ
+lệch contract cần Paul nằm ở **mục 9**. Số ở mục 8.4 đã sửa theo đợt 5.
 
 ## 1. Thử
 
@@ -310,7 +320,7 @@ Ngoài 31 ca P0 còn có test cho phần mới của đợt 2: `VBUG-01 … 10` 
 ngày 23/12/2026 trong hai phương án em nêu (giữ như cũ, hoặc đổi như trên). Paul muốn khác thì đổi
 lại được trong vài dòng; test VBUG-07 và VBUG-09 khi đó phải sửa theo.
 
-### 7.3 6 luật PLAY-1 — gắn 3 và phần nhìn thấy của luật 4; luật 5 bỏ theo James (cần Paul xác nhận); luật 6 cần máy thật
+### 7.3 6 luật PLAY-1 — gắn 3 và phần nhìn thấy của luật 4; luật 5 bỏ theo James (Paul xác nhận trên PR, contract chưa đổi); luật 6 cần máy thật
 
 | # | Luật | Trạng thái |
 |---|---|---|
@@ -318,7 +328,7 @@ lại được trong vài dòng; test VBUG-07 và VBUG-09 khi đó phải sửa 
 | 2 | Kéo thẳng từ khay; lift động L48; chốt 12dp, vớ 18dp; cỡ mảnh kéo 1,0–1,5× ô (§2.6, §2.12) | **Đã gắn.** Không còn nhấn giữ. Viền ô đích vẽ trên mảnh đang kéo. Test VP1-01, VP1-03, VTG-01 … 03, VGR-01 … 04. |
 | 3 | Gom màu ấm/lạnh một luật (§2.13(A)) | **Đã gắn** cho ván mới: đo màu trung bình thân mảnh trên ảnh giải mã ở cỡ gốc, tính ngoài luồng vẽ; ván lưu dở giữ thứ tự cũ; ảnh hỏng thì xáo. `a1p1` 3×3 ra đúng dãy ghim `[1,2,0,4,8,7,5,6,3]`. Test VCO-01 … 05, VDL-01 … 04. |
 | 4 | Gợi ý: lưu `hints_used`; sáng mảnh cùng ô nhà 1,6 giây (§2.12) | **Phần nhìn thấy đã gắn ở đợt 3** (James chọn): mảnh đầu khay và ô nhà cùng sáng 1,6 giây, khay cuộn về mảnh đó; test VHT-01 … 03. **Phần lưu số lượt chưa làm — cần Paul:** thoát ván rồi vào lại vẫn có lại 3 lượt (mục G3). |
-| 5 | Panorama: khoá ngang, tấm Start, khay lật trang (§2.11) | **Không dựng — cần Paul xác nhận.** James quyết ngày 23/12/2026: bỏ bố cục panorama, một bố cục cho mọi tranh (nguyên văn: "Bỏ panorama"). Quyết định này đổi quyết định của Paul ghi trong PLAY-1 §2.11 ("Tự xoay ngang luôn", 19/12/2026). |
+| 5 | Panorama: khoá ngang, tấm Start, khay lật trang (§2.11) | **Không dựng.** James quyết ngày 23/12/2026: bỏ bố cục panorama, một bố cục cho mọi tranh (nguyên văn: "Bỏ panorama"). Quyết định này đổi quyết định của Paul ghi trong PLAY-1 §2.11 ("Tự xoay ngang luôn", 19/12/2026). Comment `7974853417` trên PR này (tài khoản chủ kho, ký tên Paul, 23/12/2026) xác nhận bỏ khung panorama. **Còn lại cho Paul:** sửa §2.11 trên GitHub; bên soát chưa nhận comment đó là câu §0. |
 | 6 | Đo máy thật và hiệu năng trên A23 (§2.14) | **Không làm được ở đây:** môi trường dựng không có máy Android. |
 
 **Hai điều Paul cần biết ở luật 4 và 5:**
@@ -333,13 +343,14 @@ lại được trong vài dòng; test VBUG-07 và VBUG-09 khi đó phải sửa 
 ### 7.4 Chưa làm và vì sao
 
 - Lưu số lượt gợi ý đã dùng (luật 4): chờ cột `hints_used` của PR #196.
-- Panorama (luật 5): không dựng, theo quyết định của James; chờ Paul xác nhận.
+- Panorama (luật 5): không dựng, theo quyết định của James; Paul đã xác nhận bằng comment trên PR
+  (`7974853417`); PLAY-1 §2.11 chưa sửa, phần đó chờ Paul.
 - Luật 6 và mọi phép đo trên máy thật: không có máy.
 - Phần còn lại của §2.12 (quán tính 0,92, nút cuộn một khung nhìn): mục B6. Dồn chỗ trượt 260 ms
   đã làm ở đợt 4.
 - Chuyển động "hít" khi mảnh rơi vào ô: đợt 1–3 chưa có (mảnh vào ô ngay lúc nhả tay). Paul cầm
-  thử thấy thiếu, James bảo chỉnh: đợt 4 đã thêm (mục 8).
-- Ảnh chụp ở mục 2 chưa dựng lại cho đợt 2, 3 và 4.
+  thử thấy thiếu, James bảo chỉnh: đợt 4 đã thêm (mục 8), đợt 5 chỉnh lại theo đoạn quay (mục 9).
+- Ảnh chụp ở mục 2 chưa dựng lại cho đợt 2, 3, 4 và 5.
 - Không đăng gì lên issue #2; James chưa bảo đăng. Các chỗ lệch kỳ vọng nằm ở đây và ở mô tả PR.
 
 ## 8. Đợt 4 (23/12/2026): kéo và thả mảnh cho mượt
@@ -365,12 +376,12 @@ của snap, không giật khung". Bản nháp FEEL-1 (PR #198) được đọc l
 |---|---|---|
 | Nhấc mảnh | Nhảy lên trên ngón. | Trượt từ chỗ đang nằm lên chỗ trên ngón trong 120 ms, giảm tốc dần. Vị trí theo luật (tâm mảnh 48dp trên ngón) có hiệu lực ngay từ đầu: viền ô đích và chỗ rơi tính theo đó, không chờ hình vẽ. |
 | Đang kéo | Mỗi lần ngón nhích dựng lại cả màn, vẽ lại bàn và khay. | Mảnh bám ngón 1:1, không làm trễ. Chỉ một lớp vẽ riêng (mảnh đang cầm và viền ô đích) vẽ lại; bàn và khay không dựng lại, không vẽ lại. |
-| Nhả trên một ô | Mảnh hiện ngay trong ô. | Mảnh được **hút** vào ô trong 140–240 ms tuỳ quãng: lao nhanh lúc đầu rồi hãm êm (hơn nửa quãng trong 1/5 thời gian đầu, không vọt quá ô), tới nơi thì nhún nhẹ một lần (nhỏ đi 3,5% rồi trả về, 160 ms). Ô đúng hay ô sai chuyển động y hệt nhau: không lộ đáp án. |
+| Nhả trên một ô | Mảnh hiện ngay trong ô. | Mảnh được **hút** vào ô trong 140–240 ms tuỳ quãng: lao nhanh lúc đầu rồi hãm êm (hơn nửa quãng trong 1/5 thời gian đầu, không vọt quá ô), tới nơi thì nhún nhẹ một lần (nhỏ đi 3,5% rồi trả về, 160 ms). Ô đúng hay ô sai chuyển động y hệt nhau: không lộ đáp án. **Đợt 5 đổi:** hút còn 33–120 ms, bỏ nhún (mục 9.3). |
 | Nhả hụt; hệ thống huỷ cử chỉ; mở menu lúc đang cầm | Mảnh biến về chỗ cũ. | Mảnh trượt về chỗ cũ trong 200–340 ms, tăng rồi giảm tốc. Không tiếng, không lưu, như trước. |
 | Mảnh bị đẩy khỏi ô (đổi chỗ) | Hiện ngay ở chỗ mới. | Trượt sang chỗ mới, nằm dưới mảnh vừa đặt. |
 | Chạm mảnh rồi chạm ô | Hiện ngay trong ô. | Trượt từ chỗ nó nằm vào ô, cùng kiểu hút. |
 | Kéo mảnh từ bàn về khay | Hiện ngay trong khay. | Trượt về khe của nó; các mảnh khác trượt mở chỗ. |
-| Khay dồn chỗ | Dồn ngay. | Trượt 260 ms, giảm tốc dần (số của PLAY-1 §2.12). Chạm thì tính theo vị trí cuối, đúng contract. |
+| Khay dồn chỗ | Dồn ngay. | Trượt 260 ms, giảm tốc dần (số của PLAY-1 §2.12). Chạm thì tính theo vị trí cuối, đúng contract. **Đợt 5 sửa:** khay không còn nhảy khi đang cuộn sát cuối (mục 9.5). |
 | Số đếm trên huy hiệu | Cả màn dựng lại mỗi khung trong 320 ms. | Chỉ huy hiệu dựng lại. |
 | Khung hình tới trễ | (không có chuyển động) | Mỗi khung chuyển động chỉ tiến tối đa 32 ms, nên máy khựng thì mảnh chậm lại một nhịp chứ không nhảy cóc. Khung đầu tiên luôn vẽ mảnh ở điểm xuất phát. |
 | Mảnh cuối | Hiện ngay, màn hoàn thành chạy. | Màn hoàn thành bắt đầu ngay lúc nhả tay như trước; mảnh được hút theo tấm bàn đang dời. |
@@ -394,24 +405,32 @@ của snap, không giật khung". Bản nháp FEEL-1 (PR #198) được đọc l
 | Tên | Giá trị | Là gì |
 |---|---|---|
 | `rise`, `riseCurve` | 120 ms, ease-out cubic | Mảnh trượt lên chỗ trên ngón khi nhấc. Đặt 0 nếu muốn mảnh có mặt trên ngón ngay khung đầu. |
-| `pullBaseMs`, `pullPerDpMs`, `pullMaxMs` | 140 ms + 0,25 ms mỗi dp, tối đa 240 ms | Thời gian hút vào ô. Muốn "mạnh" hơn nữa thì giảm. |
+| `pullBaseMs`, `pullPerDpMs`, `pullMaxMs` | **33 ms + 0,3 ms mỗi dp, tối đa 120 ms** (đợt 4: 140 + 0,25, tối đa 240) | Thời gian hút vào ô. |
+| `pullHeadStart` | **16 ms** (mới ở đợt 5) | Ở khung hình đầu tiên sau khi nhả tay, mảnh đã đi được chừng này thời gian của cú hút, nên không có khung nào mảnh còn đứng yên ở chỗ nhả. |
 | `pullCurve` | `Cubic(0.16, 1, 0.3, 1)` | Đường cong hút: gắt lúc đầu, êm lúc cuối, không vọt quá. |
-| `press`, `pressDepth` | 160 ms, 3,5% | Cái nhún khi mảnh ngồi vào ô. Đặt `pressDepth` 0 để bỏ. |
+| ~~`press`, `pressDepth`~~ | **đã bỏ ở đợt 5** (đợt 4: 160 ms, 3,5%) | Cái nhún khi mảnh ngồi vào ô. Đoạn quay không có nhún: mảnh vào chỗ là nằm yên. |
 | `backBaseMs`, `backPerDpMs`, `backMaxMs`, `backCurve` | 200 ms + 0,3 ms mỗi dp, tối đa 340 ms, ease-in-out cubic | Trượt về chỗ cũ. |
 | `close`, `closeCurve` | 260 ms, ease-out cubic | Khay dồn chỗ (số của PLAY-1 §2.12). |
 | `heldLift`, `trayLift` | 6, 3 | Độ cao bóng của mảnh đang cầm và mảnh trong khay (như trước). |
 | `longestStep` | 32 ms | Mức tiến tối đa của chuyển động trong một khung hình. |
 
-Các số này em chọn khi chưa ai cầm máy. Chúng gần với bản nháp FEEL-1; khác ở chỗ hút ngắn hơn
-(140–240 thay vì 160–260 ms) và đường cong gắt hơn, vì Paul báo "yếu".
+Các số này em chọn khi chưa ai cầm máy. Đợt 4 chúng gần với bản nháp FEEL-1 (hút 140–240 ms thay
+vì 160–260 ms, đường cong gắt hơn, vì Paul báo "yếu"). Đợt 5 rút cú hút xuống 33–120 ms theo đoạn
+quay (mục 9); Paul chưa cầm bản nào có các số của đợt 4 hay đợt 5 khi đưa nhận xét "yếu, lag" (nhận
+xét đó là về bản đợt 2). Test VMO-01 từ đợt 5 chỉ ghim **giới hạn** (cú hút thường gặp không quá 66
+ms, không cú nào quá 120 ms, trượt về không quá 400 ms và chậm hơn mọi cú hút), không ghim từng số,
+để Paul chỉnh trên A23 mà không phải sửa test đã khoá (mục 9.6, DND-06).
 
 ### 8.5 Cần Paul quyết
 
 1. **Tiếng (và rung, nếu sau này nối vào màn này) phát lúc nhả tay hay lúc mảnh chạm ô.** Hiện tiếng
    phát lúc nhả; mảnh ngồi vào ô sau 0,14–0,24 giây, phần lớn quãng đi xong trong khoảng 50 ms đầu.
-   Dời tiếng tới lúc chạm ô là đổi cách hiểu SOUND-1/SNAP-1 nên em không tự làm.
-2. **Viền ô đích nét đứt màu đen** mà Paul nêu trong cùng ghi chú thử máy: **chưa làm**. James không
-   bảo làm trong đợt này, và nó khác luật màu viền của PLAY-1.
+   Dời tiếng tới lúc chạm ô là đổi cách hiểu SOUND-1/SNAP-1 nên em không tự làm. *Đợt 5:* mảnh
+   ngồi vào ô sau 33–120 ms (2 đến 5 khung hình), nên tiếng và hình gần như trùng nhau; tiếng vẫn
+   phát lúc nhả.
+2. **Viền ô đích nét đứt màu đen** mà Paul nêu trong cùng ghi chú thử máy: đợt 4 chưa làm; **đợt 5
+   đã làm** theo lựa chọn "Viền đen đứt quãng", "đen mờ nhé" (mục 9.4). Nó khác luật màu viền hiện
+   hành, kê ở mục 9.7.
 3. **120 ms mảnh trượt lên:** trong 120 ms đầu, hình vẽ đang trên đường tới vị trí theo luật. Luật
    áp dụng ngay, chỉ hình là tới sau. Nhả tay khi mảnh còn đang lên thì mảnh được hút vào ô từ chỗ
    mắt đang thấy nó.
@@ -423,7 +442,8 @@ Các số này em chọn khi chưa ai cầm máy. Chúng gần với bản nháp
 
 ### 8.6 Test
 
-- Thêm `test/features/vintage_play/vintage_motion_test.dart`, 36 phép thử:
+- Thêm `test/features/vintage_play/vintage_motion_test.dart`, 36 phép thử ở đợt 4 (đợt 5: 39, xem
+  mục 9.8):
 
   | Ca | Số phép thử | Kiểm gì |
   |---|---|---|
@@ -464,3 +484,170 @@ Các số này em chọn khi chưa ai cầm máy. Chúng gần với bản nháp
   khe khuất hẳn thì mảnh trượt tới mép khay gần nhất rồi vào khay.
 - Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
 
+
+## 9. Đợt 5 (23/12/2026): đặt mảnh theo cảm giác của đoạn quay "puffies.", viền ô đích nét đứt đen mờ, khay không nhảy
+
+Nguồn, nguyên văn người dùng ngày 23/12: "Đây là ghép mảnh game play puffie này" (kèm một đoạn quay
+màn hình game "puffies."), "Chỉnh pr 205 như vậy và sửa luôn 208" (phần 208 là PR khác, không nằm
+ở đây), rồi "Viền đen đứt quãng" và "đen mờ nhé" khi được hỏi về viền ô đích. Cùng đợt, bản soát lại
+head `c181057` của bên soát (issue #2, comment `7976382448`, kết luận CHỈNH, 17 mục) được đọc và
+từng điểm được đối chiếu với code trước khi làm (mục 9.6).
+
+Đoạn quay chỉ dùng để hiểu **cảm giác**. Không hình, màu, hiệu ứng hay tài nguyên nào của game đó
+được chép; màn chơi vẫn là bản chốt của James.
+
+### 9.1 Đoạn quay cho thấy gì
+
+Em chỉ xem được **ảnh tĩnh cắt từ đoạn quay** (khoảng 60 khung/giây, 38 giây) và **không nghe được
+tiếng**. Những gì thấy trên ảnh:
+
+- Mảnh đang cầm nổi lên, có bóng đổ, bám theo ngón.
+- Nhả gần đúng chỗ: mảnh nằm vào chỗ trong 1 đến 2 khung hình (không quá khoảng 35 ms), bóng mất,
+  mảnh nằm phẳng. Không có nhún.
+- Khoảng 0,10–0,15 giây sau, một quầng sáng xanh nhạt phủ cả mảnh: lên trong khoảng 80 ms, tắt
+  trong khoảng 150–200 ms, kèm vài đốm lấp lánh nhỏ.
+- Không có viền ô đích. Mảnh nhả chỗ khác thì nằm lại chỗ nhả. Mảnh sai nằm trên chỗ của mảnh đúng
+  thì bị đẩy về khay kèm một ánh đỏ ngắn.
+
+### 9.2 Lấy gì, không lấy gì
+
+| Trong đoạn quay | Ở PR này | Vì sao |
+|---|---|---|
+| Mảnh vào chỗ gần như tức thì, bóng mất, không nhún | **Lấy** (mục 9.3) | Chỉ là hình; không luật nào bị đổi. |
+| Quầng sáng và lấp lánh khi mảnh vào đúng chỗ | **Không làm — cần Paul** | MENU-1 §0.1 mục 7: "Không hiệu ứng chớp sáng khi đặt mảnh — nguyên tắc đứng (một case review nghiêm trọng liên quan rối loạn co giật ở game khác). Phản hồi đặt mảnh chỉ là tiếng Chime, hoặc rung nhẹ, hoặc không gì." SNAP-1 §0.1: "Không flash sáng, không phản hồi mới nào khác." Đây là luật đứng vì lý do an toàn, nên em không tự làm, kể cả ở dạng mờ và chậm. Muốn có thì Paul phải đổi hai chỗ đó trước. |
+| Không có viền ô đích | Không lấy | PLAY-1 §2.6 bắt có viền ô đích; người dùng chọn giữ viền, đổi sang nét đứt đen mờ (mục 9.4). |
+| Mảnh nằm lại chỗ nhả; mảnh sai bị đẩy về khay kèm ánh đỏ | Không lấy | Trái PLAY-1 (thả theo ô; ô sai vẫn nằm trên bàn hoặc đổi chỗ) và làm lộ đáp án. |
+| Hình dán viền trắng, nền, màu, chữ | Không lấy | Là nét riêng của game đó. |
+
+### 9.3 Lúc đặt mảnh: đã đổi gì
+
+| Lúc | Đợt 4 (`c181057`) | Đợt 5 |
+|---|---|---|
+| Nhả trên một ô | Hút 140–240 ms, rồi nhún 160 ms. | Hút **33 ms + 0,3 ms mỗi dp, tối đa 120 ms**. Ở khung hình đầu tiên sau khi nhả, mảnh đã đi hơn nửa quãng (cú hút được tính như đã chạy 16 ms). Một cú thả thường gặp (lệch tâm ô vài chục dp) ngồi vào ô trong 2 đến 4 khung hình. **Bỏ nhún**: vào chỗ là nằm yên. Bóng hạ xuống cùng lúc. |
+| Tiếng đặt mảnh | Lúc nhả tay; mảnh ngồi sau 0,14–0,24 giây. | Vẫn lúc nhả tay; mảnh ngồi sau 2 đến 5 khung hình, nên tiếng và hình gần như trùng nhau. Không đổi SOUND-1/SNAP-1. |
+| Ô đúng và ô sai | Chuyển động y hệt nhau. | Vẫn y hệt nhau. |
+
+Không đổi: nhấc mảnh (trượt lên 120 ms), bám ngón 1:1, trượt về chỗ cũ khi nhả hụt, khay dồn 260 ms,
+mọi luật thả. Bàn cờ, tiếng, lời đọc và điểm lưu vẫn đổi ngay lúc nhả tay.
+
+### 9.4 Viền ô đích: nét đứt, đen mờ
+
+Trước (`c181057`): viền liền hai lớp, ngoài trắng 6, trong xanh 3 (`selectOuter`,
+`selectInnerThemed`). Paul cầm bản đó trên A23 và ghi "viền xanh vẫn còn" (issue #2, `7976383082`).
+
+Nay, ở `VintageMotionPainter` (lớp vẽ mảnh đang cầm):
+
+- Nét đứt màu **đen mờ** (đen 55%, `VintagePalette.targetOutline`), rộng 2, lùi 2,5 vào trong mép ô.
+  Nét dài khoảng 7, hở khoảng 5, chia đều sao cho mỗi cạnh bắt đầu và kết thúc ở góc; bốn góc là nét
+  gập vuông, như góc cài ảnh trong album.
+- Vẫn vẽ **trên** mảnh đang cầm, vẫn cùng một kiểu cho ô đúng lẫn ô sai, ô trống lẫn ô có mảnh:
+  viền chỉ nói mảnh sẽ vào ô nào, không nói đáp án.
+- **Một chỗ em thêm ngoài chữ "đen mờ", cần Paul nhìn:** mỗi nét có một mép màu kem rất mảnh ở hai
+  bên (kem 45%, rộng 1 mỗi bên, `VintagePalette.targetOutlineEdge`). Lý do ở mục 9.5. Bỏ mép này là
+  đổi một hằng số.
+- Cùng một kiểu ở chế độ sáng và tối.
+
+### 9.5 Viền đen mờ đọc ra sao trên tranh tối và ở chế độ tối
+
+Viền nằm trên mảnh đang cầm, nên phần lớn thời gian nền của nó là **chính bức tranh**, phần còn lại
+là mặt bàn. Em dựng thử trên tranh một màu từ đen tới trắng, ở cả hai chế độ, cỡ màn A23 dọc và
+ngang, rồi nhìn ảnh và đo:
+
+- **Chỉ đen mờ, không mép kem:** trên tranh sáng và trên mặt bàn màu kem (chế độ sáng) đọc rõ (độ
+  tương phản tính được khoảng 4 đến 4,6). Trên tranh tối thì **gần như mất**: khoảng 1,7 trên tranh
+  tối vừa, khoảng 1,2 trên tranh gần đen như tranh vũ trụ. Ở chế độ tối, mặt bàn gần đen nên phần
+  viền nằm ngoài mảnh cũng mất. PLAY-1 §4 mục 9 đòi "viền đích thấy được cả hai mode".
+- **Có mép kem (bản đang đẩy):** trên nền sáng mép kem lẫn vào nền, viền đọc là nét đứt đen mờ đúng
+  như đã chọn. Trên nền tối, mép kem hiện ra thành hai sợi sáng mảnh ôm lấy nét đen, nên viền vẫn
+  thấy. Trên nền trung bình thấy cả hai, nét đen nổi hơn một chút.
+- Test VTO-02 ghim điều này: với 9 mức xám từ đen tới trắng, ở cả hai chế độ, luôn có một bậc sáng
+  tối ít nhất 3:1 ngang qua nét (cùng thước đo PLAY-1 dùng cho khay).
+- Tiện thể đo được: viền trắng–xanh cũ ở `c181057` **trượt** chính phép đo này ở chế độ tối (trên
+  tranh sáng, trắng và xanh nhạt lẫn vào tranh).
+
+Giới hạn, nói thẳng: đây là tranh một màu và ảnh dựng trong test, không phải tranh thật trên máy
+thật. Tranh nhiều chi tiết có thể nuốt một nét mảnh và mờ nhiều hơn tranh phẳng. Mắt Paul trên A23
+mới phán được.
+
+Nếu Paul muốn khác: chỉ đen, không mép kem → đặt `targetOutlineEdge` trong suốt (viền sẽ mất trên
+tranh tối và ở chế độ tối; VTO-02 sẽ đỏ và phải sửa theo quyết định đó). Đậm hơn hay nhạt hơn → đổi
+độ đục của `targetOutline`.
+
+### 9.6 Bản soát lại `7976382448`: từng điểm, đã đối chiếu với code
+
+| Mục | Đối chiếu | Đợt 5 |
+|---|---|---|
+| DND-03 khay giật khi đặt mảnh lúc cuộn sát cuối | **Đúng.** Khi khay ngắn lại, độ cuộn chỉ được kéo về trong giới hạn ở bước dựng hình sau đó, còn cú trượt dồn chỗ thì tính theo khe cũ: cả khay nhảy rồi các mảnh sau chỗ trống trượt ngược về. Test mới đỏ ở `c181057`: mảnh nhảy 92 dp (A23 ngang) và 113 dp (A23 dọc), đúng một ô. | **Đã sửa.** Độ cuộn được kéo về ngay lúc mảnh rời khay, và mỗi mảnh trượt tới khe mới **từ đúng chỗ mắt đang thấy nó**. Không gì nhảy. Test VTS-01. |
+| DND-05 hai thao tác cách nhau dưới 260 ms thì mảnh nhảy nhỏ | **Đúng.** Cú trượt thứ hai bắt đầu lại từ khe cũ. Đo ở `c181057`: nhảy 22–31 dp. | **Đã sửa** bằng cùng cách: cú trượt mới tiếp từ chỗ mảnh đang ở. Test VTS-02 (mảnh thứ hai rời khay; mảnh từ bàn về khay khi khay còn đang dồn). |
+| DND-04 120 ms đầu khi nhấc, hình đang đi lên còn viền tính theo tâm luật | **Đúng, và là cố ý** (mục 8.5 điểm 3): luật có hiệu lực ngay, viền nói đúng ô sẽ rơi nếu nhả ngay lúc đó. | Không đổi. Muốn mảnh có mặt trên ngón ngay khung đầu thì đặt `rise` về 0. Để Paul phán khi cầm máy. |
+| DND-06 / T-04 thời lượng bị ghim cứng trong test đã khoá | **Đúng** ở VMO-01. | VMO-01 nay ghim **giới hạn**, không ghim từng số (mục 8.4). 260 ms của khay vẫn ghim vì đó là số của PLAY-1 §2.12. |
+| T-02 / DND-07 không ca nào đo điểm ảnh viền; chỉ chạy chế độ sáng | **Đúng.** | Thêm `vintage_target_outline_test.dart` (VTO-01, VTO-02), đo điểm ảnh ở cả sáng và tối. Các file test vintage khác vẫn chỉ chạy chế độ sáng. |
+| T-03 VMO-10 không bắt được việc bỏ RepaintBoundary | **Đúng.** | VMO-10 thêm phép kiểm: bàn, khay và lớp mảnh đang cầm mỗi cái nằm ngay dưới một RepaintBoundary riêng. |
+| T-08 chưa có test mở menu khi đang cầm mảnh | **Đúng.** | Thêm VMO-21: mảnh về chỗ cũ, không đặt, không tiếng, không lưu; ngón cũ nhấc lên sau đó không làm gì. |
+| DND-02 viền nét đứt đen chưa làm | Đúng lúc soát. | Đã làm (mục 9.4). |
+
+**Không làm ở đợt này, chờ Paul hoặc James (giữ nguyên như bản soát nêu):**
+
+- Luật panorama và 54 tranh `original_ratio` bị cắt vuông (L5, mục C1).
+- Lưu số lượt gợi ý đã dùng (L4 / DND-01): cần cột `hints_used` của PR #196.
+- Số đo trên A23 theo §2.14 (L6).
+- Ai soát các test do chính phiên này viết và khoá (T-01).
+- Lỗi 9 (chạm vào dải mũi tên) và một ca góc của lỗi 7 (B9 / B7).
+- Luật khay: khay hai cột cuộn, bước mũi tên 0,7, quán tính 0,92.
+- T-05, T-06, T-07 (bước đo hiệu năng của CI để `continue-on-error`; CI không build APK bật công tắc;
+  cỡ A23 dọc trong harness thiếu 56 dp): nằm ở file CI và ở quyết định về harness, ngoài phạm vi
+  phiên này được sửa.
+
+### 9.7 Chỗ lệch contract của đợt 5 — cần Paul
+
+1. **Màu và kiểu viền ô đích.** Luật hiện hành: viền hai lớp, ngoài trắng `selectOuter`, trong xanh
+   `selectInnerThemed` (`#1565C0` sáng, `#64B5F6` tối; UI-1 §1 hàng 6, UI-2, "quyết định D của Paul"),
+   PLAY-1 §2.6 dùng viền đó cho ô đích. Bản này vẽ nét đứt đen mờ có mép kem. Lựa chọn "Viền đen đứt
+   quãng", "đen mờ nhé" là lời trong chat, chưa phải câu §0; sửa contract là việc của Paul trên
+   GitHub. Viền **chọn** mảnh (chạm để chọn) và viền gợi ý không đổi.
+2. **Mép kem của viền** là thứ em thêm để viền còn thấy được trên nền tối (mục 9.5). Paul nhận hay
+   bỏ.
+3. **Thời lượng hút 33–120 ms và bỏ nhún.** PLAY-1 §2.6 để việc ghim số tới khi nhìn trên máy; bản
+   nháp FEEL-1 (PR #198) đang ghi 160–260 ms. Các số của đợt 5 theo đoạn quay, chưa ai cầm.
+4. **Quầng sáng khi đặt đúng:** không làm (mục 9.2). Cần Paul quyết có đổi MENU-1 §0.1 mục 7 và
+   SNAP-1 §0.1 hay không.
+5. **Tiếng lúc nhả hay lúc chạm ô** (mục 8.5 điểm 1): vẫn lúc nhả; nay chênh nhau 2 đến 5 khung hình.
+
+### 9.8 Test
+
+- Tại chỗ: `flutter analyze` sạch; 372 phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ 1247
+  phép thử đạt; `tool/verify_tests_lock.sh` và các cổng tĩnh của kho đạt.
+- **Mới, 22 phép thử** (đều do chính phiên viết code viết và khoá, không độc lập, cần code owner
+  duyệt):
+
+  | File | Ca | Số phép thử | Kiểm gì |
+  |---|---|---|---|
+  | `vintage_tray_slide_test.dart` | VTS-01 | 6 | Khay cuộn tới cuối (và cách cuối một phần ô), một mảnh rời khay: khung hình ngay sau đó mọi mảnh còn lại được vẽ đúng chỗ cũ (lệch không quá 0,5), độ cuộn đã trong giới hạn, rồi mỗi khung mảnh chỉ tiến gần khe của nó, không lùi, và kết thúc trong khe. Chạm trong lúc trượt trúng mảnh ở vị trí cuối. A23 ngang và dọc. |
+  | | VTS-02 | 4 | Thay đổi thứ hai khi khay còn đang trượt (mảnh thứ hai rời khay sau 96 ms; mảnh từ bàn về khay): không mảnh nào nhảy. |
+  | | VTS-03 | 2 | Máy xoá hiệu ứng động: không trượt, mảnh vào khe ngay, độ cuộn hợp lệ. |
+  | `vintage_target_outline_test.dart` | VTO-01 | 4 | Chụp điểm ảnh ở sáng và tối: trên mặt bàn trống viền là các nét rời (ít nhất 3 nét dài 5–9, hở 3–7), đọc được (bậc sáng tối ít nhất 3:1); ô bên dưới không có viền; nhả tay thì mảnh vào đúng ô có viền; nhả rồi thì viền mất. |
+  | | VTO-02 | 4 | Viền nằm trên mảnh đang cầm, tranh 9 mức xám từ đen tới trắng, sáng và tối, A23 dọc và ngang: 8 đoạn gần bốn góc đều có bậc sáng tối ít nhất 3:1. |
+  | `vintage_motion_test.dart` | VMO-21 | 2 | Mở menu bằng ngón thứ hai khi đang cầm mảnh. |
+
+- **Sửa trong `vintage_motion_test.dart`** (file của chính PR này, 39 phép thử): VMO-01 ghim giới hạn
+  thay cho từng số; các ca về cú hút theo số mới (đi hơn nửa quãng ngay khung đầu, ngồi vào ô trong
+  tối đa 5 khung hình, không nhún); VMO-10 thêm phép kiểm RepaintBoundary. Không test nào có từ trước
+  PR này bị sửa; không test nào bị bỏ qua hay tắt.
+- **Đỏ trước, xanh sau.** Hai file mới biên dịch được với code cũ nên chạy được trên `c181057`:
+  `vintage_tray_slide_test.dart` đỏ 8 trên 12 (4 ca còn lại, chạm trong lúc trượt và xoá hiệu ứng
+  động, vốn đúng từ trước); `vintage_target_outline_test.dart` đỏ 4 trên 8 (viền cũ không phải nét
+  đứt; viền cũ trượt phép đo 3:1 ở chế độ tối). Với code mới cả 20 xanh.
+- **Cố ý làm hỏng code rồi chạy test mới**, mỗi lần trả code lại nguyên: bỏ mép kem → 6 đỏ; bỏ nét
+  đen → 6 đỏ; bỏ hẳn viền → 8 đỏ; vẽ viền lệch xuống một ô → 8 đỏ; viền liền → 2 đỏ; kéo độ cuộn về
+  muộn như cũ → 4 đỏ; cú trượt bắt đầu lại từ khe → 4 đỏ; bỏ trượt khay → 14 đỏ; cú hút chậm như đợt
+  4 → 3 đỏ; không cho cú hút chạy trước 16 ms → 7 đỏ.
+
+### 9.9 Chưa kiểm được
+
+- **Máy Android thật.** Không có máy: chưa ai cầm bản này. Cảm giác đặt mảnh, viền trên tranh thật
+  và số khung hình trên A23 đều chờ Paul.
+- **Tiếng.** Em không nghe được tiếng trong đoạn quay và không nghe được tiếng của bản dựng.
+- Đoạn quay chỉ được xem qua ảnh tĩnh cắt ra; các con số thời gian ở mục 9.1 là đếm khung hình trên
+  ảnh, sai số khoảng một khung.
+- Viền mới chỉ được đo trên tranh một màu và trên ảnh dựng trong test.
+- Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
