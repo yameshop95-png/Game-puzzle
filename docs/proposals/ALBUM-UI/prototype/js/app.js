@@ -94,7 +94,7 @@ const backImg = new Image(); backImg.src = 'img/back.webp';
 /* put a painting on the table: pictures, the home label, the play header and the story all follow it */
 /* a painting that is not bought shows dimmed with the lock on the home screen too, and Continue becomes the way to the Store */
 const nowLocked = () => !isOpen(D[NOW]);
-const storeNote = () => toast('Tranh chưa mua: game mở Store để mua gói Level 1');
+const storeNote = () => toast('Draft note: not bought yet; the game opens the Store for the Level 1 Pack');
 function syncLock() {
   const lk = nowLocked(); $('#home').classList.toggle('locked', lk); $('#h-lock').hidden = !lk; $('#h-cta').textContent = lk ? 'Store' : 'Continue';
   $('#home-lock').innerHTML = KEYHOLE; $('#h-lock .lockdisc').innerHTML = KEYHOLE;
@@ -130,14 +130,16 @@ function fitTitle() {
   t.style.display = '';   /* no line limit and no ellipsis */
 }
 /* the play header carries the whole name: one line, stepping down to 15 px; still too long, it wraps and steps down
-   (to 12 px) until the name and its line fit between Back and Restart and above the board's frame (never an ellipsis) */
+   (to 11 px, tighter lines below 13 px) until the name and its line fit between Back and Restart and above the board's
+   frame (never an ellipsis); if even that cannot fit, the line under the name is dropped rather than touching the board */
 function fitName() {
   const b = $('#p-name'), box = $('#p-title'), G = P.G, maxH = G ? G.matY - 4 - G.st : 84;
-  b.classList.remove('wrap'); b.style.fontSize = ''; let fs = 21; const wide = () => b.scrollWidth > b.clientWidth + 1;
+  b.classList.remove('wrap'); b.style.fontSize = ''; b.style.lineHeight = ''; box.classList.remove('nosub'); let fs = 21; const wide = () => b.scrollWidth > b.clientWidth + 1;
   while (fs > 15 && b.clientWidth && wide()) { fs -= 1; b.style.fontSize = fs + 'px'; }
   if (!b.clientWidth || !wide()) return;
   b.classList.add('wrap'); fs = 15; b.style.fontSize = fs + 'px';
-  while (fs > 12 && box.scrollHeight > maxH) { fs -= 1; b.style.fontSize = fs + 'px'; }
+  while (fs > 11 && box.scrollHeight > maxH) { fs -= 1; b.style.fontSize = fs + 'px'; if (fs <= 12) b.style.lineHeight = '1.05'; }
+  if (box.scrollHeight > maxH) box.classList.add('nosub');   /* last resort on very small screens: the line under the name gives way, the board is never covered */
 }
 let HG = null, GAP = null, HT = null;
 function heroGeom() {
@@ -333,8 +335,8 @@ swipeOn($('#home'), (dx, dy) => { if (dy < -70 && Math.abs(dy) > Math.abs(dx) * 
 $('#hang').addEventListener('click', e => {
   if (performance.now() - swiped < 350) return;
   const t = e.target.closest('.wt'); if (!t) return; const p = D[t.dataset.id];
-  if (p.mp) toast('Masterpiece: mở khi đủ điều kiện, giữ như game');
-  else if (!isOpen(p)) toast('Tranh khoá: game mở Store, giữ như cũ');
+  if (p.mp) toast('Draft note: Masterpiece; it opens when its condition is met, as in the game');
+  else if (!isOpen(p)) toast('Draft note: locked; the game opens the Store, as it does now');
   else go('view', { id: p.id, from: t });
 });
 $('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-room]'); if (b) setRoom(+b.dataset.room); });
@@ -633,7 +635,7 @@ function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); }
    Not bought: the Store. After the last print of a theme, or when the next one is a Masterpiece, there is no rule yet: back to the room. */
 function nextPainting() {
   const list = itemsOf(D[NOW].theme), nx = list[list.findIndex(p => p.id === NOW) + 1];
-  if (!nx || nx.mp) { go('wall', { room: roomOf(NOW) }); toast(nx ? 'Next painting: bức kế là Masterpiece, chưa có luật; bản nháp quay về phòng tranh' : 'Next painting: hết chủ đề, chưa có luật; bản nháp quay về phòng tranh'); }
+  if (!nx || nx.mp) { go('wall', { room: roomOf(NOW) }); toast(nx ? 'Draft note: the next painting is a Masterpiece; no rule yet, so the draft goes back to the room' : 'Draft note: no painting left in this theme; no rule yet, so the draft goes back to the room'); }
   else if (!isOpen(nx)) storeNote();
   else go('view', { id: nx.id });
 }
@@ -679,8 +681,8 @@ document.addEventListener('click', e => {
   else if (act === 'rooms') go('wall', { from: 'home' });
   else if (act === 'home') go('home');
   else if (act === 'back-wall') go('wall');
-  else if (act === 'jigsaw') { if (S.view !== NOW) { toast('Bản nháp chỉ chơi thử được bức đang ghép dở ở màn chính'); return; } const n = +$('.grid-pick [aria-checked="true"]').dataset.n; go('play', { n, fresh: n !== 4 }); }
-  else if (act === 'words') toast('Words mode chưa dựng trong bản nháp này');
+  else if (act === 'jigsaw') { if (S.view !== NOW) { toast('Draft note: this draft plays only the painting on the home screen'); return; } const n = +$('.grid-pick [aria-checked="true"]').dataset.n; go('play', { n, fresh: n !== 4 }); }
+  else if (act === 'words') toast('Draft note: Words mode is not built in this draft');
   else if (act === 'themes') go('wall', { room: roomOf(NOW) });
   else if (act === 'next') nextPainting();
   else if (act === 'again') go('play', { n: P.N, fresh: true });

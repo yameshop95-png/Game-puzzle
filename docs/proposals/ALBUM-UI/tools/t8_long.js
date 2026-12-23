@@ -25,7 +25,7 @@
     setTimeout(function () {
       if (document.getElementById('stage').dataset.screen !== 'play') { L.push('play: not opened, the painting is not bought (Continue reads Store)'); console.log('T8LONG ' + L.join(' | ')); return; }
       var nm = $('p-name'), box = $('p-title'), br = box.getBoundingClientRect(), mr = $('mat').getBoundingClientRect();
-      L.push('play: screen=' + document.getElementById('stage').dataset.screen + ' whole name=' + (nm.textContent === name) + ' ' + getComputedStyle(nm).fontSize + ' [' + inside(nm, box) +
+      L.push('play: screen=' + document.getElementById('stage').dataset.screen + ' stage ' + document.getElementById('stage').clientWidth + 'x' + document.getElementById('stage').clientHeight + ' whole name=' + (nm.textContent === name) + ' ' + getComputedStyle(nm).fontSize + (box.classList.contains('nosub') ? ', line under the name dropped' : '') + ' [' + inside(nm, box) +
         ', clear of Back=' + clearOf(nm, '#p-back') + ', clear of Restart=' + clearOf(nm, '#p-restart') + ', header ends ' + Math.round(br.bottom) + ' board frame starts ' + Math.round(mr.top) +
         ' clear of board=' + (br.bottom <= mr.top) + ']');
       console.log('T8LONG ' + L.join(' | '));

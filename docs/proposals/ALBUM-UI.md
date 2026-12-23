@@ -63,6 +63,15 @@ tên tranh luôn hiện đủ ở mọi màn, tên dài xuống dòng và nhỏ 
 giữ cố định theo chỗ treo (câu 2); tai mảnh trên ô chữ nhật theo công thức của PLAY-1 §2.5 (câu 5).
 Câu 3 (khung bàn trên nền tối) và câu 4 (trần 1,50 với tranh dọc) giữ như cũ. Mục 13 ghi từng câu.
 
+**Hộp Restart ba dòng, "Settings" và bản soát `d61460b` (commit thứ mười một).** Ghi chép của phòng
+Game design lúc gần nửa đêm 23/12 (issue #2, 7993440410 và 7993753787) ghi hộp Restart hai dòng,
+không hỏi lại; bản soát `d61460b` (7993689995, R1) theo ghi chép đó. Lúc 7:34 sáng 24/12, khi được hỏi
+giữ kiểu nào, câu trả lời trong chat là "Ba dòng, có hỏi lại": hộp giữ như đã dựng (câu "Start this
+puzzle again?", rồi Keep playing, Restart, Settings), và hai ghi chép kia cũ hơn câu trả lời này. Cùng
+buổi sáng, "Settings" có chữ s được xác nhận cho mọi chỗ trong game (phòng Game design ghi ở
+8007657811); menu chính của bản nháp đổi "Setting" thành "Settings". Commit thứ mười một cũng sửa các
+mục khác của bản soát không cần Paul quyết (mục 14). Tất cả là lời trong chat, chưa phải §0 của Paul.
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -340,7 +349,8 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      bức tranh**; lúc 17:55 xác nhận bàn của nhóm tỉ lệ gốc là hình chữ nhật theo tỉ lệ tranh, cạnh
      dài tối đa 1,5 lần cạnh ngắn, game không cắt vuông thêm, nhóm `focal_crop` không đổi. Theo ghi
      nhận của phòng build trên issue #2, tranh dài quá 1,5 sẽ được cắt nhẹ ở khâu sản xuất nội dung.
-     Trong mười bức, không bức nào dài quá 1,5.
+     Trong mười bức, không bức nào dài quá 1,5. Riêng tranh dọc, trần 1,50 đo theo chiều nào thì để
+     sau (câu 4, mục 13; lúc 23:32 ngày 23/12).
    - Bản dựng thử từ commit thứ sáu: bốn bức tỉ lệ gốc (`a1p18`, `space_1_11`, `maps_1_21`,
      `maps_1_16`) chơi trên bàn chữ nhật cả bản in, lưới g×g ô chữ nhật; mảnh trong khay giữ hình ô
      (CROP-1 §2.4 mục 1, 2, 5). Tai mảnh: tới commit thứ chín co theo từng trục; từ commit thứ mười
@@ -384,9 +394,11 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      chơi. Restart hỏi "Start this puzzle again?" (có từ commit thứ tư). Trả lời trong chat 23/12 lúc
      22:44 đến 22:46: giữ hộp hỏi lại, thêm nút Settings, thứ tự Keep playing, Restart, Settings.
      Commit thứ tám dựng đúng như vậy (ảnh 17); Settings mở phần cài đặt của ván trong cùng hộp,
-     có Sound, Theme, Keep screen on và "Done". Menu chính ở màn chính (Store, Sound, Setting,
-     Privacy) giữ như cũ. PR #205 dùng một bảng nhỏ khác ("Chơi lại", "Cài đặt"); hai PR chưa
-     giống nhau ở chỗ này.
+     có Sound, Theme, Keep screen on và "Done". Menu chính ở màn chính (Store, Sound, Settings,
+     Privacy) giữ như cũ; từ commit thứ mười một ghi "Settings" có chữ s. Lúc 7:34 sáng 24/12, câu
+     trả lời trong chat giữ hộp ba dòng có hỏi lại, thay cho ghi chép hai dòng không hỏi lại của phòng
+     Game design lúc gần nửa đêm (mục 14, R1). PR #205 ở head `435577e` cũng dựng hộp ba dòng có hỏi
+     lại.
    - Vẫn chờ Paul: MENU-1 §2.5.1 và PLAY-1 §2.20(A) (Sound là một action riêng trên AppBar);
      "Restart" trong ván trái MENU-1 (PR #205 mục F2); Settings trong hộp Restart cũng là một
      mục menu trong ván.
@@ -553,7 +565,7 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
 
 ### G. Chưa dựng
 
-32. Màn ngang (câu trả lời 5 bỏ việc bắt buộc xoay ngang); Menu, Store, Setting, Sound (mới có
+32. Màn ngang (câu trả lời 5 bỏ việc bắt buộc xoay ngang); Menu, Store, Settings, Sound (mới có
     danh sách mục); chế độ Words; kéo thả thật; hành vi khi chạm tranh khoá và Masterpiece; luật cho
     "Next painting" khi bức kế là Masterpiece hoặc hết chủ đề (điểm 10); Masterpiece đang dở ở màn
     chính (điểm 7).
@@ -591,6 +603,22 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
+
+**Chạy lại ở commit thứ mười một ("Settings", chữ tiếng Anh trong khung game, tên dài ở cỡ A23), trên
+đúng bản sao trong PR (`prototype/`).** Cả loạt `tools/run7.sh` chạy lại ở 440×821 và đều qua như commit
+thứ mười. `run7.sh` nay nhận cỡ cửa sổ cho từng lượt chạy, và thêm hai lượt của `t8_long.js`:
+
+- Cỡ A23: cửa sổ 440×767 cho khung game 384×729 như bản soát (N4). Trước khi sửa, tên dài nhất (145 ký
+  tự) ở 12 px kết thúc ở 115, khung bàn bắt đầu ở 112, tức chạm vào khung 3 điểm. Nay thanh trên nhỏ
+  tiếp tới 11 px với dòng khít hơn: tên kết thúc ở 100, cách khung bàn 12. Nhãn màn chính ở cỡ này 13 px.
+- Máy nhỏ 360×740 (khung game 360×702): tên kết thúc ở 107, khung bàn ở 112. Ở 375×667 (khung
+  375×629): 100 và 112. Cách cuối cùng (bỏ dòng "NO. 38 · LANDSCAPES · 16 PIECES" dưới tên nếu 11 px
+  vẫn không vừa) chưa phải dùng ở cỡ nào đã thử.
+- Menu chính ghi "Settings"; không còn chữ "Setting" thiếu s trong bản dựng thử.
+- Trong khung game không còn chữ tiếng Việt: các ghi chú của bản nháp (Store, tranh khoá,
+  Masterpiece, Next painting, Words, màn ngang) nay bằng tiếng Anh và mở đầu bằng "Draft note"; khung
+  game mang `lang="en"`. Thanh công cụ của bản nháp ở trên cùng và bảng Tuỳ chọn vẫn bằng tiếng Việt
+  vì là công cụ xem nháp cho chủ dự án, không thuộc game.
 
 **Chạy lại ở commit thứ mười (tên đầy đủ, số theo chỗ treo, tai mảnh theo PLAY-1 §2.5), trên đúng
 bản sao trong PR (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều qua: đường nét
@@ -775,8 +803,8 @@ và thứ tư):
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
 - Hộp Restart nền tối mới có ở màn dọc; bản dựng thử không có màn ngang.
-- Tên rất dài ở 12 px trên nhãn màn chính mới xem trên máy tính; chưa xem trên điện thoại thật và với
-  chữ phóng to. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
+- Tên rất dài ở 12 px trên nhãn màn chính và 11 px trên thanh trên ở cỡ A23 mới xem trên máy tính;
+  chưa xem trên điện thoại thật và với chữ phóng to. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -797,7 +825,7 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười một. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
@@ -890,17 +918,17 @@ Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyế
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
 
-| Câu | Trả lời trong chat | Bản dựng thử ở commit thứ năm | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
+| Câu | Trả lời trong chat | Bản dựng thử (commit thứ năm đến thứ mười một) | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
 |---|---|---|---|---|
 | 1. Màn hoàn thành | Câu chuyện trước, nút sau khi đọc xong; nút Skip hiện sẵn từ đầu cho ai không muốn đọc; bấm Skip thì ba nút và "Time played" hiện ngay | Đã dựng: Skip có khung, hiện cùng câu chuyện; bấm là hiện ngay | | S4-05 C1, UI-3 §2.2 (1) |
 | 2. Next painting | Có nút; bức kế chưa mua thì bấm vào mở Store mua gói Level | Đã dựng; Masterpiece hoặc hết chủ đề thì về phòng tranh | Bức kế là Masterpiece hoặc đã giải | UI-3, INSET-1 (10) |
 | 3. Hình học màn chơi | Theo PR #205 | Giữ như đang dựng (69, 356, 64) | | PLAY-1 §2.17, §2.20(C)(D) (3) |
-| 4. 54 tranh tỉ lệ gốc | Theo khuôn ô đang có; sau đó: màn hoàn thành hiện cả bức tranh, và bàn nhóm tỉ lệ gốc là chữ nhật theo tỉ lệ tranh, cạnh dài tối đa 1,5 lần cạnh ngắn | Đã dựng: bàn chữ nhật cho bốn bức tỉ lệ gốc; nhóm `focal_crop` giữ bàn vuông; cả mười bức hiện cả bản in lúc 100% | | CROP-1 §2.4 chưa ghi trần 1,5; nay khớp PLAY-1 §2.8 (2) |
+| 4. 54 tranh tỉ lệ gốc | Theo khuôn ô đang có; sau đó: màn hoàn thành hiện cả bức tranh, và bàn nhóm tỉ lệ gốc là chữ nhật theo tỉ lệ tranh, cạnh dài tối đa 1,5 lần cạnh ngắn; riêng tranh dọc, trần đo theo chiều nào thì để sau (mục 13, câu 4) | Đã dựng: bàn chữ nhật cho bốn bức tỉ lệ gốc; nhóm `focal_crop` giữ bàn vuông; cả mười bức hiện cả bản in lúc 100% | | CROP-1 §2.4 chưa ghi trần 1,5; nay khớp PLAY-1 §2.8 (2) |
 | 5. Panorama | Bỏ bắt buộc xoay ngang, bỏ hẳn bốn bức, thay bằng bốn bức khác; Masterpiece thay bằng Masterpiece | Chưa đổi tranh nào, chờ danh sách thay được duyệt | Bốn bức thay, Paul duyệt | PLAY-1 §2.11, CROP-1 §2.4 (9) |
 | 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá | Đã dựng màn chính có ổ khoá | | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |
 | 8. Khay | Đổi sang thanh treo | Giữ thanh treo | | PLAY-1 §2.19 (8) |
-| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối | Đã dựng; Settings mở phần cài đặt (có Sound) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
+| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối. Lúc 7:34 sáng 24/12: giữ ba dòng, có hỏi lại | Đã dựng; Settings mở phần cài đặt (có Sound) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
 | 10. Dấu đã giải | Đổi sang ảnh cáo | Giữ ảnh cáo | | UI-3 §2.4 (12) |
 | 11. Tường nâu đậm khi Sáng | Nhận | Giữ | | (20) |
 | 12. Tiến độ ở màn chính | Giữ ý "mảnh cuối" | Giữ | | (25) |
@@ -959,3 +987,26 @@ lời trong chat, chưa phải §0 của Paul, và các điểm đổi contract 
 | 3. Khung bàn (gỗ 2 px, chỉ đồng 1 px) có đủ rõ trên nền tối không? | Giữ như cũ | Không đổi |
 | 4. Trần 1,50 với tranh dọc đo theo chiều nào? | Để sau, không đổi | Không đổi; vẫn chờ Paul cùng CROP-1 §2.4 |
 | 5. Tai mảnh trên ô chữ nhật: co theo từng trục, hay theo PLAY-1 §2.5? | Theo công thức của PLAY-1 §2.5, như PR #205 đang đổi theo | Đã dựng: `u = căn(rộng × cao)`, tai sâu `0,20u` ở cả bốn cạnh (mục 5, mục 7) |
+
+## 14. Bản soát `d61460b` của phòng Game design (issue #2, comment 7993689995)
+
+Bản soát kết luận CHỈNH với 10 mục. Nó theo ghi chép hai dòng, không hỏi lại cho hộp Restart (7993440410),
+nhưng câu trả lời trong chat lúc 7:34 sáng 24/12 sau đó giữ ba dòng có hỏi lại. Các mục còn lại được
+sửa ở commit thứ mười một vì không cần Paul quyết, theo lời trong chat buổi sáng 24/12; đây không phải
+§0 của Paul.
+
+| Mục | Bản soát nói | Xử lý ở commit thứ mười một |
+|---|---|---|
+| R1 | Hộp Restart vẫn có câu hỏi và ba dòng, trái ghi chép hai dòng | Giữ như đã dựng: câu trả lời 7:34 sáng 24/12 là "Ba dòng, có hỏi lại"; ghi chép kia cũ hơn. `t6_restart.js` và `t9_settings.js` giữ nguyên |
+| R2 | Tài liệu không nói kiểu nào được xác nhận | Đã ghi ở phần mở đầu, mục 5 điểm 4 và mục 11 câu 9 |
+| R3 | Hàng câu 9 ở mục 11 có sáu ô trong bảng năm cột | Đã sửa |
+| R7 | Trần 1,50 với tranh dọc "để sau" chưa ghi ở mục 5 điểm 2 và mục 11 câu 4 | Đã ghi ở cả hai chỗ |
+| N3 | Cột ở mục 11 ghi "commit thứ năm" | Đã đổi thành "commit thứ năm đến thứ mười một" |
+| N4 | Ở cỡ A23 (384×729) tên dài có thể đè khung bàn | Đo thật: có chạm 3 điểm. Đã sửa: thanh trên nhỏ tiếp tới 11 px; nay cách khung bàn 12 (mục 7) |
+| N5 | Ghi chú trong khung game còn tiếng Việt; thanh công cụ và `lang="vi"` | Đã sửa trong khung game (tiếng Anh, "Draft note", `lang="en"`); thanh công cụ bản nháp giữ tiếng Việt vì không thuộc game |
+| R4, R5, R6 | Tên đủ, tai mảnh, mục 13 | Bản soát xác nhận đã đạt |
+| F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; chờ Paul |
+
+Hai câu hỏi của bản soát: câu 1 (chạm Restart xoá ván ngay hay hỏi lại) đã có câu trả lời lúc 7:34
+(hỏi lại). Câu 2: "Settings" có chữ s đã được xác nhận; chữ tiếng Anh chính thức cho nhãn "Chơi lại"
+vẫn chưa ai chốt, bản dựng thử đang dùng "Restart".

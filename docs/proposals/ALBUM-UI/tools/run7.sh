@@ -2,8 +2,8 @@
 # Round 7 checks at 440x821, run from the tools folder with shot.py beside it.
 # Usage: run7.sh BASE_URL OUT_DIR [SERVER_LOG]   (BASE_URL ends with /index.html; OUT_DIR an absolute path)
 B="$1"; O="$2"; LOG="$3"; mkdir -p "$O"; cd "$(dirname "$0")"
-run() { # name url wait script
-  xvfb-run -a /usr/bin/python3.12 shot.py "$2" 440 821 "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
+run() { # name url wait script [width height]   (default 440x821; 440x767 gives the A23's 384x729 game frame)
+  xvfb-run -a /usr/bin/python3.12 shot.py "$2" "${5:-440}" "${6:-821}" "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
   local e; e=$(grep -cE "jsErr|JS ERROR|TypeError|ReferenceError" "$O/$1.log")
   echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|T10[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
 }
@@ -40,6 +40,8 @@ for k in 1 2 3 4 5 6 7 8 9 10; do run "home$k" "$B?still=1&pick=$k" 2600 "$(cat 
 run long    "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)"
 run longl   "$B?still=1&pick=1"                   5600 "$(cat t8_long.js)"
 run longd   "$B?still=1&pick=1&pack=1&skin=dark"  5600 "$(cat t8_long.js)"
+run longa23 "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)" 440 767
+run longs   "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)" 360 740
 for k in 4 5 8; do run "knob$k" "$B?s=play&pick=$k&pack=1" 1600 "$(cat t10_knob.js)"; done
 run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js)"
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
