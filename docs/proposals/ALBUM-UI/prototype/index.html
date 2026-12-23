@@ -51,11 +51,13 @@
     <div class="puz" id="puz" aria-hidden="true"></div>
     <i class="frame-sh" id="frame-sh" aria-hidden="true"></i>
     <i class="puz-glint" id="puz-glint" aria-hidden="true"></i>
+    <i class="home-veil" id="home-veil" aria-hidden="true"></i>
     <button class="puz-hit" id="puz-hit" type="button" data-act="continue" tabindex="-1" aria-hidden="true"></button>
     <div class="light" id="light" aria-hidden="true">
       <i class="vig"></i><i class="pool"></i><i class="beam b1"></i><i class="beam b2"></i>
       <b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b>
     </div>
+    <span class="lockdisc home-lock" id="home-lock" aria-hidden="true"></span>
     <i class="dark" id="dark" aria-hidden="true"></i>
     <h1 class="wm plate" id="wm"><span>PaperFox</span></h1>
     <button class="hm-menu plate" id="hm-menu" type="button" aria-label="Menu" data-act="menu">
@@ -68,7 +70,8 @@
         <h2 class="title ink-in" id="h-title"></h2>
         <p class="by ink-in" id="h-by"></p>
         <div class="prog ink-in"><span class="scale" id="h-scale" role="img" aria-label="5 of 16 pieces"></span><span class="pc" aria-hidden="true"><b>5</b> of 16 pieces</span></div>
-        <button class="cta ink-in" type="button" data-act="continue">Continue <svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1l5 5-5 5"/></svg></button>
+        <div class="lockline ink-in" id="h-lock" hidden><span class="lockdisc mini" aria-hidden="true"></span><span>Level 1 Pack</span></div>
+        <button class="cta ink-in" type="button" data-act="continue"><span id="h-cta">Continue</span> <svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h19M15 1l5 5-5 5"/></svg></button>
       </div>
       <button class="foxbtn" type="button" data-act="continue" tabindex="-1" aria-hidden="true">
         <span class="fox" id="fox">
@@ -135,8 +138,11 @@
   <!-- ============ PLAY + FINISH (one screen, as in PR 205) ============ -->
   <section class="screen" id="play" aria-label="Jigsaw" hidden>
     <div class="p-title" id="p-title"><b id="p-name"></b><span id="p-sub">LANDSCAPES · 16 PIECES</span></div>
-    <button class="disc small menu-btn" id="p-menu" type="button" aria-label="Menu" data-act="menu-play">
-      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 10h16M7 15h16M7 20h16"/></svg>
+    <button class="disc small menu-btn" id="p-back" type="button" aria-label="Back to themes" data-act="themes">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M18.5 6.5l-8.5 8.5 8.5 8.5"/></svg>
+    </button>
+    <button class="disc small menu-btn" id="p-restart" type="button" aria-label="Restart" data-act="ask-restart">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M22.7 11.9A8.5 8.5 0 1 0 19.9 22.5"/><path d="M17.6 12.2h5.6V6.6"/></svg>
     </button>
 
     <div class="mat" id="mat">
@@ -191,12 +197,7 @@
     </article>
 
     <div class="menu-sheet small" id="menu-play" hidden>
-      <ul id="mp-rows">
-        <li class="row"><b>Sound</b><em>On</em></li>
-        <li class="row"><button type="button" data-act="themes">Back to themes</button></li>
-        <li class="row"><button type="button" data-act="ask-restart">Restart</button></li>
-      </ul>
-      <ul id="mp-ask" hidden>
+      <ul id="mp-ask">
         <li class="row note">Start this puzzle again?</li>
         <li class="row"><button type="button" data-act="again">Restart</button></li>
         <li class="row"><button type="button" data-act="keep">Keep playing</button></li>

@@ -111,6 +111,15 @@ img{display:block;max-width:100%}
 .lockdisc svg{width:20px;height:20px;fill:#2E2620}
 .lockdisc.mini{position:relative;left:auto;top:auto;margin:0;width:28px;height:28px;flex:none}
 .lockdisc.mini svg{width:16px;height:16px}
+/* a painting that is not bought keeps the game's lock look on the home screen too: the same veil and disc as on the wall */
+.home-veil{position:absolute;z-index:3;display:none;pointer-events:none;background:#140F0A;opacity:.4}
+.lockdisc.home-lock{display:none;z-index:4;width:48px;height:48px;margin:-24px 0 0 -24px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.lockdisc.home-lock svg{width:26px;height:26px}
+#home.locked .home-veil{display:block}
+#home.locked .lockdisc.home-lock{display:grid}
+#home.locked .prog{display:none}
+.lockline{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;font-weight:700;color:var(--ink)}
+.lockline[hidden]{display:none}
 
 /* ---------- HOME ---------- */
 #home{display:block}
@@ -208,7 +217,7 @@ img{display:block;max-width:100%}
 #stage.intro-0 .hp .fl,#stage.intro-1 .hp .fl{will-change:transform}
 #stage.intro-0 .hp .bk{opacity:1}
 #stage.intro-0 .hp .ft{opacity:0}
-#stage.intro-0 .ink-in{opacity:0}
+#stage.intro-0 .ink-in{opacity:0} #stage.intro-0 #home.locked .home-veil,#stage.intro-0 #home.locked .lockdisc.home-lock{opacity:0}
 #stage.intro-0 .dark{opacity:.9}
 #stage.intro-0 .beam,#stage.intro-0 .light .pool,#stage.intro-0 .light .vig{opacity:0;animation:none}
 #stage.intro-0 .light b{animation:none}
@@ -225,7 +234,7 @@ img{display:block;max-width:100%}
 #stage.intro-1 .puz-glint::after{animation:glint 1150ms 2150ms ease-in-out both}
 #stage.intro-1 .ink-in{animation:inkin 520ms var(--settle) both}
 #stage.intro-1 .eyebrow.ink-in{animation-delay:1900ms} #stage.intro-1 .title.ink-in{animation-delay:1980ms}
-#stage.intro-1 .by.ink-in{animation-delay:2070ms} #stage.intro-1 .prog.ink-in{animation-delay:2150ms}
+#stage.intro-1 .by.ink-in{animation-delay:2070ms} #stage.intro-1 .prog.ink-in{animation-delay:2150ms} #stage.intro-1 .lockline.ink-in{animation-delay:2150ms}
 #stage.intro-1 .cta.ink-in{animation-delay:2230ms} #stage.intro-1 .archive.ink-in{animation-delay:2360ms}
 #stage.intro-1 .leaf{animation:hop 620ms 2750ms cubic-bezier(.3,.7,.3,1) both}
 @keyframes lights{0%{opacity:.9}10%{opacity:.5}17%{opacity:.84}30%{opacity:.42}38%{opacity:.6}100%{opacity:0}}
@@ -253,6 +262,8 @@ img{display:block;max-width:100%}
 @keyframes face-b{0%,50%{opacity:1}50.01%,100%{opacity:0}}
 @keyframes shd{0%{opacity:0;transform:translate(0,0) scale(.8)}24%{opacity:.55;transform:translate(3px,12px) scale(1.16)}76%{opacity:.5;transform:translate(3px,11px) scale(1.12)}92%,100%{opacity:0;transform:translate(0,0) scale(.85)}}
 @keyframes glint{0%{transform:translateX(-72%);opacity:0}25%{opacity:1}100%{transform:translateX(72%);opacity:0}}
+#stage.intro-1 #home.locked .lockdisc.home-lock{animation:fadein 420ms 1900ms both} #stage.intro-1 #home.locked .home-veil{animation:veilin 520ms 1800ms both}
+@keyframes veilin{from{opacity:0}to{opacity:.4}}
 @keyframes inkin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes hop{0%{transform:translate(0,0) rotate(0)}40%{transform:translate(-2px,-9px) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}
 /* the last piece on its way from the fox to the gap */
@@ -364,8 +375,8 @@ img{display:block;max-width:100%}
 .p-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
 .p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
-#p-menu{width:48px;height:48px}
-#p-menu svg{width:20px;height:20px}
+#p-back,#p-restart{width:48px;height:48px}
+#p-back svg,#p-restart svg{width:24px;height:24px}
 .mat{background:var(--paper-hi);transform-origin:0 0;
   box-shadow:0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
 #stage[data-skin="dark"] .mat{box-shadow:0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
@@ -434,15 +445,16 @@ img{display:block;max-width:100%}
 .s-fade{position:absolute;left:1px;right:1px;bottom:1px;height:58px;background:linear-gradient(180deg,transparent,var(--paper-hi) 62%);pointer-events:none;display:grid;place-items:end center;padding-bottom:5px;opacity:0;transition:opacity .35s}
 .s-fade svg{width:20px;height:12px;fill:none;stroke:var(--copper);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:nod 1600ms ease-in-out infinite}
 @keyframes nod{50%{transform:translateY(4px)}}
-.skip{position:absolute;right:16px;bottom:10px;height:30px;padding:0 4px;font:700 13px/30px var(--body);color:var(--ink);border-bottom:1.5px solid var(--ink);opacity:0;transition:opacity .35s}
+.skip{position:absolute;right:14px;bottom:9px;height:34px;padding:0 12px;font:700 14px/31px var(--body);color:var(--ink);background:var(--paper-hi);border:1.5px solid var(--ink);border-radius:2px;opacity:1;transition:opacity .35s}
 .skip::before{content:"";position:absolute;inset:-9px -8px}
-.story.ready .s-fade,.story.ready .skip{opacity:1}
+.story.ready .s-fade{opacity:1}
 .story.rev .s-fade,.story.rev .skip{opacity:0;pointer-events:none}
 .story.rev .s-end{visibility:visible}
 .story.rev .tailpiece{animation:stamp 520ms 40ms cubic-bezier(.2,1.3,.4,1) both}
 .story.rev .time{animation:inkin 500ms 96ms both}
 .story.rev .s-end .btn-ink{animation:rise 460ms 176ms var(--settle) both}
 .story.rev .s-pair{animation:inkin 480ms 320ms both}
+.story.quick.rev .tailpiece,.story.quick.rev .time,.story.quick.rev .s-end .btn-ink,.story.quick.rev .s-pair{animation-duration:200ms;animation-delay:0ms}
 @keyframes stamp{0%{opacity:0;transform:scale(1.35)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 

@@ -45,7 +45,7 @@ const TURN = ['landscapes_1_13', 'a1p5', 'landmarks_1_11', 'maps_1_21', 'space_1
 const TURN_KEY = 'pf-home-turn';
 let NOW = TURN[0];
 const itemsOf = id => Object.values(D).filter(p => p.theme === id).sort((a, b) => a.pos - b.pos);
-const isOpen = p => !p.mp && (S.pack || p.pos <= FREE || p.id === NOW);
+const isOpen = p => !p.mp && (S.pack || p.pos <= FREE);
 const roomOf = id => ROOMS.findIndex(r => r.id === D[id].theme);
 const S = { room: roomOf(NOW), pack: false, view: NOW };
 const shortTitle = id => (PK[id] && PK[id].short) || D[id].title;
@@ -82,9 +82,16 @@ function piecePath(ctx, s, t) {
 const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
 const backImg = new Image(); backImg.src = 'img/back.webp';
 /* put a painting on the table: pictures, the home label, the play header and the story all follow it */
+/* a painting that is not bought shows dimmed with the lock on the home screen too, and Continue becomes the way to the Store */
+const nowLocked = () => !isOpen(D[NOW]);
+const storeNote = () => toast('Tranh chưa mua: game mở Store để mua gói Level 1');
+function syncLock() {
+  const lk = nowLocked(); $('#home').classList.toggle('locked', lk); $('#h-lock').hidden = !lk; $('#h-cta').textContent = lk ? 'Store' : 'Continue';
+  $('#home-lock').innerHTML = KEYHOLE; $('#h-lock .lockdisc').innerHTML = KEYHOLE;
+}
 function setNow(id) {
   if (!PK[id]) id = TURN[0];
-  NOW = id; S.view = id; const p = D[id], k = roomOf(id);
+  NOW = id; S.view = id; syncLock(); const p = D[id], k = roomOf(id);
   heroImg.src = `img/h-${id}.webp`; img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
   $('#h-eyebrow').textContent = `Room ${ROMAN[k]} · ${ROOMS[k].name}`; $('#h-title').textContent = shortTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
   $('#p-name').textContent = shortTitle(id); $('#s-title').textContent = p.title; $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
@@ -168,7 +175,7 @@ function buildHero() {
   const wm = $('#wm'), ws = $('span', wm), pw = 2 * G.cell;
   put(wm, F, F, pw, G.cell); put($('#hm-menu'), F + (G.cols - 1) * G.cell, F, G.cell, G.cell);
   wm.style.fontSize = '30px'; const tw = ws.getBoundingClientRect().width; if (tw > pw - 11) wm.style.fontSize = (30 * (pw - 11) / tw).toFixed(2) + 'px';
-  ['#light', '#puz-glint', '#frame-sh'].forEach(q => put($(q), F, F, G.iw, G.ph));
+  ['#light', '#puz-glint', '#frame-sh', '#home-veil'].forEach(q => put($(q), F, F, G.iw, G.ph)); put($('#home-lock'), F + G.iw / 2, F + G.ph / 2);
   put($('#puz-hit'), F, F + G.cell, G.iw, G.ph - G.cell);
   const tb = $('#table'); tb.style.top = G.fh + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min(G.H - G.fh - 46 - 20, G.W * .46), 132, 232)) + 'px');
   $('#h-scale').innerHTML = scaleSVG(16, 5); fitTitle();
@@ -271,7 +278,7 @@ function buildWall(enter, dir) {
   for (const r of L.rows) {
     const wsum = r.row.reduce((a, p) => a + p.ar * r.h, 0) + 8 * (r.row.length - 1); let x = r.last ? (Wd - wsum) / 2 : 0;
     for (const p of r.row) {
-      const w = p.ar * r.h, open = isOpen(p), solved = SOLVED.has(p.id), now = p.id === NOW;
+      const w = p.ar * r.h, open = isOpen(p), solved = SOLVED.has(p.id), now = p.id === NOW && open;
       const say = p.mp ? `${p.pos}. Masterpiece` : `${p.pos}. ${p.title}${solved ? ', restored' : now ? ', in progress' : open ? '' : ', locked'}`;
       const st = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${r.h.toFixed(1)}px;--i:${i}`;
       if (open) pools += `<i class="pool" style="left:${(x - w * .2).toFixed(1)}px;top:${(y - r.h * .42).toFixed(1)}px;width:${(w * 1.4).toFixed(1)}px;height:${(r.h * 1.62).toFixed(1)}px;--i:${i}"></i>`;
@@ -361,7 +368,7 @@ function geom() {
 function layoutPlay() {
   const G = P.G = geom();
   put($('#p-title'), 52, G.st, G.W - 104, 52); fitName();
-  put($('#p-menu'), G.W - 8 - 48 + 4, G.st + 2);
+  put($('#p-back'), 4, G.st + 2); put($('#p-restart'), G.W - 8 - 48 + 4, G.st + 2);
   put($('#mat'), G.matX, G.matY, G.mat, G.mat);
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
   for (const c of [b, hc]) { c.width = Math.round(G.board * dpr); c.height = Math.round(G.board * dpr); c.style.width = G.board + 'px'; c.style.height = G.board + 'px'; }
@@ -482,7 +489,7 @@ function resetPlay(n, fresh) {
   $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
   const pl = $('#play'); pl.classList.remove('is-done');
   for (const q of ['#mat', '#badge', '#tray', '#c-prev', '#c-hint', '#story']) { const e = $(q); e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = ''; }
-  const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
+  const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev', 'quick'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
   layoutPlay(); clearHint(); drawBoard(); buildTray(); drawBadge();
   finT.forEach(clearTimeout); finT = [];
   /* the pieces swing once as the rail comes to rest */
@@ -522,13 +529,13 @@ function storyOpen() {
   const sb = $('#s-body'), tx = $('#s-text'); tx.style.paddingBottom = '46px';
   const over = sb.scrollHeight - sb.clientHeight; if (over < 60) tx.style.paddingBottom = (46 + 60 - Math.max(0, over)) + 'px';
 }
-function reveal() {
+function reveal(now) {   /* now: Skip shows Time played and the three buttons at once */
   const st = $('#story'), sb = $('#s-body'); if (st.classList.contains('rev') || !P.done) return;
-  st.classList.add('rev'); $('#s-text').style.paddingBottom = '0px'; $('#s-end').style.display = 'flex'; st._lock = performance.now() + 800;
-  requestAnimationFrame(() => sb.scrollTo({ top: sb.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }));
+  st.classList.toggle('quick', !!now); st.classList.add('rev'); $('#s-text').style.paddingBottom = '0px'; $('#s-end').style.display = 'flex'; st._lock = performance.now() + 800;
+  requestAnimationFrame(() => sb.scrollTo({ top: sb.scrollHeight, behavior: now || reduce() ? 'auto' : 'smooth' }));
 }
 $('#s-body').addEventListener('scroll', e => { const sb = e.currentTarget; if ($('#story').classList.contains('ready') && sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 6) reveal(); });
-$('#skip').addEventListener('click', () => { const sb = $('#s-body'); sb.scrollTo({ top: sb.scrollHeight, behavior: reduce() ? 'auto' : 'smooth' }); setTimeout(reveal, reduce() ? 0 : 380); });
+$('#skip').addEventListener('click', () => reveal(true));
 
 $('#well').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) place(+s.dataset.i, s); });
 let lastSL = 0;
@@ -557,7 +564,15 @@ $('#b-hint').addEventListener('click', () => {
 let toastT = 0;
 function toast(msg) { let t = $('#toast'); if (!t) { t = el('p'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:absolute;left:12px;right:12px;bottom:14px;z-index:30;margin:0;padding:10px 12px;background:#0E0A07;color:#F1E6CF;font:400 13.5px/1.4 Atkinson,Arial,sans-serif;border-radius:3px;text-align:center;box-shadow:0 0 0 1px rgba(241,230,207,.25)'; stage.appendChild(t); }
   t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
-function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); $('#mp-rows').hidden = false; $('#mp-ask').hidden = true; }
+function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); }
+/* "Next painting": the next print of the same theme in manifest order, through the same door as a tap on the wall.
+   Not bought: the Store. After the last print of a theme, or when the next one is a Masterpiece, there is no rule yet: back to the room. */
+function nextPainting() {
+  const list = itemsOf(D[NOW].theme), nx = list[list.findIndex(p => p.id === NOW) + 1];
+  if (!nx || nx.mp) { go('wall', { room: roomOf(NOW) }); toast(nx ? 'Next painting: bức kế là Masterpiece, chưa có luật; bản nháp quay về phòng tranh' : 'Next painting: hết chủ đề, chưa có luật; bản nháp quay về phòng tranh'); }
+  else if (!isOpen(nx)) storeNote();
+  else go('view', { id: nx.id });
+}
 let cur = 'home', navTok = 0;
 function show(id) { navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
 function swap(id, ms) {
@@ -596,18 +611,18 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) { if (!e.target.closest('.menu-sheet')) closeMenus(); return; }
   const act = a.dataset.act;
   if (a.closest('#s-end') && $('#story')._lock > performance.now()) return;
-  if (act === 'continue') { if (performance.now() - swiped < 350 || cur !== 'home') return; if (introOn() && !a.classList.contains('cta')) return; giveLast(); }
+  if (act === 'continue') { if (performance.now() - swiped < 350 || cur !== 'home') return; if (introOn() && !a.classList.contains('cta')) return; if (nowLocked()) { storeNote(); return; } giveLast(); }
   else if (act === 'rooms') go('wall', { from: 'home' });
   else if (act === 'home') go('home');
   else if (act === 'back-wall') go('wall');
   else if (act === 'jigsaw') { if (S.view !== NOW) { toast('Bản nháp chỉ chơi thử được bức đang ghép dở ở màn chính'); return; } const n = +$('.grid-pick [aria-checked="true"]').dataset.n; go('play', { n, fresh: n !== 4 }); }
   else if (act === 'words') toast('Words mode chưa dựng trong bản nháp này');
-  else if (act === 'themes' || act === 'next') { go('wall', { room: roomOf(NOW) }); if (act === 'next') toast('Next painting: game mở tranh kế tiếp, bản nháp quay về phòng tranh'); }
+  else if (act === 'themes') go('wall', { room: roomOf(NOW) });
+  else if (act === 'next') nextPainting();
   else if (act === 'again') go('play', { n: P.N, fresh: true });
-  else if (act === 'ask-restart') { $('#mp-rows').hidden = true; $('#mp-ask').hidden = false; e.stopPropagation(); }
+  else if (act === 'ask-restart') { const m = $('#menu-play'), was = m.hidden; closeMenus(); m.hidden = !was; e.stopPropagation(); }
   else if (act === 'keep') closeMenus();
   else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.hidden = !was; e.stopPropagation(); }
-  else if (act === 'menu-play') { const m = $('#menu-play'), was = m.hidden; closeMenus(); m.hidden = !was; e.stopPropagation(); }
 });
 $$('.grid-pick button').forEach(b => b.addEventListener('click', () => $$('.grid-pick button').forEach(o => o.setAttribute('aria-checked', o === b ? 'true' : 'false'))));
 $('#go').addEventListener('change', e => { const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
@@ -623,7 +638,7 @@ const sheet = $('#sheet'), more = $('#more'), openSheet = v => { sheet.hidden = 
 more.addEventListener('click', () => openSheet(sheet.hidden)); $('#sheet-x').addEventListener('click', () => openSheet(false));
 const seg1 = (attr, b) => $$(`[data-${attr}]`, sheet).forEach(o => o.classList.toggle('on', o === b));
 $$('[data-skin]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.skin = b.dataset.skin; seg1('skin', b); if (cur === 'play') { drawBoard(); drawBadge(); } if (cur === 'home') { buildHero(); freeBacks(); } else HG = null; }));
-$$('[data-pack]', sheet).forEach(b => b.addEventListener('click', () => { S.pack = b.dataset.pack === '1'; seg1('pack', b); if (cur === 'wall') buildWall(true); }));
+$$('[data-pack]', sheet).forEach(b => b.addEventListener('click', () => { S.pack = b.dataset.pack === '1'; seg1('pack', b); syncLock(); if (cur === 'wall') buildWall(true); }));
 $$('[data-tray]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.tray = b.dataset.tray; seg1('tray', b); if (cur === 'play' && !P.done) { buildTray(); swing(7); } }));
 
 const tooShort = () => { $('#turn').hidden = stage.clientHeight >= 540; }; tooShort();
