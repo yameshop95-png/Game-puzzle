@@ -1,5 +1,6 @@
 # Round 2 assets for the PaperFox draft. Reads the game repo (read-only) and writes into the draft folder.
-# usage: python3 prep2.py <repo> <out>
+# usage: python3 -I prep2.py <repo> <out>
+# Order for a rebuild from an empty folder: prep1.py, prep2.py, prep4.py (each can also run alone).
 import json, sys, os, random, math
 from PIL import Image, ImageFilter, ImageChops, ImageDraw
 
@@ -7,7 +8,7 @@ repo, out = sys.argv[1], sys.argv[2]
 m = json.load(open(repo + '/content/manifest.json'))
 by = {p['image_id']: p for p in m}
 sp = repo + '/assets/splash/'
-os.makedirs(out + '/img', exist_ok=True)
+os.makedirs(out + '/img', exist_ok=True); os.makedirs(out + '/js', exist_ok=True)
 
 def path(i):
     p = by[i]; return f"{repo}/content/packs/{p['theme']}/1/{i}/play.webp"

@@ -190,6 +190,7 @@ img{display:block;max-width:100%}
 .cta::after{content:"";position:absolute;inset:3px;border:1px solid var(--on-ink);opacity:.32;border-radius:1px}
 .cta svg{width:22px;height:12px;fill:none;stroke:var(--on-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .cta:active{opacity:.82}
+.cta::before{content:"";position:absolute;inset:-1px 0}
 .foxbtn{grid-column:2;align-self:center;width:var(--foxw,176px);height:var(--foxw,176px);margin:12px -8px 0 0;position:relative}
 .fox{display:block;position:absolute;inset:0}
 .fox-body{position:absolute;inset:0;width:100%;height:100%;transform-origin:46% 86%;animation:breathe 4400ms ease-in-out infinite alternate}
@@ -353,6 +354,8 @@ img{display:block;max-width:100%}
 .menu-sheet.small .row:first-child{border-top:0}
 .menu-sheet.small .row button{width:100%;min-height:48px;font:700 15px/1 var(--body)}
 .menu-sheet.small em{font-style:normal;color:#51402F;font-weight:400}
+.menu-sheet ul[hidden]{display:none}
+.menu-sheet.small .row.note{font-weight:400;color:#51402F;justify-content:flex-start}
 
 /* ---------- PLAY ---------- (positions are set in app.js from PR 205's layout maths) */
 #play{display:block}
@@ -398,6 +401,7 @@ img{display:block;max-width:100%}
 #stage[data-skin="dark"][data-tray="paper"] .well{box-shadow:inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(241,230,207,.2)}
 .key{position:absolute;width:52px;height:38px;border-radius:2px;box-shadow:inset 0 0 0 1.5px var(--ink);display:grid;place-items:center}
 .key svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.key::before{content:"";position:absolute;inset:-5px 0}
 .key:active{background:var(--card)}
 .key.end{opacity:.35}
 .sbar{position:absolute;height:6px;border-radius:1px;background:rgba(var(--shade),.2)}

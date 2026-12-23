@@ -185,7 +185,7 @@ function intro(play, hold) {
   const was = introOn();
   introT.forEach(clearTimeout); introT = []; idleStop();
   stage.classList.remove('intro-0', 'intro-1');
-  if (!play || reduce()) { if (was) freeBacks(); if (cur === 'home' && !giving) idleStart(); return; }
+  if (!play || reduce()) { stage.classList.remove('force'); if (was) freeBacks(); if (cur === 'home' && !giving) idleStart(); return; }
   buildHero();
   stage.classList.add('intro-0');
   void stage.offsetWidth;
@@ -194,7 +194,7 @@ function intro(play, hold) {
 function introRun() {
   if (!stage.classList.contains('intro-0') || introT.length) return;
   introT.push(setTimeout(() => { stage.classList.remove('intro-0'); stage.classList.add('intro-1'); }, INTRO_DARK));
-  introT.push(setTimeout(() => { stage.classList.remove('intro-1'); freeBacks(); idleStart(); }, INTRO_DARK + INTRO_RUN));
+  introT.push(setTimeout(() => { stage.classList.remove('intro-1', 'force'); freeBacks(); idleStart(); }, INTRO_DARK + INTRO_RUN));
 }
 
 /* at rest, now and then one piece turns over to show its back and turns again */
@@ -222,7 +222,7 @@ function idleFlip() {
 let giving = false;
 function resetHome() { giving = false; const h = $('#home'); h.classList.remove('giving', 'given'); $$('.lastfly', h).forEach(f => f.remove()); }
 function giveLast() {
-  if (giving) return; const home = $('#home'), leaf = $('#leaf');
+  if (giving) return; stage.classList.remove('force'); const home = $('#home'), leaf = $('#leaf');
   if (reduce() || !home.animate || !HG) { go('play'); return; }
   intro(false); giving = true; idleStop();
   const G = HG, S2 = G.cell + 2 * G.m, fx = G.F + GAP.x * G.cell - G.m, fy = G.F + GAP.y * G.cell - G.m, lr = rectIn(leaf), k0 = .8;
@@ -476,19 +476,20 @@ function place(i, slot) {
 }
 function resetPlay(n, fresh) {
   P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.seam = 1; cancelAnimationFrame(seamRaf);
-  P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size;
+  P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size; $('#badge-say').textContent = `${P.shown} of ${n * n} pieces placed`;
   P.order = trayOrder();
   $('#p-sub').textContent = `${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `${n * n} pieces · finished`;
   $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
   const pl = $('#play'); pl.classList.remove('is-done');
   for (const q of ['#mat', '#badge', '#tray', '#c-prev', '#c-hint', '#story']) { const e = $(q); e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = ''; }
   const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
-  layoutPlay(); drawBoard(); buildTray(); drawBadge();
+  layoutPlay(); clearHint(); drawBoard(); buildTray(); drawBadge();
   finT.forEach(clearTimeout); finT = [];
   /* the pieces swing once as the rail comes to rest */
   if (stage.dataset.tray === 'rail' && !reduce()) { const w = $('#well'); w.style.setProperty('--sw', '8deg'); requestAnimationFrame(() => requestAnimationFrame(() => w.style.setProperty('--sw', '0deg'))); }
 }
 
+function clearHint() { if (hintOn) { clearTimeout(hintOn); hintOn = 0; } const c = $('#hintc'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
 /* 100%: the order and timings of PR 205's finish */
 let finT = [], seamRaf = 0;
 function meltSeams(dur) {
@@ -503,7 +504,7 @@ function finish(instant) {
   const G = P.G, ms = instant || reduce() ? 1 : 0, E = 'cubic-bezier(.3,.7,.3,1)';
   const sec = Math.max(1, Math.round((performance.now() - P.t0) / 1000));
   $('#s-time').textContent = instant ? '12:34' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-  $('#play').classList.add('is-done');
+  $('#play').classList.add('is-done'); clearHint();
   meltSeams(ms ? 0 : 500);
   const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
   T('#mat', `transform 500ms ${E}`, { transform: `translate(${G.dX - G.matX}px,${G.dY - G.matY}px) scale(${G.dSide / G.mat})` });
@@ -556,7 +557,7 @@ $('#b-hint').addEventListener('click', () => {
 let toastT = 0;
 function toast(msg) { let t = $('#toast'); if (!t) { t = el('p'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:absolute;left:12px;right:12px;bottom:14px;z-index:30;margin:0;padding:10px 12px;background:#0E0A07;color:#F1E6CF;font:400 13.5px/1.4 Atkinson,Arial,sans-serif;border-radius:3px;text-align:center;box-shadow:0 0 0 1px rgba(241,230,207,.25)'; stage.appendChild(t); }
   t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
-function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); }
+function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); $('#mp-rows').hidden = false; $('#mp-ask').hidden = true; }
 let cur = 'home', navTok = 0;
 function show(id) { navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
 function swap(id, ms) {
@@ -595,7 +596,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) { if (!e.target.closest('.menu-sheet')) closeMenus(); return; }
   const act = a.dataset.act;
   if (a.closest('#s-end') && $('#story')._lock > performance.now()) return;
-  if (act === 'continue') { if (introOn() && !a.classList.contains('cta')) return; giveLast(); }
+  if (act === 'continue') { if (performance.now() - swiped < 350 || cur !== 'home') return; if (introOn() && !a.classList.contains('cta')) return; giveLast(); }
   else if (act === 'rooms') go('wall', { from: 'home' });
   else if (act === 'home') go('home');
   else if (act === 'back-wall') go('wall');
@@ -603,6 +604,8 @@ document.addEventListener('click', e => {
   else if (act === 'words') toast('Words mode chưa dựng trong bản nháp này');
   else if (act === 'themes' || act === 'next') { go('wall', { room: roomOf(NOW) }); if (act === 'next') toast('Next painting: game mở tranh kế tiếp, bản nháp quay về phòng tranh'); }
   else if (act === 'again') go('play', { n: P.N, fresh: true });
+  else if (act === 'ask-restart') { $('#mp-rows').hidden = true; $('#mp-ask').hidden = false; e.stopPropagation(); }
+  else if (act === 'keep') closeMenus();
   else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.hidden = !was; e.stopPropagation(); }
   else if (act === 'menu-play') { const m = $('#menu-play'), was = m.hidden; closeMenus(); m.hidden = !was; e.stopPropagation(); }
 });
@@ -610,7 +613,8 @@ $$('.grid-pick button').forEach(b => b.addEventListener('click', () => $$('.grid
 $('#go').addEventListener('change', e => { const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
 /* "Mở bức kế": the next painting in the turn, with its opening, so all ten can be seen without reopening the page */
 let turnTok = 0;
-function turnTo(id) { const tok = ++turnTok; stage.classList.add('force'); setNow(id).then(() => { if (tok !== turnTok) return; HG = null; go('home', { hard: true }); intro(true); }); }
+/* "Mo buc ke" and the picker play the opening even with Reduce Motion on, for that one opening only */
+function turnTo(id) { const tok = ++turnTok; setNow(id).then(() => { if (tok !== turnTok) return; HG = null; go('home', { hard: true }); stage.classList.add('force'); intro(true); }); }
 $('#replay').addEventListener('click', () => turnTo(TURN[(TURN.indexOf(NOW) + 1) % TURN.length]));
 const pickSel = $('#pick');
 pickSel.innerHTML = TURN.map((id, k) => `<option value="${id}">${k + 1}. ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('');

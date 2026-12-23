@@ -1,3 +1,5 @@
+// Click-through of every screen. Open the page with ?still=1&pick=1: the script follows painting 1
+// (landscapes_1_13) as the one in progress, so with another painting on the home screen the Jigsaw steps are skipped.
 (function(){
 var L=[],st=document.getElementById('stage');
 function vis(){return [].filter.call(document.querySelectorAll('.screen'),function(s){return !s.hidden}).map(function(s){return s.id}).join('+')}

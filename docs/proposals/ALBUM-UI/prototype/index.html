@@ -191,10 +191,15 @@
     </article>
 
     <div class="menu-sheet small" id="menu-play" hidden>
-      <ul>
+      <ul id="mp-rows">
         <li class="row"><b>Sound</b><em>On</em></li>
         <li class="row"><button type="button" data-act="themes">Back to themes</button></li>
+        <li class="row"><button type="button" data-act="ask-restart">Restart</button></li>
+      </ul>
+      <ul id="mp-ask" hidden>
+        <li class="row note">Start this puzzle again?</li>
         <li class="row"><button type="button" data-act="again">Restart</button></li>
+        <li class="row"><button type="button" data-act="keep">Keep playing</button></li>
       </ul>
     </div>
   </section>

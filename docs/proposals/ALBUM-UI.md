@@ -11,6 +11,13 @@ màn hình chính phải gây ấn tượng ngay khi mở (có hiệu ứng). Ja
 game: mọi chỗ lệch contract ở mục 5 vẫn chờ Paul. Sau khi PR này mở, James yêu cầu thêm một chỗ ở
 màn hoàn thành (mục 3, điểm 9); thay đổi đó đã có trong bản dựng thử ở đây.
 
+**Vòng sửa sau bản soát (23/12/2026).** Phòng Game design đã soát PR này ở head `5d14e94` và đăng
+kết quả trên issue #2: cần chỉnh cả mã lẫn tài liệu, 16 mục, kèm 13 câu hỏi cho Paul. Commit thứ
+tư của PR sửa các mục không cần ai quyết (lỗi trong bản dựng thử, script, và các chỗ tài liệu ghi
+sai hoặc ghi thiếu). Các mục tuỳ vào câu trả lời của Paul thì **không đổi thiết kế**: bản nháp giữ
+như đã chốt, và mục 5 kê từng điểm kèm điều khoản contract. Mục 10 đối chiếu từng mục và từng câu
+hỏi của bản soát với tài liệu này.
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -42,9 +49,20 @@ Tham số trên địa chỉ để nhảy thẳng tới một trạng thái (dù
 
 Ví dụ: `http://localhost:8765/?s=play&pick=9&place=5&skin=dark`.
 
-Giới hạn của bản dựng thử: đặt mảnh bằng **một chạm** (không phải kéo thả thật); chỉ chơi thử được
-bức đang hiện ở màn chính; chạm tranh khoá hoặc Masterpiece chỉ hiện dòng báo "giữ như game"; Menu
-chỉ là danh sách mục; màn ngang và chế độ Words chưa dựng.
+Giới hạn của bản dựng thử (không phải đề xuất cho game):
+
+- Đặt mảnh bằng **một chạm**, không phải kéo thả thật.
+- Chỉ chơi thử được bức đang hiện ở màn chính. Chạm tranh khoá hoặc Masterpiece chỉ hiện dòng báo
+  "giữ như game".
+- Menu chỉ là danh sách mục. Màn ngang và chế độ Words chưa dựng.
+- Nút "Next painting" chưa có luật: trong bản dựng thử nó quay về phòng tranh như "Back to themes"
+  và hiện một dòng báo (mục 5, điểm 10).
+- Mục "The Story" ở màn xem tranh chỉ có ở 11 trên 125 tranh (mười bức của màn chính và
+  `landscapes_1_02`). Trong mười tranh luôn mở (hai vị trí đầu mỗi chủ đề), 8 bức không có mục này.
+  Đây là do bản dựng thử chỉ chép 11 câu chuyện, không phải đề xuất bỏ câu chuyện.
+- Ảnh lớn cho màn xem tranh chỉ có ở 19 tranh. Khi bật "Đã mua" (`pack=1`), 101 trên 120 tranh mở
+  thêm dùng lại ảnh treo tường cao 264 px, nên màn xem tranh của các bức đó sẽ mờ trên điện thoại.
+  Game thật có sẵn ảnh đủ cỡ trong máy.
 
 ## 2. Có gì
 
@@ -62,14 +80,16 @@ chữ, đường kẻ, chất giấy và chất gỗ.
 vàng đồng và phủ gần kín màn hình. Bộ ghép thiếu đúng một mảnh; con cáo nằm ngủ bên dưới, ôm mảnh
 đó. Tên game và nút menu nằm trên hai bảng gỗ cạnh thẳng ở hàng trên cùng, nên không có chữ nào đè
 lên tranh. Dưới tranh là nhãn kiểu nhãn tường bảo tàng (phòng, tên tranh, tác giả, năm), thước khắc
-vạch "5 of 16 pieces", nút Continue và dòng "Collection Archive · n of m Prints Restored".
+vạch "5 of 16 pieces", nút Continue và dòng "Collection Archive · n of m Prints Restored". Hình
+"thiếu một mảnh" và nhãn "5 of 16" không khớp nhau; xem mục 5, điểm 25.
 
 **Đoạn mở đầu (khoảng 4 giây).** Màn hình tối, chỉ bảng PaperFox còn sáng. Hai luồng đèn sân khấu
 quét từ hai bên vào và giao nhau trên tranh. Cả bộ ghép đang nằm úp mặt gỗ nâu; từng mảnh nhấc lên,
 lật mặt rồi đáp xuống, lan theo vòng từ chỗ hai luồng đèn giao nhau ra ngoài. Khi đứng yên, hai
 luồng đèn đung đưa rất chậm và cứ khoảng 8 đến 10 giây có một mảnh tự lật rồi lật lại. Nút Continue
 bấm được ngay từ đầu; chạm nhầm vào tranh không cắt ngang hiệu ứng. Máy bật "Giảm chuyển động" thì
-đoạn mở đầu không tự chạy.
+đoạn mở đầu không tự chạy; nút "Mở bức kế" của thanh công cụ vẫn cho xem một lần, xong thì trang
+theo lại cài đặt của máy.
 
 **Mảnh cuối.** Bấm Continue (hoặc chạm tranh, chạm con cáo): mảnh rời tay cáo, lật mặt giữa đường,
 rơi vào chỗ trống, rồi vào màn chơi.
@@ -88,19 +108,23 @@ chỗ của nó trên tường.
 **Màn xem tranh.** Chạm một tranh đã mở: tranh phóng to, bên dưới là nhãn tường màu kem (tên, tác
 giả, năm, bảo tàng, "The Story", Grid size, Jigsaw, Words).
 
-**Màn chơi.** Bố cục tính bằng công thức của PR #205 (`vintage_layout.dart`): thanh tên 52, bo giấy
-6 quanh bàn ghép, hàng Preview / huy hiệu đồng 64 / Hint, khay 3 ô nhìn thấy có hai phím và thanh
-cuộn. Khác ở lớp áo: khay là một thanh đồng, mỗi mảnh treo trên một sợi dây có kẹp như thanh treo
-tranh của phòng trưng bày (có phương án "Khay giấy" trong Tuỳ chọn).
+**Màn chơi.** Bố cục tính bằng công thức của PR #205 (`vintage_layout.dart`), **không phải hình học
+của PLAY-1** (mục 5, điểm 3): thanh tên 52, bo giấy 6 quanh bàn ghép, hàng Preview / huy hiệu đồng
+64 / Hint, khay 3 ô nhìn thấy có hai phím và thanh cuộn. Khác ở lớp áo: khay là một thanh đồng,
+mỗi mảnh treo trên một sợi dây có kẹp như thanh treo tranh của phòng trưng bày (có phương án "Khay
+giấy" trong Tuỳ chọn). Nút ba gạch mở một menu nhỏ: Sound, "Back to themes", "Restart". Bấm
+"Restart" thì menu hỏi "Start this puzzle again?" với hai dòng "Restart" và "Keep playing", như
+menu của PR #205 (ảnh 10).
 
 **Hoàn thành.** Ngay khi mảnh cuối vào chỗ, các đường nét của mảnh ghép tan đi trong khoảng nửa
-giây, cùng lúc tranh trượt lên, và bức tranh hiện liền một bức, không còn nét cắt nào (ảnh 09).
+giây, cùng lúc tranh trượt lên, và ô tranh hiện liền một bức, không còn nét cắt nào (ảnh 09). Ô
+tranh này là **bản cắt vuông** của bàn ghép, chưa phải toàn bức tranh (mục 5, điểm 2).
 Bên dưới chỉ hiện câu chuyện (mục "The Story", gạch đồng). Đọc tới cuối hoặc bấm "Skip ›" mới hiện
-dòng "Time played" và ba nút "Next painting", "Back to themes", "Play again".
+dòng "Time played" và ba nút "Next painting", "Back to themes", "Play again" (mục 5, điểm 1).
 
-| Màn hoàn thành trước và sau khi bỏ đường nét mảnh (lưới 6×6, cỡ 440×821, kèm phóng to 2 lần) |
-|---|
-| ![](ALBUM-UI/anh/09-hoan-thanh-truoc-va-sau.jpg) |
+| Màn hoàn thành trước và sau khi bỏ đường nét mảnh (lưới 6×6, cỡ 440×821, kèm phóng to 2 lần) | Menu màn chơi hỏi lại trước khi Restart (440×821) |
+|---|---|
+| ![](ALBUM-UI/anh/09-hoan-thanh-truoc-va-sau.jpg) | ![](ALBUM-UI/anh/10-restart-hoi-lai.jpg) |
 
 | Các cỡ màn khác (375×667, 360×740, 430×932) | Vòng 3: menu, lùi ra phòng tranh | Vòng 3: phòng tranh và thanh chủ đề | Vòng 3: mảnh tự lật |
 |---|---|---|---|
@@ -111,8 +135,13 @@ vòng 4.
 
 ## 3. James đã chốt gì (23/12/2026)
 
+Các lựa chọn dưới đây tới bên dựng nháp qua kênh làm việc của chủ dự án và được ghi dưới tên James
+như bên điều phối ghi lúc đó. Bên dựng nháp không tự xác minh được từng tin là của James hay của
+Paul. Vì vậy **không câu nào trong mục này được tính là quyết định của Paul**; chỗ nào là ý của
+chính Paul thì nhờ Paul xác nhận trên PR.
+
 1. Giao diện mới hoàn toàn, luật chơi giữ nguyên; xem bản nháp trước khi làm gì trong game.
-2. Một bố cục cho mọi bức tranh ("Bỏ panorama"). Xem mục 5, điểm 1.
+2. Một bố cục cho mọi bức tranh ("Bỏ panorama"). Xem mục 5, điểm 9.
 3. Dấu "đã giải" dùng ảnh cáo chính thức của game, thu nhỏ trong khung tròn, không vẽ lại và không
    để trống.
 4. Vòng 1 (mỗi màn là một trang album, dải ruy băng đuôi cáo) bị loại: màn chính chưa ấn tượng,
@@ -122,109 +151,268 @@ vòng 4.
    Mức sáng tối của đèn sân khấu được chỉnh rõ thêm một lần rồi chốt.
 6. Vòng 4: mười bức tranh màu đẹp, mỗi chủ đề hai bức, thay nhau ở màn chính, mỗi lần mở mới một
    bức. James giữ cả mười bức ở mục 6.
-7. Luật mới của James: **tranh ở màn chính không bao giờ là tranh Masterpiece.**
+7. Luật mới của James: **tranh ở màn chính không bao giờ là tranh Masterpiece.** Xem mục 5, điểm 7.
 8. Các lựa chọn từ 22/12 đã có ở PR #205 vẫn giữ: không có đồng hồ lúc chơi; thời gian chỉ là một
    dòng nhỏ ở cuối câu chuyện; lúc 100% hiện câu chuyện trước, nút sau, có "Skip ›"; đếm mảnh bằng
-   huy hiệu đồng.
+   huy hiệu đồng. Các lựa chọn này lệch contract ở vài chỗ; xem mục 5, điểm 1 và 3.
 9. Ở màn hoàn thành, bỏ các đường nét của mảnh ghép để tranh thành một bức liền. James yêu cầu sau
    khi xem bản vòng 4 trên điện thoại; thay đổi có từ commit thứ ba của PR này.
 
-Bản nháp cũng làm theo bản yêu cầu nhận diện ngày 23/12/2026 mà James chuyển cho bên dựng nháp (ghi
-là yêu cầu của Paul): giữ luật và hình học của PLAY-1, chỉ đổi lớp áo; năm yếu tố nhận diện (nhãn
-tường bảo tàng, khung và passe-partout, chất giấy album, một dấu cáo chính thức dùng nguyên bản,
-trang câu chuyện có "The Story" và gạch đồng); không dùng màu ngoài kem, nâu, đồng, không pill hay
-chip mặc định, không thanh tiến độ Material mỏng, không icon có sẵn, không chữ hay watermark đè lên
-tranh, không HUD kiểu tycoon. Ba tài liệu kèm bản yêu cầu đó (`RA-KHAC-BIET-2026-12-23.md` và hai
-bản concept) em không tìm thấy trên nhánh `main` hay trong các comment gần nhất của issue #2, nên
-bản nháp chỉ dựa vào chữ của bản yêu cầu.
+Bản nháp cũng làm theo bản yêu cầu nhận diện ngày 23/12/2026 mà James chuyển cho bên dựng nháp (bản
+đó ghi là yêu cầu của Paul; xem mục 5, điểm 31): chỉ đổi lớp áo; năm yếu tố nhận diện (nhãn tường
+bảo tàng, khung và passe-partout, chất giấy album, một dấu cáo chính thức dùng nguyên bản, trang
+câu chuyện có "The Story" và gạch đồng); không dùng màu ngoài kem, nâu, đồng, không pill hay chip
+mặc định, không thanh tiến độ Material mỏng, không icon có sẵn, không chữ hay watermark đè lên
+tranh, không HUD kiểu tycoon. Bản yêu cầu cũng ghi "giữ luật và hình học của PLAY-1"; về hình học,
+bản nháp **chưa** làm được điều đó (mục 5, điểm 2 và 3). Ba tài liệu kèm bản yêu cầu
+(`RA-KHAC-BIET-2026-12-23.md` và hai bản concept) em không tìm thấy trên nhánh `main` hay trong các
+comment gần nhất của issue #2, nên bản nháp chỉ dựa vào chữ của bản yêu cầu.
 
-## 4. Luật giữ nguyên
+## 4. Giữ gì của game, lấy gì từ PR #205
 
-- Màn chơi dọc theo công thức bố cục của PR #205 (đọc ở head `afe63aa`): thanh tên 52, bo 6, hàng
-  Preview / huy hiệu 64 / Hint, khay 3 ô có phím và thanh cuộn, mảnh trong khay viền kem.
-- Huy hiệu đồng đếm "đúng/tổng" và chữ "pieces". Không có đồng hồ lúc chơi.
-- Preview: giữ để xem tranh mờ 70%. Hint 3 lần, viền đen và vàng `#FFD600`.
-- 100%: thứ tự như PR #205. Câu chuyện trước; đọc tới cuối hoặc "Skip ›" mới có "Time played" và
-  ba nút.
+**Giữ đúng như game trên `main`:**
+
+- Người chơi chọn lưới 3×3, 4×4 hoặc 6×6; bàn chia đúng số mảnh đó.
+- Hint 3 lần mỗi ván, viền đen và vàng `#FFD600`. Không có đồng hồ lúc chơi (PLAY-1 §2.20(E)).
 - Tranh khoá: lớp phủ `#140F0A` 40%. Masterpiece chưa giải: nền đen, dấu "?", giấu tên.
 - Các câu "Collection Archive · n of m Prints Restored", "{n} of {m} solved", "Includes 1
   Masterpiece", "The Level 1 Pack unlocks all remaining prints": giữ nguyên văn.
 - Màu trong dải kem, nâu, đồng. Chữ Fraunces và Atkinson Hyperlegible của game.
-- Bàn ghép vẫn cắt vuông đúng như game cắt, chia đúng số mảnh người chơi chọn.
 
-## 5. Chỗ lệch game hiện tại và contract — cần Paul phán
+**Lấy từ PR #205 (đọc công thức ở head `afe63aa`), chưa phải luật của game trên `main`.** Các phần
+này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không làm chúng thành luật:
+
+- Bố cục màn chơi dọc: thanh tên 52, bo 6, hàng Preview / huy hiệu 64 / Hint, khay 3 ô có phím và
+  thanh cuộn, mảnh trong khay viền kem (mục 5, điểm 3).
+- Huy hiệu đồng đếm "đúng/tổng" và chữ "pieces" (mục 5, điểm 3).
+- Preview: giữ nút để xem tranh mờ 70%.
+- Lúc 100%: câu chuyện trước; đọc tới cuối hoặc "Skip ›" mới có "Time played" và ba nút (mục 5,
+  điểm 1).
+- Menu màn chơi có Sound, "Back to themes", "Restart" có hỏi lại (mục 5, điểm 4).
+
+**Không còn ghi là "giữ nguyên" (bản trước ghi sai):** bàn ghép trong bản nháp luôn vuông, cắt từ
+giữa tranh theo tiêu điểm. Với 71 tranh nhóm `focal_crop` thì đó là cách game cắt; với 54 tranh
+nhóm tỉ lệ gốc thì **không phải** (mục 5, điểm 2).
+
+## 5. Chỗ lệch game hiện tại và contract — chờ Paul
 
 Đề xuất này đổi màn chính, kệ, lớp áo màn chơi và màn hoàn thành. PLAY-1 §3 để "chrome/AppBar
 mới", "sửa shelf/completion" và "token/font/asset mới" ngoài phạm vi, nên nếu Paul nhận thì cần
 contract riêng cho từng phần; PR này không sửa contract nào.
 
-### A. Lệch contract
+Bản nháp **không tự quyết** điểm nào dưới đây. Thiết kế giữ như bản nháp đã chốt; mỗi điểm ghi
+contract nói gì, bản nháp làm gì, và câu hỏi tương ứng của bản soát. Nhiều điểm trùng với bảng chỗ
+lệch của PR #205 (`docs/proposals/VINTAGE-PLAY.md` trên nhánh `feat/vintage-play-ban-chot`, đọc ở
+head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1, D2…) để đối chiếu.
 
-1. **Panorama.** PLAY-1 §2.11 (sửa đổi 19/12/2026, Paul chốt "Tự xoay ngang luôn") khoá ngang màn
-   chơi cho tranh panorama và dùng khay lật trang; bản yêu cầu 23/12 ghi giữ §2.11. James đã chọn
-   bỏ, một bố cục cho mọi tranh. Bản nháp theo James. Cần Paul xác nhận. Bốn bức ngang (`landmarks_1_08`, `landmarks_1_24`, `a1p2`, `landscapes_1_08`) vẫn treo
-   trên tường trong bản nháp như game hiện tại; tìm tranh thay là việc của bên dựng, bản nháp không
-   đụng tới.
-2. **Dấu cáo thay dấu "PF".** UI-3 §2.4 (nhắc lại ở UI-3.1 và UI-4) định nghĩa dấu hoàn thành là
-   đĩa `disc` + vòng `tertiaryFox` + monogram "PF", "không `Image` mới, không asset nhị phân", và
-   test đã khoá có `find.text('PF')`. James đã chọn ảnh cáo chính thức. Đổi trong game cần Paul
-   sửa contract và mở khoá các ca test đó.
-3. **Tường phòng tranh lệch SHELF-VIS-1.** Tranh treo đúng tỉ lệ gốc; không có dòng tên dưới từng
-   tranh (tên vẫn có cho trình đọc màn hình); không có đĩa khoá 36 trên từng tranh khoá, chỉ một
-   đĩa khoá cạnh dòng "The Level 1 Pack…".
-4. **Chữ mới trên màn hình.** "Room II · Landscapes", "5 of 16 pieces", số La Mã I đến V, mục
-   "The Story" ở màn xem tranh, tên bảo tàng cạnh tác giả. Các chuỗi của kệ đang được duyệt nguyên
-   văn trong UI-5.
-5. **Asset và màu mới.** Mặt sau mảnh ghép màu nâu vải bìa, hạt giấy, hình cáo ghép từ 14 mảnh
-   splash, khung gỗ (hai sắc nâu) và đường chỉ (bốn sắc vàng đồng), hai luồng đèn. PLAY-1 §3 để
-   "token/font/asset mới" ngoài phạm vi; các màu này chưa phải token của game.
-6. **Khung nhưng chưa có passe-partout ở màn chính.** Bản yêu cầu ghi "khung + passe-partout".
-   Màn chính hiện chỉ có khung gỗ sát tranh; thêm lớp giấy bo thì tranh nhỏ đi. Có khung, mỗi ô
-   ghép ở bề rộng 384 đã nhỏ từ 76,8 còn 72,8.
-7. **Chấm số lần gợi ý.** Nền mực chữ kem (em tính 13,6:1) thay cho nền đồng chữ kem của PR #205
-   (em tính khoảng 3,6:1).
+### A. Trái contract đã khoá hoặc đã chốt (bản soát xếp mức cao)
 
-### B. Lệch game hiện tại, là phần nhìn
+1. **Màn hoàn thành: câu chuyện trước, nút sau.**
+   - Contract: S4-05 C1 "Hai nút ghim đáy" và UI-3 §2.2 yêu cầu hai nút `Play again`, `Back to
+     themes` luôn thấy và bấm được từ khung hình đầu. PR #205 mục D2 dẫn thêm UI-3.1 và
+     `harness/ux_rubric.md:110–111`; mục D3: chỉ hai nút, "Next puzzle" ngoài phạm vi (UI-3,
+     INSET-1); mục D4: nhãn là "Time: m:ss".
+   - Bản nháp: lúc 100% chỉ hiện câu chuyện. Dòng "Time played" và ba nút ẩn tới khi cuộn hết câu
+     chuyện hoặc bấm "Skip ›". Đây là lựa chọn ghi ở mục 3, điểm 8.
+   - Nếu đưa vào game: theo bản soát, các ca test UI3-T1-03 và WID-CP-10 sẽ đỏ.
+   - Chờ Paul (câu hỏi 1 của bản soát): giữ hai nút luôn thấy từ đầu, hay nhận "câu chuyện trước,
+     nút sau, có Skip"? Vùng chạm xem điểm 18.
+2. **Bàn ghép cắt vuông mọi bức, và màn hoàn thành in ô vuông đó.**
+   - Contract: CROP-1 §2.4 (đã chốt): 54 tranh nhóm tỉ lệ gốc chơi đúng tỉ lệ thật, "không crop,
+     không giãn". PLAY-1 §2.8 và CROP-1 §1: màn Completion hiện toàn tranh (`contain`). PR #205 kê
+     cùng chỗ lệch ở mục C1 (CROP-1 §0, §2; PLAY-1 §2.1, §2.11) và C2 (CROP-1 §3).
+   - Bản nháp: `tools/prep4.py` (hàm `board`) cắt một ô vuông từ mọi bức theo tiêu điểm trong
+     manifest. Trong manifest có 71 tranh `focal_crop` và 54 tranh không có `jigsaw_framing` (nhóm
+     tỉ lệ gốc). Bốn trong mười bức của màn chính thuộc nhóm tỉ lệ gốc. Màn hoàn thành vẽ lại đúng
+     ô vuông đó, không phải toàn tranh.
+   - Phần tranh mất khi cắt vuông (em tính từ kích thước ảnh `play.webp`):
 
-8. Màn chính không còn danh sách chủ đề. Vào phòng tranh bằng dòng "Collection Archive…" hoặc
-   vuốt lên.
-9. Tranh ở màn chính bị cắt theo khung dọc 5 cột và bỏ lề giấy trắng của bản in, bản đồ. Đây chỉ
-   là ảnh bìa; bàn ghép không đổi.
-10. Tường phòng tranh màu nâu đậm ngay cả khi giao diện để Sáng. Màn chính và màn chơi vẫn theo
-    Sáng hoặc Tối.
-11. Trên nền Sáng, lúc mở đầu màn hình tối đi khoảng nửa giây rồi mới sáng đèn.
-12. Khay là thanh treo thay cho khay gỗ. Mảnh nghiêng rất nhẹ và đung đưa khi cuộn; chỉ là hình,
-    không thêm luật xoay mảnh. Nếu dễ gây hiểu lầm thì dùng "Khay giấy".
-13. Mảnh tự lật khi màn chính đứng yên là em thêm, để lúc nào cũng thấy hiệu ứng lật. Bỏ được.
-14. Lúc 100%, đường nét mảnh ghép tan đi và tranh hiện liền một bức (James chọn, mục 3 điểm 9).
-    PLAY-1 §2.8 ghi màn Completion của game hiện toàn tranh theo CROP-1 §1; em chưa đối chiếu được
-    bản dựng ở PR #205 giữ hay bỏ đường nét trên bàn ghép lúc 100%.
+     | Mã | Nhóm trong manifest | Ảnh gốc | Mất khi cắt vuông |
+     |---|---|---|---|
+     | `landscapes_1_13` | `focal_crop` | 1600×1094 | 32% |
+     | `a1p5` | `focal_crop` | 1600×1126 | 30% |
+     | `landmarks_1_11` | `focal_crop` | 1600×1096 | 32% |
+     | `maps_1_21` | tỉ lệ gốc | 1600×1226 | 23% |
+     | `space_1_11` | tỉ lệ gốc | 1237×1600 | 23% |
+     | `landscapes_1_21` | `focal_crop` | 1600×1259 | 21% |
+     | `a1p18` | tỉ lệ gốc | 1600×1242 | 22% |
+     | `landmarks_1_02` | `focal_crop` | 1600×1184 | 26% |
+     | `maps_1_16` | tỉ lệ gốc | 1600×1375 | 14% |
+     | `space_1_25` | `focal_crop` | 1600×1356 | 15% |
 
-### C. Luật cho mười bức ở màn chính (cần viết thành luật nếu nhận)
+     Bản soát nêu riêng tờ hoàng đạo `space_1_11`: ô vuông cắt mất đầu giám mục và đầu Venus.
+   - Phép đo `tools/seam5.js` (mục 7) so bàn ghép với **ảnh đã cắt vuông**. Nó chỉ chứng minh hết
+     đường nét, không chứng minh đủ tranh.
+   - Yêu cầu "thành một bức tranh liền" (mục 3, điểm 9) có thể được hiểu là hiện **cả bức tranh**.
+     Bản nháp mới làm phần "hết đường nét"; nhờ người yêu cầu nói rõ có muốn hiện toàn tranh không.
+   - Chờ Paul (câu hỏi 4): 54 tranh tỉ lệ gốc giữ bàn chữ nhật đúng tỉ lệ như đã chốt, hay cắt
+     vuông? Màn hoàn thành hiện toàn tranh hay ô vuông đã cắt?
+3. **Hình học màn chơi không phải của PLAY-1.**
+   - Contract: PLAY-1 §2.20(C) ghi trên máy A23 dọc 384×729 bàn 368×368 và thân mảnh 120×120;
+     sửa đổi §2.17 ngày 20/12/2026 ghi Paul chốt "Mảnh thanh 120dp"; §2.20(D)(2) huy hiệu 42 dp
+     đã chốt.
+   - Bản nháp, đo trên trang ở khung rộng 384 (cửa sổ 440×821): khung giấy quanh bàn 368, **tranh
+     trong khung 356×356**; ô khay 107×107, **thân mảnh trong khay 69** (công thức của PR #205: ô
+     chia 1,54, kẹp trong khoảng 48 đến 120); **huy hiệu 64**; nút Preview, Hint và menu 48×48;
+     phím khay vẽ 52×38.
+   - PR #205 kê cùng chỗ lệch ở mục A3 (huy hiệu 64, nút 48), A6 (hình học riêng) và B3 (cỡ mảnh
+     và phím khay).
+   - Bản trước của tài liệu xếp các số này vào "luật giữ nguyên" và nói giữ hình học PLAY-1: sai,
+     đã sửa ở mục 4.
+   - Chờ Paul (câu hỏi 3): theo PLAY-1 (mảnh 120, bàn 368, huy hiệu 42) hay theo PR #205 (69, 356,
+     64)?
 
-15. **Đang có ván ghép dở.** Bản nháp gộp hai việc: bức tới lượt cũng là bức "đang ghép dở" (5
+### B. Lệch contract khác (bản soát xếp mức trung bình)
+
+4. **Màn chơi: thanh trên và menu.**
+   - Contract: bản soát dẫn MENU-1 §2.5.1 và PLAY-1 §2.20(A). PR #205 kê ở mục A1 (giữ AppBar,
+     không thêm chrome mới), F1 (Sound là một action riêng trên AppBar; MENU-1, PLAY-1 §2.20(A))
+     và F2 (không có menu Pause/Restart/Quit trong ván; MENU-1).
+   - Bản nháp: thanh trên chỉ có tên tranh và nút ba gạch; không có nút lùi và nút Sound riêng.
+     Menu có Sound, "Back to themes", "Restart".
+   - Đã sửa ở vòng này: "Restart" trước đây xoá ván ngay; nay hỏi "Start this puzzle again?" với
+     "Restart" / "Keep playing", đúng lời của menu PR #205 (ảnh 10).
+   - Chờ Paul (câu hỏi 9): có bỏ nút lùi và nút Sound trên thanh trên cùng, và thêm "Restart"
+     không?
+5. **Màn chính thay Bàn đọc và năm folio.**
+   - Contract: UI-5 §0.1 mục 2 ghi hướng thiết kế kệ là Hướng 3 "Bàn đọc & Tủ lưu trữ" do Paul
+     chốt (bản soát ghi ngày 14/12); UI-5 §2.1 đến §2.3 tả Bàn đọc và các folio.
+   - Bản nháp: màn chính là một bức tranh phủ gần kín màn hình; không còn Bàn đọc, không còn danh
+     sách năm chủ đề. Vào phòng tranh bằng dòng "Collection Archive…" (hoặc vuốt lên, điểm 11).
+   - Bản trước xếp việc này vào "phần nhìn": sai chỗ, đã chuyển lên đây.
+   - Chờ Paul (câu hỏi 6, vế đầu): có bỏ Bàn đọc và năm folio không?
+6. **Luật chọn tranh cho màn chính, và tranh còn khoá.**
+   - Contract: UI-5 §2.2: khi có ván dở, đích của Bàn đọc do `computeContinueCard` quyết định (bản
+     lưu hợp lệ mới nhất, thuộc tập mở được). SHELF-VIS-1 §2.3: Continue và Suggested "chỉ từ tập
+     mở được: không dim, không khoá".
+   - Bản nháp: mười bức xoay vòng, mỗi lần mở một bức, không xét bản lưu và không xét quyền mở. 9
+     trên 10 bức nằm ngoài hai vị trí đầu của chủ đề (chỉ `landmarks_1_02` mở sẵn), nên với người
+     chưa mua gói Level 1 thì 9 bức là tranh khoá.
+   - Chờ Paul (câu hỏi 6, vế sau): tranh còn khoá có được lên màn chính với người chưa mua không?
+     Nếu được thì nút Continue đổi thế nào? Xem thêm điểm 26.
+7. **Masterpiece ở màn chính.**
+   - Contract: SHELF-VIS-1 §2.3: Suggested không bao giờ là Masterpiece, nhưng "Continue giữ
+     nguyên hoàn toàn, kể cả masterpiece đang dở" (UI5-T1-10).
+   - Bản nháp theo luật ở mục 3, điểm 7: tranh ở màn chính không bao giờ là Masterpiece. Luật này
+     khớp với vế Suggested và **trái** vế Continue: một ván Masterpiece đang dở sẽ không hiện ở
+     màn chính. Theo bản soát, nếu nhận thì UI5-T1-10 và SHV-T1-10 đỏ.
+   - Năm bức Masterpiece trong `content/manifest.json`: `landscapes_1_06`, `space_1_24`,
+     `maps_1_24`, `a1p24`, `landmarks_1_24`. Mười bức và mười một bức dự bị đều không thuộc nhóm
+     này; `tools/prep4.py` dừng và báo lỗi nếu danh sách có Masterpiece.
+   - Chờ Paul (câu hỏi 7): Masterpiece đang dở có hiện ở màn chính như SHELF-VIS-1 §2.3, hay không
+     bao giờ như bản nháp?
+8. **Khay.**
+   - Contract: PLAY-1 §2.19 (sửa đổi 21/12/2026): khay nâu đậm lõm, lòng `#5A3F2A` / `#4A3222`,
+     Paul chọn 21/12 (bản soát ghi phần này chưa có trong code trên `main`). PR #205 kê ở mục B2.
+   - Bản nháp: khay là một thanh đồng, mỗi mảnh treo trên dây có kẹp; mảnh nghiêng rất nhẹ và đung
+     đưa khi cuộn (chỉ là hình, không thêm luật xoay mảnh). Có phương án "Khay giấy". Bản trước xếp
+     việc này vào "phần nhìn" và tả là thay "khay gỗ": sai, đã chuyển lên đây.
+   - Chờ Paul (câu hỏi 8): giữ khay nâu đậm lõm, hay đổi sang thanh treo?
+9. **Panorama.**
+   - Contract: PLAY-1 §2.11 (sửa đổi 19/12/2026, ghi Paul chốt "Tự xoay ngang luôn") khoá ngang
+     màn chơi cho tranh panorama và dùng khay lật trang; bản yêu cầu 23/12 ghi giữ §2.11. CROP-1
+     §2.4 ghi "không thay tranh".
+   - Bản nháp theo lựa chọn "Bỏ panorama" (mục 3, điểm 2) theo nghĩa **một bố cục cho mọi tranh**.
+     Bốn bức ngang (`landmarks_1_08`, `landmarks_1_24`, `a1p2`, `landscapes_1_08`) vẫn treo trên
+     tường như game hiện tại; bản nháp không bỏ và không thay bức nào.
+   - "Bỏ panorama" còn có thể hiểu là bỏ hẳn bốn bức và tìm tranh thay. Việc đó chạm CROP-1 §2.4,
+     và `landmarks_1_24` là Masterpiece. Bản trước ghi "tìm tranh thay là việc của bên dựng" như
+     một việc đã định: chưa định, chờ Paul.
+   - Chờ Paul (câu hỏi 5): bỏ bố cục ngang, hay bỏ hẳn bốn tranh?
+10. **"Next painting" chưa có luật.**
+    - Contract: UI-3 và INSET-1 chỉ có hai nút; "Next puzzle" ngoài phạm vi (PR #205 mục D3).
+    - Bản nháp: nút có trên màn hoàn thành nhưng làm y như "Back to themes" và hiện một dòng báo.
+    - Luật đề xuất có sẵn ở PR #205 (`VINTAGE-PLAY.md` mục 4, điểm 1): mở tranh kế tiếp cùng chủ
+      đề theo thứ tự manifest, qua đúng cửa cũ (kiểm quyền mở khoá, rồi màn chọn chế độ); hết chủ
+      đề thì về kệ. Bản nháp chưa dựng luật này.
+    - Chờ Paul (câu hỏi 2): có nút thứ ba không? Nếu có, bức kế là bức nào khi bức sau còn khoá, là
+      Masterpiece, đã giải, hoặc vừa xong bức 25?
+11. **Vuốt lên từ màn chính để vào phòng tranh.**
+    - Đã sửa ở vòng này: với chuột, sau cú vuốt trang còn nhận thêm một cú bấm lên tranh, nên phòng
+      tranh hiện ra rồi khoảng 1,2 giây sau trang tự nhảy sang màn chơi. Nay cú bấm đi kèm cú vuốt
+      bị bỏ qua (mục 7).
+    - Chưa kiểm được trên điện thoại: chỉ `.w-hang` khai `touch-action`, nên trình duyệt trên máy
+      có thể tự cuộn và huỷ cú vuốt. Lối vào chắc chắn là dòng "Collection Archive…".
+    - Chờ Paul: có nhận vuốt lên là một lối vào phòng tranh không?
+
+### C. Lệch contract khác, đã kê từ các vòng trước
+
+12. **Dấu cáo thay dấu "PF".** UI-3 §2.4 (nhắc lại ở UI-3.1 và UI-4) định nghĩa dấu hoàn thành là
+    đĩa `disc` + vòng `tertiaryFox` + monogram "PF", "không `Image` mới, không asset nhị phân", và
+    test đã khoá có `find.text('PF')`. Bản nháp dùng ảnh cáo chính thức (mục 3, điểm 3). Chờ Paul
+    (câu hỏi 10): đổi "PF" sang ảnh cáo không? Bản soát ghi UI-3 §2.4 để ngỏ nâng cấp này, nhưng
+    phải tạo lại golden và mở khoá các ca test.
+13. **Tường phòng tranh lệch SHELF-VIS-1.** So với ma trận trạng thái ở SHELF-VIS-1 §3:
+    - tranh treo đúng tỉ lệ gốc, không có dòng tên dưới từng tranh (tên vẫn có cho trình đọc màn
+      hình);
+    - tranh khoá (T4, T5) không có đĩa khoá ở tâm từng tranh, chỉ một đĩa khoá cạnh dòng "The
+      Level 1 Pack…";
+    - Masterpiece chưa giải (T6, T7) có nền đen, "?" và viền vàng nhưng **không có pill
+      "Masterpiece"**;
+    - tranh đang dở (T2) hiện một mảnh gỗ nhỏ, **không có huy hiệu %**;
+    - tranh đã giải (T3, T8) hiện dấu cáo, **không có ngày hoàn thành**.
+14. **Chữ mới trên màn hình.** "Room II · Landscapes", "5 of 16 pieces", số La Mã I đến V, mục
+    "The Story" ở màn xem tranh, tên bảo tàng cạnh tác giả. Các chuỗi của kệ đang được duyệt nguyên
+    văn trong UI-5.
+15. **Asset và màu mới.** Mặt sau mảnh ghép màu nâu vải bìa, hạt giấy, hình cáo ghép từ 14 mảnh
+    splash, khung gỗ (hai sắc nâu) và đường chỉ (bốn sắc vàng đồng), hai luồng đèn. PLAY-1 §3 để
+    "token/font/asset mới" ngoài phạm vi; các màu này chưa phải token của game.
+16. **Khung nhưng chưa có passe-partout ở màn chính.** Bản yêu cầu ghi "khung + passe-partout".
+    Màn chính hiện chỉ có khung gỗ sát tranh; thêm lớp giấy bo thì tranh nhỏ đi. Có khung, mỗi ô
+    ghép ở bề rộng 384 đã nhỏ từ 76,8 còn 72,8.
+17. **Chấm số lần gợi ý.** Nền mực chữ kem (em tính 13,6:1) thay cho nền đồng chữ kem của PR #205
+    (em tính khoảng 3,6:1).
+18. **Vùng chạm dưới 56.** `harness/thresholds.yaml:15` ghi `touch_target_dp: 56` cho điều khiển;
+    sàn 48 cho nút phụ mới là đề xuất chờ Paul (PR #205 mục H1). Đo trên bản dựng thử, khung 384:
+    Preview, Hint, menu và nút lùi 48×48; ba nút cuối màn hoàn thành vẽ cao 40 và 30, vùng chạm
+    cao 48; "Skip ›" vẽ 44×30, vùng chạm 60×48; ô chọn lưới, Jigsaw và Words cao 54. Ở vòng này em
+    nới vùng chạm (không đổi hình vẽ) của hai chỗ còn dưới 48: phím khay vẽ 52×38, vùng chạm nay
+    52×48; nút Continue vẽ cao 46, vùng chạm nay cao 48. Không nút nào đạt 56.
+
+### D. Lệch game hiện tại ở phần nhìn
+
+19. Tranh ở màn chính bị cắt theo khung dọc 5 cột và bỏ lề giấy trắng của bản in, bản đồ. Đây là
+    ảnh bìa của màn chính; việc cắt bàn ghép là điểm 2.
+20. Tường phòng tranh màu nâu đậm ngay cả khi giao diện để Sáng. Màn chính và màn chơi vẫn theo
+    Sáng hoặc Tối. Chờ Paul (câu hỏi 11): có chấp nhận không?
+21. Trên nền Sáng, lúc mở đầu màn hình tối đi khoảng nửa giây rồi mới sáng đèn.
+22. Mảnh tự lật khi màn chính đứng yên là em thêm, để lúc nào cũng thấy hiệu ứng lật. Bỏ được.
+23. Lúc 100%, đường nét mảnh ghép tan đi và ô tranh hiện liền (mục 3, điểm 9). Em chưa đối chiếu
+    được bản dựng ở PR #205 giữ hay bỏ đường nét trên bàn ghép lúc 100%.
+24. Thanh công cụ của bản nháp có nút "Mở bức kế" cho xem lại đoạn mở đầu kể cả khi máy bật "Giảm
+    chuyển động". Đây là công cụ của bản nháp, không đề xuất cho game.
+25. **Nhãn "5 of 16" và hình "thiếu đúng một mảnh" không khớp nhau.** Màn chính vẽ bộ ghép gần xong
+    (thiếu một mảnh) trong khi nhãn ghi 5 trên 16, và sau Continue còn 11 mảnh chưa đặt; người
+    chơi dễ hiểu là chỉ còn một mảnh. Chờ Paul (câu hỏi 12): giữ ý "mảnh cuối" hay vẽ đúng tiến
+    độ?
+
+### E. Luật cho mười bức ở màn chính (cần viết thành luật nếu nhận)
+
+26. **Đang có ván ghép dở.** Bản nháp gộp hai việc: bức tới lượt cũng là bức "đang ghép dở" (5
     trên 16 mảnh). Game thật cần luật: lúc đang ghép dở thì màn chính hiện bức đó hay bức tới
-    lượt, và nhãn cùng nút Continue đi theo bức nào.
-16. **Tranh còn khoá.** 9 trên 10 bức nằm ngoài hai vị trí đầu của chủ đề (chỉ `landmarks_1_02` mở
-    sẵn), tức là chưa mua gói Level 1 thì còn khoá. Cần luật: chỉ xoay trong các bức đã mở, hay
-    cho hiện bức khoá như tranh trưng bày và đổi nút Continue.
-17. **Không Masterpiece** (luật của James, mục 3 điểm 7). Năm bức Masterpiece trong
-    `content/manifest.json`: `landscapes_1_06`, `space_1_24`, `maps_1_24`, `a1p24`,
-    `landmarks_1_24`. Mười bức và mười một bức dự bị đều không thuộc nhóm này;
-    `tools/prep4.py` dừng và báo lỗi nếu danh sách có Masterpiece.
-18. **Tên ngắn.** Bốn tên dài được cắt cho vừa nhãn hẹp ở màn chính (bảng ở mục 6); tên tác giả bỏ
+    lượt, và nhãn cùng nút Continue đi theo bức nào (liên quan điểm 6).
+27. **Tên ngắn.** Bốn tên dài được cắt cho vừa nhãn hẹp ở màn chính (bảng ở mục 6); tên tác giả bỏ
     phần trong ngoặc. Màn xem tranh dùng tên đầy đủ; bảng câu chuyện cũng dùng tên đầy đủ nhưng cắt
     ở hai dòng bằng dấu "…" (xem tờ hoàng đạo trong ảnh 04). Game thật cần quy tắc tên ngắn do
     người giữ nội dung duyệt.
-19. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
-20. **Ba bức cùng của Hokusai** (sóng lớn, Phú Sĩ đỏ, gà trống). Muốn đa dạng hơn thì có dự bị.
-21. **Năm của bức sóng lớn.** Manifest ghi 1820. Em ngờ con số này (theo em nhớ bảo tàng ghi
-    khoảng 1830 đến 1832) nhưng **chưa tra lại nguồn**; người giữ nội dung nên soát.
+28. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
+29. **Ba bức cùng của Hokusai** (sóng lớn, Phú Sĩ đỏ, gà trống). Muốn đa dạng hơn thì có dự bị.
+30. **Năm trong manifest không khớp câu chuyện, ở hai bức.** Số liệu có sẵn trên `main`, PR này
+    không đổi; sửa (nếu cần) ở `content/manifest.json`, do người giữ nội dung:
+    - `landscapes_1_13` (sóng lớn): `creation_year` 1820, câu chuyện viết "about 1830";
+    - `a1p18` (gà trống): `creation_year` 1822, câu chuyện viết "about 1832".
 
-### D. Chưa dựng
+### F. Nguồn của yêu cầu
 
-22. Màn ngang; Menu, Store, Setting, Sound (mới có danh sách mục); chế độ Words; kéo thả thật;
-    hành vi khi chạm tranh khoá và Masterpiece.
+31. **Bản yêu cầu nhận diện 23/12.** Bản đó tới bên dựng nháp kèm lời ghi là yêu cầu của Paul; bên
+    dựng nháp không tự xác minh được. Tài liệu này chỉ tóm tắt, không chép nguyên văn. Chờ Paul
+    (câu hỏi 13): Paul xác nhận đó là yêu cầu của mình không, và có cho đưa nguyên văn vào PR để
+    đối chiếu không?
+
+### G. Chưa dựng
+
+32. Màn ngang; Menu, Store, Setting, Sound (mới có danh sách mục); chế độ Words; kéo thả thật;
+    hành vi khi chạm tranh khoá và Masterpiece; luật cho "Next painting" (điểm 10).
 
 ## 6. Mười bức tranh ở màn chính
 
@@ -257,33 +445,64 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
 
+**Chạy lại ở commit thứ tư (sau bản soát), trên đúng bản sao trong PR (`prototype/`), cỡ 440×821:**
+
+- Bấm lần lượt qua mọi màn bằng `tools/flow4.js`, mở trang với `?still=1&pick=1` vì kịch bản đi
+  theo bức số 1 (màn chính → phòng tranh → đổi phòng → tranh khoá → tranh đã mở → xem tranh →
+  Jigsaw → đặt 11 mảnh → câu chuyện → Skip → về phòng tranh → về màn chính → đổi bức hai lần →
+  chọn bức trong Tuỳ chọn → Continue → màn chơi): mọi bước tới đúng màn, không có lỗi script,
+  không thiếu tệp. Bản trước của tài liệu không ghi lần chạy lại sau commit thứ ba; lần đó có
+  chạy, và lần này chạy lại sau mọi thay đổi của commit thứ tư.
+- Màn hoàn thành không còn đường nét (`tools/seam5.js` cùng `tools/t6_seam.js`): so từng điểm ảnh
+  của bàn ghép với ảnh bàn ghép vẽ liền (ảnh **đã cắt vuông**, xem mục 5 điểm 2), lệch 0 ở lưới
+  4×4 nền sáng và nền tối (vào thẳng màn hoàn thành), ở lưới 6×6 nền sáng và nền tối (ghép đủ 36
+  mảnh) và ở lưới 3×3. Đo ở 200 ms sau mảnh cuối thì đường nét còn đang tan.
+- Vuốt lên rồi không tự nhảy sang màn chơi (`tools/t6_swipe.js`, chuỗi sự kiện như chuột: ấn, kéo
+  lên 160, nhả, rồi cú bấm đi kèm): phòng tranh hiện ra và vẫn là phòng tranh sau 1 giây và 3
+  giây. Về màn chính rồi chạm tranh bình thường thì vẫn vào màn chơi.
+- Hint rồi đặt ngay mảnh cuối (`tools/t6_hint.js`): viền gợi ý đang sáng (hơn 2.000 điểm ảnh trên lớp
+  gợi ý) mất hẳn trong 0,6 giây đầu của màn hoàn thành; bàn ghép lệch 0 so với ảnh liền.
+- Restart hỏi lại (`tools/t6_restart.js`, ảnh 10): bấm "Restart" hiện câu hỏi, ván vẫn 8 trên 16;
+  "Keep playing" đóng menu, ván giữ nguyên; mở lại menu thì về danh sách thường; chọn "Restart"
+  trong câu hỏi mới xoá ván (0 trên 16, đủ 16 mảnh trong khay, lời đọc cho trình đọc màn hình cũng
+  về 0).
+- "Giảm chuyển động" (`tools/t6_reduce.js`, giả lập bằng cách cho `matchMedia` trả lời là máy đang
+  bật): "Mở bức kế" vẫn chạy đoạn mở đầu một lần; hết đoạn đó trang theo lại cài đặt của máy
+  (trước đây trang bỏ qua cài đặt này tới khi tải lại); Continue vào thẳng màn chơi, không có mảnh
+  bay; ghép xong thì đường nét mất ngay, đo ở 450 ms đã lệch 0.
+- Vùng chạm nới thêm của phím khay và nút Continue nhận chạm ở ngay ngoài mép hình vẽ.
+- Kích thước ở mục 5, điểm 3 và 18 đo bằng `tools/t6_measure.js`.
+- Dựng lại từ thư mục trống: chạy `prep1.py`, `prep2.py`, `prep4.py` vào một thư mục trống rồi so
+  từng tệp với `prototype/`: 171 trên 173 tệp sinh ra (ảnh, `js/data.js`, `js/picks.js`) trùng
+  từng byte. Hai tệp khác là hai ảnh hạt giấy (mục 9). `prep2.py` chạy một mình vào thư mục trống
+  cũng xong, không còn dừng vì thiếu thư mục `js/`.
+- `app.js` và các kịch bản kiểm qua được kiểm cú pháp của `node`.
+
+**Kiểm ở các vòng trước, chưa chạy lại ở commit thứ tư** (các phần này không đổi ở commit thứ ba
+và thứ tư):
+
 - Cả mười bức ở màn chính, cỡ 440×821: tranh phủ kín khung, chủ thể không bị chỗ trống của mảnh
   cuối che, nhãn không tràn (ảnh 01, 02).
 - Đoạn mở đầu ở bốn thời điểm, nền tối, bảng Tuỳ chọn, mảnh cuối giữa đường bay, màn chơi, màn
   hoàn thành, màn xem tranh, phòng tranh (ảnh 03, 04).
 - Cỡ 375×667, 360×740 và 430×932 với các tên dài nhất (ảnh 05).
-- Bấm lần lượt qua mọi màn bằng kịch bản `tools/flow4.js` (màn chính → phòng tranh → đổi phòng →
-  tranh khoá → tranh đã mở → xem tranh → Jigsaw → đặt 11 mảnh → câu chuyện → Skip → về phòng
-  tranh → về màn chính → đổi bức hai lần → chọn bức trong Tuỳ chọn → Continue → màn chơi): mọi
-  bước tới đúng màn, không có lỗi script. Chạy lại lần nữa trên đúng bản sao trong PR này (thư mục
-  `prototype/`), kết quả như cũ và không có tệp nào bị thiếu.
 - Mở lại trang 13 lần liên tiếp trong cùng một trình duyệt (`tools/rot.py`): đủ mười bức theo
   đúng thứ tự rồi quay vòng.
 - Đối chiếu `content/manifest.json`: không bức nào trong mười bức và mười một bức dự bị là
   Masterpiece.
-- Màn hoàn thành sau khi bỏ đường nét (`tools/seam5.js`): so từng điểm ảnh của bàn ghép với ảnh
-  gốc vẽ liền, lệch 0 ở lưới 4×4 (vào thẳng màn hoàn thành, và ghép nốt 11 mảnh), ở lưới 6×6 (ghép
-  đủ 36 mảnh), ở nền tối, và sau khi đổi nền lúc đã xong. Đo ở 200 ms sau mảnh cuối thì đường nét
-  còn đang tan. Bấm "Play again" thì ván mới có lại đường nét như thường (ảnh 09).
-- `app.js` qua được kiểm cú pháp của `node`.
+- Sau khi đổi nền lúc đã ghép xong, tranh vẫn liền; "Play again" thì ván mới có lại đường nét
+  (ảnh 09).
 
 ## 8. Chưa kiểm được
 
 - **Chưa thử trên iPhone thật hay máy Android A23.** Độ mượt của 31 mảnh lật cùng hai luồng đèn
   chưa đo được từ ảnh chụp.
+- **Vuốt lên trên màn cảm ứng chưa thử.** Lần kiểm ở mục 7 dùng chuỗi sự kiện như chuột trên máy
+  tính. Trên Chrome Android hay Safari, trình duyệt có thể huỷ cú vuốt (mục 5, điểm 11).
 - Kéo thả thật: bản dựng thử đặt mảnh bằng một chạm, nên không nói được gì về cảm giác kéo.
-- Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật. Máy bật "Giảm chuyển động" thì
-  theo code đường nét mất ngay, không tan dần; trường hợp này em chưa chụp kiểm được.
+- Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
+- "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
+  (`@media (prefers-reduced-motion: reduce)`) chưa kiểm được trên máy bật cài đặt này thật.
 - Màn ngang chưa dựng.
 - Chữ phóng to 200% và TalkBack chưa xét.
 - Tương phản chỉ tính theo cặp màu ở vòng 1 (chữ chính 13,7:1, chữ phụ 9,1:1, chữ kem trên gỗ
@@ -300,15 +519,38 @@ Không có lần kiểm nào trên điện thoại thật.
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4, đúng các tệp của trang James đã xem, bỏ một ảnh
-  không còn dùng. Gồm `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt
-  `assets/fonts/` của game, kèm hai tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn
-  cho màn xem tranh, 10 ảnh bàn ghép và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh
-  đều cắt và thu nhỏ từ `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 9 tấm ảnh kiểm (ảnh 04 đã chụp lại ô hoàn thành sau khi bỏ đường nét).
-- `ALBUM-UI/tools/`: `prep2.py` và `prep4.py` (cắt ảnh và sinh dữ liệu từ repo, cần Pillow),
-  `shot.py` và `rot.py` (chụp và mở lại trang bằng WebKitGTK), `flow4.js` (kịch bản bấm thử),
-  `seam5.js` (đo đường nét ở màn hoàn thành).
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba và thứ tư. Gồm
+  `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
+  tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh, 10 ảnh bàn ghép
+  và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
+  `content/packs/` của game. Khoảng 11 MB.
+- `ALBUM-UI/anh/`: 10 tấm ảnh kiểm.
+- `ALBUM-UI/tools/`:
+  - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
+    thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
+    chạy riêng được.
+  - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
+  - `flow4.js`, `seam5.js`, `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`,
+    `t6_reduce.js`, `t6_measure.js`: các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung
+    tệp vào tham số script (các tệp `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước).
+
+Nguồn của các ảnh không phải tranh:
+
+- `img/fox.webp`: ảnh cáo chính thức `assets/splash/card_fox.png`, chỉ thu nhỏ (`prep1.py`).
+- `img/fox-body.webp`, `img/leaf.webp`, `img/leaf-sh4.webp`: ghép và chép từ `assets/splash/`
+  (`prep2.py`). `prep2.py` còn sinh ba ảnh bóng `leaf-sh8`, `leaf-sh16`, `leaf-sh32` mà bản dựng
+  thử không dùng, nên không đưa vào PR.
+- `img/back.webp` (mặt sau mảnh ghép): `prep2.py` vẽ, màu lấy từ mảnh gỗ chính thức.
+- `img/paper.png`, `img/paper-light.png` (hạt giấy): do script của vòng 1 vẽ từ nhiễu ngẫu nhiên
+  và vài sợi giấy, **không lấy từ nguồn ngoài nào**. Hai tệp trong PR ra từ một lần chạy sau của
+  cùng công thức với hạt nhạt hơn mà em không giữ lại con số chính xác. `prep1.py` đặt lại độ đậm
+  và màu theo số đo của hai tệp đó, nên dựng lại sẽ ra hạt giấy cùng kiểu, cùng độ đậm, **không
+  trùng từng byte**. Bản dựng thử dùng hai tệp đang có trong PR.
+
+Bản trước của tài liệu ghi kịch bản cắt ảnh của vòng 1 để ngoài vì "ảnh của nó không còn dùng":
+sai. Ba ảnh `fox.webp`, `paper.png`, `paper-light.png` vẫn dùng; phần sinh ra ba ảnh đó nay là
+`prep1.py`. Phần còn lại của kịch bản vòng 1 (ảnh bìa, bàn ghép và ảnh nhỏ của vòng 1) đúng là
+không còn dùng.
 
 Để ngoài PR, hiện nằm ở thư mục làm việc của bên dựng nháp
 (`game-puzzle/giao-dien-album-2026-12-23/`, ngoài repo; cần thì James đưa lên sau):
@@ -317,4 +559,43 @@ Trong PR (tất cả dưới `docs/proposals/`):
 - Ảnh kiểm còn lại của bốn vòng và các tấm so sánh dùng khi chọn mười bức.
 - Ghi chú riêng của từng vòng (`GHI-CHU.md`, `GHI-CHU-VONG-2.md` đến `-4.md`): nội dung còn hiệu
   lực đã gộp vào tài liệu này.
-- Kịch bản cắt ảnh của vòng 1 (ảnh của nó không còn dùng).
+
+## 10. Đối chiếu với bản soát của phòng Game design (issue #2, soát ở head `5d14e94`)
+
+"Đã sửa" là sửa trong commit thứ tư. "Chờ Paul" là thiết kế giữ nguyên, điểm đã kê ở mục 5.
+
+| Mục của bản soát | Xử lý | Ở đâu |
+|---|---|---|
+| Ca biên: viền Hint còn trên tranh khi vừa xong | Đã sửa | mục 7 |
+| 1. Hai nút bị giấu ở màn hoàn thành | Chờ Paul; tài liệu đã sửa chỗ ghi sai | mục 5 điểm 1, mục 4 |
+| 2. Tranh bị cắt vuông; màn hoàn thành in ô vuông | Chờ Paul; tài liệu đã sửa chỗ ghi sai, thêm bảng số | mục 5 điểm 2, mục 4 |
+| 3. Hình học màn chơi lệch PLAY-1 | Chờ Paul; tài liệu đã sửa chỗ ghi sai, thêm số đo | mục 5 điểm 3, mục 4 |
+| 4. Bỏ nút lùi và Sound, "Restart" không hỏi lại | Đã sửa phần hỏi lại; phần còn lại chờ Paul | mục 5 điểm 4, mục 7 |
+| 5. Luật chọn tranh và Masterpiece | Chờ Paul | mục 5 điểm 5, 6, 7 |
+| 6. Khay thanh treo | Chờ Paul | mục 5 điểm 8 |
+| 7. Panorama | Chờ Paul | mục 5 điểm 9 |
+| 8. "Next painting" không có luật | Chờ Paul; đã ghi vào giới hạn và phần chưa dựng | mục 1, mục 5 điểm 10 và 32 |
+| 9. Vuốt lên rồi tự nhảy sang màn chơi | Đã sửa lỗi; chưa thử trên màn cảm ứng | mục 5 điểm 11, mục 7, mục 8 |
+| 10. Thiếu chỗ lệch SHELF-VIS-1 §3 | Đã kê thêm | mục 5 điểm 13 |
+| 11. Bằng chứng bấm thử cũ | Đã chạy lại và ghi rõ theo commit | mục 7 |
+| 12. Năm sai trong manifest | Đã ghi cho người giữ nội dung; PR không đổi `content/` | mục 5 điểm 30 |
+| 13. Nhãn "5 of 16" và "thiếu đúng một mảnh" | Chờ Paul | mục 5 điểm 25 |
+| 14. "Giảm chuyển động" bị tắt sau một cú bấm | Đã sửa | mục 7 |
+| 15. "The Story" và ảnh lớn chưa đủ | Đã ghi là giới hạn của bản dựng thử | mục 1 |
+| 16. Script không dựng lại được từ thư mục trống | Đã sửa; hai ảnh hạt giấy không trùng từng byte | mục 7, mục 9 |
+
+| Câu hỏi của bản soát cho Paul | Điểm ở mục 5 |
+|---|---|
+| 1. Hai nút luôn thấy, hay câu chuyện trước | 1, 18 |
+| 2. "Next painting" | 10 |
+| 3. Hình học màn chơi | 3 |
+| 4. 54 tranh tỉ lệ gốc; màn hoàn thành toàn tranh hay ô vuông | 2 |
+| 5. "Bỏ panorama" nghĩa nào | 9 |
+| 6. Bỏ Bàn đọc và năm folio; tranh khoá lên màn chính | 5, 6 |
+| 7. Masterpiece đang dở ở màn chính | 7 |
+| 8. Khay | 8 |
+| 9. Nút lùi, nút Sound, "Restart" | 4 |
+| 10. Dấu "PF" hay ảnh cáo | 12 |
+| 11. Tường nâu đậm khi giao diện Sáng | 20 |
+| 12. "Mảnh cuối" hay vẽ đúng tiến độ | 25 |
+| 13. Bản yêu cầu 23/12 | 31 |
