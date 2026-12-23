@@ -39,6 +39,9 @@ cho nhóm tranh full (trần 1,50) làm ở lần đẩy riêng sau. Chi tiết 
 **Đợt 7 (23/12/2026):** bàn chơi của 54 tranh full nay là hình chữ nhật đúng tỉ lệ tranh (dài nhất 1,5),
 tranh `focal_crop` vẫn bàn vuông. Chi tiết, chỗ lệch cần Paul và test ở **mục 11**.
 
+**Đợt 8 (23/12/2026):** chạm vào khay đang trôi sau cú vuốt chỉ làm khay dừng (phương án 4a); số gợi ý đã
+dùng chưa lưu được ở PR này vì cần một lần đổi schema chung với PR #196, hai cách để Paul chọn ở **mục 12**.
+
 ## 1. Thử
 
 ```
@@ -843,3 +846,79 @@ xuất nội dung, trong game bàn theo tỉ lệ tranh và không cắt thêm.
 - **Máy Android thật.** Chưa ai cầm bàn chữ nhật; bàn ẩn lúc mở tranh chưa đo thời gian trên máy.
 - Mới xem bằng ảnh dựng trong test với tranh màu khối; chưa xem với 54 tranh thật trong game.
 - Chưa build được APK bật công tắc ở đây, như các đợt trước.
+
+## 12. Đợt 8 (23/12/2026): chạm vào khay đang trôi; số gợi ý đã dùng
+
+Lời trong chat: "Sửa cả hai", trả lời câu hỏi có sửa cả hai lỗi bản soát `db26202` nêu không (issue #2,
+comment `7983370755`, điểm 1 và 2). Lời chat, chưa phải câu §0.
+
+### 12.1 Khay đang trôi: đã sửa
+
+Quyết của Paul, bên soát ghi ở issue #2, comment `7977156314` (phương án 4a, truyền qua chat, chưa phải §0):
+khay đang trôi theo quán tính thì chạm vào dải mũi tên, hay vào mảnh nằm dưới dải, chỉ làm khay dừng; khay
+đứng yên thì dải mũi tên thắng.
+
+- **Trước:** khay đang trôi sau một cú vuốt, chạm vào dải mũi tên vẫn bấm mũi tên; kéo từ dải vẫn nhấc mảnh
+  nằm dưới.
+- **Nay:** khi khay đang trôi sau cú vuốt, mọi cú chạm vào khay, dải mũi tên hai đầu khay ngang và hai nút
+  mũi tên cạnh khay dọc đều chỉ làm khay dừng: không bấm mũi tên, không chọn, không nhấc mảnh. Ngón đó vẫn
+  cuộn tiếp được. Khay đứng yên: như trước (dải mũi tên thắng, kéo từ dải thì nhấc mảnh dưới).
+- **Giữ như trước:** sau một lần bấm mũi tên khay chạy 260 ms; bấm tiếp trong lúc đó vẫn bước tiếp (VBUG-07).
+  Bản soát hỏi Paul "khay đang trôi" có gồm 260 ms đó không (câu hỏi 2): còn chờ Paul.
+- **Sửa thêm, cùng chỗ:** cú vuốt trước đây chỉ dừng hẳn sau nhiều giây (khoảng 7 giây với cú vuốt trong test),
+  khi đã chậm tới mức mắt không thấy. Suốt lúc đó khay trông như đứng yên mà vẫn "đang trôi", nên cú chạm vào mảnh chỉ làm khay dừng (lỗi
+  có ở bản trước, test VTF-03 đỏ trên `47fc92f`). Nay cú vuốt dừng khi chậm hơn 10 dp mỗi giây (khoảng một
+  phần sáu điểm ảnh mỗi khung hình), thường trong khoảng 3 giây. Số nằm ở `VintageFeel.flingRestSpeed`.
+
+### 12.2 Số gợi ý đã dùng: chưa làm, cần một lựa chọn
+
+Quyết của Paul, bên soát ghi ở issue #2, comment `7976731465` (chưa phải §0): mỗi ván đúng 3 gợi ý, Continue
+không cấp thêm, `hints_used` lưu cùng ván, và chỉ **một** lần đổi schema, phối hợp với PR #196.
+
+Em đã đọc PR #192 và PR #196 (chỉ đọc, không đẩy gì lên đó):
+
+- PR #192 (nháp, nhánh `test/play1-geometry`, gộp vào `main`) thêm trường `hintsUsed` vào `InProgressSave`,
+  hằng `kHintsPerGame = 3`, sửa các test khoá của bảng ván dở và schema (`test/data/app_database_test.dart`,
+  `test/data/in_progress_dao_test.dart`), thêm `test/data/play1_hints_used_test.dart`.
+- PR #196 (nháp, nhánh `feat/play-1`, gộp vào nhánh của #192) thêm cột `hints_used` (mặc định 0), nâng schema
+  lên 3 với một bước nâng cấp chỉ thêm cột, và cho DAO đọc, ghi cột đó (giá trị ngoài 0..3 được kẹp lại).
+
+Trên `main` hiện có test khoá `UNIT-DB-15 schemaVersion is 2`. Muốn lưu `hints_used` trong PR #205 thì phải đổi
+schema và sửa test khoá đó, là test có từ trước PR này; em không sửa test có từ trước. Làm khác cách #196 (ví dụ
+lưu vào chỗ khác) thì thành hai cách lưu, trái quyết "một thay đổi schema duy nhất".
+
+Hai cách, cần Paul chọn:
+
+1. **Một PR nền nhỏ từ `main`** chỉ gồm phần lưu số gợi ý của #192 và #196 (trường, cột, nâng schema lên 3, DAO,
+   các test đi kèm). Paul duyệt, gộp trước; #196 và #205 cùng dựa vào đó. Sau đó em nối màn vintage: đọc số đã
+   dùng khi Continue, ghi ở mỗi lần lưu.
+2. **Chờ #192 và #196 vào `main`**, rồi em nối màn vintage. Không thêm PR, nhưng #205 chờ cả các phần còn dở của
+   #196.
+
+Ván lưu trước khi đổi: theo thiết kế của #196, cột mới mặc định 0, nên một ván đang dở từ trước đọc ra là chưa dùng
+gợi ý nào và có lại 3 gợi ý một lần; từ đó số đã dùng được giữ.
+
+Đi cùng việc này: hai ca VGR-07 và FS100-06 ghim "Play again" có lại 3 gợi ý. Bản soát hỏi Paul có sửa hai ca
+đó cùng lúc không (câu hỏi 3).
+
+### 12.3 Test
+
+- **Mới: `vintage_tray_fling_test.dart`, 20 phép thử** (do chính phiên viết code viết và khoá, không độc lập,
+  cần code owner duyệt): VTF-01 (khay ngang, ba cỡ máy: chạm mảnh dưới dải dưới, chạm dải trên, kéo từ mảnh dưới
+  dải khi khay đang trôi đều chỉ dừng khay; khay đứng yên thì dải thắng), VTF-02 (khay dọc, hai cỡ máy: hai nút
+  mũi tên khi khay đang trôi chỉ dừng khay; khi cú vuốt đã dừng thì nút bước như cũ), VTF-03 (cú vuốt dừng hẳn
+  trong 4 giây, rồi chạm mảnh thì chọn được).
+- **Đỏ trước, xanh sau:** chạy trên `47fc92f` đỏ 16 trên 20 (4 ca xanh sẵn là ca khay ngang đứng yên và một ca
+  VTF-03, vì khay ngang chạm cuối thì dừng ngay). Với code mới cả 20 xanh. Không test nào có từ trước PR này bị
+  sửa; không test nào bị bỏ qua hay tắt.
+- **Cố ý làm hỏng code rồi chạy test** (VTF cùng VBUG-07/09), mỗi lần trả code lại nguyên: không phân biệt cú
+  vuốt với lần bấm mũi tên → 13 đỏ; bỏ hai nút mũi tên cạnh khay dọc ra khỏi luật → 4 đỏ; vẫn bấm mũi tên sau cú
+  chạm chỉ dừng khay → 13 đỏ; cú vuốt dừng chậm như trước → 3 đỏ; bỏ chốt chặn ở nút mũi tên cạnh khay → 4 đỏ;
+  coi lần bấm mũi tên là cú vuốt → 2 đỏ.
+- Tại chỗ: `flutter analyze` sạch; 435 phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ 1310 phép thử đạt;
+  `tool/verify_tests_lock.sh` và các cổng tĩnh của kho đạt.
+
+### 12.4 Chưa kiểm được
+
+- Máy thật: cảm giác dừng của cú vuốt (10 dp mỗi giây) chưa ai cầm trên A23.
+- Số gợi ý đã dùng: chưa làm, chờ lựa chọn ở mục 12.2.
