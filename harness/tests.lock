@@ -1,3 +1,5 @@
+# verify-lock-count: 180
+# verify-lock-listhash: 56c394fe4841c00619f573faae1755be293ba43f19870bc5a03f7e037b398770
 52f0020dffa572859e12f18ee48b548b03cad53a0419ad715244db09fe388a59  .maestro/persistence_restart.yaml
 6cda876b4d0608e8b272916450c95c1132c772b5d552e84649fa2ded6e852bd2  .maestro/store_fake_purchase.yaml
 eef62e7175866b3c188e88537fc660dd1a9afc111a1b8b7f07bd00b6fea11c2a  content_pipeline/crop1_framing_table.json
