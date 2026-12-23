@@ -1298,7 +1298,7 @@ ngang đang làm vậy); hoặc bên nội dung thêm một tên ngắn để hi
 3. **Bàn nhỏ lại tối đa 10% cho tên** (lời chat), và các ca cần hơn 10% ở mục 15.3.
 4. **Skip không chờ** (lời chat); nhịp 0,9 giây chỉ còn cho mũi tên "còn nữa" và việc kéo tới cuối (em chọn).
 5. Vẫn nguyên từ mục 14.4: §0 và erratum PLAY-1 §2.20 cho thanh trên; bấm mũi tên lần hai lúc khay còn chạy chỉ dừng
-   khay (câu hỏi đang chờ người dùng); chặn 300 ms chỗ Skip; ảnh không tới thì không có giới hạn thời gian; thứ tự gộp
+   khay (đã chọn trong chat 23/12, ghi ở comment `7992793330` mục 3); chặn 300 ms chỗ Skip; ảnh không tới thì không có giới hạn thời gian; thứ tự gộp
    với 7 tranh dài hơn 1,50.
 
 ### 15.6 Test
