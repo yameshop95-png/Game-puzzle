@@ -501,9 +501,9 @@ void main() {
       expect(trayOf(tester), <int>[4, 8, 3, 7, 2, 6, 1, 5]);
 
       Future<void> restart() async {
-        await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+        await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
         await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(find.byKey(const ValueKey('vintage-menu-restart')));
+        await tester.tap(find.byKey(const ValueKey('vintage-menu-play-again')));
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(
           find.byKey(const ValueKey('vintage-menu-restart-yes')),

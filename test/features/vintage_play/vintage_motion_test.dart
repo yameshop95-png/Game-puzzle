@@ -963,13 +963,13 @@ void main() {
         expect(motionPainter(tester).dragPieceId, piece);
         expect(motionPainter(tester).dragTarget, board.homeOf(piece));
 
-        // A second finger presses the menu key.
-        await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+        // A second finger presses the Restart key.
+        await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
         await tester.pump();
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart')),
+          find.byKey(const ValueKey('vintage-menu-play-again')),
           findsOneWidget,
-          reason: 'the menu is open',
+          reason: 'the sheet is open',
         );
         // Let go of, with no cell outlined, on its way back.
         expect(motionPainter(tester).dragPieceId, isNull);

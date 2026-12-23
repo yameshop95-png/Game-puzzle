@@ -17,7 +17,9 @@ import 'package:game_puzzle/engine/jigsaw/board.dart';
 
 import 'vintage_test_harness.dart';
 
-const _menuButton = ValueKey<String>('vintage-menu-button');
+/// The top bar's Restart button, which opens the small
+/// sheet ("Play again", "Settings").
+const _menuButton = ValueKey<String>('vintage-restart-button');
 
 void main() {
   setUpAll(loadTestPicture);
@@ -232,20 +234,20 @@ void main() {
         await tester.tap(find.byKey(_menuButton));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart')),
+          find.byKey(const ValueKey('vintage-menu-play-again')),
           findsOneWidget,
         );
-        // A long look at the menu.
+        // A long look at the sheet.
         now += const Duration(seconds: 100);
       }
 
       void expectClosed() {
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart')),
+          find.byKey(const ValueKey('vintage-menu-play-again')),
           findsNothing,
         );
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-settings')),
           findsNothing,
         );
       }
@@ -261,13 +263,13 @@ void main() {
         reason: 'only closes',
       );
 
-      // 2. The menu button again.
+      // 2. The Restart button again.
       await open();
-      await tester.tap(find.bySemanticsLabel('Close menu'));
+      await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
       expectClosed();
 
-      // 3. The system back button closes the menu and
+      // 3. The system back button closes the sheet and
       // stays on the screen.
       await open();
       await tester.binding.handlePopRoute();
@@ -275,25 +277,24 @@ void main() {
       expectClosed();
       expect(find.byKey(_menuButton), findsOneWidget, reason: 'still here');
 
-      // 4. Restart, then "Keep playing".
+      // 4. A touch on Back while the sheet is open only
+      // closes the sheet: Back lies under it.
       await open();
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart')));
-      await tester.pump(const Duration(milliseconds: 300));
-      now += const Duration(seconds: 100);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-no')));
+      await tester.tapAt(liveLayout(tester).backRect.center);
       await tester.pump(const Duration(milliseconds: 300));
       expectClosed();
+      expect(find.byKey(_menuButton), findsOneWidget, reason: 'still here');
       expect(
         boardOf(tester).correctlyPlacedCount,
         8,
         reason: 'nothing restarted',
       );
 
-      // 5. The "Sound" row: the menu closes, the Sound
-      // sheet opens, and the clock stays held for as
-      // long as the sheet is up.
+      // 5. The "Settings" row: the sheet closes, the
+      // Sound sheet opens, and the clock stays held for
+      // as long as the Sound sheet is up.
       await open();
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-sound')));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
       await tester.pump(const Duration(milliseconds: 300));
       expectClosed();
       expect(soundAsked, 1);
@@ -324,10 +325,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       now += const Duration(seconds: 100);
-      // Back in the foreground, the menu still open.
+      // Back in the foreground, the sheet still open.
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       now += const Duration(seconds: 100);
-      await tester.tap(find.bySemanticsLabel('Close menu'));
+      await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
       now += const Duration(seconds: 3);
       await placeFirstHome(tester);

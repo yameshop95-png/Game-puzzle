@@ -705,8 +705,8 @@ void main() {
   });
 
   group('VGR-07 a new game on the same screen', () {
-    testWidgets('VGR-07 menu, Restart: empty board, a full tray, count 0, '
-        'three hints, the old save deleted', (tester) async {
+    testWidgets('VGR-07 Restart, "Play again": empty board, a full tray, '
+        'count 0, three hints, the old save deleted', (tester) async {
       final dao = FakeDao();
       final solved = <Duration>[];
       await pumpVintage(
@@ -721,9 +721,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1700));
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+      // The Restart button only opens the sheet: a
+      // stray touch on it loses nothing.
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart')));
+      expect(find.byKey(const ValueKey('vintage-menu-play-again')), findsOne);
+      expect(boardOf(tester).placedCount, 3, reason: 'not before the row');
+      await flushSaves(tester);
+      expect(dao.deletes, isEmpty, reason: 'not before the row');
+      // In a game not yet finished "Play again" asks
+      // first, as the menu's Restart did.
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-play-again')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('Start this puzzle again?'), findsOneWidget);
       expect(boardOf(tester).placedCount, 3, reason: 'not before the yes');
@@ -732,6 +740,10 @@ void main() {
       await flushSaves(tester);
 
       expect(find.text('Start this puzzle again?'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('vintage-menu-play-again')),
+        findsNothing,
+      );
       expect(boardOf(tester).placedCount, 0);
       expect(trayOf(tester).toSet(), <int>{0, 1, 2, 3, 4, 5, 6, 7, 8});
       expect(trayOf(tester), hasLength(9));

@@ -257,9 +257,9 @@ void main() {
       await tester.tap(find.byKey(_hint));
       await tester.pump();
       expect(trayPainter(tester).hintPieceId, isNotNull);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await frames(tester, 400);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart')));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-play-again')));
       await frames(tester, 300);
       await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
       await frames(tester, 600);

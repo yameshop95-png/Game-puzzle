@@ -336,11 +336,11 @@ void main() {
       expect(placedOf(saved!), hasLength(1));
       expect(saved.trayOrder.toSet(), hasLength(16));
 
-      // Menu, Sound: the shell's Sound sheet opens over
-      // the game.
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+      // Restart, Settings: the shell's Sound sheet
+      // opens over the game.
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-sound')));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SoundScreen), findsOneWidget);
       expect(screen.soundOverlayOpen!.value, isTrue);
@@ -431,7 +431,7 @@ void main() {
     });
 
     testWidgets('WF-02 "Next painting" opens the next painting of the '
-        'theme; "Back to themes" in the menu leaves the game', (tester) async {
+        'theme; Back in the top bar leaves the game', (tester) async {
       final dao = _ShellDao(openDb());
       await tester.runAsync(() => dao.saveInProgress(save8(0)));
       await startApp(tester, dao, vintagePlay: true);
@@ -450,9 +450,7 @@ void main() {
       await _untilDealt(tester);
       expect(_vintage(tester).asset.id, 'a1p2');
       expect(find.text('Second Painting'), findsWidgets);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-back')));
+      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
       await _settle(tester);
       expect(find.byType(VintagePlayScreen), findsNothing);
       expect(find.byType(ModeSelectScreen), findsNothing);
@@ -483,9 +481,7 @@ void main() {
       await tester.tap(find.text('Play again'));
       await _run(tester, 600);
       expect(wakelock.calls, <bool>[true, false, true], reason: 'a new game');
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-back')));
+      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
       await _settle(tester);
       expect(wakelock.calls.last, isFalse);
     });

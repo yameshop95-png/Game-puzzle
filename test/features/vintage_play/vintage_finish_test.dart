@@ -563,14 +563,14 @@ void main() {
         onSolved: solved.add,
       );
       // While playing no clock is shown anywhere, also
-      // not in the menu.
+      // not in the Restart sheet.
       await tester.pump(const Duration(seconds: 3));
       expect(_clockTexts(tester), isEmpty);
       expect(find.textContaining('Time'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(_clockTexts(tester), isEmpty);
-      await tester.tap(find.bySemanticsLabel('Close menu'));
+      await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
 
       now += const Duration(seconds: 7);
@@ -580,12 +580,12 @@ void main() {
       await settleFinish(tester);
       expect(_timeLine(), findsNothing);
       expect(_clockTexts(tester), isEmpty);
-      // Reading, the menu and the background.
+      // Reading, the Restart sheet and the background.
       now += const Duration(seconds: 1000);
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await tester.pump(const Duration(milliseconds: 300));
       now += const Duration(seconds: 1000);
-      await tester.tap(find.bySemanticsLabel('Close menu'));
+      await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       now += const Duration(seconds: 1000);
@@ -722,8 +722,10 @@ void main() {
         expect(story.right, closeTo(layout.storyRect.right, 0.01));
         expect(story.bottom, closeTo(layout.storyRect.bottom, 0.01));
         expect(story.overlaps(layout.doneMatRect), isFalse);
-        expect(story.overlaps(layout.menuRect), isFalse);
-        expect(layout.doneMatRect.overlaps(layout.menuRect), isFalse);
+        for (final button in [layout.backRect, layout.restartRect]) {
+          expect(story.overlaps(button), isFalse);
+          expect(layout.doneMatRect.overlaps(button), isFalse);
+        }
         expect(screen.contains(story.topLeft), isTrue);
         expect(screen.contains(story.bottomRight - const Offset(1, 1)), isTrue);
         // The badge has come to rest on the panel's
@@ -736,10 +738,16 @@ void main() {
         expect(story.contains(count), isTrue);
         expect(badge(tester).shown, 9);
         expect(badge(tester).finish, 1);
-        // The menu button is still there.
+        // Back and Restart are still there.
         expect(
-          tester.getCenter(find.byKey(const ValueKey('vintage-menu-button'))),
-          layout.menuRect.center,
+          tester.getCenter(find.byKey(const ValueKey('vintage-back-button'))),
+          layout.backRect.center,
+        );
+        expect(
+          tester.getCenter(
+            find.byKey(const ValueKey('vintage-restart-button')),
+          ),
+          layout.restartRect.center,
         );
         // Nothing of the game is left to press.
         expect(trayPainterOrNull(tester), isNull);

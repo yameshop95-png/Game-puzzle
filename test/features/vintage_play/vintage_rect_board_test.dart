@@ -85,7 +85,8 @@ void _expectClear(VintageLayout l, String why) {
     isTrue,
     reason: '$why: mat $mat inside ${l.safeRect}',
   );
-  expect(mat.overlaps(l.menuRect), isFalse, reason: '$why: menu');
+  expect(mat.overlaps(l.backRect), isFalse, reason: '$why: back');
+  expect(mat.overlaps(l.restartRect), isFalse, reason: '$why: restart');
   if (!l.titleRect.isEmpty) {
     expect(mat.overlaps(l.titleRect), isFalse, reason: '$why: name');
   }

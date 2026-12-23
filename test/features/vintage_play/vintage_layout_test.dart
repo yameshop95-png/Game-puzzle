@@ -42,8 +42,16 @@ void main() {
       expect(l.landscape, isTrue);
       _expectRect(l.safeRect, const Rect.fromLTRB(14, 8, 830, 380), 'safe');
       _expectRect(l.bodyRect, const Rect.fromLTRB(0, 0, 844, 390), 'body');
-      _expectRect(l.menuRect, const Rect.fromLTRB(14, 8, 62, 56), 'menu');
-      _expectRect(l.titleRect, const Rect.fromLTRB(14, 68, 221, 372), 'name');
+      // The top bar chosen on 23/12 in place of the
+      // mock's menu button: Back in the corner, Restart
+      // under it; the name block 12 under Restart.
+      _expectRect(l.backRect, const Rect.fromLTRB(14, 8, 62, 56), 'back');
+      _expectRect(
+        l.restartRect,
+        const Rect.fromLTRB(14, 64, 62, 112),
+        'restart',
+      );
+      _expectRect(l.titleRect, const Rect.fromLTRB(14, 124, 221, 372), 'name');
       _expectRect(l.matRect, const Rect.fromLTRB(234, 8, 606, 380), 'mat');
       _expectRect(l.boardRect, const Rect.fromLTRB(240, 14, 600, 374), 'board');
       expect(l.cell, closeTo(60, 0.01));
@@ -87,7 +95,17 @@ void main() {
     test('VLS-01 784.7x359.8, the body of Paul\'s A23 on its side', () {
       final l = layoutFor(a23Landscape, 6);
       expect(l.landscape, isTrue);
-      _expectRect(l.menuRect, const Rect.fromLTRB(14, 8, 62, 56), 'menu');
+      _expectRect(l.backRect, const Rect.fromLTRB(14, 8, 62, 56), 'back');
+      _expectRect(
+        l.restartRect,
+        const Rect.fromLTRB(14, 64, 62, 112),
+        'restart',
+      );
+      _expectRect(
+        l.titleRect,
+        const Rect.fromLTRB(14, 124, 192.7, 341.8),
+        'name',
+      );
       _expectRect(
         l.matRect,
         const Rect.fromLTRB(205.7, 8.4, 546.7, 349.4),
@@ -123,7 +141,14 @@ void main() {
       final l = layoutFor(mockPortrait, 6);
       expect(l.landscape, isFalse);
       _expectRect(l.safeRect, const Rect.fromLTRB(8, 10, 382, 834), 'safe');
-      _expectRect(l.menuRect, const Rect.fromLTRB(342, 16, 382, 56), 'menu');
+      // Back top left and Restart top right, the name
+      // between them (44 clear on each side).
+      _expectRect(l.backRect, const Rect.fromLTRB(8, 16, 48, 56), 'back');
+      _expectRect(
+        l.restartRect,
+        const Rect.fromLTRB(342, 16, 382, 56),
+        'restart',
+      );
       // The name is 8 lower than the mock (asked for in
       // the chat on 23 Dec 2026: "cho thấp xuống xíu"),
       // out of the room above the board: the mat comes
@@ -170,7 +195,12 @@ void main() {
 
     test('VLS-01 1280x800, a tablet on its side', () {
       final l = layoutFor(tabletLandscape, 6);
-      _expectRect(l.menuRect, const Rect.fromLTRB(14, 8, 62, 56), 'menu');
+      _expectRect(l.backRect, const Rect.fromLTRB(14, 8, 62, 56), 'back');
+      _expectRect(
+        l.restartRect,
+        const Rect.fromLTRB(14, 64, 62, 112),
+        'restart',
+      );
       _expectRect(l.matRect, const Rect.fromLTRB(158, 8, 940, 790), 'mat');
       _expectRect(l.trayRect, const Rect.fromLTRB(953, 91, 1266, 790), 'tray');
       expect(
@@ -253,7 +283,8 @@ void main() {
             final parts = <String, Rect>{
               'mat': l.matRect,
               'tray': l.trayRect,
-              'menu': l.menuRect,
+              'back': l.backRect,
+              'restart': l.restartRect,
               'preview': preview,
               'hint': hint,
               'badge': count,
@@ -292,26 +323,30 @@ void main() {
                 isFalse,
                 reason: 'name on mat',
               );
-              expect(
-                l.titleRect.overlaps(l.menuRect),
-                isFalse,
-                reason: 'name on menu',
-              );
+              for (final button in [l.backRect, l.restartRect]) {
+                expect(
+                  l.titleRect.overlaps(button),
+                  isFalse,
+                  reason: 'name on $button',
+                );
+              }
             }
-            // The finished state.
+            // The finished state: Back and Restart stay.
             expect(inside(l.doneMatRect), isTrue, reason: 'done mat');
             expect(inside(l.storyRect), isTrue, reason: 'story');
             expect(l.doneMatRect.overlaps(l.storyRect), isFalse);
-            expect(
-              l.storyRect.overlaps(l.menuRect),
-              isFalse,
-              reason: 'story on menu',
-            );
-            expect(
-              l.doneMatRect.overlaps(l.menuRect),
-              isFalse,
-              reason: 'done on menu',
-            );
+            for (final button in [l.backRect, l.restartRect]) {
+              expect(
+                l.storyRect.overlaps(button),
+                isFalse,
+                reason: 'story on $button',
+              );
+              expect(
+                l.doneMatRect.overlaps(button),
+                isFalse,
+                reason: 'done on $button',
+              );
+            }
             expect(l.storyRect.contains(l.doneBadgeCenter), isTrue);
           });
         }

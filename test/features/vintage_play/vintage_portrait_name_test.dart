@@ -117,7 +117,8 @@ void _expectClear(WidgetTester tester, {required String name}) {
     lessThanOrEqualTo(layout.titleRect.bottom + 0.5),
     reason: name,
   );
-  expect(block.overlaps(layout.menuRect), isFalse, reason: name);
+  expect(block.overlaps(layout.backRect), isFalse, reason: name);
+  expect(block.overlaps(layout.restartRect), isFalse, reason: name);
   expect(
     layout.matRect.top - block.bottom,
     greaterThanOrEqualTo(12 - 0.5),
@@ -159,8 +160,10 @@ void main() {
       expect(name.height, closeTo(2 * line, 1), reason: 'two lines');
       expect(name.top, closeTo(shortTop, 0.5), reason: 'it grows downwards');
       // Brought down: the first line is level with the
-      // menu key (it used to sit above its middle).
-      expect(name.top + line / 2, closeTo(layout.menuRect.center.dy, 2));
+      // keys of the top bar, Back and Restart (it used
+      // to sit above the middle of the menu key there).
+      expect(name.top + line / 2, closeTo(layout.restartRect.center.dy, 2));
+      expect(name.top + line / 2, closeTo(layout.backRect.center.dy, 2));
       expect(layout.boardRect.size, shortBoard.size, reason: 'board size');
       _expectClear(tester, name: _pantheon);
       expect(tester.takeException(), isNull);
