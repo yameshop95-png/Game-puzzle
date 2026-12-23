@@ -16,6 +16,11 @@ cần James/Paul chọn nằm ở **mục 7**. Các mục 2–6 dưới đây đ
 panorama"). Cả ba chỗ đã làm và có test; mục 7 ghi lại. **Việc bỏ panorama đổi quyết định 19/12 của
 Paul trong PLAY-1 §2.11 nên cần Paul xác nhận** (mục 7.3).
 
+**Đợt 4 (23/12/2026):** James bảo "Chỉnh game play kéo mảnh cho mượt đi" và chọn bản dựng game (PR
+này), sau khi phòng build ghi ở issue #2 rằng Paul cầm thử trên A23 thấy lực hút khi đặt mảnh "yếu,
+không tự nhiên, có vẻ lag". Đợt này chỉ chỉnh cảm giác và cách vẽ, **không đổi luật nào**. Việc đã
+làm, các con số để Paul chỉnh trên máy và các chỗ cần Paul quyết nằm ở **mục 8**.
+
 ## 1. Thử
 
 ```
@@ -99,7 +104,7 @@ Mỗi dòng: bản chốt (code PR này) làm gì → contract nói gì (nguồn
 | B3 | Dọc: một hàng 3 mảnh, thân mảnh theo bề rộng màn (48–120dp); phím ◀ ▶ vẽ 52×38 (chạm ≥48); thanh cuộn màu đồng. | Cỡ mảnh theo luật nền/nới §2.17; nút ◀ ▶ ≥64×48; rãnh và cục trượt giữ `progressTrack` / `progressFill`. | PLAY-1 §2.12, §2.17, §2.19 (PLAY-1.md:195, 282, 323) |
 | B4 | Đợt 2: ván mới gom màu theo đúng công thức §2.13(A); tranh `a1p1` 3×3 ra đúng dãy ghim trong contract. | **Khớp** (đợt 1 còn xáo ngẫu nhiên). | PLAY-1 §2.13(A) (PLAY-1.md:209) |
 | B5 | Đợt 2: dính theo ô chứa tâm mảnh, bỏ dung sai; lift động L48; cỡ mảnh khi kéo 1,0–1,5× ô; kéo thẳng từ khay. | **Khớp** (đợt 1 còn dùng `Board.snapTarget` và nhấn giữ). | PLAY-1 §2.6 (PLAY-1.md:140–143) |
-| B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mảnh dồn chỗ ngay, không trượt; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 (PLAY-1.md:193, 195) |
+| B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. Đợt 4: mảnh dồn chỗ trượt 260 ms, giảm tốc dần (phần này **khớp**; đợt 1–3 dồn chỗ ngay). | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 (PLAY-1.md:193, 195) |
 
 B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn; em ghi ra để Paul biết còn lệch.
 
@@ -202,12 +207,12 @@ bàn lộ một vạch tối ở trên và dưới. Đó là dữ liệu ảnh, 
 
 ## 5. Đã kiểm gì
 
-Trên head của đợt 3, chạy tại chỗ:
+Trên head của đợt 4, chạy tại chỗ:
 
 - `flutter analyze`: sạch.
-- `flutter test`: **1188/1188 đạt** = 875 test đã khoá từ trước (công tắc tắt, không file nào đổi)
-  + 313 phép thử của màn vintage (mục 7.1). 313 phép thử này còn được chạy thêm ở hai thứ tự ngẫu
-  nhiên, đều đạt.
+- `flutter test`: **1224/1224 đạt** = 875 test đã khoá từ trước (công tắc tắt, không file nào đổi)
+  + 349 phép thử của màn vintage (313 của đợt 1–3, mục 7.1, và 36 của đợt 4, mục 8.6). 349 phép
+  thử này còn được chạy thêm ở hai thứ tự ngẫu nhiên, đều đạt.
 - Toàn bộ cổng tĩnh của `ci.yml`: engine purity, tests lock, 32 bước `check_e_step.sh`, 6 bước E
   và độ phủ engine đều đạt.
 - Riêng 25 phép thử của lỗi 7 và lỗi 9 đã được chạy với code trước khi sửa: 13 phép thử đỏ (4 của
@@ -223,7 +228,9 @@ Trên head của đợt 3, chạy tại chỗ:
   màn hình máy, tai thỏ / lỗ camera / thanh điều hướng cử chỉ, rung, âm thanh, TalkBack thật.
 - Chưa so từng điểm ảnh với bản vẽ; em so bằng mắt từng ảnh với ảnh bản chốt.
 - **Cảm giác kéo thả** (mượt, "độ hít", khớp êm như Puffies) là tiêu chí nghiệm thu hạng đầu của
-  bên soát và chỉ tay Paul trên A23 phán được. Test ở đây chỉ chứng minh mảnh rơi đúng ô theo luật.
+  bên soát và chỉ tay Paul trên A23 phán được. Test ở đây chứng minh mảnh rơi đúng ô theo luật và,
+  từ đợt 4, rằng chuyển động có thật, đúng hướng, đúng thời lượng; không chứng minh được là nó "đã
+  tay" (mục 8.7).
 - **Luật 6 (đo máy thật và hiệu năng theo PLAY-1 §2.14 trên A23, bản bật công tắc):** chưa có số
   nào. Gồm cả thời gian chờ chia bài theo màu ở ván mới (giải mã ảnh ở cỡ gốc).
 
@@ -328,9 +335,132 @@ lại được trong vài dòng; test VBUG-07 và VBUG-09 khi đó phải sửa 
 - Lưu số lượt gợi ý đã dùng (luật 4): chờ cột `hints_used` của PR #196.
 - Panorama (luật 5): không dựng, theo quyết định của James; chờ Paul xác nhận.
 - Luật 6 và mọi phép đo trên máy thật: không có máy.
-- Phần còn lại của §2.12 (quán tính 0,92, dồn chỗ trượt 260 ms, nút cuộn một khung nhìn): mục B6.
-- Không thêm chuyển động "hít" khi mảnh rơi vào ô: mảnh vào ô ngay lúc nhả tay. Nếu Paul cầm thử
-  thấy thiếu thì đó là việc tiếp theo; em không tự chọn thời lượng khi chưa ai cầm máy.
-- Ảnh chụp ở mục 2 chưa dựng lại cho đợt 2 và đợt 3.
+- Phần còn lại của §2.12 (quán tính 0,92, nút cuộn một khung nhìn): mục B6. Dồn chỗ trượt 260 ms
+  đã làm ở đợt 4.
+- Chuyển động "hít" khi mảnh rơi vào ô: đợt 1–3 chưa có (mảnh vào ô ngay lúc nhả tay). Paul cầm
+  thử thấy thiếu, James bảo chỉnh: đợt 4 đã thêm (mục 8).
+- Ảnh chụp ở mục 2 chưa dựng lại cho đợt 2, 3 và 4.
 - Không đăng gì lên issue #2; James chưa bảo đăng. Các chỗ lệch kỳ vọng nằm ở đây và ở mô tả PR.
+
+## 8. Đợt 4 (23/12/2026): kéo và thả mảnh cho mượt
+
+Nguồn: James, 23/12: "Chỉnh game play kéo mảnh cho mượt đi", chọn "Bản dựng game". Bối cảnh:
+comment `7969724781` của phòng build trên issue #2 (ghi chú thử máy, chưa phải bản soát chính thức)
+chép lời Paul sau khi cầm bản bật công tắc trên A23: lực hút snap "đã hút được nhưng YẾU, không tự
+nhiên, có vẻ lag", yêu cầu "hút mạnh hơn và mượt tự nhiên — chỉnh đường cong/thời gian chuyển động
+của snap, không giật khung". Bản nháp FEEL-1 (PR #198) được đọc làm tham khảo; không lấy code từ đó.
+
+### 8.1 Trước đợt này, vì sao thấy yếu và trễ
+
+Đọc code mà ra, không đo được trên máy:
+
+- Nhả tay là mảnh **nhảy thẳng** vào ô, không có chuyển động nào. Nhả hụt thì mảnh biến về chỗ cũ.
+  Nhấc lên thì mảnh nhảy một phát lên trên ngón.
+- Mỗi lần ngón nhích, **cả màn dựng lại** và cả khay (mọi mảnh, mỗi mảnh một bóng đổ) vẽ lại.
+- Sau mỗi lần đặt đúng, số đếm chạy 320 ms và trong lúc đó cả màn dựng lại từng khung hình.
+
+### 8.2 Đã đổi gì (chỉ phần nhìn)
+
+| Lúc | Trước | Đợt 4 |
+|---|---|---|
+| Nhấc mảnh | Nhảy lên trên ngón. | Trượt từ chỗ đang nằm lên chỗ trên ngón trong 120 ms, giảm tốc dần. Vị trí theo luật (tâm mảnh 48dp trên ngón) có hiệu lực ngay từ đầu: viền ô đích và chỗ rơi tính theo đó, không chờ hình vẽ. |
+| Đang kéo | Mỗi lần ngón nhích dựng lại cả màn, vẽ lại bàn và khay. | Mảnh bám ngón 1:1, không làm trễ. Chỉ một lớp vẽ riêng (mảnh đang cầm và viền ô đích) vẽ lại; bàn và khay không dựng lại, không vẽ lại. |
+| Nhả trên một ô | Mảnh hiện ngay trong ô. | Mảnh được **hút** vào ô trong 140–240 ms tuỳ quãng: lao nhanh lúc đầu rồi hãm êm (hơn nửa quãng trong 1/5 thời gian đầu, không vọt quá ô), tới nơi thì nhún nhẹ một lần (nhỏ đi 3,5% rồi trả về, 160 ms). Ô đúng hay ô sai chuyển động y hệt nhau: không lộ đáp án. |
+| Nhả hụt; hệ thống huỷ cử chỉ; mở menu lúc đang cầm | Mảnh biến về chỗ cũ. | Mảnh trượt về chỗ cũ trong 200–340 ms, tăng rồi giảm tốc. Không tiếng, không lưu, như trước. |
+| Mảnh bị đẩy khỏi ô (đổi chỗ) | Hiện ngay ở chỗ mới. | Trượt sang chỗ mới, nằm dưới mảnh vừa đặt. |
+| Chạm mảnh rồi chạm ô | Hiện ngay trong ô. | Trượt từ chỗ nó nằm vào ô, cùng kiểu hút. |
+| Kéo mảnh từ bàn về khay | Hiện ngay trong khay. | Trượt về khe của nó; các mảnh khác trượt mở chỗ. |
+| Khay dồn chỗ | Dồn ngay. | Trượt 260 ms, giảm tốc dần (số của PLAY-1 §2.12). Chạm thì tính theo vị trí cuối, đúng contract. |
+| Số đếm trên huy hiệu | Cả màn dựng lại mỗi khung trong 320 ms. | Chỉ huy hiệu dựng lại. |
+| Khung hình tới trễ | (không có chuyển động) | Mỗi khung chuyển động chỉ tiến tối đa 32 ms, nên máy khựng thì mảnh chậm lại một nhịp chứ không nhảy cóc. Khung đầu tiên luôn vẽ mảnh ở điểm xuất phát. |
+| Mảnh cuối | Hiện ngay, màn hoàn thành chạy. | Màn hoàn thành bắt đầu ngay lúc nhả tay như trước; mảnh được hút theo tấm bàn đang dời. |
+| Máy bật "Xoá hiệu ứng động" | — | Không gì trượt: mọi thứ tới nơi ngay. |
+| Xoay máy giữa chừng | — | Mảnh đang trượt tới nơi ngay. |
+
+### 8.3 Không đổi
+
+- Bàn cờ đổi, tiếng đặt mảnh, lời đọc cho TalkBack và điểm lưu vẫn xảy ra **ngay lúc nhả tay**
+  (SOUND-1: mỗi lần phân giải đặt mảnh một lời gọi). Chuyển động chỉ là hình.
+- Chỗ rơi vẫn là ô chứa tâm mảnh tại vị trí nhả; lift L48; cỡ mảnh khi kéo; viền ô đích nằm trên
+  mảnh và cùng kiểu cho ô đúng lẫn ô sai; không cộng lệch chỗ bấm. Khi đã cầm yên, mảnh được vẽ y
+  như trước (cùng chỗ, cùng cỡ, cùng bóng).
+- Không file nào ngoài `lib/features/vintage_play/` và test của chính màn này bị đổi. Công tắc vẫn
+  mặc định tắt; tắt thì app y như trước.
+
+### 8.4 Các con số — gom một chỗ để Paul chỉnh trên A23
+
+`lib/features/vintage_play/vintage_motion.dart`, lớp `VintageFeel`:
+
+| Tên | Giá trị | Là gì |
+|---|---|---|
+| `rise`, `riseCurve` | 120 ms, ease-out cubic | Mảnh trượt lên chỗ trên ngón khi nhấc. Đặt 0 nếu muốn mảnh có mặt trên ngón ngay khung đầu. |
+| `pullBaseMs`, `pullPerDpMs`, `pullMaxMs` | 140 ms + 0,25 ms mỗi dp, tối đa 240 ms | Thời gian hút vào ô. Muốn "mạnh" hơn nữa thì giảm. |
+| `pullCurve` | `Cubic(0.16, 1, 0.3, 1)` | Đường cong hút: gắt lúc đầu, êm lúc cuối, không vọt quá. |
+| `press`, `pressDepth` | 160 ms, 3,5% | Cái nhún khi mảnh ngồi vào ô. Đặt `pressDepth` 0 để bỏ. |
+| `backBaseMs`, `backPerDpMs`, `backMaxMs`, `backCurve` | 200 ms + 0,3 ms mỗi dp, tối đa 340 ms, ease-in-out cubic | Trượt về chỗ cũ. |
+| `close`, `closeCurve` | 260 ms, ease-out cubic | Khay dồn chỗ (số của PLAY-1 §2.12). |
+| `heldLift`, `trayLift` | 6, 3 | Độ cao bóng của mảnh đang cầm và mảnh trong khay (như trước). |
+| `longestStep` | 32 ms | Mức tiến tối đa của chuyển động trong một khung hình. |
+
+Các số này em chọn khi chưa ai cầm máy. Chúng gần với bản nháp FEEL-1; khác ở chỗ hút ngắn hơn
+(140–240 thay vì 160–260 ms) và đường cong gắt hơn, vì Paul báo "yếu".
+
+### 8.5 Cần Paul quyết
+
+1. **Tiếng (và rung, nếu sau này nối vào màn này) phát lúc nhả tay hay lúc mảnh chạm ô.** Hiện tiếng
+   phát lúc nhả; mảnh ngồi vào ô sau 0,14–0,24 giây, phần lớn quãng đi xong trong khoảng 50 ms đầu.
+   Dời tiếng tới lúc chạm ô là đổi cách hiểu SOUND-1/SNAP-1 nên em không tự làm.
+2. **Viền ô đích nét đứt màu đen** mà Paul nêu trong cùng ghi chú thử máy: **chưa làm**. James không
+   bảo làm trong đợt này, và nó khác luật màu viền của PLAY-1.
+3. **120 ms mảnh trượt lên:** trong 120 ms đầu, hình vẽ đang trên đường tới vị trí theo luật. Luật
+   áp dụng ngay, chỉ hình là tới sau. Nhả tay khi mảnh còn đang lên thì mảnh được hút vào ô từ chỗ
+   mắt đang thấy nó.
+4. **Có cần lực hút ngay trong lúc còn đang kéo không** (mảnh tự nhích về tâm ô khi tới gần): không
+   làm, vì PLAY-1 §2.6 bắt mảnh bám ngón và chỗ rơi tính tại vị trí nhả.
+5. Các con số ở mục 8.4.
+6. Phần còn lệch của §2.12 (B6): quán tính 0,92 và mũi tên một khung nhìn. Cuộn khay vẫn dựng lại
+   màn mỗi khung; chưa tối ưu vì yêu cầu đợt này là kéo mảnh.
+
+### 8.6 Test
+
+- Thêm `test/features/vintage_play/vintage_motion_test.dart`, 36 phép thử:
+
+  | Ca | Số phép thử | Kiểm gì |
+  |---|---|---|
+  | VMO-01 | 2 | Các con số: thời gian hút và trượt về theo quãng; đường cong hút đi hơn nửa quãng trong 1/5 thời gian đầu, không lùi, không vọt quá. |
+  | VMO-02 | 5 | Mô hình chuyển động: khung đầu vẽ ở điểm xuất phát dù khung tới trễ; mỗi khung tiến tối đa 32 ms; hút xong nhún một lần rồi hết; trượt về không nhún; nhấc lên 120 ms trong khi vị trí theo luật có ngay; ngón không nhích thì không vẽ lại. |
+  | VMO-10 | 2 | Kéo mảnh qua 12 bước: không dựng lại, bàn và khay không bị đánh dấu vẽ lại, chỉ lớp mảnh đang cầm vẽ lại; mảnh nằm đúng trên ngón từng bước. |
+  | VMO-11 | 4 | Nhả trên ô: bàn cờ và tiếng đổi ngay trước khi vẽ khung nào; mảnh đi hơn nửa quãng trong 3 khung, không lùi, có nhún, tới nơi đúng hạn; ô sai cũng chuyển động như vậy và không có tiếng. |
+  | VMO-12 | 5 | Nhả hụt, bị hệ thống huỷ, mảnh trên bàn nhả ra ngoài: trượt về, khe chờ nó, không tiếng, không lưu. |
+  | VMO-13 | 4 | Nhấc: vẽ từ khe lên trong 120 ms; luật không chờ hình (nhả khi còn đang lên vẫn rơi đúng ô). |
+  | VMO-14 | 2 | Máy xoá hiệu ứng động: nhấc, đặt, hụt, dồn khay đều tới nơi ngay. |
+  | VMO-15 | 4 | Khay dồn chỗ 260 ms; chạm trúng mảnh ở vị trí cuối ngay từ khung đầu; mảnh về khay thì các mảnh khác mở chỗ. |
+  | VMO-16 | 2 | Đổi chỗ: mảnh bị đẩy cũng trượt (sang ô khác, hoặc về khay), nằm dưới mảnh vừa đặt. |
+  | VMO-17 | 2 | Chạm-chạm: mảnh trượt từ khe vào ô. |
+  | VMO-18 | 1 | Số đếm chạy mà bàn và khay không dựng lại. |
+  | VMO-19 | 1 | Mảnh cuối: hoàn thành tính ngay lúc nhả; mảnh ngồi đúng ô trên tấm bàn đang dời. |
+  | VMO-20 | 2 | Xoay máy thì mảnh đang trượt tới nơi; bắt lại mảnh đang trượt về thì nhấc từ chỗ nó đang ở. |
+
+- Sửa test cũ của chính PR này, không nới phép so nào: 14 dòng đọc vị trí và ô đích của mảnh đang
+  cầm chuyển từ lớp vẽ khay sang lớp vẽ mới (cùng giá trị, cùng phép so); 4 ca soi điểm ảnh VLS-05
+  thêm bước chờ mảnh tới nơi rồi mới soi; harness thêm `motionPainter`, `motionOf`, `traySliding`,
+  `settleMotion`. Không test nào bị bỏ qua hay tắt; không test nào có từ trước PR này bị sửa.
+- Như các đợt trước: test do **chính phiên viết code** viết và khoá, không độc lập, cần code owner
+  duyệt.
+- Đỏ trước xanh sau: file test mới không biên dịch được với code cũ (chưa có `vintage_motion.dart`)
+  nên không có lần chạy đỏ theo nghĩa đó. Thay vào đó có hai bằng chứng. Một, 4 ca soi điểm ảnh cũ
+  đỏ với code mới cho tới khi chúng chờ mảnh tới nơi, tức chuyển động có thật trên điểm ảnh. Hai,
+  bốn lần cố ý làm hỏng code rồi chạy file test mới: cho màn dựng lại mỗi lần ngón nhích → 2 phép
+  thử VMO-10 đỏ; bỏ trượt, cho mảnh tới nơi ngay → ít nhất 12 phép thử đỏ; đổi đường cong hút thành
+  đường thẳng → 3 đỏ; bắt luật chờ hình vẽ lúc nhấc → 3 đỏ. Sau mỗi lần, code được trả lại nguyên.
+
+### 8.7 Chưa kiểm được
+
+- **Cảm giác trên tay và số khung hình trên A23:** không có máy. Test chứng minh chuyển động có
+  thật, đúng hướng, đúng thời lượng trên đồng hồ giả lập 60 khung/giây, và số lần dựng lại, vẽ lại
+  giảm. Chúng không chứng minh "mượt như Puffies"; cái đó tay Paul trên A23 phán.
+- Chi phí vẽ của khay (mỗi mảnh một bóng đổ) vẫn như cũ mỗi khi khay phải vẽ lại (cuộn, dồn chỗ).
+- Mảnh đang trượt về một khe bị mép khay che một phần thì được vẽ đè lên mép cho tới khi tới nơi;
+  khe khuất hẳn thì mảnh trượt tới mép khay gần nhất rồi vào khay.
+- Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
 
