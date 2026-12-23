@@ -77,7 +77,6 @@ import '../../services/asset_loader.dart';
 import '../../services/sound_service.dart';
 import '../../theme/paper_fox_tokens.dart';
 import '../../theme/vintage_palette.dart';
-import '../jigsaw_play/piece_path.dart';
 import '../jigsaw_play/piece_shape.dart';
 import 'vintage_badge.dart';
 import 'vintage_board_painter.dart';
@@ -86,6 +85,7 @@ import 'vintage_geometry.dart';
 import 'vintage_motion.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
+import 'vintage_piece_path.dart';
 import 'vintage_play_clock.dart';
 import 'vintage_story_panel.dart';
 
@@ -223,10 +223,33 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   Future<void> _saveChain = Future<void>.value();
 
   late final PieceShapeMap _pieceShapes;
-  final PiecePathCache _pathCache = PiecePathCache();
+  final VintagePathCache _pathCache = VintagePathCache();
   int _boardVersion = 0;
 
   ui.Image? _uiImage;
+
+  /// True once the picture has failed to load: a
+  /// `full` painting is then played on the square.
+  bool _pictureFailed = false;
+
+  /// The board's shape, width over height: a square for
+  /// a `focal_crop` painting, the painting's own shape
+  /// (up to 1.5 either way) for a `full` one (chat, 23
+  /// Dec 2026, "Đúng cả hai"). Null for a `full`
+  /// painting whose picture is still loading: its board
+  /// is not shown yet, so it never jumps from a square
+  /// to its shape.
+  double? get _boardAspect {
+    if (widget.asset.jigsawFraming == JigsawFraming.focalCrop) return 1;
+    final picture = _uiImage;
+    if (picture == null) return _pictureFailed ? 1 : null;
+    return vintageBoardAspect(
+      framing: widget.asset.jigsawFraming,
+      width: picture.width.toDouble(),
+      height: picture.height.toDouble(),
+    );
+  }
+
   ImageStream? _imageStream;
   ImageStreamListener? _imageListener;
 
@@ -393,7 +416,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       // break the screen: pieces paint as flat colours
       // and the game is still a game, so it is timed.
       onError: (_, _) {
-        if (mounted) _clock.start();
+        if (!mounted) return;
+        _clock.start();
+        setState(() => _pictureFailed = true);
       },
     );
     stream.addListener(listener);
@@ -599,11 +624,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   ({int pieceId, bool fromTray})? _hitTest(VintageLayout layout, Offset pos) {
-    final cell = layout.cell;
-    if (cell <= 0) return null;
+    if (layout.cellWidth <= 0 || layout.cellHeight <= 0) return null;
     if (layout.boardRect.contains(pos)) {
-      final col = ((pos.dx - layout.boardRect.left) / cell).floor();
-      final row = ((pos.dy - layout.boardRect.top) / cell).floor();
+      final col = ((pos.dx - layout.boardRect.left) / layout.cellWidth).floor();
+      final row = ((pos.dy - layout.boardRect.top) / layout.cellHeight).floor();
       if (row < 0 ||
           col < 0 ||
           row >= _board.gridSize ||
@@ -726,8 +750,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// A piece at rest on board cell [pos].
   PieceLook _boardLook(VintageLayout layout, CellPos pos) => PieceLook(
     centre: Offset(
-      layout.boardRect.left + layout.cell * (pos.col + 0.5),
-      layout.boardRect.top + layout.cell * (pos.row + 0.5),
+      layout.boardRect.left + layout.cellWidth * (pos.col + 0.5),
+      layout.boardRect.top + layout.cellHeight * (pos.row + 0.5),
     ),
     onBoard: true,
   );
@@ -1121,9 +1145,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       return;
     }
     final selected = _selectedPieceId;
-    if (selected == null || !_inBoard(layout, pos) || layout.cell <= 0) return;
-    final row = ((pos.dy - layout.boardRect.top) / layout.cell).floor();
-    final col = ((pos.dx - layout.boardRect.left) / layout.cell).floor();
+    if (selected == null ||
+        !_inBoard(layout, pos) ||
+        layout.cellWidth <= 0 ||
+        layout.cellHeight <= 0) {
+      return;
+    }
+    final row = ((pos.dy - layout.boardRect.top) / layout.cellHeight).floor();
+    final col = ((pos.dx - layout.boardRect.left) / layout.cellWidth).floor();
     if (row < 0 ||
         col < 0 ||
         row >= _board.gridSize ||
@@ -1364,6 +1393,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               insetRight: media.padding.right,
               insetBottom: media.padding.bottom,
               labelScale: chromeScale,
+              aspect: _boardAspect ?? 1,
               // A long name takes more lines, from the
               // room above the board.
               portraitNameHeight: (width) => _PortraitName.areaHeight(
@@ -1424,6 +1454,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       cache: _pathCache,
       focalX: widget.asset.focalX,
       focalY: widget.asset.focalY,
+      aspect: layout.boardRect.height <= 0
+          ? 1
+          : layout.boardRect.width / layout.boardRect.height,
     );
 
     // The finish, read off the one clock.
@@ -1470,21 +1503,27 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         ),
         Positioned.fill(
           key: const ValueKey('vintage-layer-board'),
-          child: RepaintBoundary(
-            child: CustomPaint(
-              key: const ValueKey('vintage-board-painter'),
-              painter: VintageBoardPainter(
-                art: art,
-                layout: layout,
-                matNow: matNow,
-                palette: palette,
-                tokens: tokens,
-                boardVersion: _boardVersion,
-                dragPieceId: _dragPieceId,
-                gliding: gliding,
-                hintCell: _hintCell,
-                selectedPieceId: _selectedPieceId,
-                whole: whole,
+          // A `full` painting's board is shown once its
+          // shape is known (its picture has loaded), so
+          // it never jumps from a square to that shape.
+          child: Visibility.maintain(
+            visible: _boardAspect != null,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                key: const ValueKey('vintage-board-painter'),
+                painter: VintageBoardPainter(
+                  art: art,
+                  layout: layout,
+                  matNow: matNow,
+                  palette: palette,
+                  tokens: tokens,
+                  boardVersion: _boardVersion,
+                  dragPieceId: _dragPieceId,
+                  gliding: gliding,
+                  hintCell: _hintCell,
+                  selectedPieceId: _selectedPieceId,
+                  whole: whole,
+                ),
               ),
             ),
           ),
@@ -1550,7 +1589,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 key: const ValueKey('vintage-preview-overlay'),
                 opacity: 0.7,
                 // The same crop the board cuts: the
-                // picture covers the square at the
+                // picture covers the board at the
                 // asset's focal point.
                 child: Image(
                   image: widget.image,
@@ -1839,6 +1878,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// node; the two arrow buttons bring them in.
   Widget _semanticsOverlay(VintageLayout layout, List<int> trayPieces) {
     final cell = layout.cell;
+    final cw = layout.cellWidth;
+    final ch = layout.cellHeight;
     final nodes = <Widget>[];
 
     void addNode(Rect rect, String label) {
@@ -1860,10 +1901,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           if (_board.pieceAt(CellPos(row, col)) != null) continue;
           addNode(
             Rect.fromLTWH(
-              layout.boardRect.left + cell * col,
-              layout.boardRect.top + cell * row,
-              cell,
-              cell,
+              layout.boardRect.left + cw * col,
+              layout.boardRect.top + ch * row,
+              cw,
+              ch,
             ),
             'Empty cell, row ${row + 1} column ${col + 1}',
           );
@@ -1878,10 +1919,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         if (cell <= 0) continue;
         addNode(
           Rect.fromLTWH(
-            layout.boardRect.left + cell * pos.col,
-            layout.boardRect.top + cell * pos.row,
-            cell,
-            cell,
+            layout.boardRect.left + cw * pos.col,
+            layout.boardRect.top + ch * pos.row,
+            cw,
+            ch,
           ),
           'Piece $number, row ${pos.row + 1} column ${pos.col + 1}, '
           '${_board.isHome(id) ? 'placed correctly' : 'placed'}$suffix',

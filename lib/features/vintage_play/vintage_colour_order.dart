@@ -20,12 +20,15 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute;
 
+import '../../services/asset_loader.dart' show JigsawFraming;
 import 'vintage_geometry.dart';
 
 /// The warm/cool order of the pieces of a
 /// [gridSize] x [gridSize] board cut out of a picture
 /// of [width] x [height] pixels at the focal point
-/// ([focalX], [focalY]).
+/// ([focalX], [focalY]). The board is the square of the
+/// mock, or for a [framing] of [JigsawFraming.full] the
+/// painting's own shape (see `vintageBoardAspect`).
 ///
 /// [rgba] is the decoded picture at its own size, four
 /// bytes a pixel, red first, alpha not multiplied in.
@@ -41,14 +44,20 @@ List<int>? vintageColourOrder({
   required int gridSize,
   required double focalX,
   required double focalY,
+  JigsawFraming framing = JigsawFraming.focalCrop,
 }) {
   if (gridSize <= 0 || width <= 0 || height <= 0) return null;
   if (rgba.length != width * height * 4) return null;
-  final source = vintageSourceSquare(
+  final source = vintageSourceRect(
     width: width.toDouble(),
     height: height.toDouble(),
     focalX: focalX,
     focalY: focalY,
+    aspect: vintageBoardAspect(
+      framing: framing,
+      width: width.toDouble(),
+      height: height.toDouble(),
+    ),
   );
   final count = gridSize * gridSize;
   final luma = List<double>.filled(count, 0);
@@ -124,6 +133,7 @@ class _OrderRequest {
     this.gridSize,
     this.focalX,
     this.focalY,
+    this.framing,
   );
 
   final Uint8List rgba;
@@ -132,6 +142,7 @@ class _OrderRequest {
   final int gridSize;
   final double focalX;
   final double focalY;
+  final JigsawFraming framing;
 }
 
 List<int>? _orderOf(_OrderRequest request) => vintageColourOrder(
@@ -141,6 +152,7 @@ List<int>? _orderOf(_OrderRequest request) => vintageColourOrder(
   gridSize: request.gridSize,
   focalX: request.focalX,
   focalY: request.focalY,
+  framing: request.framing,
 );
 
 /// Reads the painting's own file ([loadBytes]), decodes
@@ -154,6 +166,7 @@ Future<List<int>?> loadVintageColourOrder({
   required int gridSize,
   required double focalX,
   required double focalY,
+  JigsawFraming framing = JigsawFraming.focalCrop,
 }) async {
   try {
     final data = await loadBytes();
@@ -178,7 +191,7 @@ Future<List<int>?> loadVintageColourOrder({
     );
     return await compute(
       _orderOf,
-      _OrderRequest(rgba, width, height, gridSize, focalX, focalY),
+      _OrderRequest(rgba, width, height, gridSize, focalX, focalY, framing),
     );
   } catch (_) {
     return null;

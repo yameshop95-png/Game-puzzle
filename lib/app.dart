@@ -1588,6 +1588,7 @@ Widget _vintagePlayScreen(
       gridSize: gridSize,
       focalX: asset.focalX,
       focalY: asset.focalY,
+      framing: asset.jigsawFraming,
     ),
     gridSize: gridSize,
     progressDao: dao,

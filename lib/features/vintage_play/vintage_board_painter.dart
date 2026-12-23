@@ -27,6 +27,7 @@ import '../../theme/vintage_palette.dart';
 import '../jigsaw_play/piece_path.dart';
 import '../jigsaw_play/piece_shape.dart';
 import 'vintage_geometry.dart';
+import 'vintage_piece_path.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
 import 'vintage_motion.dart';
@@ -35,12 +36,13 @@ import 'vintage_motion.dart';
 /// the decoded picture, the board (for home cells),
 /// the silhouettes and the crop.
 ///
-/// The vintage board is always square, as in the mock,
-/// and the picture always covers it: the source is the
-/// largest square of the picture, placed by the
-/// asset's focal point (centre when the asset has
-/// none). A square picture is therefore shown whole,
-/// and a wide or tall one is cropped, never stretched.
+/// The picture always covers the board: the source is
+/// the largest part of the picture of the board's shape
+/// ([aspect]), placed by the asset's focal point
+/// (centre when the asset has none). On the square
+/// board of a `focal_crop` painting that is the largest
+/// square; a `full` painting is played at its own shape
+/// and so is shown whole. Nothing is ever stretched.
 class VintagePieceArt {
   const VintagePieceArt({
     required this.image,
@@ -49,6 +51,7 @@ class VintagePieceArt {
     required this.cache,
     required this.focalX,
     required this.focalY,
+    this.aspect = 1,
   });
 
   /// Null while the picture is still loading, or when
@@ -57,24 +60,42 @@ class VintagePieceArt {
   final ui.Image? image;
   final Board board;
   final PieceShapeMap shapes;
-  final PiecePathCache cache;
+  final VintagePathCache cache;
   final double focalX;
   final double focalY;
 
-  /// The silhouette of [pieceId] for a cell of side
-  /// [cell] with its top-left corner at the origin.
-  Path localPath(int pieceId, double cell) =>
+  /// The board's shape, width over height: 1 for the
+  /// square of the mock.
+  final double aspect;
+
+  /// The part of the picture the board shows (null
+  /// while there is no picture).
+  Rect? get source {
+    final picture = image;
+    if (picture == null) return null;
+    return vintageSourceRect(
+      width: picture.width.toDouble(),
+      height: picture.height.toDouble(),
+      focalX: focalX,
+      focalY: focalY,
+      aspect: aspect,
+    );
+  }
+
+  /// The silhouette of [pieceId] for a cell of [cell]
+  /// size with its top-left corner at the origin.
+  Path localPath(int pieceId, Size cell) =>
       cache.localPath(shapes, pieceId, cell);
 
   /// Draws [pieceId] with its cell's top-left corner
-  /// at the canvas origin, at cell side [cell]. The
+  /// at the canvas origin, at cell size [cell]. The
   /// caller positions and scales the canvas.
   /// [seamWidth] is the width of the dark seam in the
   /// caller's space.
   void paintAtOrigin(
     Canvas canvas,
     int pieceId,
-    double cell, {
+    Size cell, {
     double seamWidth = 1,
   }) {
     final path = localPath(pieceId, cell);
@@ -107,44 +128,45 @@ class VintagePieceArt {
 
   /// The picture region for [pieceId] and where it
   /// lands around the origin cell: the home cell of
-  /// the crop square, grown by the tab depth on every
-  /// side that carries a tab and clamped into the crop
-  /// square, so the picture runs on across the tabs
-  /// and an edge piece never shows what was cropped
-  /// away. The same mapping the current painter uses,
-  /// on the vintage crop.
-  (Rect, Rect)? _sourceAndTarget(int pieceId, double cell) {
-    final picture = image;
-    if (picture == null) return null;
+  /// the crop, grown by the knob depth on every side
+  /// that carries a knob and clamped into the crop, so
+  /// the picture runs on across the knobs and an edge
+  /// piece never shows what was cropped away. The same
+  /// mapping the current painter uses, on the vintage
+  /// crop. On an oblong cell the knob depth is taken on
+  /// the cell's short side, as the silhouette does.
+  (Rect, Rect)? _sourceAndTarget(int pieceId, Size cell) {
+    final crop = source;
+    if (crop == null) return null;
     final gridSize = board.gridSize;
     final home = board.homeOf(pieceId);
     final shape = shapes.shapeFor(pieceId);
-    final crop = vintageSourceSquare(
-      width: picture.width.toDouble(),
-      height: picture.height.toDouble(),
-      focalX: focalX,
-      focalY: focalY,
+    final stepX = crop.width / gridSize;
+    final stepY = crop.height / gridSize;
+    // The knob depth in the picture's pixels, and as a
+    // share of a cell across and down.
+    final depth = kTabDepth * math.min(stepX, stepY);
+    final across = depth / stepX;
+    final down = depth / stepY;
+    var region = Rect.fromLTRB(
+      crop.left + (home.col - (shape.left == 1 ? across : 0)) * stepX,
+      crop.top + (home.row - (shape.top == 1 ? down : 0)) * stepY,
+      crop.left + (home.col + 1 + (shape.right == 1 ? across : 0)) * stepX,
+      crop.top + (home.row + 1 + (shape.bottom == 1 ? down : 0)) * stepY,
     );
-    final step = crop.width / gridSize;
-    var source = Rect.fromLTRB(
-      crop.left + (home.col - (shape.left == 1 ? kTabDepth : 0)) * step,
-      crop.top + (home.row - (shape.top == 1 ? kTabDepth : 0)) * step,
-      crop.left + (home.col + 1 + (shape.right == 1 ? kTabDepth : 0)) * step,
-      crop.top + (home.row + 1 + (shape.bottom == 1 ? kTabDepth : 0)) * step,
-    );
-    source = Rect.fromLTRB(
-      source.left.clamp(crop.left, crop.right),
-      source.top.clamp(crop.top, crop.bottom),
-      source.right.clamp(crop.left, crop.right),
-      source.bottom.clamp(crop.top, crop.bottom),
+    region = Rect.fromLTRB(
+      region.left.clamp(crop.left, crop.right),
+      region.top.clamp(crop.top, crop.bottom),
+      region.right.clamp(crop.left, crop.right),
+      region.bottom.clamp(crop.top, crop.bottom),
     );
     final target = Rect.fromLTRB(
-      ((source.left - crop.left) / step - home.col) * cell,
-      ((source.top - crop.top) / step - home.row) * cell,
-      ((source.right - crop.left) / step - home.col) * cell,
-      ((source.bottom - crop.top) / step - home.row) * cell,
+      ((region.left - crop.left) / stepX - home.col) * cell.width,
+      ((region.top - crop.top) / stepY - home.row) * cell.height,
+      ((region.right - crop.left) / stepX - home.col) * cell.width,
+      ((region.bottom - crop.top) / stepY - home.row) * cell.height,
     );
-    return (source, target);
+    return (region, target);
   }
 }
 
@@ -222,12 +244,24 @@ class VintageBoardPainter extends CustomPainter {
   /// Where the whole painting sits inside a board of
   /// side [side] (the board's own coordinates): as
   /// large as fits, at its own shape, in the middle.
-  static Rect wholeRect(double side, double width, double height) {
-    if (width <= 0 || height <= 0) return Rect.fromLTWH(0, 0, side, side);
+  static Rect wholeRect(double side, double width, double height) =>
+      wholeIn(Size(side, side), width, height);
+
+  /// Where the whole painting of [width] x [height]
+  /// sits inside a board of [board] size (the board's
+  /// own coordinates): as large as fits, at its own
+  /// shape, in the middle. On a board of the painting's
+  /// own shape that is the board itself.
+  static Rect wholeIn(Size board, double width, double height) {
+    final all = Offset.zero & board;
+    if (width <= 0 || height <= 0 || board.isEmpty) return all;
     final ratio = width / height;
-    return ratio >= 1
-        ? Rect.fromLTWH(0, (side - side / ratio) / 2, side, side / ratio)
-        : Rect.fromLTWH((side - side * ratio) / 2, 0, side * ratio, side);
+    if (ratio >= board.width / board.height) {
+      final h = board.width / ratio;
+      return Rect.fromLTWH(0, (board.height - h) / 2, board.width, h);
+    }
+    final w = board.height * ratio;
+    return Rect.fromLTWH((board.width - w) / 2, 0, w, board.height);
   }
 
   final VintagePalette palette;
@@ -252,22 +286,26 @@ class VintageBoardPainter extends CustomPainter {
   static final Map<int, List<Offset>> _dashCache = <int, List<Offset>>{};
 
   /// Dash 2, gap 3, for the inner cell lines of a board
-  /// of side [side].
-  static List<Offset> _dashes(double side, int gridSize) {
-    final key = Object.hash(side, gridSize);
+  /// of [width] x [height].
+  static List<Offset> _dashes(double width, double height, int gridSize) {
+    final key = Object.hash(width, height, gridSize);
     return _dashCache.putIfAbsent(key, () {
       if (_dashCache.length > 8) _dashCache.clear();
       final points = <Offset>[];
-      final step = side / gridSize;
+      final stepX = width / gridSize;
+      final stepY = height / gridSize;
       for (var i = 1; i < gridSize; i++) {
-        final at = step * i;
-        for (var d = 0.0; d < side; d += 5) {
-          final end = math.min(d + 2, side);
+        final x = stepX * i;
+        for (var d = 0.0; d < height; d += 5) {
           points
-            ..add(Offset(at, d))
-            ..add(Offset(at, end))
-            ..add(Offset(d, at))
-            ..add(Offset(end, at));
+            ..add(Offset(x, d))
+            ..add(Offset(x, math.min(d + 2, height)));
+        }
+        final y = stepY * i;
+        for (var d = 0.0; d < width; d += 5) {
+          points
+            ..add(Offset(d, y))
+            ..add(Offset(math.min(d + 2, width), y));
         }
       }
       return points;
@@ -280,8 +318,9 @@ class VintageBoardPainter extends CustomPainter {
     if (mat.width <= 0 || matNow.width <= 0) return;
     final board = art.board;
     final gridSize = board.gridSize;
-    final side = layout.boardRect.width;
-    final cell = layout.cell;
+    final width = layout.boardRect.width;
+    final height = layout.boardRect.height;
+    final cell = layout.cellSize;
     const pad = VintageLayout.matPadding;
 
     canvas.save();
@@ -292,10 +331,14 @@ class VintageBoardPainter extends CustomPainter {
     final open = picture == null ? 0.0 : whole.clamp(0.0, 1.0);
     final seamsGone = (open / seamsGoneAt).clamp(0.0, 1.0);
     final widen = ((open - seamsGoneAt) / (1 - seamsGoneAt)).clamp(0.0, 1.0);
-    final square = Rect.fromLTWH(0, 0, side, side);
+    final square = Rect.fromLTWH(0, 0, width, height);
     final full = picture == null
         ? square
-        : wholeRect(side, picture.width.toDouble(), picture.height.toDouble());
+        : wholeIn(
+            square.size,
+            picture.width.toDouble(),
+            picture.height.toDouble(),
+          );
     final shown = Rect.lerp(square, full, widen)!;
 
     // The mat: soft shadow, paper, hairline. Around the
@@ -318,17 +361,12 @@ class VintageBoardPainter extends CustomPainter {
     canvas.translate(pad, pad);
     if (open > 0) {
       // The picture itself under the fading pieces: from
-      // the square crop of play to the whole painting.
-      final crop = vintageSourceSquare(
-        width: picture!.width.toDouble(),
-        height: picture.height.toDouble(),
-        focalX: art.focalX,
-        focalY: art.focalY,
-      );
+      // the crop of play to the whole painting.
+      final crop = art.source!;
       final everything = Rect.fromLTWH(
         0,
         0,
-        picture.width.toDouble(),
+        picture!.width.toDouble(),
         picture.height.toDouble(),
       );
       canvas.drawImageRect(
@@ -349,13 +387,10 @@ class VintageBoardPainter extends CustomPainter {
     }
 
     // The bed and its dashed cell lines.
-    canvas.drawRect(
-      Rect.fromLTWH(0, 0, side, side),
-      Paint()..color = palette.boardBed,
-    );
+    canvas.drawRect(square, Paint()..color = palette.boardBed);
     canvas.drawPoints(
       ui.PointMode.lines,
-      _dashes(side, gridSize),
+      _dashes(width, height, gridSize),
       Paint()
         ..strokeWidth = 1
         ..color = palette.gridLine,
@@ -367,7 +402,7 @@ class VintageBoardPainter extends CustomPainter {
       final pos = board.positionOf(id);
       if (pos == null) continue;
       canvas.save();
-      canvas.translate(cell * pos.col, cell * pos.row);
+      canvas.translate(cell.width * pos.col, cell.height * pos.row);
       art.paintAtOrigin(canvas, id, cell);
       canvas.restore();
     }
@@ -378,7 +413,7 @@ class VintageBoardPainter extends CustomPainter {
     if (hint != null) {
       final hintId = hint.row * gridSize + hint.col;
       canvas.save();
-      canvas.translate(cell * hint.col, cell * hint.row);
+      canvas.translate(cell.width * hint.col, cell.height * hint.row);
       _strokeTwoLayer(
         canvas,
         art.localPath(hintId, cell),
@@ -396,7 +431,7 @@ class VintageBoardPainter extends CustomPainter {
       final pos = board.positionOf(selected);
       if (pos != null) {
         canvas.save();
-        canvas.translate(cell * pos.col, cell * pos.row);
+        canvas.translate(cell.width * pos.col, cell.height * pos.row);
         _strokeTwoLayer(
           canvas,
           art.localPath(selected, cell),
@@ -425,7 +460,8 @@ class VintageBoardPainter extends CustomPainter {
       oldDelegate.palette != palette ||
       oldDelegate.tokens != tokens ||
       oldDelegate.art.focalX != art.focalX ||
-      oldDelegate.art.focalY != art.focalY;
+      oldDelegate.art.focalY != art.focalY ||
+      oldDelegate.art.aspect != art.aspect;
 }
 
 /// Paints the wooden tray, the pieces lying in it, and
@@ -514,7 +550,10 @@ class VintageTrayPainter extends CustomPainter {
     final tray = layout.trayRect;
     final frame = layout.trayFrameRect;
     final well = layout.wellRect;
+    // An oblong piece is scaled by its longer side, so
+    // it fits its slot as a square one does.
     final cell = layout.cell;
+    final cellSize = layout.cellSize;
 
     // Outer wood, with a soft shadow under it.
     final outer = RRect.fromRectAndRadius(tray, const Radius.circular(18));
@@ -566,8 +605,8 @@ class VintageTrayPainter extends CustomPainter {
         canvas.save();
         canvas.translate(slot.center.dx, slot.center.dy);
         canvas.scale(scale);
-        canvas.translate(-cell / 2, -cell / 2);
-        final path = art.localPath(id, cell);
+        canvas.translate(-cellSize.width / 2, -cellSize.height / 2);
+        final path = art.localPath(id, cellSize);
         canvas.drawShadow(
           path,
           VintagePalette.trayPieceShadow,
@@ -581,7 +620,7 @@ class VintageTrayPainter extends CustomPainter {
             ..strokeWidth = 2.4 / scale
             ..color = VintagePalette.trayPieceEdge,
         );
-        art.paintAtOrigin(canvas, id, cell, seamWidth: 1 / scale);
+        art.paintAtOrigin(canvas, id, cellSize, seamWidth: 1 / scale);
         if (id == selectedPieceId) {
           _strokeTwoLayer(
             canvas,
@@ -770,54 +809,71 @@ class VintageMotionPainter extends CustomPainter {
   static const double targetDash = 7;
   static const double targetGap = 5;
 
-  static final Map<double, Path> _ringCache = <double, Path>{};
+  static final Map<Size, Path> _ringCache = <Size, Path>{};
 
-  /// The dashes round a cell of side [side] whose
-  /// top-left corner is at the origin: an angle in each
-  /// corner, like the corners that hold a photograph in
-  /// an album, and straight dashes between them.
-  static Path _dashedRing(double side) {
-    final cached = _ringCache[side];
-    if (cached != null) return cached;
-    if (_ringCache.length > 8) _ringCache.clear();
-    const near = targetInset;
-    final far = side - targetInset;
-    final length = far - near;
+  /// Dashes and gaps along one side of [length]: count
+  /// dashes and count - 1 gaps fill it exactly.
+  static ({int count, double dash, double gap}) _dashesAlong(double length) {
     const ratio = targetDash / targetGap;
     final count = math.max(
       2,
       ((length + targetGap) / (targetDash + targetGap)).round(),
     );
-    // count dashes and count - 1 gaps fill the side.
     final gap = length / (count * ratio + count - 1);
-    final dash = gap * ratio;
+    return (count: count, dash: gap * ratio, gap: gap);
+  }
+
+  /// The dashes round a cell of [cell] size whose
+  /// top-left corner is at the origin: an angle in each
+  /// corner, like the corners that hold a photograph in
+  /// an album, and straight dashes between them. On an
+  /// oblong cell the long sides get more dashes.
+  static Path _dashedRing(Size cell) {
+    final cached = _ringCache[cell];
+    if (cached != null) return cached;
+    if (_ringCache.length > 8) _ringCache.clear();
+    const near = targetInset;
+    final right = cell.width - targetInset;
+    final bottom = cell.height - targetInset;
+    final across = _dashesAlong(right - near);
+    final down = _dashesAlong(bottom - near);
+    final ax = across.dash;
+    final dy = down.dash;
     final ring = Path()
-      ..moveTo(near, near + dash)
+      ..moveTo(near, near + dy)
       ..lineTo(near, near)
-      ..lineTo(near + dash, near)
-      ..moveTo(far - dash, near)
-      ..lineTo(far, near)
-      ..lineTo(far, near + dash)
-      ..moveTo(far, far - dash)
-      ..lineTo(far, far)
-      ..lineTo(far - dash, far)
-      ..moveTo(near + dash, far)
-      ..lineTo(near, far)
-      ..lineTo(near, far - dash);
-    for (var index = 1; index < count - 1; index++) {
-      final from = near + index * (dash + gap);
-      final to = from + dash;
-      ring
-        ..moveTo(from, near)
-        ..lineTo(to, near)
-        ..moveTo(from, far)
-        ..lineTo(to, far)
-        ..moveTo(near, from)
-        ..lineTo(near, to)
-        ..moveTo(far, from)
-        ..lineTo(far, to);
+      ..lineTo(near + ax, near)
+      ..moveTo(right - ax, near)
+      ..lineTo(right, near)
+      ..lineTo(right, near + dy)
+      ..moveTo(right, bottom - dy)
+      ..lineTo(right, bottom)
+      ..lineTo(right - ax, bottom)
+      ..moveTo(near + ax, bottom)
+      ..lineTo(near, bottom)
+      ..lineTo(near, bottom - dy);
+    final most = math.max(across.count, down.count);
+    for (var index = 1; index < most - 1; index++) {
+      if (index < across.count - 1) {
+        final from = near + index * (ax + across.gap);
+        final to = from + ax;
+        ring
+          ..moveTo(from, near)
+          ..lineTo(to, near)
+          ..moveTo(from, bottom)
+          ..lineTo(to, bottom);
+      }
+      if (index < down.count - 1) {
+        final from = near + index * (dy + down.gap);
+        final to = from + dy;
+        ring
+          ..moveTo(near, from)
+          ..lineTo(near, to)
+          ..moveTo(right, from)
+          ..lineTo(right, to);
+      }
     }
-    return _ringCache[side] = ring;
+    return _ringCache[cell] = ring;
   }
 
   /// The piece a finger holds, or null.
@@ -838,10 +894,10 @@ class VintageMotionPainter extends CustomPainter {
 
   /// The rect of board cell [pos] on screen.
   Rect cellRect(CellPos pos) => Rect.fromLTWH(
-    layout.boardRect.left + layout.cell * pos.col,
-    layout.boardRect.top + layout.cell * pos.row,
-    layout.cell,
-    layout.cell,
+    layout.boardRect.left + layout.cellWidth * pos.col,
+    layout.boardRect.top + layout.cellHeight * pos.row,
+    layout.cellWidth,
+    layout.cellHeight,
   );
 
   /// A place on the board as a place on the screen,
@@ -871,8 +927,8 @@ class VintageMotionPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = layout.cell;
-    if (cell <= 0) return;
+    final cell = layout.cellSize;
+    if (cell.width <= 0 || cell.height <= 0) return;
     for (final piece in piecesNow) {
       _paintPiece(canvas, piece.pieceId, piece.look, cell);
     }
@@ -887,7 +943,7 @@ class VintageMotionPainter extends CustomPainter {
     // the pale edge that keeps the line readable on
     // what is dark.
     final target = motion.heldTarget;
-    if (target != null && cell > targetInset * 2) {
+    if (target != null && cell.shortestSide > targetInset * 2) {
       final at = cellRect(target).topLeft;
       final dashes = _dashedRing(cell);
       canvas.save();
@@ -912,13 +968,13 @@ class VintageMotionPainter extends CustomPainter {
     }
   }
 
-  void _paintPiece(Canvas canvas, int id, PieceLook look, double cell) {
+  void _paintPiece(Canvas canvas, int id, PieceLook look, Size cell) {
     final scale = look.scale;
     if (scale <= 0) return;
     canvas.save();
     canvas.translate(look.centre.dx, look.centre.dy);
     canvas.scale(scale);
-    canvas.translate(-cell / 2, -cell / 2);
+    canvas.translate(-cell.width / 2, -cell.height / 2);
     final path = art.localPath(id, cell);
     if (look.lift > 0.05) {
       canvas.drawShadow(
@@ -956,5 +1012,6 @@ class VintageMotionPainter extends CustomPainter {
       oldDelegate.layout != layout ||
       oldDelegate.matNow != matNow ||
       oldDelegate.art.focalX != art.focalX ||
-      oldDelegate.art.focalY != art.focalY;
+      oldDelegate.art.focalY != art.focalY ||
+      oldDelegate.art.aspect != art.aspect;
 }

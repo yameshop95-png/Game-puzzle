@@ -4,8 +4,8 @@
 /// These are the rules of the PLAY-1 contract that the
 /// vintage screen follows for picking a piece up and
 /// putting it down (PLAY-1 §2.6 and §2.12), and the one
-/// definition of the square the vintage board cuts out
-/// of a painting. Each rule has exactly one function
+/// definition of the shape of the board and of the part
+/// of a painting it shows. Each rule has exactly one function
 /// here; the painter, the pointer machine and the
 /// colour order all call the same one, so two copies of
 /// the arithmetic can never drift apart.
@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../engine/jigsaw/board.dart';
+import '../../services/asset_loader.dart' show JigsawFraming;
 
 /// PLAY-1 §2.6, "lift L48": a lifted piece is shown
 /// this far above the finger, so the finger does not
@@ -46,15 +47,77 @@ const double kVintageGrab = 18;
 /// larger than this many cells.
 const double kVintageMaxDragScale = 1.5;
 
-/// The square the vintage board cuts out of a picture
-/// [width] by [height]: the largest square, placed by
-/// the asset's focal point ([focalX] and [focalY] run
-/// from -1 to 1; 0 is the centre). A square picture is
-/// used whole.
+/// The longest a board may be, long side over short
+/// side, for a painting played at its own shape (chat,
+/// 23 Dec 2026, "Đúng cả hai": the cap of 1.50 for the
+/// "full" paintings).
+const double kVintageMaxBoardRatio = 1.5;
+
+/// The shape of the board, width over height, for a
+/// picture of [width] x [height] pixels.
+///
+/// * A `focal_crop` painting is played on a square, as
+///   in the mock: 1.
+/// * A `full` painting (no `jigsaw_framing` in the
+///   manifest) is played at its own shape, but never
+///   longer than [kVintageMaxBoardRatio] either way.
+///   The paintings that are longer are to be cut to
+///   1.50 when the content is made; until then the
+///   board stops at 1.50 and the picture is cut to fit
+///   at its focal point (see [vintageSourceRect]).
+///
+/// A picture with no size gives 1.
+double vintageBoardAspect({
+  required JigsawFraming framing,
+  required double width,
+  required double height,
+}) {
+  if (framing == JigsawFraming.focalCrop) return 1;
+  if (!(width > 0) || !(height > 0)) return 1;
+  final ratio = width / height;
+  if (!ratio.isFinite) return 1;
+  return ratio.clamp(1 / kVintageMaxBoardRatio, kVintageMaxBoardRatio);
+}
+
+/// The part of a picture [width] by [height] the
+/// vintage board shows: the largest rect of the board's
+/// shape [aspect] (width over height), placed by the
+/// asset's focal point ([focalX] and [focalY] run from
+/// -1 to 1; 0 is the centre). A picture of the board's
+/// shape is used whole, and nothing is ever stretched.
 ///
 /// The one source definition: the painter draws every
 /// piece from it and the colour order measures every
 /// piece in it.
+Rect vintageSourceRect({
+  required double width,
+  required double height,
+  required double focalX,
+  required double focalY,
+  double aspect = 1,
+}) {
+  final shape = aspect > 0 && aspect.isFinite ? aspect : 1.0;
+  var w = width;
+  var h = width / shape;
+  if (h > height) {
+    h = height;
+    w = height * shape;
+  }
+  final fx = focalX.clamp(-1.0, 1.0);
+  final fy = focalY.clamp(-1.0, 1.0);
+  return Rect.fromLTWH(
+    (1 + fx) / 2 * (width - w),
+    (1 + fy) / 2 * (height - h),
+    w,
+    h,
+  );
+}
+
+/// The square the vintage board cuts out of a picture
+/// [width] by [height] for a square board: the largest
+/// square, placed by the asset's focal point. A square
+/// picture is used whole. [vintageSourceRect] with an
+/// [aspect] of 1.
 Rect vintageSourceSquare({
   required double width,
   required double height,

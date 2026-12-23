@@ -30,7 +30,8 @@ class VintageLayout {
     required this.titleRect,
     required this.matRect,
     required this.boardRect,
-    required this.cell,
+    required this.cellWidth,
+    required this.cellHeight,
     required this.previewCenter,
     required this.badgeCenter,
     required this.hintCenter,
@@ -117,11 +118,24 @@ class VintageLayout {
   /// The paper mat (board plus [matPadding]).
   final Rect matRect;
 
-  /// The square board.
+  /// The board: a square for a `focal_crop` painting,
+  /// as in the mock; for a `full` painting, the
+  /// painting's own shape, up to 1.5 either way.
   final Rect boardRect;
 
-  /// Side of one board cell.
-  final double cell;
+  /// Width and height of one board cell. They differ
+  /// only on a board of a painting's own shape.
+  final double cellWidth;
+  final double cellHeight;
+
+  /// The size of one board cell.
+  Size get cellSize => Size(cellWidth, cellHeight);
+
+  /// The longer side of one board cell: the side of a
+  /// square cell. A piece is scaled into a tray slot,
+  /// and a lifted piece is sized, by this side, so an
+  /// oblong piece fits wherever a square one does.
+  double get cell => math.max(cellWidth, cellHeight);
 
   /// Centres of the three controls above the tray.
   final Offset previewCenter;
@@ -245,6 +259,7 @@ class VintageLayout {
       other.bodyRect == bodyRect &&
       other.safeRect == safeRect &&
       other.matRect == matRect &&
+      other.boardRect == boardRect &&
       other.trayRect == trayRect &&
       other.wellRect == wellRect &&
       other.slotWidth == slotWidth &&
@@ -279,6 +294,13 @@ class VintageLayout {
 /// scale [labelScale] (the factor applied to the two
 /// button labels, already capped by the screen).
 ///
+/// [aspect] is the board's shape, width over height
+/// (see `vintageBoardAspect`): 1 for the square of the
+/// mock. A board of another shape takes the room the
+/// square would have taken, and in portrait also the
+/// room the name leaves above it; it never covers the
+/// name, the controls or the tray.
+///
 /// [portraitNameHeight], in portrait, tells how tall
 /// the painting's name block is for a given width of
 /// the name area (the screen measures its own text). A
@@ -293,9 +315,11 @@ VintageLayout vintageLayoutFor({
   double insetRight = 0,
   double insetBottom = 0,
   double labelScale = 1,
+  double aspect = 1,
   double Function(double width)? portraitNameHeight,
 }) {
   final landscape = size.width > size.height;
+  final shape = aspect > 0 && aspect.isFinite ? aspect : 1.0;
   return landscape
       ? _landscape(
           size,
@@ -305,6 +329,7 @@ VintageLayout vintageLayoutFor({
           insetRight,
           insetBottom,
           labelScale,
+          shape,
         )
       : _portrait(
           size,
@@ -314,8 +339,22 @@ VintageLayout vintageLayoutFor({
           insetRight,
           insetBottom,
           labelScale,
+          shape,
           portraitNameHeight,
         );
+}
+
+/// The largest board of [aspect] (width over height)
+/// that fits in [maxWidth] x [maxHeight], in whole
+/// pixels.
+Size _fit(double aspect, double maxWidth, double maxHeight) {
+  final w = _atLeast(maxWidth, 0);
+  final h = _atLeast(maxHeight, 0);
+  if (w <= 0 || h <= 0) return Size.zero;
+  if (w / h > aspect) {
+    return Size((h * aspect).floorToDouble(), h.floorToDouble());
+  }
+  return Size(w.floorToDouble(), (w / aspect).floorToDouble());
 }
 
 double _atLeast(double value, double floor) => value < floor ? floor : value;
@@ -344,6 +383,7 @@ VintageLayout _landscape(
   double insetRight,
   double insetBottom,
   double labelScale,
+  double aspect,
 ) {
   // The mock keeps 14 clear on each side, 8 on top
   // and 10 at the bottom, or the device's own insets
@@ -370,24 +410,46 @@ VintageLayout _landscape(
   // 96, and if the board is still under 240, to the
   // menu button alone (62) — and then the name is
   // left out (see titleRect below).
+  var column = 128.0;
+  var tallest = h;
   var side = math.min(h, w - trayWidth - gaps - 128);
   if (side < math.min(h, 280.0)) {
-    side = math.min(math.min(h, 280.0), w - trayWidth - gaps - 96);
+    column = 96;
+    tallest = math.min(h, 280.0);
+    side = math.min(tallest, w - trayWidth - gaps - 96);
   }
   if (side < math.min(h, 240.0)) {
-    side = math.min(math.min(h, 240.0), w - trayWidth - gaps - 62);
+    column = 62;
+    tallest = math.min(h, 240.0);
+    side = math.min(tallest, w - trayWidth - gaps - 62);
   }
   side = _atLeast(side.floorToDouble(), 0);
-  final columnLeft = w - trayWidth - gaps - side;
+  // A board of the painting's own shape fits in the
+  // same width and height the square may take: a wide
+  // one may be wider than the square, using the room
+  // of the name column down to its floor; a tall one
+  // leaves the column more room.
+  const pad = VintageLayout.matPadding;
+  var matWidth = side;
+  var matHeight = side;
+  if (aspect != 1 && side > 2 * pad) {
+    final board = _fit(
+      aspect,
+      w - trayWidth - gaps - column - 2 * pad,
+      tallest - 2 * pad,
+    );
+    matWidth = board.width + 2 * pad;
+    matHeight = board.height + 2 * pad;
+  }
+  final columnLeft = w - trayWidth - gaps - matWidth;
 
   final matRect = Rect.fromLTWH(
     safe.left + columnLeft + 13,
-    safe.top + (h - side) / 2,
-    side,
-    side,
+    safe.top + (h - matHeight) / 2,
+    matWidth,
+    matHeight,
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
-  final cell = boardRect.width / gridSize;
 
   final menuRect = Rect.fromLTWH(safe.left, safe.top, 48, 48);
   // The name block is centred in the column under the
@@ -402,7 +464,7 @@ VintageLayout _landscape(
           safe.bottom - 8,
         );
 
-  final rightLeft = safe.left + columnLeft + 13 + side + 13;
+  final rightLeft = safe.left + columnLeft + 13 + matWidth + 13;
   final labelHeight = _labelHeight(labelScale);
   // Button 48 under an 8 margin, 3 gap, then the label.
   final controlsHeight = 8 + 48 + 3 + labelHeight;
@@ -446,11 +508,19 @@ VintageLayout _landscape(
   final p = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
   final storyInset = _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
   final extra = _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
+  // The finished painting keeps the board's shape, as
+  // large as fits in its square of p, in the middle.
+  final doneWidth = matWidth >= matHeight || matHeight <= 0
+      ? p
+      : p * matWidth / matHeight;
+  final doneHeight = matWidth >= matHeight && matWidth > 0
+      ? p * matHeight / matWidth
+      : p;
   final doneMatRect = Rect.fromLTWH(
-    safe.left + left + extra,
-    safe.top + (h - p) / 2,
-    p,
-    p,
+    safe.left + left + extra + (p - doneWidth) / 2,
+    safe.top + (h - doneHeight) / 2,
+    doneWidth,
+    doneHeight,
   );
   final storyRect = Rect.fromLTRB(
     safe.left + left + extra + p + 13,
@@ -473,7 +543,8 @@ VintageLayout _landscape(
     titleRect: titleRect,
     matRect: matRect,
     boardRect: boardRect,
-    cell: cell,
+    cellWidth: boardRect.width / gridSize,
+    cellHeight: boardRect.height / gridSize,
     previewCenter: previewCenter,
     badgeCenter: badgeCenter,
     hintCenter: hintCenter,
@@ -503,6 +574,7 @@ VintageLayout _portrait(
   double insetRight,
   double insetBottom,
   double labelScale,
+  double aspect,
   double Function(double width)? portraitNameHeight,
 ) {
   // 8 clear on each side, 10 on top and at the
@@ -560,14 +632,34 @@ VintageLayout _portrait(
   final nameTop = safe.top + drop;
   final nameBottom = nameTop + topBar + grow;
   final taken = drop + grow;
+  // A board of the painting's own shape: never wider
+  // than the square may be, and never taller than the
+  // square plus the room the name has left. A wide
+  // board is as wide as the square and less tall; a
+  // tall one may grow into that room.
+  const pad = VintageLayout.matPadding;
+  var matWidth = matSide;
+  var matHeight = matSide;
+  if (aspect != 1 && boardSide > 0) {
+    final board = _fit(
+      aspect,
+      math.max(boardSide, (w - 12).floorToDouble()),
+      boardSide + _atLeast(room - taken, 0),
+    );
+    matWidth = board.width + 2 * pad;
+    matHeight = board.height + 2 * pad;
+  }
+  final spareNow = _atLeast(
+    h - topBar - matHeight - controlsHeight - 8 - trayHeight,
+    0,
+  );
   final matRect = Rect.fromLTWH(
-    safe.left + (w - matSide) / 2,
-    safe.top + topBar + taken + (spare - taken) / 2,
-    matSide,
-    matSide,
+    safe.left + (w - matWidth) / 2,
+    safe.top + topBar + taken + (spareNow - taken) / 2,
+    matWidth,
+    matHeight,
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
-  final cell = boardRect.width / gridSize;
 
   final menuRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
   final titleRect = Rect.fromLTRB(
@@ -612,17 +704,18 @@ VintageLayout _portrait(
   // the height, never under 300.
   final storyMin = math.max(300.0, (h * 0.52).roundToDouble());
   final nameBand = nameBottom - safe.top;
-  final scale = matSide <= 0
+  final scale = matHeight <= 0
       ? 1.0
-      : ((h - nameBand - 2 * g - storyMin) / matSide).clamp(0.0, 1.0);
-  final doneSide = matSide * scale;
+      : ((h - nameBand - 2 * g - storyMin) / matHeight).clamp(0.0, 1.0);
+  final doneWidth = matWidth * scale;
+  final doneHeight = matHeight * scale;
   final doneMatRect = Rect.fromLTWH(
-    safe.left + (w - doneSide) / 2,
+    safe.left + (w - doneWidth) / 2,
     nameBottom + g,
-    doneSide,
-    doneSide,
+    doneWidth,
+    doneHeight,
   );
-  final storyTop = math.min(nameBottom + g + doneSide + g, safe.bottom);
+  final storyTop = math.min(nameBottom + g + doneHeight + g, safe.bottom);
   final storyRect = Rect.fromLTRB(safe.left, storyTop, safe.right, safe.bottom);
   final doneBadgeCenter = Offset(
     storyRect.right - 10 - 34,
@@ -639,7 +732,8 @@ VintageLayout _portrait(
     titleRect: titleRect,
     matRect: matRect,
     boardRect: boardRect,
-    cell: cell,
+    cellWidth: boardRect.width / gridSize,
+    cellHeight: boardRect.height / gridSize,
     previewCenter: previewCenter,
     badgeCenter: badgeCenter,
     hintCenter: hintCenter,
