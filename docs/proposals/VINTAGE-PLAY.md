@@ -41,6 +41,12 @@ tranh `focal_crop` vẫn bàn vuông. Chi tiết, chỗ lệch cần Paul và te
 
 **Đợt 8 (23/12/2026):** chạm vào khay đang trôi sau cú vuốt chỉ làm khay dừng (phương án 4a); số gợi ý đã
 dùng chưa lưu được ở PR này vì cần một lần đổi schema chung với PR #196, hai cách để Paul chọn ở **mục 12**.
+*Cập nhật:* trong chat người dùng chọn cách 2, "Chờ PR 192 và 196" (mục 12.2).
+
+**Đợt 9 (23/12/2026):** thanh trên mới thay nút menu: nút lùi và nút Restart; Restart mở một bảng nhỏ chỉ có
+"Play again" và "Settings". Đây là lời chat, chưa phải §0; lệch PLAY-1 §2.20 và bản vẽ chốt của James nên cần
+Paul xác nhận và một erratum trước khi gộp. Chi tiết, ảnh và các chỗ lệch ở **mục 13**; mục 13 thay các dòng A1
+(phần menu), E3, F1 và F2 ở bảng mục 3.
 
 ## 1. Thử
 
@@ -901,6 +907,10 @@ gợi ý nào và có lại 3 gợi ý một lần; từ đó số đã dùng đ
 Đi cùng việc này: hai ca VGR-07 và FS100-06 ghim "Play again" có lại 3 gợi ý. Bản soát hỏi Paul có sửa hai ca
 đó cùng lúc không (câu hỏi 3).
 
+**Đã chọn (23/12, lời chat, chưa phải §0):** người dùng trả lời "Chờ PR 192 và 196", tức cách 2. Tài khoản dùng
+chung nên tin nhắn không cho biết ai gõ. Vì vậy PR #205 không đổi schema, không sửa test khoá có từ trước và không
+mở PR thêm. Việc nối lưu số gợi ý vào màn vintage làm sau khi #192 và #196 đã vào `main`.
+
 ### 12.3 Test
 
 - **Mới: `vintage_tray_fling_test.dart`, 20 phép thử** (do chính phiên viết code viết và khoá, không độc lập,
@@ -921,4 +931,99 @@ gợi ý nào và có lại 3 gợi ý một lần; từ đó số đã dùng đ
 ### 12.4 Chưa kiểm được
 
 - Máy thật: cảm giác dừng của cú vuốt (10 dp mỗi giây) chưa ai cầm trên A23.
-- Số gợi ý đã dùng: chưa làm, chờ lựa chọn ở mục 12.2.
+- Số gợi ý đã dùng: chưa làm; đã chọn chờ #192 và #196 (mục 12.2).
+
+## 13. Đợt 9 (23/12/2026): thanh trên mới, nút lùi và Restart
+
+**Nguồn, lời chat, chưa phải §0:** trong chat của phòng Game design người dùng chọn "cách 1" cho thanh trên
+(issue #2, comment `7985388092`): thanh trên chỉ có nút lùi và icon Restart; chạm Restart mở một bảng nhỏ có
+"Chơi lại" và "Cài đặt"; Sound nằm trong "Cài đặt". Trong chat điều phối người dùng bảo "Dựng luôn", rồi trả lời
+"Bỏ đi" cho câu hỏi có bỏ dòng "Về chủ đề" khỏi bảng không (issue #2, `7985480153`). Tài khoản dùng chung nên tin
+nhắn không cho biết ai gõ. Chữ trên màn giữ tiếng Anh như phần còn lại của game: "Play again", "Settings".
+
+### 13.1 Đã làm
+
+| Dọc, đang chơi | Dọc, bảng Restart mở |
+|---|---|
+| ![](VINTAGE-PLAY/thanh-tren-doc.jpg) | ![](VINTAGE-PLAY/thanh-tren-doc-bang.jpg) |
+
+| Ngang, đang chơi | Ngang, bảng Restart mở |
+|---|---|
+| ![](VINTAGE-PLAY/thanh-tren-ngang.jpg) | ![](VINTAGE-PLAY/thanh-tren-ngang-bang.jpg) |
+
+Ảnh chụp từ test ở cỡ A23 (384×729 và 784,7×359,8), nền sáng, tranh Niagara lưới 4×4; không phải ảnh máy thật.
+
+- **Hai nút thay nút menu.** Dọc: nút lùi ở góc trái trên, Restart ở góc phải trên (chỗ nút menu cũ), cùng cỡ
+  nút menu cũ (vẽ 40, vùng chạm 48); tên tranh vẫn ở giữa, cách mỗi bên 44 như trước, nên bố cục dọc không đổi
+  thêm gì. Ngang: nút lùi ở góc trái trên (48, chỗ nút menu cũ), Restart ngay dưới, cách 8. Khối tên tranh bắt
+  đầu dưới Restart 12, tức thấp hơn trước 56. Lý do xếp chồng: trên máy ngang nhỏ cột tên chỉ còn 96 hoặc 62, và ở
+  100% bức tranh chỉ chừa 60 bên trái; hai nút cạnh nhau không vừa. Bàn, khay, Preview, huy hiệu, Hint không dời.
+- **Hình vẽ:** nút lùi là mũi tên trỏ trái, Restart là vòng tròn quay theo chiều kim đồng hồ, đầu mũi tên ở trên,
+  hở ở góc phải trên. Nét 2 như các hình khác, mỗi hình có một chấm đồng ở đuôi như hai chấm đồng của nút menu cũ.
+  Không thêm file ảnh nào vào game; hình vẽ bằng code như các icon khác.
+- **Nút lùi** làm đúng việc của dòng "Back to themes" cũ: về màn đầu (nếu shell có cách riêng thì dùng cách đó),
+  và ván được lưu khi rời màn như trước. Nút lùi của máy vẫn như cũ: bảng đang mở thì đóng bảng, không thì rời ván
+  (ván được lưu).
+- **Restart chỉ mở bảng**, nên chạm nhầm không mất gì. Bảng nằm ngay dưới Restart (dọc canh phải theo nút, ngang
+  canh trái), có hai dòng: "Play again" và "Settings". Không có "Back to themes" và không có dòng "Sound" riêng.
+  - "Play again" trong ván chưa xong hỏi lại "Start this puzzle again?" với "Restart" và "Keep playing", đúng lời
+    của menu cũ; chỉ "Restart" mới xoá ván. Ván đã xong (100%) thì chơi lại ngay, như nút "Play again" ở khung
+    truyện, vì không còn gì để mất.
+  - "Settings" đóng bảng và mở đúng tờ Sound hiện có của game (nhạc, hiệu ứng, rung). Shell không nối tờ Sound
+    thì bảng chỉ có "Play again".
+  - Bảng mở thì đồng hồ dừng như khi mở menu cũ. Chạm ra ngoài bảng, chạm lại Restart hay bấm nút lùi của máy đều
+    đóng bảng; chạm vào chỗ nút lùi trên màn khi bảng đang mở cũng chỉ đóng bảng.
+- **Trình đọc màn hình:** hai nút tên "Back" và "Restart", mỗi nút đúng một nút bấm, "Back" đọc trước. Khi bảng
+  mở, mọi thứ bên dưới, kể cả nút lùi trên màn, bị che như dưới hộp thoại; nút đóng bảng tên "Close".
+
+### 13.2 Chỗ lệch cho Paul
+
+1. **PLAY-1 §2.20(A)** để Sound là action trên AppBar ở mọi bề mặt; ở đây Sound nằm trong Restart → Settings.
+   Cần Paul đăng §0 trên GitHub và một erratum PLAY-1 §2.20 cho thanh trên trước khi gộp (bên soát ghi ở
+   `7985388092`).
+2. **MENU-1** ghi không có menu Pause/Restart/Quit trong ván (dòng F2 ở bảng mục 3). Bảng Restart là một menu
+   nhỏ trong ván; menu cũ của PR này cũng vậy.
+3. **Bản vẽ chốt của James** có một nút menu (ngang góc trái, dọc góc phải). Nay là hai nút; vị trí và cỡ do em
+   chọn theo bố cục sẵn có, chưa ai vẽ lại.
+4. **"Settings" mới chỉ mở tờ Sound.** Trang Settings ở màn chính còn "Keep screen on", "Restore Purchases",
+   "Support", "About"; em không đưa những mục đó vào trong ván. Paul quyết có cần thêm gì vào "Settings" trong ván.
+5. **Hỏi lại trước khi xoá ván.** Lời chọn "cách 1" không nhắc câu hỏi lại; em giữ câu hỏi của menu cũ cho ván
+   chưa xong để không mất ván vì chạm nhầm. Paul bỏ nó thì "Play again" sẽ xoá ván ngay.
+6. **Khối tên màn ngang thấp xuống 56** để chừa chỗ cho Restart dưới nút lùi.
+
+### 13.3 Test
+
+- **Mới: `vintage_top_bar_test.dart`, 27 phép thử** (do chính phiên viết code viết và khoá, không độc lập, cần
+  code owner duyệt): VTB-01 (10 cỡ máy, cả dọc lẫn ngang, cả máy ngang nhỏ 640×360 và 568×320: hai nút đúng chỗ,
+  đúng cỡ, vùng chạm ít nhất 48, nằm trong vùng an toàn, không chạm tên, bàn, khay, Preview, huy hiệu, Hint; ở
+  100% vẫn đứng yên chỗ cũ, không chạm tranh và khung truyện; không còn nút menu), VTB-02 (nút lùi rời ván một
+  lần, ván được lưu như lúc rời, không xoá gì; không nối gì thì về màn đầu, qua các màn ở giữa), VTB-03 (bảng có
+  đúng "Play again" rồi "Settings", ngay dưới Restart, trong màn hình, mỗi dòng chạm ít nhất 48; không có "Back to
+  themes", "Sound"; "Settings" mở tờ Sound một lần, ván giữ nguyên; không có tờ Sound thì chỉ còn "Play again";
+  ván chưa xong thì hỏi lại, chưa trả lời thì không xoá gì, "Restart" mới xoá; ván đã xong thì chơi lại ngay;
+  "Keep playing" giữ ván, đồng hồ dừng trong lúc hỏi), VTB-04 (chạm nhầm Restart không đổi mảnh nào, không lưu,
+  không xoá; chạm chỗ nút lùi hay nút lùi của máy khi bảng mở chỉ đóng bảng), VTB-05 (trình đọc màn hình: "Back",
+  "Restart", mỗi nút một, là nút bấm, "Back" đọc trước, không còn "Menu"), VTB-06 (đo điểm ảnh, sáng và tối, dọc
+  và ngang: mũi tên đi qua giữa nút lùi; giữa vòng Restart trống, đáy và cạnh trái của vòng có nét).
+- **Sửa 12 file test của chính PR này** còn bấm nút menu cũ (`vintage_arrows_glide`, `vintage_bugfix`,
+  `vintage_clock_save`, `vintage_finish`, `vintage_hint`, `vintage_layout`, `vintage_motion`,
+  `vintage_portrait_name`, `vintage_rect_board`, `vintage_rules`, `vintage_shell`, `vintage_tray`): đổi sang nút
+  Restart và bảng mới, ghim vị trí hai nút thay cho nút menu, và ghim khối tên ngang mới (dòng `VLS-01`). Không
+  test nào có từ trước PR này bị sửa; không test nào bị bỏ qua hay tắt. Các dòng tương ứng trong
+  `harness/tests.lock` đã khoá lại.
+- **Đỏ trước:** trên `f905270` file test mới không biên dịch được vì bản cũ không có nút lùi và Restart.
+- **Cố ý làm hỏng code rồi chạy test mới**, mỗi lần một chỗ, trả code lại nguyên sau mỗi lần: 19 cách, 18 cách
+  làm test đỏ (nút lùi mở bảng; nút lùi xoá ván; còn dòng "Back to themes"; Restart chơi lại ngay; "Play again"
+  xoá ván không hỏi; hỏi cả khi đã xong; "Play again" chỉ đóng bảng; "Restart" trong câu hỏi chỉ đóng bảng;
+  "Keep playing" xoá ván; mất dòng "Settings"; bảng lệch chỗ; Restart cạnh nút lùi ở màn ngang; khối tên không
+  dời; nút lùi dọc nằm bên phải; nút lùi vẽ hình vòng; vòng thiếu nửa; nhãn đọc là "Menu"). Cách còn lại (không
+  xoá câu hỏi khi đóng bảng) không đổi hành vi vì mở bảng cũng xoá câu hỏi.
+- Tại chỗ: `flutter analyze` sạch; 462 phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ 1337 phép thử đạt
+  (875 test đã khoá từ trước, không đổi, cộng 462); `tool/verify_tests_lock.sh` và 41 cổng tĩnh của kho đạt.
+
+### 13.4 Chưa kiểm được
+
+- Máy thật: hai nút và bảng chưa ai cầm trên A23; TalkBack chưa thử trên máy.
+- Chữ lớn: bảng rộng cố định 210; ở cỡ chữ máy lớn (chữ khung dừng ở 1,35 lần) câu "Start this puzzle again?"
+  xuống hàng; chưa có test riêng cho bảng ở chữ lớn.
+- Bản vẽ: hình mũi tên và vòng Restart do em vẽ theo nét của bộ icon, chưa có bản vẽ của James hay Paul.
