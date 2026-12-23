@@ -178,6 +178,54 @@ void main() {
           closeTo(stopped + layout.arrowStep, 0.01),
         );
       });
+
+      // The review of 435577e, R10-TEST-08: no case
+      // touched a piece in the 260 ms the tray runs after
+      // an arrow press.
+      testWidgets('VBUG-07 ${device.name}: a piece touched while the tray '
+          'still runs after an arrow press: the tray stops there; nothing is '
+          'selected or lifted, by a tap or by a pull across', (tester) async {
+        await pumpVintage(tester, device: device, grid: 6);
+        final layout = liveLayout(tester);
+        // A tap.
+        await pressArrow(tester, forward: true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        var running = trayPainter(tester).trayScroll;
+        expect(running, greaterThan(0), reason: 'it runs');
+        expect(running, lessThan(layout.arrowStep), reason: 'not yet there');
+        var slot = _openSlot(tester);
+        await tester.tapAt(slotNow(tester, slot).center);
+        await tester.pump();
+        final stopped = trayPainter(tester).trayScroll;
+        expect(stopped, lessThan(layout.arrowStep));
+        await frames(tester, 600);
+        expect(trayPainter(tester).trayScroll, closeTo(stopped, 0.01));
+        expect(trayPainter(tester).selectedPieceId, isNull);
+        expect(trayPainter(tester).dragPieceId, isNull);
+        // A pull across the tray from a piece, which on a
+        // tray at rest lifts it.
+        await pressArrow(tester, forward: true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        running = trayPainter(tester).trayScroll;
+        slot = _openSlot(tester);
+        final touch = await tester.startGesture(slotNow(tester, slot).center);
+        await touch.moveBy(_across(layout, 15));
+        await touch.moveBy(_across(layout, 40));
+        await tester.pump();
+        expect(trayPainter(tester).dragPieceId, isNull, reason: 'not lifted');
+        await touch.up();
+        await frames(tester, 600);
+        expect(trayPainter(tester).selectedPieceId, isNull);
+        expect(boardOf(tester).placedCount, 0);
+        expect(
+          trayPainter(tester).trayScroll,
+          lessThan(stopped + layout.arrowStep),
+          reason: 'stopped short of the step',
+        );
+        expect(trayPainter(tester).trayScroll, greaterThan(running - 0.01));
+      });
     }
 
     testWidgets('VBUG-07 with reduced motion nothing glides, so the tap after '

@@ -196,7 +196,7 @@ void main() {
 
     testWidgets('FS100-01 a reader already at the end when the beat of 0.9 '
         's passes has read it: the time line comes with the beat, not '
-        'before', (tester) async {
+        'before; Skip does not wait for the beat', (tester) async {
       await pumpVintage(tester, device: barsPortrait, save: almostSolved(3));
       await placeFirstHome(tester);
       await tester.pump(const Duration(milliseconds: 100));
@@ -205,11 +205,62 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       expect(_timeLine(), findsNothing, reason: 'the beat has not passed');
-      expect(find.text(_skip).hitTestable(), findsNothing);
+      // Changed in round 11 (chat, 24 Dec 2026, answer 1
+      // to the review of 435577e): Skip is there with the
+      // story panel, before the beat.
+      expect(find.text(_skip).hitTestable(), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 300));
       await _letTimeLineIn(tester);
       expect(_timeLine(), findsOneWidget);
       expect(VintageStoryPanel.readyDelay, const Duration(milliseconds: 900));
+    });
+
+    testWidgets('FS100-01 Skip is there and answers in the first frame the '
+        'story panel is up, fully drawn, for a screen reader too', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpVintage(tester, device: barsPortrait, save: almostSolved(3));
+      await placeFirstHome(tester);
+      await tester.pump();
+      // The first frame with the panel in it: Skip is in
+      // it, answers, and has no fade of its own (the panel
+      // as a whole comes in over 0.45 s; Skip comes with
+      // it, not after).
+      expect(find.byType(VintageStoryPanel), findsOneWidget);
+      expect(find.text(_skip), findsOneWidget);
+      final own = tester
+          .widgetList<AnimatedOpacity>(
+            find.ancestor(
+              of: find.text(_skip),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .map((o) => o.opacity);
+      expect(own.every((o) => o == 1), isTrue, reason: '$own');
+      expect(
+        find
+            .ancestor(
+              of: find.text(_skip),
+              matching: find.byType(IgnorePointer),
+            )
+            .evaluate()
+            .map((e) => (e.widget as IgnorePointer).ignoring),
+        everyElement(isFalse),
+      );
+      // Once the panel has come in (0.75 s after the last
+      // piece, before the beat of 0.9 s), a screen reader
+      // hears Skip and the press shows the rest at once.
+      await tester.pump(const Duration(milliseconds: 750));
+      expect(find.bySemanticsLabel(RegExp('Skip')), findsOneWidget);
+      expect(find.text(_skip).hitTestable(), findsOneWidget);
+      await tester.tap(find.text(_skip));
+      await tester.pump();
+      expect(_timeLine(), findsOneWidget);
+      for (final label in _buttons) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      handle.dispose();
     });
   });
 

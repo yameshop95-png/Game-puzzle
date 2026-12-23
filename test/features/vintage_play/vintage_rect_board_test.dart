@@ -46,6 +46,7 @@ import 'package:game_puzzle/features/vintage_play/vintage_geometry.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_piece_path.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/vintage_palette.dart';
 
 import 'vintage_test_harness.dart';
 
@@ -1301,6 +1302,89 @@ void main() {
         ),
       );
       expect(shown.visible, isTrue);
+    });
+
+    // The review of 435577e, R10-CLOCK-06: "Restart" in
+    // the box while the picture was on its way started
+    // the clock at once, against PLAY-1 §2.2.
+    testWidgets('VRB-05 "Restart" in the box while the picture is on its way: '
+        'a new game whose clock waits for the board, as at the first deal', (
+      tester,
+    ) async {
+      final pending = TestImage.pending();
+      final dao = FakeDao();
+      var now = Duration.zero;
+      await pumpVintage(
+        tester,
+        device: a23Portrait,
+        asset: fullAsset,
+        image: pending,
+        save: almostSolved(3),
+        dao: dao,
+        clock: () => now,
+      );
+      await tester.pump();
+      now += const Duration(seconds: 30);
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(boardOf(tester).placedCount, 0, reason: 'a new game');
+      // Still waiting: none of this is assembly time.
+      now += const Duration(seconds: 40);
+      await tester.pump();
+      pending.deliver(testPicture());
+      await tester.pump();
+      await tester.pump();
+      now += const Duration(seconds: 3);
+      await placeFirstHome(tester);
+      await frames(tester, 600);
+      await flushSaves(tester);
+      expect(dao.saves, isNotEmpty);
+      expect(dao.saves.last.elapsedMs, 3000, reason: 'from the board only');
+    });
+
+    // The review of 435577e, R10-TRAY-07: while the
+    // picture was on its way the tray drew flat square
+    // pieces, which then changed to their shapes.
+    testWidgets('VRB-05 while the picture is on its way the tray is drawn '
+        'empty; its pieces come with the picture, in their shapes', (
+      tester,
+    ) async {
+      final pending = TestImage.pending();
+      await pumpVintage(
+        tester,
+        device: a23Portrait,
+        asset: fullAsset,
+        image: pending,
+        save: saveWith(3, const <int>[0]),
+      );
+      await tester.pump();
+      expect(trayOf(tester), hasLength(8), reason: 'dealt, not drawn');
+      expect(trayPainter(tester).piecesShown, isFalse);
+      final slot = liveLayout(
+        tester,
+      ).slotRect(0, trayPainter(tester).trayScroll).center;
+      final waiting = await colourAt(tester, slot);
+      // Where the first piece will be, the bare bed.
+      final bed = VintagePalette.of(isDark: false).woodInner;
+      final bare =
+          ((waiting.r - bed.r).abs() +
+              (waiting.g - bed.g).abs() +
+              (waiting.b - bed.b).abs()) *
+          255;
+      expect(bare, lessThan(8), reason: '$waiting: the bed, no piece');
+      pending.deliver(testPicture());
+      await tester.pump();
+      await tester.pump();
+      expect(trayPainter(tester).piecesShown, isTrue);
+      final shown = await colourAt(tester, slot);
+      final change =
+          ((waiting.r - shown.r).abs() +
+              (waiting.g - shown.g).abs() +
+              (waiting.b - shown.b).abs()) *
+          255;
+      expect(change, greaterThan(20), reason: '$waiting -> $shown');
     });
   });
 

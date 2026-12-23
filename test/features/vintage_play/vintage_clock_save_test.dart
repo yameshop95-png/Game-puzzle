@@ -291,11 +291,16 @@ void main() {
         reason: 'nothing restarted',
       );
 
-      // 5. The "Settings" row: the sheet closes, the
-      // Sound sheet opens, and the clock stays held for
-      // as long as the Sound sheet is up.
+      // 5. "Settings", then its "Sound" row: the box
+      // closes, the Sound sheet opens, and the clock
+      // stays held all along: while the box shows its
+      // Settings (round 11) and for as long as the Sound
+      // sheet is up.
       await open();
       await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
+      await tester.pump(const Duration(milliseconds: 300));
+      now += const Duration(seconds: 100);
+      await tester.tap(find.byKey(const ValueKey('vintage-settings-sound')));
       await tester.pump(const Duration(milliseconds: 300));
       expectClosed();
       expect(soundAsked, 1);
@@ -304,10 +309,19 @@ void main() {
       sheet.value = false;
       await tester.pump();
 
-      // Five seconds of play in all, then one more.
+      // 6. "Settings", then "Done": held while it is up.
+      await open();
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
+      await tester.pump(const Duration(milliseconds: 300));
+      now += const Duration(seconds: 100);
+      await tester.tap(find.byKey(const ValueKey('vintage-settings-done')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expectClosed();
+
+      // Six seconds of play in all, then one more.
       now += const Duration(seconds: 1);
       await placeFirstHome(tester);
-      expect(solved, <Duration>[const Duration(seconds: 6)]);
+      expect(solved, <Duration>[const Duration(seconds: 7)]);
     });
 
     testWidgets('CLS-05 the menu and the background together: the clock '

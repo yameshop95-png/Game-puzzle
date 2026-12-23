@@ -347,8 +347,8 @@ void main() {
       }
     }
 
-    testWidgets('VTB-03 "Settings" opens the Sound sheet once and closes '
-        'the box; the game is untouched', (tester) async {
+    testWidgets('VTB-03 "Settings", then "Sound", opens the Sound sheet once '
+        'and closes the box; the game is untouched', (tester) async {
       var asked = 0;
       final dao = FakeDao();
       await pumpVintage(
@@ -361,7 +361,13 @@ void main() {
       await frames(tester, 600);
       await tester.tap(find.byKey(_restart));
       await tester.pump(const Duration(milliseconds: 300));
+      // Round 11 (chat, 24 Dec 2026, "Dựng cả ba mục"):
+      // Settings shows the box's Settings first; the
+      // Sound sheet is one of them.
       await tester.tap(find.byKey(_settings));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(asked, 0, reason: 'Settings first');
+      await tester.tap(find.byKey(const ValueKey('vintage-settings-sound')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(asked, 1);
       expect(find.byKey(_sheet), findsNothing);

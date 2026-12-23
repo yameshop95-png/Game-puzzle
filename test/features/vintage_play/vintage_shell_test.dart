@@ -29,11 +29,13 @@ import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_flag.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/menu_settings_store.dart';
 import 'package:game_puzzle/services/wakelock_service.dart';
+import 'package:game_puzzle/theme/theme_mode_store.dart';
 
 import '../../helpers/fake_entitlement.dart';
 import 'vintage_test_harness.dart';
@@ -336,11 +338,20 @@ void main() {
       expect(placedOf(saved!), hasLength(1));
       expect(saved.trayOrder.toSet(), hasLength(16));
 
-      // Restart, Settings: the shell's Sound sheet
+      // The box's Settings show the shell's own theme and
+      // Keep screen on (round 11).
+      expect(screen.themeMode, ThemeMode.light);
+      expect(screen.onThemeModeChanged, isNotNull);
+      expect(screen.keepScreenOn, isTrue);
+      expect(screen.onKeepScreenOnChanged, isNotNull);
+
+      // Restart, Settings, Sound: the shell's Sound sheet
       // opens over the game.
       await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('vintage-settings-sound')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byType(SoundScreen), findsOneWidget);
       expect(screen.soundOverlayOpen!.value, isTrue);
@@ -637,6 +648,152 @@ void main() {
       expect(
         trayOf(tester),
         written.trayOrder.where((id) => id != placed.keys.single).toList(),
+      );
+    });
+  });
+
+  // Round 11 (chat, 24 Dec 2026, "Dựng cả ba mục"; issue
+  // #2 comment 8009163431): the Restart box's Settings
+  // share the app's own theme and Keep screen on
+  // settings, and changing either changes nothing in the
+  // game.
+  group('WF-04 switch on: the box\'s Settings are the app\'s settings', () {
+    testWidgets('WF-04 Theme and Keep screen on, changed in the box, change '
+        'the whole app and its saved settings at once, take and give back '
+        'the hold, and leave the game as it was: the same pieces, the same '
+        'tray, the clock carried on; the main menu\'s Settings then show '
+        'them', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(save8(5000)));
+      final wakelock = _Wakelock();
+      await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
+      await tester.tap(find.text('Continue'));
+      await _run(tester, 600);
+      expect(find.byType(VintagePlayScreen), findsOneWidget);
+      expect(wakelock.calls.where((on) => on), isEmpty, reason: 'off');
+      final board = boardOf(tester);
+      final before = <int, CellPos?>{
+        for (var id = 0; id < 9; id++) id: board.positionOf(id),
+      };
+      final trayBefore = List<int>.of(trayOf(tester));
+      final screenContext = tester.element(find.byType(VintagePlayScreen));
+      expect(Theme.of(screenContext).brightness, Brightness.light);
+
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Theme: dark, for the whole app, and kept.
+      await tester.tap(
+        find.byKey(const ValueKey('vintage-settings-theme-dark')),
+      );
+      await _run(tester, 400);
+      expect(
+        Theme.of(tester.element(find.byType(VintagePlayScreen))).brightness,
+        Brightness.dark,
+      );
+      expect(_vintage(tester).themeMode, ThemeMode.dark);
+      expect(
+        await tester.runAsync(() => dao.getSetting(themeModeSettingKey)),
+        themeModeSettingValue(ThemeMode.dark),
+      );
+      expect(
+        find.byKey(const ValueKey('vintage-settings-done')),
+        findsOneWidget,
+        reason: 'the box stays open on its Settings',
+      );
+
+      // Keep screen on: on takes the hold now, off gives
+      // it back now; each is kept.
+      final keep = find.byKey(
+        const ValueKey('vintage-settings-keep-screen-on'),
+      );
+      await tester.tap(keep);
+      await _run(tester, 300);
+      expect(wakelock.calls.last, isTrue);
+      expect(_vintage(tester).keepScreenOn, isTrue);
+      expect(
+        await tester.runAsync(() => dao.getSetting(keepScreenOnSettingKey)),
+        menuSettingOn,
+      );
+      await tester.tap(keep);
+      await _run(tester, 300);
+      expect(wakelock.calls.last, isFalse);
+      expect(
+        await tester.runAsync(() => dao.getSetting(keepScreenOnSettingKey)),
+        isNot(menuSettingOn),
+      );
+      await tester.tap(keep);
+      await _run(tester, 300);
+      expect(wakelock.calls.last, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('vintage-settings-done')));
+      await _run(tester, 300);
+      final after = boardOf(tester);
+      expect(<int, CellPos?>{
+        for (var id = 0; id < 9; id++) id: after.positionOf(id),
+      }, before);
+      expect(trayOf(tester), trayBefore);
+      expect(dao.log.where((line) => line.startsWith('delete')), isEmpty);
+
+      // Back: the game is saved with its clock carried
+      // on from 5 s, never started again.
+      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
+      await _settle(tester);
+      final saved = await tester.runAsync(() => dao.inProgressFor('a1p1', 3));
+      expect(saved, isNotNull);
+      expect(saved!.elapsedMs, greaterThanOrEqualTo(5000));
+      expect(placedOf(saved), hasLength(8));
+      expect(wakelock.calls.last, isFalse, reason: 'let go on leaving');
+
+      // The main menu's Settings show what the box set.
+      await tester.tap(find.bySemanticsLabel('Menu'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('menu-row-setting')));
+      await _settle(tester);
+      final settings = tester.widget<SettingsScreen>(
+        find.byType(SettingsScreen),
+      );
+      expect(settings.themeMode, ThemeMode.dark);
+      expect(settings.keepScreenOn, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('WF-04 a game opened from the mode select: Keep screen on, '
+        'changed in the box, takes and gives back the hold at once, as it '
+        'stands now, not as it stood when the game opened', (tester) async {
+      final dao = _ShellDao(openDb());
+      final wakelock = _Wakelock();
+      await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await _untilDealt(tester);
+      expect(wakelock.calls.where((on) => on), isEmpty, reason: 'off');
+      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
+      await tester.pump(const Duration(milliseconds: 300));
+      final keep = find.byKey(
+        const ValueKey('vintage-settings-keep-screen-on'),
+      );
+      await tester.tap(keep);
+      await _run(tester, 300);
+      expect(wakelock.calls.last, isTrue, reason: 'held now');
+      expect(_vintage(tester).keepScreenOn, isTrue);
+      await tester.tap(keep);
+      await _run(tester, 300);
+      expect(wakelock.calls.last, isFalse, reason: 'let go now');
+      expect(_vintage(tester).keepScreenOn, isFalse);
+      // The theme too follows from this route.
+      await tester.tap(
+        find.byKey(const ValueKey('vintage-settings-theme-dark')),
+      );
+      await _run(tester, 400);
+      expect(_vintage(tester).themeMode, ThemeMode.dark);
+      expect(
+        Theme.of(tester.element(find.byType(VintagePlayScreen))).brightness,
+        Brightness.dark,
       );
     });
   });

@@ -415,46 +415,123 @@ Future<void> pumpVintage(
   ValueChanged<bool>? onPlayingChanged,
   Future<List<int>?> Function()? trayOrderSource,
   int? seed = 7,
+  ValueNotifier<ThemeMode>? themeSetting,
+  ValueNotifier<bool>? keepScreenOnSetting,
+  List<Object>? settingsLog,
 }) async {
   useDevice(tester, device);
+  // The shell's settings, as the app holds them: a pick
+  // in the Restart box's Settings changes the value, and
+  // the app (theme included) is built again with it.
+  final listenables = <Listenable>[?themeSetting, ?keepScreenOnSetting];
   await tester.pumpWidget(
-    RepaintBoundary(
-      key: shotRootKey,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: buildPaperFoxTheme(PaperFoxTokens.light),
-        darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
-        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(textScale),
-            disableAnimations: reduceMotion,
-            accessibleNavigation: accessibleNavigation,
-          ),
-          child: child!,
-        ),
-        home: VintagePlayScreen(
-          asset: asset,
-          image: image ?? readyImage(),
-          themeName: 'Landmarks',
-          gridSize: grid,
-          rng: seed == null ? null : Random(seed),
-          trayOrderSource: trayOrderSource,
-          initialSave: save,
-          progressDao: dao,
-          soundService: sound,
-          onSolved: onSolved,
-          onNextPainting: onNext,
-          onBackToThemes: onBack,
-          onSoundAction: onSoundAction,
-          soundOverlayOpen: soundOverlayOpen,
-          onPlayingChanged: onPlayingChanged,
-          clockSource: clock,
-        ),
+    ListenableBuilder(
+      listenable: Listenable.merge(listenables),
+      builder: (context, _) => _vintageApp(
+        device: device,
+        image: image,
+        asset: asset,
+        grid: grid,
+        dark: dark,
+        save: save,
+        dao: dao,
+        sound: sound,
+        textScale: textScale,
+        reduceMotion: reduceMotion,
+        accessibleNavigation: accessibleNavigation,
+        clock: clock,
+        onSolved: onSolved,
+        onNext: onNext,
+        onBack: onBack,
+        onSoundAction: onSoundAction,
+        soundOverlayOpen: soundOverlayOpen,
+        onPlayingChanged: onPlayingChanged,
+        trayOrderSource: trayOrderSource,
+        seed: seed,
+        themeSetting: themeSetting,
+        keepScreenOnSetting: keepScreenOnSetting,
+        settingsLog: settingsLog,
       ),
     ),
   );
   await tester.pump();
+}
+
+Widget _vintageApp({
+  required Device device,
+  required ImageProvider? image,
+  required PuzzleAsset asset,
+  required int grid,
+  required bool dark,
+  required InProgressSave? save,
+  required ProgressDao? dao,
+  required SoundService? sound,
+  required double textScale,
+  required bool reduceMotion,
+  required bool accessibleNavigation,
+  required Duration Function()? clock,
+  required void Function(Duration)? onSolved,
+  required VoidCallback? onNext,
+  required VoidCallback? onBack,
+  required VoidCallback? onSoundAction,
+  required ValueNotifier<bool>? soundOverlayOpen,
+  required ValueChanged<bool>? onPlayingChanged,
+  required Future<List<int>?> Function()? trayOrderSource,
+  required int? seed,
+  required ValueNotifier<ThemeMode>? themeSetting,
+  required ValueNotifier<bool>? keepScreenOnSetting,
+  required List<Object>? settingsLog,
+}) {
+  return RepaintBoundary(
+    key: shotRootKey,
+    child: MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
+      themeMode:
+          themeSetting?.value ?? (dark ? ThemeMode.dark : ThemeMode.light),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: reduceMotion,
+          accessibleNavigation: accessibleNavigation,
+        ),
+        child: child!,
+      ),
+      home: VintagePlayScreen(
+        asset: asset,
+        image: image ?? readyImage(),
+        themeName: 'Landmarks',
+        gridSize: grid,
+        rng: seed == null ? null : Random(seed),
+        trayOrderSource: trayOrderSource,
+        initialSave: save,
+        progressDao: dao,
+        soundService: sound,
+        onSolved: onSolved,
+        onNextPainting: onNext,
+        onBackToThemes: onBack,
+        onSoundAction: onSoundAction,
+        soundOverlayOpen: soundOverlayOpen,
+        onPlayingChanged: onPlayingChanged,
+        clockSource: clock,
+        themeMode: themeSetting?.value,
+        onThemeModeChanged: themeSetting == null
+            ? null
+            : (mode) {
+                settingsLog?.add(mode);
+                themeSetting.value = mode;
+              },
+        keepScreenOn: keepScreenOnSetting?.value ?? false,
+        onKeepScreenOnChanged: keepScreenOnSetting == null
+            ? null
+            : (on) {
+                settingsLog?.add(on);
+                keepScreenOnSetting.value = on;
+              },
+      ),
+    ),
+  );
 }
 
 /// Takes the screen away (after putting the app back

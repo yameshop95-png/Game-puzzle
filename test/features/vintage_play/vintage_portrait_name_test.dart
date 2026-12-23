@@ -19,8 +19,11 @@
 ///    mat, also at the largest text size, and the
 ///    finished painting starts below it;
 ///  * on a screen with no room to spare nothing
-///    overflows: the name gets smaller and, only for
-///    a name too long for any size, is cut at the end;
+///    overflows: the name gets smaller, down to 17,
+///    then the board gives way for it, by at most a
+///    tenth (round 11, chat of 24 Dec 2026, answer 2
+///    to the review of 435577e); only a name that would
+///    need more is cut at the end, the case reported;
 ///  * all of this on the square board, which each case
 ///    checks it has, and the long name once more on
 ///    the wide board of a `full` painting.
@@ -239,14 +242,24 @@ void main() {
     });
   });
 
+  // Changed in round 11 (chat, 24 Dec 2026, answer 2 to
+  // the review of 435577e, R10-NAME-05): the name is
+  // always whole. Its text gets smaller first, down to
+  // 17; then the board gives way, by at most a tenth.
+  // Until round 11 the board kept its size and a long
+  // name was cut at 17. A name that would need the board
+  // smaller than that is the case the chat asked to have
+  // reported: it keeps the board at nine tenths and is
+  // cut at its end.
   group('VPN-04 a screen with no room to spare above the board', () {
-    testWidgets('VPN-04 384x729: nothing overflows; the name gets smaller, and '
-        'only a name too long for any size is cut at its end; the board '
-        'keeps its size', (tester) async {
+    testWidgets('VPN-04 384x729: nothing overflows; the name gets smaller, '
+        'down to 17, then the board gives way for it, by at most a tenth; '
+        'only a name that would need more is cut at its end', (tester) async {
       await pumpVintage(tester, device: a23Portrait, asset: _named('Niagara'));
       final shortLayout = liveLayout(tester);
       expect(_fontSize(tester), 21);
       await leaveScreen(tester);
+      final side = shortLayout.boardRect.width;
 
       final longest = _allNames().reduce(
         (a, b) => a.length >= b.length ? a : b,
@@ -255,17 +268,66 @@ void main() {
         await pumpVintage(tester, device: a23Portrait, asset: _named(name));
         _expectSquareBoard(tester, name);
         final layout = liveLayout(tester);
-        expect(layout.titleRect, shortLayout.titleRect, reason: name);
-        expect(layout.boardRect, shortLayout.boardRect, reason: name);
+        // The name may come down by the usual 8 once the
+        // board has made room.
+        expect(
+          layout.titleRect.top,
+          inInclusiveRange(
+            shortLayout.titleRect.top,
+            shortLayout.titleRect.top + 8,
+          ),
+          reason: name,
+        );
+        expect(
+          layout.boardRect.width,
+          greaterThanOrEqualTo(side * 0.9 - 0.5),
+          reason: '$name: a tenth at most',
+        );
         expect(_fontSize(tester), lessThan(21), reason: name);
         expect(_fontSize(tester), greaterThanOrEqualTo(17), reason: name);
         _expectClear(tester, name: name);
         expect(tester.takeException(), isNull, reason: name);
         if (name == longest) {
+          // The reported case: the board at nine tenths,
+          // the name at 17, cut at its end.
+          expect(layout.boardRect.width, lessThan(side * 0.9 + 1.5));
+          expect(_fontSize(tester), 17);
           expect(_paragraph(tester).didExceedMaxLines, isTrue);
+        } else {
+          expect(_paragraph(tester).didExceedMaxLines, isFalse, reason: name);
         }
         await leaveScreen(tester);
       }
+    });
+
+    testWidgets('VPN-04 384x729: every name in the game is whole, at 17 or '
+        'more, unless it would need the board smaller than nine tenths; the '
+        'board never gives more', (tester) async {
+      await pumpVintage(tester, device: a23Portrait, asset: _named('Niagara'));
+      final side = liveLayout(tester).boardRect.width;
+      await leaveScreen(tester);
+      final over = <String>[];
+      for (final name in _allNames()) {
+        await pumpVintage(tester, device: a23Portrait, asset: _named(name));
+        final board = liveLayout(tester).boardRect.width;
+        expect(board, greaterThanOrEqualTo(side * 0.9 - 0.5), reason: name);
+        expect(_fontSize(tester), greaterThanOrEqualTo(17), reason: name);
+        if (_paragraph(tester).didExceedMaxLines) {
+          over.add(name);
+          // Only at the floor is a name cut.
+          expect(board, lessThan(side * 0.9 + 1.5), reason: name);
+        } else if (board < side - 0.5) {
+          // The board gave way only because the name
+          // needed it at 17.
+          expect(_fontSize(tester), 17, reason: name);
+        }
+        _expectClear(tester, name: name);
+        expect(tester.takeException(), isNull, reason: name);
+        await leaveScreen(tester);
+      }
+      // The names this screen cannot show whole within a
+      // tenth (reported in the PR's document, section 15).
+      expect(over, hasLength(lessThanOrEqualTo(3)), reason: '$over');
     });
   });
 
