@@ -1095,5 +1095,11 @@ Với cả 125 tên (đo riêng ở bàn vuông, không đổi tranh), bàn ph�
 `landscapes_1_01` (83 ký tự, 12,3%) ở 375×667. Nhãn màn chính thiếu chỗ ở 17 px với 2 đến 4 tên ở mỗi cỡ
 (hai tên Hokusai, `landscapes_1_01`, `space_1_01`); với các tên đó, bức tranh màn chính bớt một hàng mảnh.
 
+Máy để chữ to: lúc 10:23 sáng 24/12, khi xem ảnh tên dài của PR #205 ở máy để chữ to (bàn nhỏ đi hơn
+nửa khi cầm ngang), câu trả lời trong chat là "Nếu v thì cho cỡ chữ nhỏ đi nhé". Bên dựng nháp hiểu là:
+khi máy để chữ to, tên vẫn thu xuống cỡ 17 như lúc chữ thường rồi bàn mới nhường chỗ, cả cầm dọc và cầm
+ngang; tên vẫn hiện đủ. Bản dựng thử dùng px của trình duyệt, không phóng theo cỡ chữ của máy, nên không
+có gì phải đổi trong bản dựng thử; phần dựng vào game thuộc PR #205. Lời trong chat, chưa phải §0.
+
 Chưa làm: cỡ 17 sp trên máy thật khi người dùng phóng to chữ; tranh màn chính bớt hàng mới xem trên máy
 tính. Phần dựng vào game của luật này thuộc PR #205.
