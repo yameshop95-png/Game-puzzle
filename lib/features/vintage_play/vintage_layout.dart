@@ -74,6 +74,16 @@ class VintageLayout {
   /// Height of the portrait top bar.
   static const double portraitTopBar = 52;
 
+  /// In portrait, how far the name is brought down from
+  /// the top of the screen when there is room above the
+  /// board (asked for in the chat on 23 Dec 2026: "cho
+  /// thấp xuống xíu"). The board never shrinks for it.
+  static const double portraitNameDrop = 8;
+
+  /// In portrait, the least gap kept between the name
+  /// and the mat when the name takes more than one line.
+  static const double portraitNameGap = 12;
+
   /// The whole screen the layout was computed for.
   final Size size;
 
@@ -268,6 +278,13 @@ class VintageLayout {
 /// [gridSize] x [gridSize] board and the chrome text
 /// scale [labelScale] (the factor applied to the two
 /// button labels, already capped by the screen).
+///
+/// [portraitNameHeight], in portrait, tells how tall
+/// the painting's name block is for a given width of
+/// the name area (the screen measures its own text). A
+/// long name then takes the lines it needs from the
+/// room above the board, never from the board; without
+/// it the name area is the plain top bar.
 VintageLayout vintageLayoutFor({
   required Size size,
   required int gridSize,
@@ -276,6 +293,7 @@ VintageLayout vintageLayoutFor({
   double insetRight = 0,
   double insetBottom = 0,
   double labelScale = 1,
+  double Function(double width)? portraitNameHeight,
 }) {
   final landscape = size.width > size.height;
   return landscape
@@ -296,6 +314,7 @@ VintageLayout vintageLayoutFor({
           insetRight,
           insetBottom,
           labelScale,
+          portraitNameHeight,
         );
 }
 
@@ -484,6 +503,7 @@ VintageLayout _portrait(
   double insetRight,
   double insetBottom,
   double labelScale,
+  double Function(double width)? portraitNameHeight,
 ) {
   // 8 clear on each side, 10 on top and at the
   // bottom, or the device's own insets when larger.
@@ -525,9 +545,24 @@ VintageLayout _portrait(
     h - topBar - matSide - controlsHeight - 8 - trayHeight,
     0,
   );
+  // The name area: the top bar, brought down a little
+  // and made taller for a long name, out of the room
+  // above and below the mat only. Each of those two
+  // gaps keeps at least [VintageLayout.portraitNameGap].
+  const minGap = VintageLayout.portraitNameGap;
+  final room = _atLeast(spare - 2 * minGap, 0);
+  final drop = math.min(VintageLayout.portraitNameDrop, room);
+  final nameWidth = _atLeast(w - 88, 0);
+  final wanted = portraitNameHeight == null
+      ? topBar
+      : portraitNameHeight(nameWidth);
+  final grow = (wanted - topBar).clamp(0.0, room - drop).toDouble();
+  final nameTop = safe.top + drop;
+  final nameBottom = nameTop + topBar + grow;
+  final taken = drop + grow;
   final matRect = Rect.fromLTWH(
     safe.left + (w - matSide) / 2,
-    safe.top + topBar + spare / 2,
+    safe.top + topBar + taken + (spare - taken) / 2,
     matSide,
     matSide,
   );
@@ -537,9 +572,9 @@ VintageLayout _portrait(
   final menuRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
   final titleRect = Rect.fromLTRB(
     safe.left + 44,
-    safe.top,
+    nameTop,
     safe.right - 44,
-    safe.top + topBar,
+    nameBottom,
   );
 
   final trayRect = Rect.fromLTWH(
@@ -572,21 +607,22 @@ VintageLayout _portrait(
     arrowBack.center.dy + 3,
   );
 
-  // 100%: the painting rises under the top bar and
+  // 100%: the painting rises under the name and
   // shrinks if needed; the story takes about 52% of
   // the height, never under 300.
   final storyMin = math.max(300.0, (h * 0.52).roundToDouble());
+  final nameBand = nameBottom - safe.top;
   final scale = matSide <= 0
       ? 1.0
-      : ((h - topBar - 2 * g - storyMin) / matSide).clamp(0.0, 1.0);
+      : ((h - nameBand - 2 * g - storyMin) / matSide).clamp(0.0, 1.0);
   final doneSide = matSide * scale;
   final doneMatRect = Rect.fromLTWH(
     safe.left + (w - doneSide) / 2,
-    safe.top + topBar + g,
+    nameBottom + g,
     doneSide,
     doneSide,
   );
-  final storyTop = math.min(safe.top + topBar + g + doneSide + g, safe.bottom);
+  final storyTop = math.min(nameBottom + g + doneSide + g, safe.bottom);
   final storyRect = Rect.fromLTRB(safe.left, storyTop, safe.right, safe.bottom);
   final doneBadgeCenter = Offset(
     storyRect.right - 10 - 34,

@@ -9,11 +9,15 @@
 /// short beat a small "Skip" key appears at the foot,
 /// and a copper chevron nods to say there is more to
 /// read. When the player has pulled the story to its
-/// end — or tapped Skip — a small "Time played" line
-/// appears under the story, and then the three
-/// buttons rise in one after the other: "Next
-/// painting" (the wood plank), then "Back to themes"
-/// and "Play again" (the ivory keys).
+/// end, a small "Time played" line appears under the
+/// story, and then the three buttons rise in one after
+/// the other: "Next painting" (the wood plank), then
+/// "Back to themes" and "Play again" (the ivory keys).
+/// "Skip" is for a player who does not want to read:
+/// it shows the time line and the three buttons at
+/// once (their words, 23 Dec 2026: "Skip" is there
+/// from the start, and after it the buttons and the
+/// time line come "ngay", at once).
 ///
 /// Nothing is revealed by a timer. A story short
 /// enough to fit gets a little extra room, so it still
@@ -96,6 +100,15 @@ class VintageStoryPanel extends StatefulWidget {
   /// "Play again" and throw the finished game away.
   static const Duration footDelay = Duration(milliseconds: 800);
 
+  /// After "Skip" the time line and the buttons are
+  /// there at once, but they answer only this long after
+  /// the press: "Play again" comes to lie exactly where
+  /// Skip was, so a finger still tapping there must not
+  /// start a new game. It is when they answered before
+  /// they came at once (a slide of 380 ms, then
+  /// [footDelay]).
+  static const Duration skipFootDelay = Duration(milliseconds: 1200);
+
   @override
   State<VintageStoryPanel> createState() => _VintageStoryPanelState();
 }
@@ -170,24 +183,27 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     if (position.pixels >= position.maxScrollExtent - 6) _doReveal();
   }
 
-  void _doReveal() {
+  void _doReveal({
+    bool atOnce = false,
+    Duration armAfter = VintageStoryPanel.footDelay,
+  }) {
     if (_revealed) return;
     setState(() => _revealed = true);
     _nod.stop();
-    if (widget.reduceMotion) {
+    if (atOnce || widget.reduceMotion) {
       _reveal.value = 1;
     } else {
       _reveal.forward();
     }
-    _armFootLater();
+    _armFootLater(armAfter);
     WidgetsBinding.instance.addPostFrameCallback((_) => _stickToEnd());
   }
 
   /// The buttons answer only once they have come in —
   /// also when they come in without an animation.
-  void _armFootLater() {
+  void _armFootLater([Duration after = VintageStoryPanel.footDelay]) {
     _footTimer?.cancel();
-    _footTimer = Timer(VintageStoryPanel.footDelay, () {
+    _footTimer = Timer(after, () {
       if (mounted) setState(() => _footArmed = true);
     });
   }
@@ -215,19 +231,23 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     }
   }
 
-  Future<void> _onSkip() async {
-    // A second tap while the story is sliding to its
-    // end changes nothing.
+  void _onSkip() {
+    // Skip is for a player who does not want to read:
+    // the time line and the three buttons are there at
+    // once, in the frame after the press, and the story
+    // jumps to its end above them. A second tap changes
+    // nothing; the buttons still answer only once
+    // [VintageStoryPanel.footDelay] has passed.
     if (_revealed || _skipping) return;
     _skipping = true;
-    if (_scroll.hasClients && !widget.reduceMotion) {
-      await _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOut,
-      );
-    }
-    if (mounted) _doReveal();
+    _doReveal(
+      atOnce: true,
+      // With reduced motion there was never a slide, so
+      // the buttons keep answering when they always did.
+      armAfter: widget.reduceMotion
+          ? VintageStoryPanel.footDelay
+          : VintageStoryPanel.skipFootDelay,
+    );
   }
 
   @override

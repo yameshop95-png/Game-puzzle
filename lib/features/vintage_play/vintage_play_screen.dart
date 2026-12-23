@@ -123,6 +123,13 @@ class VintagePlayScreen extends StatefulWidget {
   /// follows it all the way.
   static const double chromeTextScaleCap = 1.35;
 
+  /// When, after the last piece, the finished square
+  /// opens out into the whole painting (milliseconds on
+  /// the finish clock): just after the board has come
+  /// to rest at 500.
+  static const int wholeFromMs = 550;
+  static const int wholeToMs = 1150;
+
   final PuzzleAsset asset;
   final ImageProvider image;
 
@@ -1345,6 +1352,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         backgroundColor: palette.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
+            final nameStyle = DefaultTextStyle.of(context).style;
+            final nameScaler = media.textScaler.clamp(
+              maxScaleFactor: VintagePlayScreen.chromeTextScaleCap,
+            );
             final layout = vintageLayoutFor(
               size: constraints.biggest,
               gridSize: widget.gridSize,
@@ -1353,6 +1364,18 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               insetRight: media.padding.right,
               insetBottom: media.padding.bottom,
               labelScale: chromeScale,
+              // A long name takes more lines, from the
+              // room above the board.
+              portraitNameHeight: (width) => _PortraitName.areaHeight(
+                title: _title,
+                kicker: _PortraitName.kickerFor(
+                  widget.themeName,
+                  widget.gridSize * widget.gridSize,
+                ),
+                width: width,
+                base: nameStyle,
+                scaler: nameScaler,
+              ),
             );
             // A new screen size (a rotation): what was
             // gliding is where it belongs at once.
@@ -1408,6 +1431,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final fade = _endInterval(0, 400, Curves.ease);
     final storyFade = _endInterval(300, 750, Curves.ease);
     final storySlide = _endInterval(300, 850, _settle);
+    // Once the board has come to rest, the square opens
+    // out into the whole painting at its own shape
+    // (their word in the chat, 23 Dec 2026: "Cả bức
+    // tranh"). The board itself stays square in play.
+    final whole = _completed
+        ? _endInterval(
+            VintagePlayScreen.wholeFromMs,
+            VintagePlayScreen.wholeToMs,
+            Curves.easeInOut,
+          )
+        : 0.0;
     final finale = _completed
         ? ((_end.value * _endTotalMs - _finaleStartMs) /
                   (_endTotalMs - _finaleStartMs))
@@ -1450,6 +1484,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 gliding: gliding,
                 hintCell: _hintCell,
                 selectedPieceId: _selectedPieceId,
+                whole: whole,
               ),
             ),
           ),
@@ -2246,44 +2281,191 @@ class _PortraitName extends StatelessWidget {
   final String theme;
   final int pieces;
 
+  /// The sizes the name may take, largest first: a
+  /// long name first goes onto more lines at the
+  /// mock's size, and only gets smaller when the room
+  /// above the board runs out.
+  static const List<double> _sizes = <double>[21, 19, 17];
+
+  /// Room kept above and below the two lines of text,
+  /// when there is room for it.
+  static const double _top = 7;
+  static const double _bottom = 6;
+  static const double _gap = 3;
+
+  static String kickerFor(String theme, int pieces) =>
+      '${theme.toUpperCase()} \u00B7 $pieces PIECES';
+
+  static TextStyle _titleStyle(double size) => TextStyle(
+    fontFamily: 'Fraunces',
+    fontWeight: FontWeight.w600,
+    fontSize: size,
+    height: 1.1,
+  );
+
+  static const TextStyle _kickerStyle = TextStyle(
+    fontSize: 11,
+    height: 1.1,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.76,
+  );
+
+  static double _textHeight(
+    String text,
+    TextStyle style,
+    double width,
+    TextScaler scaler, {
+    int? maxLines,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: maxLines,
+      ellipsis: maxLines == null ? null : '\u2026',
+    )..layout(maxWidth: width);
+    final height = painter.height;
+    painter.dispose();
+    return height;
+  }
+
+  /// How tall the name and the line under it are at
+  /// [size], the name on as many lines as it needs (or
+  /// at most [maxLines]).
+  static double _blockHeight({
+    required String title,
+    required String kicker,
+    required double width,
+    required TextStyle base,
+    required TextScaler scaler,
+    required double size,
+    int? maxLines,
+  }) =>
+      _textHeight(
+        title,
+        base.merge(_titleStyle(size)),
+        width,
+        scaler,
+        maxLines: maxLines,
+      ) +
+      _gap +
+      _textHeight(kicker, base.merge(_kickerStyle), width, scaler, maxLines: 1);
+
+  /// The height the name area would like at [width]:
+  /// the whole name at the mock's size, with its room
+  /// above and below.
+  static double areaHeight({
+    required String title,
+    required String kicker,
+    required double width,
+    required TextStyle base,
+    required TextScaler scaler,
+  }) {
+    if (width <= 0) return 0;
+    return _top +
+        _blockHeight(
+          title: title,
+          kicker: kicker,
+          width: width,
+          base: base,
+          scaler: scaler,
+          size: _sizes.first,
+        ) +
+        _bottom;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Fraunces',
-                fontWeight: FontWeight.w600,
-                fontSize: 21,
-                height: 1.1,
-                color: palette.ink,
-              ),
+    final kicker = kickerFor(theme, pieces);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final base = DefaultTextStyle.of(context).style;
+        final scaler = MediaQuery.textScalerOf(context);
+        final width = box.maxWidth;
+        final room = box.maxHeight;
+        // The largest size at which the whole name fits;
+        // failing that, the smallest size, cut after the
+        // lines that fit (only for a name too long for
+        // any room the screen has).
+        var size = _sizes.last;
+        int? maxLines;
+        var block = 0.0;
+        var fits = false;
+        for (final candidate in _sizes) {
+          block = _blockHeight(
+            title: title,
+            kicker: kicker,
+            width: width,
+            base: base,
+            scaler: scaler,
+            size: candidate,
+          );
+          if (block <= room - _bottom + 0.01) {
+            size = candidate;
+            fits = true;
+            break;
+          }
+        }
+        if (!fits) {
+          maxLines = 1;
+          for (var lines = 2; lines < 12; lines++) {
+            final tall = _blockHeight(
+              title: title,
+              kicker: kicker,
+              width: width,
+              base: base,
+              scaler: scaler,
+              size: size,
+              maxLines: lines,
+            );
+            if (tall > room + 0.01) break;
+            maxLines = lines;
+          }
+          block = _blockHeight(
+            title: title,
+            kicker: kicker,
+            width: width,
+            base: base,
+            scaler: scaler,
+            size: size,
+            maxLines: maxLines,
+          );
+        }
+        final top = ((room - block) / 2).clamp(0.0, _top).toDouble();
+        return Padding(
+          padding: EdgeInsets.only(top: top),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    key: const ValueKey('vintage-portrait-name'),
+                    maxLines: maxLines,
+                    overflow: maxLines == null
+                        ? TextOverflow.visible
+                        : TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: _titleStyle(size).copyWith(color: palette.ink),
+                  ),
+                ),
+                const SizedBox(height: _gap),
+                Text(
+                  kicker,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: _kickerStyle.copyWith(color: palette.sub),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            '${theme.toUpperCase()} \u00B7 $pieces PIECES',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.76,
-              color: palette.sub,
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -199,11 +199,37 @@ class VintageBoardPainter extends CustomPainter {
     required this.hintCell,
     required this.selectedPieceId,
     this.gliding = const <int>{},
+    this.whole = 0,
   });
 
   final VintagePieceArt art;
   final VintageLayout layout;
   final Rect matNow;
+
+  /// After the last piece: 0 while the finished board
+  /// is the square of play, 1 when it has opened out
+  /// into the whole painting at its own shape. First
+  /// the seams between the pieces fade (the picture
+  /// under them is the same), then the square widens
+  /// (or deepens) into the whole picture and the paper
+  /// mat takes the picture's shape. No flash: the
+  /// picture never gets lighter or darker.
+  final double whole;
+
+  /// The share of [whole] in which the seams fade.
+  static const double seamsGoneAt = 0.3;
+
+  /// Where the whole painting sits inside a board of
+  /// side [side] (the board's own coordinates): as
+  /// large as fits, at its own shape, in the middle.
+  static Rect wholeRect(double side, double width, double height) {
+    if (width <= 0 || height <= 0) return Rect.fromLTWH(0, 0, side, side);
+    final ratio = width / height;
+    return ratio >= 1
+        ? Rect.fromLTWH(0, (side - side / ratio) / 2, side, side / ratio)
+        : Rect.fromLTWH((side - side * ratio) / 2, 0, side * ratio, side);
+  }
+
   final VintagePalette palette;
   final PaperFoxTokens tokens;
 
@@ -262,8 +288,23 @@ class VintageBoardPainter extends CustomPainter {
     canvas.translate(matNow.left, matNow.top);
     canvas.scale(matNow.width / mat.width);
 
-    // The mat: soft shadow, paper, hairline.
-    final matLocal = Rect.fromLTWH(0, 0, mat.width, mat.height);
+    final picture = art.image;
+    final open = picture == null ? 0.0 : whole.clamp(0.0, 1.0);
+    final seamsGone = (open / seamsGoneAt).clamp(0.0, 1.0);
+    final widen = ((open - seamsGoneAt) / (1 - seamsGoneAt)).clamp(0.0, 1.0);
+    final square = Rect.fromLTWH(0, 0, side, side);
+    final full = picture == null
+        ? square
+        : wholeRect(side, picture.width.toDouble(), picture.height.toDouble());
+    final shown = Rect.lerp(square, full, widen)!;
+
+    // The mat: soft shadow, paper, hairline. Around the
+    // whole painting once the board has opened out.
+    final matLocal = Rect.lerp(
+      Rect.fromLTWH(0, 0, mat.width, mat.height),
+      full.shift(const Offset(pad, pad)).inflate(pad),
+      widen,
+    )!;
     canvas.drawShadow(Path()..addRect(matLocal), palette.softShadow, 8, false);
     canvas.drawRect(matLocal, Paint()..color = palette.mat);
     canvas.drawRect(
@@ -274,8 +315,40 @@ class VintageBoardPainter extends CustomPainter {
         ..color = palette.matLine,
     );
 
-    // The bed and its dashed cell lines.
     canvas.translate(pad, pad);
+    if (open > 0) {
+      // The picture itself under the fading pieces: from
+      // the square crop of play to the whole painting.
+      final crop = vintageSourceSquare(
+        width: picture!.width.toDouble(),
+        height: picture.height.toDouble(),
+        focalX: art.focalX,
+        focalY: art.focalY,
+      );
+      final everything = Rect.fromLTWH(
+        0,
+        0,
+        picture.width.toDouble(),
+        picture.height.toDouble(),
+      );
+      canvas.drawImageRect(
+        picture,
+        Rect.lerp(crop, everything, widen)!,
+        shown,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      if (seamsGone >= 1) {
+        canvas.restore();
+        return;
+      }
+      canvas.saveLayer(
+        square,
+        Paint()
+          ..color = VintagePalette.layerFade.withValues(alpha: 1 - seamsGone),
+      );
+    }
+
+    // The bed and its dashed cell lines.
     canvas.drawRect(
       Rect.fromLTWH(0, 0, side, side),
       Paint()..color = palette.boardBed,
@@ -334,11 +407,13 @@ class VintageBoardPainter extends CustomPainter {
       }
     }
 
+    if (open > 0) canvas.restore();
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(VintageBoardPainter oldDelegate) =>
+      oldDelegate.whole != whole ||
       oldDelegate.art.image != art.image ||
       oldDelegate.boardVersion != boardVersion ||
       oldDelegate.dragPieceId != dragPieceId ||

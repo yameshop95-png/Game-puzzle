@@ -214,4 +214,10 @@ class VintagePalette {
 
   /// Transparent black, for gradient ends.
   static const Color clear = Color(0x00000000);
+
+  /// Solid black whose colour is never seen: a layer
+  /// drawn with it takes only its alpha, to fade what
+  /// is drawn into the layer (the seams of the finished
+  /// board as it opens out to the whole painting).
+  static const Color layerFade = Color(0xFF000000);
 }
