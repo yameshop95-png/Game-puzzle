@@ -127,11 +127,13 @@ Giới hạn của bản dựng thử (không phải đề xuất cho game):
 
 - Đặt mảnh bằng **một chạm**, không phải kéo thả thật.
 - Chỉ chơi thử được bức đang hiện ở màn chính. Chạm tranh khoá hoặc Masterpiece chỉ hiện dòng báo
-  "giữ như game". Bức ở màn chính chưa mua (mục 5, điểm 6) thì Continue chỉ hiện dòng báo mở Store;
+  bằng tiếng Anh ("Draft note: locked; the game opens the Store, as it does now", hoặc "Draft note:
+  Masterpiece; it opens when its condition is met, as in the game"). Bức ở màn chính chưa mua (mục 5,
+  điểm 6) thì Continue chỉ hiện dòng báo mở Store;
   bật "Bought" trong Options, hoặc `pack=1`, để chơi thử. Bức 8 (`landmarks_1_02`) mở sẵn nên chơi
   được khi chưa mua.
-- Store chưa dựng: chỗ nào game mở Store, bản dựng thử hiện dòng báo "Tranh chưa mua: game mở Store
-  để mua gói Level 1".
+- Store chưa dựng: chỗ nào game mở Store, bản dựng thử hiện dòng báo "Draft note: not bought yet; the
+  game opens the Store for the Level 1 Pack" (đến commit thứ mười một dòng này bằng tiếng Việt).
 - Menu chỉ là danh sách mục. Màn ngang và chế độ Words chưa dựng.
 - "Next painting" mới có luật cho bức kế đã mở hoặc chưa mua. Khi bức kế là Masterpiece, hoặc vừa
   xong bức cuối của chủ đề, bản dựng thử quay về phòng tranh và hiện một dòng báo (mục 5, điểm 10).
@@ -723,11 +725,12 @@ khi đó chỉ chạy năm bức (bản soát `54646e9`, F3; từ commit thứ c
 - Không chỗ nào trên màn cắt chữ bằng dấu ba chấm. Câu "không tên nào tràn khỏi ô" ở commit thứ bảy
   chưa được script kiểm hết (F2); commit thứ chín thêm phép đo chữ so với ô (khối commit thứ chín ở
   trên). Tên ở màn hoàn
-  thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px); tên dài nhất, tờ sóng
-  của Hokusai, chiếm năm dòng.
-- Màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự, quá thế thì dùng tên tới chỗ ngắt
-  tự nhiên trong `picks.js` (ví dụ "Under the Wave off Kanagawa"), không dấu ba chấm. Tên ở thanh
-  trên nhỏ dần tới 15 px rồi mới xuống hai dòng (chỉ "Rooster, Hen and Chicken with Spiderwort").
+  thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px; từ commit thứ mười ba nhỏ
+  nhất 17 px); tên dài nhất, tờ sóng của Hokusai, chiếm năm dòng.
+- Ở commit thứ bảy (đã thay từ commit thứ mười: tên đầy đủ ở mọi màn, mục 5 điểm 27; từ commit thứ
+  mười ba không nhỏ hơn 17 px, mục 16): màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự,
+  quá thế thì dùng tên tới chỗ ngắt tự nhiên trong `picks.js` (ví dụ "Under the Wave off Kanagawa"),
+  không dấu ba chấm. Tên ở thanh trên nhỏ dần tới 15 px rồi mới xuống hai dòng.
 - Số catalogue có ở nhãn màn chính, dòng dưới tên ở màn chơi, dòng trên tên ở màn hoàn thành và màn
   xem tranh.
 - Bàn chơi và cả bức tranh lúc 100% đều có khung, nền sáng và nền tối.
@@ -1103,3 +1106,14 @@ có gì phải đổi trong bản dựng thử; phần dựng vào game thuộc 
 
 Chưa làm: cỡ 17 sp trên máy thật khi người dùng phóng to chữ; tranh màn chính bớt hàng mới xem trên máy
 tính. Phần dựng vào game của luật này thuộc PR #205.
+
+## 17. Bản soát `2a5c484` của phòng Game design (issue #2, comment 8012732222)
+
+Bản soát kết luận CHỈNH với 7 mục, ở head trước commit thứ mười ba. Không phải §0.
+
+| Mục | Xử lý |
+|---|---|
+| PR208-01, sàn chữ 17 | Dựng ở commit thứ mười ba (mục 16); bàn nhỏ quá 10% theo câu trả lời 9:50 |
+| PR208-06, tài liệu tả sai mã | Đã sửa: điểm 27 ở mục 5 và mục 16 tả cỡ chữ mới; các dòng báo trích ở mục 1 nay là chữ tiếng Anh thật; khối commit thứ bảy ở mục 7 ghi rõ là cách cũ |
+| PR208-04, báo cáo nhận diện dẫn thư mục `nhan-dien-paperfox-2026-12-23/` và kế hoạch thay tranh v2 | Đúng: dòng 2 của `NHAN-DIEN-PAPERFOX/BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dẫn tên thư mục khác thư mục trong PR, dòng 6 dẫn kế hoạch v2. Tệp của Paul nên để nguyên văn; sửa thẳng hay thêm đính chính chờ câu trả lời D7 (như F10 đến F12, mục 12) |
+| PR208-02, 03, 05, 07 | Chờ người dùng trả lời D1, D6, D7; để nguyên |
