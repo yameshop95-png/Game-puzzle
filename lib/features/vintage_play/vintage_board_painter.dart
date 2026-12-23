@@ -1,6 +1,7 @@
 /// Painters of the vintage play screen (design mock
 /// "Ban chot v 22/12 e"): the board on its paper mat,
-/// and the wooden tray with the pieces still to place.
+/// the wooden tray with the pieces still to place, and
+/// — on a sheet of their own — the pieces in the air.
 ///
 /// As on the current play screen, pieces have no
 /// widgets of their own: every piece is one
@@ -17,6 +18,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../engine/jigsaw/board.dart';
@@ -27,6 +29,7 @@ import '../jigsaw_play/piece_shape.dart';
 import 'vintage_geometry.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
+import 'vintage_motion.dart';
 
 /// Everything needed to draw one piece of one puzzle:
 /// the decoded picture, the board (for home cells),
@@ -195,6 +198,7 @@ class VintageBoardPainter extends CustomPainter {
     required this.dragPieceId,
     required this.hintCell,
     required this.selectedPieceId,
+    this.gliding = const <int>{},
   });
 
   final VintagePieceArt art;
@@ -208,6 +212,10 @@ class VintageBoardPainter extends CustomPainter {
 
   /// The piece lifted by a drag: not drawn here.
   final int? dragPieceId;
+
+  /// The pieces gliding to a place: not drawn here
+  /// until they have landed.
+  final Set<int> gliding;
 
   /// The cell lit by Hint, or null.
   final CellPos? hintCell;
@@ -282,7 +290,7 @@ class VintageBoardPainter extends CustomPainter {
 
     // Placed pieces, each at its cell.
     for (var id = 0; id < board.totalPieces; id++) {
-      if (id == dragPieceId) continue;
+      if (id == dragPieceId || gliding.contains(id)) continue;
       final pos = board.positionOf(id);
       if (pos == null) continue;
       canvas.save();
@@ -309,7 +317,9 @@ class VintageBoardPainter extends CustomPainter {
 
     // Selection on the board: white under blue.
     final selected = selectedPieceId;
-    if (selected != null && selected != dragPieceId) {
+    if (selected != null &&
+        selected != dragPieceId &&
+        !gliding.contains(selected)) {
       final pos = board.positionOf(selected);
       if (pos != null) {
         canvas.save();
@@ -332,6 +342,7 @@ class VintageBoardPainter extends CustomPainter {
       oldDelegate.art.image != art.image ||
       oldDelegate.boardVersion != boardVersion ||
       oldDelegate.dragPieceId != dragPieceId ||
+      !setEquals(oldDelegate.gliding, gliding) ||
       oldDelegate.hintCell != hintCell ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.layout != layout ||
@@ -342,10 +353,13 @@ class VintageBoardPainter extends CustomPainter {
       oldDelegate.art.focalY != art.focalY;
 }
 
-/// Paints the wooden tray, the pieces lying in it, its
-/// arrows (and, in portrait, its scroll bar), and —
-/// last, above everything — the piece a drag has
-/// lifted.
+/// Paints the wooden tray, the pieces lying in it, and
+/// its arrows (and, in portrait, its scroll bar).
+///
+/// A piece a finger holds, and a piece gliding to a
+/// place, are not drawn here: [VintageMotionPainter]
+/// draws them, on a sheet of its own, so that moving
+/// one piece does not repaint the whole tray.
 class VintageTrayPainter extends CustomPainter {
   VintageTrayPainter({
     required this.art,
@@ -356,12 +370,12 @@ class VintageTrayPainter extends CustomPainter {
     required this.trayScroll,
     required this.boardVersion,
     required this.dragPieceId,
-    required this.dragCenter,
     required this.selectedPieceId,
     this.hintPieceId,
-    this.dragScale = 1,
-    this.dragTarget,
-  });
+    this.gliding = const <int>{},
+    this.slide,
+    this.slideFrom = const <int, int>{},
+  }) : super(repaint: slide);
 
   final VintagePieceArt art;
   final VintageLayout layout;
@@ -375,78 +389,49 @@ class VintageTrayPainter extends CustomPainter {
   final List<int> trayPieces;
   final double trayScroll;
   final int boardVersion;
+
+  /// The piece a finger holds. While it is held its
+  /// slot stays empty: the others do not close up
+  /// until it has been put down.
   final int? dragPieceId;
 
-  /// Where the centre of the lifted piece is shown.
-  final Offset? dragCenter;
-
-  /// The lifted piece's size in board cells: 1, or up
-  /// to 1.5 for a piece out of the two-column tray.
-  final double dragScale;
-
-  /// The cell the lifted piece would land in if it were
-  /// let go now, or null when it is over no cell.
-  final CellPos? dragTarget;
+  /// The pieces gliding to a place: not drawn here
+  /// until they have landed.
+  final Set<int> gliding;
   final int? selectedPieceId;
 
   /// The piece a hint is pointing at, while it is lit:
   /// outlined in the tray in the hint's colours.
   final int? hintPieceId;
 
-  /// The rect of board cell [pos] on screen.
-  Rect cellRect(CellPos pos) => Rect.fromLTWH(
-    layout.boardRect.left + layout.cell * pos.col,
-    layout.boardRect.top + layout.cell * pos.row,
-    layout.cell,
-    layout.cell,
-  );
+  /// The tray closing up, or opening: 0 at the old
+  /// places, 1 at the new ones. Null, or at 1, when
+  /// nothing slides. The painter repaints as it runs.
+  final Animation<double>? slide;
+
+  /// For each piece that slides, the slot it comes
+  /// from. Its new slot is its place in [trayPieces].
+  final Map<int, int> slideFrom;
+
+  /// Where the piece at [index] of the tray is drawn
+  /// right now: its slot, or on its way there.
+  Rect slotNow(int index) {
+    final to = layout.slotRect(index, trayScroll);
+    final t = slide?.value ?? 1;
+    if (t >= 1 || index >= trayPieces.length) return to;
+    final from = slideFrom[trayPieces[index]];
+    if (from == null || from == index) return to;
+    return Rect.lerp(
+      layout.slotRect(from, trayScroll),
+      to,
+      VintageFeel.closeCurve.transform(t),
+    )!;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final tray = layout.trayRect;
     if (tray.width > 0 && tray.height > 0) _paintTray(canvas);
-
-    // The lifted piece is shown above the finger, with a
-    // shadow, above the board and the tray.
-    final dragId = dragPieceId;
-    final centre = dragCenter;
-    if (dragId != null && centre != null) {
-      final cell = layout.cell;
-      final scale = dragScale;
-      canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      canvas.scale(scale);
-      canvas.translate(-cell / 2, -cell / 2);
-      canvas.drawShadow(
-        art.localPath(dragId, cell),
-        PaperFoxTokens.dragShadow,
-        6 / scale,
-        false,
-      );
-      art.paintAtOrigin(canvas, dragId, cell, seamWidth: 1 / scale);
-      canvas.restore();
-    }
-
-    // The cell the piece would land in, outlined ABOVE
-    // the piece (under it, the piece would hide the
-    // outline exactly when it is lined up). The same
-    // outline whether the cell is the right one or not
-    // and whether it is free or taken: it shows where
-    // the piece will go, never the answer.
-    final target = dragTarget;
-    if (dragId != null && target != null && layout.cell > 0) {
-      _strokeTwoLayer(
-        canvas,
-        Path()..addRRect(
-          RRect.fromRectAndRadius(
-            cellRect(target).deflate(1.5),
-            const Radius.circular(3),
-          ),
-        ),
-        outer: PaperFoxTokens.selectOuter,
-        inner: tokens.selectInnerThemed,
-      );
-    }
   }
 
   void _paintTray(Canvas canvas) {
@@ -499,8 +484,8 @@ class VintageTrayPainter extends CustomPainter {
     if (cell > 0) {
       for (var index = 0; index < count; index++) {
         final id = trayPieces[index];
-        if (id == dragPieceId) continue;
-        final slot = layout.slotRect(index, trayScroll);
+        if (id == dragPieceId || gliding.contains(id)) continue;
+        final slot = slotNow(index);
         if (!slot.inflate(layout.pieceCore * 0.3).overlaps(well)) continue;
         canvas.save();
         canvas.translate(slot.center.dx, slot.center.dy);
@@ -510,7 +495,7 @@ class VintageTrayPainter extends CustomPainter {
         canvas.drawShadow(
           path,
           VintagePalette.trayPieceShadow,
-          3 / scale,
+          VintageFeel.trayLift / scale,
           false,
         );
         canvas.drawPath(
@@ -658,9 +643,9 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.art.image != art.image ||
       oldDelegate.boardVersion != boardVersion ||
       oldDelegate.dragPieceId != dragPieceId ||
-      oldDelegate.dragCenter != dragCenter ||
-      oldDelegate.dragScale != dragScale ||
-      oldDelegate.dragTarget != dragTarget ||
+      !setEquals(oldDelegate.gliding, gliding) ||
+      oldDelegate.slide != slide ||
+      oldDelegate.slideFrom != slideFrom ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.hintPieceId != hintPieceId ||
       oldDelegate.trayScroll != trayScroll ||
@@ -668,4 +653,160 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.palette != palette ||
       oldDelegate.tokens != tokens ||
       oldDelegate.trayPieces.length != trayPieces.length;
+}
+
+/// Paints the pieces in the air, on a sheet of their
+/// own above the board and the tray: the piece a
+/// finger holds, the outline of the cell it would land
+/// in, and the pieces gliding to a place.
+///
+/// It repaints whenever [motion] changes, and nothing
+/// else on the screen is rebuilt or repainted for it:
+/// following a finger costs one piece, not the screen.
+class VintageMotionPainter extends CustomPainter {
+  VintageMotionPainter({
+    required this.art,
+    required this.layout,
+    required this.matNow,
+    required this.tokens,
+    required this.motion,
+    required this.boardVersion,
+  }) : super(repaint: motion);
+
+  final VintagePieceArt art;
+  final VintageLayout layout;
+
+  /// Where the mat is drawn in this frame (it moves when
+  /// the puzzle is finished): a piece landing on the
+  /// board lands where the board is now.
+  final Rect matNow;
+  final PaperFoxTokens tokens;
+  final VintageMotion motion;
+  final int boardVersion;
+
+  /// The piece a finger holds, or null.
+  int? get dragPieceId => motion.heldId;
+
+  /// The centre the rules give the held piece: above
+  /// the finger (PLAY-1 §2.6). The drop is decided from
+  /// this, whatever the eye is shown on the way up.
+  Offset? get dragCenter => motion.heldCentre;
+
+  /// The held piece's size in board cells: 1, or up to
+  /// 1.5 for a piece out of the two-column tray.
+  double get dragScale => motion.heldScale;
+
+  /// The cell the held piece would land in if it were
+  /// let go now, or null when it is over no cell.
+  CellPos? get dragTarget => motion.heldTarget;
+
+  /// The rect of board cell [pos] on screen.
+  Rect cellRect(CellPos pos) => Rect.fromLTWH(
+    layout.boardRect.left + layout.cell * pos.col,
+    layout.boardRect.top + layout.cell * pos.row,
+    layout.cell,
+    layout.cell,
+  );
+
+  /// A place on the board as a place on the screen,
+  /// with the board's sheet where it is in this frame.
+  PieceLook onScreen(PieceLook look) {
+    if (!look.onBoard) return look;
+    final mat = layout.matRect;
+    final k = mat.width <= 0 ? 1.0 : matNow.width / mat.width;
+    return PieceLook(
+      centre: matNow.topLeft + (look.centre - mat.topLeft) * k,
+      scale: look.scale * k,
+      lift: look.lift,
+      trayEdge: look.trayEdge,
+    );
+  }
+
+  /// Every piece drawn here and how, oldest glide
+  /// first and the held piece last (on top).
+  List<({int pieceId, PieceLook look})> get piecesNow {
+    final held = motion.heldId;
+    final look = motion.heldLook;
+    return [
+      ...motion.glidesNow(onScreen),
+      if (held != null && look != null) (pieceId: held, look: look),
+    ];
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = layout.cell;
+    if (cell <= 0) return;
+    for (final piece in piecesNow) {
+      _paintPiece(canvas, piece.pieceId, piece.look, cell);
+    }
+
+    // The cell the piece would land in, outlined ABOVE
+    // the piece (under it, the piece would hide the
+    // outline exactly when it is lined up). The same
+    // outline whether the cell is the right one or not
+    // and whether it is free or taken: it shows where
+    // the piece will go, never the answer.
+    final target = motion.heldTarget;
+    if (target != null) {
+      _strokeTwoLayer(
+        canvas,
+        Path()..addRRect(
+          RRect.fromRectAndRadius(
+            cellRect(target).deflate(1.5),
+            const Radius.circular(3),
+          ),
+        ),
+        outer: PaperFoxTokens.selectOuter,
+        inner: tokens.selectInnerThemed,
+      );
+    }
+  }
+
+  void _paintPiece(Canvas canvas, int id, PieceLook look, double cell) {
+    final scale = look.scale;
+    if (scale <= 0) return;
+    canvas.save();
+    canvas.translate(look.centre.dx, look.centre.dy);
+    canvas.scale(scale);
+    canvas.translate(-cell / 2, -cell / 2);
+    final path = art.localPath(id, cell);
+    if (look.lift > 0.05) {
+      canvas.drawShadow(
+        path,
+        Color.lerp(
+          PaperFoxTokens.dragShadow,
+          VintagePalette.trayPieceShadow,
+          look.trayEdge.clamp(0.0, 1.0),
+        )!,
+        look.lift / scale,
+        false,
+      );
+    }
+    if (look.trayEdge > 0.01) {
+      const edge = VintagePalette.trayPieceEdge;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4 / scale
+          ..color = edge.withValues(
+            alpha: edge.a * look.trayEdge.clamp(0.0, 1.0),
+          ),
+      );
+    }
+    art.paintAtOrigin(canvas, id, cell, seamWidth: 1 / scale);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(VintageMotionPainter oldDelegate) =>
+      oldDelegate.motion != motion ||
+      oldDelegate.art.image != art.image ||
+      oldDelegate.boardVersion != boardVersion ||
+      oldDelegate.layout != layout ||
+      oldDelegate.matNow != matNow ||
+      oldDelegate.tokens != tokens ||
+      oldDelegate.art.focalX != art.focalX ||
+      oldDelegate.art.focalY != art.focalY;
 }
