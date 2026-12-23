@@ -29,8 +29,17 @@ Mục 11 ghi đủ 13 câu.
 **Câu 4, trả lời thêm lúc 17:52 và 17:55 (commit thứ sáu).** Màn hoàn thành hiện cả bức tranh. Bàn
 chơi của nhóm tranh tỉ lệ gốc (không có `jigsaw_framing`) là hình chữ nhật đúng hình bản in, cạnh
 dài tối đa 1,5 lần cạnh ngắn, game không cắt vuông thêm; nhóm `focal_crop` giữ bàn vuông. Commit thứ
-sáu dựng cả hai, cũng là lời trong chat, chưa phải quyết định của Paul. Còn mở: câu 2 (bức kế là
-Masterpiece hoặc đã giải), câu 13 (bản yêu cầu nào), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
+sáu dựng cả hai, cũng là lời trong chat, chưa phải quyết định của Paul.
+
+**Bộ tài liệu nhận diện trong PR (commit `6fac6f8`) và commit thứ bảy.** Tài khoản chủ repo đã đưa
+vào PR thư mục `docs/proposals/NHAN-DIEN-PAPERFOX/`: bản báo cáo gửi bên dựng, bản rà khác biệt
+`RA-KHAC-BIET-2026-12-23.md` và hai concept, ghi là của Paul; commit `ca93fc4` sửa mục 1 của bản báo
+cáo để bỏ panorama. Bên dựng nháp để nguyên thư mục đó.
+Mục 12 đối chiếu bản dựng thử với năm yếu tố và danh sách cấm của bộ tài liệu. Ba chỗ lệch được sửa ở
+commit thứ bảy theo câu trả lời trong chat lúc 19:07 ngày 23/12 ("Sửa cả ba"), cũng chưa phải quyết
+định của Paul: tên tranh không còn bị cắt bằng dấu ba chấm; nhãn có số catalogue; bàn chơi có khung
+trong phần lề sẵn có. Còn mở: câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở câu 5
+(chờ Paul duyệt).
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -163,6 +172,10 @@ painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chún
 | Mười bức lúc ghép xong: cả bản in (440×821) | Bàn chữ nhật của tranh dọc và tranh ngang; ô vuông mở ra cả bản in: khung đầu, giữa chừng (440×821) |
 |---|---|
 | ![](ALBUM-UI/anh/13-muoi-buc-ghep-xong-ca-ban-in.jpg) | ![](ALBUM-UI/anh/14-ban-chu-nhat-va-mo-ra-ca-ban-in.jpg) |
+
+| Tên tranh không bị cắt, có số catalogue: màn chính, màn chơi, hai tên dài ở màn hoàn thành (440×821) | Khung bàn chơi: nền sáng, nền tối, bàn chữ nhật, cả bức tranh lúc 100% sáng và tối (440×821) |
+|---|---|
+| ![](ALBUM-UI/anh/15-ten-tranh-khong-cat-va-so-catalogue.jpg) | ![](ALBUM-UI/anh/16-khung-ban-choi-sang-toi.jpg) |
 
 | Các cỡ màn khác (375×667, 360×740, 430×932) | Vòng 3: menu, lùi ra phòng tranh | Vòng 3: phòng tranh và thanh chủ đề | Vòng 3: mảnh tự lật |
 |---|---|---|---|
@@ -484,9 +497,10 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
 ### F. Nguồn của yêu cầu
 
 31. **Bản yêu cầu nhận diện 23/12.** Bản đó tới bên dựng nháp kèm lời ghi là yêu cầu của Paul; bên
-    dựng nháp không tự xác minh được. Tài liệu này chỉ tóm tắt, không chép nguyên văn. Trong chat
-    23/12, chủ dự án hỏi lại đó là yêu cầu nào; chưa có xác nhận, nên tài liệu vẫn không chép
-    nguyên văn. Chờ Paul: xác nhận đó là yêu cầu của mình không, và có cho đưa nguyên văn vào PR.
+    dựng nháp không tự xác minh được. Từ commit `6fac6f8`, tài khoản chủ repo đã đưa nguyên văn bản
+    đó cùng bản rà khác biệt và hai concept vào `docs/proposals/NHAN-DIEN-PAPERFOX/`, ghi là bộ tài
+    liệu của Paul. Tài liệu này dẫn tới thư mục đó, không chép lại. Bản rà tự ghi các đề xuất của
+    nó chờ Paul phán (mục 12).
 
 ### G. Chưa dựng
 
@@ -525,6 +539,21 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
+
+**Chạy lại ở commit thứ bảy (ba chỗ lệch với bộ tài liệu nhận diện), trên đúng bản sao trong PR
+(`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều như commit thứ sáu: khung mới
+không đổi cỡ nào (khung giấy 368, bàn 356; bàn chữ nhật 275×356 và 356×273), đường nét lúc hoàn thành
+lệch 0 ở mọi lưới. Thêm `tools/t8_label.js`, chạy với cả mười bức:
+
+- Không chỗ nào trên màn cắt chữ bằng dấu ba chấm, không tên nào tràn khỏi ô của nó. Tên ở màn hoàn
+  thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px); tên dài nhất, tờ sóng
+  của Hokusai, chiếm năm dòng.
+- Màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự, quá thế thì dùng tên tới chỗ ngắt
+  tự nhiên trong `picks.js` (ví dụ "Under the Wave off Kanagawa"), không dấu ba chấm. Tên ở thanh
+  trên nhỏ dần tới 15 px rồi mới xuống hai dòng (chỉ "Rooster, Hen and Chicken with Spiderwort").
+- Số catalogue có ở nhãn màn chính, dòng dưới tên ở màn chơi, dòng trên tên ở màn hoàn thành và màn
+  xem tranh.
+- Bàn chơi và cả bức tranh lúc 100% đều có khung, nền sáng và nền tối.
 
 **Chạy lại ở commit thứ sáu (câu 4: cả bức tranh và bàn chữ nhật), trên đúng bản sao trong PR
 (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` dưới đây chạy lại sau commit này, thêm:
@@ -636,7 +665,9 @@ và thứ tư):
   tính. Trên Chrome Android hay Safari, trình duyệt có thể huỷ cú vuốt (mục 5, điểm 11).
 - Kéo thả thật: bản dựng thử đặt mảnh bằng một chạm, nên không nói được gì về cảm giác kéo.
 - Store chưa dựng, nên luồng mua gói Level 1 từ màn chính và từ "Next painting" mới là dòng báo.
-- Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem. Tranh
+- Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem.
+- Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
+  máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối. Tranh
   dài quá 1,5 chưa có bức nào để thử phần cắt theo trần.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
@@ -658,19 +689,19 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ sáu. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ bảy. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
   `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 14 tấm ảnh kiểm.
+- `ALBUM-UI/anh/`: 16 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
     chạy riêng được.
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
   - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
-    `t7_again.js`, `seam5.js`,
+    `t7_again.js`, `t8_label.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -765,4 +796,25 @@ cần Paul ghi trên PR.
 | 10. Dấu đã giải | Đổi sang ảnh cáo | Giữ ảnh cáo | | UI-3 §2.4 (12) |
 | 11. Tường nâu đậm khi Sáng | Nhận | Giữ | | (20) |
 | 12. Tiến độ ở màn chính | Giữ ý "mảnh cuối" | Giữ | | (25) |
-| 13. Bản yêu cầu 23/12 | Hỏi lại là yêu cầu nào | Không chép nguyên văn | Xác nhận nguồn | (31) |
+| 13. Bản yêu cầu 23/12 | Hỏi lại là yêu cầu nào; sau đó bộ tài liệu được tài khoản chủ repo đưa vào PR (`6fac6f8`) | Để nguyên thư mục `NHAN-DIEN-PAPERFOX/`; ba chỗ lệch đã sửa theo câu "Sửa cả ba" (mục 12) | | (31) |
+
+## 12. Đối chiếu với bộ tài liệu nhận diện của Paul (`NHAN-DIEN-PAPERFOX/`, commit `6fac6f8` và `ca93fc4`)
+
+Bộ tài liệu do tài khoản chủ repo đưa vào PR, ghi là của Paul; bản rà `RA-KHAC-BIET-2026-12-23.md`
+tự ghi các đề xuất ở mục C của nó chờ Paul phán. Bảng dưới đối chiếu bản dựng thử ở commit thứ bảy
+với năm yếu tố (mục 4 của bản báo cáo) và danh sách cấm (mục 5). Ba chỗ "Đã sửa" làm theo câu trả lời
+trong chat lúc 19:07 ngày 23/12 ("Sửa cả ba"), chưa phải quyết định của Paul.
+
+| Yếu tố hoặc điều cấm | Bản dựng thử | Ghi chú cho Paul |
+|---|---|---|
+| 1. Nhãn tường: tên Fraunces, tác giả · năm, gạch đồng, số catalogue; không cắt cụt | Đã sửa: hết dấu ba chấm; thêm số "No. N" ở màn chính, màn chơi, màn hoàn thành, màn xem tranh | Số là cách đánh của bản nháp (thứ tự phòng × 25 + vị trí trong phòng), không lấy từ manifest. Ở màn chính số đứng chỗ số La Mã của phòng vì nhãn hẹp. Tên dài quá 44 ký tự ở màn chính và thanh trên dùng tên tới chỗ ngắt tự nhiên; Paul xem có tính là cắt không. |
+| 2. Khung tranh và lề giấy quanh bàn, trong phần lề sẵn có | Đã sửa: viền gỗ óc chó 2 px (`#5A3F2A` sáng, `#4A3222` tối, như khay §2.19) và chỉ đồng 1 px nằm trong lề giấy 6 px; bàn giữ đúng cỡ PR #205; cả bức tranh lúc 100% có cùng khung | Khung là "nét kép mảnh", mức nhẹ nhất bản rà cho phép khi lề hẹp. |
+| 3. Chất giấy album in | Có từ vòng 1: hạt giấy trên nền, mỗi màn là một trang album | |
+| 4. Dấu cáo, một asset chính thức, bỏ "PF" | Có: dấu dùng ảnh cáo chính thức của game (James chọn 23/12), không còn "PF" | Bản rà tả dấu cáo khắc nét đơn sắc; bản nháp dùng ảnh cáo có màu. |
+| 5. Câu chuyện dạng trang plate: "THE STORY", gạch đồng | Có: khối "The Story", gạch đồng dưới tên, chữ đầu lớn; nghi thức #205 giữ nguyên | Chưa có số plate riêng; số catalogue đứng ở dòng trên tên. |
+| Cấm màu ngoại lai (teal, tím) | Không có | |
+| Cấm nút, chip viên thuốc và icon stock | Nút của bản nháp là bảng chữ nhật có viền, không có viên thuốc; ổ khoá là hình SVG vẽ riêng trên đĩa giấy | Hình ổ khoá vẫn là kiểu quen thuộc; Paul xem có cần đổi sang dấu cáo hay không. |
+| Cấm thanh tiến trình Material mỏng | Màn chính dùng thước khắc vạch; thanh cuộn dưới khay vẫn theo PR #205 (vạch mảnh có phần đồng) | Paul xem thanh cuộn khay có tính là thanh tiến trình Material không. |
+| Cấm watermark, chữ đè lên tranh | Không có | |
+| Cấm HUD kiểu tycoon | Không có; số lượt Hint là một chấm tròn nhỏ màu mực | |
+| Panorama §2.11 | Không dựng | Commit `ca93fc4` của tài khoản chủ repo sửa mục 1 của bản báo cáo: bỏ panorama, không giữ §2.11. Nay khớp với bản nháp (James bỏ panorama lúc 7:31 ngày 23/12, mục 3). |

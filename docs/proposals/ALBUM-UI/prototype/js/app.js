@@ -49,6 +49,12 @@ const isOpen = p => !p.mp && (S.pack || p.pos <= FREE);
 const roomOf = id => ROOMS.findIndex(r => r.id === D[id].theme);
 const S = { room: roomOf(NOW), pack: false, view: NOW };
 const shortTitle = id => (PK[id] && PK[id].short) || D[id].title;
+/* labels: the full name where it fits two lines, else the name up to its natural break (never an ellipsis);
+   the story page and the view screen always carry the full name */
+const labelTitle = id => D[id].title.length <= 44 ? D[id].title : shortTitle(id);
+/* catalogue number: room order x 25 + place in the room (the draft's numbering, not the manifest's) */
+const catNo = id => roomOf(id) * 25 + D[id].pos;
+const sizeBy = (el, t, steps) => { el.style.fontSize = ''; for (const [n, px] of steps) if (t.length > n) el.style.fontSize = px + 'px'; };
 const maker = id => String(D[id].creator || '').replace(/\s*\(.*\)\s*$/, '');
 /* a fresh open shows the painting after the one shown last time; with nothing remembered it starts anywhere */
 function firstPick() {
@@ -93,8 +99,8 @@ function setNow(id) {
   if (!PK[id]) id = TURN[0];
   NOW = id; S.view = id; syncLock(); const p = D[id], k = roomOf(id);
   heroImg.src = `img/h-${id}.webp`; img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
-  $('#h-eyebrow').textContent = `Room ${ROMAN[k]} · ${ROOMS[k].name}`; $('#h-title').textContent = shortTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
-  $('#p-name').textContent = shortTitle(id); $('#s-title').textContent = p.title; $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
+  $('#h-eyebrow').textContent = `${ROOMS[k].name} · No. ${catNo(id)}`;   /* the catalogue number takes the room numeral's place on this narrow label */ $('#h-title').textContent = labelTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
+  $('#p-name').textContent = labelTitle(id); $('#s-title').textContent = p.title; sizeBy($('#s-title'), p.title, [[40, 18], [80, 16]]); $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
   $('#s-text').textContent = p.story || '';
   const pk = $('#pick'); if (pk) pk.value = id;
   try { localStorage.setItem(TURN_KEY, id); } catch (e) { /* no storage: the next open starts anywhere */ }
@@ -107,10 +113,11 @@ function fitTitle() {
   const cs = getComputedStyle(t), max = parseFloat(cs.fontSize) || 27, room = 2 * parseFloat(cs.lineHeight) + 1.5;
   let fs = max; const over = () => t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > room;
   while (fs > 15 && t.clientWidth && over()) { fs -= 1; t.style.fontSize = fs + 'px'; }
-  t.style.display = ''; if (fs < max) t.style.webkitLineClamp = 3;
+  t.style.display = '';   /* no line limit: a long name takes a third smaller line rather than an ellipsis */
 }
-/* one line in the play header: step down before cutting with an ellipsis */
-function fitName() { const b = $('#p-name'); b.style.fontSize = ''; let fs = 21; while (fs > 15 && b.clientWidth && b.scrollWidth > b.clientWidth + 1) { fs -= 1; b.style.fontSize = fs + 'px'; } }
+/* the play header: one line, stepping down in size; still too long at 15 px, two lines (never an ellipsis) */
+function fitName() { const b = $('#p-name'); b.classList.remove('wrap'); b.style.fontSize = ''; let fs = 21; while (fs > 15 && b.clientWidth && b.scrollWidth > b.clientWidth + 1) { fs -= 1; b.style.fontSize = fs + 'px'; }
+  if (b.clientWidth && b.scrollWidth > b.clientWidth + 1) b.classList.add('wrap'); }   /* still too long at 15 px: two lines, never an ellipsis */
 let HG = null, GAP = null, HT = null;
 function heroGeom() {
   const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : 10, iw = W - 2 * F, cell = iw / cols;
@@ -314,7 +321,7 @@ $('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-r
 /* ---------- ONE PAINTING ---------- */
 function fillView(id) {
   const p = D[id], k = roomOf(id); S.view = id;
-  $('#v-eyebrow').innerHTML = `Room ${ROMAN[k]} · ${esc(ROOMS[k].name)}<b>${p.pos} of 25</b>`;
+  $('#v-eyebrow').innerHTML = `Room ${ROMAN[k]} · ${esc(ROOMS[k].name)}<b>No. ${catNo(id)} · ${p.pos} of 25</b>`;
   const vt = $('#v-title'); vt.textContent = p.title; vt.style.fontSize = p.title.length > 48 ? '19px' : p.title.length > 28 ? '22px' : ''; $('#v-by').textContent = [p.creator, p.year, INST[p.inst]].filter(Boolean).join(' · ');
   const st = $('#v-story'); st.hidden = !p.story; if (p.story) $('#hook').textContent = (p.story.match(/^.*?\.(?=\s|$)/) || [p.story])[0];
   const im = $('#v-img'); im.onerror = () => { im.onerror = null; im.src = `img/w-${id}.webp`; };   /* the draft keeps a large copy only of some paintings */
@@ -491,7 +498,7 @@ function resetPlay(n, fresh) {
   P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.seam = 1; cancelAnimationFrame(seamRaf);
   P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size; $('#badge-say').textContent = `${P.shown} of ${n * n} pieces placed`;
   P.order = trayOrder();
-  $('#p-sub').textContent = `${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `${n * n} pieces · finished`;
+  $('#p-sub').textContent = `NO. ${catNo(NOW)} · ${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `No. ${catNo(NOW)} · ${n * n} pieces · finished`;
   $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
   const pl = $('#play'); pl.classList.remove('is-done'); hideFull();
   const fi = $('#full-img'); if (!fi.src.endsWith(`img/l-${NOW}.webp`)) fi.src = `img/l-${NOW}.webp`;

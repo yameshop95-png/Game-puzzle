@@ -20,7 +20,7 @@
   --paper:#FAF5EA; --paper-hi:#FFFDF8; --card:#EFE3CB; --bed:#F1E6D2;
   --ink:#2E2620; --ink2:#51402F; --edge:#D8C7A8; --slot:#7A6A55;
   --fox:#C05F1E; --copper:#9E4E19;
-  --brass:#A97A0F; --gold:#A97A0F;
+  --brass:#A97A0F; --gold:#A97A0F;--frame-wood:#5A3F2A;
   --wall:#2B2018; --wall-hi:#3A2B20; --w-ink:#F3EADB; --w-ink2:#D9CBB3; --w-brass:#D2A544;
   --on-ink:#FAF5EA; --shade:46,38,32; --grain:.5; --grain-hi:0;
 }
@@ -28,7 +28,7 @@
   --paper:#241C14; --paper-hi:#33291F; --card:#3A2F27; --bed:#322820;
   --ink:#F1E6CF; --ink2:#C9BBA3; --edge:#57493A; --slot:#8A7860;
   --fox:#D97C33; --copper:#D97C33;
-  --brass:#C9982B; --gold:#E3B341;
+  --brass:#C9982B; --gold:#E3B341;--frame-wood:#4A3222;
   --wall:#120D09; --wall-hi:#1F1711; --w-ink:#F3EADB; --w-ink2:#D9CBB3; --w-brass:#D2A544;
   --on-ink:#241C14; --shade:0,0,0; --grain:0; --grain-hi:.05;
 }
@@ -188,9 +188,9 @@ img{display:block;max-width:100%}
 
 .table{position:absolute;left:0;right:0;bottom:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}
 .lab{grid-column:1;align-self:center;padding:18px 0 8px 18px;min-width:0}
-.lab .eyebrow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab .by{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab .title{margin:6px 0 0;font:900 27px/1.06 var(--display);letter-spacing:-.012em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-wrap:balance}
+/* names and labels wrap; nothing is cut with an ellipsis */
+.lab .eyebrow,.lab .by{text-wrap:balance}
+.lab .title{margin:6px 0 0;font:900 27px/1.06 var(--display);letter-spacing:-.012em;text-wrap:balance}
 .lab .by{margin:6px 0 0;font-size:15px;line-height:1.3;color:var(--ink)}
 .prog{display:flex;align-items:center;gap:9px;margin-top:9px}
 .prog .scale{width:80px;flex:none}
@@ -373,17 +373,18 @@ img{display:block;max-width:100%}
 #play[hidden]{display:none}
 #play>*{position:absolute}
 .p-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
-.p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;max-width:100%}
+.p-title b.wrap{white-space:normal;line-height:1.12;text-wrap:balance}
 .p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
 #p-back,#p-restart{width:48px;height:48px}
 #p-back svg,#p-restart svg{width:24px;height:24px}
 .mat{background:var(--paper-hi);transform-origin:0 0;
-  box-shadow:0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
-#stage[data-skin="dark"] .mat{box-shadow:0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
+  box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
+#stage[data-skin="dark"] .mat{box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
 .mat canvas,.mat #peek{position:absolute;left:6px;top:6px}
-/* 100%: the whole painting in the same paper mat; --bo is the mat's paper edge at the finished scale */
-.full{position:absolute;overflow:hidden;--bo:5px;background:var(--paper-hi);box-shadow:0 0 0 var(--bo) var(--paper-hi), 0 0 0 calc(var(--bo) + 1px) rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55)}
-#stage[data-skin="dark"] .full{box-shadow:0 0 0 var(--bo) var(--paper-hi), 0 0 0 calc(var(--bo) + 1px) rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
+/* 100%: the whole painting in the same framed mat; --bo is the mat's whole edge at the finished scale (paper, brass line, walnut) */
+.full{position:absolute;overflow:hidden;--bo:5px;background:var(--paper-hi);box-shadow:0 0 0 calc(var(--bo) * .5) var(--paper-hi), 0 0 0 calc(var(--bo) * .6667) var(--gold), 0 0 0 var(--bo) var(--frame-wood), 0 0 0 calc(var(--bo) + 1px) rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55)}
+#stage[data-skin="dark"] .full{box-shadow:0 0 0 calc(var(--bo) * .5) var(--paper-hi), 0 0 0 calc(var(--bo) * .6667) var(--gold), 0 0 0 var(--bo) var(--frame-wood), 0 0 0 calc(var(--bo) + 1px) rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
 .full img{position:absolute;max-width:none;display:block}
 .full::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(var(--shade),.4);pointer-events:none}
 .mat #board{box-shadow:0 0 0 1px rgba(var(--shade),.55), -1px -1px 0 1.5px rgba(var(--shade),.16), 1px 1px 0 1.5px rgba(255,255,255,.7)}
@@ -432,7 +433,7 @@ img{display:block;max-width:100%}
 .s-head{padding:16px 90px 10px 18px;flex:none;position:relative}
 .s-head::after{content:"";position:absolute;left:18px;bottom:0;width:54px;border-top:1.5px solid var(--copper)}
 .s-eyebrow{margin:0 0 6px;font:700 11.5px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
-.s-title{margin:0;font:600 21px/1.15 var(--display);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.s-title{margin:0;font:600 21px/1.15 var(--display);text-wrap:balance}
 .s-by{margin:4px 0 0;font-size:14px;color:var(--ink)}
 .s-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 0;outline-offset:-4px}
 .s-body .story-h{margin:0 0 8px}
