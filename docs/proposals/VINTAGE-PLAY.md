@@ -62,6 +62,10 @@ hiện đủ ở khung truyện và ở màn ngang hẹp, chữ nhỏ lại tớ
 nguyên ở màn hoàn thành. Sửa thêm các điểm của bản soát không cần Paul quyết (R10-CLOCK-06, R10-TRAY-07, R10-TEST-08,
 R10-DOC-09). Lời chat, chưa phải §0. Chi tiết ở **mục 15**.
 
+**Đợt 12 (24/12/2026):** trả lời câu hỏi của mục 15.3, người dùng viết "Ok cho nhỏ hơn 10% đi": bàn nay nhường cho
+tên bao nhiêu cũng được khi cần, để tên luôn đủ ở cỡ 17 trở lên, kể cả khi máy để chữ to; bản dựng giữ bàn ít nhất 40%
+cỡ của nó. Trên A23 mọi tên đủ ở mọi cỡ chữ. Phần đầu khung truyện cuộn được khi tên quá cao. Chi tiết ở **mục 16**.
+
 ## 1. Thử
 
 ```
@@ -1233,6 +1237,8 @@ giữ phần đó. FS100-01 đổi theo.
 
 ### 15.3 Tên luôn hiện đủ
 
+*Đợt 12 đổi mục này: bàn không còn dừng ở 10% (mục 16). Bảng và các ca dưới đây là của đợt 11.*
+
 Câu trả lời 2: "Tên luôn hiện đủ và xuống hàng, không cắt '…', không ẩn. Thiếu chỗ thì thu chữ trước, nhỏ nhất cỡ 17.
 Vẫn thiếu thì khung truyện nhường bớt phần cuộn, còn màn ngang hẹp thu bàn vừa đủ. Nếu bàn phải nhỏ đi quá 10% thì
 dừng và trình lại."
@@ -1328,3 +1334,64 @@ ngang đang làm vậy); hoặc bên nội dung thêm một tên ngắn để hi
 - Máy thật: phần Settings, Skip và tên dài chưa ai cầm trên A23; TalkBack chưa thử trên máy.
 - Đổi Theme giữa ván mới chạy trong test; chưa nhìn trên máy lúc cả app đổi màu sau hộp.
 - Các con số ở mục 15.3 là đo trong test với phông chữ của game, chưa đo trên máy thật.
+
+## 16. Đợt 12 (24/12/2026): bàn được nhỏ hơn 10% để mọi tên hiện đủ
+
+Nguồn: lời chat ngày 24/12/2026, trả lời câu hỏi tên dài của mục 15.3 (cùng câu hỏi Hokusai của PR #208): "Ok cho nhỏ
+hơn 10% đi". Lời chat, chưa phải §0.
+
+### 16.1 Đã đổi
+
+- **Bàn nhường cho tên bao nhiêu cũng được, tới một sàn.** Tên vẫn nhỏ dần tới 17 trước; ở 17 mà vẫn thiếu chỗ thì bàn
+  nhỏ lại vừa đủ, không còn dừng ở 10%. Em giữ một sàn: bàn còn ít nhất 40% cỡ của nó (`nameBoardGive` = 0,60), để bàn
+  vẫn chơi được. Đây là số em chọn, không phải lời chat; nó đủ cho mọi tên trên A23 ở mọi cỡ chữ.
+- **Khung truyện:** phần đầu (tên tranh) cuộn được khi cao hơn chỗ dành cho nó. Chỉ xảy ra trên máy ngang nhỏ với chữ
+  máy to; khi đó mọi dòng của tên kéo lên xem được, không dòng nào bị cắt. Trên A23 phần đầu không phải cuộn.
+- Code: `vintage_layout.dart` (`nameBoardGive` và ghi chú), `vintage_story_panel.dart` (phần đầu khung truyện).
+
+### 16.2 Đo trên cả 125 tên
+
+Số tên bàn phải nhường / số tên bàn phải nhường hơn 10% / mức nhường lớn nhất / số tên vẫn không đủ ở 17:
+
+| Màn | Chữ thường | Chữ máy 1,35 |
+|---|---|---|
+| A23 dọc thật (384 × 856, có thanh hệ thống) | 0 / 0 / 0% / 0 | 13 / 3 / 24,4% / 0 |
+| A23 ngang (784,7 × 359,8) | 1 / 0 / 0,9% / 0 | 28 / 3 / 57,4% / 0 |
+| 384 × 729 dọc | 61 / 3 / 18,9% / 0 | 81 / 39 / 43,6% / 0 |
+| Máy của mock (390 × 844; 844 × 390) | 0 / 0 / 0% / 0 | 3 / 2 / 14,9%; 3 / 2 / 24,2% / 0 |
+| 412 × 915 có thanh hệ thống (dọc; ngang) | dọc chưa đo; ngang 0 / 0 / 0% / 0 | 2 / 0 / 2,1%; 2 / 2 / 11,4% / 0 |
+| 720 × 360 ngang | 18 / 3 / 16,8% / 0 | 56 / 36 / 60% / 2 |
+| 640 × 360 ngang | 44 / 22 / 31,8% / 0 | 95 / 61 / 60% / 3 |
+| 360 × 640 dọc | 66 / 24 / 31,6% / 0 | 87 / 46 / 60% / 1 |
+| 568 × 320 ngang | 93 / 58 / 58,7% / 2 | 101 / 82 / 54% / 20 (2 trong số đó còn bị cắt cuối ở cỡ 12) |
+
+- **A23, máy của mock, 412 × 915:** mọi tên đủ ở 17 trở lên, ở cả hai chiều và cả chữ máy 1,35. Bàn nhường nhiều nhất
+  ở A23 ngang với chữ máy 1,35: 57%, cho hai tranh Hokusai (bàn 140 thay 329).
+- **Còn lại (dừng và trình lại):** chỉ trên máy 16:9 nhỏ với chữ máy 1,35, và trên 568 × 320. Ở đó bàn dừng ở 40%; tên
+  ngang nhỏ dưới 17 (tới 12), tên dọc cắt cuối. Trên 568 × 320 có tên không đủ dù bàn chưa tới sàn: cột tên quá thấp.
+- Cỡ chữ của bàn chơi chỉ phóng tới 1,35 lần (như mọi phần khác của màn vintage), nên chữ máy to hơn cũng như 1,35.
+- Ảnh `VINTAGE-PLAY/ten-dai-6-kieu.jpg`: tên dài nhất ("View from the Other Side of Fuji…", tranh thật) trên A23: dọc và ngang, sáng và tối, chữ thường và
+  chữ máy 1,35. Chữ "LANDMARKS" trên ảnh là tên chủ đề do test đặt sẵn, trong game là "LANDSCAPES".
+
+### 16.3 Chỗ lệch cho Paul
+
+1. **Sàn 40%** là em chọn, không phải lời chat.
+2. **Các ca còn lại** ở 16.2: máy 16:9 nhỏ với chữ máy to, và 568 × 320.
+3. **Bàn nhỏ thì ô nhỏ:** A23 ngang với chữ máy 1,35, tranh Hokusai 16 mảnh có ô 35 dp, dưới 48 dp. Chưa ai thử bằng tay.
+
+### 16.4 Test
+
+- **Sửa ca của chính PR này:** VPN-04 (384 × 729: không tên nào bị cắt nữa; tên dài nhất đủ ở 17, bàn nhường hơn 10%),
+  VLN-02 và VLN-03 (sàn 40%; thêm A23 dọc thật và A23 ngang ở chữ máy 1,35, 384 × 729 ở chữ máy 1,35: mọi tên đủ ở 17
+  trở lên; bàn chỉ nhường khi tên đã ở 17).
+- **Thêm VLN-04:** ở chữ máy 1,35, trên A23 sáu tên dài nhất đủ trong phần đầu khung truyện, không phải cuộn; trên
+  640 × 360 và 720 × 360, phần đầu cuộn được bằng ngón tay tới hết tên.
+- Do chính phiên viết code viết và khoá: không độc lập, cần code owner duyệt.
+- **Cố ý làm hỏng code**, mỗi lần một chỗ, trả lại nguyên sau mỗi lần: 5 cách (trả về 10%; bỏ sàn; bàn ngang không
+  nhường; bàn dọc không nhường; phần đầu khung truyện không cuộn), cả 5 làm test đỏ. Lần đầu cách cuối lọt vì test cuộn
+  bằng lệnh, không bằng ngón tay; em sửa test để kéo bằng ngón tay.
+
+### 16.5 Chưa kiểm được
+
+- Máy thật: bàn nhỏ ở chữ máy to chưa ai chơi thử trên A23.
+
