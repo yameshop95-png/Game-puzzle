@@ -1,0 +1,21 @@
+# 5 ẢNH CUỐI TRÌNH PAUL — TRƯỚC KHI KHÓA ĐẶC TẢ (quyết K5, 07:35 AEDT 24/12/2026)
+
+Chuẩn bị 24/12/2026 theo quyết K5 của Paul: gửi lại **năm ảnh cuối** để Paul xem trước khi khóa đặc tả cắt. Trạng thái: **chờ Paul xem và phán** — chưa khóa đặc tả, chưa phải §0.
+
+| # | File | Nội dung | Kích thước | Tỉ lệ |
+|---|---|---|---|---|
+| 1 | `01-landmarks_1_24-olinda-150.jpg` | View of Olinda (tranh thay, masterpiece) — cắt sản xuất về 1,50 | 6372×4248 | 1,5000 |
+| 2 | `02-landscapes_1_08-sierra-nevada-150.jpg` | Among the Sierra Nevada (tranh thay) — cắt sản xuất về 1,50 | 9447×6298 | 1,5000 |
+| 3 | `03-a1p23-noahs-ark-file-goc-met.jpg` | Noah's Ark (a1p23) — **LẤY LẠI từ file gốc Met DT4929, trọn phần hình trong khung viền, KHÔNG cắt về 1,50** (quyết K1) | 3332×2272 | 1,4665 |
+| 4 | `04-landmarks_1_23-brooklyn-bridge-150.jpg` | Brooklyn Bridge — cắt sản xuất về 1,50 | 5031×3354 | 1,5000 |
+| 5 | `05-space_1_02-harmonia-150.jpg` | Harmonia Macrocosmica (tranh dọc) — cắt sản xuất về 1,50 | 2928×4392 | 1,5000 (dài/ngắn) |
+
+Contact sheet: `00-contact-sheet-5-anh-cuoi.jpg`.
+
+## Số đo a1p23 trên file gốc Met (quyết K1 — phòng đo lại trước khi làm)
+
+- File gốc: Met DT4929 (object 371039, accession **63.550.434**), tải trực tiếp từ `images.metmuseum.org/CRDImages/dp/original/DT4929.jpg` ngày 24/12/2026 — **khớp từng byte** (sha256 `b15bf989…`) với file đã giữ ở `content-staging/animals/originals/a1p23.jpg`. Kích thước file: **3811×2963 px** (toàn tờ giấy, tỉ lệ 1,286).
+- Met ghi phần hình: **21,6 × 31,4 cm** → tỉ lệ danh nghĩa 31,4/21,6 = **1,4537**.
+- Phòng đo đường viền khung in trên file gốc (quét profile pixel tối + kiểm 4 góc phóng to): tâm đường viền trái ≈ x 242, phải ≈ x 3581, trên ≈ y 232, dưới ≈ y 2511. Phần hình trong khung viền: **≈ 3339×2279 px, tỉ lệ ≈ 1,465** (đo theo mép trong của viền: 3332×2272, tỉ lệ 1,4665 — chính là ảnh số 3 ở trên). Lệch ~0,8% so với tỉ lệ danh nghĩa của Met là trong biên độ dày nét viền/quét.
+- Kết luận đo: tỉ lệ phần hình thật **≈ 1,46–1,47, dưới trần 1,50** → lấy trọn phần hình trong khung viền thì **không cần cắt về 1,50**, và **đủ cả hai con hươu cao cổ** ở mép trái (đã kiểm bằng mắt trên ảnh số 3). Bản 1600×1010 trong game hiện nay (tỉ lệ 1,584) là bản đã bị xén trên/dưới so với phần hình này.
+- Hệ quả: các số ghim của a1p23 trong PLAY-1/erratum/kế hoạch phải **tính lại theo tỉ lệ mới ≈ 1,4665** ở bước contract/PR test (đã ghi vào erratum v6 mục 10-K1 và kế hoạch v6).
