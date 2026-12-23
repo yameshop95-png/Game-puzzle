@@ -2985,10 +2985,10 @@ class _ThemeChoice extends StatelessWidget {
   /// "Dark mode" and "Default"; the box is narrow, so
   /// the first two lose "mode" on screen, and keep it
   /// for a screen reader.
-  static const List<(ThemeMode, String, String)> choices = [
-    (ThemeMode.light, 'Light', 'Light mode'),
-    (ThemeMode.dark, 'Dark', 'Dark mode'),
-    (ThemeMode.system, 'Default', 'Default'),
+  static const List<({ThemeMode mode, String text, String spoken})> choices = [
+    (mode: ThemeMode.light, text: 'Light', spoken: 'Light mode'),
+    (mode: ThemeMode.dark, text: 'Dark', spoken: 'Dark mode'),
+    (mode: ThemeMode.system, text: 'Default', spoken: 'Default'),
   ];
 
   static String keyFor(ThemeMode mode) => switch (mode) {
@@ -3023,13 +3023,13 @@ class _ThemeChoice extends StatelessWidget {
                 if (i > 0) const SizedBox(width: 6),
                 Expanded(
                   child: _ChoiceKey(
-                    key: ValueKey(keyFor(choices[i].$1)),
+                    key: ValueKey(keyFor(choices[i].mode)),
                     palette: palette,
-                    text: choices[i].$2,
-                    semanticsLabel: 'Theme: ${choices[i].$3}',
-                    selected: mode == choices[i].$1,
+                    text: choices[i].text,
+                    semanticsLabel: 'Theme: ${choices[i].spoken}',
+                    selected: mode == choices[i].mode,
                     onPressed: () {
-                      if (mode != choices[i].$1) onChanged(choices[i].$1);
+                      if (mode != choices[i].mode) onChanged(choices[i].mode);
                     },
                   ),
                 ),
