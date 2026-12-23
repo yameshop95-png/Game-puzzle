@@ -38,8 +38,14 @@ cáo để bỏ panorama. Bên dựng nháp để nguyên thư mục đó.
 Mục 12 đối chiếu bản dựng thử với năm yếu tố và danh sách cấm của bộ tài liệu. Ba chỗ lệch được sửa ở
 commit thứ bảy theo câu trả lời trong chat lúc 19:07 ngày 23/12 ("Sửa cả ba"), cũng chưa phải quyết
 định của Paul: tên tranh không còn bị cắt bằng dấu ba chấm; nhãn có số catalogue; bàn chơi có khung
-trong phần lề sẵn có. Còn mở: câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở câu 5
-(chờ Paul duyệt).
+trong phần lề sẵn có.
+
+**Hộp Restart (commit thứ tám).** Trong chat 23/12, sau khi xem hộp Restart của bản nháp cạnh bảng
+nhỏ của PR #205, chủ dự án trả lời lúc 22:44 "Giữ như cũ", lúc 22:45 "Chỉ thêm nút setting", lúc 22:46
+"Đổi thứ tự keep playing , restart và setting". Commit thứ tám giữ hộp hỏi lại, thêm dòng Settings và
+xếp các dòng dưới câu "Start this puzzle again?" theo thứ tự Keep playing, Restart, Settings. Thanh
+trên vẫn chỉ có nút lùi và Restart. Đây cũng là lời trong chat, chưa phải quyết định của Paul. Còn mở:
+câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -148,8 +154,10 @@ của PLAY-1** (mục 5, điểm 3): thanh tên 52, bo giấy 6 quanh bàn ghép
 mỗi mảnh treo trên một sợi dây có kẹp như thanh treo tranh của phòng trưng bày (có phương án "Khay
 giấy" trong Tuỳ chọn). Từ commit thứ năm, thanh trên cùng chỉ có nút lùi (về phòng tranh của bức
 đang chơi) bên trái, tên tranh ở giữa và nút Restart bên phải; không còn nút ba gạch và nút Sound
-(Sound nằm trong menu chính). Bấm Restart thì hiện câu hỏi "Start this puzzle again?" với hai dòng
-"Restart" và "Keep playing", cùng lời với menu của PR #205 (ảnh 10).
+(Sound nằm trong cài đặt). Bấm Restart thì hiện hộp hỏi "Start this puzzle again?" với ba dòng theo
+thứ tự "Keep playing", "Restart", "Settings" (từ commit thứ tám; ảnh 17). "Settings" mở phần cài đặt
+của ván ngay trong hộp đó: Sound (Music, Effects, Feedback), Theme, Keep screen on, và nút "Done";
+"Done" đóng hộp, ván giữ nguyên. Các dòng cài đặt trong bản nháp chỉ để xem, chưa bật tắt được.
 
 **Hoàn thành.** Ngay khi mảnh cuối vào chỗ, các đường nét của mảnh ghép tan đi trong khoảng nửa
 giây, cùng lúc tranh trượt lên, và ô tranh hiện liền một bức, không còn nét cắt nào (ảnh 09). Từ
@@ -176,6 +184,10 @@ painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chún
 | Tên tranh không bị cắt, có số catalogue: màn chính, màn chơi, hai tên dài ở màn hoàn thành (440×821) | Khung bàn chơi: nền sáng, nền tối, bàn chữ nhật, cả bức tranh lúc 100% sáng và tối (440×821) |
 |---|---|
 | ![](ALBUM-UI/anh/15-ten-tranh-khong-cat-va-so-catalogue.jpg) | ![](ALBUM-UI/anh/16-khung-ban-choi-sang-toi.jpg) |
+
+| Hộp Restart (Keep playing, Restart, Settings) và phần Settings trong hộp: nền sáng, nền tối (440×821) |
+|---|
+| ![](ALBUM-UI/anh/17-hop-restart-va-settings.jpg) |
 
 | Các cỡ màn khác (375×667, 360×740, 430×932) | Vòng 3: menu, lùi ra phòng tranh | Vòng 3: phòng tranh và thanh chủ đề | Vòng 3: mảnh tự lật |
 |---|---|---|---|
@@ -346,11 +358,15 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
    - Trả lời trong chat 23/12: thanh trên chỉ có nút lùi và Restart; Sound để trong phần cài đặt.
    - Bản nháp từ commit thứ năm: nút lùi bên trái (về phòng tranh của bức đang chơi), tên tranh ở
      giữa, nút Restart bên phải, cả hai nút 48×48; không còn nút ba gạch và nút Sound trên màn
-     chơi. Restart hỏi "Start this puzzle again?" với "Restart" / "Keep playing" (có từ commit thứ
-     tư; ảnh 10). Menu chính ở màn chính (Store, Sound, Setting, Privacy) giữ như cũ; bản dựng thử
-     chưa dựng trang Setting nên Sound vẫn là một dòng của menu đó.
+     chơi. Restart hỏi "Start this puzzle again?" (có từ commit thứ tư). Trả lời trong chat 23/12 lúc
+     22:44 đến 22:46: giữ hộp hỏi lại, thêm nút Settings, thứ tự Keep playing, Restart, Settings.
+     Commit thứ tám dựng đúng như vậy (ảnh 17); Settings mở phần cài đặt của ván trong cùng hộp,
+     có Sound, Theme, Keep screen on và "Done". Menu chính ở màn chính (Store, Sound, Setting,
+     Privacy) giữ như cũ. PR #205 dùng một bảng nhỏ khác ("Chơi lại", "Cài đặt"); hai PR chưa
+     giống nhau ở chỗ này.
    - Vẫn chờ Paul: MENU-1 §2.5.1 và PLAY-1 §2.20(A) (Sound là một action riêng trên AppBar);
-     "Restart" trong ván trái MENU-1 (PR #205 mục F2).
+     "Restart" trong ván trái MENU-1 (PR #205 mục F2); Settings trong hộp Restart cũng là một
+     mục menu trong ván.
 5. **Màn chính thay Bàn đọc và năm folio.**
    - Contract: UI-5 §0.1 mục 2 ghi hướng thiết kế kệ là Hướng 3 "Bàn đọc & Tủ lưu trữ" do Paul
      chốt (bản soát ghi ngày 14/12); UI-5 §2.1 đến §2.3 tả Bàn đọc và các folio.
@@ -540,6 +556,19 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
 
+**Chạy lại ở commit thứ tám (hộp Restart), trên đúng bản sao trong PR (`prototype/`), cỡ 440×821.**
+Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ bảy. Thêm `tools/t9_settings.js`, nền sáng
+và nền tối:
+
+- Thanh trên: nút lùi và Restart. Bấm Restart thì hộp hỏi lại hiện ra, các dòng theo thứ tự "Start
+  this puzzle again?", "Keep playing", "Restart", "Settings"; mỗi nút cao ít nhất 48 điểm; câu hỏi
+  không có dòng Sound.
+- Bấm Settings: câu hỏi ẩn đi, hộp rộng 260 hiện Settings, Sound (Music on · Effects on · Feedback:
+  Haptic), Theme (Light hoặc Dark theo nền đang dùng), Keep screen on, Done; hộp nằm trong màn hình;
+  ván vẫn 8 trên 16.
+- Bấm Done: hộp đóng, vẫn ở màn chơi, vẫn 8 trên 16. Bấm Restart lần nữa thì lại thấy câu hỏi, không
+  thấy phần cài đặt. "Keep playing" đóng hộp, ván giữ nguyên.
+
 **Chạy lại ở commit thứ bảy (ba chỗ lệch với bộ tài liệu nhận diện), trên đúng bản sao trong PR
 (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều như commit thứ sáu: khung mới
 không đổi cỡ nào (khung giấy 368, bàn 356; bàn chữ nhật 275×356 và 356×273), đường nét lúc hoàn thành
@@ -596,7 +625,7 @@ nhớ đệm của trình duyệt chụp, vì có một lần nó dùng lại t�
   dòng "Time played", "Next painting" và hai nút kia nằm trong khung nhìn ngay khung hình kế, rõ hẳn
   sau 0,25 giây; nút Skip mờ đi.
 - Thanh trên và Restart (`tools/t6_restart.js`, đã sửa cho thanh mới; ảnh 10): có nút lùi và nút
-  Restart, không có nút ba gạch, không có dòng Sound. Restart hỏi lại, ván vẫn 8 trên 16; "Keep
+  Restart, không có nút ba gạch, không có dòng Sound ở câu hỏi. Restart hỏi lại, ván vẫn 8 trên 16; "Keep
   playing" giữ ván; Restart trong câu hỏi xoá ván (0 trên 16, đủ 16 mảnh); nút lùi về phòng tranh.
 - Đường nét lúc hoàn thành (`seam5.js` cùng `t6_seam.js`): lệch 0 ở 4×4 nền sáng và nền tối (vào
   thẳng màn hoàn thành), ở 6×6 nền sáng và nền tối và ở 3×3, đo 1,6 giây sau mảnh cuối; đo ở 200
@@ -666,6 +695,8 @@ và thứ tư):
 - Kéo thả thật: bản dựng thử đặt mảnh bằng một chạm, nên không nói được gì về cảm giác kéo.
 - Store chưa dựng, nên luồng mua gói Level 1 từ màn chính và từ "Next painting" mới là dòng báo.
 - Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem.
+- Các dòng trong phần Settings của hộp Restart chỉ để xem: chưa bật tắt được Sound, Theme hay Keep
+  screen on từ đó.
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối. Tranh
   dài quá 1,5 chưa có bức nào để thử phần cắt theo trần.
@@ -689,19 +720,19 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ bảy. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ tám. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
   `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 16 tấm ảnh kiểm.
+- `ALBUM-UI/anh/`: 17 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
     chạy riêng được.
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
   - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
-    `t7_again.js`, `t8_label.js`, `seam5.js`,
+    `t7_again.js`, `t8_label.js`, `t9_settings.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -777,7 +808,7 @@ trả lời trong chat cho 13 câu hỏi và phần commit thứ năm dựng the
 ## 11. Câu trả lời trong chat cho 13 câu hỏi (23/12/2026)
 
 Chủ dự án trả lời theo số câu của bản soát lúc 14:35 ngày 23/12 (giờ Melbourne), nói rõ thêm câu 6
-lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55. Bên dựng nháp không tự xác minh được tin là của James hay của
+lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55, câu 9 lúc 22:44 đến 22:46. Bên dựng nháp không tự xác minh được tin là của James hay của
 Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyết định của Paul**. Câu trả lời được
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
@@ -792,7 +823,7 @@ cần Paul ghi trên PR.
 | 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá | Đã dựng màn chính có ổ khoá | | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |
 | 8. Khay | Đổi sang thanh treo | Giữ thanh treo | | PLAY-1 §2.19 (8) |
-| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt | Đã dựng | | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
+| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings | Đã dựng; Settings mở phần cài đặt (có Sound) trong hộp Restart | | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
 | 10. Dấu đã giải | Đổi sang ảnh cáo | Giữ ảnh cáo | | UI-3 §2.4 (12) |
 | 11. Tường nâu đậm khi Sáng | Nhận | Giữ | | (20) |
 | 12. Tiến độ ở màn chính | Giữ ý "mảnh cuối" | Giữ | | (25) |

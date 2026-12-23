@@ -663,7 +663,8 @@ document.addEventListener('click', e => {
   else if (act === 'themes') go('wall', { room: roomOf(NOW) });
   else if (act === 'next') nextPainting();
   else if (act === 'again') go('play', { n: P.N, fresh: true });
-  else if (act === 'ask-restart') { const m = $('#menu-play'), was = m.hidden; closeMenus(); m.hidden = !was; e.stopPropagation(); }
+  else if (act === 'ask-restart') { const m = $('#menu-play'), was = m.hidden; closeMenus(); $('#mp-ask').hidden = false; $('#mp-set').hidden = true; m.classList.remove('set'); m.hidden = !was; e.stopPropagation(); }
+  else if (act === 'settings') { $('#mp-ask').hidden = true; $('#mp-set').hidden = false; $('#menu-play').classList.add('set'); $('#mp-theme').textContent = stage.dataset.skin === 'dark' ? 'Dark' : 'Light'; e.stopPropagation(); }   /* same box; Done closes it and the game is untouched */
   else if (act === 'keep') closeMenus();
   else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.hidden = !was; e.stopPropagation(); }
 });

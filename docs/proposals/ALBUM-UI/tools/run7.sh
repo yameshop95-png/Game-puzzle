@@ -5,7 +5,7 @@ B="$1"; O="$2"; LOG="$3"; mkdir -p "$O"; cd "$(dirname "$0")"
 run() { # name url wait script
   xvfb-run -a /usr/bin/python3.12 shot.py "$2" 440 821 "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
   local e; e=$(grep -cE "jsErr|JS ERROR|TypeError|ReferenceError" "$O/$1.log")
-  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
+  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
 }
 S5="$(cat seam5.js; echo ';')"
 run flow   "$B?still=1&pick=8"                 27000 "$(cat flow7.js)"
@@ -37,4 +37,7 @@ run size4  "$B?s=play&pick=4&pack=1"           2000  "window.__sel=['#mat','#boa
 # identity documents (commit 6fac6f8): no name cut with an ellipsis, a catalogue number on each label, the framed board
 for k in 1 3 5 7 8; do run "label$k" "$B?s=play&place=10&pick=$k&pack=1" 4200 "$(cat t8_label.js)"; done
 run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js)"
+# Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
+run set     "$B?s=play&place=3&pick=1&pack=1"            2400 "$(cat t9_settings.js)"
+run setd    "$B?s=play&place=3&pick=5&pack=1&skin=dark"  2400 "$(cat t9_settings.js)"
 if [ -n "$LOG" ]; then echo "== missing files"; grep -a '" 404 ' "$LOG" | sed 's/.*GET //' | sort | uniq -c; fi
