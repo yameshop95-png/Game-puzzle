@@ -124,9 +124,14 @@ void main() {
       expect(l.landscape, isFalse);
       _expectRect(l.safeRect, const Rect.fromLTRB(8, 10, 382, 834), 'safe');
       _expectRect(l.menuRect, const Rect.fromLTRB(342, 16, 382, 56), 'menu');
-      _expectRect(l.titleRect, const Rect.fromLTRB(52, 10, 338, 62), 'name');
-      _expectRect(l.matRect, const Rect.fromLTRB(8, 125, 382, 499), 'mat');
-      _expectRect(l.boardRect, const Rect.fromLTRB(14, 131, 376, 493), 'board');
+      // The name is 8 lower than the mock (asked for in
+      // the chat on 23 Dec 2026: "cho thấp xuống xíu"),
+      // out of the room above the board: the mat comes
+      // down by half of that and the board keeps its
+      // size.
+      _expectRect(l.titleRect, const Rect.fromLTRB(52, 18, 338, 70), 'name');
+      _expectRect(l.matRect, const Rect.fromLTRB(8, 129, 382, 503), 'mat');
+      _expectRect(l.boardRect, const Rect.fromLTRB(14, 135, 376, 497), 'board');
       expect(l.cell, closeTo(362 / 6, 0.01));
       _expectOffset(l.previewCenter, const Offset(59, 594), 'preview');
       _expectOffset(l.badgeCenter, const Offset(195, 594), 'badge');
@@ -157,7 +162,7 @@ void main() {
       );
       _expectRect(
         l.doneMatRect,
-        const Rect.fromLTRB(35, 74, 355, 394),
+        const Rect.fromLTRB(39, 82, 351, 394),
         'done mat',
       );
       _expectRect(l.storyRect, const Rect.fromLTRB(8, 406, 382, 834), 'story');

@@ -1,0 +1,243 @@
+/// VPN — the painting's name at the top of the upright
+/// screen.
+///
+/// Written by the same session that wrote the screen:
+/// not an independent check. From the chat of 23 Dec
+/// 2026, after the build was tried on an A23: "Tên chủ
+/// đề màn dọc nè cho thấp xuống xíu, nếu dài thì xuống
+/// hàng chứ k mất đi" (bring the name down a little; a
+/// long name goes onto more lines instead of being cut
+/// off). Chat words, for Paul to settle.
+///
+/// What is pinned:
+///
+///  * a long name goes onto more lines, at the mock's
+///    size while there is room, and is not cut;
+///  * the room comes from above the board: the board
+///    keeps the size it has with a short name;
+///  * the name never runs into the menu key or the
+///    mat, also at the largest text size, and the
+///    finished painting starts below it;
+///  * on a screen with no room to spare nothing
+///    overflows: the name gets smaller and, only for
+///    a name too long for any size, is cut at the end.
+///
+/// The game's own fonts are loaded here, so that the
+/// lines break where they break on a phone.
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/services/asset_loader.dart';
+
+import 'vintage_test_harness.dart';
+
+/// An A23 upright as it is held: status bar on top and
+/// the three-key bar at the bottom.
+const Device _a23 = Device(
+  '384x856 with bars',
+  Size(384, 856),
+  top: 27,
+  bottom: 48,
+  dpr: 2.8125,
+);
+
+const String _pantheon = 'Views of Rome: The Pantheon';
+
+const ValueKey<String> _nameKey = ValueKey<String>('vintage-portrait-name');
+
+PuzzleAsset _named(String title) => PuzzleAsset(
+  id: testAsset.id,
+  theme: testAsset.theme,
+  level: testAsset.level,
+  title: title,
+  textEn: testAsset.textEn,
+  playPath: testAsset.playPath,
+  thumbPath: testAsset.thumbPath,
+  creator: testAsset.creator,
+  institution: testAsset.institution,
+  creationYearText: testAsset.creationYearText,
+);
+
+Future<void> _loadFamily(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final file in files) {
+    loader.addFont(
+      File(file).readAsBytes().then((bytes) => ByteData.view(bytes.buffer)),
+    );
+  }
+  await loader.load();
+}
+
+/// Every painting's name in the game.
+List<String> _allNames() {
+  final entries =
+      jsonDecode(File('content/manifest.json').readAsStringSync())
+          as List<dynamic>;
+  return <String>[
+    for (final entry in entries)
+      (entry as Map<String, dynamic>)['title'] as String,
+  ];
+}
+
+RenderParagraph _paragraph(WidgetTester tester) =>
+    tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byKey(_nameKey),
+        matching: find.byType(RichText),
+      ),
+    );
+
+double _fontSize(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(_nameKey)).style!.fontSize!;
+
+/// The name and the line under it, as drawn.
+Rect _block(WidgetTester tester) => tester
+    .getRect(find.byKey(_nameKey))
+    .expandToInclude(tester.getRect(find.textContaining('PIECES')));
+
+/// Checks that the name stays clear of the menu key
+/// and the mat, inside its own area, and that the
+/// finished painting will start below it.
+void _expectClear(WidgetTester tester, {required String name}) {
+  final layout = liveLayout(tester);
+  final block = _block(tester);
+  expect(
+    block.top,
+    greaterThanOrEqualTo(layout.titleRect.top - 0.5),
+    reason: name,
+  );
+  expect(
+    block.bottom,
+    lessThanOrEqualTo(layout.titleRect.bottom + 0.5),
+    reason: name,
+  );
+  expect(block.overlaps(layout.menuRect), isFalse, reason: name);
+  expect(
+    layout.matRect.top - block.bottom,
+    greaterThanOrEqualTo(12 - 0.5),
+    reason: '$name: room above the mat',
+  );
+  expect(
+    layout.doneMatRect.top,
+    greaterThanOrEqualTo(block.bottom + 12 - 0.5),
+    reason: '$name: the finished painting starts below the name',
+  );
+}
+
+void main() {
+  setUpAll(() async {
+    await loadTestPicture();
+    await _loadFamily('Fraunces', <String>[
+      'assets/fonts/Fraunces-400.ttf',
+      'assets/fonts/Fraunces-600.ttf',
+      'assets/fonts/Fraunces-900.ttf',
+    ]);
+  });
+
+  group('VPN-01 a long name goes onto more lines', () {
+    testWidgets('VPN-01 A23: "$_pantheon" is on two lines at the mock\'s '
+        'size, whole, its first line level with the menu key, and the board '
+        'keeps its size', (tester) async {
+      await pumpVintage(tester, device: _a23, asset: _named('Niagara'));
+      final shortBoard = liveLayout(tester).boardRect;
+      final shortTop = tester.getRect(find.byKey(_nameKey)).top;
+      await leaveScreen(tester);
+
+      await pumpVintage(tester, device: _a23, asset: _named(_pantheon));
+      final layout = liveLayout(tester);
+      final paragraph = _paragraph(tester);
+      expect(_fontSize(tester), 21);
+      expect(paragraph.didExceedMaxLines, isFalse, reason: 'not cut');
+      final name = tester.getRect(find.byKey(_nameKey));
+      final line = 21 * 1.1;
+      expect(name.height, closeTo(2 * line, 1), reason: 'two lines');
+      expect(name.top, closeTo(shortTop, 0.5), reason: 'it grows downwards');
+      // Brought down: the first line is level with the
+      // menu key (it used to sit above its middle).
+      expect(name.top + line / 2, closeTo(layout.menuRect.center.dy, 2));
+      expect(layout.boardRect.size, shortBoard.size, reason: 'board size');
+      _expectClear(tester, name: _pantheon);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('VPN-02 every name in the game, on an A23', () {
+    testWidgets('VPN-02 none is cut, none runs into the menu key or the mat, '
+        'and the board is the same size for all', (tester) async {
+      final names = _allNames();
+      expect(names, hasLength(greaterThan(100)));
+      Size? board;
+      final cut = <String>[];
+      for (final name in names) {
+        await pumpVintage(tester, device: _a23, asset: _named(name));
+        final layout = liveLayout(tester);
+        board ??= layout.boardRect.size;
+        expect(layout.boardRect.size, board, reason: name);
+        if (_paragraph(tester).didExceedMaxLines) cut.add(name);
+        _expectClear(tester, name: name);
+        expect(tester.takeException(), isNull, reason: name);
+        await leaveScreen(tester);
+      }
+      expect(cut, isEmpty, reason: 'cut names');
+    });
+  });
+
+  group('VPN-03 at the largest text size', () {
+    testWidgets('VPN-03 A23 at text size 1.35 and over: "$_pantheon" is '
+        'whole and clear of everything, and the board keeps its size', (
+      tester,
+    ) async {
+      await pumpVintage(tester, device: _a23, asset: _named('Niagara'));
+      final shortBoard = liveLayout(tester).boardRect.size;
+      await leaveScreen(tester);
+      for (final scale in const <double>[1.35, 2]) {
+        await pumpVintage(
+          tester,
+          device: _a23,
+          asset: _named(_pantheon),
+          textScale: scale,
+        );
+        expect(_paragraph(tester).didExceedMaxLines, isFalse, reason: '$scale');
+        expect(liveLayout(tester).boardRect.size, shortBoard, reason: '$scale');
+        _expectClear(tester, name: '$_pantheon at $scale');
+        expect(tester.takeException(), isNull);
+        await leaveScreen(tester);
+      }
+    });
+  });
+
+  group('VPN-04 a screen with no room to spare above the board', () {
+    testWidgets('VPN-04 384x729: nothing overflows; the name gets smaller, and '
+        'only a name too long for any size is cut at its end; the board '
+        'keeps its size', (tester) async {
+      await pumpVintage(tester, device: a23Portrait, asset: _named('Niagara'));
+      final shortLayout = liveLayout(tester);
+      expect(_fontSize(tester), 21);
+      await leaveScreen(tester);
+
+      final longest = _allNames().reduce(
+        (a, b) => a.length >= b.length ? a : b,
+      );
+      for (final name in <String>[_pantheon, longest]) {
+        await pumpVintage(tester, device: a23Portrait, asset: _named(name));
+        final layout = liveLayout(tester);
+        expect(layout.titleRect, shortLayout.titleRect, reason: name);
+        expect(layout.boardRect, shortLayout.boardRect, reason: name);
+        expect(_fontSize(tester), lessThan(21), reason: name);
+        expect(_fontSize(tester), greaterThanOrEqualTo(17), reason: name);
+        _expectClear(tester, name: name);
+        expect(tester.takeException(), isNull, reason: name);
+        if (name == longest) {
+          expect(_paragraph(tester).didExceedMaxLines, isTrue);
+        }
+        await leaveScreen(tester);
+      }
+    });
+  });
+}

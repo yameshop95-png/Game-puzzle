@@ -214,29 +214,72 @@ void main() {
   });
 
   group('FS100-02 Skip', () {
-    testWidgets('FS100-02 the story slides to its end in 380 ms, then the '
-        'time line and the buttons come', (tester) async {
-      await pumpVintage(tester, device: barsLandscape, save: almostSolved(3));
+    // Changed on 23 Dec 2026 from the P0 list's "the
+    // story slides to its end in 380 ms, then the time
+    // line and the buttons come": in the chat that day
+    // they said that after Skip the three buttons and the
+    // time line come at once ("Có, hiện ngay"). Chat
+    // words, for Paul to settle.
+    for (final device in <Device>[barsLandscape, barsPortrait]) {
+      testWidgets('FS100-02 ${device.name}: in the frame after the press the '
+          'time line and the three buttons are there, whole, and the story '
+          'is at its end', (tester) async {
+        await pumpVintage(tester, device: device, save: almostSolved(3));
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        final position = _story(tester);
+        expect(position.pixels, 0);
+        expect(_timeLine(), findsNothing);
+        await tester.tap(find.text(_skip));
+        await tester.pump();
+        expect(_timeLine(), findsOneWidget);
+        for (final label in _buttons) {
+          expect(find.text(label), findsOneWidget, reason: label);
+          expect(_fade(tester, label), 1, reason: label);
+        }
+        expect(find.text(_skip), findsNothing);
+        await tester.pump();
+        expect(position.pixels, position.maxScrollExtent);
+        expect(
+          tester.getRect(_timeLine()).bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(_storyScroll)).bottom + 0.5,
+          ),
+          reason: 'the time line can be seen',
+        );
+      });
+    }
+
+    testWidgets('FS100-02 the buttons answer when they did before they came '
+        'at once: not in the first 1.2 s after the press, then at once', (
+      tester,
+    ) async {
+      var nexts = 0;
+      await pumpVintage(
+        tester,
+        device: barsLandscape,
+        save: almostSolved(3),
+        onNext: () => nexts++,
+      );
       await placeFirstHome(tester);
       await settleFinish(tester);
-      final position = _story(tester);
-      expect(position.pixels, 0);
+      final foot = find.byKey(const ValueKey('vintage-story-foot'));
       await tester.tap(find.text(_skip));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 190));
-      expect(position.pixels, greaterThan(0));
-      expect(position.pixels, lessThan(position.maxScrollExtent));
-      expect(_timeLine(), findsNothing, reason: 'not before the slide ends');
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(position.pixels, position.maxScrollExtent);
-      await _letTimeLineIn(tester);
-      expect(_timeLine(), findsOneWidget);
-      await frames(tester, 1000);
-      for (final label in _buttons) {
-        expect(find.text(label), findsOneWidget, reason: label);
-        expect(_fade(tester, label), 1);
-      }
-      expect(find.text(_skip), findsNothing);
+      expect(
+        VintageStoryPanel.skipFootDelay,
+        const Duration(milliseconds: 1200),
+      );
+      await tester.pump(const Duration(milliseconds: 1150));
+      expect(tester.widget<IgnorePointer>(foot).ignoring, isTrue);
+      await tester.tap(find.text('Next painting'), warnIfMissed: false);
+      await tester.pump();
+      expect(nexts, 0, reason: 'too early');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<IgnorePointer>(foot).ignoring, isFalse);
+      await tester.tap(find.text('Next painting'));
+      await tester.pump();
+      expect(nexts, 1);
     });
 
     testWidgets('FS100-02 a double tap on Skip is one Skip', (tester) async {
@@ -252,9 +295,11 @@ void main() {
       final at = tester.getCenter(find.text(_skip));
       await tester.tapAt(at);
       await tester.pump(const Duration(milliseconds: 120));
+      // The second tap lands where "Play again" now is.
       await tester.tapAt(at);
       await tester.pump(const Duration(milliseconds: 120));
-      expect(_timeLine(), findsNothing, reason: 'the slide runs its 380 ms');
+      expect(_timeLine(), findsOneWidget);
+      expect(boardOf(tester).isComplete, isTrue, reason: 'nothing restarted');
       await frames(tester, 1500);
       expect(tester.takeException(), isNull);
       expect(_timeLine(), findsOneWidget);
@@ -263,7 +308,7 @@ void main() {
       expect(solved, hasLength(1));
     });
 
-    testWidgets('FS100-02 leaving the screen while the story slides is '
+    testWidgets('FS100-02 leaving the screen just after Skip is '
         'safe', (tester) async {
       await pumpVintage(tester, device: barsPortrait, save: almostSolved(3));
       await placeFirstHome(tester);

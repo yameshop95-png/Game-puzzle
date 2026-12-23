@@ -443,8 +443,15 @@ void main() {
         expect(boardOf(tester).isComplete, isTrue, reason: 'too early');
         expect(nexts, 0);
         expect(backs, 0);
-        // In: now they answer.
-        await tester.pump(VintageStoryPanel.footDelay);
+        // In: now they answer. After Skip that is 1.2 s
+        // after the press (they come at once, and "Play
+        // again" lies where Skip was); with reduced motion
+        // it is still 0.8 s.
+        await tester.pump(
+          reduceMotion
+              ? VintageStoryPanel.footDelay
+              : VintageStoryPanel.skipFootDelay,
+        );
         await tester.pump();
         expect(tester.widget<IgnorePointer>(foot).ignoring, isFalse);
         await tester.tap(find.text('Next painting'));
