@@ -14,6 +14,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_geometry.dart';
@@ -61,17 +62,45 @@ void main() {
   setUpAll(loadTestPicture);
 
   group('VMO-01 the numbers of the feel', () {
-    test('the pull is short, a little longer over a long way, and never '
-        'long', () {
-      expect(VintageFeel.pullTime(0), const Duration(milliseconds: 140));
-      expect(VintageFeel.pullTime(100), const Duration(milliseconds: 165));
-      expect(VintageFeel.pullTime(4000), const Duration(milliseconds: 240));
-      expect(VintageFeel.backTime(0), const Duration(milliseconds: 200));
-      expect(VintageFeel.backTime(100), const Duration(milliseconds: 230));
-      expect(VintageFeel.backTime(4000), const Duration(milliseconds: 340));
+    test('the snap into a cell is all but instant, a little longer over a '
+        'long way, and never long; a glide back takes its time', () {
+      // Limits, not the tuned values: the numbers are in
+      // VintageFeel, and PLAY-1 §2.6 leaves pinning them
+      // until they have been seen on a real phone. They
+      // can be tuned inside these limits without a
+      // change to this file.
+      final near = VintageFeel.pullTime(0);
+      final usual = VintageFeel.pullTime(60);
+      final far = VintageFeel.pullTime(4000);
+      expect(near, greaterThanOrEqualTo(_frame), reason: 'it is seen');
+      expect(
+        usual,
+        lessThanOrEqualTo(const Duration(milliseconds: 66)),
+        reason: 'a usual drop is seated within four frames',
+      );
+      expect(
+        far,
+        lessThanOrEqualTo(const Duration(milliseconds: 120)),
+        reason: 'never long',
+      );
+      expect(near, lessThanOrEqualTo(usual));
+      expect(usual, lessThanOrEqualTo(far));
+      expect(
+        VintageFeel.pullHeadStart,
+        lessThan(near),
+        reason: 'the first frame is not yet the landing',
+      );
+      expect(VintageFeel.pullHeadStart, lessThanOrEqualTo(_frame));
+
+      final backNear = VintageFeel.backTime(0);
+      final backFar = VintageFeel.backTime(4000);
+      expect(backNear, greaterThan(far), reason: 'slower than any snap');
+      expect(backNear, lessThanOrEqualTo(VintageFeel.backTime(100)));
+      expect(VintageFeel.backTime(100), lessThanOrEqualTo(backFar));
+      expect(backFar, lessThanOrEqualTo(const Duration(milliseconds: 400)));
     });
 
-    test('the pull starts strong, lands softly and never runs past the '
+    test('the snap starts strong, lands softly and never runs past the '
         'cell', () {
       const curve = VintageFeel.pullCurve;
       // More than half of the way in the first fifth of
@@ -89,12 +118,12 @@ void main() {
   });
 
   group('VMO-02 a piece in the air', () {
-    test('a glide is first shown at its start, however late the frame, '
-        'and a late frame moves it on by 32 ms at most', () {
+    test('a glide back is first shown at its start, however late the '
+        'frame, and a late frame moves it on by 32 ms at most', () {
       const from = PieceLook(centre: Offset(300, 100), lift: 6);
       const to = PieceLook(centre: Offset(100, 100));
       final motion = VintageMotion()
-        ..glide(7, from: from, to: () => to, kind: GlideKind.pull);
+        ..glide(7, from: from, to: () => to, kind: GlideKind.back);
       expect(motion.moving, isTrue);
       expect(motion.gliding, <int>{7});
       expect(motion.advance(const Duration(milliseconds: 500)), isFalse);
@@ -103,7 +132,7 @@ void main() {
       motion.advance(const Duration(milliseconds: 500));
       final late = motion.glideLook(7)!.centre.dx;
       final onTime = VintageMotion()
-        ..glide(7, from: from, to: () => to, kind: GlideKind.pull)
+        ..glide(7, from: from, to: () => to, kind: GlideKind.back)
         ..advance(Duration.zero)
         ..advance(const Duration(milliseconds: 32));
       expect(late, onTime.glideLook(7)!.centre.dx);
@@ -111,22 +140,28 @@ void main() {
       expect(late, greaterThan(100));
     });
 
-    test('a pull arrives, presses once and is done; its landing is '
-        'reported once', () {
+    test('a snap into a cell is most of the way there in its first frame, '
+        'is seated when its time is up, and does nothing after: no press, '
+        'no bounce', () {
       const to = PieceLook(centre: Offset(100, 100));
       final motion = VintageMotion()
         ..glide(
           3,
-          from: const PieceLook(centre: Offset(100, 180), lift: 6),
+          from: const PieceLook(centre: Offset(100, 160), lift: 6),
           to: () => to,
           kind: GlideKind.pull,
-        )
-        ..advance(Duration.zero);
-      final length = VintageFeel.pullTime(80);
+        );
+      final length = VintageFeel.pullTime(60);
+      // The first frame, whatever time it took: the piece
+      // is already 16 ms into its snap.
+      expect(motion.advance(const Duration(milliseconds: 500)), isFalse);
+      final first = motion.glideLook(3)!;
+      var lastDistance = (first.centre - to.centre).distance;
+      expect(lastDistance, lessThan(60 * 0.5), reason: 'more than half-way');
+      expect(lastDistance, greaterThan(0));
+      expect(first.lift, lessThan(6), reason: 'coming down flat');
       var landings = 0;
-      var smallest = 1.0;
-      var elapsed = Duration.zero;
-      var lastDistance = 80.0;
+      var elapsed = VintageFeel.pullHeadStart;
       while (motion.isGliding(3)) {
         if (motion.advance(const Duration(milliseconds: 8))) landings++;
         elapsed += const Duration(milliseconds: 8);
@@ -135,20 +170,33 @@ void main() {
         final distance = (look.centre - to.centre).distance;
         expect(distance, lessThanOrEqualTo(lastDistance + 1e-9));
         lastDistance = distance;
-        expect(look.scale, lessThanOrEqualTo(1 + 1e-9), reason: 'no bounce');
-        if (look.scale < smallest) smallest = look.scale;
+        expect(look.scale, 1, reason: 'never smaller, never bigger');
       }
       expect(landings, 1);
-      expect(elapsed, greaterThanOrEqualTo(length + VintageFeel.press));
-      expect(
-        elapsed,
-        lessThanOrEqualTo(
-          length + VintageFeel.press + const Duration(milliseconds: 8),
-        ),
-      );
-      expect(smallest, closeTo(1 - VintageFeel.pressDepth, 0.005));
+      expect(elapsed, greaterThanOrEqualTo(length));
+      expect(elapsed, lessThan(length + const Duration(milliseconds: 8)));
       expect(motion.moving, isFalse);
       expect(motion.gliding, isEmpty);
+    });
+
+    test('a snap lands where its cell is now, when the cell moves under '
+        'it', () {
+      var cell = const Offset(100, 100);
+      final motion = VintageMotion()
+        ..glide(
+          3,
+          from: const PieceLook(centre: Offset(100, 400), lift: 6),
+          to: () => PieceLook(centre: cell),
+          kind: GlideKind.pull,
+        )
+        ..advance(Duration.zero);
+      // The board's sheet moves on (the puzzle is done).
+      cell = const Offset(60, 80);
+      for (var step = 0; step < 12; step++) {
+        motion.advance(const Duration(milliseconds: 8));
+      }
+      expect(motion.isGliding(3), isTrue);
+      expect((motion.glideLook(3)!.centre - cell).distance, lessThan(1));
     });
 
     test('a glide back takes its time and has no press', () {
@@ -264,6 +312,16 @@ void main() {
         final boardRender = _render(tester, 'vintage-board-painter');
         final trayRender = _render(tester, 'vintage-tray-painter');
         final sheetRender = _render(tester, 'vintage-motion-painter');
+        // Each of the three is a sheet of its own: without
+        // that, painting one would paint the others too,
+        // and the checks below could not tell.
+        for (final sheetOfItsOwn in <RenderObject>[
+          boardRender,
+          trayRender,
+          sheetRender,
+        ]) {
+          expect(sheetOfItsOwn.parent, isA<RenderRepaintBoundary>());
+        }
         final end = fingerFor(layout, cellCentre(layout, const CellPos(2, 2)));
         for (var step = 1; step <= 12; step++) {
           final finger = Offset.lerp(start, end, step / 12)!;
@@ -291,10 +349,12 @@ void main() {
   });
 
   group('VMO-11 let go over a cell: the board has the piece at once, the '
-      'eye sees it pulled in', () {
+      'eye sees it snap in', () {
     for (final device in _devices) {
-      testWidgets('VMO-11 ${device.name}: strong at first, never away from '
-          'the cell, a small press, and there in time', (tester) async {
+      testWidgets('VMO-11 ${device.name}: most of the way in the first frame, '
+          'never away from the cell, seated within a few frames', (
+        tester,
+      ) async {
         final dao = FakeDao();
         final sound = SoundRecorder();
         await pumpVintage(tester, device: device, dao: dao, sound: sound);
@@ -318,28 +378,24 @@ void main() {
         expect(board.positionOf(piece), home);
         expect(sound.places, 1);
 
+        // The eye, in the first frame after the release:
+        // the piece is still in the air, but it does not
+        // stand where it was let go. It is most of the way
+        // to the middle of its cell and coming down flat.
         await tester.pump();
-        // The eye: the piece is still where it was let go.
         expect(motionOf(tester).gliding, <int>{piece});
         expect(boardPainter(tester).gliding, <int>{
           piece,
         }, reason: 'not drawn on the board yet');
-        expect((_inAir(tester, piece)!.centre - drop).distance, lessThan(0.01));
+        final first = _inAir(tester, piece)!;
+        var last = (first.centre - homeRect.center).distance;
+        expect(last, lessThan(way * 0.5), reason: 'more than half of the way');
+        expect(last, greaterThan(0));
+        expect(first.lift, lessThan(VintageFeel.heldLift));
 
-        // Pulled in, strongly at first.
-        await tester.pump(_frame);
-        await tester.pump(_frame);
-        await tester.pump(_frame);
-        var last = (_inAir(tester, piece)!.centre - homeRect.center).distance;
-        expect(
-          last,
-          lessThan(way * 0.5),
-          reason: 'more than half of the way in three frames',
-        );
-
-        // Never away from the cell; a press as it seats.
-        var frames = 3;
-        var smallest = 1.0;
+        // Never away from the cell, and seated in a few
+        // frames: a snap, not a slide.
+        var frames = 1;
         while (motionOf(tester).isGliding(piece)) {
           await tester.pump(_frame);
           frames++;
@@ -348,12 +404,11 @@ void main() {
           final distance = (look.centre - homeRect.center).distance;
           expect(distance, lessThanOrEqualTo(last + 1e-6));
           last = distance;
-          if (distance < 0.01 && look.scale < smallest) smallest = look.scale;
         }
-        final whole = VintageFeel.pullTime(way) + VintageFeel.press;
-        expect(frames * 16, lessThanOrEqualTo(whole.inMilliseconds + 32));
-        expect(smallest, lessThan(1), reason: 'the press');
-        expect(smallest, greaterThan(1 - VintageFeel.pressDepth - 0.001));
+        final whole = VintageFeel.pullTime(way).inMilliseconds;
+        expect(whole, lessThanOrEqualTo(66), reason: 'a drop inside its cell');
+        expect(frames * 16, lessThan(whole + 18));
+        expect(frames, lessThanOrEqualTo(5));
 
         // Landed: the board draws it, nothing is in the air.
         await tester.pump();
@@ -550,13 +605,19 @@ void main() {
         await gesture.up();
         expect(board.positionOf(piece), home);
         await tester.pump();
-        // It is pulled in from where it was drawn: its slot.
+        // It snaps in from where the eye last saw it, its
+        // slot: in the first frame it is on the straight
+        // way from there to the cell, and still wears part
+        // of the tray's pale edge.
         final look = _inAir(tester, piece)!;
+        final cell = cellCentre(layout, home);
         expect(
-          (look.centre - start).distance,
-          lessThan(layout.pieceCore),
-          reason: 'starts where the eye last saw it',
+          (look.centre - start).distance + (cell - look.centre).distance,
+          closeTo((cell - start).distance, 0.01),
+          reason: 'on the straight way from its slot',
         );
+        expect((look.centre - cell).distance, greaterThan(0));
+        expect(look.trayEdge, inExclusiveRange(0, 1));
         await settleMotion(tester);
         expect(boardPainter(tester).gliding, isEmpty);
       });
@@ -742,9 +803,18 @@ void main() {
         expect(board.positionOf(piece), home);
         expect(sound.places, 1);
         expect(motionOf(tester).gliding, <int>{piece});
+        // First frame: on the straight way from its slot to
+        // the cell, and still part tray piece.
         final first = _inAir(tester, piece)!;
-        expect((first.centre - slot.center).distance, lessThan(0.01));
-        expect(first.trayEdge, 1);
+        final cell = cellCentre(liveLayout(tester), home);
+        expect(
+          (first.centre - slot.center).distance +
+              (cell - first.centre).distance,
+          closeTo((cell - slot.center).distance, 0.01),
+        );
+        expect((first.centre - slot.center).distance, greaterThan(0));
+        expect((first.centre - cell).distance, greaterThan(0));
+        expect(first.trayEdge, inExclusiveRange(0, 1));
         await settleMotion(tester);
         expect(boardPainter(tester).gliding, isEmpty);
         expect(boardPainter(tester).selectedPieceId, isNull);
@@ -777,7 +847,7 @@ void main() {
 
   group('VMO-19 the last piece', () {
     testWidgets('VMO-19 the finish starts when the finger lets go; the '
-        'piece is pulled onto the board as the board moves away', (
+        'piece snaps onto the board, which then moves aside with it', (
       tester,
     ) async {
       final sound = SoundRecorder();
@@ -802,23 +872,16 @@ void main() {
       expect(sound.completions, 1);
       await tester.pump();
       expect(motionOf(tester).gliding, <int>{piece});
-      // Into the press: the piece sits on the cell where
-      // the board's sheet is in that frame.
-      final pull = VintageFeel.pullTime(
-        (const Offset(20, 14)).distance,
-      ).inMilliseconds;
-      for (var t = 0; t < pull + 32; t += 16) {
-        await tester.pump(_frame);
-      }
-      final painter = motionPainter(tester);
-      expect(painter.matNow, isNot(layout.matRect), reason: 'the sheet moved');
-      final look = _inAir(tester, piece)!;
-      final cellNow = painter
-          .onScreen(PieceLook(centre: homeRect.center, onBoard: true))
-          .centre;
-      expect((look.centre - cellNow).distance, lessThan(0.01));
+      // A few frames later it is the board's to draw, and
+      // the board's sheet is on its way aside.
       await settleMotion(tester);
       expect(boardPainter(tester).gliding, isEmpty);
+      await frames(tester, 200);
+      expect(
+        boardPainter(tester).matNow,
+        isNot(layout.matRect),
+        reason: 'the sheet moved',
+      );
       await settleFinish(tester);
       expect(motionPainter(tester).piecesNow, isEmpty);
       expect(sound.completions, 1);
@@ -878,5 +941,52 @@ void main() {
       await settleMotion(tester);
       expect(trayPainter(tester).gliding, isEmpty);
     });
+  });
+
+  group('VMO-21 the menu is opened while a finger holds a piece', () {
+    for (final device in _devices) {
+      testWidgets('VMO-21 ${device.name}: the piece goes back to where it '
+          'lay, nothing is placed, sounded or saved, and the finger that '
+          'held it does nothing when it lifts', (tester) async {
+        final dao = FakeDao();
+        final sound = SoundRecorder();
+        await pumpVintage(tester, device: device, dao: dao, sound: sound);
+        final layout = liveLayout(tester);
+        final board = boardOf(tester);
+        final before = trayOf(tester).toList();
+        final piece = before.first;
+        final gesture = await liftFromTray(tester, 0);
+        await gesture.moveTo(
+          fingerFor(layout, cellCentre(layout, board.homeOf(piece))),
+        );
+        await settleMotion(tester);
+        expect(motionPainter(tester).dragPieceId, piece);
+        expect(motionPainter(tester).dragTarget, board.homeOf(piece));
+
+        // A second finger presses the menu key.
+        await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('vintage-menu-restart')),
+          findsOneWidget,
+          reason: 'the menu is open',
+        );
+        // Let go of, with no cell outlined, on its way back.
+        expect(motionPainter(tester).dragPieceId, isNull);
+        expect(motionPainter(tester).dragTarget, isNull);
+        expect(motionOf(tester).gliding, <int>{piece});
+        await settleMotion(tester);
+
+        // The first finger lifts, still over the cell.
+        await gesture.up();
+        await tester.pump();
+        await settleMotion(tester);
+        expect(board.isPlaced(piece), isFalse);
+        expect(trayOf(tester), before);
+        await flushSaves(tester);
+        expect(sound.places, 0);
+        expect(dao.log, isEmpty);
+      });
+    }
   });
 }
