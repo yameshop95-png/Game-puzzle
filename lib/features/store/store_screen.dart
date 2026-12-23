@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/entitlement_service.dart';
+import '../../services/purchase_reconcile.dart';
 import '../../services/store_service.dart';
 
 /// The store screen (contract S3-02, SA-ST-5):
@@ -13,11 +14,16 @@ import '../../services/store_service.dart';
 /// arrive through the constructor and the shell
 /// does the wiring (SA-ST-8).
 ///
-/// Outcomes (SA-ST-6): a purchase keeps the user
-/// on this screen — the card flips to Owned with
-/// a confirmation; a cancellation is silent; a
-/// failure and a pending payment each get their
-/// pinned message.
+/// Outcomes (SA-ST-6, as amended by the audit-A
+/// erratum): a purchase keeps the user on this
+/// screen — the card flips to Owned with a
+/// confirmation; a cancellation is silent; a
+/// pending payment gets its pinned message; and a
+/// failure is reconciled against the entitlement
+/// first (see purchase_reconcile.dart) — Owned
+/// with the completion message when the payment
+/// did land, the pinned failure message only when
+/// it did not.
 ///
 /// Restore (contract S3-03, SA-SR-1/2/3): a
 /// TextButton labelled exactly "Restore" sits
@@ -51,7 +57,7 @@ class StoreScreen extends StatefulWidget {
   State<StoreScreen> createState() => _StoreScreenState();
 }
 
-class _StoreScreenState extends State<StoreScreen> {
+class _StoreScreenState extends State<StoreScreen> with WidgetsBindingObserver {
   bool _loading = true;
   bool _owned = false;
   bool _busy = false;
@@ -60,7 +66,37 @@ class _StoreScreenState extends State<StoreScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// A pending payment can complete while this screen stays open;
+  /// re-check the entitlement when the app comes back to the
+  /// foreground so the card can flip to Owned on its own
+  /// (audit 22/12/2026, goi 4).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_owned && !_busy && !_loading) {
+      _recheckOwned();
+    }
+  }
+
+  Future<void> _recheckOwned() async {
+    final owned = await widget.entitlementService.hasEntitlement(
+      widget.entitlementId,
+    );
+    if (!mounted) return;
+    if (owned) {
+      setState(() {
+        _owned = true;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -89,25 +125,24 @@ class _StoreScreenState extends State<StoreScreen> {
     });
     final outcome = await widget.storeService.purchase(widget.productId);
     if (!mounted) return;
+    // Play may have taken the payment while the SDK call failed:
+    // reconcile against the entitlement before reporting the
+    // outcome — the shared road both store surfaces use
+    // (audit 22/12/2026, goi 4; Fable 7961809459 item 1).
+    final owned = await purchaseOutcomeOwned(
+      outcome: outcome,
+      entitlementService: widget.entitlementService,
+      entitlementId: widget.entitlementId,
+    );
+    if (!mounted) return;
     setState(() {
       _busy = false;
-      if (outcome == PurchaseOutcome.purchased) {
+      if (owned) {
         _owned = true;
       }
     });
-    switch (outcome) {
-      case PurchaseOutcome.purchased:
-        _showMessage('Purchase complete.');
-      case PurchaseOutcome.failed:
-        _showMessage('Purchase failed. Check your connection and try again.');
-      case PurchaseOutcome.pending:
-        _showMessage(
-          'Payment pending. The pack unlocks when payment completes.',
-        );
-      case PurchaseOutcome.cancelled:
-        // Silent by design (contract S3-02, Phu 1).
-        break;
-    }
+    final message = purchaseOutcomeMessage(outcome, owned: owned);
+    if (message != null) _showMessage(message);
   }
 
   Future<void> _restore() async {
