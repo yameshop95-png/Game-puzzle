@@ -117,6 +117,30 @@ const PuzzleAsset testAsset = PuzzleAsset(
   creator: 'Frederic Edwin Church',
   institution: 'National Gallery of Art',
   creationYearText: '1857',
+  // Played on the square of the mock (`focal_crop`,
+  // the 71 paintings that keep it). The board of a
+  // painting played at its own shape has tests of its
+  // own, on [fullAsset].
+  jigsawFraming: JigsawFraming.focalCrop,
+);
+
+/// The same painting played at its own shape: a `full`
+/// painting (no `jigsaw_framing` in the manifest), whose
+/// board takes the picture's shape up to 1.5 either way
+/// (chat, 23 Dec 2026: "Đúng cả hai").
+const PuzzleAsset fullAsset = PuzzleAsset(
+  id: 'landmarks_1_24',
+  theme: 'landmarks',
+  level: 1,
+  title: 'Niagara',
+  textEn:
+      'Frederic Edwin Church painted Niagara in 1857 from the '
+      'Canadian side of the Horseshoe Falls.',
+  playPath: 'packs/landmarks/1/landmarks_1_24/play.webp',
+  thumbPath: 'packs/landmarks/1/landmarks_1_24/thumb.webp',
+  creator: 'Frederic Edwin Church',
+  institution: 'National Gallery of Art',
+  creationYearText: '1857',
 );
 
 /// An image provider a test controls: it has a picture
@@ -526,15 +550,15 @@ VintageCountBadge badge(WidgetTester tester) =>
     );
 
 Offset cellCentre(VintageLayout layout, CellPos pos) => Offset(
-  layout.boardRect.left + layout.cell * (pos.col + 0.5),
-  layout.boardRect.top + layout.cell * (pos.row + 0.5),
+  layout.boardRect.left + layout.cellWidth * (pos.col + 0.5),
+  layout.boardRect.top + layout.cellHeight * (pos.row + 0.5),
 );
 
 Rect cellRect(VintageLayout layout, CellPos pos) => Rect.fromLTWH(
-  layout.boardRect.left + layout.cell * pos.col,
-  layout.boardRect.top + layout.cell * pos.row,
-  layout.cell,
-  layout.cell,
+  layout.boardRect.left + layout.cellWidth * pos.col,
+  layout.boardRect.top + layout.cellHeight * pos.row,
+  layout.cellWidth,
+  layout.cellHeight,
 );
 
 /// Where slot [index] of the tray is on screen now.
