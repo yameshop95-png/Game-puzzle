@@ -49,10 +49,11 @@ const isOpen = p => !p.mp && (S.pack || p.pos <= FREE);
 const roomOf = id => ROOMS.findIndex(r => r.id === D[id].theme);
 const S = { room: roomOf(NOW), pack: false, view: NOW };
 const shortTitle = id => (PK[id] && PK[id].short) || D[id].title;
-/* labels: the full name where it fits two lines, else the name up to its natural break (never an ellipsis);
-   the story page and the view screen always carry the full name */
-const labelTitle = id => D[id].title.length <= 44 ? D[id].title : shortTitle(id);
-/* catalogue number: room order x 25 + place in the room (the draft's numbering, not the manifest's) */
+/* labels carry the whole name everywhere (answer of 23/12, 23:32): a long name wraps to more, smaller lines and is
+   never shortened or cut; fitTitle and fitName keep it clear of the frame, board, buttons and fox */
+const labelTitle = id => D[id].title;
+/* catalogue number: room order x 25 + place in the room (the draft's numbering, not the manifest's). The number
+   belongs to the slot, not the painting: a replacement painting put in the same place takes the same number */
 const catNo = id => roomOf(id) * 25 + D[id].pos;
 const sizeBy = (el, t, steps) => { el.style.fontSize = ''; for (const [n, px] of steps) if (t.length > n) el.style.fontSize = px + 'px'; };
 const maker = id => String(D[id].creator || '').replace(/\s*\(.*\)\s*$/, '');
@@ -65,24 +66,27 @@ function firstPick() {
 
 /* ---------- jigsaw geometry (tab as in piece_path.dart: depth .20, head .32, neck .18 of the cell) ---------- */
 function rng(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
-function edge(c, len, s) {
+/* one edge of true length len; the knob is sized by u (PLAY-1 §2.5: u = sqrt(cellW * cellH)) and sits at the edge's
+   true centre. For a square cell u = len, which gives exactly the old shape (neck .41/.59, control points .28/.34). */
+function edge(c, len, s, u = len) {
   if (!s) { c.lineTo(len, 0); return; }
-  const d = -s * len;
-  c.lineTo(len * .41, 0);
-  c.bezierCurveTo(len * .28, d * .05, len * .34, d * .20, len * .5, d * .20);
-  c.bezierCurveTo(len * .66, d * .20, len * .72, d * .05, len * .59, 0);
+  const d = -s * u, m = len / 2;
+  c.lineTo(m - u * .09, 0);
+  c.bezierCurveTo(m - u * .22, d * .05, m - u * .16, d * .20, m, d * .20);
+  c.bezierCurveTo(m + u * .16, d * .20, m + u * .22, d * .05, m + u * .09, 0);
   c.lineTo(len, 0);
 }
-function piecePath(ctx, s, t, sy = s) {   /* sy: a rectangular cell scales the outline per axis */
-  const pts = [];
+function piecePath(ctx, s, t, sy = s) {   /* s x sy cell; knobs keep one size on all four sides (u), not stretched per axis */
+  const pts = [], u = Math.sqrt(s * sy);
   const rec = { lineTo: (x, y) => pts.push(['L', x, y]), bezierCurveTo: (a, b, c, d, e, f) => pts.push(['C', a, b, c, d, e, f]) };
-  const run = (x0, y0, ang, sd) => { const st = pts.length; edge(rec, 1, sd); const c = Math.cos(ang), sn = Math.sin(ang);
+  const run = (x0, y0, ang, sd, len) => { const st = pts.length; edge(rec, len, sd, u); const c = Math.cos(ang), sn = Math.sin(ang);
     for (let i = st; i < pts.length; i++) { const p = pts[i]; for (let j = 1; j < p.length; j += 2) { const x = p[j], y = p[j + 1]; p[j] = x0 + x * c - y * sn; p[j + 1] = y0 + x * sn + y * c; } } };
-  run(0, 0, 0, t.t); run(1, 0, Math.PI / 2, t.r); run(1, 1, Math.PI, t.b); run(0, 1, -Math.PI / 2, t.l);
+  run(0, 0, 0, t.t, s); run(s, 0, Math.PI / 2, t.r, sy); run(s, sy, Math.PI, t.b, s); run(0, sy, -Math.PI / 2, t.l, sy);
   ctx.beginPath(); ctx.moveTo(0, 0);
-  for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1] * s, p[2] * sy) : ctx.bezierCurveTo(p[1] * s, p[2] * sy, p[3] * s, p[4] * sy, p[5] * s, p[6] * sy);
+  for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1], p[2]) : ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
   ctx.closePath();
 }
+window.PF_PIECE = piecePath;   /* read-only hook for tools/t10_knob.js, which measures the knobs */
 
 /* ---------- HOME: the painting as a framed puzzle under two stage lights ---------- */
 const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
@@ -106,18 +110,35 @@ function setNow(id) {
   try { localStorage.setItem(TURN_KEY, id); } catch (e) { /* no storage: the next open starts anywhere */ }
   return loaded(heroImg);
 }
-/* the label is narrow: a long title steps down in size until it takes no more room than two lines at full size
-   (a very long one may then sit on three smaller lines) */
+/* the label is narrow: a long title steps down in size until it takes no more room than two lines at full size;
+   a very long whole name then takes more, smaller lines (down to 12 px), but the label never rises over the frame */
 function fitTitle() {
-  const t = $('#h-title'); t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.style.display = 'block';
+  const t = $('#h-title'), lab = t.closest('.lab');
+  t.style.fontSize = ''; t.style.fontWeight = ''; t.style.letterSpacing = ''; t.style.webkitLineClamp = ''; t.style.display = 'block'; lab.classList.remove('tight');
   const cs = getComputedStyle(t), max = parseFloat(cs.fontSize) || 27, room = 2 * parseFloat(cs.lineHeight) + 1.5;
-  let fs = max; const over = () => t.scrollWidth > t.clientWidth + 1 || t.offsetHeight > room;
-  while (fs > 15 && t.clientWidth && over()) { fs -= 1; t.style.fontSize = fs + 'px'; }
-  t.style.display = '';   /* no line limit: a long name takes a third smaller line rather than an ellipsis */
+  const wide = () => t.scrollWidth > t.clientWidth + 1;
+  const ar = document.querySelector('#home .archive'), lc = getComputedStyle(lab);   /* the label sits in the band between the frame and the archive strip; it must stay inside it */
+  /* layout positions inside the table (whose top is the frame's bottom), so a running ink-in transform cannot fool it */
+  const onFrame = () => { const top = lab.offsetTop + parseFloat(lc.paddingTop), bot = lab.offsetTop + lab.offsetHeight - parseFloat(lc.paddingBottom);
+    return top < 4 || (!!ar && bot > ar.offsetTop - 4); };
+  let fs = max;
+  while (fs > 15 && t.clientWidth && (wide() || t.offsetHeight > room)) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  if (t.clientWidth && (wide() || onFrame())) { t.style.fontWeight = '700'; t.style.letterSpacing = '0'; }   /* below 15 px the heaviest cut fills in; a lighter cut stays readable */
+  while (fs > 13 && t.clientWidth && (wide() || onFrame())) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  if (t.clientWidth && onFrame()) lab.classList.add('tight');   /* the two longest names: the label's own gaps close up a little first */
+  while (fs > 12 && t.clientWidth && (wide() || onFrame())) { fs -= 1; t.style.fontSize = fs + 'px'; }
+  t.style.display = '';   /* no line limit and no ellipsis */
 }
-/* the play header: one line, stepping down in size; still too long at 15 px, two lines (never an ellipsis) */
-function fitName() { const b = $('#p-name'); b.classList.remove('wrap'); b.style.fontSize = ''; let fs = 21; while (fs > 15 && b.clientWidth && b.scrollWidth > b.clientWidth + 1) { fs -= 1; b.style.fontSize = fs + 'px'; }
-  if (b.clientWidth && b.scrollWidth > b.clientWidth + 1) b.classList.add('wrap'); }   /* still too long at 15 px: two lines, never an ellipsis */
+/* the play header carries the whole name: one line, stepping down to 15 px; still too long, it wraps and steps down
+   (to 12 px) until the name and its line fit between Back and Restart and above the board's frame (never an ellipsis) */
+function fitName() {
+  const b = $('#p-name'), box = $('#p-title'), G = P.G, maxH = G ? G.matY - 4 - G.st : 84;
+  b.classList.remove('wrap'); b.style.fontSize = ''; let fs = 21; const wide = () => b.scrollWidth > b.clientWidth + 1;
+  while (fs > 15 && b.clientWidth && wide()) { fs -= 1; b.style.fontSize = fs + 'px'; }
+  if (!b.clientWidth || !wide()) return;
+  b.classList.add('wrap'); fs = 15; b.style.fontSize = fs + 'px';
+  while (fs > 12 && box.scrollHeight > maxH) { fs -= 1; b.style.fontSize = fs + 'px'; }
+}
 let HG = null, GAP = null, HT = null;
 function heroGeom() {
   const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : 10, iw = W - 2 * F, cell = iw / cols;
@@ -379,7 +400,7 @@ function geom() {
 }
 function layoutPlay() {
   const G = P.G = geom();
-  put($('#p-title'), 52, G.st, G.W - 104, 52); fitName();
+  put($('#p-title'), 52, G.st, G.W - 104); $('#p-title').style.height = ''; fitName();   /* at least 52 high; a long whole name grows it downward, never past the board's frame */
   put($('#p-back'), 4, G.st + 2); put($('#p-restart'), G.W - 8 - 48 + 4, G.st + 2);
   put($('#mat'), G.matX, G.matY, G.matW, G.matH);
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();

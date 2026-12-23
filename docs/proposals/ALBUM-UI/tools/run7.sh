@@ -5,7 +5,7 @@ B="$1"; O="$2"; LOG="$3"; mkdir -p "$O"; cd "$(dirname "$0")"
 run() { # name url wait script
   xvfb-run -a /usr/bin/python3.12 shot.py "$2" 440 821 "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
   local e; e=$(grep -cE "jsErr|JS ERROR|TypeError|ReferenceError" "$O/$1.log")
-  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
+  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|T8[A-Z]*|T9[A-Z]*|T10[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
 }
 S5="$(cat seam5.js; echo ';')"
 run flow   "$B?still=1&pick=8"                 27000 "$(cat flow7.js)"
@@ -37,6 +37,10 @@ run size4  "$B?s=play&pick=4&pack=1"           2000  "window.__sel=['#mat','#boa
 # identity documents (commit 6fac6f8): no name cut with an ellipsis, a catalogue number on each label, the framed board
 for k in 1 2 3 4 5 6 7 8 9 10; do run "label$k" "$B?s=play&place=10&pick=$k&pack=1" 4200 "$(cat t8_label.js)"; done
 for k in 1 2 3 4 5 6 7 8 9 10; do run "home$k" "$B?still=1&pick=$k" 2600 "$(cat t8_home.js)"; done
+run long    "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)"
+run longl   "$B?still=1&pick=1"                   5600 "$(cat t8_long.js)"
+run longd   "$B?still=1&pick=1&pack=1&skin=dark"  5600 "$(cat t8_long.js)"
+for k in 4 5 8; do run "knob$k" "$B?s=play&pick=$k&pack=1" 1600 "$(cat t10_knob.js)"; done
 run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js)"
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
 run set     "$B?s=play&place=3&pick=1&pack=1"            2400 "$(cat t9_settings.js)"

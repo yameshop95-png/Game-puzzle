@@ -56,6 +56,13 @@ design (issue #2, comment 7991472667) không cần Paul quyết. Mục 13 kê t�
 nằm trong tệp của Paul để nguyên, và năm câu hỏi chờ Paul. Cả hai câu là lời trong chat, chưa phải
 quyết định của Paul.
 
+**Năm câu hỏi của bản soát `54646e9` (commit thứ mười).** Lúc 23:32 ngày 23/12, năm câu được đưa ra
+trong chat, mỗi câu kèm một gợi ý, và câu trả lời là "Theo hết gợi ý". Tài khoản dùng chung nên bên
+dựng nháp không biết ai bấm; đây là lời trong chat, chưa phải §0 của Paul. Commit thứ mười dựng ba câu:
+tên tranh luôn hiện đủ ở mọi màn, tên dài xuống dòng và nhỏ lại, không rút gọn (câu 1); số "No. N"
+giữ cố định theo chỗ treo (câu 2); tai mảnh trên ô chữ nhật theo công thức của PLAY-1 §2.5 (câu 5).
+Câu 3 (khung bàn trên nền tối) và câu 4 (trần 1,50 với tranh dọc) giữ như cũ. Mục 13 ghi từng câu.
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -198,6 +205,10 @@ painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chún
 |---|
 | ![](ALBUM-UI/anh/17-hop-restart-va-settings.jpg) |
 
+| Tên đầy đủ dài nhất cả bộ (145 ký tự, đặt thử lên tờ sóng của Hokusai): màn chính sáng và tối, thanh trên màn chơi sáng và tối (440×821) | Tai mảnh theo PLAY-1 §2.5 trên bàn ngang và bàn dọc (440×821) |
+|---|---|
+| ![](ALBUM-UI/anh/18-ten-day-du-dai-nhat.jpg) | ![](ALBUM-UI/anh/19-tai-manh-o-chu-nhat.jpg) |
+
 | Các cỡ màn khác (375×667, 360×740, 430×932) | Vòng 3: menu, lùi ra phòng tranh | Vòng 3: phòng tranh và thanh chủ đề | Vòng 3: mảnh tự lật |
 |---|---|---|---|
 | ![](ALBUM-UI/anh/05-co-man-khac.jpg) | ![](ALBUM-UI/anh/06-vong3-menu-va-chuyen-sang-phong-tranh.jpg) | ![](ALBUM-UI/anh/07-vong3-phong-tranh-thanh-chu-de.jpg) | ![](ALBUM-UI/anh/08-vong3-manh-tu-lat-khi-dung-yen.jpg) |
@@ -331,8 +342,10 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      nhận của phòng build trên issue #2, tranh dài quá 1,5 sẽ được cắt nhẹ ở khâu sản xuất nội dung.
      Trong mười bức, không bức nào dài quá 1,5.
    - Bản dựng thử từ commit thứ sáu: bốn bức tỉ lệ gốc (`a1p18`, `space_1_11`, `maps_1_21`,
-     `maps_1_16`) chơi trên bàn chữ nhật cả bản in, lưới g×g ô chữ nhật; tai mảnh theo cạnh ô của
-     từng trục; mảnh trong khay giữ hình ô (CROP-1 §2.4 mục 1, 2, 5). `prep4.py` cắt bàn theo trần
+     `maps_1_16`) chơi trên bàn chữ nhật cả bản in, lưới g×g ô chữ nhật; mảnh trong khay giữ hình ô
+     (CROP-1 §2.4 mục 1, 2, 5). Tai mảnh: tới commit thứ chín co theo từng trục; từ commit thứ mười
+     theo PLAY-1 §2.5 (§0.2(e)): `u = căn(rộng ô × cao ô)`, tai sâu `0,20u` ở cả bốn cạnh, tâm tai ở
+     giữa cạnh thật, như PR #205 đang đổi theo (câu 5, mục 13). Ô vuông thì hình mảnh không đổi. `prep4.py` cắt bàn theo trần
      1,5 nếu cần và ghi vào `js/picks.js` hình bản in (`ar`), hình bàn (`bar`) và chỗ bàn nằm trong
      bản in (`crop`). Màn hoàn thành của cả mười bức hiện cả bản in (`tools/t7_full.js` đo hình dạng
      và vị trí, mục 7). Tờ hoàng đạo `space_1_11` nay chơi và hoàn thành với đủ đầu giám mục và đầu
@@ -515,12 +528,14 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     trên 16 mảnh). Game thật cần luật: lúc đang ghép dở thì màn chính hiện bức đó hay bức tới
     lượt, và nhãn cùng nút Continue đi theo bức nào (liên quan điểm 6). Câu trả lời 7 (mục 11) thêm
     một trường hợp: Masterpiece đang ghép dở hiện ở màn chính để hỏi chơi tiếp.
-27. **Tên ngắn.** Từ commit thứ bảy không chỗ nào cắt tên bằng dấu "…". Màn xem tranh và bảng câu
-    chuyện dùng tên đầy đủ; tên dài ở bảng câu chuyện nhỏ lại và xuống dòng (ảnh 04 chụp trước commit
-    thứ bảy nên còn dấu "…"; ảnh 15 là bản hiện tại). Ở màn chính và thanh trên màn chơi, tên tới 44
-    ký tự hiện đủ; tên dài hơn dùng tên ngắn tới chỗ ngắt tự nhiên (bảng ở mục 6), không có dấu "…";
-    tên tác giả bỏ phần trong ngoặc. Bản soát `54646e9` hỏi cách này có tính là cắt không (mục 13,
-    F7 và câu 1): chờ Paul. Game thật cần quy tắc tên ngắn do người giữ nội dung duyệt.
+27. **Tên tranh.** Từ commit thứ mười, mọi màn hiện **tên đầy đủ** trong manifest, không rút gọn,
+    không dấu "…" (câu 1, mục 13). Tên dài xuống dòng và nhỏ lại: ở nhãn màn chính tới 12 px (dưới
+    15 px chữ dùng nét 700 thay 900 cho dễ đọc, và khoảng cách trong nhãn khít lại), nhãn luôn nằm
+    giữa khung tranh và dải Collection Archive, không đè con cáo; ở thanh trên màn chơi tới 12 px, khối
+    tên và dòng phụ lớn dần xuống dưới nhưng không chạm nút lùi, Restart hay khung bàn. Tên dài nhất
+    trong cả 125 bức (145 ký tự, `landscapes_1_10`) đã thử theo cách đó (mục 7). Ảnh 04 và ảnh 15 chụp
+    trước commit thứ mười. Tên tác giả vẫn bỏ phần trong ngoặc. Cột "Tên ngắn trên nhãn" ở mục 6 nay
+    chỉ còn dùng cho ô chọn tranh của thanh công cụ bản nháp, không hiện trong giao diện.
 28. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
 29. **Ba bức cùng của Hokusai** (sóng lớn, Phú Sĩ đỏ, gà trống). Muốn đa dạng hơn thì có dự bị.
 30. **Năm trong manifest không khớp câu chuyện, ở hai bức.** Số liệu có sẵn trên `main`, PR này
@@ -548,7 +563,10 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
 Tên, tác giả, năm chép từ `content/manifest.json` (`main` `01ab0ad`). "Vị trí" là thứ tự của bức
 trong chủ đề.
 
-| Lượt | Chủ đề | Tên trong manifest | Tên ngắn trên nhãn | Tác giả, năm | Vị trí | Mã |
+Từ commit thứ mười nhãn hiện tên trong manifest; cột "Tên ngắn" chỉ còn ở ô chọn tranh của thanh
+công cụ bản nháp (mục 5, điểm 27).
+
+| Lượt | Chủ đề | Tên trong manifest | Tên ngắn (thanh công cụ bản nháp) | Tác giả, năm | Vị trí | Mã |
 |---|---|---|---|---|---|---|
 | 1 | Landscapes | Under the Wave off Kanagawa (Kanagawa oki nami ura), or The Great Wave, from the series Thirty-six Views of Mount Fuji (Fugaku sanjūrokkei) | Under the Wave off Kanagawa | Katsushika Hokusai, 1820 | 13 | `landscapes_1_13` |
 | 2 | Animals | The Repast of the Lion | | Henri Rousseau, 1902 | 5 | `a1p5` |
@@ -573,6 +591,24 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
+
+**Chạy lại ở commit thứ mười (tên đầy đủ, số theo chỗ treo, tai mảnh theo PLAY-1 §2.5), trên đúng
+bản sao trong PR (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều qua: đường nét
+lúc hoàn thành lệch 0 ở mọi lưới, kể cả hai bàn chữ nhật; cỡ khung và bàn không đổi. Thêm hai kịch bản:
+
+- `tools/t8_long.js`: đặt tên dài nhất trong cả bộ (145 ký tự) lên bức đang hiện rồi đổi tranh bằng ô
+  chọn của bản nháp. Nhãn màn chính: đủ tên, 12 px nét 700, mọi dòng trong nhãn, nhãn nằm dưới khung
+  và trên dải Collection Archive, không đè con cáo, không dấu "…" (nền sáng, nền tối, tranh đã mua và
+  chưa mua). Bấm Continue: thanh trên màn chơi đủ tên, 15 px trên bốn dòng, không chạm nút lùi hay
+  Restart, khối tên kết thúc ở 127 còn khung bàn bắt đầu ở 136. Tranh chưa mua thì Continue là Store,
+  không vào màn chơi.
+- `tools/t10_knob.js`: vẽ một mảnh bốn tai ra ngoài bằng chính hàm vẽ mảnh của bản nháp và đo tai. Bàn
+  ngang 356×273 (ô 89,0×68,3, `u` 77,9): tai vươn 15,8 đến 16,0 ở cả bốn cạnh, đúng `0,20u` = 15,6 cộng
+  khử răng cưa; trước đây co theo trục là 13,7 trên dưới và 17,8 hai bên. Bàn dọc 275×356: 15,3 đến
+  16,0 (trước là 17,8 và 13,8). Bàn vuông 356×356: 18,0 cả bốn cạnh, như cũ.
+- `t8_label.js` và `t8_home.js` nay đòi tên đầy đủ ở cả mười bức. Tên sóng của Hokusai (139 ký tự):
+  nhãn màn chính 12 px, thanh trên 15 px bốn dòng; tờ Phú Sĩ đỏ (69 ký tự): nhãn 16 px, thanh trên
+  15 px hai dòng. Thanh trên của cả mười bức nằm trên khung bàn.
 
 **Chạy lại ở commit thứ chín (hộp Restart nền tối và bản soát `54646e9`), trên đúng bản sao trong PR
 (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ tám: đường nét
@@ -739,6 +775,8 @@ và thứ tư):
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
 - Hộp Restart nền tối mới có ở màn dọc; bản dựng thử không có màn ngang.
+- Tên rất dài ở 12 px trên nhãn màn chính mới xem trên máy tính; chưa xem trên điện thoại thật và với
+  chữ phóng to. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -759,19 +797,19 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ chín. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
   `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 17 tấm ảnh kiểm.
+- `ALBUM-UI/anh/`: 19 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
     chạy riêng được.
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
   - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
-    `t7_again.js`, `t8_label.js`, `t8_home.js`, `t9_settings.js`, `seam5.js`,
+    `t7_again.js`, `t8_label.js`, `t8_home.js`, `t8_long.js`, `t9_settings.js`, `t10_knob.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -877,7 +915,7 @@ trong chat lúc 19:07 ngày 23/12 ("Sửa cả ba"), chưa phải quyết địn
 
 | Yếu tố hoặc điều cấm | Bản dựng thử | Ghi chú cho Paul |
 |---|---|---|
-| 1. Nhãn tường: tên Fraunces, tác giả · năm, gạch đồng, số catalogue; không cắt cụt | Đã sửa: hết dấu ba chấm; thêm số "No. N" ở màn chính, màn chơi, màn hoàn thành, màn xem tranh | Số là cách đánh của bản nháp (thứ tự phòng × 25 + vị trí trong phòng), không lấy từ manifest. Ở màn chính số đứng chỗ số La Mã của phòng vì nhãn hẹp. Tên dài quá 44 ký tự ở màn chính và thanh trên dùng tên tới chỗ ngắt tự nhiên; Paul xem có tính là cắt không. |
+| 1. Nhãn tường: tên Fraunces, tác giả · năm, gạch đồng, số catalogue; không cắt cụt | Đã sửa: hết dấu ba chấm; thêm số "No. N" ở màn chính, màn chơi, màn hoàn thành, màn xem tranh | Số là cách đánh của bản nháp (thứ tự phòng × 25 + vị trí trong phòng), không lấy từ manifest; số thuộc về chỗ treo, tranh thay vào chỗ nào mang số của chỗ đó (câu 2, mục 13). Ở màn chính số đứng chỗ số La Mã của phòng vì nhãn hẹp. Từ commit thứ mười mọi màn hiện tên đầy đủ, tên dài xuống dòng và nhỏ lại (câu 1, mục 13). |
 | 2. Khung tranh và lề giấy quanh bàn, trong phần lề sẵn có | Đã sửa: viền gỗ óc chó 2 px (`#5A3F2A` sáng, `#4A3222` tối, như khay §2.19) và chỉ đồng 1 px nằm trong lề giấy 6 px; bàn giữ đúng cỡ PR #205; cả bức tranh lúc 100% có cùng khung | Khung là "nét kép mảnh", mức nhẹ nhất bản rà cho phép khi lề hẹp. |
 | 3. Chất giấy album in | Có từ vòng 1: hạt giấy trên nền, mỗi màn là một trang album | |
 | 4. Dấu cáo, một asset chính thức, bỏ "PF" | Có: dấu dùng ảnh cáo chính thức của game (James chọn 23/12), không còn "PF" | Bản rà tả dấu cáo khắc nét đơn sắc; bản nháp dùng ảnh cáo có màu. |
@@ -903,19 +941,21 @@ trong `NHAN-DIEN-PAPERFOX/` là của Paul, nên các mục chỉ ra lỗi trong
 | F4 | Mục 8 có gạch đầu dòng sai chỗ, câu về trần 1,5 nằm sai mục | Đã sửa: câu đó về đúng dòng bàn chữ nhật |
 | F5 | Mục 3 vẫn ghi không tìm thấy ba tài liệu kèm | Đã sửa: ghi là đã có trong PR từ `6fac6f8` |
 | F6 | Mục 5 điểm 9 vẫn ghi bản yêu cầu giữ §2.11 | Đã sửa phần trong tài liệu này; phần trong bản báo cáo xem F12 |
-| F7 | Tên quá 44 ký tự vẫn rút gọn ở màn chính và thanh trên | Chờ Paul: câu 1 dưới đây |
+| F7 | Tên quá 44 ký tự vẫn rút gọn ở màn chính và thanh trên | Dựng ở commit thứ mười theo câu trả lời câu 1: tên đầy đủ ở mọi màn |
 | F8 | Hộp Restart chưa có Settings chứa Sound | Đã làm ở commit thứ tám (`ffbbf0d`); commit thứ chín đổi hộp theo nền tối |
 | F9 | Mục 5 điểm 14 chưa kê "No. N" ở bốn màn; màn chính không còn "Room II" | Đã sửa điểm 14 |
 | F10 | `RA-KHAC-BIET-2026-12-23.md` vẫn giữ panorama §2.11 | Tệp của Paul, để nguyên; chờ Paul |
 | F11 | `RA-KHAC-BIET` và bản báo cáo ghi "đã duyệt" cho PR #205, chưa phải §0 | Tệp của Paul, để nguyên; chờ Paul |
 | F12 | Bản báo cáo dẫn một thư mục không có trong repo, và dẫn kế hoạch v2 như đã chốt (nay đã có v3, v4) | Tệp của Paul, để nguyên; chờ Paul |
 
-Năm câu hỏi của bản soát, chờ Paul (bên dựng nháp không đổi gì cho tới khi có câu trả lời):
+Năm câu hỏi của bản soát. Lúc 23:32 ngày 23/12 cả năm câu được đưa ra trong chat, mỗi câu kèm một gợi
+ý, và câu trả lời là "Theo hết gợi ý". Tài khoản dùng chung nên bên dựng nháp không biết ai bấm; đây là
+lời trong chat, chưa phải §0 của Paul, và các điểm đổi contract vẫn cần Paul ghi trên PR.
 
-1. Tên dài quá 44 ký tự: "không bị cắt" nghĩa là luôn hiện đủ tên, hay rút gọn tới chỗ ngắt tự nhiên,
-   không dấu ba chấm, là được? (F7)
-2. Số catalogue "No. N" (thứ tự phòng × 25 + vị trí trong phòng): có nhận không, và số có giữ cố định
-   khi thay tranh không?
-3. Khung bàn chơi (gỗ 2 px, chỉ đồng 1 px) có đủ rõ trên nền tối không?
-4. Trần 1,50 với tranh dọc đo theo chiều nào?
-5. Tai mảnh trên ô chữ nhật: co theo từng trục như bản nháp, hay theo căn(rộng × cao) như PLAY-1 §2.5?
+| Câu của bản soát | Gợi ý đã được chọn | Bản dựng thử ở commit thứ mười |
+|---|---|---|
+| 1. Tên dài quá 44 ký tự: luôn hiện đủ, hay rút gọn không dấu ba chấm? (F7) | Luôn hiện đủ tên, cả ở màn chính và thanh trên; tên dài xuống dòng, không rút gọn; không đè bàn, nút hay con cáo | Đã dựng (mục 5 điểm 27, mục 7) |
+| 2. Số "No. N" (phòng × 25 + vị trí): có nhận không, có giữ cố định khi thay tranh không? | Nhận, số cố định; tranh thay mang số của chỗ nó thay | Số tính theo chỗ treo nên đã cố định; ghi thành luật trong mã và ở mục 12 |
+| 3. Khung bàn (gỗ 2 px, chỉ đồng 1 px) có đủ rõ trên nền tối không? | Giữ như cũ | Không đổi |
+| 4. Trần 1,50 với tranh dọc đo theo chiều nào? | Để sau, không đổi | Không đổi; vẫn chờ Paul cùng CROP-1 §2.4 |
+| 5. Tai mảnh trên ô chữ nhật: co theo từng trục, hay theo PLAY-1 §2.5? | Theo công thức của PLAY-1 §2.5, như PR #205 đang đổi theo | Đã dựng: `u = căn(rộng × cao)`, tai sâu `0,20u` ở cả bốn cạnh (mục 5, mục 7) |
