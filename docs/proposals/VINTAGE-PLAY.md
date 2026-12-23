@@ -1319,6 +1319,9 @@ ngang đang làm vậy); hoặc bên nội dung thêm một tên ngắn để hi
 - **Cố ý làm hỏng code rồi chạy test**, mỗi lần một chỗ, trả code lại nguyên sau mỗi lần: 24 cách, cả 24 làm test đỏ.
   Lần đầu 4 cách lọt (app đọc Keep screen on lúc mở ván, tên ở khung truyện chấp nhận ba dòng, tên ngang đo thiếu kiểu
   chữ, khay vẫn vẽ mảnh lúc chờ ảnh); em thêm ca cho cả bốn.
+- Tại chỗ, sau khi gộp main `4e3f9fc`: `flutter analyze` sạch; 556 phép thử của màn vintage đạt ở ba thứ tự chạy; cả
+  bộ 1446 phép thử đạt (890 test khác, kể cả test mới của main, không đổi); `tool/verify_tests_lock.sh`,
+  `tool/test_verify_tests_lock.sh` và 41 cổng tĩnh của kho đạt. Đầu `harness/tests.lock` tính lại trên 188 dòng.
 
 ### 15.7 Chưa kiểm được
 
