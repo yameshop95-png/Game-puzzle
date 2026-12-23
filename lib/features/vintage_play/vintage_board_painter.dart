@@ -488,6 +488,7 @@ class VintageTrayPainter extends CustomPainter {
     this.gliding = const <int>{},
     this.slide,
     this.slideOffsets = const <int, Offset>{},
+    this.piecesShown = true,
   }) : super(repaint: slide);
 
   final VintagePieceArt art;
@@ -530,6 +531,13 @@ class VintageTrayPainter extends CustomPainter {
   /// with every piece exactly where the eye last saw
   /// it.
   final Map<int, Offset> slideOffsets;
+
+  /// False while a `full` painting's picture is still
+  /// on its way: the tray is drawn empty, because the
+  /// pieces' shape (the board's) is not known yet, and
+  /// they would first come as flat squares and then
+  /// change (review of 435577e, R10-TRAY-07).
+  final bool piecesShown;
 
   /// Where the piece at [index] of the tray is drawn
   /// right now: its slot, or on its way there.
@@ -598,7 +606,7 @@ class VintageTrayPainter extends CustomPainter {
           );
     canvas.save();
     canvas.clipRRect(clip);
-    if (cell > 0) {
+    if (cell > 0 && piecesShown) {
       for (var index = 0; index < count; index++) {
         final id = trayPieces[index];
         if (id == dragPieceId || gliding.contains(id)) continue;
@@ -769,6 +777,7 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.layout != layout ||
       oldDelegate.palette != palette ||
       oldDelegate.tokens != tokens ||
+      oldDelegate.piecesShown != piecesShown ||
       oldDelegate.trayPieces.length != trayPieces.length;
 }
 

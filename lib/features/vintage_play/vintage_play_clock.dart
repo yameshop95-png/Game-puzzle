@@ -95,12 +95,18 @@ class AssemblyClock {
   /// again): nothing carried, nothing counted, and
   /// the clock starts again at once because the board
   /// is already on screen. Holds stay as they are.
-  void restart() {
+  ///
+  /// With [boardShown] false (the board has not
+  /// appeared yet: its picture is still on its way)
+  /// the clock waits for [start], as a fresh clock
+  /// does (PLAY-1 §2.2; review of 435577e,
+  /// R10-CLOCK-06).
+  void restart({bool boardShown = true}) {
     _carried = Duration.zero;
     _counted = Duration.zero;
     _runningSince = null;
     _stopped = false;
-    _started = true;
+    _started = boardShown;
     _sync();
   }
 

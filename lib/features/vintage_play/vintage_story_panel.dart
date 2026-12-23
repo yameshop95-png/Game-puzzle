@@ -5,10 +5,10 @@
 /// James's rule (22 Dec 2026): at 100% ONLY the story
 /// shows. No buttons, no time. The panel has a pinned
 /// head (pieces, the painting's name, artist and
-/// year) and the story scrolls under it. After a
-/// short beat a small "Skip" key appears at the foot,
-/// and a copper chevron nods to say there is more to
-/// read. When the player has pulled the story to its
+/// year) and the story scrolls under it. A small
+/// "Skip" key is at the foot from the start (chat, 24
+/// Dec 2026: no wait before it); after a short beat a
+/// copper chevron nods to say there is more to read. When the player has pulled the story to its
 /// end, a small "Time played" line appears under the
 /// story, and then the three buttons rise in one after
 /// the other: "Next painting" (the wood plank), then
@@ -34,6 +34,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/vintage_palette.dart';
 import 'vintage_buttons.dart';
 import 'vintage_icons.dart';
+import 'vintage_text_measure.dart';
 
 class VintageStoryPanel extends StatefulWidget {
   const VintageStoryPanel({
@@ -93,7 +94,11 @@ class VintageStoryPanel extends StatefulWidget {
   /// the story room to be read.
   final double chromeTextScaleCap;
 
-  /// The beat before Skip and the chevron appear.
+  /// The beat before the chevron appears and a pull to
+  /// the end can open the foot. Skip does not wait for
+  /// it: it is there with the panel (chat, 24 Dec 2026,
+  /// answer 1 to the review of 435577e; until round 11
+  /// it came after this beat too).
   static const Duration readyDelay = Duration(milliseconds: 900);
 
   /// How long the three buttons take to come in. Until
@@ -355,6 +360,43 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     );
   }
 
+  /// The painting's name in the head.
+  static TextStyle titleStyle(double size) => TextStyle(
+    fontFamily: 'Fraunces',
+    fontWeight: FontWeight.w600,
+    fontSize: size,
+    height: 1.12,
+  );
+
+  /// The name's size in the head. The name is always
+  /// shown whole (chat, 24 Dec 2026, answer 2 to the
+  /// review of 435577e): at the mock's 21 when it fits
+  /// on [lines] lines (two, or one on a very short
+  /// panel), smaller down to 17 to keep to them, and at
+  /// 17 on as many lines as it needs. The head then
+  /// takes the room from the story's scroll part, never
+  /// from the name.
+  static double titleSizeFor(
+    String title, {
+    required double maxWidth,
+    required TextScaler scaler,
+    required int lines,
+    TextStyle base = const TextStyle(),
+  }) {
+    if (maxWidth <= 0) return 17;
+    for (var size = 21.0; size > 17; size -= 1) {
+      // Measured on the style it is drawn with.
+      final m = VintageTextMeasure.of(
+        title,
+        base.merge(titleStyle(size)),
+        scaler: scaler,
+        maxWidth: maxWidth,
+      );
+      if (m.lines <= lines) return size;
+    }
+    return 17;
+  }
+
   Widget _chrome(Widget child) => MediaQuery.withClampedTextScaling(
     maxScaleFactor: widget.chromeTextScaleCap,
     child: child,
@@ -383,17 +425,21 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           const SizedBox(height: 2),
           Semantics(
             header: true,
-            child: Text(
-              widget.title,
-              maxLines: compact ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Fraunces',
-                fontWeight: FontWeight.w600,
-                fontSize: 21,
-                height: 1.12,
-                color: palette.ink,
-              ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final size = titleSizeFor(
+                  widget.title,
+                  maxWidth: box.maxWidth,
+                  scaler: MediaQuery.textScalerOf(context),
+                  lines: compact ? 1 : 2,
+                  base: DefaultTextStyle.of(context).style,
+                );
+                return Text(
+                  widget.title,
+                  key: const ValueKey('vintage-story-title'),
+                  style: titleStyle(size).copyWith(color: palette.ink),
+                );
+              },
             ),
           ),
           if (widget.credit.isNotEmpty) ...[
@@ -509,27 +555,17 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                 ),
               ),
             ),
+            // Skip, from the start, for a player who does
+            // not want to read.
             if (!_revealed)
               Positioned(
                 right: 10,
                 bottom: 1,
-                child: IgnorePointer(
-                  ignoring: !_ready,
-                  child: AnimatedOpacity(
-                    opacity: _ready ? 1 : 0,
-                    duration: Duration(
-                      milliseconds: widget.reduceMotion ? 0 : 350,
-                    ),
-                    child: ExcludeSemantics(
-                      excluding: !_ready,
-                      child: _chrome(
-                        VintageSkipPill(
-                          key: _skipKey,
-                          palette: palette,
-                          onPressed: _onSkip,
-                        ),
-                      ),
-                    ),
+                child: _chrome(
+                  VintageSkipPill(
+                    key: _skipKey,
+                    palette: palette,
+                    onPressed: _onSkip,
                   ),
                 ),
               ),
@@ -695,12 +731,15 @@ class _PanelLayout extends MultiChildLayoutDelegate {
   @override
   void performLayout(Size size) {
     final width = size.width;
+    // The head (with the painting's whole name) comes
+    // first; the story under it keeps at least
+    // [minBody].
     final head = layoutChild(
       _PanelSlot.head,
       BoxConstraints(
         minWidth: width,
         maxWidth: width,
-        maxHeight: size.height * 0.5,
+        maxHeight: math.max(0, size.height - minBody),
       ),
     );
     positionChild(_PanelSlot.head, Offset.zero);

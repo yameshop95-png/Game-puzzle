@@ -314,8 +314,20 @@ class VintageLayout {
 /// the painting's name block is for a given width of
 /// the name area (the screen measures its own text). A
 /// long name then takes the lines it needs from the
-/// room above the board, never from the board; without
-/// it the name area is the plain top bar.
+/// room above the board; without it the name area is
+/// the plain top bar.
+///
+/// The name is always shown whole (chat, 24 Dec 2026,
+/// answer 2 to the review of 435577e): its text first
+/// gets smaller, down to 17, and only then does the
+/// board give way, by at most [nameBoardGive] of its
+/// size. [portraitNameLeast] tells how tall the name
+/// area must be at 17 for a given width (portrait);
+/// [landscapeNameWidth] tells how wide the name must be
+/// at 17 to fit a name column of a given height
+/// (landscape). Without them the board never gives
+/// way, and a narrow landscape screen leaves the name
+/// out, as before round 11.
 VintageLayout vintageLayoutFor({
   required Size size,
   required int gridSize,
@@ -326,6 +338,8 @@ VintageLayout vintageLayoutFor({
   double labelScale = 1,
   double aspect = 1,
   double Function(double width)? portraitNameHeight,
+  double Function(double width)? portraitNameLeast,
+  double Function(double height)? landscapeNameWidth,
 }) {
   final landscape = size.width > size.height;
   final shape = aspect > 0 && aspect.isFinite ? aspect : 1.0;
@@ -339,6 +353,7 @@ VintageLayout vintageLayoutFor({
           insetBottom,
           labelScale,
           shape,
+          landscapeNameWidth,
         )
       : _portrait(
           size,
@@ -350,8 +365,17 @@ VintageLayout vintageLayoutFor({
           labelScale,
           shape,
           portraitNameHeight,
+          portraitNameLeast,
         );
 }
+
+/// The most the board may give way for the painting's
+/// name: a tenth of its width (landscape) or of its
+/// side (portrait). A name that would need more keeps
+/// the board at this and is set smaller than 17; the
+/// chat's answer 2 asks for such a case to be reported
+/// rather than built further.
+const double nameBoardGive = 0.10;
 
 /// The largest board of [aspect] (width over height)
 /// that fits in [maxWidth] x [maxHeight], in whole
@@ -393,6 +417,7 @@ VintageLayout _landscape(
   double insetBottom,
   double labelScale,
   double aspect,
+  double Function(double height)? landscapeNameWidth,
 ) {
   // The mock keeps 14 clear on each side, 8 on top
   // and 10 at the bottom, or the device's own insets
@@ -451,7 +476,35 @@ VintageLayout _landscape(
     matWidth = board.width + 2 * pad;
     matHeight = board.height + 2 * pad;
   }
-  final columnLeft = w - trayWidth - gaps - matWidth;
+  var columnLeft = w - trayWidth - gaps - matWidth;
+
+  // The painting's name, whole, in the column under the
+  // two buttons: when the column is too narrow for it
+  // at 17, the board gives way, by at most a tenth of
+  // its width.
+  final nameColumnHeight = _atLeast(h - 8 - (56 + 48 + 12), 0);
+  if (landscapeNameWidth != null && matWidth > 2 * pad) {
+    // A long name may take the whole column (the mat
+    // is 13 further on).
+    final needed = landscapeNameWidth(nameColumnHeight);
+    final deficit = needed - columnLeft;
+    if (deficit > 0) {
+      final boardWidth = matWidth - 2 * pad;
+      final cut = math.min(
+        deficit.ceilToDouble(),
+        (boardWidth * nameBoardGive).floorToDouble(),
+      );
+      if (aspect == 1) {
+        matWidth -= cut;
+        matHeight = matWidth;
+      } else {
+        final board = _fit(aspect, boardWidth - cut, matHeight - 2 * pad);
+        matWidth = board.width + 2 * pad;
+        matHeight = board.height + 2 * pad;
+      }
+      columnLeft = w - trayWidth - gaps - matWidth;
+    }
+  }
 
   final matRect = Rect.fromLTWH(
     safe.left + columnLeft + 13,
@@ -469,8 +522,10 @@ VintageLayout _landscape(
   final restartRect = Rect.fromLTWH(safe.left, safe.top + 56, 48, 48);
   // The name block is centred in the column under the
   // two buttons (12 under Restart, 8 from the bottom).
-  // Under 96 there is no room for a name.
-  final titleRect = columnLeft < 96
+  // Without [landscapeNameWidth], under 96 there is no
+  // room for a name.
+  final titleRect =
+      (landscapeNameWidth == null && columnLeft < 96) || columnLeft <= 0
       ? Rect.zero
       : Rect.fromLTRB(
           safe.left,
@@ -592,6 +647,7 @@ VintageLayout _portrait(
   double labelScale,
   double aspect,
   double Function(double width)? portraitNameHeight,
+  double Function(double width)? portraitNameLeast,
 ) {
   // 8 clear on each side, 10 on top and at the
   // bottom, or the device's own insets when larger.
@@ -620,12 +676,42 @@ VintageLayout _portrait(
   final labelHeight = _labelHeight(labelScale);
   final controlsHeight = 8 + 48 + 3 + labelHeight;
 
-  final boardSide = _atLeast(
+  var boardSide = _atLeast(
     math
         .min(w - 12, h - topBar - controlsHeight - 8 - trayHeight - 2 * g - 12)
         .floorToDouble(),
     0,
   );
+  const minGap = VintageLayout.portraitNameGap;
+  final nameWidth = _atLeast(w - 88, 0);
+  // The name area a board of [side] leaves: the top
+  // bar, and what is left over above and below the
+  // mat beyond the two least gaps and the drop.
+  double nameAreaFor(double side) {
+    final left = _atLeast(
+      h -
+          topBar -
+          side -
+          2 * VintageLayout.matPadding -
+          controlsHeight -
+          8 -
+          trayHeight,
+      0,
+    );
+    final room = _atLeast(left - 2 * minGap, 0);
+    return topBar + room - math.min(VintageLayout.portraitNameDrop, room);
+  }
+
+  // The painting's name is always whole: when even at
+  // 17 it does not fit, the board gives way, by at most
+  // a tenth of its side.
+  if (portraitNameLeast != null && boardSide > 0) {
+    final least = portraitNameLeast(nameWidth);
+    final floor = (boardSide * (1 - nameBoardGive)).ceilToDouble();
+    while (boardSide > floor && least > nameAreaFor(boardSide) + 0.01) {
+      boardSide -= 1;
+    }
+  }
   final matSide = boardSide + 2 * VintageLayout.matPadding;
   // What is left over is shared by the two gaps above
   // and below the mat.
@@ -637,10 +723,8 @@ VintageLayout _portrait(
   // and made taller for a long name, out of the room
   // above and below the mat only. Each of those two
   // gaps keeps at least [VintageLayout.portraitNameGap].
-  const minGap = VintageLayout.portraitNameGap;
   final room = _atLeast(spare - 2 * minGap, 0);
   final drop = math.min(VintageLayout.portraitNameDrop, room);
-  final nameWidth = _atLeast(w - 88, 0);
   final wanted = portraitNameHeight == null
       ? topBar
       : portraitNameHeight(nameWidth);

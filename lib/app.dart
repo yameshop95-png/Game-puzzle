@@ -1243,6 +1243,13 @@ class _MyAppState extends State<MyApp> {
     if (!widget.vintagePlay) return null;
     return _VintageShell(
       onNextPainting: (current) => _openNextPainting(context, loader, current),
+      // The Restart box's Settings show and change the
+      // shell's own values, read when the screen is
+      // built (each change rebuilds the routes).
+      themeMode: () => _themeMode,
+      onThemeModeChanged: _onThemeModeChanged,
+      keepScreenOn: () => _keepScreenOn,
+      onKeepScreenOnChanged: _onKeepScreenOnChanged,
     );
   }
 
@@ -1537,10 +1544,27 @@ Widget _playScreen(
 /// when it is given one, and the current screen when
 /// it is not.
 class _VintageShell {
-  const _VintageShell({required this.onNextPainting});
+  const _VintageShell({
+    required this.onNextPainting,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    required this.keepScreenOn,
+    required this.onKeepScreenOnChanged,
+  });
 
   /// "Next painting", with the painting just solved.
   final void Function(PuzzleAsset current) onNextPainting;
+
+  /// The shell's theme choice and Keep screen on, as
+  /// they stand now, and how to change them: the
+  /// Settings of the vintage screen's Restart box
+  /// (chat, 24 Dec 2026, "Dựng cả ba mục"). Read as
+  /// functions, because a game's route keeps the
+  /// shell it was opened with while these change.
+  final ThemeMode Function() themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool Function() keepScreenOn;
+  final ValueChanged<bool> onKeepScreenOnChanged;
 }
 
 /// The display name of a theme ("Landmarks"), from
@@ -1601,11 +1625,18 @@ Widget _vintagePlayScreen(
     // The display is kept awake for a game, not for
     // the story after it: the hold is given back when
     // the last piece lands and taken again by "Play
-    // again".
+    // again". Keep screen on is read as it stands
+    // now: the box's Settings can change it mid-game.
     onPlayingChanged: wakelockService == null
         ? null
-        : (playing) => wakelockService.setKeepScreenOn(playing && keepScreenOn),
+        : (playing) => wakelockService.setKeepScreenOn(
+            playing && vintage.keepScreenOn(),
+          ),
     onNextPainting: () => vintage.onNextPainting(asset),
+    themeMode: vintage.themeMode(),
+    onThemeModeChanged: vintage.onThemeModeChanged,
+    keepScreenOn: vintage.keepScreenOn(),
+    onKeepScreenOnChanged: vintage.onKeepScreenOnChanged,
   );
   Widget result = soundOverlayBuilder == null
       ? screen(null)
