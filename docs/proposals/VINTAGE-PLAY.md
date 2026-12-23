@@ -52,7 +52,15 @@ Paul xác nhận và một erratum trước khi gộp. Chi tiết, ảnh và cá
 puzzle again?", rồi "Keep playing", "Restart", "Settings", ở cả dọc, ngang, sáng, tối. Cùng đợt: sửa các điểm của bản
 soát `7985895324` không cần Paul quyết, và dựng bốn gợi ý mà người dùng nhận bằng "Theo hết gợi ý" (tai mảnh theo
 PLAY-1 §2.5, khay đang trôi sau mũi tên, chờ ảnh theo PLAY-1 §2.2, nút sau Skip nhận chạm ngay). Lời chat, chưa phải
-§0. Chi tiết ở **mục 14**.
+§0; hộp ba dòng có hỏi lại được ghi ở issue #2, comment `8008387645`, và người dùng giữ đúng kiểu này khi được hỏi
+lại (mục 14.1). Chi tiết ở **mục 14**.
+
+**Đợt 11 (24/12/2026):** "Settings" trong hộp Restart nay mở phần Settings ngay trong hộp: Sound, Theme, Keep screen
+on và "Done", dùng chung giá trị với Settings ở menu chính ("Dựng cả ba mục"). Cùng đợt, theo ba câu trả lời cho bản
+soát `8008560532` (ghi ở comment `8008869064`): Skip có ngay khi khung truyện hiện, không chờ 0,9 giây; tên tranh luôn
+hiện đủ ở khung truyện và ở màn ngang hẹp, chữ nhỏ lại tới 17 trước rồi bàn mới nhường, tối đa 10%; "Play again" giữ
+nguyên ở màn hoàn thành. Sửa thêm các điểm của bản soát không cần Paul quyết (R10-CLOCK-06, R10-TRAY-07, R10-TEST-08,
+R10-DOC-09). Lời chat, chưa phải §0. Chi tiết ở **mục 15**.
 
 ## 1. Thử
 
@@ -146,7 +154,7 @@ B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
 | C1 | Bản vẽ chốt: bàn luôn vuông, mọi tranh cắt vuông quanh tiêu điểm (Niagara vẽ như vậy); PR này làm vậy tới đợt 6. **Từ đợt 7:** 54 tranh full chơi trên bàn chữ nhật đúng tỉ lệ tranh, không cắt, không giãn, dài nhất 1,50; 71 tranh `focal_crop` giữ bàn vuông; tranh full dài hơn 1,50 (7 tranh, mục 14.2) bị game cắt tại tiêu điểm cho tới khi bên nội dung cắt. Panorama bỏ (mục 7.3). | 54 tranh `original_ratio` (Niagara là một) chơi đúng tỉ lệ thật: bàn chữ nhật, không cắt, không giãn; panorama khoá ngang. Trên main hiện 54 tranh này là `full` (ép cả tranh vào ô vuông) trong lúc chờ PLAY-1. | CROP-1 §0 câu 5 và 12, §2 (CROP-1.md:15, 23, 68); PLAY-1 §2.1, §2.11 (PLAY-1.md:106, 167) |
-| C2 | Bản vẽ chốt: màn hoàn thành là bản cắt vuông đó. **Từ đợt 6:** màn hoàn thành hiện cả bức tranh đúng tỉ lệ (mục 10.4) — **khớp**, trừ 7 tranh dài hơn 1,50 còn bị cắt như trên bàn. | Màn hoàn thành hiện trọn tranh. | CROP-1 §3 (CROP-1.md:99) |
+| C2 | Bản vẽ chốt: màn hoàn thành là bản cắt vuông đó. **Từ đợt 6:** màn hoàn thành hiện cả bức tranh đúng tỉ lệ (mục 10.4) — **khớp**, cả với 7 tranh dài hơn 1,50: trên bàn chúng bị cắt về 1,50, còn màn hoàn thành hiện trọn bức, nhỏ hơn, trong khung của bàn (*đợt 11 sửa dòng này: trước đây ghi sai là còn bị cắt*). | Màn hoàn thành hiện trọn tranh. | CROP-1 §3 (CROP-1.md:99) |
 
 Với 54 tranh original, bảng đo của CROP-1 ghi rõ chủ thể không lọt khung vuông. Cắt vuông như bản
 chốt nghĩa là 54 tranh đó mất hai bên (hoặc trên dưới). Tới đợt 6 đây là chỗ lệch lớn nhất về nội dung; từ đợt 7
@@ -216,7 +224,8 @@ Paul hoặc James đổi được từng mục.
    quyền mở khoá, rồi màn chọn chế độ). Hết chủ đề thì về kệ.
 2. **Preview:** giữ nút thì tranh mẫu hiện mờ 70% trên bàn; thả ra thì tắt.
 3. **Máy ngang rất hẹp (16:9 trở xuống):** cột trái thu còn 96dp; hẹp hơn nữa thì ẩn tên tranh để
-   bàn không quá nhỏ.
+   bàn không quá nhỏ. *Đợt 11:* tên không còn bị ẩn; tên dài thì chữ nhỏ lại tới 17, rồi bàn nhường, tối đa 10%
+   (mục 15.3).
 4. **Khung truyện hẹp:** hai nút ngà luôn cùng một hàng; thiếu chỗ thì chữ nhỏ lại, vùng chạm vẫn 48dp.
 5. **TalkBack bật:** dòng thời gian và 3 nút hiện ngay, không bắt cuộn. **Giảm chuyển động:** bỏ
    trượt và mờ dần, hiện ngay trạng thái cuối.
@@ -697,6 +706,8 @@ Lời trong chat (lời chat, chưa phải câu §0; Paul ghi lên GitHub nếu 
   của harness), nên chạm hai lần nhanh sẽ chơi lại mất tranh vừa xong. Ba nút hiện ngay nhưng chỉ nhận
   chạm 1,2 giây sau lúc bấm Skip, đúng bằng lúc chúng bắt đầu nhận chạm ở bản trước (380 ms trượt +
   800 ms). Máy xoá hiệu ứng động: 0,8 giây như trước. Số nằm ở `VintageStoryPanel.skipFootDelay`.
+- *Đợt 10:* bỏ 1,2 giây; ba nút nhận chạm ngay, trừ chỗ Skip vừa nằm (mục 14.3). *Đợt 11:* bỏ luôn 0,9 giây: Skip
+  có ngay khi khung truyện hiện (mục 15.2). Hai gạch đầu dòng trên chỉ còn là lịch sử.
 
 ### 10.2 Tên tranh màn dọc
 
@@ -735,10 +746,13 @@ Bản này giữ đúng mock chốt của James: tên tranh ở giữa, nút men
 không có nút lùi riêng. Lời "Nút lùi và restart thôi" trong chat là cho thanh trên của PR #208, nên hai
 bản đang khác nhau. Em không đổi thiết kế đã chốt; Paul và James quyết có thống nhất hay không.
 
+*Đợt 9 và 10 (ghi ở đợt 11, R9-DOC-03):* đoạn trên chỉ còn là lịch sử. Thanh trên nay là nút lùi và nút Restart, và
+Restart mở hộp có câu hỏi (mục 13, mục 14.1), giống PR #208.
+
 ### 10.6 Chỗ lệch contract của đợt 6 — cần Paul
 
 1. **P0 FS100-02** ghi "trượt 380 ms" khi bấm Skip; nay hiện ngay theo lời chat. Ba nút nhận chạm sau
-   1,2 giây (em chọn để tránh chạm hai lần thành chơi lại).
+   1,2 giây (em chọn để tránh chạm hai lần thành chơi lại). *Đợt 10:* không còn chờ 1,2 giây (mục 14.3).
 2. **Tên màn dọc** xuống hàng và hạ 8 dp; bản chốt vẽ một dòng. Số 8 dp và thứ tự cỡ 21 → 19 → 17 là em
    chọn.
 3. **Màn hoàn thành hiện cả bức tranh:** khớp CROP-1 §1, khác mock; thời điểm 550–1150 ms là em chọn.
@@ -757,10 +771,10 @@ bản đang khác nhau. Em không đổi thiết kế đã chốt; Paul và Jame
   | `vintage_portrait_name_test.dart` | VPN-01 | 1 | Cỡ A23 thật: tên Pantheon 2 dòng cỡ 21, không cắt, nở xuống dưới, dòng đầu ngang tâm nút menu, bàn bằng cỡ khi tên ngắn, không đè menu hay bàn. |
   | | VPN-02 | 1 | Mọi tên trong manifest trên cỡ A23 thật: không tên nào bị cắt, không đè, bàn không đổi cỡ. |
   | | VPN-03 | 1 | Chữ phóng to 1,35 và 2 lần: tên không cắt, bàn không đổi cỡ. |
-  | | VPN-04 | 1 | Máy chật 384 × 729: khung tên và bàn như khi tên ngắn, cỡ chữ nhỏ lại (17 tới dưới 21), không đè; tên dài nhất bị cắt. |
+  | | VPN-04 | 1 | Máy chật 384 × 729: khung tên và bàn như khi tên ngắn, cỡ chữ nhỏ lại (17 tới dưới 21), không đè; tên dài nhất bị cắt. *Đợt 11:* đổi: ở cỡ 17 vẫn thiếu chỗ thì bàn nhường, tối đa 10%; chỉ tên cần hơn thế mới bị cắt (mục 15.3). |
   | `vintage_whole_painting_test.dart` | VWP-01 | 4 | Đo điểm ảnh, A23 dọc và ngang: tranh ngang 4:3 hiện đủ bốn góc, không có đường ghép tối, khung giấy theo hình tranh; tranh dọc 1:2 hiện đủ bốn dải từ trên xuống dưới. |
   | | VWP-02 | 3 | Chưa mở trước khi bàn dừng, mở xong trong hơn một giây; máy xoá hiệu ứng động hiện ngay; "Play again" đưa bàn về ô vuông. |
-  | `vintage_finish_test.dart` | FS100-02 | +2 | Khung hình ngay sau khi bấm Skip đã có dòng thời gian và ba nút nguyên vẹn (hai cỡ máy); ba nút chỉ nhận chạm sau 1,2 giây. |
+  | `vintage_finish_test.dart` | FS100-02 | +2 | Khung hình ngay sau khi bấm Skip đã có dòng thời gian và ba nút nguyên vẹn (hai cỡ máy); ba nút chỉ nhận chạm sau 1,2 giây. *Đợt 10:* bỏ chờ 1,2 giây. |
 
 - **Sửa** (file của chính PR này): `vintage_finish_test.dart` (FS100-02 theo lời chat; ca chạm hai lần);
   `vintage_bugfix_test.dart` (VBUG-05 chờ `skipFootDelay`); `vintage_layout_test.dart` (số ghim VLS-01
@@ -804,7 +818,8 @@ xuất nội dung, trong game bàn theo tỉ lệ tranh và không cắt thêm.
     tên tranh để lại, luôn cách tên ít nhất 12 dp và không chạm hàng nút hay khay.
   - Màn ngang: tranh ngang được rộng hơn bàn vuông, lấy bớt cột tên nhưng cột không hẹp hơn mức tối thiểu
     đang có; tranh dọc cao bằng bàn vuông, cột tên rộng ra. Khay và ba nút không dời chỗ.
-- **Mảnh hình chữ nhật:** tai và lõm giữ kích thước theo cạnh ngắn của ô (nên vẫn tròn, không bị kéo dài),
+- **Mảnh hình chữ nhật** (*đợt 10 đổi: tai nay theo căn(rộng × cao) của ô, đúng PLAY-1 §2.5, mục 14.3; câu dưới đây
+  là cách của đợt 7*): tai và lõm giữ kích thước theo cạnh ngắn của ô (nên vẫn tròn, không bị kéo dài),
   nằm giữa mỗi cạnh. Ô vuông thì hình mảnh giống hệt màn chơi hiện tại. Khay thu mảnh theo cạnh dài để mảnh
   vừa khe; viền ô đích nét đứt chạy theo ô chữ nhật; chạm, kéo thả, chọn rồi chạm, và lớp đọc màn hình đều
   dùng ô chữ nhật.
@@ -845,7 +860,7 @@ xuất nội dung, trong game bàn theo tỉ lệ tranh và không cắt thêm.
 
   | Ca | Kiểm gì |
   |---|---|
-  | VRB-01 | Hình của bàn cho từng loại tranh; phần tranh được hiện; bố cục bàn vuông giống hệt trước trên 7 cỡ máy và lưới 3, 4, 6; bàn chữ nhật 6 tỉ lệ × 7 cỡ máy × 2 lưới không chạm tên, menu, ba nút, khay, không nhỏ hơn bàn vuông theo cạnh dài, khay và nút không dời; tranh dọc nhường chỗ cho tên dài; màn hoàn thành giữ tỉ lệ; hình mảnh chữ nhật (tai theo cạnh ngắn, nằm giữa cạnh, ô vuông giống hệt hình cũ). |
+  | VRB-01 | Hình của bàn cho từng loại tranh; phần tranh được hiện; bố cục bàn vuông giống hệt trước trên 7 cỡ máy và lưới 3, 4, 6; bàn chữ nhật 6 tỉ lệ × 7 cỡ máy × 2 lưới không chạm tên, menu, ba nút, khay, không nhỏ hơn bàn vuông theo cạnh dài, khay và nút không dời; tranh dọc nhường chỗ cho tên dài; màn hoàn thành giữ tỉ lệ; hình mảnh chữ nhật (tai theo cạnh ngắn, nằm giữa cạnh, ô vuông giống hệt hình cũ). *Đợt 10:* tai theo `u` = căn(rộng × cao). |
   | VRB-02 | Đo điểm ảnh trên A23 dọc, ngang và cỡ A23 thật: tranh ngang và dọc hiện đủ hai mép mà cắt vuông sẽ bỏ; tranh 3:1 cắt về 1,5 tại giữa, không kéo giãn; tranh `focal_crop` vẫn vuông; hình trong mảnh không bị kéo dọc. |
   | VRB-03 | Thả mảnh gần mép dài của ô chữ nhật vẫn vào đúng ô; chọn rồi chạm đặt đúng ô; chạm gần mép dài chọn đúng mảnh (ô rộng và ô cao); ô của lớp đọc màn hình là ô chữ nhật; viền ô đích chạy theo ô chữ nhật (đo điểm ảnh ở góc). |
   | VRB-04 | Màn hoàn thành của tranh full: cả bức, giữ tỉ lệ, đủ hai mép (đo điểm ảnh), dọc và ngang. |
@@ -1092,6 +1107,10 @@ nằm ở thư mục chung `game-puzzle/vintage-play-flutter/thanh-tren-moi/hop-
 Mục 13.2 mục 5 (hỏi lại trước khi xoá ván) nay là: hộp chính là câu hỏi, nên "Restart" trong hộp xoá ván ngay. Mục
 13.2 mục 1 (cần §0 và erratum PLAY-1 §2.20 cho thanh trên) vẫn nguyên.
 
+*Ghi sau (24/12/2026, lời chat, chưa phải §0):* issue #2 có hai ghi chú cũ hơn (`7993440410`, `7993753787`) nói hộp
+hai dòng, không hỏi lại. Khi được hỏi giữ kiểu nào, người dùng trả lời "Ba dòng, có hỏi lại". Hộp giữ như mục này
+tả: câu hỏi, rồi Keep playing, Restart, Settings.
+
 ### 14.2 Sửa theo bản soát `7985895324`
 
 | Điểm | Đã làm |
@@ -1176,4 +1195,133 @@ dải mũi tên khi khay đang trôi sau cú vuốt (đợt 8, `f905270`).
 - Máy thật: hộp, Skip và khay chưa ai cầm trên A23; TalkBack chưa thử trên máy.
 - Chờ ảnh: chưa đo trên máy thật ảnh nạp lâu bao nhiêu.
 - Chữ lớn: hộp rộng cố định 210; ở cỡ chữ máy lớn câu hỏi xuống hàng; chưa có test riêng cho hộp ở chữ lớn.
+  *Đợt 11:* phần Settings có test ở chữ 1,35 và 2 (VST-07): hộp nằm trong màn hình, cuộn khi cần, tới được "Done".
 - Tai mảnh mới: mới kiểm bằng hình học và điểm ảnh trong test, chưa nhìn trên máy với tranh thật.
+
+## 15. Đợt 11 (24/12/2026): Settings trong hộp Restart; Skip không chờ; tên luôn hiện đủ; sửa theo bản soát `8008560532`
+
+Nguồn: lời chat "Dựng cả ba mục" (24/12/2026, 8:11 sáng giờ Melbourne), sau khi chọn Sound, Theme và Keep screen on
+cho Settings trong ván; issue #2 comment `8009163431` ghi cách làm: dùng chung hai cài đặt `theme_mode` và
+`keep_screen_on` với menu chính, và có test cho thấy đổi chúng không đổi ván, mảnh hay đồng hồ. Ba câu trả lời 1, 2, 3
+cho bản soát `8008560532` được ghi ở comment `8008869064`; comment `8009455554` ghi cỡ 17 là sp (trong app, cỡ chữ
+nhân theo cỡ chữ của máy, đúng như sp). Tất cả là lời chat, chưa phải §0.
+
+### 15.1 Settings trong hộp Restart
+
+- Bấm "Settings" trong hộp thì chính hộp đó chuyển sang phần Settings, rộng 260 như bản nháp của PR #208: tên
+  "Settings", rồi **Sound ›** (mở tờ Sound của app như trước), **Theme** với ba lựa chọn như menu chính (trên màn ghi
+  gọn "Light", "Dark", "Default"; trình đọc màn hình đọc đủ "Light mode", "Dark mode", "Default"), **Keep screen on**
+  (công tắc), rồi **Done**. Restore Purchases, Support và About vẫn chỉ ở menu chính.
+- Giá trị là của app: đổi Theme thì cả app đổi màu ngay, kể cả màn đang chơi sau hộp; đổi Keep screen on thì màn hình
+  được giữ sáng hoặc thả ra ngay, không đợi ván sau. Cả hai được lưu như khi đổi ở menu chính, và menu chính thấy đúng
+  giá trị mới. Ở 100% (đang đọc truyện), bật Keep screen on không giữ màn hình cho truyện.
+- Ván không đổi: không mảnh nào dời, khay giữ thứ tự, không ghi lưu hay xoá gì, đồng hồ dừng suốt lúc hộp mở và chạy
+  tiếp từ chỗ cũ, không chạy lại từ 0.
+- Đóng: "Done", chạm ra ngoài, bấm lại nút Restart, nút back của máy. Lần mở sau hộp lại hiện câu hỏi trước.
+- Code: hộp ở `vintage_play_screen.dart` (`_menuLayer`, `_questionRows`, `_settingsRows`, `_ThemeChoice`,
+  `_SwitchRow`); app nối giá trị và cách đổi qua `_VintageShell` ở `lib/app.dart`, chỉ trong nhánh vintage, nên khi
+  tắt công tắc vintage app không đổi gì.
+- Ảnh cỡ A23 (Niagara chơi đúng hình của tranh, bàn chữ nhật, như trong game):
+  `VINTAGE-PLAY/hop-settings-doc-sang.jpg`, `hop-settings-doc-toi.jpg`, `hop-settings-ngang-sang.jpg`,
+  `hop-settings-ngang-toi.jpg`.
+
+### 15.2 Skip có ngay
+
+Skip có ngay khi khung truyện hiện, không chờ 0,9 giây (câu trả lời 1). Chặn chạm 300 ms ở chỗ Skip vừa nằm vẫn giữ.
+Nhịp 0,9 giây chỉ còn cho mũi tên "còn nữa" và việc kéo truyện tới cuối mở ba nút; câu trả lời chỉ nói về Skip nên em
+giữ phần đó. FS100-01 đổi theo.
+
+### 15.3 Tên luôn hiện đủ
+
+Câu trả lời 2: "Tên luôn hiện đủ và xuống hàng, không cắt '…', không ẩn. Thiếu chỗ thì thu chữ trước, nhỏ nhất cỡ 17.
+Vẫn thiếu thì khung truyện nhường bớt phần cuộn, còn màn ngang hẹp thu bàn vừa đủ. Nếu bàn phải nhỏ đi quá 10% thì
+dừng và trình lại."
+
+- **Khung truyện:** tên ở cỡ 21 nếu vừa hai dòng (một dòng ở khung rất thấp); không vừa thì nhỏ dần tới 17 để giữ hai
+  dòng; vẫn không vừa thì ở 17, xuống bao nhiêu dòng cũng được. Phần đầu khung lấy chỗ từ phần truyện cuộn, phần
+  truyện còn ít nhất 64.
+- **Màn ngang:** tên trước hết rộng 140 như mock; không vừa ở 17 thì dùng cả cột trái; vẫn không vừa thì bàn hẹp lại
+  vừa đủ, tối đa 10%. Màn ngang hẹp không còn ẩn tên.
+- **Màn dọc chật** (VPN-04): như vậy, bàn nhỏ lại tối đa 10% khi ở cỡ 17 tên vẫn không vừa phía trên bàn.
+- Tên được đo đúng kiểu chữ lúc vẽ. Trước đợt này tên ở màn ngang được đo thiếu khoảng cách chữ của theme, nên có lúc
+  một dòng bị che mất; nay đã khớp.
+
+Đo trên cả 125 tên, ở cỡ chữ thường và cỡ chữ máy 1,35:
+
+| Màn | Chữ thường: số tên bàn phải nhường / số tên cần hơn 10% | Chữ 1,35: bàn nhường / cần hơn 10% |
+|---|---|---|
+| A23 dọc thật (384 × 856, có thanh hệ thống) | 0 / 0 | 13 / 3 |
+| A23 ngang (784,7 × 359,8) | 1 (dưới 1%) / 0 | 28 / 3 |
+| Máy của mock (390 × 844 và 844 × 390) | 0 / 0 | 3 / 2 |
+| 412 × 915 ngang, có thanh hệ thống | 0 / 0 | 2 / 2 |
+| 384 × 729 dọc | 61 / 3 | 81 / 39 |
+| 720 × 360 ngang | 18 / 3 | 56 / 36 |
+| 360 × 640 dọc | 66 / 24 | 87 / 46 |
+| 640 × 360 ngang | 44 / 23 | 95 / 61 |
+| 568 × 320 ngang | 101 / 69 | 120 / 105 |
+
+**Các ca cần hơn 10% (dừng và trình lại):** bàn giữ ở 90%. Ở màn ngang tên nhỏ dần dưới 17, tới 12; vẫn thiếu thì
+cắt ở cuối (2 tên ở 568 × 320 chữ thường; vài tên ở chữ 1,35 trên máy ngang 16:9 nhỏ). Ở màn dọc tên giữ 17 và bị cắt
+ở cuối, như trước đợt này. Trên A23 chỉ có ở cỡ chữ 1,35: "View from Mount
+Holyoke, Northampton, Massachusetts, after a Thunderstorm—The Oxbow" và hai tranh của Hokusai, "Under the Wave off
+Kanagawa (…)" và "View from the Other Side of Fuji (…)". Trên máy 16:9 nhỏ có thêm các tên Latin dài của bản đồ và bản
+đồ sao. Ba hướng để Paul và James chọn: cho bàn nhường hơn 10% trên máy nhỏ; cho tên nhỏ hơn 17 ở các ca này (màn
+ngang đang làm vậy); hoặc bên nội dung thêm một tên ngắn để hiện cho các tranh có tên rất dài.
+
+### 15.4 Bản soát `8008560532`
+
+| Mục | Đợt 11 |
+|---|---|
+| R10-NAME-05 tên dài bị cắt | Đã làm (mục 15.3); VPN-04 đổi theo. |
+| R10-SKIP-04 Skip chờ 0,9 giây | Đã làm (mục 15.2); FS100-01 đổi theo. |
+| R10-CLOCK-06 Restart lúc chờ ảnh làm đồng hồ chạy | Đã sửa: ván mới chờ bàn hiện mới tính giờ, như lúc chia mảnh đầu (`AssemblyClock.restart(boardShown:)`). |
+| R10-TRAY-07 khay vẽ mảnh vuông lúc chờ ảnh | Đã sửa: lúc chờ ảnh khay để trống, mảnh hiện cùng ảnh, đúng hình (`VintageTrayPainter.piecesShown`). |
+| R10-TEST-08 chưa có ca chạm mảnh trong 260 ms | Đã thêm ca (VBUG-07). |
+| R10-DOC-09 tài liệu chưa theo đợt 10 | Đã sửa: dòng C2, mục 10.1, 10.5, 10.6, 10.7, 11.1, 11.3, 14.6, và nguồn `8008387645` ở phần đầu. |
+| ERRATUM-05 erratum PLAY-1 §2.6, §2.12, §2.20 và MENU-1 | Phòng build viết (câu trả lời 4); không ở PR này. |
+| R10-SETTING-10 "Setting" ở menu chính | Phòng build mở PR riêng (câu trả lời 5); PR này không chạm menu. |
+| (C) "Play again" ở khung truyện | Giữ (câu trả lời 3). |
+| R9-DOC-03 mục 10.5 tả menu cũ | Đã ghi chú (mục 10.5). |
+| R9-ANH-04 ảnh vẽ Niagara trên bàn vuông | Ảnh đợt 11 vẽ Niagara đúng hình trong game; ảnh đợt 9 và 10 giữ nguyên, chỉ để xem hộp. |
+| R9-TEN-05 tên ngang bị cắt ở chữ lớn | Đã làm theo mục 15.3; chỉ còn các ca cần hơn 10%. |
+| B-HINT-01, B-SCHEMA-03 (lưu số gợi ý) | Chờ #192 và #196 (đã chọn trong chat). |
+| R7-TRAN-150 trần 1,50 với tranh dọc | Để sau (đã chọn trong chat). |
+| BT-02, BT-04, BT-05, BT-06, BT-09, BT-11, BT-12, R9-DOC-02, DLT-03, DLT-06, MOTION-PIN-07, DND-05-08; một phần: C-TEST-06, BT-07, BT-08 | Bản soát chỉ ghi mã, em không tìm thấy chữ đầy đủ của các mục này trên GitHub, nên chưa sửa. MOTION-PIN-07 và các số chuyển động chờ Paul thử trên A23. |
+
+### 15.5 Chỗ lệch cho Paul
+
+1. **Theme và Keep screen on có ở hai nơi** (menu chính và hộp trong ván). MENU-1 §0.2 Q2 của Paul chọn "một cài đặt
+   một nơi" cho Music và Sound Effects; đợt này theo lời chat cho hai cài đặt kia có thêm chỗ trong ván. Sound vẫn chỉ
+   mở tờ Sound như MENU-1 §2.4 và §2.5.
+2. **Chữ trên ba lựa chọn Theme** rút gọn "Light", "Dark", "Default" vì hộp hẹp (em chọn); trình đọc màn hình đọc đủ
+   như menu chính.
+3. **Bàn nhỏ lại tối đa 10% cho tên** (lời chat), và các ca cần hơn 10% ở mục 15.3.
+4. **Skip không chờ** (lời chat); nhịp 0,9 giây chỉ còn cho mũi tên "còn nữa" và việc kéo tới cuối (em chọn).
+5. Vẫn nguyên từ mục 14.4: §0 và erratum PLAY-1 §2.20 cho thanh trên; bấm mũi tên lần hai lúc khay còn chạy chỉ dừng
+   khay (câu hỏi đang chờ người dùng); chặn 300 ms chỗ Skip; ảnh không tới thì không có giới hạn thời gian; thứ tự gộp
+   với 7 tranh dài hơn 1,50.
+
+### 15.6 Test
+
+- **Mới:** `vintage_box_settings_test.dart` (VST, 34 phép thử): phần Settings trên 10 cỡ máy, sáng và tối, đo điểm
+  ảnh (màu thẻ, lựa chọn đang dùng tô đồng); đổi Theme làm cả màn đổi màu sau hộp đang mở, ván, khay và đồng hồ không
+  đổi, không ghi lưu hay xoá; "Default" theo máy; Keep screen on giữ và thả màn hình ngay, ở 100% không giữ; mọi cách
+  đóng; chỉ hiện dòng có nối; trình đọc màn hình; chữ 1,35 và 2. `vintage_long_name_test.dart` (VLN, 14 phép thử):
+  khung truyện ở 5 cỡ máy với tên ngắn và dài, cỡ chữ đúng quy tắc khi đo như lúc vẽ; màn ngang hẹp hiện đủ tên; mọi tên
+  ở 4 cấu hình: bàn không bao giờ nhường hơn 10%, tên đủ ở 17 trở lên hoặc bàn đúng 90%.
+- **Thêm ca:** WF-04 (hai ca chạy cả app: đổi Theme và Keep screen on trong hộp làm đổi cả app và cài đặt đã lưu, ván
+  giữ nguyên, đồng hồ chạy tiếp từ 5 giây, menu chính thấy đúng; mở ván từ màn chọn chế độ cũng vậy); VRB-05 (Restart
+  lúc chờ ảnh; khay trống lúc chờ ảnh, đo điểm ảnh); VBUG-07 (chạm mảnh trong 260 ms); FS100-01 (Skip có ngay).
+- **Sửa ca của chính PR này:** VTB-03 và CLS-05 ("Settings" rồi "Sound"), WF-01 (như vậy), FS100-01 (Skip trước
+  nhịp), VPN-04 (bàn nhường cho tên). Harness thêm cách giữ Theme và Keep screen on như app. Không test nào có từ trước
+  PR này bị sửa; không test nào bị bỏ qua hay tắt. Các test này do chính phiên viết code viết và khoá: không độc lập,
+  cần code owner duyệt.
+- **Cố ý làm hỏng code rồi chạy test**, mỗi lần một chỗ, trả code lại nguyên sau mỗi lần: 24 cách, cả 24 làm test đỏ.
+  Lần đầu 4 cách lọt (app đọc Keep screen on lúc mở ván, tên ở khung truyện chấp nhận ba dòng, tên ngang đo thiếu kiểu
+  chữ, khay vẫn vẽ mảnh lúc chờ ảnh); em thêm ca cho cả bốn.
+
+### 15.7 Chưa kiểm được
+
+- Máy thật: phần Settings, Skip và tên dài chưa ai cầm trên A23; TalkBack chưa thử trên máy.
+- Đổi Theme giữa ván mới chạy trong test; chưa nhìn trên máy lúc cả app đổi màu sau hộp.
+- Các con số ở mục 15.3 là đo trong test với phông chữ của game, chưa đo trên máy thật.
