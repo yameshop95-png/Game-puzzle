@@ -401,7 +401,7 @@ thích tính lưu bền; chân trang: tên app + PaperFoxtail + phiên bản
 1. **Sound** › — tóm tắt theo mẫu
    `Music {on|off} · Effects {on|off} · Feedback: {Chime|Haptic|Off}`,
    vd `Music on · Effects on · Feedback: Haptic`. → §2.4.
-2. **Setting** › — tóm tắt theo mẫu
+2. **Settings** › — tóm tắt theo mẫu
    `Theme: {Light|Dark|Default} · Keep screen on: {On|Off}`, vd
    `Theme: Light · Keep screen on: Off`. → §2.7.
 3. **Privacy** ↗ — nhãn hàng **"Privacy"**, tóm tắt đúng nguyên
@@ -698,7 +698,7 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
   overflow (kế thừa UI-2 T3-09 cho bề mặt mới).
 
 **Trang Menu (menu_screen_test):**
-- MENU-T1-07: đủ 4 hàng theo thứ tự Store/Sound/Setting/Privacy,
+- MENU-T1-07: đủ 4 hàng theo thứ tự Store/Sound/Settings/Privacy,
   mỗi hàng 76 dp, icon đĩa + nhãn + chevron (Privacy: icon
   mở-ngoài, không chevron).
 - MENU-T1-08: chuỗi tóm tắt đúng nguyên văn §2.3.2 cho cả hai
