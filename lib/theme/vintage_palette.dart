@@ -169,6 +169,18 @@ class VintagePalette {
   /// The thin light edge around a piece in the tray.
   static const Color trayPieceEdge = Color(0xD9FFF8E8);
 
+  /// The dashed outline of the cell a held piece would
+  /// land in: a faint black, the same on both themes.
+  static const Color targetOutline = Color(0x8C000000);
+
+  /// A thin pale edge along each of those dashes. On
+  /// paper and on a light painting it cannot be told
+  /// from what is under it, so the line reads as faint
+  /// black; on a dark painting and on the dark theme's
+  /// board, where black cannot be seen, it is what
+  /// shows.
+  static const Color targetOutlineEdge = Color(0x73F3EADB);
+
   /// The dark seam around every piece.
   static const Color pieceSeam = Color(0x73281C12);
 

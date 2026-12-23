@@ -374,7 +374,7 @@ class VintageTrayPainter extends CustomPainter {
     this.hintPieceId,
     this.gliding = const <int>{},
     this.slide,
-    this.slideFrom = const <int, int>{},
+    this.slideOffsets = const <int, Offset>{},
   }) : super(repaint: slide);
 
   final VintagePieceArt art;
@@ -404,14 +404,19 @@ class VintageTrayPainter extends CustomPainter {
   /// outlined in the tray in the hint's colours.
   final int? hintPieceId;
 
-  /// The tray closing up, or opening: 0 at the old
-  /// places, 1 at the new ones. Null, or at 1, when
-  /// nothing slides. The painter repaints as it runs.
+  /// The tray closing up, or opening: 0 where the
+  /// pieces were drawn, 1 in their slots. Null, or at
+  /// 1, when nothing slides. The painter repaints as it
+  /// runs.
   final Animation<double>? slide;
 
-  /// For each piece that slides, the slot it comes
-  /// from. Its new slot is its place in [trayPieces].
-  final Map<int, int> slideFrom;
+  /// For each piece that slides, how far from its slot
+  /// it was drawn when the slide began: wherever that
+  /// was, another slot, a tray scrolled further on, or
+  /// the middle of an earlier slide. So a slide starts
+  /// with every piece exactly where the eye last saw
+  /// it.
+  final Map<int, Offset> slideOffsets;
 
   /// Where the piece at [index] of the tray is drawn
   /// right now: its slot, or on its way there.
@@ -419,13 +424,9 @@ class VintageTrayPainter extends CustomPainter {
     final to = layout.slotRect(index, trayScroll);
     final t = slide?.value ?? 1;
     if (t >= 1 || index >= trayPieces.length) return to;
-    final from = slideFrom[trayPieces[index]];
-    if (from == null || from == index) return to;
-    return Rect.lerp(
-      layout.slotRect(from, trayScroll),
-      to,
-      VintageFeel.closeCurve.transform(t),
-    )!;
+    final offset = slideOffsets[trayPieces[index]];
+    if (offset == null) return to;
+    return to.shift(offset * (1 - VintageFeel.closeCurve.transform(t)));
   }
 
   @override
@@ -645,7 +646,7 @@ class VintageTrayPainter extends CustomPainter {
       oldDelegate.dragPieceId != dragPieceId ||
       !setEquals(oldDelegate.gliding, gliding) ||
       oldDelegate.slide != slide ||
-      oldDelegate.slideFrom != slideFrom ||
+      oldDelegate.slideOffsets != slideOffsets ||
       oldDelegate.selectedPieceId != selectedPieceId ||
       oldDelegate.hintPieceId != hintPieceId ||
       oldDelegate.trayScroll != trayScroll ||
@@ -668,7 +669,6 @@ class VintageMotionPainter extends CustomPainter {
     required this.art,
     required this.layout,
     required this.matNow,
-    required this.tokens,
     required this.motion,
     required this.boardVersion,
   }) : super(repaint: motion);
@@ -680,9 +680,70 @@ class VintageMotionPainter extends CustomPainter {
   /// the puzzle is finished): a piece landing on the
   /// board lands where the board is now.
   final Rect matNow;
-  final PaperFoxTokens tokens;
   final VintageMotion motion;
   final int boardVersion;
+
+  /// The outline of the target cell: a dashed line, this
+  /// wide, this far inside the cell's edge, in dashes
+  /// and gaps of about these lengths (they are evened
+  /// out so that every side starts and ends in a
+  /// corner). Each dash has a pale edge this wide on
+  /// either side.
+  static const double targetStroke = 2;
+  static const double targetEdge = 1;
+  static const double targetInset = 2.5;
+  static const double targetDash = 7;
+  static const double targetGap = 5;
+
+  static final Map<double, Path> _ringCache = <double, Path>{};
+
+  /// The dashes round a cell of side [side] whose
+  /// top-left corner is at the origin: an angle in each
+  /// corner, like the corners that hold a photograph in
+  /// an album, and straight dashes between them.
+  static Path _dashedRing(double side) {
+    final cached = _ringCache[side];
+    if (cached != null) return cached;
+    if (_ringCache.length > 8) _ringCache.clear();
+    const near = targetInset;
+    final far = side - targetInset;
+    final length = far - near;
+    const ratio = targetDash / targetGap;
+    final count = math.max(
+      2,
+      ((length + targetGap) / (targetDash + targetGap)).round(),
+    );
+    // count dashes and count - 1 gaps fill the side.
+    final gap = length / (count * ratio + count - 1);
+    final dash = gap * ratio;
+    final ring = Path()
+      ..moveTo(near, near + dash)
+      ..lineTo(near, near)
+      ..lineTo(near + dash, near)
+      ..moveTo(far - dash, near)
+      ..lineTo(far, near)
+      ..lineTo(far, near + dash)
+      ..moveTo(far, far - dash)
+      ..lineTo(far, far)
+      ..lineTo(far - dash, far)
+      ..moveTo(near + dash, far)
+      ..lineTo(near, far)
+      ..lineTo(near, far - dash);
+    for (var index = 1; index < count - 1; index++) {
+      final from = near + index * (dash + gap);
+      final to = from + dash;
+      ring
+        ..moveTo(from, near)
+        ..lineTo(to, near)
+        ..moveTo(from, far)
+        ..lineTo(to, far)
+        ..moveTo(near, from)
+        ..lineTo(near, to)
+        ..moveTo(far, from)
+        ..lineTo(far, to);
+    }
+    return _ringCache[side] = ring;
+  }
 
   /// The piece a finger holds, or null.
   int? get dragPieceId => motion.heldId;
@@ -746,20 +807,33 @@ class VintageMotionPainter extends CustomPainter {
     // outline exactly when it is lined up). The same
     // outline whether the cell is the right one or not
     // and whether it is free or taken: it shows where
-    // the piece will go, never the answer.
+    // the piece will go, never the answer. A dashed
+    // line in a faint black; under it, a little wider,
+    // the pale edge that keeps the line readable on
+    // what is dark.
     final target = motion.heldTarget;
-    if (target != null) {
-      _strokeTwoLayer(
-        canvas,
-        Path()..addRRect(
-          RRect.fromRectAndRadius(
-            cellRect(target).deflate(1.5),
-            const Radius.circular(3),
-          ),
-        ),
-        outer: PaperFoxTokens.selectOuter,
-        inner: tokens.selectInnerThemed,
+    if (target != null && cell > targetInset * 2) {
+      final at = cellRect(target).topLeft;
+      final dashes = _dashedRing(cell);
+      canvas.save();
+      canvas.translate(at.dx, at.dy);
+      canvas.drawPath(
+        dashes,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.miter
+          ..strokeWidth = targetStroke + targetEdge * 2
+          ..color = VintagePalette.targetOutlineEdge,
       );
+      canvas.drawPath(
+        dashes,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.miter
+          ..strokeWidth = targetStroke
+          ..color = VintagePalette.targetOutline,
+      );
+      canvas.restore();
     }
   }
 
@@ -806,7 +880,6 @@ class VintageMotionPainter extends CustomPainter {
       oldDelegate.boardVersion != boardVersion ||
       oldDelegate.layout != layout ||
       oldDelegate.matNow != matNow ||
-      oldDelegate.tokens != tokens ||
       oldDelegate.art.focalX != art.focalX ||
       oldDelegate.art.focalY != art.focalY;
 }

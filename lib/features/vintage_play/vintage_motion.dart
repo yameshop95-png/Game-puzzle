@@ -10,9 +10,9 @@
 ///
 /// * picked up, a piece rises from where it lay to its
 ///   place above the finger instead of jumping there;
-/// * let go over a cell, it is pulled into the cell —
-///   fast at first, soft at the end — and gives a small
-///   press as it seats;
+/// * let go over a cell, it snaps into the cell: seated
+///   all but at once, flat on the board, its shadow
+///   gone;
 /// * let go anywhere else, it glides back to where it
 ///   came from;
 /// * a piece that is pushed out by another glides to
@@ -43,21 +43,24 @@ abstract final class VintageFeel {
   static const Duration rise = Duration(milliseconds: 120);
   static const Curve riseCurve = Curves.easeOutCubic;
 
-  /// Let go over a cell: the pull into the cell. A
-  /// short drop is short; a long way (a tap placement
-  /// from the tray) takes a little longer.
-  static const double pullBaseMs = 140;
-  static const double pullPerDpMs = 0.25;
-  static const double pullMaxMs = 240;
+  /// Let go over a cell: the snap into the cell. It is
+  /// all but instant: a piece let go inside its cell is
+  /// seated two or three frames later. Only a long way
+  /// (a tap placement from the tray) lasts long enough
+  /// for the eye to follow.
+  static const double pullBaseMs = 33;
+  static const double pullPerDpMs = 0.3;
+  static const double pullMaxMs = 120;
 
-  /// The pull starts fast and lands softly: more than
+  /// The first frame after the finger lets go already
+  /// shows the piece this far into its snap, so that
+  /// it does not stand one more frame where it was.
+  static const Duration pullHeadStart = Duration(milliseconds: 16);
+
+  /// The snap starts fast and lands softly: more than
   /// half of the way is covered in the first fifth of
-  /// the time.
+  /// the time, and it never runs past the cell.
   static const Curve pullCurve = Cubic(0.16, 1, 0.3, 1);
-
-  /// Seated: one small press, down and back.
-  static const Duration press = Duration(milliseconds: 160);
-  static const double pressDepth = 0.035;
 
   /// Let go anywhere else: the glide back.
   static const double backBaseMs = 200;
@@ -130,13 +133,6 @@ class PieceLook {
     trayEdge: lerpDouble(a.trayEdge, b.trayEdge, t)!,
   );
 
-  PieceLook scaledBy(double factor) => PieceLook(
-    centre: centre,
-    scale: scale * factor,
-    lift: lift,
-    trayEdge: trayEdge,
-  );
-
   @override
   bool operator ==(Object other) =>
       other is PieceLook &&
@@ -155,10 +151,9 @@ class PieceLook {
       '${onBoard ? ', on board' : ''})';
 }
 
-/// What a glide is for; it sets the curve and whether
-/// the piece presses as it seats.
+/// What a glide is for; it sets its time and curve.
 enum GlideKind {
-  /// Pulled into a board cell.
+  /// Snapped into a board cell.
   pull,
 
   /// Back to where it came from, or pushed out to a
@@ -185,16 +180,12 @@ class _Glide {
   final GlideKind kind;
   final Duration length;
 
-  /// Null until the first frame has shown it at its
-  /// start.
+  /// Null until the first frame has shown it.
   Duration? age;
-
-  Duration get _press =>
-      kind == GlideKind.pull ? VintageFeel.press : Duration.zero;
 
   bool get done {
     final a = age;
-    return a != null && a >= length + _press;
+    return a != null && a >= length;
   }
 
   /// How the piece is drawn right now. [place] turns a
@@ -212,14 +203,7 @@ class _Glide {
           : VintageFeel.backCurve;
       return PieceLook.lerp(from, target, curve.transform(t));
     }
-    final press = _press;
-    if (press == Duration.zero) return target;
-    final u = ((a - length).inMicroseconds / press.inMicroseconds).clamp(
-      0.0,
-      1.0,
-    );
-    // Down and back, starting and ending at full size.
-    return target.scaledBy(1 - VintageFeel.pressDepth * math.sin(math.pi * u));
+    return target;
   }
 }
 
@@ -406,9 +390,11 @@ class VintageMotion extends ChangeNotifier {
   /// Time passed. Returns whether a glide has landed
   /// (the screen then draws that piece at rest again).
   ///
-  /// A glide or a rise that has not been shown yet is
-  /// shown at its start first: its clock starts with
-  /// the first frame that draws it.
+  /// A rise or a glide back that has not been shown
+  /// yet is shown at its start first: its clock starts
+  /// with the first frame that draws it. A snap into a
+  /// cell is shown [VintageFeel.pullHeadStart] on its
+  /// way already.
   bool advance(Duration step) {
     final dt = step > VintageFeel.longestStep ? VintageFeel.longestStep : step;
     var landed = false;
@@ -425,7 +411,13 @@ class VintageMotion extends ChangeNotifier {
     }
     for (final glide in _glides) {
       final age = glide.age;
-      glide.age = age == null ? Duration.zero : age + dt;
+      if (age != null) {
+        glide.age = age + dt;
+      } else {
+        glide.age = glide.kind == GlideKind.pull
+            ? VintageFeel.pullHeadStart
+            : Duration.zero;
+      }
       changed = true;
     }
     final before = _glides.length;

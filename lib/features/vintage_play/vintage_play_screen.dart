@@ -50,7 +50,7 @@
 ///
 /// How that looks is kept apart from those rules (see
 /// `vintage_motion.dart`): a piece rises to the finger,
-/// is pulled into its cell, or glides back to where it
+/// snaps into its cell, or glides back to where it
 /// came from. The board, the sound and the save never
 /// wait for the picture: they change when the finger
 /// lets go. The pieces in the air are drawn on a sheet
@@ -283,7 +283,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     duration: VintageFeel.close,
     value: 1,
   );
-  Map<int, int> _slideFrom = const <int, int>{};
+  Map<int, Offset> _slideOffsets = const <int, Offset>{};
   double _maxTravel = 0;
   VelocityTracker? _velocity;
 
@@ -788,22 +788,56 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _glideToRest(pieceId, look, GlideKind.back);
   }
 
-  /// The pieces left in the tray slide from the slots
-  /// they had in [before] to the ones they have now.
-  void _slideTray(List<int> before) {
-    if (_reduceMotion) return;
-    final was = <int, int>{
-      for (var index = 0; index < before.length; index++) before[index]: index,
+  /// Where each piece of the tray is drawn right now:
+  /// the top-left of its slot, or of where it is on its
+  /// way there while the tray slides. Taken just before
+  /// the tray changes, for [_slideTray].
+  Map<int, Offset> _trayDrawn() {
+    final layout = _layout;
+    if (layout == null) return const <int, Offset>{};
+    final pieces = _trayPieces();
+    final t = _closeRun.value;
+    final left = t >= 1 ? 0.0 : 1 - VintageFeel.closeCurve.transform(t);
+    return <int, Offset>{
+      for (var index = 0; index < pieces.length; index++)
+        pieces[index]:
+            layout.slotRect(index, _trayScroll).topLeft +
+            (_slideOffsets[pieces[index]] ?? Offset.zero) * left,
     };
+  }
+
+  /// The tray has just changed (a piece left it or came
+  /// back): the pieces in it slide to their new slots
+  /// from exactly where they were [drawn] a moment ago.
+  ///
+  /// A tray that got shorter may no longer reach as far
+  /// as it was scrolled. The scroll is brought back in
+  /// range here, before the slide is worked out, so
+  /// that shift is part of the slide too: nothing jumps
+  /// (it used to be clamped later, in build, and the
+  /// whole tray jumped by a cell). A slide that starts
+  /// while another one runs carries on from where the
+  /// pieces are, not from their old slots.
+  void _slideTray(Map<int, Offset> drawn) {
+    final layout = _layout;
+    if (layout == null) return;
     final after = _trayPieces();
-    final from = <int, int>{};
-    for (var index = 0; index < after.length; index++) {
-      final old = was[after[index]];
-      if (old != null && old != index) from[after[index]] = old;
+    _trayScroll = _trayScroll.clamp(0.0, layout.maxTrayScroll(after.length));
+    final offsets = <int, Offset>{};
+    if (!_reduceMotion) {
+      for (var index = 0; index < after.length; index++) {
+        final was = drawn[after[index]];
+        if (was == null) continue;
+        final offset = was - layout.slotRect(index, _trayScroll).topLeft;
+        if (offset.distanceSquared > 0.25) offsets[after[index]] = offset;
+      }
     }
-    if (from.isEmpty) return;
-    _slideFrom = from;
-    _closeRun.forward(from: 0);
+    _slideOffsets = offsets;
+    if (offsets.isEmpty) {
+      _closeRun.value = 1;
+    } else {
+      _closeRun.forward(from: 0);
+    }
   }
 
   void _runMotion() {
@@ -941,10 +975,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             layout.trayRect.contains(centre)) {
           // A board piece dropped on the tray goes back
           // to the tray, to its own place in the order.
-          final before = _trayPieces();
+          final drawn = _trayDrawn();
           UnplacePiece(pieceId).apply(_board);
           setState(() => _boardVersion++);
-          _slideTray(before);
+          _slideTray(drawn);
           _glideToRest(pieceId, from, GlideKind.back);
           _syncCount();
           _enqueueSavePoint();
@@ -1005,11 +1039,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// [from] is how the piece looked when a finger let
   /// go of it; without it (a tap) the piece starts
   /// from where it lay. The board changes here, at
-  /// once; the pull into the cell is only shown.
+  /// once; the snap into the cell is only shown.
   bool _resolvePlacement(int pieceId, CellPos target, {PieceLook? from}) {
     final layout = _layout;
     final start = from ?? (layout == null ? null : _lookNow(layout, pieceId));
-    final trayBefore = _trayPieces();
+    final trayDrawn = _trayDrawn();
     final result = PlacePiece(pieceId, target).apply(_board);
     // A piece put back on the cell it was lifted from:
     // nothing changed, so nothing is sounded, read out
@@ -1020,7 +1054,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     }
     setState(() => _boardVersion++);
     if (layout != null && start != null) {
-      _slideTray(trayBefore);
+      _slideTray(trayDrawn);
       // A piece pushed out of the cell glides to its new
       // place, under the one that took the cell.
       final pushed = result.displacedId;
@@ -1220,7 +1254,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _hintPieceId = null;
       _selectedPieceId = null;
       _releasePointer();
-      _slideFrom = const <int, int>{};
+      _slideOffsets = const <int, Offset>{};
       _trayScroll = 0;
       _showPreview = false;
       _menuOpen = false;
@@ -1325,9 +1359,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             if (_layout != null && _layout != layout) _motion.landAll();
             _layout = layout;
             final trayPieces = _trayPieces();
-            // Rotating, or a piece leaving the tray,
-            // can shorten it: the offset is kept legal
-            // here, in build.
+            // Rotating can shorten the tray: the offset
+            // is kept legal here, in build. (A piece
+            // leaving the tray is taken care of where it
+            // leaves, in [_slideTray].)
             _trayScroll = _trayScroll.clamp(
               0.0,
               layout.maxTrayScroll(trayPieces.length),
@@ -1440,7 +1475,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                       dragPieceId: _dragPieceId,
                       gliding: gliding,
                       slide: _closeRun,
-                      slideFrom: _slideFrom,
+                      slideOffsets: _slideOffsets,
                       hintPieceId: _hintPieceId,
                       selectedPieceId: _selectedPieceId,
                     ),
@@ -1464,7 +1499,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   art: art,
                   layout: layout,
                   matNow: matNow,
-                  tokens: tokens,
                   motion: _motion,
                   boardVersion: _boardVersion,
                 ),
