@@ -13,17 +13,25 @@
 /// What it is, in the mock's words:
 ///
 /// * Plain cream background. No AppBar.
-/// * Landscape: a round menu button alone at the top
-///   left; under it the painting's name, a small brass
+/// * Landscape: a round Back button at the top left
+///   and the Restart button under it (the top bar the
+///   players chose on 23/12, in place of the mock's
+///   menu button); under them the painting's name, a small brass
 ///   ornament, the theme and the number of pieces; the
 ///   board in the middle on a paper mat; on the right
 ///   Preview, the brass count badge and Hint above a
 ///   two-column wooden tray that scrolls up and down.
-/// * Portrait: the name centred at the top with a
-///   small menu button at the top right; the board;
+/// * Portrait: the name centred at the top between a
+///   small Back button at the top left and a small
+///   Restart button at the top right; the board;
 ///   a row of Preview, badge, Hint; a one-row tray
 ///   that scrolls sideways, with two arrow keys and a
 ///   thin scroll bar.
+/// * Restart opens a small sheet, "Play again" and
+///   "Settings" (the Sound sheet), so a stray touch
+///   on it loses nothing; in a game not yet finished
+///   "Play again" asks "Start this puzzle again?"
+///   first. Back leaves the game, which stays saved.
 /// * At 100% the screen itself finishes: the tray
 ///   slides away, the painting moves aside and the
 ///   story panel comes in (see
@@ -118,7 +126,7 @@ class VintagePlayScreen extends StatefulWidget {
   /// and its home cell on the board (PLAY-1 §2.12).
   static const Duration hintLit = Duration(milliseconds: 1600);
 
-  /// The chrome (title, labels, menu) follows the
+  /// The chrome (title, labels, sheet) follows the
   /// system text size up to this factor; the story
   /// follows it all the way.
   static const double chromeTextScaleCap = 1.35;
@@ -165,8 +173,9 @@ class VintagePlayScreen extends StatefulWidget {
   /// Sounds the place effect and the completion chime.
   final SoundService? soundService;
 
-  /// Opens the shell's in-game Sound sheet (the menu's
-  /// "Sound" row); null leaves the row out.
+  /// Opens the shell's in-game Sound sheet (the
+  /// "Settings" row of the Restart sheet); null leaves
+  /// the row out.
   final VoidCallback? onSoundAction;
 
   /// True while the Sound sheet stands over the game:
@@ -182,8 +191,8 @@ class VintagePlayScreen extends StatefulWidget {
   /// "Next painting".
   final VoidCallback? onNextPainting;
 
-  /// "Back to themes" (story panel and menu). Null
-  /// pops back to the first route.
+  /// "Back to themes" of the story panel, and the top
+  /// bar's Back. Null pops back to the first route.
   final VoidCallback? onBackToThemes;
 
   /// Tells the shell whether a game is being played:
@@ -264,7 +273,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
 
+  /// True while the Restart sheet is open.
   bool _menuOpen = false;
+
+  /// True while the sheet asks "Start this puzzle
+  /// again?" (after "Play again" in a game not yet
+  /// finished).
   bool _confirmRestart = false;
 
   // The pointer machine (PLAY-1 §2.6 and §2.12): at
@@ -1299,8 +1313,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     return curve.transform(t);
   }
 
-  /// A new game on this screen: "Play again" and the
-  /// menu's "Restart". Fresh deal, three hints, the
+  /// A new game on this screen: "Play again" of the
+  /// story panel and of the Restart sheet. Fresh deal, three hints, the
   /// clock from zero, and the save of this board gone.
   void _restart() {
     final wasSolved = _solvedFired;
@@ -1339,10 +1353,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   // ---------------------------------------------------
-  // Menu.
+  // The Restart sheet.
 
-  /// The clock is held while the menu, or the Sound
-  /// sheet opened from it, is on screen.
+  /// The clock is held while the Restart sheet, or the
+  /// Sound sheet opened from it, is on screen.
   void _applyMenuHold() {
     final sheetOpen = widget.soundOverlayOpen?.value ?? false;
     if (_menuOpen || sheetOpen) {
@@ -1354,7 +1368,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   void _syncMenuHold() {
     _applyMenuHold();
-    // The "Sound" row's On/Off follows the sheet.
+    // Build again with the sheets' new state.
     if (mounted) setState(() {});
   }
 
@@ -1674,20 +1688,33 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               ),
             ),
           ),
-        // Menu: 48 in landscape, 40 (touch 48) in
-        // portrait.
+        // The top bar: Back and Restart, 48 in
+        // landscape, 40 (touch 48) in portrait. Back
+        // leaves the game (it is saved on the way out);
+        // Restart only opens the sheet.
         _centred(
-          'menu',
-          layout.menuRect.center,
+          'back',
+          layout.backRect.center,
           VintageRoundButton(
-            key: const ValueKey('vintage-menu-button'),
+            key: const ValueKey('vintage-back-button'),
             palette: palette,
-            glyph: layout.landscape
-                ? VintageGlyph.menu
-                : VintageGlyph.menuSmall,
-            glyphSize: layout.landscape ? 26 : 20,
-            diameter: layout.menuRect.width,
-            semanticsLabel: 'Menu',
+            glyph: VintageGlyph.back,
+            glyphSize: layout.landscape ? 26 : 24,
+            diameter: layout.backRect.width,
+            semanticsLabel: 'Back',
+            onPressed: _backToThemes,
+          ),
+        ),
+        _centred(
+          'restart',
+          layout.restartRect.center,
+          VintageRoundButton(
+            key: const ValueKey('vintage-restart-button'),
+            palette: palette,
+            glyph: VintageGlyph.restart,
+            glyphSize: layout.landscape ? 26 : 24,
+            diameter: layout.restartRect.width,
+            semanticsLabel: 'Restart',
             onPressed: _menuOpen ? _closeMenu : _openMenu,
           ),
         ),
@@ -1840,7 +1867,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// centred on [centre]. Every layer of the screen's
   /// stack carries a key ([slot] names this one): the
   /// layers come and go (the preview, the tray, the
-  /// story, the menu), and without keys a layer
+  /// story, the sheet), and without keys a layer
   /// appearing would hand the buttons after it new
   /// states — a held Preview would lose its release.
   Widget _centred(String slot, Offset centre, Widget child) {
@@ -1973,14 +2000,20 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
   }
 
-  /// The menu: a small sheet under the menu button,
-  /// over a layer that closes it on a touch outside.
-  /// While it is open the clock is held.
+  /// The Restart sheet: a small sheet under the
+  /// Restart button, over a layer that closes it on a
+  /// touch outside. Two rows only, as chosen on 23/12:
+  /// "Play again" and "Settings" (the shell's Sound
+  /// sheet). There is no "Back to themes" row: the top
+  /// bar's Back does that. A stray touch on Restart
+  /// loses nothing: it only opens the sheet; and in a
+  /// game not yet finished "Play again" first asks
+  /// "Start this puzzle again?" ("Restart" / "Keep
+  /// playing"), as the menu's Restart did. At 100%
+  /// there is nothing to lose, and it plays again at
+  /// once, like the story's "Play again". While the
+  /// sheet is open the clock is held.
   List<Widget> _menuLayer(VintageLayout layout, VintagePalette palette) {
-    final soundService = widget.soundService;
-    final soundOn = soundService == null
-        ? null
-        : (soundService.soundEnabled || soundService.musicEnabled);
     final rows = <Widget>[
       if (_confirmRestart) ...[
         _MenuNote(palette: palette, text: 'Start this puzzle again?'),
@@ -1997,38 +2030,30 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           onPressed: _closeMenu,
         ),
       ] else ...[
+        _MenuRow(
+          key: const ValueKey('vintage-menu-play-again'),
+          palette: palette,
+          label: 'Play again',
+          onPressed: _completed
+              ? _restart
+              : () => setState(() => _confirmRestart = true),
+        ),
         if (widget.onSoundAction != null)
           _MenuRow(
-            key: const ValueKey('vintage-menu-sound'),
+            key: const ValueKey('vintage-menu-settings'),
             palette: palette,
-            label: 'Sound',
-            trailing: soundOn == null ? null : (soundOn ? 'On' : 'Off'),
+            label: 'Settings',
             onPressed: () {
               _closeMenu();
               widget.onSoundAction?.call();
             },
           ),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-back'),
-          palette: palette,
-          label: 'Back to themes',
-          onPressed: () {
-            _closeMenu();
-            _backToThemes();
-          },
-        ),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-restart'),
-          palette: palette,
-          label: 'Restart',
-          onPressed: () => setState(() => _confirmRestart = true),
-        ),
       ],
     ];
     final sheet = _chrome(
       Semantics(
         container: true,
-        label: 'Menu',
+        label: 'Restart',
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: palette.card,
@@ -2058,11 +2083,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         ),
       ),
     );
-    final top = layout.menuRect.bottom + (layout.landscape ? 6 : 4);
+    final top = layout.restartRect.bottom + (layout.landscape ? 6 : 4);
     return [
       Positioned.fill(
         key: const ValueKey('vintage-layer-menu-barrier'),
-        // Everything under the menu is out of a screen
+        // Everything under the sheet is out of a screen
         // reader's reach too, as under any dialog.
         child: BlockSemantics(
           child: GestureDetector(
@@ -2075,22 +2100,22 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         ),
       ),
       // The button stays reachable above the layer, so
-      // a second press closes the menu.
+      // a second press closes the sheet.
       _centred(
         'menu-close',
-        layout.menuRect.center,
+        layout.restartRect.center,
         VintageRoundButton(
           palette: palette,
-          glyph: layout.landscape ? VintageGlyph.menu : VintageGlyph.menuSmall,
-          glyphSize: layout.landscape ? 26 : 20,
-          diameter: layout.menuRect.width,
-          semanticsLabel: 'Close menu',
+          glyph: VintageGlyph.restart,
+          glyphSize: layout.landscape ? 26 : 24,
+          diameter: layout.restartRect.width,
+          semanticsLabel: 'Close',
           onPressed: _closeMenu,
         ),
       ),
       Positioned(
         key: const ValueKey('vintage-layer-menu-sheet'),
-        left: layout.landscape ? layout.menuRect.left : null,
+        left: layout.landscape ? layout.restartRect.left : null,
         right: layout.landscape
             ? null
             : layout.size.width - layout.safeRect.right,
@@ -2570,20 +2595,17 @@ class _MenuRow extends StatelessWidget {
     required this.palette,
     required this.label,
     required this.onPressed,
-    this.trailing,
   });
 
   final VintagePalette palette;
   final String label;
-  final String? trailing;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final value = trailing;
     return Semantics(
       button: true,
-      label: value == null ? label : '$label, $value',
+      label: label,
       onTap: onPressed,
       excludeSemantics: true,
       child: GestureDetector(
@@ -2593,30 +2615,17 @@ class _MenuRow extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: palette.ink,
-                    ),
-                  ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.25,
+                  fontWeight: FontWeight.w700,
+                  color: palette.ink,
                 ),
-                if (value != null)
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: palette.sub,
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),

@@ -26,7 +26,8 @@ class VintageLayout {
     required this.gridSize,
     required this.bodyRect,
     required this.safeRect,
-    required this.menuRect,
+    required this.backRect,
+    required this.restartRect,
     required this.titleRect,
     required this.matRect,
     required this.boardRect,
@@ -88,11 +89,12 @@ class VintageLayout {
   /// The whole screen the layout was computed for.
   final Size size;
 
-  /// True for the landscape arrangement (menu and
-  /// title on the left, board in the middle, controls
-  /// and a two-column tray on the right); false for
-  /// the portrait arrangement (title bar, board,
-  /// controls row, one-row tray).
+  /// True for the landscape arrangement (Back,
+  /// Restart and title on the left, board in the
+  /// middle, controls and a two-column tray on the
+  /// right); false for the portrait arrangement (top
+  /// bar with Back, title and Restart, board, controls
+  /// row, one-row tray).
   final bool landscape;
 
   final int gridSize;
@@ -106,9 +108,16 @@ class VintageLayout {
   /// The screen minus the insets the mock keeps clear.
   final Rect safeRect;
 
-  /// The visible menu button: 48 in landscape (top
-  /// left), 40 in portrait (top right).
-  final Rect menuRect;
+  /// The visible Back button: 48 in landscape (top
+  /// left), 40 in portrait (top left; it is touched in
+  /// a box of at least 48).
+  final Rect backRect;
+
+  /// The visible Restart button, which opens the small
+  /// sheet ("Play again", "Settings"): 48 in landscape,
+  /// under Back; 40 in portrait, top right (touched in
+  /// a box of at least 48).
+  final Rect restartRect;
 
   /// Where the painting's name block sits: the left
   /// column in landscape, the middle of the top bar in
@@ -408,7 +417,8 @@ VintageLayout _landscape(
   // mock does not draw), where that would leave a
   // small board, does the column give way: first to
   // 96, and if the board is still under 240, to the
-  // menu button alone (62) — and then the name is
+  // Back and Restart buttons alone (62) — and then
+  // the name is
   // left out (see titleRect below).
   var column = 128.0;
   var tallest = h;
@@ -451,15 +461,20 @@ VintageLayout _landscape(
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
 
-  final menuRect = Rect.fromLTWH(safe.left, safe.top, 48, 48);
+  // Back in the top left corner, Restart under it, 8
+  // apart: the column is too narrow for both side by
+  // side on a small phone, and at 100% the painting
+  // leaves the left 60 only.
+  final backRect = Rect.fromLTWH(safe.left, safe.top, 48, 48);
+  final restartRect = Rect.fromLTWH(safe.left, safe.top + 56, 48, 48);
   // The name block is centred in the column under the
-  // menu (60 from the top, 8 from the bottom).
+  // two buttons (12 under Restart, 8 from the bottom).
   // Under 96 there is no room for a name.
   final titleRect = columnLeft < 96
       ? Rect.zero
       : Rect.fromLTRB(
           safe.left,
-          safe.top + 60,
+          restartRect.bottom + 12,
           safe.left + columnLeft,
           safe.bottom - 8,
         );
@@ -498,9 +513,9 @@ VintageLayout _landscape(
     VintageLayout.arrowBand,
   );
 
-  // 100%: the painting moves left, next to the menu,
-  // and the story takes the right; both the same
-  // width, 13 apart, centred top to bottom. The tray
+  // 100%: the painting moves left, next to Back and
+  // Restart, and the story takes the right; both the
+  // same width, 13 apart, centred top to bottom. The tray
   // is gone, so the painting may be larger than the
   // board was. On a very short screen the story keeps
   // 320 of height so the text stays readable.
@@ -539,7 +554,8 @@ VintageLayout _landscape(
     gridSize: gridSize,
     bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
     safeRect: safe,
-    menuRect: menuRect,
+    backRect: backRect,
+    restartRect: restartRect,
     titleRect: titleRect,
     matRect: matRect,
     boardRect: boardRect,
@@ -661,7 +677,10 @@ VintageLayout _portrait(
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
 
-  final menuRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  // Back top left, Restart top right, the name in
+  // between (44 kept clear on each side).
+  final backRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
+  final restartRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
   final titleRect = Rect.fromLTRB(
     safe.left + 44,
     nameTop,
@@ -728,7 +747,8 @@ VintageLayout _portrait(
     gridSize: gridSize,
     bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
     safeRect: safe,
-    menuRect: menuRect,
+    backRect: backRect,
+    restartRect: restartRect,
     titleRect: titleRect,
     matRect: matRect,
     boardRect: boardRect,

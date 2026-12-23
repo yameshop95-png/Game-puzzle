@@ -1,8 +1,11 @@
 /// The hand-drawn icons of the vintage play screen
-/// (design mock "Ban chot v 22/12 e"): the menu bars
-/// with two brass points, the engraved eye of Preview,
-/// the candle in a chamberstick of Hint, the tray
-/// arrows and the small chevrons.
+/// (design mock "Ban chot v 22/12 e"): the engraved
+/// eye of Preview, the candle in a chamberstick of
+/// Hint, the tray arrows and the small chevrons; and
+/// the Back arrow and the Restart ring of the top bar
+/// chosen on 23/12 (drawn in the same hand: a 1.9
+/// stroke with a brass point at the tail, like the
+/// points of the mock's menu bars).
 ///
 /// The mock draws them as SVG outlines. They are kept
 /// as the same outline data and painted on a canvas,
@@ -17,12 +20,14 @@ import '../../theme/vintage_palette.dart';
 
 /// Which icon a [VintageIcon] draws.
 enum VintageGlyph {
-  /// Three bars with a brass point at each end of the
-  /// middle bar (the landscape menu button).
-  menu,
+  /// An arrow pointing left with a brass point at its
+  /// tail (the Back button).
+  back,
 
-  /// Three plain bars (the small portrait menu button).
-  menuSmall,
+  /// A ring turning clockwise, open at the top right,
+  /// with its head at the top and a brass point at its
+  /// tail (the Restart button).
+  restart,
 
   /// An almond eye with lashes and a ringed iris.
   eye,
@@ -69,16 +74,51 @@ class _GlyphPainter extends CustomPainter {
   final Color ink;
   final Color face;
 
-  static final Path _menuBars = parseSvgPath('M8 10h14M8 15h14M8 20h14');
-  static final Path _menuPointLeft = parseSvgPath(
-    'M5.5 15l1.3-1.3 1.3 1.3-1.3 1.3z',
+  static final Path _backArrow = parseSvgPath(
+    'M21 15H8.5M14 9.5L8.5 15l5.5 5.5',
   );
-  static final Path _menuPointRight = parseSvgPath(
-    'M22.2 15l1.3-1.3 1.3 1.3-1.3 1.3z',
+  static final Path _backPoint = parseSvgPath(
+    'M21.4 15l1.3-1.3 1.3 1.3-1.3 1.3z',
   );
-  static final Path _menuSmallBars = parseSvgPath(
-    'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',
-  );
+
+  /// The ring of Restart: centre (15, 15.5), radius
+  /// 7.6, from 20 degrees above the right (the tail)
+  /// clockwise round to 80 degrees above the right
+  /// (the head), so the gap is at the top right.
+  static const Offset _ringCentre = Offset(15, 15.5);
+  static const double _ringRadius = 7.6;
+  static const double _ringTail = -20 * math.pi / 180;
+  static const double _ringHead = -80 * math.pi / 180;
+
+  static Offset _onRing(double angle) =>
+      _ringCentre + Offset(math.cos(angle), math.sin(angle)) * _ringRadius;
+
+  static Path _restartHead() {
+    final tip = _onRing(_ringHead);
+    // Clockwise along the ring at the head.
+    final along = Offset(-math.sin(_ringHead), math.cos(_ringHead));
+    final across = Offset(-along.dy, along.dx);
+    const reach = 3.6;
+    final back = tip - along * reach;
+    return Path()
+      ..moveTo(back.dx + across.dx * reach, back.dy + across.dy * reach)
+      ..lineTo(tip.dx, tip.dy)
+      ..lineTo(back.dx - across.dx * reach, back.dy - across.dy * reach);
+  }
+
+  static final Path _restartHeadPath = _restartHead();
+
+  static Path _restartPoint() {
+    final tail = _onRing(_ringTail);
+    return Path()
+      ..moveTo(tail.dx, tail.dy - 1.3)
+      ..lineTo(tail.dx + 1.3, tail.dy)
+      ..lineTo(tail.dx, tail.dy + 1.3)
+      ..lineTo(tail.dx - 1.3, tail.dy)
+      ..close();
+  }
+
+  static final Path _restartPointPath = _restartPoint();
   static final Path _eyeLids = parseSvgPath(
     'M3.5 15.5C7 10 11 8 15 8s8 2 11.5 7.5C23 21 19 23 15 23s-8-2-11.5-7.5z',
   );
@@ -110,16 +150,24 @@ class _GlyphPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final box = glyph == VintageGlyph.menuSmall ? 20.0 : 30.0;
+    const box = 30.0;
     canvas.save();
     canvas.scale(size.width / box, size.height / box);
     switch (glyph) {
-      case VintageGlyph.menu:
-        canvas.drawPath(_menuBars, _stroke(2));
-        canvas.drawPath(_menuPointLeft, _fill(VintagePalette.brass));
-        canvas.drawPath(_menuPointRight, _fill(VintagePalette.brass));
-      case VintageGlyph.menuSmall:
-        canvas.drawPath(_menuSmallBars, _stroke(1.9));
+      case VintageGlyph.back:
+        canvas.drawPath(_backArrow, _stroke(2));
+        canvas.drawPath(_backPoint, _fill(VintagePalette.brass));
+      case VintageGlyph.restart:
+        canvas.drawArc(
+          Rect.fromCircle(center: _ringCentre, radius: _ringRadius),
+          _ringTail,
+          // Clockwise from the tail round to the head.
+          2 * math.pi - (_ringTail - _ringHead),
+          false,
+          _stroke(2),
+        );
+        canvas.drawPath(_restartHeadPath, _stroke(2));
+        canvas.drawPath(_restartPointPath, _fill(VintagePalette.brass));
       case VintageGlyph.eye:
         canvas.drawPath(_eyeLids, _stroke(1.9));
         canvas.drawPath(_eyeLashes, _stroke(1.5));
