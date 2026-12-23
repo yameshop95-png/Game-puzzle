@@ -25,6 +25,17 @@
 // phone, scrolls, so that every line of the name can be
 // brought into view.
 //
+// Then, the same day, after seeing the pictures at a
+// large text size: "Nếu v thì cho cỡ chữ nhỏ đi nhé". On
+// the play screen (not in the story panel) a long name
+// at a large text size gets smaller first, down to what
+// reads as 17 at the usual text size, and only then does
+// the board give way: the board stays nearly as it is at
+// the usual text size. Such a name does not grow with
+// the phone's text size; that is a departure from the
+// rule that text does, for Paul to record. "17 or more"
+// in these tests is the size as drawn.
+//
 // These tests are written and locked by the same
 // session that wrote the code: not independent, and
 // they need a code owner's review.
@@ -36,6 +47,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_buttons.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'vintage_test_harness.dart';
@@ -307,8 +319,8 @@ void main() {
       (_narrow, 1.35),
       (const Device('360x640', Size(360, 640)), 1.35),
     ]) {
-      testWidgets('VLN-03 ${device.name} at text size $scale: whole at 17 or '
-          'more, or the board at four tenths', (tester) async {
+      testWidgets('VLN-03 ${device.name} at text size $scale: whole and '
+          'reading as 17 or more, or the board at four tenths', (tester) async {
         final full = _boardWithoutName(device, scale: scale);
         final landscape = device.size.width > device.size.height;
         final key = landscape
@@ -332,13 +344,15 @@ void main() {
           if (board < full - 0.5) gave++;
           expect(find.byKey(key), findsOneWidget, reason: '$name: shown');
           final size = _fontSize(tester, key);
+          // As drawn: the size times the text size.
+          final drawn = size * scale;
           final whole = _whole(tester, key);
           if (landscape && scale == 1) {
             // On its side at the usual text size a name is
             // never cut, measured as it is drawn.
             expect(whole, isTrue, reason: '$name: whole');
           }
-          if (size < 17 || !whole) {
+          if (drawn < 17 - 0.05 || !whole) {
             over.add(name);
             expect(
               board,
@@ -347,20 +361,33 @@ void main() {
             );
           } else if (board < full - 0.5) {
             // The board gave way only because the name
-            // needed it at 17.
-            expect(size, 17, reason: '$name: the text first');
+            // needed it at its least size: at a large text
+            // size, what reads as 17 ("Nếu v thì cho cỡ
+            // chữ nhỏ đi nhé"), not 17 times the text size.
+            expect(drawn, closeTo(17, 0.05), reason: '$name: the text first');
           }
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
         // On the A23, either way up and at either text
-        // size, every name is whole at 17 or more: the
-        // board gives way as far as it needs, never to
-        // the floor.
+        // size, every name is whole and reads as 17 or
+        // more: the board gives way as far as it needs,
+        // never to the floor.
         if (device == a23Landscape ||
             device == _a23Bars ||
             device == a23Portrait) {
           expect(over, isEmpty, reason: '$over');
+        }
+        // At a large text size the board gives way about
+        // as little as at the usual size: a long name gets
+        // smaller first (at most a tenth of the board on
+        // the A23 either way up).
+        if ((device == a23Landscape || device == _a23Bars) && scale > 1) {
+          expect(
+            gave,
+            lessThanOrEqualTo(2),
+            reason: 'nearly the board as it was',
+          );
         }
         // At the usual text size, on its side, the board
         // keeps its size for all but one name (which takes
@@ -489,6 +516,111 @@ void main() {
         // The two longest names of Hokusai's are too tall
         // for the head here.
         expect(scrolled, greaterThanOrEqualTo(2));
+      });
+    }
+  });
+
+  // The review of 66dd10f (PR205-01): a long name in the
+  // story panel took the whole room of the three buttons,
+  // which could go down to nothing. The buttons now come
+  // first; the head takes what is left above the story,
+  // and scrolls when the name needs more.
+  group('VLN-05 after Skip the three buttons are whole, whatever the name', () {
+    const head = ValueKey<String>('vintage-story-head');
+    for (final (device, scale) in <(Device, double)>[
+      (a23Landscape, 1),
+      (a23Landscape, 1.35),
+      (_a23Bars, 1),
+      (_a23Bars, 1.35),
+      (a23Portrait, 1.35),
+      (mockLandscape, 1.35),
+      (_narrow, 1.35),
+      (_smallest, 1.35),
+    ]) {
+      testWidgets('VLN-05 ${device.name} at text size $scale: Next painting, '
+          'Back to themes and Play again whole in the panel, the story at 64 '
+          'or more, and every line of the name within reach', (tester) async {
+        final names =
+            (_allNames()..sort((a, b) => b.length.compareTo(a.length)))
+                .take(4)
+                .toList();
+        for (final name in names) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            save: almostSolved(3),
+            textScale: scale,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          await skipToButtons(tester);
+          final panel = liveLayout(tester).storyRect;
+          for (final label in <String>[
+            'Next painting',
+            'Back to themes',
+            'Play again',
+          ]) {
+            final button = find.ancestor(
+              of: find.text(label),
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is VintagePlankButton ||
+                    widget is VintageIvoryButton,
+              ),
+            );
+            expect(button, findsOneWidget, reason: '$name: $label');
+            final box = tester.getRect(button);
+            expect(
+              panel.inflate(0.5).contains(box.topLeft) &&
+                  panel.inflate(0.5).contains(box.bottomRight),
+              isTrue,
+              reason: '$name: $label inside the panel',
+            );
+            expect(
+              box.height,
+              greaterThanOrEqualTo(48 - 0.01),
+              reason: '$name: $label',
+            );
+          }
+          final story = tester.getRect(
+            find.byKey(const ValueKey('vintage-story-scroll')),
+          );
+          expect(story.height, greaterThanOrEqualTo(64 - 0.5), reason: name);
+          expect(_whole(tester, _storyTitle), isTrue, reason: name);
+          expect(
+            _fontSize(tester, _storyTitle),
+            greaterThanOrEqualTo(17),
+            reason: name,
+          );
+          // Every line of the name can be brought into
+          // view with a finger.
+          final position = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byKey(head),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          final box = tester.getRect(find.byKey(head));
+          var title = tester.getRect(find.byKey(_storyTitle));
+          expect(title.top, greaterThanOrEqualTo(box.top - 0.5), reason: name);
+          if (position.maxScrollExtent > 0) {
+            await tester.drag(find.byKey(head), const Offset(0, -400));
+            await frames(tester, 400);
+            title = tester.getRect(find.byKey(_storyTitle));
+          }
+          expect(
+            title.bottom,
+            lessThanOrEqualTo(box.bottom + 0.5),
+            reason: name,
+          );
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
       });
     }
   });

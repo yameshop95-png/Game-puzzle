@@ -262,6 +262,26 @@ void main() {
       }
       handle.dispose();
     });
+
+    // The review of 66dd10f (PR205-04): Skip pressed
+    // before the beat of 0.9 s left the beat to fire
+    // afterwards and start the chevron's nod behind the
+    // buttons, where it kept going.
+    testWidgets('FS100-01 Skip before the beat: once the buttons are in, '
+        'nothing is left moving; the chevron never starts to nod', (
+      tester,
+    ) async {
+      await pumpVintage(tester, device: barsPortrait, save: almostSolved(3));
+      await placeFirstHome(tester);
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(find.text(_skip));
+      await frames(tester, 4000);
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      for (final label in _buttons) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+    });
   });
 
   group('FS100-02 Skip', () {
