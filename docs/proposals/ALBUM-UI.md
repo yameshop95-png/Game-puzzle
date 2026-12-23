@@ -37,7 +37,7 @@ Tham số trên địa chỉ để nhảy thẳng tới một trạng thái (dù
 | `pack=1` | coi như đã mua gói Level 1 (cả tường sáng đèn) |
 | `tray=paper` | khay giấy thay cho thanh treo |
 | `room=0..4` | phòng tranh thứ mấy |
-| `place=N`, `reveal=1` | màn chơi đã đặt sẵn N mảnh; màn hoàn thành đã hiện nút |
+| `place=N`, `reveal=1` | màn chơi đặt thêm N mảnh (ván mẫu bắt đầu ở 5 trên 16); màn hoàn thành đã hiện nút |
 
 Ví dụ: `http://localhost:8765/?s=play&pick=9&place=5&skin=dark`.
 
@@ -201,8 +201,9 @@ contract riêng cho từng phần; PR này không sửa contract nào.
     `landmarks_1_24`. Mười bức và mười một bức dự bị đều không thuộc nhóm này;
     `tools/prep4.py` dừng và báo lỗi nếu danh sách có Masterpiece.
 17. **Tên ngắn.** Bốn tên dài được cắt cho vừa nhãn hẹp ở màn chính (bảng ở mục 6); tên tác giả bỏ
-    phần trong ngoặc. Màn xem tranh và câu chuyện vẫn dùng tên đầy đủ. Game thật cần quy tắc tên
-    ngắn do người giữ nội dung duyệt.
+    phần trong ngoặc. Màn xem tranh dùng tên đầy đủ; bảng câu chuyện cũng dùng tên đầy đủ nhưng cắt
+    ở hai dòng bằng dấu "…" (xem tờ hoàng đạo trong ảnh 04). Game thật cần quy tắc tên ngắn do
+    người giữ nội dung duyệt.
 18. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
 19. **Ba bức cùng của Hokusai** (sóng lớn, Phú Sĩ đỏ, gà trống). Muốn đa dạng hơn thì có dự bị.
 20. **Năm của bức sóng lớn.** Manifest ghi 1820. Em ngờ con số này (theo em nhớ bảo tàng ghi
@@ -285,7 +286,7 @@ Trong PR (tất cả dưới `docs/proposals/`):
   không còn dùng. Gồm `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt
   `assets/fonts/` của game, kèm hai tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn
   cho màn xem tranh, 10 ảnh bàn ghép và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh
-  đều cắt và thu nhỏ từ `content/packs/` của game. Khoảng 11,7 MB.
+  đều cắt và thu nhỏ từ `content/packs/` của game. Khoảng 11 MB.
 - `ALBUM-UI/anh/`: 8 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`: `prep2.py` và `prep4.py` (cắt ảnh và sinh dữ liệu từ repo, cần Pillow),
   `shot.py` và `rot.py` (chụp và mở lại trang bằng WebKitGTK), `flow4.js` (kịch bản bấm thử).
