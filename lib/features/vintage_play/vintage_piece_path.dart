@@ -6,10 +6,18 @@
 /// cells that are wider than they are tall, or taller
 /// than wide, by up to 1.5. The knob of S3-08 §4 is
 /// pinned as fractions of the cell side; on an oblong
-/// cell it keeps the size it has on the cell's SHORT
-/// side, on every edge, so the knobs stay round and
-/// every knob fits its neighbour's blank. Each knob
-/// stays centred on its own edge.
+/// cell the side is `u = sqrt(cellW · cellH)`, on every
+/// edge, as PLAY-1 §2.5 has it (depth 0.20u, head
+/// 0.32u, neck 0.18u, the curve's control points 0.22u
+/// and 0.05u), so the knobs stay round and every knob
+/// fits its neighbour's blank. Each knob stays centred
+/// on its own edge. (Until round 10 it took the short
+/// side; the review of 47fc92f, R7-TAI-01, and the
+/// chat's "Theo hết gợi ý" brought it back to the
+/// contract.) On the most stretched cell, 1.5 to 1, a
+/// knob is 0.245 of the short side deep and its head
+/// 0.39 of it wide: it stays well inside its edge, and
+/// two blanks facing each other leave half the cell.
 ///
 /// On a square cell the silhouette is exactly the one
 /// the current play screen draws ([piecePath]).
@@ -21,6 +29,13 @@ import 'dart:ui';
 import '../jigsaw_play/piece_path.dart';
 import '../jigsaw_play/piece_shape.dart';
 
+/// The side the knob of S3-08 §4 is drawn on for a cell
+/// of [cell] size: `u = sqrt(cellW · cellH)` (PLAY-1
+/// §2.5), the cell's side when it is square. The one
+/// definition: the silhouette and the picture it shows
+/// both take it from here.
+double vintageKnobUnit(Size cell) => math.sqrt(cell.width * cell.height);
+
 /// The closed silhouette of a piece with [shape] in a
 /// cell of [cell] size whose top-left corner is at the
 /// origin.
@@ -28,7 +43,7 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
   if (cell.width == cell.height) {
     return piecePath(shape, Rect.fromLTWH(0, 0, cell.width, cell.height));
   }
-  final knob = math.min(cell.width, cell.height);
+  final knob = vintageKnobUnit(cell);
   final path = Path()..moveTo(0, 0);
   _edge(
     path,

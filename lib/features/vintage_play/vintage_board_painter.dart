@@ -133,8 +133,10 @@ class VintagePieceArt {
   /// the picture runs on across the knobs and an edge
   /// piece never shows what was cropped away. The same
   /// mapping the current painter uses, on the vintage
-  /// crop. On an oblong cell the knob depth is taken on
-  /// the cell's short side, as the silhouette does.
+  /// crop. On an oblong cell the knob depth is 0.20u
+  /// with `u = sqrt(cellW · cellH)`, as the silhouette
+  /// takes it (PLAY-1 §2.5): 0.20u/cellW of a cell
+  /// across and 0.20u/cellH down.
   (Rect, Rect)? _sourceAndTarget(int pieceId, Size cell) {
     final crop = source;
     if (crop == null) return null;
@@ -143,11 +145,11 @@ class VintagePieceArt {
     final shape = shapes.shapeFor(pieceId);
     final stepX = crop.width / gridSize;
     final stepY = crop.height / gridSize;
-    // The knob depth in the picture's pixels, and as a
-    // share of a cell across and down.
-    final depth = kTabDepth * math.min(stepX, stepY);
-    final across = depth / stepX;
-    final down = depth / stepY;
+    // The knob depth as a share of a cell, across and
+    // down, the same as the silhouette's.
+    final unit = vintageKnobUnit(cell);
+    final across = cell.width <= 0 ? 0.0 : kTabDepth * unit / cell.width;
+    final down = cell.height <= 0 ? 0.0 : kTabDepth * unit / cell.height;
     var region = Rect.fromLTRB(
       crop.left + (home.col - (shape.left == 1 ? across : 0)) * stepX,
       crop.top + (home.row - (shape.top == 1 ? down : 0)) * stepY,

@@ -27,6 +27,8 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../theme/vintage_palette.dart';
@@ -101,13 +103,17 @@ class VintageStoryPanel extends StatefulWidget {
   static const Duration footDelay = Duration(milliseconds: 800);
 
   /// After "Skip" the time line and the buttons are
-  /// there at once, but they answer only this long after
-  /// the press: "Play again" comes to lie exactly where
-  /// Skip was, so a finger still tapping there must not
-  /// start a new game. It is when they answered before
-  /// they came at once (a slide of 380 ms, then
-  /// [footDelay]).
-  static const Duration skipFootDelay = Duration(milliseconds: 1200);
+  /// there at once and answer at once (the review of
+  /// 47fc92f, question 7, and the chat's "Theo hết gợi
+  /// ý"; until round 10 they waited 1.2 s). The one
+  /// exception is the spot where Skip was: "Play again"
+  /// can come to lie there, and a second tap of a
+  /// double tap on Skip, or a finger that keeps
+  /// tapping there, must not start a new game. A touch
+  /// on that spot does nothing until no touch has come
+  /// there for this long (the platform's double-tap
+  /// time); anywhere else the buttons answer at once.
+  static const Duration skipSpotQuiet = kDoubleTapTimeout;
 
   @override
   State<VintageStoryPanel> createState() => _VintageStoryPanelState();
@@ -125,6 +131,13 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// True once the buttons have come in and may be
   /// pressed.
   bool _footArmed = false;
+
+  /// Where the Skip key was, on screen, while a touch
+  /// there must not press what now lies under it; see
+  /// [VintageStoryPanel.skipSpotQuiet].
+  Rect? _skipSpot;
+  Timer? _skipSpotTimer;
+  final GlobalKey _skipKey = GlobalKey();
 
   /// Runs once when the time and buttons come in.
   late final AnimationController _reveal = AnimationController(
@@ -170,6 +183,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   void dispose() {
     _readyTimer?.cancel();
     _footTimer?.cancel();
+    _skipSpotTimer?.cancel();
     _scroll.dispose();
     _reveal.dispose();
     _nod.dispose();
@@ -203,6 +217,10 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// also when they come in without an animation.
   void _armFootLater([Duration after = VintageStoryPanel.footDelay]) {
     _footTimer?.cancel();
+    if (after <= Duration.zero) {
+      _footArmed = true;
+      return;
+    }
     _footTimer = Timer(after, () {
       if (mounted) setState(() => _footArmed = true);
     });
@@ -235,19 +253,27 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     // Skip is for a player who does not want to read:
     // the time line and the three buttons are there at
     // once, in the frame after the press, and the story
-    // jumps to its end above them. A second tap changes
-    // nothing; the buttons still answer only once
-    // [VintageStoryPanel.footDelay] has passed.
+    // jumps to its end above them. They answer at once,
+    // but for a touch where Skip was (see
+    // [VintageStoryPanel.skipSpotQuiet]).
     if (_revealed || _skipping) return;
     _skipping = true;
-    _doReveal(
-      atOnce: true,
-      // With reduced motion there was never a slide, so
-      // the buttons keep answering when they always did.
-      armAfter: widget.reduceMotion
-          ? VintageStoryPanel.footDelay
-          : VintageStoryPanel.skipFootDelay,
-    );
+    final box = _skipKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize && box.attached) {
+      // A finger is wider than the drawn key.
+      _skipSpot = (box.localToGlobal(Offset.zero) & box.size).inflate(8);
+      _quietSkipSpot();
+    }
+    _doReveal(atOnce: true, armAfter: Duration.zero);
+  }
+
+  /// A touch came where Skip was: the spot stays shut
+  /// until none has come there for a double-tap time.
+  void _quietSkipSpot() {
+    _skipSpotTimer?.cancel();
+    _skipSpotTimer = Timer(VintageStoryPanel.skipSpotQuiet, () {
+      if (mounted) setState(() => _skipSpot = null);
+    });
   }
 
   @override
@@ -497,7 +523,11 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                     child: ExcludeSemantics(
                       excluding: !_ready,
                       child: _chrome(
-                        VintageSkipPill(palette: palette, onPressed: _onSkip),
+                        VintageSkipPill(
+                          key: _skipKey,
+                          palette: palette,
+                          onPressed: _onSkip,
+                        ),
                       ),
                     ),
                   ),
@@ -546,57 +576,104 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
-          // Not until they have come in.
-          child: IgnorePointer(
-            key: const ValueKey('vintage-story-foot'),
-            ignoring: !_footArmed,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                rise(
-                  VintagePlankButton(
-                    label: 'Next painting',
-                    onPressed: widget.onNextPainting,
+          // Not until they have come in, and not on the
+          // spot where Skip was just pressed.
+          child: _SpotShield(
+            spot: _skipSpot,
+            onShielded: _quietSkipSpot,
+            child: IgnorePointer(
+              key: const ValueKey('vintage-story-foot'),
+              ignoring: !_footArmed,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  rise(
+                    VintagePlankButton(
+                      label: 'Next painting',
+                      onPressed: widget.onNextPainting,
+                    ),
+                    0.22,
+                    0.80,
                   ),
-                  0.22,
-                  0.80,
-                ),
-                rise(
-                  // Always side by side, as drawn. In a
-                  // narrow panel each key takes a share of
-                  // the row by the length of its words and
-                  // its words shrink to fit; the 48 touch
-                  // height stays.
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        flex: _backLabel.length,
-                        child: VintageIvoryButton(
-                          label: _backLabel,
-                          onPressed: widget.onBackToThemes,
+                  rise(
+                    // Always side by side, as drawn. In a
+                    // narrow panel each key takes a share of
+                    // the row by the length of its words and
+                    // its words shrink to fit; the 48 touch
+                    // height stays.
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          flex: _backLabel.length,
+                          child: VintageIvoryButton(
+                            label: _backLabel,
+                            onPressed: widget.onBackToThemes,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        flex: _againLabel.length,
-                        child: VintageIvoryButton(
-                          label: _againLabel,
-                          onPressed: widget.onPlayAgain,
+                        const SizedBox(width: 8),
+                        Flexible(
+                          flex: _againLabel.length,
+                          child: VintageIvoryButton(
+                            label: _againLabel,
+                            onPressed: widget.onPlayAgain,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    0.40,
+                    1,
                   ),
-                  0.40,
-                  1,
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// Lets no touch through to [child] on [spot] (in
+/// screen coordinates); calls [onShielded] for each
+/// touch it holds back there.
+class _SpotShield extends SingleChildRenderObjectWidget {
+  const _SpotShield({
+    required this.spot,
+    required this.onShielded,
+    required super.child,
+  });
+
+  final Rect? spot;
+  final VoidCallback onShielded;
+
+  @override
+  _RenderSpotShield createRenderObject(BuildContext context) =>
+      _RenderSpotShield(spot, onShielded);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSpotShield shield) {
+    shield
+      ..spot = spot
+      ..onShielded = onShielded;
+  }
+}
+
+class _RenderSpotShield extends RenderProxyBox {
+  _RenderSpotShield(this.spot, this.onShielded);
+
+  Rect? spot;
+  VoidCallback onShielded;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final shut = spot;
+    if (shut != null && shut.contains(localToGlobal(position))) {
+      onShielded();
+      return false;
+    }
+    return super.hitTest(result, position: position);
   }
 }
 

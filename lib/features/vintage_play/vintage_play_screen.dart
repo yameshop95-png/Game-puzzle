@@ -27,11 +27,11 @@
 ///   a row of Preview, badge, Hint; a one-row tray
 ///   that scrolls sideways, with two arrow keys and a
 ///   thin scroll bar.
-/// * Restart opens a small sheet, "Play again" and
+/// * Restart opens a small box: "Start this puzzle
+///   again?", then "Keep playing", "Restart" and
 ///   "Settings" (the Sound sheet), so a stray touch
-///   on it loses nothing; in a game not yet finished
-///   "Play again" asks "Start this puzzle again?"
-///   first. Back leaves the game, which stays saved.
+///   on it loses nothing. Back leaves the game, which
+///   stays saved.
 /// * At 100% the screen itself finishes: the tray
 ///   slides away, the painting moves aside and the
 ///   story panel comes in (see
@@ -96,6 +96,7 @@ import 'vintage_layout.dart';
 import 'vintage_piece_path.dart';
 import 'vintage_play_clock.dart';
 import 'vintage_story_panel.dart';
+import 'vintage_text_measure.dart';
 
 class VintagePlayScreen extends StatefulWidget {
   const VintagePlayScreen({
@@ -174,7 +175,7 @@ class VintagePlayScreen extends StatefulWidget {
   final SoundService? soundService;
 
   /// Opens the shell's in-game Sound sheet (the
-  /// "Settings" row of the Restart sheet); null leaves
+  /// "Settings" row of the Restart box); null leaves
   /// the row out.
   final VoidCallback? onSoundAction;
 
@@ -259,6 +260,22 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
   }
 
+  /// Whether a `full` painting's picture is still on
+  /// its way, so its board's shape is not known yet.
+  /// Until it comes (or fails) the game waits, as
+  /// PLAY-1 §2.2 has it: no piece answers, on the tray
+  /// or on the board, nor the arrows, Hint or Preview;
+  /// nothing is saved; the clock has not started. Back
+  /// and the Restart box still answer, so a slow
+  /// picture never holds the player, and a restored
+  /// game keeps its save untouched. A picture that
+  /// fails ends the wait: the board is the square, the
+  /// pieces are flat colours, and the game and its
+  /// clock run from then on. (Until round 10 only the
+  /// board was hidden; review of 47fc92f, R7-CHO-02,
+  /// and the chat's "Theo hết gợi ý".)
+  bool get _awaitingPicture => _boardAspect == null;
+
   ImageStream? _imageStream;
   ImageStreamListener? _imageListener;
 
@@ -273,13 +290,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
 
-  /// True while the Restart sheet is open.
+  /// True while the Restart box is open.
   bool _menuOpen = false;
-
-  /// True while the sheet asks "Start this puzzle
-  /// again?" (after "Play again" in a game not yet
-  /// finished).
-  bool _confirmRestart = false;
 
   // The pointer machine (PLAY-1 §2.6 and §2.12): at
   // most one pointer is tracked, and what it is doing
@@ -306,10 +318,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// Whether the tracked pointer went down on a tray
   /// that was still gliding and so only stopped it.
   bool _caughtGlide = false;
-
-  /// Whether the tray's glide is a fling running on by
-  /// itself (not the short glide of an arrow press).
-  bool _trayFling = false;
 
   int? _dragPieceId;
   bool _dragFromTray = false;
@@ -484,6 +492,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final dao = widget.progressDao;
     if (dao == null) return;
     if (!_dealt || _solvedFired || _board.isComplete) return;
+    // Nothing is written while the picture is on its way
+    // (PLAY-1 §2.2): a restored game keeps its save.
+    if (_awaitingPicture) return;
     final snapshot = InProgressSave(
       imageId: widget.asset.id,
       gridSize: widget.gridSize,
@@ -604,7 +615,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     if (layout == null) return;
     final to = target.clamp(0.0, _maxTrayScroll(layout));
     _trayMotion.stop();
-    _trayFling = false;
     if (_reduceMotion) {
       setState(() => _trayScroll = to);
       return;
@@ -619,7 +629,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   void _onArrow({required bool forward}) {
     final layout = _layout;
-    if (layout == null || _completed || _menuOpen) return;
+    if (layout == null || _completed || _menuOpen || _awaitingPicture) {
+      return;
+    }
     _glideTrayTo(_trayScroll + (forward ? 1 : -1) * layout.arrowStep);
   }
 
@@ -677,12 +689,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         _completed ||
         _menuOpen ||
         !_dealt ||
+        _awaitingPicture ||
         _activePointer != null) {
       return;
     }
     // A new touch stops a tray that is still gliding.
     final wasGliding = _trayMotion.isAnimating;
-    final wasFling = wasGliding && _trayFling;
     _trayMotion.stop();
     final pos = event.localPosition;
     final hit = _hitTest(layout, pos);
@@ -709,20 +721,19 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _mode = mode;
     // A touch that catches a gliding tray only stops it.
     // It may scroll on from there, but it selects
-    // nothing and lifts nothing. While a fling runs on
-    // by itself that holds on the arrows too, and on a
-    // piece under an arrow band: the touch presses no
-    // arrow (Paul's choice 4a, passed on in the chat of
-    // 23 Dec 2026; issue #2, comment 7977156314). After
-    // an arrow press the short glide is the exception:
-    // pressing the arrow again and again keeps stepping.
-    // A tray at rest: the arrow wins, as before.
+    // nothing and lifts nothing. That holds on the
+    // arrows too, and on a piece under an arrow band:
+    // the touch presses no arrow (Paul's choice 4a,
+    // passed on in the chat of 23 Dec 2026; issue #2,
+    // comment 7977156314). The tray is gliding after a
+    // fling and also in the 260 ms it runs after an
+    // arrow press, so a second press in that time only
+    // stops it too (review of 47fc92f, question 3; the
+    // chat's "Theo hết gợi ý"). A tray at rest: the
+    // arrow wins, as before.
     _caughtGlide =
         wasGliding &&
-        ((mode == _PointerMode.trayUndecided && arrow == 0) ||
-            (wasFling &&
-                (mode == _PointerMode.trayUndecided ||
-                    mode == _PointerMode.arrowOnly)));
+        (mode == _PointerMode.trayUndecided || mode == _PointerMode.arrowOnly);
     _downArrow = _caughtGlide ? 0 : arrow;
     _candidatePiece = _caughtGlide ? null : hit?.pieceId;
     _downPos = pos;
@@ -1090,7 +1101,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final speed = layout.landscape ? -v.dy : -v.dx;
     if (speed.abs() < 120) return;
     _trayMotion.value = _trayScroll;
-    _trayFling = true;
     // The fling ends once it is slower than the eye can
     // see (10 a second, a sixth of a pixel a frame), not
     // seconds later at a thousandth of that: until it
@@ -1178,10 +1188,16 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// piece; anything else leaves the selection alone.
   void _handleTapAt(Offset pos) {
     final layout = _layout;
-    // Under the open menu nothing on the board or the
-    // tray answers — not to a finger and not to a
-    // screen reader.
-    if (layout == null || _completed || _menuOpen || !_dealt) return;
+    // Under the open menu, or while the picture is on
+    // its way, nothing on the board or the tray answers:
+    // not to a finger and not to a screen reader.
+    if (layout == null ||
+        _completed ||
+        _menuOpen ||
+        !_dealt ||
+        _awaitingPicture) {
+      return;
+    }
     final hit = _hitTest(layout, pos);
     if (hit != null) {
       setState(() {
@@ -1235,7 +1251,13 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   // Hint, Preview.
 
   void _onHint() {
-    if (_completed || _menuOpen || !_dealt || _hintsLeft <= 0) return;
+    if (_completed ||
+        _menuOpen ||
+        !_dealt ||
+        _awaitingPicture ||
+        _hintsLeft <= 0) {
+      return;
+    }
     // A press that can show nothing new is not a hint
     // and does not use one up (PLAY-1 §2.12): while a
     // piece is in the air, while Preview is held, or
@@ -1314,8 +1336,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   /// A new game on this screen: "Play again" of the
-  /// story panel and of the Restart sheet. Fresh deal, three hints, the
-  /// clock from zero, and the save of this board gone.
+  /// story panel and "Restart" in the Restart box.
+  /// Fresh deal, three hints, the clock from zero, and
+  /// the save of this board gone.
   void _restart() {
     final wasSolved = _solvedFired;
     _hintTimer?.cancel();
@@ -1339,7 +1362,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _trayScroll = 0;
       _showPreview = false;
       _menuOpen = false;
-      _confirmRestart = false;
       _shownFrom = 0;
       _shownTo = 0;
     });
@@ -1353,9 +1375,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   // ---------------------------------------------------
-  // The Restart sheet.
+  // The Restart box.
 
-  /// The clock is held while the Restart sheet, or the
+  /// The clock is held while the Restart box, or the
   /// Sound sheet opened from it, is on screen.
   void _applyMenuHold() {
     final sheetOpen = widget.soundOverlayOpen?.value ?? false;
@@ -1379,7 +1401,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _returnHeld();
     setState(() {
       _menuOpen = true;
-      _confirmRestart = false;
       _showPreview = false;
       _releasePointer();
     });
@@ -1388,10 +1409,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   void _closeMenu() {
     if (!_menuOpen) return;
-    setState(() {
-      _menuOpen = false;
-      _confirmRestart = false;
-    });
+    setState(() => _menuOpen = false);
     _syncMenuHold();
   }
 
@@ -1691,7 +1709,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         // The top bar: Back and Restart, 48 in
         // landscape, 40 (touch 48) in portrait. Back
         // leaves the game (it is saved on the way out);
-        // Restart only opens the sheet.
+        // Restart only opens the box.
         _centred(
           'back',
           layout.backRect.center,
@@ -1733,6 +1751,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 semanticsLabel: 'Preview',
                 onHoldChanged: (down) {
                   if (!mounted || _completed || _menuOpen) return;
+                  if (down && _awaitingPicture) return;
                   setState(() => _showPreview = down);
                 },
               ),
@@ -2000,46 +2019,39 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
   }
 
-  /// The Restart sheet: a small sheet under the
-  /// Restart button, over a layer that closes it on a
-  /// touch outside. Two rows only, as chosen on 23/12:
-  /// "Play again" and "Settings" (the shell's Sound
-  /// sheet). There is no "Back to themes" row: the top
-  /// bar's Back does that. A stray touch on Restart
-  /// loses nothing: it only opens the sheet; and in a
-  /// game not yet finished "Play again" first asks
-  /// "Start this puzzle again?" ("Restart" / "Keep
-  /// playing"), as the menu's Restart did. At 100%
-  /// there is nothing to lose, and it plays again at
-  /// once, like the story's "Play again". While the
-  /// sheet is open the clock is held.
+  /// The Restart box: a small box under the Restart
+  /// button, over a layer that closes it on a touch
+  /// outside. As chosen in the chat on 23/12 for the
+  /// album draft and asked for here too: the line
+  /// "Start this puzzle again?", then "Keep playing",
+  /// "Restart" and "Settings", in that order. The box
+  /// is the question, so "Restart" starts again at
+  /// once and a stray touch on the Restart button
+  /// loses nothing. "Settings" opens the shell's Sound
+  /// sheet. There is no "Back to themes" row: the top
+  /// bar's Back does that. At 100% the box is the
+  /// same: "Restart" is a new game, as "Play again" in
+  /// the story is, and "Keep playing" only closes it.
+  /// While the box is open the clock is held.
   List<Widget> _menuLayer(VintageLayout layout, VintagePalette palette) {
     final rows = <Widget>[
-      if (_confirmRestart) ...[
-        _MenuNote(palette: palette, text: 'Start this puzzle again?'),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-restart-yes'),
-          palette: palette,
-          label: 'Restart',
-          onPressed: _restart,
-        ),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-restart-no'),
-          palette: palette,
-          label: 'Keep playing',
-          onPressed: _closeMenu,
-        ),
-      ] else ...[
-        _MenuRow(
-          key: const ValueKey('vintage-menu-play-again'),
-          palette: palette,
-          label: 'Play again',
-          onPressed: _completed
-              ? _restart
-              : () => setState(() => _confirmRestart = true),
-        ),
-        if (widget.onSoundAction != null)
-          _MenuRow(
+      _MenuNote(palette: palette, text: 'Start this puzzle again?'),
+      _MenuRow(
+        key: const ValueKey('vintage-menu-restart-no'),
+        palette: palette,
+        label: 'Keep playing',
+        onPressed: _closeMenu,
+      ),
+      _MenuRow(
+        key: const ValueKey('vintage-menu-restart-yes'),
+        palette: palette,
+        label: 'Restart',
+        onPressed: _restart,
+      ),
+    ];
+    final settings = widget.onSoundAction == null
+        ? null
+        : _MenuRow(
             key: const ValueKey('vintage-menu-settings'),
             palette: palette,
             label: 'Settings',
@@ -2047,13 +2059,13 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               _closeMenu();
               widget.onSoundAction?.call();
             },
-          ),
-      ],
-    ];
+          );
+    // A screen reader hears the box by its question,
+    // then its rows; the line itself is not read twice.
     final sheet = _chrome(
       Semantics(
         container: true,
-        label: 'Restart',
+        label: 'Start this puzzle again?',
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: palette.card,
@@ -2077,17 +2089,29 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   if (i > 0) Container(height: 1, color: palette.line),
                   rows[i],
                 ],
+                // Settings stands apart from the question's
+                // two answers, under a stronger line.
+                if (settings != null) ...[
+                  Container(height: 1.5, color: palette.matLine),
+                  settings,
+                ],
               ],
             ),
           ),
         ),
       ),
     );
-    final top = layout.restartRect.bottom + (layout.landscape ? 6 : 4);
+    // Upright the box hangs under Restart, against the
+    // right edge. On its side it stands to the right of
+    // the two buttons, from the top: under Restart it
+    // would run off a short screen.
+    final top = layout.landscape
+        ? layout.safeRect.top
+        : layout.restartRect.bottom + 4;
     return [
       Positioned.fill(
         key: const ValueKey('vintage-layer-menu-barrier'),
-        // Everything under the sheet is out of a screen
+        // Everything under the box is out of a screen
         // reader's reach too, as under any dialog.
         child: BlockSemantics(
           child: GestureDetector(
@@ -2100,7 +2124,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         ),
       ),
       // The button stays reachable above the layer, so
-      // a second press closes the sheet.
+      // a second press closes the box.
       _centred(
         'menu-close',
         layout.restartRect.center,
@@ -2115,7 +2139,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       ),
       Positioned(
         key: const ValueKey('vintage-layer-menu-sheet'),
-        left: layout.landscape ? layout.restartRect.left : null,
+        left: layout.landscape ? layout.restartRect.right + 8 : null,
         right: layout.landscape
             ? null
             : layout.size.width - layout.safeRect.right,
@@ -2235,36 +2259,35 @@ class _LandscapeName extends StatelessWidget {
             8 + 5 + 8 + scaler.scale(12) * 1.3 + 3 + scaler.scale(13) * 1.3;
         final room = constraints.maxHeight - below;
 
+        // Measured once for each size and width: the
+        // column is built again on every frame of the
+        // finish.
         ({double height, bool wordsFit, int lines}) measure(double size) {
-          final painter = TextPainter(
-            text: TextSpan(text: title, style: _titleStyle(size)),
-            textDirection: TextDirection.ltr,
+          final whole = VintageTextMeasure.of(
+            title,
+            _titleStyle(size),
+            scaler: scaler,
+            maxWidth: width,
             textAlign: TextAlign.center,
-            textScaler: scaler,
-          )..layout(maxWidth: width);
-          final lines = painter.computeLineMetrics().length;
-          final height = painter.height;
-          painter.dispose();
+          );
           var wordsFit = true;
           for (final word in title.split(RegExp(r'\s+'))) {
             if (word.isEmpty) continue;
-            final single = TextPainter(
-              text: TextSpan(text: word, style: _titleStyle(size)),
-              textDirection: TextDirection.ltr,
+            final single = VintageTextMeasure.of(
+              word,
+              _titleStyle(size),
+              scaler: scaler,
               maxLines: 1,
-              textScaler: scaler,
-            )..layout();
+            );
             // A word as wide as the column to the pixel
             // would still be broken by rounding: keep one
             // pixel clear.
-            final fits = single.width <= width - 1;
-            single.dispose();
-            if (!fits) {
+            if (single.width > width - 1) {
               wordsFit = false;
               break;
             }
           }
-          return (height: height, wordsFit: wordsFit, lines: lines);
+          return (height: whole.height, wordsFit: wordsFit, lines: whole.lines);
         }
 
         var size = 25.0;
@@ -2407,25 +2430,24 @@ class _PortraitName extends StatelessWidget {
     letterSpacing: 1.76,
   );
 
+  /// Measured once for each text, size and width: the
+  /// layout asks on every build, which is every frame
+  /// while the tray scrolls or the finish plays.
   static double _textHeight(
     String text,
     TextStyle style,
     double width,
     TextScaler scaler, {
     int? maxLines,
-  }) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-      textScaler: scaler,
-      maxLines: maxLines,
-      ellipsis: maxLines == null ? null : '\u2026',
-    )..layout(maxWidth: width);
-    final height = painter.height;
-    painter.dispose();
-    return height;
-  }
+  }) => VintageTextMeasure.of(
+    text,
+    style,
+    scaler: scaler,
+    maxWidth: width,
+    textAlign: TextAlign.center,
+    maxLines: maxLines,
+    ellipsis: maxLines == null ? null : '\u2026',
+  ).height;
 
   /// How tall the name and the line under it are at
   /// [size], the name on as many lines as it needs (or
@@ -2644,9 +2666,11 @@ class _MenuNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 14, height: 1.3, color: palette.sub),
+      child: ExcludeSemantics(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 14, height: 1.3, color: palette.sub),
+        ),
       ),
     );
   }
