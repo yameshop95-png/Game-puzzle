@@ -65,7 +65,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart' show VelocityTracker;
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart' show FrictionSimulation;
+import 'package:flutter/physics.dart' show FrictionSimulation, Tolerance;
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart';
 
@@ -292,6 +292,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// Whether the tracked pointer went down on a tray
   /// that was still gliding and so only stopped it.
   bool _caughtGlide = false;
+
+  /// Whether the tray's glide is a fling running on by
+  /// itself (not the short glide of an arrow press).
+  bool _trayFling = false;
 
   int? _dragPieceId;
   bool _dragFromTray = false;
@@ -586,6 +590,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     if (layout == null) return;
     final to = target.clamp(0.0, _maxTrayScroll(layout));
     _trayMotion.stop();
+    _trayFling = false;
     if (_reduceMotion) {
       setState(() => _trayScroll = to);
       return;
@@ -663,6 +668,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     }
     // A new touch stops a tray that is still gliding.
     final wasGliding = _trayMotion.isAnimating;
+    final wasFling = wasGliding && _trayFling;
     _trayMotion.stop();
     final pos = event.localPosition;
     final hit = _hitTest(layout, pos);
@@ -687,14 +693,23 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     }
     _activePointer = event.pointer;
     _mode = mode;
-    _downArrow = arrow;
     // A touch that catches a gliding tray only stops it.
     // It may scroll on from there, but it selects
-    // nothing and lifts nothing. An arrow is the
-    // exception: pressing it again and again must keep
-    // stepping.
+    // nothing and lifts nothing. While a fling runs on
+    // by itself that holds on the arrows too, and on a
+    // piece under an arrow band: the touch presses no
+    // arrow (Paul's choice 4a, passed on in the chat of
+    // 23 Dec 2026; issue #2, comment 7977156314). After
+    // an arrow press the short glide is the exception:
+    // pressing the arrow again and again keeps stepping.
+    // A tray at rest: the arrow wins, as before.
     _caughtGlide =
-        wasGliding && mode == _PointerMode.trayUndecided && arrow == 0;
+        wasGliding &&
+        ((mode == _PointerMode.trayUndecided && arrow == 0) ||
+            (wasFling &&
+                (mode == _PointerMode.trayUndecided ||
+                    mode == _PointerMode.arrowOnly)));
+    _downArrow = _caughtGlide ? 0 : arrow;
     _candidatePiece = _caughtGlide ? null : hit?.pieceId;
     _downPos = pos;
     _maxTravel = 0;
@@ -1033,7 +1048,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           _handleTapAt(downPos);
         }
       case _PointerMode.arrowOnly:
-        if (travelled <= kVintageGrab) _onArrow(forward: downArrow > 0);
+        if (downArrow != 0 && travelled <= kVintageGrab) {
+          _onArrow(forward: downArrow > 0);
+        }
       case _PointerMode.tapOnly:
         if (travelled <= kVintageGrab) _handleTapAt(downPos);
       case _PointerMode.idle:
@@ -1059,7 +1076,21 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final speed = layout.landscape ? -v.dy : -v.dx;
     if (speed.abs() < 120) return;
     _trayMotion.value = _trayScroll;
-    _trayMotion.animateWith(FrictionSimulation(0.135, _trayScroll, speed));
+    _trayFling = true;
+    // The fling ends once it is slower than the eye can
+    // see (10 a second, a sixth of a pixel a frame), not
+    // seconds later at a thousandth of that: until it
+    // ends a touch on the tray only stops it, and the
+    // tray must not look at rest while it still swallows
+    // taps.
+    _trayMotion.animateWith(
+      FrictionSimulation(
+        0.135,
+        _trayScroll,
+        speed,
+        tolerance: const Tolerance(velocity: VintageFeel.flingRestSpeed),
+      ),
+    );
   }
 
   /// The one placement resolution for the drag path

@@ -79,6 +79,10 @@ abstract final class VintageFeel {
   /// How high a piece lies in the tray (its shadow).
   static const double trayLift = 3;
 
+  /// A flung tray comes to rest once it moves slower
+  /// than this, in logical pixels a second.
+  static const double flingRestSpeed = 10;
+
   /// The most one frame may move a glide on. A frame
   /// that came late then slows the glide for a moment
   /// instead of making the piece jump.
