@@ -326,7 +326,7 @@ function travel(src, from, to, ms, done) {
 }
 
 /* ---------- PLAY ---------- */
-const P = { N: 4, placed: new Set(), order: [], hints: 3, done: false, t0: 0, shown: 0, fin: 0, G: null, busy: 0 };
+const P = { N: 4, placed: new Set(), order: [], hints: 3, done: false, t0: 0, shown: 0, fin: 0, G: null, busy: 0, seam: 1 };
 const START = { 4: [5, 6, 9, 10, 13] };
 function tabsFor(n) {
   const r = rng(7 + n * 31), H = [], V = [];
@@ -393,6 +393,13 @@ function drawBoard() {
   const G = P.G, c = $('#board'), g = c.getContext('2d'), dpr = dprOf(), n = P.N, s = G.cell;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board);
   g.fillStyle = css('--bed'); g.fillRect(0, 0, G.board, G.board);
+  /* finished: the painting is one whole picture; the cut lines melt away (P.seam 1 -> 0) and none is left */
+  if (P.done && P.placed.size === n * n) {
+    g.drawImage(img, 0, 0, s * n, s * n);
+    if (P.seam > 0) { g.save(); g.globalAlpha = P.seam; g.lineWidth = 1; g.strokeStyle = 'rgba(40,28,18,.45)';
+      for (let i = 0; i < n * n; i++) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); piecePath(g, s, P.T(i % n, Math.floor(i / n))); g.stroke(); g.restore(); } g.restore(); }
+    return;
+  }
   g.save(); g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = stage.dataset.skin === 'dark' ? 'rgba(205,191,168,.35)' : 'rgba(90,63,43,.38)';
   g.beginPath(); for (let k = 1; k < n; k++) { const p = Math.round(k * s) + .5; g.moveTo(p, 0); g.lineTo(p, G.board); g.moveTo(0, p); g.lineTo(G.board, p); } g.stroke(); g.restore();
   for (const i of P.placed) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); paintPiece(g, i, s, P.T, null); g.restore(); }
@@ -468,7 +475,7 @@ function place(i, slot) {
   fly.animate([{ transform: `translate(${sx - hx}px,${sy - hy}px) scale(${k})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = land;
 }
 function resetPlay(n, fresh) {
-  P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now();
+  P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.seam = 1; cancelAnimationFrame(seamRaf);
   P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size;
   P.order = trayOrder();
   $('#p-sub').textContent = `${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `${n * n} pieces · finished`;
@@ -483,13 +490,21 @@ function resetPlay(n, fresh) {
 }
 
 /* 100%: the order and timings of PR 205's finish */
-let finT = [];
+let finT = [], seamRaf = 0;
+function meltSeams(dur) {
+  cancelAnimationFrame(seamRaf);
+  if (!dur) { P.seam = 0; drawBoard(); return; }
+  const t0 = performance.now();
+  const step = now => { if (!P.done) return; const t = clamp((now - t0) / dur, 0, 1); P.seam = 1 - t * t * (3 - 2 * t); drawBoard(); if (t < 1) seamRaf = requestAnimationFrame(step); };
+  P.seam = 1; drawBoard(); seamRaf = requestAnimationFrame(step);
+}
 function finish(instant) {
   if (P.done) return; P.done = true;
   const G = P.G, ms = instant || reduce() ? 1 : 0, E = 'cubic-bezier(.3,.7,.3,1)';
   const sec = Math.max(1, Math.round((performance.now() - P.t0) / 1000));
   $('#s-time').textContent = instant ? '12:34' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
   $('#play').classList.add('is-done');
+  meltSeams(ms ? 0 : 500);
   const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
   T('#mat', `transform 500ms ${E}`, { transform: `translate(${G.dX - G.matX}px,${G.dY - G.matY}px) scale(${G.dSide / G.mat})` });
   const bx = G.sl + G.w - 44, by = G.storyY + 38, b0x = G.W / 2, b0y = G.ctlTop + 32;
