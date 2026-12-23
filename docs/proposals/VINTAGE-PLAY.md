@@ -36,6 +36,9 @@ lệch contract cần Paul nằm ở **mục 9**. Số ở mục 8.4 đã sửa 
 thành hiện cả bức tranh đúng tỉ lệ. Hai mảnh "lạ" trong ảnh chụp A23 không phải lỗi. Bàn chơi chữ nhật
 cho nhóm tranh full (trần 1,50) làm ở lần đẩy riêng sau. Chi tiết và chỗ lệch cần Paul ở **mục 10**.
 
+**Đợt 7 (23/12/2026):** bàn chơi của 54 tranh full nay là hình chữ nhật đúng tỉ lệ tranh (dài nhất 1,5),
+tranh `focal_crop` vẫn bàn vuông. Chi tiết, chỗ lệch cần Paul và test ở **mục 11**.
+
 ## 1. Thử
 
 ```
@@ -759,3 +762,84 @@ bản đang khác nhau. Em không đổi thiết kế đã chốt; Paul và Jame
 - Tên tranh trên máy thật có thể xuống dòng khác chút ít so với khi đo trong test.
 - Lúc mở ra cả bức tranh chỉ xem qua ảnh dựng trong test, chưa xem trên máy.
 - Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
+
+## 11. Đợt 7 (23/12/2026): bàn chơi theo tỉ lệ tranh cho nhóm tranh full
+
+Lời trong chat: "Đúng cả hai" (thay cho "bàn chơi giữ nguyên" trước đó). Đây là lời chat, chưa phải câu §0;
+Paul ghi lên GitHub nếu nhận. Bên build ghi cùng quyết này ở issue #2 (comment `7982885018`, lời của bên
+build, em đã đọc để đối chiếu): trần tỉ lệ 1,50 cho nhóm tranh full, cắt nhẹ các tranh dài hơn ở khâu sản
+xuất nội dung, trong game bàn theo tỉ lệ tranh và không cắt thêm.
+
+### 11.1 Đã đổi gì
+
+- **Tranh `focal_crop` (71 tranh):** không đổi gì, vẫn bàn vuông như mock. Có test ghim rằng bố cục bàn
+  vuông giống hệt trước trên mọi cỡ máy và mọi cỡ lưới.
+- **Tranh full (không có `jigsaw_framing`, 54 tranh, trừ 4 tranh panorama đang được thay):** bàn là hình
+  chữ nhật đúng tỉ lệ tranh, dài nhất 1,5 lần theo cả hai chiều. Tranh trong giới hạn đó hiện đủ cả bức,
+  không cắt, không kéo giãn.
+- **Tranh dài hơn 1,5** (chỉ còn vài tranh, bên nội dung sẽ cắt ở khâu sản xuất): cho tới khi được cắt,
+  bàn dừng ở 1,5 và tranh được cắt cho vừa tại điểm focal (hoặc giữa tranh), không bao giờ kéo giãn.
+  **Em không sửa ảnh hay manifest.**
+- **Chỗ đặt bàn:**
+  - Màn dọc: tranh ngang rộng bằng bàn vuông và thấp hơn; tranh dọc cao hơn bàn vuông, chỉ lấy phần trống
+    tên tranh để lại, luôn cách tên ít nhất 12 dp và không chạm hàng nút hay khay.
+  - Màn ngang: tranh ngang được rộng hơn bàn vuông, lấy bớt cột tên nhưng cột không hẹp hơn mức tối thiểu
+    đang có; tranh dọc cao bằng bàn vuông, cột tên rộng ra. Khay và ba nút không dời chỗ.
+- **Mảnh hình chữ nhật:** tai và lõm giữ kích thước theo cạnh ngắn của ô (nên vẫn tròn, không bị kéo dài),
+  nằm giữa mỗi cạnh. Ô vuông thì hình mảnh giống hệt màn chơi hiện tại. Khay thu mảnh theo cạnh dài để mảnh
+  vừa khe; viền ô đích nét đứt chạy theo ô chữ nhật; chạm, kéo thả, chọn rồi chạm, và lớp đọc màn hình đều
+  dùng ô chữ nhật.
+- **Màn hoàn thành:** bức tranh giữ hình chữ nhật của bàn, to nhất có thể cạnh khung truyện. Với tranh full
+  trong giới hạn 1,5, bàn đã là cả bức nên lúc mở ra chỉ có đường ghép mờ đi.
+- **Thứ tự màu trong khay** đo đúng phần tranh bàn hiện (cả bức với tranh full).
+- **Lúc mở tranh:** với tranh full, bàn chỉ hiện khi đã biết hình của tranh (ảnh đã nạp xong), để bàn không
+  nhảy từ vuông sang chữ nhật. Ảnh không nạp được thì chơi trên bàn vuông như trước.
+
+### 11.2 Chỗ lệch contract của đợt 7 — cần Paul
+
+1. **Bàn chữ nhật cho nhóm full:** mock của James vẽ bàn vuông cho mọi tranh, và các bản trước của PR này
+   cắt vuông theo focal cho cả 54 tranh. CROP-1 §2.2 cho tranh full lấy cả ảnh làm nguồn (màn chơi hiện tại
+   kéo ảnh đó vào bàn vuông). Lời chat "Đúng cả hai" và comment `7982885018` của bên build thay chỗ này;
+   bên build ghi là erratum CROP-1 §2.4 sẽ theo quyết này. Contract chưa đổi.
+2. **Tranh dài hơn 1,5 khi chưa được cắt:** game cắt tạm tại điểm focal cho vừa 1,5. Đây là em chọn để không
+   kéo giãn; khi bên nội dung cắt xong thì không còn tranh nào vào trường hợp này.
+3. **Hình tai mảnh trên ô chữ nhật:** S3-08 §4 ghim kích thước tai theo cạnh ô và chỉ nói tới ô vuông. Em
+   lấy cạnh ngắn cho cả bốn cạnh. Paul nhận hay chọn cách khác.
+4. **Bàn ẩn tới khi ảnh nạp xong** (chỉ với tranh full). Thường chỉ vài khung hình; chưa đo trên máy thật.
+5. **`testAsset` trong bộ kiểm** được ghi là `focal_crop` để các test cũ tiếp tục kiểm bàn vuông; bàn chữ
+   nhật có test riêng trên `fullAsset`.
+
+### 11.3 Test
+
+- Tại chỗ: `flutter analyze` sạch; các phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ đạt (số ở mô tả
+  PR); `tool/verify_tests_lock.sh` và các cổng tĩnh của kho đạt.
+- **Mới: `vintage_rect_board_test.dart`, 30 phép thử** (do chính phiên viết code viết và khoá, không độc lập,
+  cần code owner duyệt):
+
+  | Ca | Kiểm gì |
+  |---|---|
+  | VRB-01 | Hình của bàn cho từng loại tranh; phần tranh được hiện; bố cục bàn vuông giống hệt trước trên 7 cỡ máy và lưới 3, 4, 6; bàn chữ nhật 6 tỉ lệ × 7 cỡ máy × 2 lưới không chạm tên, menu, ba nút, khay, không nhỏ hơn bàn vuông theo cạnh dài, khay và nút không dời; tranh dọc nhường chỗ cho tên dài; màn hoàn thành giữ tỉ lệ; hình mảnh chữ nhật (tai theo cạnh ngắn, nằm giữa cạnh, ô vuông giống hệt hình cũ). |
+  | VRB-02 | Đo điểm ảnh trên A23 dọc, ngang và cỡ A23 thật: tranh ngang và dọc hiện đủ hai mép mà cắt vuông sẽ bỏ; tranh 3:1 cắt về 1,5 tại giữa, không kéo giãn; tranh `focal_crop` vẫn vuông; hình trong mảnh không bị kéo dọc. |
+  | VRB-03 | Thả mảnh gần mép dài của ô chữ nhật vẫn vào đúng ô; chọn rồi chạm đặt đúng ô; chạm gần mép dài chọn đúng mảnh (ô rộng và ô cao); ô của lớp đọc màn hình là ô chữ nhật; viền ô đích chạy theo ô chữ nhật (đo điểm ảnh ở góc). |
+  | VRB-04 | Màn hoàn thành của tranh full: cả bức, giữ tỉ lệ, đủ hai mép (đo điểm ảnh), dọc và ngang. |
+  | VRB-05 | Bàn tranh full ẩn tới khi ảnh nạp xong rồi hiện đúng tỉ lệ; ảnh lỗi thì bàn vuông và hiện; tranh `focal_crop` hiện ngay. |
+  | VRB-06 | Thứ tự màu của tranh full đo cả bức, của `focal_crop` đo phần vuông. |
+
+- **Sửa `vintage_test_harness.dart`** (file của chính PR này): `testAsset` ghi `focal_crop`, thêm `fullAsset`,
+  hai hàm `cellCentre` và `cellRect` dùng chiều rộng và chiều cao ô (ô vuông thì như cũ). Không test nào có
+  từ trước PR này bị sửa; không test nào bị bỏ qua hay tắt. 385 phép thử cũ của màn vintage vẫn đạt.
+- **Cố ý làm hỏng code rồi chạy test**, mỗi lần trả code lại nguyên: bàn luôn vuông ở màn dọc → 10 đỏ, ở màn
+  ngang → 4 đỏ; tranh dọc lấn chỗ tên → 2 đỏ; màn hoàn thành vuông → 2 đỏ; cắt tranh về vuông → 7 đỏ; hình
+  trong mảnh kéo dọc → 4 đỏ; viền ô đích vuông → 1 đỏ; tính hàng hay cột của ô theo cạnh kia (ở chỗ nhấc mảnh,
+  chỗ chọn rồi chạm) → 1 đến 2 đỏ mỗi chỗ; ô của lớp đọc màn hình vuông → 1 đỏ; bàn hiện trước khi biết
+  hình → 1 đỏ; ảnh lỗi làm bàn ẩn mãi → 1 đỏ; thứ tự màu bỏ qua loại tranh → 1 đỏ; tai theo cạnh dài → 1 đỏ;
+  tai lệch khỏi giữa cạnh → 1 đỏ; ô chữ nhật vẽ bằng hình ô vuông kéo giãn → 4 đỏ. Hai lần hỏng không làm test
+  đỏ vì điểm ảnh giống hệt: đổi cạnh trên của vùng hình cho mảnh hàng đầu (luôn bằng 0), và lấy sâu tai theo
+  cạnh dài trong phần nguồn (chỉ vẽ thêm phần bị cắt bỏ bởi hình mảnh).
+- Các test mới gọi tên hàm mới nên không chạy được trên `bf77d15`; được kiểm bằng cách làm hỏng code ở trên.
+
+### 11.4 Chưa kiểm được
+
+- **Máy Android thật.** Chưa ai cầm bàn chữ nhật; bàn ẩn lúc mở tranh chưa đo thời gian trên máy.
+- Mới xem bằng ảnh dựng trong test với tranh màu khối; chưa xem với 54 tranh thật trong game.
+- Chưa build được APK bật công tắc ở đây, như các đợt trước.
