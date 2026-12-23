@@ -1789,8 +1789,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             key: const ValueKey('vintage-layer-name'),
             rect: layout.titleRect,
             child: IgnorePointer(
+              // It leaves with the tray when the painting
+              // is done, upright too (chat, 24 Dec 2026,
+              // 10:43 AM): the name then shows only in
+              // the story.
               child: Opacity(
-                opacity: layout.landscape ? controlsAlpha : 1,
+                opacity: controlsAlpha,
                 child: _chrome(
                   layout.landscape
                       ? _LandscapeName(

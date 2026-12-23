@@ -36,6 +36,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -128,7 +129,9 @@ Rect _block(WidgetTester tester) => tester
 
 /// Checks that the name stays clear of the menu key
 /// and the mat, inside its own area, and that the
-/// finished painting will start below it.
+/// finished painting will start below the top bar's
+/// buttons (round 12: the name leaves the top when the
+/// painting is done; chat, 24 Dec 2026, 10:43 AM).
 void _expectClear(WidgetTester tester, {required String name}) {
   final layout = liveLayout(tester);
   final block = _block(tester);
@@ -151,8 +154,10 @@ void _expectClear(WidgetTester tester, {required String name}) {
   );
   expect(
     layout.doneMatRect.top,
-    greaterThanOrEqualTo(block.bottom + 12 - 0.5),
-    reason: '$name: the finished painting starts below the name',
+    greaterThanOrEqualTo(
+      math.max(layout.backRect.bottom, layout.restartRect.bottom) + 4 - 0.5,
+    ),
+    reason: '$name: the finished painting starts below the top bar',
   );
 }
 

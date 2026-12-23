@@ -187,7 +187,10 @@ void main() {
       );
       _expectRect(
         l.doneMatRect,
-        const Rect.fromLTRB(39, 82, 351, 394),
+        // Round 12: no name at the top once done, so the
+        // painting rises under the top bar and is as
+        // large as the board was (chat, 24 Dec 2026).
+        const Rect.fromLTRB(29, 62, 361, 394),
         'done mat',
       );
       _expectRect(l.storyRect, const Rect.fromLTRB(8, 406, 382, 834), 'story');

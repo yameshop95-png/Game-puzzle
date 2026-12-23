@@ -828,23 +828,28 @@ VintageLayout _portrait(
     arrowBack.center.dy + 3,
   );
 
-  // 100%: the painting rises under the name and
-  // shrinks if needed; the story takes about 52% of
-  // the height, never under 300.
+  // 100%: the name and its line leave the top (chat,
+  // 24 Dec 2026, 10:43 AM: "tên chủ đề ở trên bỏ đi",
+  // the name shows only in the story), so the painting
+  // rises to just under the top bar's buttons and the
+  // story gets the room the name had. The painting
+  // shrinks if needed, never past the board's size; the
+  // story takes about 52% of the height, never under
+  // 300.
   final storyMin = math.max(300.0, (h * 0.52).roundToDouble());
-  final nameBand = nameBottom - safe.top;
+  final doneTop = safe.top + topBar;
   final scale = matHeight <= 0
       ? 1.0
-      : ((h - nameBand - 2 * g - storyMin) / matHeight).clamp(0.0, 1.0);
+      : ((h - topBar - g - storyMin) / matHeight).clamp(0.0, 1.0);
   final doneWidth = matWidth * scale;
   final doneHeight = matHeight * scale;
   final doneMatRect = Rect.fromLTWH(
     safe.left + (w - doneWidth) / 2,
-    nameBottom + g,
+    doneTop,
     doneWidth,
     doneHeight,
   );
-  final storyTop = math.min(nameBottom + g + doneHeight + g, safe.bottom);
+  final storyTop = math.min(doneTop + doneHeight + g, safe.bottom);
   final storyRect = Rect.fromLTRB(safe.left, storyTop, safe.right, safe.bottom);
   final doneBadgeCenter = Offset(
     storyRect.right - 10 - 34,

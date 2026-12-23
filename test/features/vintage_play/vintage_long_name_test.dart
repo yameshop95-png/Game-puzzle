@@ -142,6 +142,41 @@ bool _whole(WidgetTester tester, Key key) {
           paragraph.getMaxIntrinsicHeight(paragraph.size.width);
 }
 
+/// How many lines [name] takes in the story panel's
+/// head at [size], measured on the style and width it
+/// is drawn with.
+int _storyLinesAt(WidgetTester tester, String name, double size) {
+  final element = tester.element(find.byKey(_storyTitle));
+  final text = tester.widget<Text>(find.byKey(_storyTitle));
+  final painter = TextPainter(
+    text: TextSpan(
+      text: name,
+      style: DefaultTextStyle.of(
+        element,
+      ).style.merge(text.style!.copyWith(fontSize: size)),
+    ),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(element),
+  )..layout(maxWidth: _paragraph(tester, _storyTitle).constraints.maxWidth);
+  final count = painter.computeLineMetrics().length;
+  painter.dispose();
+  return count;
+}
+
+/// Round 12 (chat, 24 Dec 2026, 10:43 AM: "tên dài thì
+/// thu nhỏ lại 10%-15%"): in the story panel a long
+/// name, one that needs more than two lines at 17, is at
+/// 15, 12% under 17; any other name keeps 17 to 21.
+void _expectStoryNameSize(WidgetTester tester, String name) {
+  final size = _fontSize(tester, _storyTitle);
+  if (_storyLinesAt(tester, name, 17) > 2) {
+    expect(size, 15, reason: '$name: a long name, at 15');
+  } else {
+    expect(size, greaterThanOrEqualTo(17), reason: name);
+    expect(size, lessThanOrEqualTo(21), reason: name);
+  }
+}
+
 /// The board of the layout with no name at all: what
 /// the board would be if no name asked for room.
 double _boardWithoutName(Device device, {double scale = 1}) =>
@@ -166,7 +201,8 @@ void main() {
       _narrow,
     ]) {
       testWidgets('VLN-01 ${device.name}: a short name at the mock\'s 21; a '
-          'long one smaller, down to 17, then on more lines; whole, above the '
+          'longer one smaller, down to 17, to keep to two lines; a long one, '
+          'more than two lines at 17, at 15 on more lines; whole, above the '
           'story, inside the panel', (tester) async {
         for (final name in <String>['Niagara', _pantheon, _oxbow, _longest]) {
           await pumpVintage(
@@ -178,15 +214,16 @@ void main() {
           await placeFirstHome(tester);
           await settleFinish(tester);
           final size = _fontSize(tester, _storyTitle);
-          expect(size, greaterThanOrEqualTo(17), reason: name);
-          expect(size, lessThanOrEqualTo(21), reason: name);
+          _expectStoryNameSize(tester, name);
           if (name == 'Niagara') expect(size, 21, reason: name);
+          if (name == _longest) expect(size, 15, reason: name);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           final text = tester.widget<Text>(find.byKey(_storyTitle));
           expect(text.maxLines, isNull, reason: name);
           expect(text.overflow, isNot(TextOverflow.ellipsis), reason: name);
           // Smaller than 21 only to keep to two lines (one
-          // on a very short panel); more lines only at 17.
+          // on a very short panel); more lines only at 17
+          // or, for a long name, at 15.
           final lines =
               (_paragraph(tester, _storyTitle).size.height / (size * 1.12))
                   .round();
@@ -445,11 +482,7 @@ void main() {
             reason: name,
           );
           expect(headPosition(tester).pixels, 0, reason: name);
-          expect(
-            _fontSize(tester, _storyTitle),
-            greaterThanOrEqualTo(17),
-            reason: name,
-          );
+          _expectStoryNameSize(tester, name);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           final title = tester.getRect(find.byKey(_storyTitle));
           final box = tester.getRect(find.byKey(head));
@@ -480,11 +513,7 @@ void main() {
           await placeFirstHome(tester);
           await settleFinish(tester);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
-          expect(
-            _fontSize(tester, _storyTitle),
-            greaterThanOrEqualTo(17),
-            reason: name,
-          );
+          _expectStoryNameSize(tester, name);
           final box = tester.getRect(find.byKey(head));
           final story = tester.getRect(
             find.byKey(const ValueKey('vintage-story-scroll')),
@@ -590,11 +619,7 @@ void main() {
           );
           expect(story.height, greaterThanOrEqualTo(64 - 0.5), reason: name);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
-          expect(
-            _fontSize(tester, _storyTitle),
-            greaterThanOrEqualTo(17),
-            reason: name,
-          );
+          _expectStoryNameSize(tester, name);
           // Every line of the name can be brought into
           // view with a finger.
           final position = tester
@@ -754,6 +779,73 @@ void main() {
           reason: 'finish',
         );
         expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // Round 12 (chat, 24 Dec 2026, 10:43 AM: "tên chủ đề ở
+  // trên bỏ đi"): once the painting is done the name,
+  // its theme and its pieces leave the top of the
+  // screen, upright and on its side alike; the name
+  // shows only in the story, and the painting has the
+  // room it left.
+  group('VLN-08 the finished screen has no name outside the story', () {
+    for (final (device, scale) in <(Device, double)>[
+      (_a23Bars, 1),
+      (_a23Bars, 1.35),
+      (a23Portrait, 1),
+      (a23Landscape, 1),
+      (a23Landscape, 1.35),
+      (barsPortrait, 1),
+    ]) {
+      testWidgets('VLN-08 ${device.name} at text size $scale: the name '
+          'block is gone, the painting is clear of every button, and upright '
+          'it rises to the top bar', (tester) async {
+        for (final name in <String>['Niagara', _longest]) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            save: almostSolved(3),
+            textScale: scale,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          await skipToButtons(tester);
+          final layer = find.byKey(const ValueKey('vintage-layer-name'));
+          final opacity = tester.widget<Opacity>(
+            find.descendant(of: layer, matching: find.byType(Opacity)).first,
+          );
+          expect(opacity.opacity, 0, reason: name);
+          expect(
+            tester.widget<Text>(find.byKey(_storyTitle)).data,
+            name,
+            reason: name,
+          );
+          final layout = liveLayout(tester);
+          final done = layout.doneMatRect;
+          for (final key in <String>[
+            'vintage-back-button',
+            'vintage-restart-button',
+          ]) {
+            final button = tester.getRect(find.byKey(ValueKey<String>(key)));
+            expect(done.overlaps(button), isFalse, reason: '$name: $key');
+          }
+          expect(done.overlaps(layout.storyRect), isFalse, reason: name);
+          if (!layout.landscape) {
+            final bar = layout.backRect.bottom > layout.restartRect.bottom
+                ? layout.backRect.bottom
+                : layout.restartRect.bottom;
+            expect(done.top, closeTo(bar + 6, 0.5), reason: name);
+            expect(
+              done.width,
+              lessThanOrEqualTo(layout.matRect.width + 0.5),
+              reason: '$name: never larger than the board was',
+            );
+          }
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
       });
     }
   });

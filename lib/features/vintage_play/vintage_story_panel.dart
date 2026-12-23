@@ -381,14 +381,23 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     height: 1.12,
   );
 
+  /// The size of a long name in the head: one that
+  /// does not fit on two lines at 17. 15 is 12% under
+  /// 17 (chat, 24 Dec 2026, 10:43 AM: "tên dài thì thu
+  /// nhỏ lại 10%-15%"); here alone the name may be
+  /// under 17, as the name shows only here once the
+  /// painting is done.
+  static const double longTitleSize = 15;
+
   /// The name's size in the head. The name is always
   /// shown whole (chat, 24 Dec 2026, answer 2 to the
   /// review of 435577e): at the mock's 21 when it fits
   /// on [lines] lines (two, or one on a very short
-  /// panel), smaller down to 17 to keep to them, and at
-  /// 17 on as many lines as it needs. The head then
-  /// takes the room from the story's scroll part, never
-  /// from the name.
+  /// panel), smaller down to 17 to keep to them. A name
+  /// that needs more than two lines at 17 is drawn at
+  /// [longTitleSize] on as many lines as it needs. The
+  /// head then takes the room from the story's scroll
+  /// part, never from the name.
   static double titleSizeFor(
     String title, {
     required double maxWidth,
@@ -407,7 +416,13 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
       );
       if (m.lines <= lines) return size;
     }
-    return 17;
+    final at17 = VintageTextMeasure.of(
+      title,
+      base.merge(titleStyle(17)),
+      scaler: scaler,
+      maxWidth: maxWidth,
+    );
+    return at17.lines > 2 ? longTitleSize : 17;
   }
 
   Widget _chrome(Widget child) => MediaQuery.withClampedTextScaling(

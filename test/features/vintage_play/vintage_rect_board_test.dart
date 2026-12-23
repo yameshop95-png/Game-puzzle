@@ -70,7 +70,13 @@ const List<double> _shapes = <double>[1.5, 4 / 3, 1.2, 0.8, 0.75, 2 / 3];
 /// width over the grid. Round 9 moved the name on a
 /// screen on its side down, to 12 under the new Restart
 /// button (its bottom stayed), so there only its left,
-/// width and bottom are compared.
+/// width and bottom are compared. Round 12 took the
+/// name off the top of an upright screen once the
+/// painting is done (chat, 24 Dec 2026, 10:43 AM), so
+/// there the finished painting rises to 6 under the top
+/// bar's buttons and is as large as the board was, room
+/// allowing: upright, 'done' holds round 12's numbers.
+/// The story keeps its place.
 const Map<String, Map<String, List<double>>> _squareBefore =
     <String, Map<String, List<double>>>{
       '844x390': <String, List<double>>{
@@ -100,7 +106,7 @@ const Map<String, Map<String, List<double>>> _squareBefore =
       '390x844': <String, List<double>>{
         'board': <double>[14, 135, 362, 362],
         'mat': <double>[8, 129, 374, 374],
-        'done': <double>[39, 82, 312, 312],
+        'done': <double>[29, 62, 332, 332],
         'story': <double>[8, 406, 374, 428],
         'tray': <double>[8, 645, 374, 189],
         'title': <double>[52, 18, 286, 52],
@@ -112,7 +118,7 @@ const Map<String, Map<String, List<double>>> _squareBefore =
       '384x729': <String, List<double>>{
         'board': <double>[17, 80, 350, 350],
         'mat': <double>[11, 74, 362, 362],
-        'done': <double>[60, 74, 264, 264],
+        'done': <double>[54, 62, 276, 276],
         'story': <double>[8, 350, 368, 369],
         'tray': <double>[8, 531, 368, 188],
         'title': <double>[52, 10, 280, 52],
@@ -136,7 +142,7 @@ const Map<String, Map<String, List<double>>> _squareBefore =
       '800x1280': <String, List<double>>{
         'board': <double>[14, 109.5, 772, 772],
         'mat': <double>[8, 103.5, 784, 784],
-        'done': <double>[139.5, 82, 521, 521],
+        'done': <double>[129.5, 62, 541, 541],
         'story': <double>[8, 615, 784, 655],
         'tray': <double>[8, 1004, 784, 266],
         'title': <double>[52, 18, 696, 52],
@@ -148,7 +154,7 @@ const Map<String, Map<String, List<double>>> _squareBefore =
       '384x856 with bars': <String, List<double>>{
         'board': <double>[14, 134, 356, 356],
         'mat': <double>[8, 128, 368, 368],
-        'done': <double>[46.5, 99, 291, 291],
+        'done': <double>[36.5, 79, 311, 311],
         'story': <double>[8, 402, 368, 406],
         'tray': <double>[8, 620, 368, 188],
         'title': <double>[52, 35, 280, 52],
@@ -563,7 +569,18 @@ void main() {
               lessThanOrEqualTo(l.storyRect.top),
               reason: why,
             );
-            expect(done.top, greaterThanOrEqualTo(l.titleRect.bottom));
+            // Round 12: the name leaves the top when the
+            // painting is done, so it only has to clear
+            // the top bar's buttons.
+            expect(
+              done.top,
+              greaterThanOrEqualTo(
+                l.backRect.bottom > l.restartRect.bottom
+                    ? l.backRect.bottom
+                    : l.restartRect.bottom,
+              ),
+              reason: why,
+            );
           }
         }
       }
