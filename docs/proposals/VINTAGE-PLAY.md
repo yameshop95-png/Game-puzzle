@@ -1390,6 +1390,9 @@ Số tên bàn phải nhường / số tên bàn phải nhường hơn 10% / m�
 - **Cố ý làm hỏng code**, mỗi lần một chỗ, trả lại nguyên sau mỗi lần: 5 cách (trả về 10%; bỏ sàn; bàn ngang không
   nhường; bàn dọc không nhường; phần đầu khung truyện không cuộn), cả 5 làm test đỏ. Lần đầu cách cuối lọt vì test cuộn
   bằng lệnh, không bằng ngón tay; em sửa test để kéo bằng ngón tay.
+- Tại chỗ, sau khi gộp main `cc8e185` (#210): `flutter analyze` sạch; cả bộ 1455 phép thử đạt (890 test khác, không
+  đổi, cộng 565 của màn vintage); 565 phép thử này đạt thêm ở một thứ tự ngẫu nhiên; `tool/verify_tests_lock.sh`,
+  `tool/test_verify_tests_lock.sh` và 41 cổng tĩnh đạt. Đầu `harness/tests.lock` tính lại trên 188 dòng.
 
 ### 16.5 Chưa kiểm được
 
