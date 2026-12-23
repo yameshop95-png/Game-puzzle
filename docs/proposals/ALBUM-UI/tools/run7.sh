@@ -42,6 +42,7 @@ run longl   "$B?still=1&pick=1"                   5600 "$(cat t8_long.js)"
 run longd   "$B?still=1&pick=1&pack=1&skin=dark"  5600 "$(cat t8_long.js)"
 run longa23 "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)" 440 767
 run longs   "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)" 360 740
+run long375 "$B?still=1&pick=1&pack=1"            5600 "$(cat t8_long.js)" 375 667
 for k in 4 5 8; do run "knob$k" "$B?s=play&pick=$k&pack=1" 1600 "$(cat t10_knob.js)"; done
 run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js)"
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box

@@ -1,43 +1,43 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giao diện album cho PaperFox</title>
-<meta name="claude:search" content="Bản nháp giao diện mới cho game ghép hình PaperFox Jigsaw Puzzles, bấm thử được trên điện thoại. Màn chính là bức tranh trong khung gỗ dưới hai luồng đèn sân khấu, cắt thành bộ ghép: các mảnh nằm úp rồi lật mặt lúc mở, con cáo ngủ giữ mảnh cuối cùng; mười bức tranh của năm chủ đề thay nhau, mỗi lần mở một bức. Phòng tranh treo 25 bức đúng tỉ lệ trên tường tối, thanh chọn chủ đề ở dưới. Màn xem tranh, màn chơi với thanh treo mảnh, màn hoàn thành với câu chuyện. Draft UI, mockup, prototype, jigsaw, museum.">
+<title>PaperFox Album UI Draft</title>
+<meta name="claude:search" content="A clickable draft of a new look for the PaperFox Jigsaw Puzzles game, sized for a phone. The home screen is a painting in a wooden frame under two stage lights, cut into a jigsaw: the pieces lie face down and flip over as it opens, and the sleeping fox keeps the last piece; ten paintings from five themes take turns, one per visit. The gallery hangs 25 paintings in their true shapes on a dark wall, with the theme bar at the bottom. Painting view, play screen with a hanging rail of pieces, finished screen with the story. Draft UI, mockup, prototype, jigsaw, museum.">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 
 <div id="bar">
-  <span class="bar-name">Bản nháp 4</span>
-  <label class="bar-pick"><span class="vh">Chọn màn</span>
+  <span class="bar-name">Draft 4</span>
+  <label class="bar-pick"><span class="vh">Pick a screen</span>
     <select id="go">
-      <option value="home">Màn chính</option>
-      <option value="wall">Phòng tranh</option>
-      <option value="view">Xem tranh</option>
-      <option value="play">Màn chơi</option>
-      <option value="done">Hoàn thành</option>
+      <option value="home">Home</option>
+      <option value="wall">Gallery wall</option>
+      <option value="view">View painting</option>
+      <option value="play">Play</option>
+      <option value="done">Finished</option>
     </select>
   </label>
-  <button id="replay" type="button">Mở bức kế</button>
-  <button id="more" type="button" aria-expanded="false" aria-controls="sheet">Tuỳ chọn</button>
+  <button id="replay" type="button">Swap painting</button>
+  <button id="more" type="button" aria-expanded="false" aria-controls="sheet">Options</button>
 </div>
 
 <div id="sheet" hidden>
   <div class="sheet-in">
-    <p class="sheet-h">Tuỳ chọn xem thử</p>
-    <div class="sheet-row"><span>Nền</span>
-      <span class="seg"><button type="button" data-skin="light" class="on">Sáng</button><button type="button" data-skin="dark">Tối</button></span></div>
-    <div class="sheet-row"><span>Gói Level 1</span>
-      <span class="seg"><button type="button" data-pack="0" class="on">Chưa mua</button><button type="button" data-pack="1">Đã mua</button></span></div>
-    <div class="sheet-row"><span>Khay mảnh</span>
-      <span class="seg"><button type="button" data-tray="rail" class="on">Thanh treo</button><button type="button" data-tray="paper">Khay giấy</button></span></div>
-    <div class="sheet-row"><label for="pick">Tranh màn chính</label>
+    <p class="sheet-h">Preview options</p>
+    <div class="sheet-row"><span>Background</span>
+      <span class="seg"><button type="button" data-skin="light" class="on">Light</button><button type="button" data-skin="dark">Dark</button></span></div>
+    <div class="sheet-row"><span>Level 1 Pack</span>
+      <span class="seg"><button type="button" data-pack="0" class="on">Not bought</button><button type="button" data-pack="1">Bought</button></span></div>
+    <div class="sheet-row"><span>Piece tray</span>
+      <span class="seg"><button type="button" data-tray="rail" class="on">Rail</button><button type="button" data-tray="paper">Paper</button></span></div>
+    <div class="sheet-row"><label for="pick">Home painting</label>
       <select id="pick"></select></div>
-    <p class="sheet-note">Mỗi lần mở trang, màn chính hiện một bức khác trong 10 bức này, mỗi chủ đề 2 bức. Nút Mở bức kế chuyển sang bức tiếp theo.</p>
-    <p class="sheet-note">Đây là bản vẽ thử, chưa phải game. Ở màn chơi, chạm vào một mảnh thì mảnh tự vào chỗ (game thật kéo thả như PR 205), và chỉ chơi thử được bức đang nằm ở màn chính. Tranh, tên tranh, câu chuyện và hình con cáo lấy đúng từ game.</p>
-    <button type="button" id="sheet-x">Đóng</button>
+    <p class="sheet-note">Each time the page opens, the home screen shows another of these 10 paintings, two from each theme. Swap painting moves on to the next one.</p>
+    <p class="sheet-note">This is a drawn draft, not the game. On the play screen, tap a piece and it goes to its place by itself (the real game uses drag and drop, as in PR 205), and only the painting on the home screen can be played. The paintings, their titles, the stories and the fox image come straight from the game.</p>
+    <button type="button" id="sheet-x">Close</button>
   </div>
 </div>
 

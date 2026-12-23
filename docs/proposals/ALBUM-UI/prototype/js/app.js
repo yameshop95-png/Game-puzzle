@@ -9,7 +9,7 @@
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const stage = $('#stage'), D = window.PF_DATA;
-/* "Xem mở đầu" is an explicit ask to watch the motion, so it plays even when the phone asks for less motion */
+/* "Swap painting" is an explicit ask to watch the motion, so it plays even when the phone asks for less motion */
 const reduce = () => !stage.classList.contains('force') && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const css = n => getComputedStyle(stage).getPropertyValue(n).trim();
@@ -693,9 +693,9 @@ document.addEventListener('click', e => {
 });
 $$('.grid-pick button').forEach(b => b.addEventListener('click', () => $$('.grid-pick button').forEach(o => o.setAttribute('aria-checked', o === b ? 'true' : 'false'))));
 $('#go').addEventListener('change', e => { const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
-/* "Mở bức kế": the next painting in the turn, with its opening, so all ten can be seen without reopening the page */
+/* "Swap painting": the next painting in the turn, with its opening, so all ten can be seen without reopening the page */
 let turnTok = 0;
-/* "Mo buc ke" and the picker play the opening even with Reduce Motion on, for that one opening only */
+/* "Swap painting" and the picker play the opening even with Reduce Motion on, for that one opening only */
 function turnTo(id) { const tok = ++turnTok; setNow(id).then(() => { if (tok !== turnTok) return; HG = null; go('home', { hard: true }); stage.classList.add('force'); intro(true); }); }
 $('#replay').addEventListener('click', () => turnTo(TURN[(TURN.indexOf(NOW) + 1) % TURN.length]));
 const pickSel = $('#pick');
