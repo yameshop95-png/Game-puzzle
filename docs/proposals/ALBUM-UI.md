@@ -47,6 +47,15 @@ xếp các dòng dưới câu "Start this puzzle again?" theo thứ tự Keep pl
 trên vẫn chỉ có nút lùi và Restart. Đây cũng là lời trong chat, chưa phải quyết định của Paul. Còn mở:
 câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
 
+**Hộp Restart nền tối và bản soát `54646e9` (commit thứ chín).** Lúc 23:11 ngày 23/12, sau khi xem
+ảnh hộp Restart, chủ dự án nhắc hộp mới cần có "cả 2 bản dọc ngang sáng tối". Ở commit thứ tám hộp
+và phần Settings vẫn nền trắng khi chơi nền tối; commit thứ chín đổi cả hai sang nền nâu sẫm của game
+khi chơi nền tối. Bản dựng thử chỉ có màn dọc (mục 5, điểm 32), nên hộp ở màn ngang thuộc PR #205.
+Lúc 23:16, chủ dự án trả lời "Sửa cả hai PR": sửa các mục của bản soát `54646e9` của phòng Game
+design (issue #2, comment 7991472667) không cần Paul quyết. Mục 13 kê từng mục: phần đã sửa, phần
+nằm trong tệp của Paul để nguyên, và năm câu hỏi chờ Paul. Cả hai câu là lời trong chat, chưa phải
+quyết định của Paul.
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -185,7 +194,7 @@ painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chún
 |---|---|
 | ![](ALBUM-UI/anh/15-ten-tranh-khong-cat-va-so-catalogue.jpg) | ![](ALBUM-UI/anh/16-khung-ban-choi-sang-toi.jpg) |
 
-| Hộp Restart (Keep playing, Restart, Settings) và phần Settings trong hộp: nền sáng, nền tối (440×821) |
+| Hộp Restart (Keep playing, Restart, Settings) và phần Settings trong hộp: nền sáng, nền tối; từ commit thứ chín hộp đổi màu theo nền tối (440×821) |
 |---|
 | ![](ALBUM-UI/anh/17-hop-restart-va-settings.jpg) |
 
@@ -231,8 +240,9 @@ câu chuyện có "The Story" và gạch đồng); không dùng màu ngoài kem,
 mặc định, không thanh tiến độ Material mỏng, không icon có sẵn, không chữ hay watermark đè lên
 tranh, không HUD kiểu tycoon. Bản yêu cầu cũng ghi "giữ luật và hình học của PLAY-1"; về hình học,
 bản nháp **chưa** làm được điều đó (mục 5, điểm 2 và 3). Ba tài liệu kèm bản yêu cầu
-(`RA-KHAC-BIET-2026-12-23.md` và hai bản concept) em không tìm thấy trên nhánh `main` hay trong các
-comment gần nhất của issue #2, nên bản nháp chỉ dựa vào chữ của bản yêu cầu.
+(`RA-KHAC-BIET-2026-12-23.md` và hai bản concept) lúc đầu không có trên nhánh `main` hay trong issue
+#2, nên các vòng đầu chỉ dựa vào chữ của bản yêu cầu. Từ commit `6fac6f8` cả ba đã nằm trong PR này
+ở `docs/proposals/NHAN-DIEN-PAPERFOX/`, và mục 12 đối chiếu bản dựng thử với chúng.
 
 ## 4. Giữ gì của game, lấy gì từ PR #205
 
@@ -411,8 +421,9 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
    - Vẫn chờ Paul: PLAY-1 §2.19 (sửa đổi 21/12/2026) đang ghi khay nâu đậm lõm.
 9. **Panorama.**
    - Contract: PLAY-1 §2.11 (sửa đổi 19/12/2026, ghi Paul chốt "Tự xoay ngang luôn") khoá ngang
-     màn chơi cho tranh panorama và dùng khay lật trang; bản yêu cầu 23/12 ghi giữ §2.11. CROP-1
-     §2.4 ghi "không thay tranh".
+     màn chơi cho tranh panorama và dùng khay lật trang. Bản yêu cầu 23/12 lúc đầu ghi giữ §2.11;
+     commit `ca93fc4` của tài khoản chủ repo đã bỏ ý đó ở mục 1 của bản báo cáo, còn bản rà khác
+     biệt vẫn ghi (mục 13, F10, chờ Paul). CROP-1 §2.4 ghi "không thay tranh".
    - Bản nháp theo lựa chọn "Bỏ panorama" (mục 3, điểm 2) theo nghĩa **một bố cục cho mọi tranh**.
      Bốn bức ngang (`landmarks_1_08`, `landmarks_1_24`, `a1p2`, `landscapes_1_08`) vẫn treo trên
      tường như game hiện tại; bản nháp không bỏ và không thay bức nào.
@@ -457,9 +468,14 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
       "Masterpiece"**;
     - tranh đang dở (T2) hiện một mảnh gỗ nhỏ, **không có huy hiệu %**;
     - tranh đã giải (T3, T8) hiện dấu cáo, **không có ngày hoàn thành**.
-14. **Chữ mới trên màn hình.** "Room II · Landscapes", "5 of 16 pieces", số La Mã I đến V, mục
-    "The Story" ở màn xem tranh, tên bảo tàng cạnh tác giả; từ commit thứ năm thêm "Level 1 Pack" và
-    "Store" ở màn chính khi tranh chưa mua. Các chuỗi của kệ đang được duyệt nguyên văn trong UI-5.
+14. **Chữ mới trên màn hình.** "Room II · Landscapes" (màn xem tranh), "5 of 16 pieces", số La Mã
+    I đến V (phòng tranh), mục "The Story" ở màn xem tranh, tên bảo tàng cạnh tác giả; từ commit thứ
+    năm thêm "Level 1 Pack" và "Store" ở màn chính khi tranh chưa mua. Từ commit thứ bảy có số
+    catalogue "No. N" ở bốn màn: màn chính ("Landscapes · No. 38"; số đứng chỗ "Room II" vì nhãn
+    hẹp, nên màn chính không còn "Room II"), thanh trên màn chơi ("NO. 38 · LANDSCAPES · 16 PIECES"),
+    màn hoàn thành ("No. 38 · 16 pieces · finished") và màn xem tranh ("No. 38 · 13 of 25"). Từ
+    commit thứ tám có "Settings", "Done" và ba dòng cài đặt trong hộp Restart. Các chuỗi của kệ đang
+    được duyệt nguyên văn trong UI-5.
 15. **Asset và màu mới.** Mặt sau mảnh ghép màu nâu vải bìa, hạt giấy, hình cáo ghép từ 14 mảnh
     splash, khung gỗ (hai sắc nâu) và đường chỉ (bốn sắc vàng đồng), hai luồng đèn. PLAY-1 §3 để
     "token/font/asset mới" ngoài phạm vi; các màu này chưa phải token của game.
@@ -499,10 +515,12 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     trên 16 mảnh). Game thật cần luật: lúc đang ghép dở thì màn chính hiện bức đó hay bức tới
     lượt, và nhãn cùng nút Continue đi theo bức nào (liên quan điểm 6). Câu trả lời 7 (mục 11) thêm
     một trường hợp: Masterpiece đang ghép dở hiện ở màn chính để hỏi chơi tiếp.
-27. **Tên ngắn.** Bốn tên dài được cắt cho vừa nhãn hẹp ở màn chính (bảng ở mục 6); tên tác giả bỏ
-    phần trong ngoặc. Màn xem tranh dùng tên đầy đủ; bảng câu chuyện cũng dùng tên đầy đủ nhưng cắt
-    ở hai dòng bằng dấu "…" (xem tờ hoàng đạo trong ảnh 04). Game thật cần quy tắc tên ngắn do
-    người giữ nội dung duyệt.
+27. **Tên ngắn.** Từ commit thứ bảy không chỗ nào cắt tên bằng dấu "…". Màn xem tranh và bảng câu
+    chuyện dùng tên đầy đủ; tên dài ở bảng câu chuyện nhỏ lại và xuống dòng (ảnh 04 chụp trước commit
+    thứ bảy nên còn dấu "…"; ảnh 15 là bản hiện tại). Ở màn chính và thanh trên màn chơi, tên tới 44
+    ký tự hiện đủ; tên dài hơn dùng tên ngắn tới chỗ ngắt tự nhiên (bảng ở mục 6), không có dấu "…";
+    tên tác giả bỏ phần trong ngoặc. Bản soát `54646e9` hỏi cách này có tính là cắt không (mục 13,
+    F7 và câu 1): chờ Paul. Game thật cần quy tắc tên ngắn do người giữ nội dung duyệt.
 28. **Phòng Space** chỉ có một tờ có màu (`space_1_11`); bức thứ hai là bản khắc một màu.
 29. **Ba bức cùng của Hokusai** (sóng lớn, Phú Sĩ đỏ, gà trống). Muốn đa dạng hơn thì có dự bị.
 30. **Năm trong manifest không khớp câu chuyện, ở hai bức.** Số liệu có sẵn trên `main`, PR này
@@ -556,6 +574,23 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
 
+**Chạy lại ở commit thứ chín (hộp Restart nền tối và bản soát `54646e9`), trên đúng bản sao trong PR
+(`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ tám: đường nét
+lúc hoàn thành lệch 0 ở mọi lưới, cỡ khung và bàn không đổi. `t9_settings.js` nay in thêm màu nền của
+hộp và độ tương phản thấp nhất của chữ trong hộp:
+
+- Nền sáng: hộp nền `#FFFDF8`, chữ mờ nhất tương phản 9,7:1, như trước.
+- Nền tối: hộp và phần Settings nền `#33291F` (màu `--paper-hi` của nền tối), chữ `#F1E6CF` và
+  `#C9BBA3`, chữ mờ nhất tương phản 7,5:1; đường kẻ giữa các dòng `#6A5A48`, đường trên Settings
+  `#8A7860`. Hộp vẫn hỏi lại trước khi chơi lại; đóng Settings vẫn về đúng ván 8 trên 16.
+- `t8_label.js` (F2) nay đo vị trí thật của từng dòng chữ so với ô của nó, và kiểm tên cùng dòng phụ
+  ở thanh trên không chạm nút lùi và Restart; `t8_home.js` (mới) kiểm nhãn màn chính. Cả hai chạy với
+  cả mười bức (F3). Mọi tên đều nằm trong ô ("inside"), không chỗ nào cắt bằng dấu ba chấm, mọi nhãn
+  có số "No. N". Để chắc phép đo bắt được lỗi, em ép một tên to quá ô thì cả hai script đều báo
+  "SPILLS". Phép đo cho phép phần chữ nhô quá dòng do khoảng cách dòng hẹp (nửa phần chênh giữa
+  chiều cao chữ và chiều cao dòng), vì đó không phải tràn.
+- Bản dựng thử chỉ có màn dọc, nên hộp nền tối ở màn ngang không có ở đây; màn ngang thuộc PR #205.
+
 **Chạy lại ở commit thứ tám (hộp Restart), trên đúng bản sao trong PR (`prototype/`), cỡ 440×821.**
 Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ bảy. Thêm `tools/t9_settings.js`, nền sáng
 và nền tối:
@@ -572,9 +607,12 @@ và nền tối:
 **Chạy lại ở commit thứ bảy (ba chỗ lệch với bộ tài liệu nhận diện), trên đúng bản sao trong PR
 (`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` chạy lại và đều như commit thứ sáu: khung mới
 không đổi cỡ nào (khung giấy 368, bàn 356; bàn chữ nhật 275×356 và 356×273), đường nét lúc hoàn thành
-lệch 0 ở mọi lưới. Thêm `tools/t8_label.js`, chạy với cả mười bức:
+lệch 0 ở mọi lưới. Thêm `tools/t8_label.js`; ở commit thứ bảy em chạy tay đủ mười bức, còn `run7.sh`
+khi đó chỉ chạy năm bức (bản soát `54646e9`, F3; từ commit thứ chín `run7.sh` chạy đủ mười):
 
-- Không chỗ nào trên màn cắt chữ bằng dấu ba chấm, không tên nào tràn khỏi ô của nó. Tên ở màn hoàn
+- Không chỗ nào trên màn cắt chữ bằng dấu ba chấm. Câu "không tên nào tràn khỏi ô" ở commit thứ bảy
+  chưa được script kiểm hết (F2); commit thứ chín thêm phép đo chữ so với ô (khối commit thứ chín ở
+  trên). Tên ở màn hoàn
   thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px); tên dài nhất, tờ sóng
   của Hokusai, chiếm năm dòng.
 - Màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự, quá thế thì dùng tên tới chỗ ngắt
@@ -694,12 +732,13 @@ và thứ tư):
   tính. Trên Chrome Android hay Safari, trình duyệt có thể huỷ cú vuốt (mục 5, điểm 11).
 - Kéo thả thật: bản dựng thử đặt mảnh bằng một chạm, nên không nói được gì về cảm giác kéo.
 - Store chưa dựng, nên luồng mua gói Level 1 từ màn chính và từ "Next painting" mới là dòng báo.
-- Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem.
+- Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem. Tranh
+  dài quá 1,5 chưa có bức nào để thử phần cắt theo trần.
 - Các dòng trong phần Settings của hộp Restart chỉ để xem: chưa bật tắt được Sound, Theme hay Keep
   screen on từ đó.
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
-  máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối. Tranh
-  dài quá 1,5 chưa có bức nào để thử phần cắt theo trần.
+  máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
+- Hộp Restart nền tối mới có ở màn dọc; bản dựng thử không có màn ngang.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -720,7 +759,7 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ tám. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ chín. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
   tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
@@ -732,7 +771,7 @@ Trong PR (tất cả dưới `docs/proposals/`):
     chạy riêng được.
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
   - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
-    `t7_again.js`, `t8_label.js`, `t9_settings.js`, `seam5.js`,
+    `t7_again.js`, `t8_label.js`, `t8_home.js`, `t9_settings.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -808,7 +847,7 @@ trả lời trong chat cho 13 câu hỏi và phần commit thứ năm dựng the
 ## 11. Câu trả lời trong chat cho 13 câu hỏi (23/12/2026)
 
 Chủ dự án trả lời theo số câu của bản soát lúc 14:35 ngày 23/12 (giờ Melbourne), nói rõ thêm câu 6
-lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55, câu 9 lúc 22:44 đến 22:46. Bên dựng nháp không tự xác minh được tin là của James hay của
+lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55, câu 9 lúc 22:44 đến 22:46 và 23:11. Bên dựng nháp không tự xác minh được tin là của James hay của
 Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyết định của Paul**. Câu trả lời được
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
@@ -823,7 +862,7 @@ cần Paul ghi trên PR.
 | 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá | Đã dựng màn chính có ổ khoá | | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |
 | 8. Khay | Đổi sang thanh treo | Giữ thanh treo | | PLAY-1 §2.19 (8) |
-| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings | Đã dựng; Settings mở phần cài đặt (có Sound) trong hộp Restart | | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
+| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối | Đã dựng; Settings mở phần cài đặt (có Sound) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
 | 10. Dấu đã giải | Đổi sang ảnh cáo | Giữ ảnh cáo | | UI-3 §2.4 (12) |
 | 11. Tường nâu đậm khi Sáng | Nhận | Giữ | | (20) |
 | 12. Tiến độ ở màn chính | Giữ ý "mảnh cuối" | Giữ | | (25) |
@@ -849,3 +888,34 @@ trong chat lúc 19:07 ngày 23/12 ("Sửa cả ba"), chưa phải quyết địn
 | Cấm watermark, chữ đè lên tranh | Không có | |
 | Cấm HUD kiểu tycoon | Không có; số lượt Hint là một chấm tròn nhỏ màu mực | |
 | Panorama §2.11 | Không dựng | Commit `ca93fc4` của tài khoản chủ repo sửa mục 1 của bản báo cáo: bỏ panorama, không giữ §2.11. Nay khớp với bản nháp (James bỏ panorama lúc 7:31 ngày 23/12, mục 3). |
+
+## 13. Bản soát `54646e9` của phòng Game design (issue #2, comment 7991472667)
+
+Bản soát kết luận CHỈNH với 12 mục. Lúc 23:16 ngày 23/12 chủ dự án trả lời trong chat "Sửa cả hai
+PR": sửa các mục không cần Paul quyết. Đây là lời trong chat, chưa phải quyết định của Paul. Các tệp
+trong `NHAN-DIEN-PAPERFOX/` là của Paul, nên các mục chỉ ra lỗi trong đó được để nguyên cho Paul.
+
+| Mục | Bản soát nói | Xử lý |
+|---|---|---|
+| F1 | Mục 5 điểm 27 vẫn ghi tên bị cắt bằng "…" | Đã sửa ở commit thứ chín: điểm 27 ghi lại theo commit thứ bảy |
+| F2 | `t8_label.js` không bắt tên tràn khỏi ô | Đã sửa: đo từng dòng chữ so với ô; thêm `t8_home.js` cho nhãn màn chính; ép một tên tràn thì script báo "SPILLS" |
+| F3 | `run7.sh` chỉ chạy năm bức | Đã sửa: `run7.sh` chạy hai kịch bản nhãn với cả mười bức |
+| F4 | Mục 8 có gạch đầu dòng sai chỗ, câu về trần 1,5 nằm sai mục | Đã sửa: câu đó về đúng dòng bàn chữ nhật |
+| F5 | Mục 3 vẫn ghi không tìm thấy ba tài liệu kèm | Đã sửa: ghi là đã có trong PR từ `6fac6f8` |
+| F6 | Mục 5 điểm 9 vẫn ghi bản yêu cầu giữ §2.11 | Đã sửa phần trong tài liệu này; phần trong bản báo cáo xem F12 |
+| F7 | Tên quá 44 ký tự vẫn rút gọn ở màn chính và thanh trên | Chờ Paul: câu 1 dưới đây |
+| F8 | Hộp Restart chưa có Settings chứa Sound | Đã làm ở commit thứ tám (`ffbbf0d`); commit thứ chín đổi hộp theo nền tối |
+| F9 | Mục 5 điểm 14 chưa kê "No. N" ở bốn màn; màn chính không còn "Room II" | Đã sửa điểm 14 |
+| F10 | `RA-KHAC-BIET-2026-12-23.md` vẫn giữ panorama §2.11 | Tệp của Paul, để nguyên; chờ Paul |
+| F11 | `RA-KHAC-BIET` và bản báo cáo ghi "đã duyệt" cho PR #205, chưa phải §0 | Tệp của Paul, để nguyên; chờ Paul |
+| F12 | Bản báo cáo dẫn một thư mục không có trong repo, và dẫn kế hoạch v2 như đã chốt (nay đã có v3, v4) | Tệp của Paul, để nguyên; chờ Paul |
+
+Năm câu hỏi của bản soát, chờ Paul (bên dựng nháp không đổi gì cho tới khi có câu trả lời):
+
+1. Tên dài quá 44 ký tự: "không bị cắt" nghĩa là luôn hiện đủ tên, hay rút gọn tới chỗ ngắt tự nhiên,
+   không dấu ba chấm, là được? (F7)
+2. Số catalogue "No. N" (thứ tự phòng × 25 + vị trí trong phòng): có nhận không, và số có giữ cố định
+   khi thay tranh không?
+3. Khung bàn chơi (gỗ 2 px, chỉ đồng 1 px) có đủ rõ trên nền tối không?
+4. Trần 1,50 với tranh dọc đo theo chiều nào?
+5. Tai mảnh trên ô chữ nhật: co theo từng trục như bản nháp, hay theo căn(rộng × cao) như PLAY-1 §2.5?

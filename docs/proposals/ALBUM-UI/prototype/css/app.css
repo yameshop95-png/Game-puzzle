@@ -376,6 +376,15 @@ img{display:block;max-width:100%}
 .menu-sheet.small .row.info{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 10px}
 .menu-sheet.small .row.info b{font:700 15px/1.2 var(--body)}
 .menu-sheet.small .row.info span{font:400 12.5px/1.3 var(--body);color:#51402F}
+/* dark skin: the Restart box and its Settings view turn dark too (paper-hi ground, ink text, lines the game's own edge and slot colours) */
+#stage[data-skin="dark"] #menu-play{background:var(--paper-hi);color:var(--ink);box-shadow:0 0 0 1px var(--slot), 0 14px 30px -10px rgba(0,0,0,.85)}
+#stage[data-skin="dark"] #menu-play .row{border-top-color:#6A5A48}
+#stage[data-skin="dark"] #menu-play .row:first-child{border-top:0}
+#stage[data-skin="dark"] #menu-play .row.note,#stage[data-skin="dark"] #menu-play em,#stage[data-skin="dark"] #menu-play .row.info span{color:var(--ink2)}
+#stage[data-skin="dark"] #menu-play .row.set-row{border-top-color:var(--slot)}
+#stage[data-skin="dark"] #menu-play .row.set-row svg{stroke:var(--ink)}
+#stage[data-skin="dark"] #menu-play .row.set-title{color:var(--ink)}
+#stage[data-skin="dark"] #menu-play :focus-visible{outline-color:#9CC8FF}
 
 /* ---------- PLAY ---------- (positions are set in app.js from PR 205's layout maths) */
 #play{display:block}

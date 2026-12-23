@@ -35,7 +35,8 @@ run hint5  "$B?s=play&place=10&pick=5&pack=1"  4500  "$S5 $(cat t6_hint.js)"
 run size5  "$B?s=play&pick=5&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
 run size4  "$B?s=play&pick=4&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
 # identity documents (commit 6fac6f8): no name cut with an ellipsis, a catalogue number on each label, the framed board
-for k in 1 3 5 7 8; do run "label$k" "$B?s=play&place=10&pick=$k&pack=1" 4200 "$(cat t8_label.js)"; done
+for k in 1 2 3 4 5 6 7 8 9 10; do run "label$k" "$B?s=play&place=10&pick=$k&pack=1" 4200 "$(cat t8_label.js)"; done
+for k in 1 2 3 4 5 6 7 8 9 10; do run "home$k" "$B?still=1&pick=$k" 2600 "$(cat t8_home.js)"; done
 run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js)"
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
 run set     "$B?s=play&place=3&pick=1&pack=1"            2400 "$(cat t9_settings.js)"
