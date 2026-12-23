@@ -31,6 +31,11 @@ nhé". Cùng đợt: sửa lỗi khay nhảy một ô (DND-03) mà bản soát l
 chỗ **không** làm (quầng sáng khi đặt đúng, vì luật đứng "không chớp sáng khi đặt mảnh") và các chỗ
 lệch contract cần Paul nằm ở **mục 9**. Số ở mục 8.4 đã sửa theo đợt 5.
 
+**Đợt 6 (23/12/2026):** theo lời trong chat: Skip vẫn hiện sẵn (đã đúng từ trước), bấm Skip thì dòng
+"Time played" và ba nút hiện ngay; tên tranh màn dọc hạ xuống một chút và xuống hàng khi dài; màn hoàn
+thành hiện cả bức tranh đúng tỉ lệ. Hai mảnh "lạ" trong ảnh chụp A23 không phải lỗi. Bàn chơi chữ nhật
+cho nhóm tranh full (trần 1,50) làm ở lần đẩy riêng sau. Chi tiết và chỗ lệch cần Paul ở **mục 10**.
+
 ## 1. Thử
 
 ```
@@ -650,4 +655,107 @@ tranh tối và ở chế độ tối; VTO-02 sẽ đỏ và phải sửa theo q
 - Đoạn quay chỉ được xem qua ảnh tĩnh cắt ra; các con số thời gian ở mục 9.1 là đếm khung hình trên
   ảnh, sai số khoảng một khung.
 - Viền mới chỉ được đo trên tranh một màu và trên ảnh dựng trong test.
+- Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
+
+## 10. Đợt 6 (23/12/2026): Skip, tên tranh màn dọc, cả bức tranh ở màn hoàn thành
+
+Lời trong chat (lời chat, chưa phải câu §0; Paul ghi lên GitHub nếu nhận):
+
+- "ô skip là hiện sẵn cho ai k muốn đọc truyện" (Skip hiện sẵn, không chờ kéo hết truyện).
+- "Có, hiện ngay" (bấm Skip thì dòng "Time played" và ba nút hiện ngay).
+- "Tên chủ đề màn dọc nè cho thấp xuống xíu, nếu dài thì xuống hàng" (kèm ảnh chụp màn dọc trên A23 thật).
+- "Cả bức tranh" (màn hoàn thành hiện cả bức tranh, không phải ô vuông đã cắt).
+- "Đúng cả hai" (bàn chơi chữ nhật theo tỉ lệ tranh, trần 1,50, cho nhóm tranh full): **chưa có trong lần
+  đẩy này**, làm ở lần đẩy riêng sau để không giữ lại các phần trên.
+
+### 10.1 Skip
+
+- **Đã đúng từ trước, không sửa:** Skip hiện và bấm được 0,9 giây sau khi bảng truyện mở (P0 FS100-01),
+  không phụ thuộc việc cuộn truyện. Đã đo lại trên A23 dọc và ngang: lúc Skip hiện, truyện vẫn ở đầu.
+- **Đổi:** bấm Skip thì ngay khung hình kế tiếp đã có dòng "Time played" và ba nút, nguyên vẹn, truyện
+  nhảy tới cuối (trước: trượt lên trong 380 ms).
+- **Giữ một chỗ an toàn:** sau khi lộ ra, nút "Play again" nằm đúng chỗ Skip vừa bấm (đo trên cả 6 cỡ máy
+  của harness), nên chạm hai lần nhanh sẽ chơi lại mất tranh vừa xong. Ba nút hiện ngay nhưng chỉ nhận
+  chạm 1,2 giây sau lúc bấm Skip, đúng bằng lúc chúng bắt đầu nhận chạm ở bản trước (380 ms trượt +
+  800 ms). Máy xoá hiệu ứng động: 0,8 giây như trước. Số nằm ở `VintageStoryPanel.skipFootDelay`.
+
+### 10.2 Tên tranh màn dọc
+
+- Hạ 8 dp, lấy từ khoảng trống quanh bàn; máy chật không còn khoảng trống thì không hạ.
+- Tên dài **xuống hàng** thay vì cắt bằng "…": cỡ 21, không vừa thì 19, rồi 17. Khối tên nở xuống dưới,
+  chỉ lấy phần trống phía trên bàn; **bàn không bao giờ nhỏ đi** và luôn cách khối tên ít nhất 12 dp.
+  Dòng đầu nằm ngang tâm nút menu.
+- Cỡ A23 thật theo ảnh (384 × 856 dp, thanh trên 27, thanh dưới 48): mọi tên trong `content/manifest.json`
+  hiện đủ, không cắt. Ví dụ tên Pantheon 2 dòng cỡ 21; tên dài nhất (145 ký tự) 5 dòng cỡ 17.
+- Máy chật (cỡ A23 dọc của harness 384 × 729, và 360 × 640): không có khoảng trống, tên một dòng với cỡ
+  nhỏ hơn; tên rất dài vẫn cắt "…" để không đè lên bàn.
+- Đo bằng phông Fraunces thật nạp trong test; trên máy thật phông có thể xuống dòng khác đi một chút.
+
+### 10.3 Hai mảnh ở hàng dưới cùng trong ảnh
+
+Không phải lỗi. Bộ đếm chỉ đếm mảnh nằm đúng ô của nó. Mảnh bên trái có tai lồi ở cạnh trái nên không phải
+mảnh mép trái: nó nằm sai ô và tai lồi ra ngoài mép bàn. Mảnh bên phải mang phần trời và mái nhà (phần
+trên của tranh) nên cũng sai ô. PLAY-1 để mảnh đặt sai nằm lại trên bàn. Nếu muốn mảnh sai không lấn ra
+mép bàn thì cần một luật mới.
+
+### 10.4 Cả bức tranh ở màn hoàn thành
+
+- Trước: màn hoàn thành giữ ô vuông đã cắt, như mock của James.
+- Nay: khi bàn vừa dừng (550 ms sau mảnh cuối) tới 1150 ms, đường ghép mờ đi, ô vuông mở ra thành cả bức
+  tranh đúng tỉ lệ (vừa trong khung, không cắt), khung giấy đổi theo hình tranh. Máy xoá hiệu ứng động:
+  hiện ngay. Bấm "Play again": bàn về ô vuông.
+- Khớp CROP-1 §1 (màn hoàn thành hiện toàn tranh); khác mock của James (mock vẽ ô vuông).
+- Lúc chơi không đổi: bàn vẫn là ô vuông cho tới lần đẩy bàn chữ nhật.
+
+### 10.5 Thanh trên màn dọc
+
+Bản này giữ đúng mock chốt của James: tên tranh ở giữa, nút menu ở góc phải (Restart nằm trong menu),
+không có nút lùi riêng. Lời "Nút lùi và restart thôi" trong chat là cho thanh trên của PR #208, nên hai
+bản đang khác nhau. Em không đổi thiết kế đã chốt; Paul và James quyết có thống nhất hay không.
+
+### 10.6 Chỗ lệch contract của đợt 6 — cần Paul
+
+1. **P0 FS100-02** ghi "trượt 380 ms" khi bấm Skip; nay hiện ngay theo lời chat. Ba nút nhận chạm sau
+   1,2 giây (em chọn để tránh chạm hai lần thành chơi lại).
+2. **Tên màn dọc** xuống hàng và hạ 8 dp; bản chốt vẽ một dòng. Số 8 dp và thứ tự cỡ 21 → 19 → 17 là em
+   chọn.
+3. **Màn hoàn thành hiện cả bức tranh:** khớp CROP-1 §1, khác mock; thời điểm 550–1150 ms là em chọn.
+4. **Màu mới `VintagePalette.layerFade`** (đen đặc, chỉ dùng độ trong của lớp để làm mờ đường ghép), đặt
+   trong `lib/theme/` theo luật không dùng màu thô dưới `lib/features/`.
+5. **Thanh trên** khác PR #208 (mục 10.5).
+
+### 10.7 Test
+
+- Tại chỗ: `flutter analyze` sạch; 385 phép thử của màn vintage đạt ở ba thứ tự chạy; cả bộ 1260 phép
+  thử đạt; `tool/verify_tests_lock.sh` và các cổng tĩnh của kho đạt.
+- **Mới, 13 phép thử** (đều do chính phiên viết code viết và khoá, không độc lập, cần code owner duyệt):
+
+  | File | Ca | Số phép thử | Kiểm gì |
+  |---|---|---|---|
+  | `vintage_portrait_name_test.dart` | VPN-01 | 1 | Cỡ A23 thật: tên Pantheon 2 dòng cỡ 21, không cắt, nở xuống dưới, dòng đầu ngang tâm nút menu, bàn bằng cỡ khi tên ngắn, không đè menu hay bàn. |
+  | | VPN-02 | 1 | Mọi tên trong manifest trên cỡ A23 thật: không tên nào bị cắt, không đè, bàn không đổi cỡ. |
+  | | VPN-03 | 1 | Chữ phóng to 1,35 và 2 lần: tên không cắt, bàn không đổi cỡ. |
+  | | VPN-04 | 1 | Máy chật 384 × 729: khung tên và bàn như khi tên ngắn, cỡ chữ nhỏ lại (17 tới dưới 21), không đè; tên dài nhất bị cắt. |
+  | `vintage_whole_painting_test.dart` | VWP-01 | 4 | Đo điểm ảnh, A23 dọc và ngang: tranh ngang 4:3 hiện đủ bốn góc, không có đường ghép tối, khung giấy theo hình tranh; tranh dọc 1:2 hiện đủ bốn dải từ trên xuống dưới. |
+  | | VWP-02 | 3 | Chưa mở trước khi bàn dừng, mở xong trong hơn một giây; máy xoá hiệu ứng động hiện ngay; "Play again" đưa bàn về ô vuông. |
+  | `vintage_finish_test.dart` | FS100-02 | +2 | Khung hình ngay sau khi bấm Skip đã có dòng thời gian và ba nút nguyên vẹn (hai cỡ máy); ba nút chỉ nhận chạm sau 1,2 giây. |
+
+- **Sửa** (file của chính PR này): `vintage_finish_test.dart` (FS100-02 theo lời chat; ca chạm hai lần);
+  `vintage_bugfix_test.dart` (VBUG-05 chờ `skipFootDelay`); `vintage_layout_test.dart` (số ghim VLS-01
+  390 × 844 theo tên hạ 8 dp). Không test nào có từ trước PR này bị sửa; không test nào bị bỏ qua hay tắt.
+- **Đỏ trước, xanh sau.** `vintage_portrait_name_test.dart` chạy được trên `db26202`: đỏ cả 4 (tên một dòng
+  bị cắt, chưa hạ). `vintage_whole_painting_test.dart` và các ca mới của FS100-02 không biên dịch được với
+  code cũ (dùng tên mới), nên được kiểm bằng cách làm hỏng code dưới đây.
+- **Cố ý làm hỏng code rồi chạy test**, mỗi lần trả code lại nguyên: bàn không mở ra → 7 đỏ; chỉ vẽ phần
+  cắt, không vẽ cả tranh → 2 đỏ; khung giấy giữ vuông → 2 đỏ; tên một dòng cắt "…" như cũ → 3 đỏ; không
+  hạ tên → 2 đỏ; tên dài lấn chỗ của bàn → 2 đỏ; tên không nhỏ lại → 2 đỏ; Skip trượt lại như cũ → 2 đỏ;
+  `skipFootDelay` 800 ms → 2 đỏ; ba nút nhận chạm ngay → 5 đỏ. Một lần hỏng không làm test đỏ: bỏ bước
+  ngừng vẽ đường ghép khi chúng đã mờ hẳn. Khi đó đường ghép vẫn được vẽ nhưng trong suốt hoàn toàn, nên
+  điểm ảnh giống hệt; chỉ tốn thêm việc vẽ.
+
+### 10.8 Chưa kiểm được
+
+- **Máy Android thật.** Chưa ai cầm bản này; ảnh A23 anh gửi là bản trước.
+- Tên tranh trên máy thật có thể xuống dòng khác chút ít so với khi đo trong test.
+- Lúc mở ra cả bức tranh chỉ xem qua ảnh dựng trong test, chưa xem trên máy.
 - Chưa build được APK bật công tắc ở đây (không có Android SDK), như các đợt trước.
