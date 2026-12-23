@@ -310,7 +310,7 @@ void main() {
       expect(find.byIcon(Icons.open_in_new), findsOneWidget);
       expect(find.text('Store'), findsOneWidget);
       expect(find.text('Sound'), findsOneWidget);
-      expect(find.text('Setting'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       expect(find.text('Privacy'), findsOneWidget);
     },
   );

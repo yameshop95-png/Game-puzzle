@@ -191,10 +191,13 @@ tiếng Anh ở §2.3.2 (tóm tắt sống), §2.4.4 (dòng muted), §2.4.5 (ch�
 thích máy không rung), §2.6.2 (nhãn gói), §2.11 (chú thích Keep screen on) do phòng soạn theo giọng
 văn hiện hành của app; Paul duyệt §0 là duyệt luôn các chuỗi này.
 
-**(g) Nhãn "Setting" / "Settings":** hàng trên trang Menu ghi
-**"Setting"** đúng danh sách Paul duyệt; tiêu đề màn đích giữ
-**"Settings"** như app hiện tại (AppBar `Settings`, tooltip cũ).
-Không đổi tên màn.
+**(g) Nhãn "Settings" (ERRATUM 24/12/2026 — Paul xác nhận trong chat điều phối, ghi nhận ở issue #2 `8007657811`; §0 của chính Paul trên head cuối của PR erratum):** hàng trên trang Menu ghi
+**"Settings"** (có chữ s). Mọi nhãn nhìn thấy trong game cho điểm vào
+cài đặt đều là **"Settings"** — trang Menu, hộp Restart của màn chơi,
+và tiêu đề màn đích (vốn đã là "Settings"). Không bề mặt nào ghi
+"Setting" trơ. Không đổi tên biến/hàm/khoá trong code
+(`onSettingSelected`, `splashSeenSettingKey`, …) — đó không phải nhãn
+người chơi nhìn thấy.
 
 **(h) Màn Store trong Menu là màn MỚI, StoreScreen cũ giữ nguyên.**
 Màn mới (`MenuStoreScreen`) dùng chung `StoreService`/entitlement
