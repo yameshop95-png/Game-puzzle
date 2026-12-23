@@ -1545,8 +1545,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               aspect: _boardAspect ?? 1,
               // A long name takes more lines, from the
               // room above the board; at 17 and still
-              // too long, from the board (a tenth at
-              // most).
+              // too long, from the board (as far as
+              // [nameBoardGive] at most).
               portraitNameHeight: (width) => _PortraitName.areaHeight(
                 title: _title,
                 kicker: _PortraitName.kickerFor(

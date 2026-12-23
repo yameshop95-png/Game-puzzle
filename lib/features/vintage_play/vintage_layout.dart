@@ -320,8 +320,9 @@ class VintageLayout {
 /// The name is always shown whole (chat, 24 Dec 2026,
 /// answer 2 to the review of 435577e): its text first
 /// gets smaller, down to 17, and only then does the
-/// board give way, by at most [nameBoardGive] of its
-/// size. [portraitNameLeast] tells how tall the name
+/// board give way, as far as the name needs ("Ok cho
+/// nhỏ hơn 10% đi", the same day), down to
+/// [nameBoardGive] of its size at most. [portraitNameLeast] tells how tall the name
 /// area must be at 17 for a given width (portrait);
 /// [landscapeNameWidth] tells how wide the name must be
 /// at 17 to fit a name column of a given height
@@ -370,12 +371,18 @@ VintageLayout vintageLayoutFor({
 }
 
 /// The most the board may give way for the painting's
-/// name: a tenth of its width (landscape) or of its
-/// side (portrait). A name that would need more keeps
-/// the board at this and is set smaller than 17; the
-/// chat's answer 2 asks for such a case to be reported
-/// rather than built further.
-const double nameBoardGive = 0.10;
+/// name: six tenths of its width (landscape) or of its
+/// side (portrait), so that it keeps at least four
+/// tenths of its size and stays playable. The chat
+/// first set a tenth (answer 2 to the review of
+/// 435577e), then let the board give more ("Ok cho nhỏ
+/// hơn 10% đi", 24 Dec 2026); six tenths is the build's
+/// own floor, enough for every name on the A23 at every
+/// text size. A name that would need more (a small
+/// phone at a large text size) keeps the board at this
+/// and is set smaller than 17 on its side, or cut at
+/// its end upright.
+const double nameBoardGive = 0.60;
 
 /// The largest board of [aspect] (width over height)
 /// that fits in [maxWidth] x [maxHeight], in whole
@@ -480,8 +487,8 @@ VintageLayout _landscape(
 
   // The painting's name, whole, in the column under the
   // two buttons: when the column is too narrow for it
-  // at 17, the board gives way, by at most a tenth of
-  // its width.
+  // at 17, the board gives way, by at most
+  // [nameBoardGive] of its width.
   final nameColumnHeight = _atLeast(h - 8 - (56 + 48 + 12), 0);
   if (landscapeNameWidth != null && matWidth > 2 * pad) {
     // A long name may take the whole column (the mat
@@ -704,7 +711,7 @@ VintageLayout _portrait(
 
   // The painting's name is always whole: when even at
   // 17 it does not fit, the board gives way, by at most
-  // a tenth of its side.
+  // [nameBoardGive] of its side.
   if (portraitNameLeast != null && boardSide > 0) {
     final least = portraitNameLeast(nameWidth);
     final floor = (boardSide * (1 - nameBoardGive)).ceilToDouble();

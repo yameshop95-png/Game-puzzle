@@ -323,10 +323,16 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                   children: [
                     LayoutId(
                       id: _PanelSlot.head,
-                      // Never scrolls; it only lets a head
-                      // that cannot fit be cut, not break.
+                      // Scrolls only when the head, with the
+                      // painting's whole name, is taller than
+                      // the room left above the story (a small
+                      // phone on its side at a large text
+                      // size): every line of the name can
+                      // then be brought into view, none is
+                      // cut off.
                       child: SingleChildScrollView(
-                        physics: const NeverScrollableScrollPhysics(),
+                        key: const ValueKey('vintage-story-head'),
+                        physics: const ClampingScrollPhysics(),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -717,12 +723,12 @@ enum _PanelSlot { head, body, foot }
 
 /// Head on top, buttons at the foot, the story in
 /// between. The head and the foot take the height
-/// they need — the head up to half the panel, the
-/// foot up to what leaves the story [minBody] — and
-/// the story takes the rest. On a phone the mock was
-/// drawn for there is room for all of it; on a very
-/// small screen at a large text size nothing
-/// overflows: the foot scrolls instead.
+/// they need — the head up to what leaves the story
+/// [minBody], the foot up to what is left after that —
+/// and the story takes the rest. On a phone the mock
+/// was drawn for there is room for all of it; on a
+/// very small screen at a large text size nothing
+/// overflows: the head and the foot scroll instead.
 class _PanelLayout extends MultiChildLayoutDelegate {
   _PanelLayout({required this.minBody});
 
