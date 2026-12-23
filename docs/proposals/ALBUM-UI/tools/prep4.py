@@ -21,13 +21,24 @@ PICKS = {
 # James's rule (23 Dec): a Masterpiece never takes a turn on the home screen
 for _i in PICKS: assert not by[_i].get('masterpiece'), 'Masterpiece not allowed on the home screen: ' + _i
 def play(i): p = by[i]; return Image.open(f"{repo}/content/packs/{p['theme']}/1/{i}/play.webp").convert('RGB')
-def crop(im, ar, focal):   # the square board, as in round 1
+def crop_box(im, ar, focal):   # where the square board is cut from the print, in pixels
     w, h = im.size; fx, fy = (focal or [0, 0])
     if w / h > ar: cw, ch = h * ar, h
     else: cw, ch = w, w / ar
     x = (w - cw) / 2 * (1 + fx); y = (h - ch) / 2 * (1 + fy)
-    return im.crop((int(x), int(y), int(x + cw), int(y + ch)))
-def board(i): return crop(play(i), 1.0, by[i].get('focal')).resize((1200, 1200), Image.LANCZOS)
+    return (int(x), int(y), int(x + cw), int(y + ch))
+def crop(im, ar, focal):   # the square board, as in round 1
+    return im.crop(crop_box(im, ar, focal))
+CAP = 1.5   # prints of the full group (no jigsaw_framing): long side at most 1.5 times the short side (chat, 23 Dec)
+def board_box(im, i):   # focal_crop: the square board, as in round 1; the full group: the whole print, cut by focal only past CAP
+    p = by[i]; w, h = im.size
+    if p.get('jigsaw_framing') == 'focal_crop': return crop_box(im, 1.0, p.get('focal'))
+    if w / h > CAP: return crop_box(im, CAP, p.get('focal'))
+    if h / w > CAP: return crop_box(im, 1 / CAP, p.get('focal'))
+    return (0, 0, w, h)
+def board(i):
+    im = play(i); im = im.crop(board_box(im, i)); k = 1200 / max(im.size)
+    return im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
 def hero_src(i, spec):
     im = play(i); w, hh = im.size
     if spec.get('rect'):
@@ -59,6 +70,9 @@ for i, spec in PICKS.items():
     if not os.path.exists(lp): im = play(i); k = 1100 / max(im.size); im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(lp, quality=82, method=6)
     hero_src(i, spec).save(f'{out}/img/h-{i}.webp', quality=84, method=6)
     r = dict(id=i, hx=spec['hx'], hy=spec['hy'], story=p['text']['en'])
+    im = play(i); w, h = im.size; x0, y0, x1, y1 = board_box(im, i)
+    r['ar'] = round(w / h, 5); r['bar'] = round((x1 - x0) / (y1 - y0), 5)   # the print's shape, and the board's
+    r['crop'] = [round(x0 / w, 5), round(y0 / h, 5), round(x1 / w, 5), round(y1 / h, 5)]   # where the board sits in the print, for the whole painting at 100%
     if spec.get('short'): r['short'] = spec['short']
     rows.append(r)
 open(out + '/js/picks.js', 'w').write("/* The paintings that take turns on the home screen, one per fresh open: two from each of the game's five themes.\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")

@@ -67,14 +67,14 @@ function edge(c, len, s) {
   c.bezierCurveTo(len * .66, d * .20, len * .72, d * .05, len * .59, 0);
   c.lineTo(len, 0);
 }
-function piecePath(ctx, s, t) {
+function piecePath(ctx, s, t, sy = s) {   /* sy: a rectangular cell scales the outline per axis */
   const pts = [];
   const rec = { lineTo: (x, y) => pts.push(['L', x, y]), bezierCurveTo: (a, b, c, d, e, f) => pts.push(['C', a, b, c, d, e, f]) };
-  const run = (x0, y0, ang, sd) => { const st = pts.length; edge(rec, s, sd); const c = Math.cos(ang), sn = Math.sin(ang);
+  const run = (x0, y0, ang, sd) => { const st = pts.length; edge(rec, 1, sd); const c = Math.cos(ang), sn = Math.sin(ang);
     for (let i = st; i < pts.length; i++) { const p = pts[i]; for (let j = 1; j < p.length; j += 2) { const x = p[j], y = p[j + 1]; p[j] = x0 + x * c - y * sn; p[j + 1] = y0 + x * sn + y * c; } } };
-  run(0, 0, 0, t.t); run(s, 0, Math.PI / 2, t.r); run(s, s, Math.PI, t.b); run(0, s, -Math.PI / 2, t.l);
+  run(0, 0, 0, t.t); run(1, 0, Math.PI / 2, t.r); run(1, 1, Math.PI, t.b); run(0, 1, -Math.PI / 2, t.l);
   ctx.beginPath(); ctx.moveTo(0, 0);
-  for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1], p[2]) : ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
+  for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1] * s, p[2] * sy) : ctx.bezierCurveTo(p[1] * s, p[2] * sy, p[3] * s, p[4] * sy, p[5] * s, p[6] * sy);
   ctx.closePath();
 }
 
@@ -340,17 +340,17 @@ function tabsFor(n) {
   for (let y = 0; y < n; y++) { H[y] = []; V[y] = []; for (let x = 0; x < n; x++) { H[y][x] = y === n - 1 ? 0 : (r() < .5 ? 1 : -1); V[y][x] = x === n - 1 ? 0 : (r() < .5 ? 1 : -1); } }
   return (x, y) => ({ t: y ? -H[y - 1][x] : 0, r: V[y][x], b: H[y][x], l: x ? -V[y][x - 1] : 0 });
 }
-function paintPiece(g, i, s, T, mode) {
+function paintPiece(g, i, s, T, mode, sy = s) {
   const n = P.N, x = i % n, y = Math.floor(i / n);
-  if (mode) { g.save(); piecePath(g, s, T(x, y)); g.shadowColor = mode === 'fly' ? 'rgba(0,0,0,.42)' : 'rgba(0,0,0,.5)'; g.shadowBlur = mode === 'fly' ? 9 : 5; g.shadowOffsetY = mode === 'fly' ? 5 : 2.5; g.fillStyle = '#3a2a1c'; g.fill(); g.restore(); }
-  if (mode === 'tray') { piecePath(g, s, T(x, y)); g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,248,232,.85)'; g.lineJoin = 'round'; g.stroke(); }
-  piecePath(g, s, T(x, y)); g.save(); g.clip(); g.drawImage(img, -x * s, -y * s, s * n, s * n); g.restore();
+  if (mode) { g.save(); piecePath(g, s, T(x, y), sy); g.shadowColor = mode === 'fly' ? 'rgba(0,0,0,.42)' : 'rgba(0,0,0,.5)'; g.shadowBlur = mode === 'fly' ? 9 : 5; g.shadowOffsetY = mode === 'fly' ? 5 : 2.5; g.fillStyle = '#3a2a1c'; g.fill(); g.restore(); }
+  if (mode === 'tray') { piecePath(g, s, T(x, y), sy); g.lineWidth = 2.4; g.strokeStyle = 'rgba(255,248,232,.85)'; g.lineJoin = 'round'; g.stroke(); }
+  piecePath(g, s, T(x, y), sy); g.save(); g.clip(); g.drawImage(img, -x * s, -y * sy, s * n, sy * n); g.restore();
   g.lineWidth = 1; g.strokeStyle = 'rgba(40,28,18,.45)'; g.stroke();
 }
-function pieceCanvas(i, s, mode) {
-  const m = Math.ceil(s * .27), c = document.createElement('canvas'), dpr = dprOf(), S2 = s + 2 * m;
-  c.width = Math.round(S2 * dpr); c.height = Math.round(S2 * dpr); c.style.width = S2 + 'px'; c.style.height = S2 + 'px';
-  const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(m, m); paintPiece(g, i, s, P.T, mode); c._m = m; return c;
+function pieceCanvas(i, s, mode, sy = s) {
+  const m = Math.ceil(s * .27), my = Math.ceil(sy * .27), c = document.createElement('canvas'), dpr = dprOf(), S2 = s + 2 * m, S3 = sy + 2 * my;
+  c.width = Math.round(S2 * dpr); c.height = Math.round(S3 * dpr); c.style.width = S2 + 'px'; c.style.height = S3 + 'px';
+  const g = c.getContext('2d'); g.scale(dpr, dpr); g.translate(m, my); paintPiece(g, i, s, P.T, mode, sy); c._m = m; c._my = my; return c;
 }
 
 /* PR 205 portrait layout */
@@ -363,16 +363,21 @@ function geom() {
   const matX = (W - mat) / 2, matY = st + 52 + free / 2;
   const storyH = Math.max(300, Math.floor(.52 * h)), storyY = st + h - storyH;
   const dSide = Math.min(w, storyY - 12 - (st + 52) - 12), dX = (W - dSide) / 2, dY = st + 52 + 12;
-  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX, matY, storyH, storyY, dSide, dX, dY, cell: board / P.N };
+  /* the full group: a rectangle of the print's shape inside PR 205's square board area; the focal_crop group: the square */
+  const ar = (PK[NOW] && PK[NOW].bar) || 1, bw = Math.round(ar >= 1 ? board : board * ar), bh = Math.round(ar >= 1 ? board / ar : board);   /* whole px: the canvas matches */
+  const matW = bw + 12, matH = bh + 12, cw = bw / P.N, ch = bh / P.N;
+  const tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);   /* a tray piece keeps its cell's shape */
+  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX: (W - matW) / 2, matY: matY + (mat - matH) / 2,
+    storyH, storyY, dSide, dX, dY, bw, bh, matW, matH, cw, ch, tx, ty, cell: cw };
 }
 function layoutPlay() {
   const G = P.G = geom();
   put($('#p-title'), 52, G.st, G.W - 104, 52); fitName();
   put($('#p-back'), 4, G.st + 2); put($('#p-restart'), G.W - 8 - 48 + 4, G.st + 2);
-  put($('#mat'), G.matX, G.matY, G.mat, G.mat);
+  put($('#mat'), G.matX, G.matY, G.matW, G.matH);
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
-  for (const c of [b, hc]) { c.width = Math.round(G.board * dpr); c.height = Math.round(G.board * dpr); c.style.width = G.board + 'px'; c.style.height = G.board + 'px'; }
-  const pk = $('#peek'); pk.style.width = G.board + 'px'; pk.style.height = G.board + 'px';
+  for (const c of [b, hc]) { c.width = Math.round(G.bw * dpr); c.height = Math.round(G.bh * dpr); c.style.width = G.bw + 'px'; c.style.height = G.bh + 'px'; }
+  const pk = $('#peek'); pk.style.width = G.bw + 'px'; pk.style.height = G.bh + 'px';
   put($('#c-prev'), 59 - 33, G.ctlTop + 8);
   put($('#c-hint'), G.W - 59 - 33, G.ctlTop + 8);
   const bd = $('#badge'), BS = 64 + 28; bd.width = BS * dpr; bd.height = BS * dpr; put(bd, G.W / 2 - BS / 2, G.ctlTop + 8 + 24 - BS / 2, BS, BS);
@@ -383,6 +388,7 @@ function layoutPlay() {
   put($('.sbar'), 16.5 + 52 + 12, ky + 16, G.w - 2 * (16.5 + 52 + 12));
   put($('#story'), G.sl, G.storyY, G.w, G.storyH);
   const ms = $('#menu-play'); ms.style.right = '8px'; ms.style.top = (G.st + 52) + 'px';
+  if (P.done && !$('#full').hidden) showFull(false);
 }
 function trayOrder() {
   const n = P.N, c = document.createElement('canvas'); c.width = c.height = n * 8;
@@ -397,19 +403,19 @@ function trayOrder() {
   return out;
 }
 function drawBoard() {
-  const G = P.G, c = $('#board'), g = c.getContext('2d'), dpr = dprOf(), n = P.N, s = G.cell;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board);
-  g.fillStyle = css('--bed'); g.fillRect(0, 0, G.board, G.board);
+  const G = P.G, c = $('#board'), g = c.getContext('2d'), dpr = dprOf(), n = P.N, s = G.cw, sy = G.ch, BW = G.bw, BH = G.bh;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, BW, BH);
+  g.fillStyle = css('--bed'); g.fillRect(0, 0, BW, BH);
   /* finished: the painting is one whole picture; the cut lines melt away (P.seam 1 -> 0) and none is left */
   if (P.done && P.placed.size === n * n) {
-    g.drawImage(img, 0, 0, s * n, s * n);
+    g.drawImage(img, 0, 0, s * n, sy * n);
     if (P.seam > 0) { g.save(); g.globalAlpha = P.seam; g.lineWidth = 1; g.strokeStyle = 'rgba(40,28,18,.45)';
-      for (let i = 0; i < n * n; i++) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); piecePath(g, s, P.T(i % n, Math.floor(i / n))); g.stroke(); g.restore(); } g.restore(); }
+      for (let i = 0; i < n * n; i++) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * sy); piecePath(g, s, P.T(i % n, Math.floor(i / n)), sy); g.stroke(); g.restore(); } g.restore(); }
     return;
   }
   g.save(); g.setLineDash([2, 3]); g.lineWidth = 1; g.strokeStyle = stage.dataset.skin === 'dark' ? 'rgba(205,191,168,.35)' : 'rgba(90,63,43,.38)';
-  g.beginPath(); for (let k = 1; k < n; k++) { const p = Math.round(k * s) + .5; g.moveTo(p, 0); g.lineTo(p, G.board); g.moveTo(0, p); g.lineTo(G.board, p); } g.stroke(); g.restore();
-  for (const i of P.placed) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); paintPiece(g, i, s, P.T, null); g.restore(); }
+  g.beginPath(); for (let k = 1; k < n; k++) { const p = Math.round(k * s) + .5, q = Math.round(k * sy) + .5; g.moveTo(p, 0); g.lineTo(p, BH); g.moveTo(0, q); g.lineTo(BW, q); } g.stroke(); g.restore();
+  for (const i of P.placed) { g.save(); g.translate((i % n) * s, Math.floor(i / n) * sy); paintPiece(g, i, s, P.T, null, sy); g.restore(); }
 }
 /* each piece hangs from the rail: a wire down to a small clip on its top edge */
 function swing(deg) { const w = $('#well'); if (stage.dataset.tray !== 'rail' || reduce()) return; w.style.setProperty('--sw', deg + 'deg'); clearTimeout(swing.t); swing.t = setTimeout(() => w.style.setProperty('--sw', '0deg'), 70); }
@@ -418,7 +424,7 @@ function buildTray() {
   for (const i of P.order) { if (P.placed.has(i)) continue;
     const sl = el('button', 'slot'); sl.type = 'button'; sl.dataset.i = i; sl.style.width = G.slotW + 'px'; sl.style.height = G.slotH + 'px';
     sl.setAttribute('aria-label', 'Piece ' + (i + 1) + ', tap to place');
-    const c = pieceCanvas(i, G.core, 'tray'), t = P.T(i % n, Math.floor(i / n)), top = c._m - (t.t === 1 ? .2 * G.core : 0);
+    const c = pieceCanvas(i, G.tx, 'tray', G.ty), t = P.T(i % n, Math.floor(i / n)), top = c._my - (t.t === 1 ? .2 * G.ty : 0);
     const hg = el('span', 'hang', '<i class="wire"></i><i class="clipb"></i>'); hg.style.setProperty('--wl', Math.max(8, Math.round(top + 3)) + 'px'); hg.style.setProperty('--t0', (((i * 37) % 7) - 3) * .45 + 'deg');
     hg.style.width = c.style.width; hg.style.margin = '0 auto'; hg.appendChild(c); sl.appendChild(hg); well.appendChild(sl); }
   well.scrollLeft = 0; lastSL = 0; bar();
@@ -470,10 +476,10 @@ function animTo(target, finale) {
 }
 function place(i, slot) {
   if (P.done || P.placed.has(i)) return;
-  const G = P.G, n = P.N, s = G.cell, sr = stage.getBoundingClientRect(), r = slot.getBoundingClientRect();
-  const fly = pieceCanvas(i, s, 'fly'); fly.className = 'fly';
-  const hx = G.matX + 6 + (i % n) * s - fly._m, hy = G.matY + 6 + Math.floor(i / n) * s - fly._m, k = G.core / s;
-  const sx = r.left - sr.left + r.width / 2 - (s / 2 + fly._m) * k, sy = r.top - sr.top + r.height / 2 - (s / 2 + fly._m) * k;
+  const G = P.G, n = P.N, s = G.cw, s2 = G.ch, sr = stage.getBoundingClientRect(), r = slot.getBoundingClientRect();
+  const fly = pieceCanvas(i, s, 'fly', s2); fly.className = 'fly';
+  const hx = G.matX + 6 + (i % n) * s - fly._m, hy = G.matY + 6 + Math.floor(i / n) * s2 - fly._my, k = G.tx / s;
+  const sx = r.left - sr.left + r.width / 2 - (s / 2 + fly._m) * k, sy = r.top - sr.top + r.height / 2 - (s2 / 2 + fly._my) * k;
   put(fly, hx, hy); $('#play').appendChild(fly);
   P.placed.add(i); slot.remove(); bar(); P.busy++; swing(5);
   const land = () => { fly.remove(); P.busy--; drawBoard(); if (P.placed.size === n * n && !P.busy) finish(); };
@@ -487,7 +493,8 @@ function resetPlay(n, fresh) {
   P.order = trayOrder();
   $('#p-sub').textContent = `${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `${n * n} pieces · finished`;
   $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
-  const pl = $('#play'); pl.classList.remove('is-done');
+  const pl = $('#play'); pl.classList.remove('is-done'); hideFull();
+  const fi = $('#full-img'); if (!fi.src.endsWith(`img/l-${NOW}.webp`)) fi.src = `img/l-${NOW}.webp`;
   for (const q of ['#mat', '#badge', '#tray', '#c-prev', '#c-hint', '#story']) { const e = $(q); e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = ''; }
   const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev', 'quick'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
   layoutPlay(); clearHint(); drawBoard(); buildTray(); drawBadge();
@@ -499,6 +506,32 @@ function resetPlay(n, fresh) {
 function clearHint() { if (hintOn) { clearTimeout(hintOn); hintOn = 0; } const c = $('#hintc'), g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
 /* 100%: the order and timings of PR 205's finish */
 let finT = [], seamRaf = 0;
+/* 100%: the whole painting, not the square board (answer in chat, 23 Dec). picks.js gives where the square board was
+   cut from the print (crop, as fractions of the print) and the print's shape (ar). The square opens out: the window
+   grows or narrows from the board's square to the whole print while the print zooms out inside it. */
+let fullAnim = [];
+function doneMat(G) { const s = Math.min(G.dSide / G.matW, G.dSide / G.matH); return { s, x: G.dX + (G.dSide - G.matW * s) / 2, y: G.dY + (G.dSide - G.matH * s) / 2 }; }
+function fullRects() {
+  const G = P.G, pk = PK[NOW], dm = doneMat(G), s = dm.s, bo = 6 * s, bw = G.bw * s, bh = G.bh * s;
+  const bx = dm.x + bo, by = dm.y + bo, c = pk.crop, ar = pk.ar, w0 = bw / (c[2] - c[0]), h0 = bh / (c[3] - c[1]);
+  const inner = G.dSide - 2 * bo, iw = ar >= 1 ? inner : inner * ar, ih = ar >= 1 ? inner / ar : inner;
+  const ix = G.dX + (G.dSide - iw) / 2, iy = G.dY + (G.dSide - ih) / 2;
+  return { bo, a: { win: [bx, by, bw, bh], img: [-c[0] * w0, -c[1] * h0, w0, h0] }, b: { win: [ix, iy, iw, ih], img: [0, 0, iw, ih] } };
+}
+function showFull(animate) {
+  const pk = PK[NOW], f = $('#full'), im = $('#full-img'); if (!pk || !pk.crop || !P.G) return false;
+  fullAnim.forEach(a => a.cancel()); fullAnim = [];
+  const R = fullRects(), set = (el, r) => { el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px'; el.style.width = r[2] + 'px'; el.style.height = r[3] + 'px'; };
+  f.style.setProperty('--bo', R.bo + 'px'); f.dataset.crop = pk.crop.join(','); f.dataset.ar = pk.ar;
+  set(f, R.b.win); set(im, R.b.img); f.hidden = false; $('#mat').style.opacity = 0;
+  if (animate && f.animate && pk.crop.join() !== '0,0,1,1') {   /* a board that is already the whole print has nothing to open */
+    const kf = r => ({ left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' });
+    const o = { duration: 700, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'backwards' };
+    fullAnim = [f.animate([kf(R.a.win), kf(R.b.win)], o), im.animate([kf(R.a.img), kf(R.b.img)], o)];
+  }
+  return true;
+}
+function hideFull() { fullAnim.forEach(a => a.cancel()); fullAnim = []; $('#full').hidden = true; $('#mat').style.opacity = ''; }
 function meltSeams(dur) {
   cancelAnimationFrame(seamRaf);
   if (!dur) { P.seam = 0; drawBoard(); return; }
@@ -514,7 +547,7 @@ function finish(instant) {
   $('#play').classList.add('is-done'); clearHint();
   meltSeams(ms ? 0 : 500);
   const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
-  T('#mat', `transform 500ms ${E}`, { transform: `translate(${G.dX - G.matX}px,${G.dY - G.matY}px) scale(${G.dSide / G.mat})` });
+  const dm = doneMat(G); T('#mat', `transform 500ms ${E}`, { transform: `translate(${dm.x - G.matX}px,${dm.y - G.matY}px) scale(${dm.s})` });
   const bx = G.sl + G.w - 44, by = G.storyY + 38, b0x = G.W / 2, b0y = G.ctlTop + 32;
   T('#badge', `transform 500ms ${E}`, { transform: `translate(${bx - b0x}px,${by - b0y}px)` });
   T('#tray', `transform 500ms ${E}, opacity 400ms ease`, { transform: `translateY(${G.trayH * 1.3}px)`, opacity: 0 });
@@ -524,6 +557,9 @@ function finish(instant) {
   at(300, () => { st.style.transition = ms ? 'none' : `opacity 450ms ease, transform 550ms ${E}`; st.style.opacity = 1; st.style.transform = 'none'; storyOpen(); });
   at(650, () => animTo(P.N * P.N, true));
   at(900, () => st.classList.add('ready'));
+  /* the seams have melted and the mat has settled: open the square out to the whole painting */
+  const fi = $('#full-img'), open = () => { if (P.done) showFull(!ms); };
+  at(560, () => { if (fi.complete && fi.naturalWidth) open(); else fi.addEventListener('load', open, { once: true }); });
 }
 function storyOpen() {
   const sb = $('#s-body'), tx = $('#s-text'); tx.style.paddingBottom = '46px';
@@ -552,12 +588,12 @@ pv.addEventListener('contextmenu', e => e.preventDefault());
 let hintOn = 0;
 $('#b-hint').addEventListener('click', () => {
   if (P.done || hintOn || P.hints < 1) return; const first = $('#well .slot'); if (!first) return;
-  const i = +first.dataset.i, G = P.G, n = P.N, s = G.cell, c = $('#hintc'), g = c.getContext('2d'), dpr = dprOf();
+  const i = +first.dataset.i, G = P.G, n = P.N, s = G.cw, sy = G.ch, c = $('#hintc'), g = c.getContext('2d'), dpr = dprOf();
   $('#well').scrollTo({ left: 0, behavior: reduce() ? 'auto' : 'smooth' });
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board); g.save(); g.translate((i % n) * s, Math.floor(i / n) * s); g.lineJoin = 'round';
-  piecePath(g, s, P.T(i % n, Math.floor(i / n))); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#FFD600'; g.stroke(); g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.bw, G.bh); g.save(); g.translate((i % n) * s, Math.floor(i / n) * sy); g.lineJoin = 'round';
+  piecePath(g, s, P.T(i % n, Math.floor(i / n)), sy); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#FFD600'; g.stroke(); g.restore();
   P.hints--; $('#hint-n').textContent = P.hints; $('#b-hint').setAttribute('aria-label', `Hint, ${P.hints} left`); $('#b-hint').classList.toggle('spent', P.hints < 1);
-  hintOn = setTimeout(() => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.board, G.board); hintOn = 0; }, 1200);
+  hintOn = setTimeout(() => { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.bw, G.bh); hintOn = 0; }, 1200);
 });
 
 /* ---------- prototype navigation ---------- */

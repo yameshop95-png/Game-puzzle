@@ -24,8 +24,13 @@ xác minh được tin nào là của James, tin nào là của Paul, nên **cá
 định của Paul**: điểm nào đổi contract đã khoá vẫn chờ Paul ghi trên PR. Commit thứ năm dựng các
 câu trả lời rõ vào bản dựng thử: thanh trên màn chơi chỉ còn nút lùi và Restart; nút Skip hiện sẵn
 và bấm là hiện ngay ba nút; "Next painting" có luật; tranh chưa mua ở màn chính hiện mờ, có ổ khoá.
-Mục 11 ghi đủ 13 câu. Còn mở: câu 2 (bức kế là Masterpiece hoặc đã giải), câu 4 (màn hoàn thành
-hiện toàn tranh hay ô vuông), câu 13 (bản yêu cầu nào), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
+Mục 11 ghi đủ 13 câu.
+
+**Câu 4, trả lời thêm lúc 17:52 và 17:55 (commit thứ sáu).** Màn hoàn thành hiện cả bức tranh. Bàn
+chơi của nhóm tranh tỉ lệ gốc (không có `jigsaw_framing`) là hình chữ nhật đúng hình bản in, cạnh
+dài tối đa 1,5 lần cạnh ngắn, game không cắt vuông thêm; nhóm `focal_crop` giữ bàn vuông. Commit thứ
+sáu dựng cả hai, cũng là lời trong chat, chưa phải quyết định của Paul. Còn mở: câu 2 (bức kế là
+Masterpiece hoặc đã giải), câu 13 (bản yêu cầu nào), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -138,8 +143,10 @@ giấy" trong Tuỳ chọn). Từ commit thứ năm, thanh trên cùng chỉ có
 "Restart" và "Keep playing", cùng lời với menu của PR #205 (ảnh 10).
 
 **Hoàn thành.** Ngay khi mảnh cuối vào chỗ, các đường nét của mảnh ghép tan đi trong khoảng nửa
-giây, cùng lúc tranh trượt lên, và ô tranh hiện liền một bức, không còn nét cắt nào (ảnh 09). Ô
-tranh này là **bản cắt vuông** của bàn ghép, chưa phải toàn bức tranh (mục 5, điểm 2).
+giây, cùng lúc tranh trượt lên, và ô tranh hiện liền một bức, không còn nét cắt nào (ảnh 09). Từ
+commit thứ sáu, ngay sau đó ô vuông mở ra thành **cả bản in**: khung giấy giãn hoặc hẹp lại về đúng
+hình bức tranh trong khi tranh lùi xa dần, hết 0,7 giây, bắt đầu từ đúng chỗ ô vuông đang nằm (ảnh
+13 và 14). Bức thuộc nhóm tỉ lệ gốc vốn đã chơi trên cả bản in nên không cần mở.
 Bên dưới hiện câu chuyện (mục "The Story", gạch đồng) cùng nút "Skip ›" có khung, hiện sẵn ngay khi
 câu chuyện hiện cho ai không muốn đọc. Đọc tới cuối thì dòng "Time played" và ba nút "Next
 painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chúng hiện ngay (mục 5, điểm 1;
@@ -152,6 +159,10 @@ painting", "Back to themes", "Play again" hiện ra; bấm "Skip ›" thì chún
 | Màn chính với bức chưa mua: nền sáng, nền tối, khi đã mua (440×821) | Skip hiện sẵn, bấm Skip, "Next painting" tới bức kế và khi hết chủ đề (440×821) |
 |---|---|
 | ![](ALBUM-UI/anh/11-man-chinh-tranh-chua-mua.jpg) | ![](ALBUM-UI/anh/12-skip-va-next-painting.jpg) |
+
+| Mười bức lúc ghép xong: cả bản in (440×821) | Bàn chữ nhật của tranh dọc và tranh ngang; ô vuông mở ra cả bản in: khung đầu, giữa chừng (440×821) |
+|---|---|
+| ![](ALBUM-UI/anh/13-muoi-buc-ghep-xong-ca-ban-in.jpg) | ![](ALBUM-UI/anh/14-ban-chu-nhat-va-mo-ra-ca-ban-in.jpg) |
 
 | Các cỡ màn khác (375×667, 360×740, 430×932) | Vòng 3: menu, lùi ra phòng tranh | Vòng 3: phòng tranh và thanh chủ đề | Vòng 3: mảnh tự lật |
 |---|---|---|---|
@@ -221,9 +232,9 @@ này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không l
 - "Restart" hỏi lại trước khi xoá ván, cùng lời với menu màn chơi của PR #205 (mục 5, điểm 4).
   Thanh trên của bản nháp thì khác PR #205: chỉ có nút lùi và Restart.
 
-**Không còn ghi là "giữ nguyên" (bản trước ghi sai):** bàn ghép trong bản nháp luôn vuông, cắt từ
-giữa tranh theo tiêu điểm. Với 71 tranh nhóm `focal_crop` thì đó là cách game cắt; với 54 tranh
-nhóm tỉ lệ gốc thì **không phải** (mục 5, điểm 2).
+**Bàn ghép theo nhóm tranh (từ commit thứ sáu):** 71 tranh nhóm `focal_crop` giữ bàn vuông cắt
+theo tiêu điểm, đúng cách game cắt. Nhóm tỉ lệ gốc chơi trên bàn chữ nhật đúng hình bản in, như
+CROP-1 §2.4 (mục 5, điểm 2). Trước commit này, bản nháp cắt vuông mọi bức.
 
 ## 5. Chỗ lệch game hiện tại và contract — chờ Paul
 
@@ -254,15 +265,16 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      hiện nút.
    - Vẫn chờ Paul: lựa chọn này trái S4-05 C1 và UI-3 §2.2 đã khoá; nếu Paul nhận thì cần sửa
      contract và các ca test kể trên. Vùng chạm xem điểm 18.
-2. **Bàn ghép cắt vuông mọi bức, và màn hoàn thành in ô vuông đó.**
+2. **Bàn ghép của nhóm tỉ lệ gốc, và màn hoàn thành (đã dựng theo câu trả lời ngày 23/12).**
    - Contract: CROP-1 §2.4 (đã chốt): 54 tranh nhóm tỉ lệ gốc chơi đúng tỉ lệ thật, "không crop,
      không giãn". PLAY-1 §2.8 và CROP-1 §1: màn Completion hiện toàn tranh (`contain`). PR #205 kê
      cùng chỗ lệch ở mục C1 (CROP-1 §0, §2; PLAY-1 §2.1, §2.11) và C2 (CROP-1 §3).
-   - Bản nháp: `tools/prep4.py` (hàm `board`) cắt một ô vuông từ mọi bức theo tiêu điểm trong
-     manifest. Trong manifest có 71 tranh `focal_crop` và 54 tranh không có `jigsaw_framing` (nhóm
-     tỉ lệ gốc). Bốn trong mười bức của màn chính thuộc nhóm tỉ lệ gốc. Màn hoàn thành vẽ lại đúng
-     ô vuông đó, không phải toàn tranh.
-   - Phần tranh mất khi cắt vuông (em tính từ kích thước ảnh `play.webp`):
+   - Bản nháp tới commit thứ năm: `tools/prep4.py` (hàm `board`) cắt một ô vuông từ mọi bức theo
+     tiêu điểm trong manifest, và màn hoàn thành vẽ lại đúng ô vuông đó. Trong manifest có 71 tranh
+     `focal_crop` và 54 tranh không có `jigsaw_framing` (nhóm tỉ lệ gốc). Bốn trong mười bức của
+     màn chính thuộc nhóm tỉ lệ gốc.
+   - Phần tranh mất khi cắt vuông (em tính từ kích thước ảnh `play.webp`). Từ commit thứ sáu, chỉ
+     sáu bức `focal_crop` còn mất phần này, và chỉ trên bàn chơi; bốn bức tỉ lệ gốc không mất gì:
 
      | Mã | Nhóm trong manifest | Ảnh gốc | Mất khi cắt vuông |
      |---|---|---|---|
@@ -278,20 +290,31 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      | `space_1_25` | `focal_crop` | 1600×1356 | 15% |
 
      Bản soát nêu riêng tờ hoàng đạo `space_1_11`: ô vuông cắt mất đầu giám mục và đầu Venus.
-   - Phép đo `tools/seam5.js` (mục 7) so bàn ghép với **ảnh đã cắt vuông**. Nó chỉ chứng minh hết
-     đường nét, không chứng minh đủ tranh.
-   - Yêu cầu "thành một bức tranh liền" (mục 3, điểm 9) có thể được hiểu là hiện **cả bức tranh**.
-     Bản nháp mới làm phần "hết đường nét"; nhờ người yêu cầu nói rõ có muốn hiện toàn tranh không.
-   - Trả lời trong chat 23/12: làm theo khuôn ô đang có, tức giữ bàn vuông như bản dựng thử. Còn
-     hỏi lại: màn hoàn thành hiện toàn tranh hay ô vuông đã cắt. Bản dựng thử chưa đổi phần này.
-   - Vẫn chờ Paul: cắt vuông 54 tranh tỉ lệ gốc trái CROP-1 §2.4 đã chốt; in ô vuông ở màn hoàn
-     thành trái PLAY-1 §2.8.
+   - Trả lời trong chat 23/12: lúc 14:35 "theo khuôn ô sẵn"; lúc 17:52 màn hoàn thành hiện **cả
+     bức tranh**; lúc 17:55 xác nhận bàn của nhóm tỉ lệ gốc là hình chữ nhật theo tỉ lệ tranh, cạnh
+     dài tối đa 1,5 lần cạnh ngắn, game không cắt vuông thêm, nhóm `focal_crop` không đổi. Theo ghi
+     nhận của phòng build trên issue #2, tranh dài quá 1,5 sẽ được cắt nhẹ ở khâu sản xuất nội dung.
+     Trong mười bức, không bức nào dài quá 1,5.
+   - Bản dựng thử từ commit thứ sáu: bốn bức tỉ lệ gốc (`a1p18`, `space_1_11`, `maps_1_21`,
+     `maps_1_16`) chơi trên bàn chữ nhật cả bản in, lưới g×g ô chữ nhật; tai mảnh theo cạnh ô của
+     từng trục; mảnh trong khay giữ hình ô (CROP-1 §2.4 mục 1, 2, 5). `prep4.py` cắt bàn theo trần
+     1,5 nếu cần và ghi vào `js/picks.js` hình bản in (`ar`), hình bàn (`bar`) và chỗ bàn nằm trong
+     bản in (`crop`). Màn hoàn thành của cả mười bức hiện cả bản in (`tools/t7_full.js` đo hình dạng
+     và vị trí, mục 7). Tờ hoàng đạo `space_1_11` nay chơi và hoàn thành với đủ đầu giám mục và đầu
+     Venus.
+   - Phép đo `tools/seam5.js` (mục 7) so bàn ghép với ảnh bàn ghép vẽ liền (ô vuông với nhóm
+     `focal_crop`, cả bản in với nhóm tỉ lệ gốc). Phần "đủ tranh" ở màn hoàn thành đo bằng
+     `tools/t7_full.js`.
+   - Vẫn chờ Paul: CROP-1 §2.4 chưa ghi trần 1,5 (phòng build ghi sẽ có erratum), và cỡ "vùng bàn
+     được cấp lại" của §2.4 mục 1; bản nháp dùng ô bàn vuông 356 của PR #205. Màn hoàn thành hiện
+     cả bản in nay khớp PLAY-1 §2.8 và CROP-1 §1.
 3. **Hình học màn chơi không phải của PLAY-1.**
    - Contract: PLAY-1 §2.20(C) ghi trên máy A23 dọc 384×729 bàn 368×368 và thân mảnh 120×120;
      sửa đổi §2.17 ngày 20/12/2026 ghi Paul chốt "Mảnh thanh 120dp"; §2.20(D)(2) huy hiệu 42 dp
      đã chốt.
    - Bản nháp, đo trên trang ở khung rộng 384 (cửa sổ 440×821): khung giấy quanh bàn 368, **tranh
-     trong khung 356×356**; ô khay 107×107, **thân mảnh trong khay 69** (công thức của PR #205: ô
+     trong khung 356×356** (bàn chữ nhật của nhóm tỉ lệ gốc có cạnh dài 356, ví dụ 275×356 với tờ
+     hoàng đạo và 356×273 với Alexandria); ô khay 107×107, **thân mảnh trong khay 69** (công thức của PR #205: ô
      chia 1,54, kẹp trong khoảng 48 đến 120); **huy hiệu 64**; nút Preview, Hint và menu 48×48;
      phím khay vẽ 52×38.
    - PR #205 kê cùng chỗ lệch ở mục A3 (huy hiệu 64, nút 48), A6 (hình học riêng) và B3 (cỡ mảnh
@@ -503,6 +526,22 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
 
+**Chạy lại ở commit thứ sáu (câu 4: cả bức tranh và bàn chữ nhật), trên đúng bản sao trong PR
+(`prototype/`), cỡ 440×821.** Cả loạt `tools/run7.sh` dưới đây chạy lại sau commit này, thêm:
+
+- Cả bức tranh lúc 100% (`tools/t7_full.js`), cả mười bức: khung cuối đúng hình bản in (chênh dưới
+  0,1%), cả bản in nằm trong khung, ở trên bảng câu chuyện và trong màn hình, bàn ghép đã ẩn. Với
+  sáu bức `focal_crop`, khung đầu của lúc mở ra trùng đúng ô bàn ghép (lệch dưới 1 điểm), và phần
+  bản in hiện trong khung đầu đúng là phần bàn đã cắt; so ảnh chụp khung đầu với ảnh chụp bàn
+  ghép thì giống bằng mắt (chênh trung bình 5 trên 255, do hai ảnh nguồn khác cỡ). Bốn bức tỉ lệ
+  gốc không có lúc mở ra.
+- Bàn chữ nhật: tờ hoàng đạo (dọc) 275×356, khung giấy 287×368, mảnh trong khay 83×107; Alexandria
+  (ngang) 356×273, khung 368×285, mảnh trong khay 109×85. Đường nét lúc hoàn thành lệch 0 ở 3×3 và
+  6×6 tranh dọc, 6×6 tranh ngang nền tối, 4×4 tranh ngang vào thẳng màn hoàn thành. Hint trên tranh
+  dọc: viền hơn 1.900 điểm ảnh, còn 0 sau 0,6 giây.
+- "Play again" sau khi hiện cả bức tranh (`tools/t7_again.js`): hết lớp cả bức tranh, bàn hiện
+  lại, 0 trên 16, đủ 16 mảnh trong khay.
+
 **Chạy lại ở commit thứ năm (theo câu trả lời trong chat), trên đúng bản sao trong PR
 (`prototype/`), cỡ 440×821.** `tools/run7.sh` chạy cả loạt dưới đây. Trước lần chạy cuối em xoá bộ
 nhớ đệm của trình duyệt chụp, vì có một lần nó dùng lại tệp CSS cũ.
@@ -597,6 +636,8 @@ và thứ tư):
   tính. Trên Chrome Android hay Safari, trình duyệt có thể huỷ cú vuốt (mục 5, điểm 11).
 - Kéo thả thật: bản dựng thử đặt mảnh bằng một chạm, nên không nói được gì về cảm giác kéo.
 - Store chưa dựng, nên luồng mua gói Level 1 từ màn chính và từ "Next painting" mới là dòng báo.
+- Bàn chữ nhật mới dựng cho bốn bức của bản dựng thử; 50 tranh tỉ lệ gốc còn lại chưa xem. Tranh
+  dài quá 1,5 chưa có bức nào để thử phần cắt theo trần.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -617,18 +658,19 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba, thứ tư và thứ năm. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ sáu. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
-  tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh, 10 ảnh bàn ghép
+  tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
   và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
   `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 12 tấm ảnh kiểm.
+- `ALBUM-UI/anh/`: 14 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
     chạy riêng được.
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
-  - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `seam5.js`,
+  - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
+    `t7_again.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -704,7 +746,7 @@ trả lời trong chat cho 13 câu hỏi và phần commit thứ năm dựng the
 ## 11. Câu trả lời trong chat cho 13 câu hỏi (23/12/2026)
 
 Chủ dự án trả lời theo số câu của bản soát lúc 14:35 ngày 23/12 (giờ Melbourne), nói rõ thêm câu 6
-lúc 14:49, câu 1 lúc 17:36 và 17:39. Bên dựng nháp không tự xác minh được tin là của James hay của
+lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55. Bên dựng nháp không tự xác minh được tin là của James hay của
 Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyết định của Paul**. Câu trả lời được
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
@@ -714,7 +756,7 @@ cần Paul ghi trên PR.
 | 1. Màn hoàn thành | Câu chuyện trước, nút sau khi đọc xong; nút Skip hiện sẵn từ đầu cho ai không muốn đọc; bấm Skip thì ba nút và "Time played" hiện ngay | Đã dựng: Skip có khung, hiện cùng câu chuyện; bấm là hiện ngay | | S4-05 C1, UI-3 §2.2 (1) |
 | 2. Next painting | Có nút; bức kế chưa mua thì bấm vào mở Store mua gói Level | Đã dựng; Masterpiece hoặc hết chủ đề thì về phòng tranh | Bức kế là Masterpiece hoặc đã giải | UI-3, INSET-1 (10) |
 | 3. Hình học màn chơi | Theo PR #205 | Giữ như đang dựng (69, 356, 64) | | PLAY-1 §2.17, §2.20(C)(D) (3) |
-| 4. 54 tranh tỉ lệ gốc | Theo khuôn ô đang có | Giữ bàn vuông | Màn hoàn thành hiện toàn tranh hay ô vuông | CROP-1 §2.4, PLAY-1 §2.8 (2) |
+| 4. 54 tranh tỉ lệ gốc | Theo khuôn ô đang có; sau đó: màn hoàn thành hiện cả bức tranh, và bàn nhóm tỉ lệ gốc là chữ nhật theo tỉ lệ tranh, cạnh dài tối đa 1,5 lần cạnh ngắn | Đã dựng: bàn chữ nhật cho bốn bức tỉ lệ gốc; nhóm `focal_crop` giữ bàn vuông; cả mười bức hiện cả bản in lúc 100% | | CROP-1 §2.4 chưa ghi trần 1,5; nay khớp PLAY-1 §2.8 (2) |
 | 5. Panorama | Bỏ bắt buộc xoay ngang, bỏ hẳn bốn bức, thay bằng bốn bức khác; Masterpiece thay bằng Masterpiece | Chưa đổi tranh nào, chờ danh sách thay được duyệt | Bốn bức thay, Paul duyệt | PLAY-1 §2.11, CROP-1 §2.4 (9) |
 | 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá | Đã dựng màn chính có ổ khoá | | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |

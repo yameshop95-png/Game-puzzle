@@ -5,7 +5,7 @@ B="$1"; O="$2"; LOG="$3"; mkdir -p "$O"; cd "$(dirname "$0")"
 run() { # name url wait script
   xvfb-run -a /usr/bin/python3.12 shot.py "$2" 440 821 "$O/$1.png" "$3" "$4" > "$O/$1.log" 2>&1
   local e; e=$(grep -cE "jsErr|JS ERROR|TypeError|ReferenceError" "$O/$1.log")
-  echo "== $1 (script errors: $e)"; grep -oE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|MEASURE|seam)[^\"]*" "$O/$1.log" | cut -c1-1500 | tail -4
+  echo "== $1 (script errors: $e)"; grep -aoE "(FLOW|SEAM|T6[A-Z]*|T7[A-Z]*|MEASURE|seam).*" "$O/$1.log" | cut -c1-1500 | tail -4
 }
 S5="$(cat seam5.js; echo ';')"
 run flow   "$B?still=1&pick=8"                 27000 "$(cat flow7.js)"
@@ -24,4 +24,14 @@ run hint   "$B?s=play&place=10&pick=8"         4500  "$S5 $(cat t6_hint.js)"
 run reduce "$B?still=1&pick=8&pack=1"          17500  "$S5 $(cat t6_reduce.js)"
 run measure "$B?s=play&pick=8"                 2000  "window.__sel=['#p-back','#p-restart','#p-back svg','#b-hint','#mat','#board','#well .slot']; $(cat t6_measure.js)"
 run skip   "$B?s=play&place=10&pick=8"         3000  "$(cat t7_skip.js)"
+# answers of 23 Dec: the whole painting at 100%; the original-ratio prints on a rectangle
+run full1  "$B?s=play&place=10&pick=1&pack=1"  3900  "$(cat t7_full.js)"
+run full4  "$B?s=play&place=10&pick=4&pack=1"  3900  "$(cat t7_full.js)"
+run full5  "$B?s=play&place=10&pick=5&pack=1"  3900  "$(cat t7_full.js)"
+run again  "$B?s=done&reveal=1&pick=1&pack=1"  3600  "$(cat t7_again.js)"
+run seam4w "$B?s=done&pick=4&pack=1"           2600  "$S5 $(cat t6_seam.js)"
+run seam6p "$B?s=view&pick=5&pack=1"           9500  "window.__grid=6; $S5 $(cat t6_seam.js)"
+run hint5  "$B?s=play&place=10&pick=5&pack=1"  4500  "$S5 $(cat t6_hint.js)"
+run size5  "$B?s=play&pick=5&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
+run size4  "$B?s=play&pick=4&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
 if [ -n "$LOG" ]; then echo "== missing files"; grep -a '" 404 ' "$LOG" | sed 's/.*GET //' | sort | uniq -c; fi

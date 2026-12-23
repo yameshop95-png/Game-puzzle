@@ -381,6 +381,11 @@ img{display:block;max-width:100%}
   box-shadow:0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
 #stage[data-skin="dark"] .mat{box-shadow:0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
 .mat canvas,.mat #peek{position:absolute;left:6px;top:6px}
+/* 100%: the whole painting in the same paper mat; --bo is the mat's paper edge at the finished scale */
+.full{position:absolute;overflow:hidden;--bo:5px;background:var(--paper-hi);box-shadow:0 0 0 var(--bo) var(--paper-hi), 0 0 0 calc(var(--bo) + 1px) rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55)}
+#stage[data-skin="dark"] .full{box-shadow:0 0 0 var(--bo) var(--paper-hi), 0 0 0 calc(var(--bo) + 1px) rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
+.full img{position:absolute;max-width:none;display:block}
+.full::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(var(--shade),.4);pointer-events:none}
 .mat #board{box-shadow:0 0 0 1px rgba(var(--shade),.55), -1px -1px 0 1.5px rgba(var(--shade),.16), 1px 1px 0 1.5px rgba(255,255,255,.7)}
 #stage[data-skin="dark"] .mat #board{box-shadow:0 0 0 1px rgba(0,0,0,.7)}
 #peek{opacity:.7;pointer-events:none;object-fit:cover}
