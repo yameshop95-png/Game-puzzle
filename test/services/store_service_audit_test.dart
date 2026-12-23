@@ -1,13 +1,23 @@
 // Audit A12 guard on RevenueCatStoreService.purchase
-// (Fable CHỈNH nhẹ 7964896341 item 3): when the SDK
-// raises a PlatformException whose code is not a
-// number, PurchasesErrorHelper.getErrorCode itself
-// throws inside the catch clause; the guard added
-// by PR #207 must turn that into a plain `failed`
-// outcome instead of letting the exception escape
-// purchase() (which would break the "implementations
-// never throw" contract and wedge the store's busy
-// flag). Exercised only through fake
+// (Fable CHỈNH nhẹ 7964896341 item 3; tightened after
+// Fable CHỈNH 7976607984 found the first version
+// green-empty): PurchasesErrorHelper.getErrorCode
+// computes num.tryParse(code)?.round() and then
+// indexes PurchasesErrorCode.values[code] with NO
+// lower-bound check, so it THROWS for the codes used
+// here — '-1' (values[-1] is a RangeError) and 'NaN'
+// (NaN.round() throws). The throw happens inside the
+// PlatformException catch clause of purchase(), where
+// the sibling catch-all cannot reach it, so only the
+// guard added by PR #207 turns it into a plain
+// `failed` outcome; without the guard these tests go
+// red because the exception escapes purchase()
+// (breaking the "implementations never throw"
+// contract). A merely non-numeric or empty code does
+// NOT exercise the guard — getErrorCode returns
+// unknownError for those without throwing, which is
+// why the first version of this file passed even with
+// the guard removed. Exercised only through fake
 // offerings/purchase functions — nothing here
 // touches the real RevenueCat SDK.
 import 'package:flutter/services.dart';
@@ -44,14 +54,13 @@ Future<Offerings> _withPackage() async => Offerings({
 
 void main() {
   test(
-    'AUDIT-A12-CODE-01 a PlatformException with a non-numeric code maps to failed and never throws',
+    'AUDIT-A12-CODE-01 a PlatformException with code -1 makes getErrorCode throw and still maps to failed',
     () async {
       final service = RevenueCatStoreService(
         productId: _productId,
         entitlementId: _entitlementId,
         offeringsProvider: _withPackage,
-        purchaseExecutor: (_) async =>
-            throw PlatformException(code: 'not-a-number'),
+        purchaseExecutor: (_) async => throw PlatformException(code: '-1'),
         restoreExecutor: () async => null,
       );
       await expectLater(
@@ -62,13 +71,13 @@ void main() {
   );
 
   test(
-    'AUDIT-A12-CODE-02 a PlatformException with an empty code maps to failed and never throws',
+    'AUDIT-A12-CODE-02 a PlatformException with code NaN makes getErrorCode throw and still maps to failed',
     () async {
       final service = RevenueCatStoreService(
         productId: _productId,
         entitlementId: _entitlementId,
         offeringsProvider: _withPackage,
-        purchaseExecutor: (_) async => throw PlatformException(code: ''),
+        purchaseExecutor: (_) async => throw PlatformException(code: 'NaN'),
         restoreExecutor: () async => null,
       );
       await expectLater(
