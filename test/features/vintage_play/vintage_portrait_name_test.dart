@@ -36,7 +36,6 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -152,12 +151,13 @@ void _expectClear(WidgetTester tester, {required String name}) {
     greaterThanOrEqualTo(12 - 0.5),
     reason: '$name: room above the mat',
   );
+  // Round 13 (chat, 24 Dec 2026): the finished screen
+  // has no top keys, so the painting starts at the top
+  // of the safe area.
   expect(
     layout.doneMatRect.top,
-    greaterThanOrEqualTo(
-      math.max(layout.backRect.bottom, layout.restartRect.bottom) + 4 - 0.5,
-    ),
-    reason: '$name: the finished painting starts below the top bar',
+    closeTo(layout.safeRect.top, 0.01),
+    reason: '$name: the finished painting starts at the top',
   );
 }
 

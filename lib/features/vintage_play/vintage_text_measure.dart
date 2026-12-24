@@ -80,6 +80,26 @@ abstract final class VintageTextMeasure {
   /// lays the same text out differently.
   static void clear() => _kept.clear();
 
+  /// [style] on [base], as [Text] draws it: in bold where
+  /// the phone asks for bold text (Android's "Bold text",
+  /// iOS's Bold Text), which [Text] lays over every other
+  /// weight. A name sized on this style is never wider
+  /// when drawn than when measured (review of the local
+  /// round 13 build, section 3: with bold text on, the
+  /// name was sized at 600 and drawn at 900, and on its
+  /// side on a 568 x 320 phone 6 of the 12 longest names
+  /// were cut).
+  static TextStyle drawn(
+    TextStyle base,
+    TextStyle style, {
+    required bool bold,
+  }) {
+    final merged = base.merge(style);
+    return bold ? merged.merge(_bold) : merged;
+  }
+
+  static const TextStyle _bold = TextStyle(fontWeight: FontWeight.bold);
+
   static void _listenForFonts() {
     if (_listening) return;
     _listening = true;

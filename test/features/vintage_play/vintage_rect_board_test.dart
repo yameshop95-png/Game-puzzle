@@ -75,93 +75,109 @@ const List<double> _shapes = <double>[1.5, 4 / 3, 1.2, 0.8, 0.75, 2 / 3];
 /// painting is done (chat, 24 Dec 2026, 10:43 AM), so
 /// there the finished painting rises to 6 under the top
 /// bar's buttons and is as large as the board was, room
-/// allowing: upright, 'done' holds round 12's numbers.
-/// The story keeps its place.
+/// allowing. Round 13 took the top keys off the
+/// finished screen too (chat, 24 Dec 2026, 11:27 AM):
+/// upright the painting starts at the top of the safe
+/// area, as wide as the screen where the story keeps
+/// its least height; on its side it is centred in the
+/// column left of the story. So 'done', and upright
+/// 'story', hold round 13's numbers; on its side the
+/// story keeps its place. Round 13 also rests the badge
+/// 12 from the panel's top as from its right ("logo
+/// icon 100% chỉnh vị trí lại cho đẹp"), so 'doneBadge'
+/// is 6 lower than before.
 const Map<String, Map<String, List<double>>> _squareBefore =
     <String, Map<String, List<double>>>{
       '844x390': <String, List<double>>{
         'board': <double>[240, 14, 360, 360],
         'mat': <double>[234, 8, 372, 372],
-        'done': <double>[74, 8.5, 371, 371],
+        'done': <double>[43.5, 8, 372, 372],
         'story': <double>[458, 8.5, 372, 371],
         'tray': <double>[619, 91, 211, 289],
         'title': <double>[14, 68, 207, 304],
         'preview': <double>[652, 40],
         'badge': <double>[724.5, 40],
         'hint': <double>[797, 40],
-        'doneBadge': <double>[786, 46.5],
+        'doneBadge': <double>[786, 52.5],
       },
       '784.7x359.8': <String, List<double>>{
         'board': <double>[211.7, 14.4, 329, 329],
         'mat': <double>[205.7, 8.4, 341, 341],
-        'done': <double>[74, 8.4, 341, 341],
+        'done': <double>[43.6, 8, 341.8, 341.8],
         'story': <double>[428, 8.4, 342.7, 341],
         'tray': <double>[559.7, 91, 211, 258.8],
         'title': <double>[14, 68, 178.7, 273.8],
         'preview': <double>[592.7, 40],
         'badge': <double>[665.2, 40],
         'hint': <double>[737.7, 40],
-        'doneBadge': <double>[726.7, 46.4],
+        'doneBadge': <double>[726.7, 52.4],
       },
       '390x844': <String, List<double>>{
         'board': <double>[14, 135, 362, 362],
         'mat': <double>[8, 129, 374, 374],
-        'done': <double>[29, 62, 332, 332],
-        'story': <double>[8, 406, 374, 428],
+        'done': <double>[8, 10, 374, 374],
+        'story': <double>[8, 396, 374, 438],
         'tray': <double>[8, 645, 374, 189],
         'title': <double>[52, 18, 286, 52],
         'preview': <double>[59, 594],
         'badge': <double>[195, 594],
         'hint': <double>[331, 594],
-        'doneBadge': <double>[338, 444],
+        'doneBadge': <double>[338, 440],
       },
       '384x729': <String, List<double>>{
         'board': <double>[17, 80, 350, 350],
         'mat': <double>[11, 74, 362, 362],
-        'done': <double>[54, 62, 276, 276],
+        'done': <double>[28, 10, 328, 328],
         'story': <double>[8, 350, 368, 369],
         'tray': <double>[8, 531, 368, 188],
         'title': <double>[52, 10, 280, 52],
         'preview': <double>[59, 480],
         'badge': <double>[192, 480],
         'hint': <double>[325, 480],
-        'doneBadge': <double>[332, 388],
+        'doneBadge': <double>[332, 394],
       },
       '1280x800': <String, List<double>>{
         'board': <double>[164, 14, 770, 770],
         'mat': <double>[158, 8, 782, 782],
-        'done': <double>[74, 104.5, 589, 589],
-        'story': <double>[676, 104.5, 590, 589],
+        'done': <double>[14, 74.5, 649, 649],
+        // Round 13 ("21 cho tablet lớn"): on the large
+        // tablet on its side the story runs the whole
+        // safe height (it was 104.5 down, 589 tall), and
+        // the badge rides its corner.
+        'story': <double>[676, 8, 590, 782],
         'tray': <double>[953, 91, 313, 699],
         'title': <double>[14, 68, 131, 714],
         'preview': <double>[986, 40],
         'badge': <double>[1109.5, 40],
         'hint': <double>[1233, 40],
-        'doneBadge': <double>[1222, 142.5],
+        'doneBadge': <double>[1222, 52],
       },
       '800x1280': <String, List<double>>{
         'board': <double>[14, 109.5, 772, 772],
         'mat': <double>[8, 103.5, 784, 784],
-        'done': <double>[129.5, 62, 541, 541],
-        'story': <double>[8, 615, 784, 655],
+        // Round 13 ("Làm cả hai"): on the large tablet
+        // upright the story keeps 40% of the height, the
+        // painting the rest.
+        'done': <double>[28, 10, 744, 744],
+        'story': <double>[8, 766, 784, 504],
         'tray': <double>[8, 1004, 784, 266],
         'title': <double>[52, 18, 696, 52],
         'preview': <double>[59, 953],
         'badge': <double>[400, 953],
         'hint': <double>[741, 953],
-        'doneBadge': <double>[748, 653],
+        'doneBadge': <double>[748, 810],
       },
       '384x856 with bars': <String, List<double>>{
         'board': <double>[14, 134, 356, 356],
         'mat': <double>[8, 128, 368, 368],
-        'done': <double>[36.5, 79, 311, 311],
+        'done': <double>[10.5, 27, 363, 363],
         'story': <double>[8, 402, 368, 406],
         'tray': <double>[8, 620, 368, 188],
         'title': <double>[52, 35, 280, 52],
         'preview': <double>[59, 569],
         'badge': <double>[192, 569],
         'hint': <double>[325, 569],
-        'doneBadge': <double>[332, 440],
+        'doneBadge': <double>[332, 446],
       },
     };
 
@@ -569,18 +585,11 @@ void main() {
               lessThanOrEqualTo(l.storyRect.top),
               reason: why,
             );
-            // Round 12: the name leaves the top when the
-            // painting is done, so it only has to clear
-            // the top bar's buttons.
-            expect(
-              done.top,
-              greaterThanOrEqualTo(
-                l.backRect.bottom > l.restartRect.bottom
-                    ? l.backRect.bottom
-                    : l.restartRect.bottom,
-              ),
-              reason: why,
-            );
+            // Round 12 took the name off the top once
+            // done; round 13 the top keys too (chat, 24
+            // Dec 2026), so the painting starts at the top
+            // of the safe area.
+            expect(done.top, closeTo(l.safeRect.top, 0.01), reason: why);
           }
         }
       }
@@ -1072,6 +1081,67 @@ void main() {
         expect(_near(colours[2], _middle), isTrue, reason: '${colours[2]}');
       });
     }
+
+    // Review of the local round 13 build, item 1.4: a
+    // painting wider than 1.5 (Niagara is 2.15) or taller
+    // than 1 to 1.5 plays on a board held at 1.5, but
+    // once it is done it opens out to its own shape, the
+    // whole painting ("Cả bức tranh"), edges and all.
+    for (final device in const <Device>[a23Real, a23Landscape]) {
+      for (final (width, height) in const <(int, int)>[(215, 100), (60, 100)]) {
+        testWidgets('VRB-04 ${device.name}: a $width:$height painting plays '
+            'on a board held at 1.5, and finishes at its own shape, edges '
+            'and all', (tester) async {
+          final picture = await _banded(tester, width, height, 12);
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: fullAsset,
+            image: TestImage.ready(picture),
+            save: almostSolved(3),
+          );
+          await tester.pump();
+          final board = liveLayout(tester).boardRect;
+          final boardShape = board.width / board.height;
+          expect(
+            boardShape,
+            closeTo(width > height ? 1.5 : 1 / 1.5, 0.01),
+            reason: 'the board is held at 1.5',
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          final layout = liveLayout(tester);
+          final done = layout.doneMatRect;
+          final wide = width > height;
+          final scale = wide
+              ? done.width / layout.matRect.width
+              : done.height / layout.matRect.height;
+          final shown = done.deflate(VintageLayout.matPadding * scale);
+          expect(
+            shown.width / shown.height,
+            closeTo(width / height, 0.02),
+            reason: 'the painting\'s own shape, not the board\'s',
+          );
+          expect(layout.safeRect.inflate(0.5).contains(done.topLeft), isTrue);
+          expect(
+            layout.safeRect.inflate(0.5).contains(done.bottomRight),
+            isTrue,
+          );
+          // The bands run along the painting's two short
+          // ends: left and right when it is wide, top and
+          // bottom when it is tall.
+          final colours = await coloursAt(tester, <Offset>[
+            wide ? _at(shown, 0.02, 0.5) : _at(shown, 0.5, 0.02),
+            wide ? _at(shown, 0.98, 0.5) : _at(shown, 0.5, 0.98),
+            _at(shown, 0.5, 0.5),
+          ]);
+          expect(_near(colours[0], _band), isTrue, reason: '${colours[0]}');
+          expect(_near(colours[1], _band), isTrue, reason: '${colours[1]}');
+          expect(_near(colours[2], _middle), isTrue, reason: '${colours[2]}');
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
   });
 
   group('VRB-05 before the shape is known', () {
@@ -1185,8 +1255,10 @@ void main() {
       await flushSaves(tester);
       expect(dao.saves, isEmpty);
       expect(dao.deletes, isEmpty);
-      // Back still answers, and leaving saves nothing.
-      await tester.tap(find.bySemanticsLabel('Back'));
+      // Back to Home in the menu (round 13) still
+      // answers, and leaving saves nothing.
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
       await tester.pump();
       expect(backs, 1);
       await leaveScreen(tester);
@@ -1342,10 +1414,7 @@ void main() {
       );
       await tester.pump();
       now += const Duration(seconds: 30);
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await restartFromMenu(tester);
       expect(boardOf(tester).placedCount, 0, reason: 'a new game');
       // Still waiting: none of this is assembly time.
       now += const Duration(seconds: 40);

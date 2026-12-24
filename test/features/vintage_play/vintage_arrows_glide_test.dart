@@ -408,10 +408,10 @@ void main() {
       expect(boardOf(tester).placedCount, 0);
     });
 
-    testWidgets('VBUG-09 with the Restart sheet open the arrows answer '
+    testWidgets('VBUG-09 with the menu open the arrows answer '
         'nothing', (tester) async {
       await pumpVintage(tester, device: barsLandscape, grid: 6);
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await openMenu(tester);
       await frames(tester, 400);
       await pressArrow(tester, forward: true);
       await frames(tester, 400);

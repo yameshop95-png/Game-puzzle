@@ -42,6 +42,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -49,8 +50,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_buttons.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
+import 'package:game_puzzle/theme/vintage_palette.dart';
 
 import 'vintage_test_harness.dart';
 
@@ -142,6 +145,42 @@ bool _whole(WidgetTester tester, Key key) {
           paragraph.getMaxIntrinsicHeight(paragraph.size.width);
 }
 
+/// The story's scroll position.
+ScrollPosition _storyPosition(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('vintage-story-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
+
+/// Where the count badge is drawn, its centre.
+Offset _badgeCentre(WidgetTester tester) =>
+    tester.getCenter(find.byKey(const ValueKey('vintage-count-badge')));
+
+/// Whether the story panel's head is the start of the
+/// story's scrolling content (round 13, chat, 24 Dec
+/// 2026, 1:32 PM: "cuộn lên hết luôn cả ngang dọc", "Cả
+/// tên ngắn tên dài luôn cho gọn": upright and on its
+/// side, every name).
+bool _headScrolls(WidgetTester tester) => find
+    .descendant(
+      of: find.byKey(const ValueKey('vintage-story-scroll')),
+      matching: find.byKey(const ValueKey('vintage-story-head')),
+    )
+    .evaluate()
+    .isNotEmpty;
+
+/// How many scrolling things hold the name: one, the
+/// story's (the head has no scroll of its own).
+int _scrollsAbove(WidgetTester tester) => find
+    .ancestor(of: find.byKey(_storyTitle), matching: find.byType(Scrollable))
+    .evaluate()
+    .length;
+
 /// How many lines [name] takes in the story panel's
 /// head at [size], measured on the style and width it
 /// is drawn with.
@@ -163,18 +202,57 @@ int _storyLinesAt(WidgetTester tester, String name, double size) {
   return count;
 }
 
-/// Round 12 (chat, 24 Dec 2026, 10:43 AM: "tên dài thì
-/// thu nhỏ lại 10%-15%"): in the story panel a long
-/// name, one that needs more than two lines at 17, is at
-/// 15, 12% under 17; any other name keeps 17 to 21.
+/// Round 13 (chat, 24 Dec 2026, 10:43 AM: "tên dài thì
+/// thu nhỏ lại 10%-15%"; 12:01 PM: "Tên chủ đề mà nhỏ
+/// hơn chữ đọc truyện nhìn có mất cân đôi k"): in the
+/// story panel a name is 21, smaller down to 18 (14%
+/// under 21) to keep to two lines; one that needs more
+/// than two lines at 18 stays at 18. It is never drawn
+/// smaller than the story text under it.
 void _expectStoryNameSize(WidgetTester tester, String name) {
   final size = _fontSize(tester, _storyTitle);
-  if (_storyLinesAt(tester, name, 17) > 2) {
-    expect(size, 15, reason: '$name: a long name, at 15');
+  if (_storyLinesAt(tester, name, 18) > 2) {
+    expect(size, 18, reason: '$name: a long name, at 18');
   } else {
-    expect(size, greaterThanOrEqualTo(17), reason: name);
+    expect(size, greaterThanOrEqualTo(18), reason: name);
     expect(size, lessThanOrEqualTo(21), reason: name);
   }
+  _expectNotUnderStory(tester, name);
+}
+
+/// The name in the story panel is drawn at least as
+/// large as the story text (round 13).
+void _expectNotUnderStory(WidgetTester tester, String name) {
+  final title = tester.renderObject<RenderParagraph>(
+    find.descendant(
+      of: find.byKey(_storyTitle),
+      matching: find.byType(RichText),
+    ),
+  );
+  // The story itself, found by its own text: since the
+  // head scrolls with the story (round 13) the first text
+  // in the scroll is the head's "pieces · finished" line,
+  // not the story (review of the local round 13 build,
+  // item 1.2).
+  final text = tester
+      .widget<VintageStoryPanel>(find.byType(VintageStoryPanel))
+      .story;
+  final story = tester.renderObject<RenderParagraph>(
+    find.descendant(
+      of: find.byKey(const ValueKey('vintage-story-scroll')),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is RichText && widget.text.toPlainText() == text,
+      ),
+    ),
+  );
+  expect(story.text.style!.fontSize, inInclusiveRange(16, 21));
+  final titleDrawn = title.textScaler.scale(title.text.style!.fontSize!);
+  final storyDrawn = story.textScaler.scale(story.text.style!.fontSize!);
+  expect(
+    titleDrawn,
+    greaterThanOrEqualTo(storyDrawn - 0.01),
+    reason: '$name: the name ($titleDrawn) not under the story ($storyDrawn)',
+  );
 }
 
 /// The board of the layout with no name at all: what
@@ -201,9 +279,11 @@ void main() {
       _narrow,
     ]) {
       testWidgets('VLN-01 ${device.name}: a short name at the mock\'s 21; a '
-          'longer one smaller, down to 17, to keep to two lines; a long one, '
-          'more than two lines at 17, at 15 on more lines; whole, above the '
-          'story, inside the panel', (tester) async {
+          'longer one smaller, down to 18, to keep to two lines; a long one, '
+          'more than two lines at 18, at 18 on more lines, never under the '
+          'story text; whole, above the story, inside the panel', (
+        tester,
+      ) async {
         for (final name in <String>['Niagara', _pantheon, _oxbow, _longest]) {
           await pumpVintage(
             tester,
@@ -216,30 +296,33 @@ void main() {
           final size = _fontSize(tester, _storyTitle);
           _expectStoryNameSize(tester, name);
           if (name == 'Niagara') expect(size, 21, reason: name);
-          if (name == _longest) expect(size, 15, reason: name);
+          if (name == _longest) expect(size, 18, reason: name);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           final text = tester.widget<Text>(find.byKey(_storyTitle));
           expect(text.maxLines, isNull, reason: name);
           expect(text.overflow, isNot(TextOverflow.ellipsis), reason: name);
           // Smaller than 21 only to keep to two lines (one
-          // on a very short panel); more lines only at 17
-          // or, for a long name, at 15.
+          // on a very short panel); more lines only at 18.
           final lines =
               (_paragraph(tester, _storyTitle).size.height / (size * 1.12))
                   .round();
-          if (size > 17) {
+          if (size > 18) {
             expect(lines, lessThanOrEqualTo(2), reason: '$name: $lines');
           }
           final title = tester.getRect(find.byKey(_storyTitle));
           final panel = liveLayout(tester).storyRect;
           expect(panel.inflate(0.5).contains(title.topLeft), isTrue);
           expect(panel.inflate(0.5).contains(title.bottomRight), isTrue);
-          // The story scrolls below the name, and keeps
-          // some room of its own.
           final story = tester.getRect(
             find.byKey(const ValueKey('vintage-story-scroll')),
           );
-          expect(story.top, greaterThanOrEqualTo(title.bottom), reason: name);
+          // Round 13: every name, upright and on its
+          // side, is the start of the story's scrolling
+          // content, at the top of it as the panel opens.
+          expect(_headScrolls(tester), isTrue, reason: name);
+          expect(_storyPosition(tester).pixels, 0, reason: name);
+          expect(title.top, greaterThanOrEqualTo(story.top), reason: name);
+          expect(title.bottom, lessThanOrEqualTo(story.bottom), reason: name);
           expect(story.height, greaterThanOrEqualTo(64 - 0.5), reason: name);
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
@@ -252,8 +335,8 @@ void main() {
       'lines', () {
     for (final device in <Device>[barsPortrait, barsLandscape]) {
       testWidgets('VLN-01 ${device.name}: measured as drawn, each name is at '
-          '21 when two lines take it, else at the largest size down to 17 '
-          'that does, else at 17', (tester) async {
+          '21 when two lines take it, else at the largest size down to 18 '
+          'that does, else at 18', (tester) async {
         for (final name in <String>[
           _pantheon,
           'Rooster, Hen and Chicken with Spiderwort',
@@ -293,7 +376,8 @@ void main() {
           }
 
           final size = text.style!.fontSize!;
-          if (size > 17) {
+          expect(size, greaterThanOrEqualTo(18), reason: name);
+          if (size > 18) {
             expect(lines(size), lessThanOrEqualTo(2), reason: name);
           }
           if (size < 21) {
@@ -356,6 +440,8 @@ void main() {
       (a23Portrait, 1.35),
       (_narrow, 1),
       (_narrow, 1.35),
+      (_smallest, 1),
+      (_smallest, 1.35),
       (const Device('360x640', Size(360, 640)), 1.35),
     ]) {
       testWidgets('VLN-03 ${device.name} at text size $scale: whole and '
@@ -412,9 +498,14 @@ void main() {
         // size, every name is whole and reads as 17 or
         // more: the board gives way as far as it needs,
         // never to the floor.
+        // On 568 x 320 too, since round 13 gave the name
+        // the room of the Restart button under the menu
+        // key (review of the local round 13 build, item
+        // 1.8): before, two names there were under 17.
         if (device == a23Landscape ||
             device == _a23Bars ||
-            device == a23Portrait) {
+            device == a23Portrait ||
+            device == _smallest) {
           expect(over, isEmpty, reason: '$over');
         }
         // At a large text size the board gives way about
@@ -441,29 +532,46 @@ void main() {
     }
   });
 
+  // The floor: however long a name, the board keeps four
+  // tenths of its size (review of the local round 13
+  // build, section 3: no name in the game reaches it any
+  // more, so a name made up to be too long stands in).
+  group('VLN-03 the floor', () {
+    final tooLong = List<String>.filled(14, 'Panorama of the River').join(' ');
+    for (final (device, scale) in <(Device, double)>[
+      (_smallest, 2),
+      (_narrow, 2),
+      (_smallest, 1),
+      (const Device('360x640', Size(360, 640)), 2),
+    ]) {
+      testWidgets('VLN-03 ${device.name} at text size $scale: a name far too '
+          'long leaves the board at four tenths, never less', (tester) async {
+        final full = _boardWithoutName(device, scale: scale);
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named(tooLong),
+          textScale: scale,
+        );
+        final board = liveLayout(tester).boardRect.width;
+        expect(board, greaterThanOrEqualTo(full * _floor - 0.5));
+        expect(board, lessThan(full * _floor + 1.5), reason: 'at the floor');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('VLN-04 the story panel at a large text size: the whole name can '
       'always be read', () {
-    const head = ValueKey<String>('vintage-story-head');
-    ScrollPosition headPosition(WidgetTester tester) => tester
-        .state<ScrollableState>(
-          find
-              .descendant(
-                of: find.byKey(head),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        )
-        .position;
-
     List<String> longestNames(int count) =>
         (_allNames()..sort((a, b) => b.length.compareTo(a.length)))
             .take(count)
             .toList();
 
-    for (final device in <Device>[a23Landscape, _a23Bars, a23Portrait]) {
+    for (final device in <Device>[_a23Bars, a23Portrait]) {
       testWidgets('VLN-04 ${device.name} at text size 1.35: each of the six '
-          'longest names is whole in the head as it opens, with no need to '
-          'scroll', (tester) async {
+          'longest names is whole at the top of the story as it opens, with '
+          'no need to scroll', (tester) async {
         for (final name in longestNames(6)) {
           await pumpVintage(
             tester,
@@ -474,20 +582,16 @@ void main() {
           );
           await placeFirstHome(tester);
           await settleFinish(tester);
-          // At most the head's own bottom margin and rule
-          // (8 and 1) are left to scroll; never the name.
-          expect(
-            headPosition(tester).maxScrollExtent,
-            lessThanOrEqualTo(9),
-            reason: name,
-          );
-          expect(headPosition(tester).pixels, 0, reason: name);
+          expect(_headScrolls(tester), isTrue, reason: name);
+          expect(_storyPosition(tester).pixels, 0, reason: name);
           _expectStoryNameSize(tester, name);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           final title = tester.getRect(find.byKey(_storyTitle));
-          final box = tester.getRect(find.byKey(head));
-          expect(box.inflate(0.5).contains(title.topLeft), isTrue);
-          expect(box.inflate(0.5).contains(title.bottomRight), isTrue);
+          final story = tester.getRect(
+            find.byKey(const ValueKey('vintage-story-scroll')),
+          );
+          expect(story.inflate(0.5).contains(title.topLeft), isTrue);
+          expect(story.inflate(0.5).contains(title.bottomRight), isTrue);
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
@@ -495,13 +599,21 @@ void main() {
     }
 
     for (final device in <Device>[
+      a23Landscape,
       _narrow,
       const Device('720x360', Size(720, 360)),
+      _a23Bars,
+      _smallest,
     ]) {
-      testWidgets('VLN-04 ${device.name} at text size 1.35: a name too tall '
-          'for the head is not cut: the head scrolls, and every line of the '
-          'name comes into view', (tester) async {
-        var scrolled = 0;
+      // Round 13 (chat, 24 Dec 2026, 12:50 PM: "Cho cuộn
+      // theo truyện"; 1:32 PM: "cuộn lên hết luôn cả ngang
+      // dọc"): the head is the start of the story's
+      // scrolling content. One thing scrolls; the name and
+      // the badge go up with the story and come back with
+      // it.
+      testWidgets('VLN-04 ${device.name} at text size 1.35: a long name is '
+          'not cut: the head scrolls with the story, every line of the name '
+          'comes into view, and the badge goes with it', (tester) async {
         for (final name in longestNames(6)) {
           await pumpVintage(
             tester,
@@ -514,39 +626,44 @@ void main() {
           await settleFinish(tester);
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           _expectStoryNameSize(tester, name);
-          final box = tester.getRect(find.byKey(head));
+          expect(_headScrolls(tester), isTrue, reason: name);
+          expect(_scrollsAbove(tester), 1, reason: '$name: one scroll');
+          final layout = liveLayout(tester);
           final story = tester.getRect(
             find.byKey(const ValueKey('vintage-story-scroll')),
           );
           expect(story.height, greaterThanOrEqualTo(64 - 0.5), reason: name);
-          final position = headPosition(tester);
-          // The name starts inside the head ...
-          var title = tester.getRect(find.byKey(_storyTitle));
-          expect(title.top, greaterThanOrEqualTo(box.top - 0.5), reason: name);
-          if (position.maxScrollExtent > 0) {
-            scrolled++;
-            // ... and, once a finger pushes the head up as
-            // far as it goes, ends inside it.
-            await tester.drag(find.byKey(head), const Offset(0, -400));
-            await frames(tester, 400);
-            expect(
-              position.pixels,
-              closeTo(position.maxScrollExtent, 0.5),
-              reason: name,
-            );
-            title = tester.getRect(find.byKey(_storyTitle));
-          }
+          final position = _storyPosition(tester);
+          expect(position.pixels, 0, reason: name);
+          // The name starts at the top of the scroll ...
+          final atTop = tester.getRect(find.byKey(_storyTitle));
+          expect(atTop.top, greaterThanOrEqualTo(story.top), reason: name);
+          expect(_badgeCentre(tester), layout.doneBadgeCenter, reason: name);
+          // ... and every line of it can be brought into
+          // view; the badge goes up as far as the name.
+          final need = atTop.bottom - story.bottom;
+          final to = (need > 0 ? need : 40.0).clamp(
+            0.0,
+            position.maxScrollExtent,
+          );
+          position.jumpTo(to);
+          await frames(tester, 100);
+          final moved = tester.getRect(find.byKey(_storyTitle));
+          expect(moved.top, closeTo(atTop.top - to, 0.5), reason: name);
           expect(
-            title.bottom,
-            lessThanOrEqualTo(box.bottom + 0.5),
+            _badgeCentre(tester).dy,
+            closeTo(layout.doneBadgeCenter.dy - to, 0.5),
             reason: name,
           );
+          expect(moved.bottom, lessThanOrEqualTo(story.bottom + 0.5));
+          // Back at the top, all is where it was.
+          position.jumpTo(0);
+          await frames(tester, 100);
+          expect(tester.getRect(find.byKey(_storyTitle)), atTop, reason: name);
+          expect(_badgeCentre(tester), layout.doneBadgeCenter, reason: name);
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
-        // The two longest names of Hokusai's are too tall
-        // for the head here.
-        expect(scrolled, greaterThanOrEqualTo(2));
       });
     }
   });
@@ -557,7 +674,6 @@ void main() {
   // first; the head takes what is left above the story,
   // and scrolls when the name needs more.
   group('VLN-05 after Skip the three buttons are whole, whatever the name', () {
-    const head = ValueKey<String>('vintage-story-head');
     for (final (device, scale) in <(Device, double)>[
       (a23Landscape, 1),
       (a23Landscape, 1.35),
@@ -621,30 +737,26 @@ void main() {
           expect(_whole(tester, _storyTitle), isTrue, reason: name);
           _expectStoryNameSize(tester, name);
           // Every line of the name can be brought into
-          // view with a finger.
-          final position = tester
-              .state<ScrollableState>(
-                find
-                    .descendant(
-                      of: find.byKey(head),
-                      matching: find.byType(Scrollable),
-                    )
-                    .first,
-              )
-              .position;
-          final box = tester.getRect(find.byKey(head));
-          var title = tester.getRect(find.byKey(_storyTitle));
-          expect(title.top, greaterThanOrEqualTo(box.top - 0.5), reason: name);
-          if (position.maxScrollExtent > 0) {
-            await tester.drag(find.byKey(head), const Offset(0, -400));
-            await frames(tester, 400);
-            title = tester.getRect(find.byKey(_storyTitle));
+          // view with a finger. Round 13: the head
+          // scrolls with the story; after Skip the story
+          // is at its end, and a pull back to its top
+          // brings the name back above it.
+          expect(_headScrolls(tester), isTrue, reason: name);
+          expect(_scrollsAbove(tester), 1, reason: '$name: one scroll');
+          final position = _storyPosition(tester);
+          position.jumpTo(0);
+          await frames(tester, 100);
+          final title = tester.getRect(find.byKey(_storyTitle));
+          expect(title.top, greaterThanOrEqualTo(story.top), reason: name);
+          // The words are drawn only inside the story's
+          // scroll; the buttons lie below it.
+          for (final label in <String>['Next painting', 'Play again']) {
+            expect(
+              tester.getRect(find.text(label)).top,
+              greaterThanOrEqualTo(story.bottom - 0.5),
+              reason: '$name: $label on the words',
+            );
           }
-          expect(
-            title.bottom,
-            lessThanOrEqualTo(box.bottom + 0.5),
-            reason: name,
-          );
           expect(tester.takeException(), isNull, reason: name);
           await leaveScreen(tester);
         }
@@ -798,9 +910,14 @@ void main() {
       (a23Landscape, 1.35),
       (barsPortrait, 1),
     ]) {
+      // Round 13 (chat, 24 Dec 2026: "khi bỏ tên chủ
+      // đề và 2 icon đi thì khoảng trống rất nhiều"): no
+      // keys at the top once done, so upright the
+      // painting rises to the top of the safe area and
+      // takes the full width where the height allows.
       testWidgets('VLN-08 ${device.name} at text size $scale: the name '
-          'block is gone, the painting is clear of every button, and upright '
-          'it rises to the top bar', (tester) async {
+          'block and the top keys are gone, and upright the painting rises '
+          'to the top of the safe area', (tester) async {
         for (final name in <String>['Niagara', _longest]) {
           await pumpVintage(
             tester,
@@ -824,23 +941,17 @@ void main() {
           );
           final layout = liveLayout(tester);
           final done = layout.doneMatRect;
-          for (final key in <String>[
-            'vintage-back-button',
-            'vintage-restart-button',
-          ]) {
-            final button = tester.getRect(find.byKey(ValueKey<String>(key)));
-            expect(done.overlaps(button), isFalse, reason: '$name: $key');
-          }
+          expect(find.byKey(menuKey), findsNothing, reason: name);
           expect(done.overlaps(layout.storyRect), isFalse, reason: name);
+          final safe = layout.safeRect.inflate(0.01);
+          expect(safe.contains(done.topLeft), isTrue, reason: name);
+          expect(safe.contains(done.bottomRight), isTrue, reason: name);
           if (!layout.landscape) {
-            final bar = layout.backRect.bottom > layout.restartRect.bottom
-                ? layout.backRect.bottom
-                : layout.restartRect.bottom;
-            expect(done.top, closeTo(bar + 6, 0.5), reason: name);
+            expect(done.top, closeTo(layout.safeRect.top, 0.01), reason: name);
             expect(
-              done.width,
-              lessThanOrEqualTo(layout.matRect.width + 0.5),
-              reason: '$name: never larger than the board was',
+              layout.storyRect.height,
+              greaterThanOrEqualTo(406),
+              reason: '$name: the story no shorter than round 12 on the A23',
             );
           }
           expect(tester.takeException(), isNull, reason: name);
@@ -848,5 +959,951 @@ void main() {
         }
       });
     }
+  });
+
+  // Round 13 (chat, 24 Dec 2026, 12:01 PM): the name is
+  // never smaller than the story text, also at a text
+  // size past the head's cap of 1.35, where the story
+  // keeps growing and the head would not.
+  group('VLN-09 the name in the story panel is never drawn smaller than '
+      'the story', () {
+    for (final (device, scale) in <(Device, double)>[
+      (_a23Bars, 1),
+      (_a23Bars, 2),
+      (a23Landscape, 1),
+      (a23Landscape, 2),
+    ]) {
+      testWidgets('VLN-09 ${device.name} at text size $scale: a short name '
+          'and the longest, each at least as large as the story text, whole', (
+        tester,
+      ) async {
+        for (final name in <String>['Niagara', _longest]) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            save: almostSolved(3),
+            textScale: scale,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          _expectNotUnderStory(tester, name);
+          expect(_fontSize(tester, _storyTitle), greaterThanOrEqualTo(18));
+          expect(_whole(tester, _storyTitle), isTrue, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+      });
+    }
+  });
+
+  // Round 13 (chat, 24 Dec 2026, 12:50 PM: "Cho cuộn theo
+  // truyện"; 1:32 PM: "Nếu cuộn tên chủ đề thì là cuộn lên
+  // hết luôn cả ngang dọc", "Cả tên ngắn tên dài luôn cho
+  // gọn"): upright and on its side, for every name, the
+  // head is the start of the story's scrolling content:
+  // the pieces line, the name, the artist and the badge go
+  // up with the story and come back with it.
+  group('VLN-10 the head scrolls with the story, upright and on its side, '
+      'for every name', () {
+    final timeLine = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_TimePlayedLine',
+    );
+    PuzzleAsset shortStory(String title) => PuzzleAsset(
+      id: testAsset.id,
+      theme: testAsset.theme,
+      level: testAsset.level,
+      title: title,
+      textEn: 'A short story.',
+      playPath: testAsset.playPath,
+      thumbPath: testAsset.thumbPath,
+      creator: testAsset.creator,
+      institution: testAsset.institution,
+      creationYearText: testAsset.creationYearText,
+      focalX: testAsset.focalX,
+      focalY: testAsset.focalY,
+      jigsawFraming: testAsset.jigsawFraming,
+    );
+    for (final device in <Device>[
+      _a23Bars,
+      a23Landscape,
+      const Device('640x360', Size(640, 360)),
+    ]) {
+      for (final name in <String>[_longest, 'Niagara']) {
+        for (final dark in const <bool>[false, true]) {
+          for (final scale in const <double>[1, 1.35]) {
+            final which = name == _longest ? 'the longest name' : 'Niagara';
+            testWidgets('VLN-10 ${device.name}, $which, '
+                '${dark ? 'dark' : 'light'}, text size $scale: the head opens '
+                'whole at the top, the story under it; a pull takes name and '
+                'badge up together, the badge cut at the border; Skip shows '
+                'the time and the three buttons clear of the words; back at '
+                'the top all is where it was', (tester) async {
+              await pumpVintage(
+                tester,
+                device: device,
+                asset: _named(name),
+                save: almostSolved(3),
+                dark: dark,
+                textScale: scale,
+              );
+              await placeFirstHome(tester);
+              await settleFinish(tester);
+              final layout = liveLayout(tester);
+              expect(_headScrolls(tester), isTrue);
+              expect(_scrollsAbove(tester), 1, reason: 'one thing scrolls');
+              final story = tester.getRect(
+                find.byKey(const ValueKey('vintage-story-scroll')),
+              );
+              final position = _storyPosition(tester);
+              expect(position.pixels, 0);
+              final title = tester.getRect(find.byKey(_storyTitle));
+              final kicker = tester.getRect(
+                find.text('9 pieces \u00B7 finished'),
+              );
+              expect(kicker.top, greaterThanOrEqualTo(story.top));
+              expect(title.top, greaterThan(kicker.top));
+              expect(_whole(tester, _storyTitle), isTrue);
+              expect(_badgeCentre(tester), layout.doneBadgeCenter);
+              // The story begins right under the head.
+              final head = tester.getRect(
+                find.byKey(const ValueKey('vintage-story-head')),
+              );
+              final words = tester.getRect(find.text(testAsset.textEn));
+              expect(words.top, greaterThanOrEqualTo(head.bottom - 0.5));
+              expect(words.top, lessThanOrEqualTo(head.bottom + 20));
+              // A pull: name, pieces line and badge go up by
+              // as much, together.
+              final pull = math.min(60.0, position.maxScrollExtent - 10);
+              expect(pull, greaterThan(20));
+              position.jumpTo(pull);
+              await frames(tester, 100);
+              expect(
+                tester.getRect(find.byKey(_storyTitle)).top,
+                closeTo(title.top - pull, 0.5),
+              );
+              expect(
+                tester.getRect(find.text('9 pieces \u00B7 finished')).top,
+                closeTo(kicker.top - pull, 0.5),
+              );
+              expect(
+                _badgeCentre(tester).dy,
+                closeTo(layout.doneBadgeCenter.dy - pull, 0.5),
+              );
+              expect(_badgeCentre(tester).dx, layout.doneBadgeCenter.dx);
+              // Going up, the badge is cut at the panel's
+              // border, as the words are, and never drawn on
+              // the painting or the screen's edge above.
+              final clip = find.ancestor(
+                of: find.byKey(const ValueKey('vintage-count-badge')),
+                matching: find.byType(ClipRRect),
+              );
+              expect(clip, findsOneWidget);
+              expect(
+                tester.widget<ClipRRect>(clip).clipBehavior,
+                isNot(Clip.none),
+              );
+              expectRectNear(
+                tester.getRect(clip),
+                layout.storyRect.deflate(1.5),
+              );
+              // Back at the top.
+              position.jumpTo(0);
+              await frames(tester, 100);
+              expect(tester.getRect(find.byKey(_storyTitle)), title);
+              expect(_badgeCentre(tester), layout.doneBadgeCenter);
+              // Skip: the story at its end, the time line in
+              // view, the three buttons whole and clear of
+              // the words.
+              await skipToButtons(tester);
+              final after = tester.getRect(
+                find.byKey(const ValueKey('vintage-story-scroll')),
+              );
+              expect(timeLine, findsOneWidget);
+              final time = tester.getRect(timeLine);
+              expect(time.top, greaterThanOrEqualTo(after.top - 0.5));
+              expect(time.bottom, lessThanOrEqualTo(after.bottom + 0.5));
+              for (final label in <String>[
+                'Next painting',
+                'Back to themes',
+                'Play again',
+              ]) {
+                final button = tester.getRect(find.text(label));
+                expect(layout.storyRect.contains(button.center), isTrue);
+                expect(
+                  button.top,
+                  greaterThanOrEqualTo(after.bottom - 0.5),
+                  reason: '$label under the story, not on it',
+                );
+                expect(find.text(label).hitTestable(), findsOneWidget);
+              }
+              // The badge went up with the head.
+              expect(
+                _badgeCentre(tester).dy,
+                closeTo(layout.doneBadgeCenter.dy - position.pixels, 0.5),
+              );
+              // A pull back to the top brings the name and
+              // the badge back.
+              position.jumpTo(0);
+              await frames(tester, 100);
+              expect(
+                tester.getRect(find.byKey(_storyTitle)).top,
+                closeTo(title.top, 0.5),
+              );
+              expect(_badgeCentre(tester), layout.doneBadgeCenter);
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
+
+    // Upright the panel and the painting keep their size:
+    // only the reading room gains, by the head's height.
+    testWidgets('VLN-10 upright the panel, the painting and the badge keep '
+        'their place; the story\'s scroll takes the whole panel above the '
+        'buttons', (tester) async {
+      for (final device in <Device>[_a23Bars, a23Portrait, barsPortrait]) {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named(_longest),
+          save: almostSolved(3),
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        final layout = liveLayout(tester);
+        final want = layoutFor(device, 3, wholeAspect: testPictureAspect);
+        expectRectNear(layout.storyRect, want.storyRect, within: 1);
+        final story = tester.getRect(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+        );
+        // The panel's border is 1.5 on each side.
+        expect(story.top, closeTo(layout.storyRect.top + 1.5, 0.5));
+        expect(story.bottom, closeTo(layout.storyRect.bottom - 1.5, 0.5));
+        await skipToButtons(tester);
+        final after = tester.getRect(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+        );
+        expect(after.top, closeTo(layout.storyRect.top + 1.5, 0.5));
+        expect(tester.takeException(), isNull);
+        await leaveScreen(tester);
+      }
+    });
+
+    // A short story that fits with its head: as before,
+    // a small pull of 60 brings the buttons, and no
+    // more; after Skip there is nothing to scroll and the
+    // name is still in view.
+    for (final device in <Device>[_a23Bars, a23Landscape]) {
+      testWidgets('VLN-10 ${device.name}, a short story: a pull of 60, no '
+          'more, before the buttons; after Skip nothing to scroll, the name, '
+          'the time and the three buttons all in view', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: shortStory('Niagara'),
+          save: almostSolved(3),
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        final position = _storyPosition(tester);
+        expect(position.maxScrollExtent, closeTo(60, 0.5));
+        await skipToButtons(tester);
+        await frames(tester, 200);
+        expect(position.maxScrollExtent, 0);
+        expect(position.pixels, 0);
+        final story = tester.getRect(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+        );
+        final title = tester.getRect(find.byKey(_storyTitle));
+        expect(story.inflate(0.5).contains(title.topLeft), isTrue);
+        expect(story.inflate(0.5).contains(title.bottomRight), isTrue);
+        final time = tester.getRect(timeLine);
+        expect(time.bottom, lessThanOrEqualTo(story.bottom + 0.5));
+        for (final label in <String>[
+          'Next painting',
+          'Back to themes',
+          'Play again',
+        ]) {
+          expect(find.text(label).hitTestable(), findsOneWidget);
+        }
+        expect(_badgeCentre(tester), liveLayout(tester).doneBadgeCenter);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (device, scale) in <(Device, double)>[
+      // The smallest screens on their side, at a large
+      // text size: the head is taller than the panel.
+      (const Device('560x280', Size(560, 280)), 1.35),
+      (const Device('540x270', Size(540, 270)), 2),
+    ]) {
+      testWidgets('VLN-10 ${device.name} at text size $scale: a head taller '
+          'than its room is not cut, only one thing scrolls, and the whole '
+          'head can be read', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          save: almostSolved(3),
+          textScale: scale,
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        await skipToButtons(tester);
+        await frames(tester, 200);
+        expect(tester.takeException(), isNull);
+        expect(_headScrolls(tester), isTrue);
+        expect(_scrollsAbove(tester), 1, reason: 'one thing scrolls');
+        final position = _storyPosition(tester);
+        position.jumpTo(0);
+        await frames(tester, 100);
+        final story = tester.getRect(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+        );
+        final title = tester.getRect(find.byKey(_storyTitle));
+        expect(title.top, greaterThanOrEqualTo(story.top));
+        expect(_whole(tester, _storyTitle), isTrue);
+        expect(_badgeCentre(tester), liveLayout(tester).doneBadgeCenter);
+      });
+    }
+
+    // A screen reader reads the head first, then the
+    // story, then the time line and the buttons, in the
+    // order they are drawn.
+    for (final device in <Device>[_a23Bars, a23Landscape]) {
+      testWidgets('VLN-10 ${device.name}: a screen reader reads the pieces '
+          'line, the name, the artist, the story, the time line and the '
+          'three buttons, in that order', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named('Niagara'),
+          save: almostSolved(3),
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        await skipToButtons(tester);
+        await frames(tester, 200);
+        _storyPosition(tester).jumpTo(0);
+        await frames(tester, 100);
+        final labels = tester.semantics
+            .simulatedAccessibilityTraversal()
+            .map((node) => node.label)
+            .toList();
+        int at(String part) =>
+            labels.indexWhere((label) => label.contains(part));
+        final order = <String>[
+          'pieces \u00B7 finished',
+          'Niagara',
+          '${testAsset.creator} \u00B7 ${testAsset.creationYearText}',
+          'painted Niagara in 1857',
+          'Time played',
+          'Next painting',
+          'Back to themes',
+          'Play again',
+        ];
+        for (final part in order) {
+          expect(at(part), greaterThanOrEqualTo(0), reason: '$part: $labels');
+        }
+        for (var i = 1; i < order.length; i++) {
+          expect(
+            at(order[i]),
+            greaterThan(at(order[i - 1])),
+            reason: '${order[i - 1]} before ${order[i]}: $labels',
+          );
+        }
+        handle.dispose();
+      });
+    }
+
+    testWidgets('VLN-10 turning the phone while the story is pulled up loses '
+        'nothing: the name and the badge go up by as much as the story, and '
+        'come back with a pull, either way round', (tester) async {
+      await pumpVintage(
+        tester,
+        device: barsLandscape,
+        asset: _named(_longest),
+        save: almostSolved(3),
+      );
+      await placeFirstHome(tester);
+      await settleFinish(tester);
+      expect(_headScrolls(tester), isTrue);
+      _storyPosition(tester).jumpTo(80);
+      await frames(tester, 100);
+      for (final device in <Device>[barsPortrait, barsLandscape]) {
+        useDevice(tester, device);
+        await tester.pump();
+        await frames(tester, 200);
+        expect(tester.takeException(), isNull, reason: device.name);
+        expect(_headScrolls(tester), isTrue, reason: device.name);
+        expect(_whole(tester, _storyTitle), isTrue, reason: device.name);
+        final layout = liveLayout(tester);
+        final position = _storyPosition(tester);
+        expect(
+          _badgeCentre(tester).dy,
+          closeTo(layout.doneBadgeCenter.dy - position.pixels, 0.5),
+          reason: device.name,
+        );
+        position.jumpTo(0);
+        await frames(tester, 100);
+        final story = tester.getRect(
+          find.byKey(const ValueKey('vintage-story-scroll')),
+        );
+        final title = tester.getRect(find.byKey(_storyTitle));
+        expect(title.top, greaterThanOrEqualTo(story.top), reason: device.name);
+        expect(_badgeCentre(tester), layout.doneBadgeCenter);
+        position.jumpTo(math.min(80.0, position.maxScrollExtent - 10));
+        await frames(tester, 100);
+      }
+    });
+  });
+
+  // Round 13 (chat, 24 Dec 2026, 7:28 PM: "Làm cả hai"):
+  // on a large tablet held upright the story grows with
+  // the panel's width, 17 up to 21, so a line keeps to
+  // about 75 letters; the name is never smaller than it.
+  // On its side a large tablet's story is 21 too (chat,
+  // 24 Dec 2026, 10:40 PM: "21 cho tablet lớn"), and its
+  // panel runs the whole safe height. Phones and the
+  // small tablet keep 17 and 16.
+  group('VLN-11 on a large tablet the story grows: with the panel upright, '
+      'to 21 on its side', () {
+    final timeLine = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == '_TimePlayedLine',
+    );
+    const story = ValueKey<String>('vintage-story-scroll');
+
+    /// The longest story in the game.
+    String longestStory() {
+      final entries =
+          jsonDecode(File('content/manifest.json').readAsStringSync())
+              as List<dynamic>;
+      return entries
+          .map(
+            (entry) =>
+                ((entry as Map<String, dynamic>)['text']
+                        as Map<String, dynamic>)['en']
+                    as String,
+          )
+          .reduce((a, b) => a.length >= b.length ? a : b);
+    }
+
+    PuzzleAsset longest() => PuzzleAsset(
+      id: testAsset.id,
+      theme: testAsset.theme,
+      level: testAsset.level,
+      title: _longest,
+      textEn: longestStory(),
+      playPath: testAsset.playPath,
+      thumbPath: testAsset.thumbPath,
+      creator: testAsset.creator,
+      institution: testAsset.institution,
+      creationYearText: testAsset.creationYearText,
+      focalX: testAsset.focalX,
+      focalY: testAsset.focalY,
+      jigsawFraming: testAsset.jigsawFraming,
+    );
+
+    RenderParagraph storyParagraph(WidgetTester tester, String text) =>
+        tester.renderObject<RenderParagraph>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        );
+
+    /// Letters on the story's first line, as drawn.
+    int firstLine(WidgetTester tester, String text) {
+      final paragraph = storyParagraph(tester, text);
+      final painter = TextPainter(
+        text: paragraph.text,
+        textDirection: TextDirection.ltr,
+        textScaler: paragraph.textScaler,
+      )..layout(maxWidth: paragraph.constraints.maxWidth);
+      final end = painter.getLineBoundary(const TextPosition(offset: 0)).end;
+      painter.dispose();
+      return end;
+    }
+
+    test('VLN-11 the story\'s size: 17 upright and 16 on its side on a '
+        'phone; on a tablet upright it grows with the panel, up to 21; on a '
+        'large tablet on its side 21', () {
+      double size(
+        bool portrait,
+        bool tablet,
+        double width, {
+        bool large = false,
+      }) => VintageStoryPanel.storySizeFor(
+        portrait: portrait,
+        tablet: tablet,
+        panelWidth: width,
+        largeTablet: large,
+      );
+      expect(size(true, false, 371), 17);
+      expect(size(true, false, 900), 17, reason: 'never on a phone');
+      expect(size(false, false, 340), 16);
+      expect(
+        size(false, true, 427),
+        16,
+        reason: 'the small tablet on its side',
+      );
+      expect(size(false, true, 1200), 16, reason: 'only a large tablet');
+      expect(
+        size(false, true, 587, large: true),
+        21,
+        reason: 'large, on its side',
+      );
+      expect(
+        size(false, true, 630, large: true),
+        21,
+        reason: 'large, on its side',
+      );
+      expect(
+        size(true, true, 781, large: true),
+        21,
+        reason: 'upright, the panel still decides',
+      );
+      expect(
+        size(true, true, 581, large: true),
+        17,
+        reason: 'upright, the panel still decides',
+      );
+      expect(size(true, true, 581), 17, reason: 'the small tablet');
+      expect(size(true, true, 781), 21, reason: 'the large tablet');
+      expect(size(true, true, 1400), 21, reason: 'never over 21');
+      // Up to the panel where 21 is reached.
+      for (var w = 581.0; w <= 28 + 36 * 21.5; w += 7) {
+        final s = size(true, true, w);
+        expect(s, inInclusiveRange(17, 21));
+        // About 75 letters a line, never many more.
+        expect((w - 28) / s, lessThanOrEqualTo(36 * 1.03 + 0.01));
+      }
+    });
+
+    // A short name keeps the phone's proportion too: 21
+    // over a story of 17, 26 over a story of 21.
+    for (final (device, want) in <(Device, double)>[
+      (const Device('800x1280 bars', Size(800, 1280), top: 24, bottom: 48), 26),
+      (const Device('600x960 bars', Size(600, 960), top: 24, bottom: 48), 21),
+      (const Device('1280x800 bars', Size(1280, 800), top: 24, bottom: 48), 26),
+      (
+        const Device('1366x1024 bars', Size(1366, 1024), top: 24, bottom: 48),
+        26,
+      ),
+      (const Device('960x600 bars', Size(960, 600), top: 24, bottom: 48), 21),
+      (a23Landscape, 21),
+      (_a23Bars, 21),
+    ]) {
+      testWidgets('VLN-11 ${device.name}: a short name at $want', (
+        tester,
+      ) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named('Niagara'),
+          save: almostSolved(3),
+        );
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        expect(_fontSize(tester, _storyTitle), want);
+        _expectNotUnderStory(tester, 'Niagara');
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final (device, want) in <(Device, double)>[
+      (const Device('800x1280 bars', Size(800, 1280), top: 24, bottom: 48), 21),
+      (const Device('600x960 bars', Size(600, 960), top: 24, bottom: 48), 17),
+      (const Device('1280x800 bars', Size(1280, 800), top: 24, bottom: 48), 21),
+      (const Device('1280x800', Size(1280, 800)), 21),
+      (
+        const Device('1366x1024 bars', Size(1366, 1024), top: 24, bottom: 48),
+        21,
+      ),
+      (const Device('960x600 bars', Size(960, 600), top: 24, bottom: 48), 16),
+      (_a23Bars, 17),
+      (a23Landscape, 16),
+    ]) {
+      for (final scale in const <double>[1, 1.35]) {
+        testWidgets('VLN-11 ${device.name}, text size $scale, the longest '
+            'name with the longest story: the story at $want, the name never '
+            'smaller and whole; after Skip the time line and the three '
+            'buttons whole; a pull back brings the name', (tester) async {
+          final asset = longest();
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: asset,
+            save: almostSolved(3),
+            textScale: scale,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          expect(tester.takeException(), isNull);
+          final paragraph = storyParagraph(tester, asset.textEn);
+          expect(paragraph.text.style!.fontSize, want);
+          _expectNotUnderStory(tester, _longest);
+          // The longest name at its least size: 18 over a
+          // story of 17 or 16, 22 over a story of 21.
+          expect(_fontSize(tester, _storyTitle), want == 21 ? 22 : 18);
+          expect(_whole(tester, _storyTitle), isTrue);
+          if (scale == 1) {
+            expect(
+              firstLine(tester, asset.textEn),
+              lessThanOrEqualTo(82),
+              reason: 'about 75 letters a line',
+            );
+          }
+          final layout = liveLayout(tester);
+          expect(_badgeCentre(tester), layout.doneBadgeCenter);
+          await skipToButtons(tester);
+          final after = tester.getRect(find.byKey(story));
+          expect(timeLine, findsOneWidget);
+          final time = tester.getRect(timeLine);
+          expect(time.top, greaterThanOrEqualTo(after.top - 0.5));
+          expect(time.bottom, lessThanOrEqualTo(after.bottom + 0.5));
+          for (final label in <String>[
+            'Next painting',
+            'Back to themes',
+            'Play again',
+          ]) {
+            final button = tester.getRect(find.text(label));
+            expect(layout.storyRect.contains(button.center), isTrue);
+            expect(button.top, greaterThanOrEqualTo(after.bottom - 0.5));
+            expect(find.text(label).hitTestable(), findsOneWidget);
+          }
+          _storyPosition(tester).jumpTo(0);
+          await frames(tester, 100);
+          expect(
+            tester.getRect(find.byKey(_storyTitle)).top,
+            greaterThanOrEqualTo(after.top),
+          );
+          expect(_badgeCentre(tester), layout.doneBadgeCenter);
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
+
+    // On its side a large tablet's panel runs the whole
+    // safe height, with the three buttons at its foot,
+    // and the painting keeps its size beside it. The
+    // small tablet and the phone keep their centred
+    // panel.
+    for (final device in const <Device>[
+      Device('1280x800 bars', Size(1280, 800), top: 24, bottom: 48),
+      Device('1280x800', Size(1280, 800)),
+      Device('1366x1024 bars', Size(1366, 1024), top: 24, bottom: 48),
+    ]) {
+      testWidgets(
+        'VLN-11 ${device.name}: the panel runs the whole safe height; after '
+        'Skip the three buttons at its foot; the painting as large as beside '
+        'the centred panel',
+        (tester) async {
+          final asset = longest();
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: asset,
+            save: almostSolved(3),
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          final layout = liveLayout(tester);
+          expect(layout.largeTablet, isTrue);
+          expect(layout.storyRect.top, closeTo(layout.safeRect.top, 0.01));
+          expect(
+            layout.storyRect.bottom,
+            closeTo(layout.safeRect.bottom, 0.01),
+          );
+          expect(
+            tester.getRect(find.byType(VintageStoryPanel)),
+            layout.storyRect,
+          );
+          // The painting's room is left of the story, as it
+          // was: as wide as the safe area left of the
+          // story's gap, never narrower.
+          expect(
+            layout.doneMatRect.right,
+            lessThanOrEqualTo(layout.storyRect.left - 13 + 0.01),
+          );
+          final room = layout.storyRect.left - 13 - layout.safeRect.left;
+          expect(
+            math.max(layout.doneMatRect.width, layout.doneMatRect.height),
+            greaterThanOrEqualTo(math.min(room, layout.safeRect.height) - 0.5),
+          );
+          // With the test font every letter is a square, so
+          // the story runs longer than on a device; that
+          // every story shows whole there, with the game's
+          // own fonts, is VTS-01.
+          await skipToButtons(tester);
+          final after = tester.getRect(find.byKey(story));
+          expect(after.top, greaterThanOrEqualTo(layout.storyRect.top));
+          expect(timeLine, findsOneWidget);
+          for (final label in <String>[
+            'Next painting',
+            'Back to themes',
+            'Play again',
+          ]) {
+            final button = tester.getRect(find.text(label));
+            expect(button.bottom, lessThanOrEqualTo(layout.storyRect.bottom));
+            expect(find.text(label).hitTestable(), findsOneWidget);
+          }
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
+    for (final device in const <Device>[
+      Device('960x600 bars', Size(960, 600), top: 24, bottom: 48),
+      Device('960x600', Size(960, 600)),
+      a23Landscape,
+      Device('915x412 bars', Size(915, 412), top: 24, left: 32, bottom: 16),
+    ]) {
+      test('VLN-11 ${device.name}: not a large tablet; the panel stays '
+          'centred, as before', () {
+        final layout = layoutFor(device, 4, wholeAspect: 1);
+        expect(layout.largeTablet, isFalse);
+        final h = layout.safeRect.height;
+        final p = math.min(
+          h,
+          ((layout.safeRect.width - 73) / 2).floorToDouble(),
+        );
+        final tall = math.max(p, math.min(h, 320.0));
+        expect(layout.storyRect.height, closeTo(tall, 0.01));
+        expect(
+          layout.storyRect.top - layout.safeRect.top,
+          closeTo(layout.safeRect.bottom - layout.storyRect.bottom, 0.01),
+        );
+      });
+    }
+  });
+
+  // Review of the local round 13 build, section 3: in a
+  // story panel under 300 tall (a small phone on its side)
+  // the name keeps to one line, smaller down to 18; in a
+  // taller panel it may take two lines at 21.
+  group('VLN-12 a short panel keeps the name to one line; no word broken '
+      'where a smaller size keeps it whole', () {
+    // Review of the local round 13 build, section 3:
+    // "Westminster Palace" was drawn "Westminste / r
+    // Palace" at 21 on 640 x 360 at a large text size,
+    // where it fits whole at 18.
+    testWidgets('VLN-12 a line too narrow for "Westminster" at 21 but not at '
+        '18: the name takes the largest size at which the word is whole', (
+      tester,
+    ) async {
+      const title = 'Westminster Palace';
+      // The name's own style (Fraunces 600 on 1.12).
+      double wordWidth(double size) => VintageTextMeasure.of(
+        'Westminster',
+        TextStyle(
+          fontFamily: 'Fraunces',
+          fontWeight: FontWeight.w600,
+          fontSize: size,
+          height: 1.12,
+        ),
+        scaler: TextScaler.noScaling,
+        maxLines: 1,
+      ).width;
+      final line = ((wordWidth(21) + wordWidth(18)) / 2).roundToDouble();
+      // The head's words stand 14 from the left, 82 from
+      // the right (the badge's corner), inside the 1.5
+      // border.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: line + 3 + 14 + 82,
+                height: 400,
+                child: VintageStoryPanel(
+                  palette: VintagePalette.light,
+                  kicker: '9 pieces \u00B7 finished',
+                  title: title,
+                  credit: 'Charles Marion Russell \u00B7 1900',
+                  story: 'A short story.',
+                  timePlayed: '1 min',
+                  portrait: false,
+                  revealAtOnce: true,
+                  onNextPainting: () {},
+                  onBackToThemes: () {},
+                  onPlayAgain: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      final size = _fontSize(tester, _storyTitle);
+      expect(size, lessThan(21));
+      expect(size, greaterThanOrEqualTo(18));
+      expect(wordWidth(size), lessThanOrEqualTo(line - 1));
+      expect(_whole(tester, _storyTitle), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    const name = 'View from the Other Side of Fuji';
+    Future<double> sizeIn(WidgetTester tester, double height) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 300,
+                height: height,
+                child: VintageStoryPanel(
+                  palette: VintagePalette.light,
+                  kicker: '9 pieces \u00B7 finished',
+                  title: name,
+                  credit: 'Katsushika Hokusai \u00B7 1830',
+                  story: 'A short story.',
+                  timePlayed: '1 min',
+                  portrait: false,
+                  revealAtOnce: true,
+                  onNextPainting: () {},
+                  onBackToThemes: () {},
+                  onPlayAgain: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      return _fontSize(tester, _storyTitle);
+    }
+
+    testWidgets('VLN-12 "$name" in a panel 300 wide: one line, so 18, when '
+        'the panel is 250 tall; two lines at 21 when it is 400 tall', (
+      tester,
+    ) async {
+      final short = await sizeIn(tester, 250);
+      final shortWhole = _whole(tester, _storyTitle);
+      final tall = await sizeIn(tester, 400);
+      expect(tall, 21);
+      expect(short, 18);
+      expect(shortWhole, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('VLN-13 with the phone set to bold text, a name is sized as it is '
+      'drawn', () {
+    // Android's "Bold text" (iOS's Bold Text): [Text]
+    // draws in bold over the name's own 600. Review of
+    // the local round 13 build, section 3: the name was
+    // measured at 600 and drawn at 900, so on its side
+    // the name ran past its column (568 x 320: 6 of the 12
+    // longest cut) and upright the screen overflowed.
+    void boldOn(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(boldText: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+
+    final longest = (_allNames()..sort((a, b) => b.length - a.length))
+        .take(12)
+        .toList();
+    for (final (device, scale) in <(Device, double)>[
+      (_a23Bars, 1.35),
+      (a23Landscape, 1.35),
+      (_narrow, 1),
+      (_smallest, 1),
+    ]) {
+      testWidgets('VLN-13 ${device.name} at text size $scale: the 12 longest '
+          'names are whole on the play screen', (tester) async {
+        boldOn(tester);
+        final key = ValueKey(
+          device.size.height > device.size.width
+              ? 'vintage-portrait-name'
+              : 'vintage-landscape-name',
+        );
+        for (final name in longest) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            textScale: scale,
+          );
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(
+            MediaQuery.boldTextOf(tester.element(find.byKey(key))),
+            isTrue,
+          );
+          expect(_whole(tester, key), isTrue, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+      });
+    }
+
+    testWidgets('VLN-13 the story panel on its side (A23, 370 wide): a name '
+        'above 18 keeps to two lines as drawn, every word whole', (
+      tester,
+    ) async {
+      var above = 0;
+      for (final name in _allNames()) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(boldText: true),
+            child: MaterialApp(
+              home: Scaffold(
+                body: Align(
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: 370,
+                    height: 400,
+                    child: VintageStoryPanel(
+                      palette: VintagePalette.light,
+                      kicker: '9 pieces \u00B7 finished',
+                      title: name,
+                      credit: 'A painter \u00B7 1900',
+                      story: 'A short story.',
+                      timePlayed: '1 min',
+                      portrait: false,
+                      revealAtOnce: true,
+                      onNextPainting: () {},
+                      onBackToThemes: () {},
+                      onPlayAgain: () {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        final size = _fontSize(tester, _storyTitle);
+        if (size <= 18) continue;
+        above++;
+        final paragraph = _paragraph(tester, _storyTitle);
+        final lines = paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: name.length),
+            )
+            .map((b) => b.top.round())
+            .toSet();
+        expect(lines.length, lessThanOrEqualTo(2), reason: name);
+        var at = 0;
+        for (final word in name.split(RegExp(r'[\s\u2014]+'))) {
+          if (word.isEmpty) continue;
+          at = name.indexOf(word, at);
+          final tops = paragraph
+              .getBoxesForSelection(
+                TextSelection(baseOffset: at, extentOffset: at + word.length),
+              )
+              .map((b) => b.top.round())
+              .toSet();
+          expect(tops.length, 1, reason: '$name: "$word" broken');
+          at += word.length;
+        }
+      }
+      expect(above, greaterThan(20));
+      expect(tester.takeException(), isNull);
+    });
   });
 }

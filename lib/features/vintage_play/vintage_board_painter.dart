@@ -243,6 +243,47 @@ class VintageBoardPainter extends CustomPainter {
   /// The share of [whole] in which the seams fade.
   static const double seamsGoneAt = 0.3;
 
+  /// The paper mat as drawn now, in the mat's own
+  /// units (before [matNow]'s move and scale): the
+  /// square of play's mat, widening with [whole] into a
+  /// mat around the whole painting.
+  Rect get matLocal {
+    final mat = layout.matRect;
+    const pad = VintageLayout.matPadding;
+    final picture = art.image;
+    final open = picture == null ? 0.0 : whole.clamp(0.0, 1.0);
+    final widen = ((open - seamsGoneAt) / (1 - seamsGoneAt)).clamp(0.0, 1.0);
+    final square = Offset.zero & layout.boardRect.size;
+    final full = picture == null
+        ? square
+        : wholeIn(
+            square.size,
+            picture.width.toDouble(),
+            picture.height.toDouble(),
+          );
+    return Rect.lerp(
+      Offset.zero & mat.size,
+      full.shift(const Offset(pad, pad)).inflate(pad),
+      widen,
+    )!;
+  }
+
+  /// The paper mat as it shows on the screen now (round
+  /// 13): at 100% it is the layout's finished mat, at
+  /// the painting's own shape.
+  Rect get matOnScreen {
+    final mat = layout.matRect;
+    if (mat.width <= 0) return matNow;
+    final scale = matNow.width / mat.width;
+    final local = matLocal;
+    return Rect.fromLTWH(
+      matNow.left + local.left * scale,
+      matNow.top + local.top * scale,
+      local.width * scale,
+      local.height * scale,
+    );
+  }
+
   /// Where the whole painting sits inside a board of
   /// side [side] (the board's own coordinates): as
   /// large as fits, at its own shape, in the middle.
@@ -345,11 +386,7 @@ class VintageBoardPainter extends CustomPainter {
 
     // The mat: soft shadow, paper, hairline. Around the
     // whole painting once the board has opened out.
-    final matLocal = Rect.lerp(
-      Rect.fromLTWH(0, 0, mat.width, mat.height),
-      full.shift(const Offset(pad, pad)).inflate(pad),
-      widen,
-    )!;
+    final matLocal = this.matLocal;
     canvas.drawShadow(Path()..addRect(matLocal), palette.softShadow, 8, false);
     canvas.drawRect(matLocal, Paint()..color = palette.mat);
     canvas.drawRect(

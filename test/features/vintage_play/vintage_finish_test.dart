@@ -20,6 +20,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -28,6 +29,52 @@ import 'vintage_test_harness.dart';
 
 const _storyScroll = ValueKey<String>('vintage-story-scroll');
 const _skip = 'Skip \u203A';
+
+/// Round 13 (chat, 24 Dec 2026: "logo icon 100% chỉnh vị
+/// trí lại cho đẹp, bên cạnh hở nhiều trong khi cạnh top
+/// chạm nhau"): once its own run is over, the badge's
+/// disc rests as far from the story panel's top as from
+/// its right, [VintageLayout.doneBadgeGap] (10.5 clear of
+/// the panel's 1.5 border line); the head's words and the
+/// story keep clear of it. The head scrolls with the
+/// story (round 13, chat, 1:32 PM: "cuộn lên hết luôn cả
+/// ngang dọc", "Cả tên ngắn tên dài"), so the badge is as
+/// far up as the story has scrolled, and the story
+/// begins below the head.
+void _expectBadgeAtRest(WidgetTester tester, Rect story) {
+  expect(badge(tester).finish, 1, reason: 'the badge\'s own run is over');
+  final count = tester.getCenter(
+    find.byKey(const ValueKey('vintage-count-badge')),
+  );
+  final head = find.byKey(const ValueKey('vintage-story-head'));
+  final shift = _story(tester).pixels;
+  final disc = Rect.fromCircle(
+    center: count,
+    radius: VintageLayout.badgeDiameter / 2,
+  );
+  expect(
+    story.right - disc.right,
+    closeTo(VintageLayout.doneBadgeGap, 0.01),
+    reason: 'right gap',
+  );
+  expect(
+    disc.top - story.top,
+    closeTo(VintageLayout.doneBadgeGap - shift, 0.01),
+    reason: 'top gap',
+  );
+  final title = tester.getRect(
+    find.byKey(const ValueKey('vintage-story-title')),
+  );
+  expect(title.overlaps(disc), isFalse, reason: 'name on the badge');
+  final kicker = tester.getRect(find.text('9 pieces \u00B7 finished'));
+  expect(kicker.overlaps(disc), isFalse, reason: 'pieces line on the badge');
+  expect(
+    tester.getRect(head).bottom,
+    greaterThanOrEqualTo(disc.bottom),
+    reason: 'the story never runs under the badge',
+  );
+}
+
 const _buttons = <String>['Next painting', 'Back to themes', 'Play again'];
 
 /// The same painting with a story of one short line.
@@ -42,6 +89,38 @@ const PuzzleAsset _shortStory = PuzzleAsset(
   creator: 'Frederic Edwin Church',
   institution: 'National Gallery of Art',
   creationYearText: '1857',
+);
+
+/// The same painting with the longest name in the game.
+const PuzzleAsset _longName = PuzzleAsset(
+  id: 'landmarks_1_24',
+  theme: 'landmarks',
+  level: 1,
+  title:
+      'View from the Other Side of Fuji from the Minobu River (Minobugawa '
+      'ura Fuji), from the series Thirty-six Views of Mount Fuji (Fugaku '
+      'sanj\u016brokkei)',
+  textEn: 'A short story.',
+  playPath: 'packs/landmarks/1/landmarks_1_24/play.webp',
+  thumbPath: 'packs/landmarks/1/landmarks_1_24/thumb.webp',
+  creator: 'Katsushika Hokusai',
+  institution: 'The Metropolitan Museum of Art',
+  creationYearText: '1830',
+);
+
+/// The same painting with no maker and no year: the
+/// head is then at its shortest.
+const PuzzleAsset _noCredit = PuzzleAsset(
+  id: 'landmarks_1_24',
+  theme: 'landmarks',
+  level: 1,
+  title: 'Niagara',
+  textEn: 'A short story.',
+  playPath: 'packs/landmarks/1/landmarks_1_24/play.webp',
+  thumbPath: 'packs/landmarks/1/landmarks_1_24/thumb.webp',
+  creator: '',
+  institution: '',
+  creationYearText: '',
 );
 
 ScrollPosition _story(WidgetTester tester) => tester
@@ -685,12 +764,11 @@ void main() {
         onSolved: solved.add,
       );
       // While playing no clock is shown anywhere, also
-      // not in the Restart sheet.
+      // not in the menu.
       await tester.pump(const Duration(seconds: 3));
       expect(_clockTexts(tester), isEmpty);
       expect(find.textContaining('Time'), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await openMenu(tester);
       expect(_clockTexts(tester), isEmpty);
       await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -702,13 +780,13 @@ void main() {
       await settleFinish(tester);
       expect(_timeLine(), findsNothing);
       expect(_clockTexts(tester), isEmpty);
-      // Reading, the Restart sheet and the background.
+      // Reading, a touch where the menu key was (round
+      // 13: none at 100%) and the background.
       now += const Duration(seconds: 1000);
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.tapAt(liveLayout(tester).backRect.center);
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.bySemanticsLabel('Close'), findsNothing);
       now += const Duration(seconds: 1000);
-      await tester.tap(find.bySemanticsLabel('Close'));
-      await tester.pump(const Duration(milliseconds: 300));
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       now += const Duration(seconds: 1000);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -761,6 +839,11 @@ void main() {
       await placeFirstHome(tester);
       await settleFinish(tester);
       await skipToButtons(tester);
+      // Read down to the end: the head, and the badge on
+      // it, have gone up with the story.
+      _story(tester).jumpTo(_story(tester).maxScrollExtent);
+      await frames(tester, 100);
+      expect(_story(tester).pixels, greaterThan(0));
       now += const Duration(seconds: 400);
       await tester.tap(find.text('Play again'));
       await frames(tester, 600);
@@ -808,6 +891,10 @@ void main() {
       expect(find.text('Play again'), findsNothing);
       expect(find.text(_skip), findsOneWidget);
       expect(_story(tester).pixels, 0, reason: 'a fresh story, from the top');
+      // The badge rests on the new panel's corner, not as
+      // high as the last story had gone (review of the
+      // local round 13 build, item 1.3).
+      _expectBadgeAtRest(tester, liveLayout(tester).storyRect);
       await skipToButtons(tester);
       expect(find.bySemanticsLabel('Time played 0:10'), findsOneWidget);
     });
@@ -831,10 +918,15 @@ void main() {
         await settleFinish(tester);
         expect(tester.takeException(), isNull);
         final layout = liveLayout(tester);
-        expect(layout, layoutFor(device, 3));
+        expect(layout, layoutFor(device, 3, wholeAspect: testPictureAspect));
         final screen = Offset.zero & device.size;
-        // The painting has moved to its finished place.
-        expect(boardPainter(tester).matNow, layout.doneMatRect);
+        // The painting has moved to its finished place,
+        // its mat at the whole painting's shape.
+        expectRectNear(
+          boardPainter(tester).matOnScreen,
+          layout.doneMatRect,
+          reason: 'mat',
+        );
         // The story is where the layout says.
         final story = tester.getRect(
           find.byKey(const ValueKey('vintage-story-0')),
@@ -844,10 +936,6 @@ void main() {
         expect(story.right, closeTo(layout.storyRect.right, 0.01));
         expect(story.bottom, closeTo(layout.storyRect.bottom, 0.01));
         expect(story.overlaps(layout.doneMatRect), isFalse);
-        for (final button in [layout.backRect, layout.restartRect]) {
-          expect(story.overlaps(button), isFalse);
-          expect(layout.doneMatRect.overlaps(button), isFalse);
-        }
         expect(screen.contains(story.topLeft), isTrue);
         expect(screen.contains(story.bottomRight - const Offset(1, 1)), isTrue);
         // The badge has come to rest on the panel's
@@ -858,22 +946,17 @@ void main() {
         expect(count.dx, closeTo(layout.doneBadgeCenter.dx, 0.01));
         expect(count.dy, closeTo(layout.doneBadgeCenter.dy, 0.01));
         expect(story.contains(count), isTrue);
+        _expectBadgeAtRest(tester, story);
         expect(badge(tester).shown, 9);
         expect(badge(tester).finish, 1);
-        // Back and Restart are still there.
-        expect(
-          tester.getCenter(find.byKey(const ValueKey('vintage-back-button'))),
-          layout.backRect.center,
-        );
-        expect(
-          tester.getCenter(
-            find.byKey(const ValueKey('vintage-restart-button')),
-          ),
-          layout.restartRect.center,
-        );
+        // Round 13 (chat, 24 Dec 2026: "bỏ tên chủ đề và
+        // 2 icon đi"): no key at the top; the story's
+        // three buttons are the way on.
+        expect(find.byKey(menuKey).hitTestable(), findsNothing);
         // Nothing of the game is left to press.
         expect(trayPainterOrNull(tester), isNull);
         for (final key in const <String>[
+          'vintage-menu-button',
           'vintage-preview-button',
           'vintage-hint-button',
           'vintage-tray-back',
@@ -912,7 +995,11 @@ void main() {
       expect(tester.takeException(), isNull);
       final layout = liveLayout(tester);
       expect(layout.landscape, isTrue);
-      expect(boardPainter(tester).matNow, layout.doneMatRect);
+      expectRectNear(
+        boardPainter(tester).matOnScreen,
+        layout.doneMatRect,
+        reason: 'mat',
+      );
       expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
       await skipToButtons(tester);
       useDevice(tester, barsPortrait);
@@ -924,5 +1011,141 @@ void main() {
       }
       expect(_timeLine(), findsOneWidget);
     });
+  });
+
+  group('VLS-09 the badge at rest in the panel\'s corner', () {
+    for (final device in const <Device>[a23Portrait, a23Landscape]) {
+      for (final dark in const <bool>[false, true]) {
+        for (final scale in const <double>[1, 1.35]) {
+          testWidgets('VLS-09 ${device.name}, ${dark ? 'dark' : 'light'}, '
+              'text size $scale: as far from the top as from the right, '
+              'clear of the name, the pieces line and the story, for a '
+              'short name, a long one and a head with no maker line', (
+            tester,
+          ) async {
+            for (final asset in const <PuzzleAsset>[
+              _shortStory,
+              _longName,
+              _noCredit,
+            ]) {
+              await pumpVintage(
+                tester,
+                device: device,
+                asset: asset,
+                save: almostSolved(3),
+                dark: dark,
+                textScale: scale,
+              );
+              await placeFirstHome(tester);
+              await settleFinish(tester);
+              final story = tester.getRect(
+                find.byKey(const ValueKey('vintage-story-0')),
+              );
+              _expectBadgeAtRest(tester, story);
+              await skipToButtons(tester);
+              _expectBadgeAtRest(tester, story);
+              expect(tester.takeException(), isNull);
+              await leaveScreen(tester);
+            }
+          });
+        }
+      }
+    }
+  });
+
+  // Turning the device while the last piece is still on
+  // its way: the finish always comes, once (second look
+  // at the local round 13 build, section 3; the album's
+  // draft page had exactly this fault). From the
+  // reviewer's own check, `xoay-luc-manh-cuoi-bay_test.dart`.
+  group('FS100-07 turned while the last piece flies', () {
+    const a23Up = Device('A23 upright', Size(384, 856), top: 24, bottom: 48);
+    const a23Side = Device(
+      'A23 on its side',
+      Size(856, 384),
+      top: 24,
+      right: 48,
+    );
+    const tabUp = Device('800x1280', Size(800, 1280), top: 24, bottom: 48);
+    const tabSide = Device('1280x800', Size(1280, 800), top: 24, bottom: 48);
+    for (final (from, to) in const <(Device, Device)>[
+      (a23Up, a23Side),
+      (a23Side, a23Up),
+      (tabUp, tabSide),
+      (tabSide, tabUp),
+    ]) {
+      for (final reduce in const <bool>[false, true]) {
+        for (final byDrag in const <bool>[false, true]) {
+          testWidgets(
+            'FS100-07 ${from.name} turned to ${to.name}, '
+            '${byDrag ? 'dragged' : 'tapped'}${reduce ? ', Reduce Motion' : ''}: '
+            'turned 0 to 1000 ms after the last piece, the game is '
+            'solved once, the badge reaches 16 and the story comes',
+            (tester) async {
+              for (final ms in const <int>[
+                0,
+                16,
+                48,
+                80,
+                120,
+                300,
+                600,
+                1000,
+              ]) {
+                final solved = <Duration>[];
+                await pumpVintage(
+                  tester,
+                  device: from,
+                  save: almostSolved(4),
+                  grid: 4,
+                  dao: FakeDao(),
+                  onSolved: solved.add,
+                  reduceMotion: reduce,
+                );
+                final piece = trayOf(tester).first;
+                final home = boardOf(tester).homeOf(piece);
+                if (byDrag) {
+                  await dragFromTray(
+                    tester,
+                    0,
+                    cellCentre(liveLayout(tester), home) + const Offset(9, 7),
+                  );
+                } else {
+                  await tapPlace(tester, 0, home);
+                }
+                if (ms > 0) await tester.pump(Duration(milliseconds: ms));
+                tester.view.physicalSize = to.size * to.dpr;
+                tester.view.padding = FakeViewPadding(
+                  top: to.top * to.dpr,
+                  bottom: to.bottom * to.dpr,
+                  left: to.left * to.dpr,
+                  right: to.right * to.dpr,
+                );
+                tester.view.viewPadding = tester.view.padding;
+                await tester.pump();
+                await settleFinish(tester);
+                expect(solved.length, 1, reason: '$ms ms');
+                expect(badge(tester).shown, 16, reason: '$ms ms');
+                expect(badge(tester).finish, 1, reason: '$ms ms');
+                expect(motionPainter(tester).motion, isNotNull);
+                expect(
+                  find.text('16 pieces \u00B7 finished'),
+                  findsOneWidget,
+                  reason: '$ms ms',
+                );
+                await skipToButtons(tester);
+                expect(
+                  find.text('Play again').hitTestable(),
+                  findsOneWidget,
+                  reason: '$ms ms',
+                );
+                expect(tester.takeException(), isNull);
+                await leaveScreen(tester);
+              }
+            },
+          );
+        }
+      }
+    }
   });
 }

@@ -4,7 +4,10 @@
 // on; issue #2 comment 8009163431 records it: share the
 // app's theme and Keep screen on settings, and show that
 // changing either changes nothing in the game). Chat
-// words, not a §0 of Paul's.
+// words, not a §0 of Paul's. Round 13 opens the box from
+// the one menu key (chat, 24 Dec 2026: "Cỡ 17 3 gạch",
+// "settings bên trong vẫn như cũ"): the Settings inside
+// are as before.
 //
 // "Settings" in the box shows, in the same box, the
 // Settings: Sound (the shell's Sound sheet), Theme (the
@@ -27,7 +30,8 @@ import 'package:game_puzzle/theme/vintage_palette.dart';
 
 import 'vintage_test_harness.dart';
 
-const _restart = ValueKey<String>('vintage-restart-button');
+/// The key that opens the box: the menu key (round 13).
+const _restart = menuKey;
 const _settings = ValueKey<String>('vintage-menu-settings');
 const _sheet = ValueKey<String>('vintage-layer-menu-sheet');
 const _sound = ValueKey<String>('vintage-settings-sound');
@@ -36,7 +40,10 @@ const _done = ValueKey<String>('vintage-settings-done');
 const _light = ValueKey<String>('vintage-settings-theme-light');
 const _dark = ValueKey<String>('vintage-settings-theme-dark');
 const _default = ValueKey<String>('vintage-settings-theme-default');
-const _ask = ValueKey<String>('vintage-menu-restart-yes');
+
+/// The menu's first row: shown when the box is not on
+/// its Settings.
+const _ask = ValueKey<String>('vintage-menu-home');
 
 /// The screens the box is checked on: the pinned
 /// phones and tablets, phones with system bars, and two
@@ -126,16 +133,16 @@ void main() {
           expect(
             find.byKey(_ask),
             findsNothing,
-            reason: 'the question is gone',
+            reason: 'the menu rows are gone',
           );
           final sheet = tester.getRect(find.byKey(_sheet));
           expect(sheet.width, 260);
           if (layout.landscape) {
-            expect(sheet.left, layout.restartRect.right + 8);
+            expect(sheet.left, layout.backRect.right + 8);
             expect(sheet.top, layout.safeRect.top);
           } else {
-            expect(sheet.top - layout.restartRect.bottom, 4);
-            expect(sheet.right, closeTo(layout.restartRect.right, 0.01));
+            expect(sheet.top - layout.backRect.bottom, 4);
+            expect(sheet.left, closeTo(layout.safeRect.left, 0.01));
           }
           final safe = layout.safeRect.inflate(0.01);
           expect(safe.contains(sheet.topLeft), isTrue, reason: '$sheet');
@@ -147,11 +154,15 @@ void main() {
           }
           for (final choice in <ValueKey<String>>[_light, _dark, _default]) {
             final rect = tester.getRect(find.byKey(choice));
-            expect(rect.height, greaterThanOrEqualTo(44), reason: '$choice');
+            // 48 tall, as every other key in the box (review
+            // of the local round 13 build, section 3; it was
+            // 44).
+            expect(rect.height, greaterThanOrEqualTo(48), reason: '$choice');
             expect(rect.width, greaterThanOrEqualTo(44), reason: '$choice');
             expect(sheet.inflate(0.01).contains(rect.bottomRight), isTrue);
           }
-          // The choice in force is filled with brass; the
+          // The choice in force is filled with the deep
+          // brass, its cream words at 4.5 to 1 or more; the
           // others are the card.
           final palette = VintagePalette.of(isDark: dark);
           final chosen = tester.getRect(find.byKey(dark ? _dark : _light));
@@ -164,7 +175,10 @@ void main() {
               tester.getRect(find.byKey(_done)).center.dy,
             ),
           ]);
-          expect(_distance(colours[0], VintagePalette.brass), lessThan(12));
+          expect(_distance(colours[0], VintagePalette.brassDeep), lessThan(12));
+          final words = VintagePalette.onBrass.computeLuminance();
+          final fill = colours[0].computeLuminance();
+          expect((words + 0.05) / (fill + 0.05), greaterThanOrEqualTo(4.5));
           expect(_distance(colours[1], palette.card), lessThan(12));
           expect(_distance(colours[2], palette.card), lessThan(12));
           if (dark) {
@@ -332,9 +346,13 @@ void main() {
       expect(dao.deletes, isEmpty);
     });
 
-    testWidgets('VST-03 at 100% (the story): turned on, the screen says no '
-        'game is on, so the display is not held for the story', (tester) async {
-      final keep = ValueNotifier<bool>(false);
+    // Round 13: at 100% there is no top bar, so the box
+    // and its Settings are not there to change anything
+    // (chat, 24 Dec 2026: the two icons go).
+    testWidgets('VST-03 at 100% (the story): the screen says no game is on, '
+        'so the display is not held for the story; no menu is left to '
+        'change it', (tester) async {
+      final keep = ValueNotifier<bool>(true);
       final playing = <bool>[];
       addTearDown(keep.dispose);
       await pumpVintage(
@@ -348,11 +366,12 @@ void main() {
       await placeFirstHome(tester);
       await settleFinish(tester);
       expect(playing, <bool>[false]);
-      await _openSettings(tester);
-      await tester.tap(find.byKey(_keepOn));
+      expect(find.byKey(_restart).hitTestable(), findsNothing);
+      await tester.tapAt(liveLayout(tester).backRect.center);
       await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(_sheet), findsNothing);
       expect(keep.value, isTrue);
-      expect(playing, <bool>[false, false]);
+      expect(playing, <bool>[false]);
     });
   });
 

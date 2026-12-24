@@ -543,17 +543,51 @@ Future<void> leaveScreen(WidgetTester tester) async {
   await tester.pump();
 }
 
+/// Expects [actual] to be [expected] to within
+/// [within] on every side.
+void expectRectNear(
+  Rect actual,
+  Rect expected, {
+  double within = 0.01,
+  String reason = '',
+}) {
+  expect(actual.left, closeTo(expected.left, within), reason: '$reason left');
+  expect(actual.top, closeTo(expected.top, within), reason: '$reason top');
+  expect(
+    actual.right,
+    closeTo(expected.right, within),
+    reason: '$reason right',
+  );
+  expect(
+    actual.bottom,
+    closeTo(expected.bottom, within),
+    reason: '$reason bottom',
+  );
+}
+
+/// The shape (width over height) of [testPicture]: the
+/// whole painting the finished screen shows (round 13).
+const double testPictureAspect = 120 / 90;
+
 /// The layout the screen itself computes for [device].
-VintageLayout layoutFor(Device device, int grid, {double labelScale = 1}) =>
-    vintageLayoutFor(
-      size: device.size,
-      gridSize: grid,
-      insetLeft: device.left,
-      insetTop: device.top,
-      insetRight: device.right,
-      insetBottom: device.bottom,
-      labelScale: labelScale,
-    );
+/// [wholeAspect] is the whole painting's shape, which
+/// sets the finished painting's place (round 13); the
+/// screen passes its picture's.
+VintageLayout layoutFor(
+  Device device,
+  int grid, {
+  double labelScale = 1,
+  double? wholeAspect,
+}) => vintageLayoutFor(
+  size: device.size,
+  gridSize: grid,
+  insetLeft: device.left,
+  insetTop: device.top,
+  insetRight: device.right,
+  insetBottom: device.bottom,
+  labelScale: labelScale,
+  wholeAspect: wholeAspect,
+);
 
 VintageBoardPainter boardPainter(WidgetTester tester) =>
     tester
@@ -785,6 +819,32 @@ Future<void> solveByTaps(WidgetTester tester) async {
 /// rearranges, the badge finishes, the Skip key
 /// appears).
 Future<void> settleFinish(WidgetTester tester) => frames(tester, 4000);
+
+/// The top bar's one key (round 13, chat 24 Dec 2026:
+/// "Cỡ 17 3 gạch"): three lines, in the top left.
+const ValueKey<String> menuKey = ValueKey<String>('vintage-menu-button');
+
+/// Opens the menu with its key and waits for the box.
+Future<void> openMenu(WidgetTester tester) async {
+  await tester.tap(find.byKey(menuKey));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// "Restart" in the menu: the box asks "Start this
+/// puzzle again?" (it does not start yet).
+Future<void> askRestart(WidgetTester tester) async {
+  await openMenu(tester);
+  await tester.tap(find.byKey(const ValueKey('vintage-menu-restart')));
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// "Restart" in the menu, then "Restart" in its
+/// question: a new game.
+Future<void> restartFromMenu(WidgetTester tester) async {
+  await askRestart(tester);
+  await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
+  await tester.pump(const Duration(milliseconds: 300));
+}
 
 /// Taps Skip and waits until the three buttons have
 /// come in and answer.

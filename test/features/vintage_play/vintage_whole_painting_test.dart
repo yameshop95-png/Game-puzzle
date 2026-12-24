@@ -22,7 +22,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_puzzle/features/vintage_play/vintage_board_painter.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 
@@ -62,16 +61,16 @@ bool _near(Color a, Color b, {int by = 10}) {
 }
 
 /// Where the whole picture of [width] x [height] lies on
-/// screen once the finished board has opened out.
-Rect _wholeOnScreen(VintageLayout layout, double width, double height) {
-  final done = layout.doneMatRect;
-  final scale = done.width / layout.matRect.width;
-  final side = layout.boardRect.width * scale;
-  final local = VintageBoardPainter.wholeRect(side, width, height);
-  return local.shift(
-    done.topLeft +
-        Offset(VintageLayout.matPadding, VintageLayout.matPadding) * scale,
-  );
+/// screen once the finished board has opened out: the
+/// painter's mat, less its paper. Round 13: the
+/// finished mat is the layout's, at the picture's own
+/// shape (chat, 24 Dec 2026: the painting full width).
+Rect _wholeOnScreen(WidgetTester tester) {
+  final painter = boardPainter(tester);
+  final layout = painter.layout;
+  final scale = painter.matNow.width / layout.matRect.width;
+  expectRectNear(painter.matOnScreen, layout.doneMatRect, reason: 'mat');
+  return painter.matOnScreen.deflate(VintageLayout.matPadding * scale);
 }
 
 Offset _at(Rect rect, double fx, double fy) =>
@@ -89,8 +88,17 @@ void main() {
         await settleFinish(tester);
         expect(boardPainter(tester).whole, 1);
         final layout = liveLayout(tester);
-        final whole = _wholeOnScreen(layout, 120, 90);
+        final whole = _wholeOnScreen(tester);
         expect(whole.width / whole.height, closeTo(120 / 90, 0.02));
+        // Round 13: upright, a wide painting fills the
+        // width of the safe area from its top.
+        if (!layout.landscape) {
+          expect(layout.doneMatRect.top, closeTo(layout.safeRect.top, 0.01));
+          expect(
+            layout.doneMatRect.width,
+            closeTo(layout.safeRect.width, 0.01),
+          );
+        }
         // Each quarter, near its outer corner: what was
         // cut away for the square of play is there.
         final corners = await coloursAt(tester, <Offset>[
@@ -142,8 +150,15 @@ void main() {
         await placeFirstHome(tester);
         await settleFinish(tester);
         final layout = liveLayout(tester);
-        final whole = _wholeOnScreen(layout, 80, 160);
+        final whole = _wholeOnScreen(tester);
         expect(whole.height / whole.width, closeTo(2, 0.02));
+        // Round 13: a tall painting is as tall as the
+        // room left above the story lets it be, and
+        // never cut.
+        final safe = layout.safeRect.inflate(0.01);
+        expect(safe.contains(layout.doneMatRect.topLeft), isTrue);
+        expect(safe.contains(layout.doneMatRect.bottomRight), isTrue);
+        expect(layout.doneMatRect.overlaps(layout.storyRect), isFalse);
         final bands = await coloursAt(tester, <Offset>[
           for (var i = 0; i < 4; i++) _at(whole, 0.5, (i + 0.5) / 4),
         ]);
@@ -205,5 +220,37 @@ void main() {
       expect(boardPainter(tester).whole, 0);
       expect(boardOf(tester).placedCount, 0);
     });
+  });
+
+  // Round 13: the board opens into the whole painting on
+  // its way to the top (upright) or the left column (on
+  // its side); at no frame does it reach past the safe
+  // area, and it comes to rest on the layout's place.
+  group('VWP-03 on its way', () {
+    for (final device in const <Device>[a23Portrait, a23Landscape]) {
+      testWidgets('VWP-03 ${device.name}: frame by frame the painting stays '
+          'inside the safe area and rests where the layout says', (
+        tester,
+      ) async {
+        await pumpVintage(tester, device: device, save: almostSolved(3));
+        await placeFirstHome(tester);
+        final safe = liveLayout(tester).safeRect.inflate(1);
+        for (var step = 0; step < 90; step++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          final mat = boardPainter(tester).matOnScreen;
+          expect(
+            safe.contains(mat.topLeft) && safe.contains(mat.bottomRight),
+            isTrue,
+            reason: 'frame $step: $mat in $safe',
+          );
+        }
+        await settleFinish(tester);
+        expectRectNear(
+          boardPainter(tester).matOnScreen,
+          liveLayout(tester).doneMatRect,
+          reason: 'at rest',
+        );
+      });
+    }
   });
 }

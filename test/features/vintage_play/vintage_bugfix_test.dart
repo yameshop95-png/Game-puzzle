@@ -28,11 +28,10 @@ import 'vintage_test_harness.dart';
 const _hint = ValueKey<String>('vintage-hint-button');
 const _preview = ValueKey<String>('vintage-preview-button');
 
-/// The top bar's Restart button: it opens the small
-/// box ("Start this puzzle again?", "Keep playing",
-/// "Restart", "Settings") that took the
-/// menu's place on 23/12.
-const _menu = ValueKey<String>('vintage-restart-button');
+/// The top bar's one key (round 13): it opens the menu
+/// ("Back to Home", "Keep Playing", "Restart",
+/// "Settings"; "Restart" asks first).
+const _menu = menuKey;
 const _skip = 'Skip \u203A';
 
 Finder _timeLine() => find.bySemanticsLabel(RegExp(r'^Time played '));
@@ -151,9 +150,7 @@ void main() {
       // A restart in the middle of a game: the game
       // never stopped.
       await placeFirstHome(tester);
-      await tester.tap(find.byKey(_menu));
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(find.byKey(const ValueKey('vintage-menu-restart-yes')));
+      await restartFromMenu(tester);
       await frames(tester, 500);
       expect(playing, <bool>[false, true]);
       await solveByTaps(tester);
@@ -183,21 +180,21 @@ void main() {
         expect(before.where((l) => l.startsWith('Empty cell')), hasLength(8));
         expect(before, contains('Hint, 3 left'));
         expect(before, contains('Preview'));
-        expect(before, contains('Back'));
-        expect(before, contains('Restart'));
+        expect(before, contains('Menu'));
 
         await tester.tap(find.byKey(_menu));
         await tester.pump(const Duration(milliseconds: 300));
         final open = spokenLabels(tester);
         expect(open.where(ofTheGame), isEmpty);
         expect(open, contains('Close'));
-        // The box: the question and its three rows; Back
-        // lies under it with the rest of the game.
-        expect(open, contains('Start this puzzle again?'));
-        expect(open, contains('Keep playing'));
+        // The box: its name and its four rows; the game
+        // lies under it.
+        expect(open, contains('Menu'));
+        expect(open, contains('Back to Home'));
+        expect(open, contains('Keep Playing'));
+        expect(open, contains('Restart'));
         expect(open.where((l) => l == 'Settings'), hasLength(1));
         expect(open, isNot(contains('Play again')));
-        expect(open, isNot(contains('Back')));
         expect(open, isNot(contains('Back to themes')));
         expect(open.where((l) => l.startsWith('Sound')), isEmpty);
 
@@ -260,7 +257,7 @@ void main() {
         await tester.tap(find.byKey(_menu));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-restart')),
           findsOneWidget,
         );
         final touch = await tester.startGesture(entry.value);
@@ -273,7 +270,7 @@ void main() {
         await touch.up();
         await frames(tester, 400);
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-restart')),
           findsNothing,
           reason: '${entry.key}: the menu closes',
         );

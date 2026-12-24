@@ -3,9 +3,15 @@
 /// when the last piece is in.
 ///
 /// James's rule (22 Dec 2026): at 100% ONLY the story
-/// shows. No buttons, no time. The panel has a pinned
-/// head (pieces, the painting's name, artist and
-/// year) and the story scrolls under it. A small
+/// shows. No buttons, no time. The panel's head
+/// (pieces, the painting's name, artist and year) is
+/// the start of the story's scrolling content: it
+/// scrolls up with the story and comes back when the
+/// story is pulled back to its start, upright and on
+/// its side, for every name (chat, 24 Dec 2026, 12:50
+/// PM: "Cho cuộn theo truyện"; 1:32 PM: "cuộn lên hết
+/// luôn cả ngang dọc", "Cả tên ngắn tên dài luôn cho
+/// gọn"; until then the head stayed put). A small
 /// "Skip" key is at the foot from the start (chat, 24
 /// Dec 2026: no wait before it); after a short beat a
 /// copper chevron nods to say there is more to read. When the player has pulled the story to its
@@ -34,6 +40,7 @@ import 'package:flutter/widgets.dart';
 import '../../theme/vintage_palette.dart';
 import 'vintage_buttons.dart';
 import 'vintage_icons.dart';
+import 'vintage_layout.dart';
 import 'vintage_text_measure.dart';
 
 class VintageStoryPanel extends StatefulWidget {
@@ -52,6 +59,8 @@ class VintageStoryPanel extends StatefulWidget {
     this.revealAtOnce = false,
     this.reduceMotion = false,
     this.chromeTextScaleCap = 1.35,
+    this.onHeadShift,
+    this.largeTablet = false,
   });
 
   final VintagePalette palette;
@@ -72,7 +81,8 @@ class VintageStoryPanel extends StatefulWidget {
   final String timePlayed;
 
   /// Portrait sets the story a little larger (17 on a
-  /// line of 1.55) than landscape (16 on 1.5).
+  /// line of 1.55; more on a large tablet, see
+  /// [storySizeFor]) than landscape (16 on 1.5).
   final bool portrait;
 
   final VoidCallback? onNextPainting;
@@ -93,6 +103,53 @@ class VintageStoryPanel extends StatefulWidget {
   /// screen at the largest text size they still leave
   /// the story room to be read.
   final double chromeTextScaleCap;
+
+  /// How far the head has scrolled up with the story,
+  /// told as it changes; 0 at the story's start. The
+  /// screen moves the count badge, which rests on the
+  /// head's corner, by as much (round 13).
+  final ValueChanged<double>? onHeadShift;
+
+  /// The screen is a large tablet (see
+  /// [VintageLayout.largeTablet]): on its side the
+  /// story's text is 21, not 16 (see [storySizeFor]).
+  final bool largeTablet;
+
+  /// The story's size, before the system text size: 17
+  /// upright, 16 on its side, as drawn. On a tablet held
+  /// upright a wide panel's lines would run to 90 or
+  /// 100 letters, so there the story grows with the
+  /// panel's width, up to 21, to keep about 75 letters a
+  /// line or fewer (chat, 24 Dec 2026, 7:28 PM: "Làm cả
+  /// hai"; on the large tablet held upright 17 becomes
+  /// 21). On its side a large tablet's story is 21 too
+  /// ([largeTablet]; chat, 24 Dec 2026, 10:40 PM: "21 cho
+  /// tablet lớn"), where its panel is about 600 wide
+  /// and a line holds about 55 letters. Phones keep 17
+  /// and 16, and so does the small tablet on its side.
+  /// [panelWidth] is the panel's inner width.
+  static double storySizeFor({
+    required bool portrait,
+    required bool tablet,
+    required double panelWidth,
+    bool largeTablet = false,
+  }) {
+    final base = portrait ? 17.0 : 16.0;
+    if (!portrait) return largeTablet ? 21.0 : base;
+    if (!tablet) return base;
+    // The story's own padding is 14 on each side; at
+    // these sizes a line of 36 em holds about 75
+    // letters.
+    final wide = ((panelWidth - 28) / 36).roundToDouble();
+    return wide.clamp(base, 21.0);
+  }
+
+  /// The head's least height: the count badge rests in
+  /// the panel's top right corner, its disc
+  /// [VintageLayout.doneBadgeGap] from the top and the
+  /// right (round 13), and the head reaches 4 below it.
+  static const double headLeast =
+      VintageLayout.doneBadgeGap + VintageLayout.badgeDiameter + 4;
 
   /// The beat before the chevron appears and a pull to
   /// the end can open the foot. Skip does not wait for
@@ -127,6 +184,7 @@ class VintageStoryPanel extends StatefulWidget {
 class _VintageStoryPanelState extends State<VintageStoryPanel>
     with TickerProviderStateMixin {
   final ScrollController _scroll = ScrollController();
+  double _shiftTold = 0;
   Timer? _readyTimer;
   Timer? _footTimer;
   bool _ready = false;
@@ -164,6 +222,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    _scroll.addListener(_tellShift);
     _reveal.addListener(_stickToEnd);
     if (widget.revealAtOnce) {
       _ready = true;
@@ -193,6 +252,19 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     _reveal.dispose();
     _nod.dispose();
     super.dispose();
+  }
+
+  /// Tells the screen how far the head has gone up with
+  /// the story (0 at the story's start).
+  void _tellShift() {
+    var shift = 0.0;
+    if (_scroll.hasClients) {
+      final position = _scroll.position;
+      if (position.hasPixels) shift = math.max(0.0, position.pixels);
+    }
+    if ((shift - _shiftTold).abs() < 0.01) return;
+    _shiftTold = shift;
+    widget.onHeadShift?.call(shift);
   }
 
   void _onScroll() {
@@ -244,7 +316,9 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// scroll position tells no listener, so look again.
   bool _onMetrics(ScrollMetricsNotification notification) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _onScroll();
+      if (!mounted) return;
+      _onScroll();
+      _tellShift();
     });
     WidgetsBinding.instance.scheduleFrame();
     return false;
@@ -291,11 +365,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   @override
   Widget build(BuildContext context) {
     final palette = widget.palette;
-    final storyStyle = TextStyle(
-      fontSize: widget.portrait ? 17 : 16,
-      height: widget.portrait ? 1.55 : 1.5,
-      color: palette.ink,
-    );
+    final tablet = MediaQuery.sizeOf(context).shortestSide >= 600;
     return Semantics(
       container: true,
       // A named group: the head, the story, the time
@@ -325,34 +395,51 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                 // A very short panel (a small phone on
                 // its side): the name keeps to one line.
                 final compact = box.maxHeight < 300;
+                final storyStyle = TextStyle(
+                  fontSize: VintageStoryPanel.storySizeFor(
+                    portrait: widget.portrait,
+                    tablet: tablet,
+                    panelWidth: box.maxWidth,
+                    largeTablet: widget.largeTablet,
+                  ),
+                  height: widget.portrait ? 1.55 : 1.5,
+                  color: palette.ink,
+                );
+                final scaler = MediaQuery.textScalerOf(context);
+                final storyDrawn = scaler.scale(storyStyle.fontSize!);
+                final head = Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Round 13: never shorter than the badge
+                    // at rest in the corner, so the story
+                    // never runs under it.
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minHeight: VintageStoryPanel.headLeast,
+                      ),
+                      child: _chrome(
+                        _head(
+                          palette,
+                          compact: compact,
+                          storyDrawn: storyDrawn,
+                          storySize: storyStyle.fontSize!,
+                        ),
+                      ),
+                    ),
+                    Container(height: 1, color: palette.line),
+                  ],
+                );
                 return CustomMultiChildLayout(
                   delegate: _PanelLayout(minBody: 64),
                   children: [
                     LayoutId(
-                      id: _PanelSlot.head,
-                      // Scrolls only when the head, with the
-                      // painting's whole name, is taller than
-                      // the room left above the story (a small
-                      // phone on its side at a large text
-                      // size): every line of the name can
-                      // then be brought into view, none is
-                      // cut off.
-                      child: SingleChildScrollView(
-                        key: const ValueKey('vintage-story-head'),
-                        physics: const ClampingScrollPhysics(),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _chrome(_head(palette, compact: compact)),
-                            Container(height: 1, color: palette.line),
-                          ],
-                        ),
-                      ),
-                    ),
-                    LayoutId(
                       id: _PanelSlot.body,
-                      child: _body(palette, storyStyle),
+                      // The head is the start of the story's
+                      // scrolling content, so the whole name,
+                      // however long, can always be brought
+                      // into view, and only one thing scrolls.
+                      child: _body(palette, storyStyle, head: head),
                     ),
                     LayoutId(
                       id: _PanelSlot.foot,
@@ -381,48 +468,92 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     height: 1.12,
   );
 
-  /// The size of a long name in the head: one that
-  /// does not fit on two lines at 17. 15 is 12% under
-  /// 17 (chat, 24 Dec 2026, 10:43 AM: "tên dài thì thu
-  /// nhỏ lại 10%-15%"); here alone the name may be
-  /// under 17, as the name shows only here once the
-  /// painting is done.
-  static const double longTitleSize = 15;
+  /// The least size of the name in the head: 18, which
+  /// is 14% under the mock's 21 (chat, 24 Dec 2026,
+  /// 10:43 AM: "tên dài thì thu nhỏ lại 10%-15%"). Round
+  /// 13 (chat, 12:01 PM: "Tên chủ đề mà nhỏ hơn chữ đọc
+  /// truyện nhìn có mất cân đôi k"): the name is never
+  /// smaller than the story under it, so not 15 any
+  /// more, and never under the 17 of the play screen.
+  static const double leastTitleSize = 18;
 
   /// The name's size in the head. The name is always
   /// shown whole (chat, 24 Dec 2026, answer 2 to the
   /// review of 435577e): at the mock's 21 when it fits
   /// on [lines] lines (two, or one on a very short
-  /// panel), smaller down to 17 to keep to them. A name
-  /// that needs more than two lines at 17 is drawn at
-  /// [longTitleSize] on as many lines as it needs. The
-  /// head then takes the room from the story's scroll
-  /// part, never from the name.
+  /// panel), smaller down to [leastTitleSize] to keep to
+  /// them; a name that needs more lines than that at 18
+  /// stays at 18 on as many lines as it needs. The head
+  /// then takes the room from the story's scroll part,
+  /// never from the name.
+  ///
+  /// [storyDrawn] is the story text's size as drawn
+  /// (after the system text size). The name, drawn
+  /// with [scaler], is never drawn smaller than that,
+  /// also where [scaler] stops growing at the chrome's
+  /// cap and the story does not.
+  ///
+  /// [storySize] is the story's own size (see
+  /// [VintageStoryPanel.storySizeFor]). Where the story
+  /// is larger than the phone's 17 (a large tablet,
+  /// upright or on its side), 21 and 18 grow with it in
+  /// the same proportion: 26 and 22 over a story of 21,
+  /// as on the album's draft page (round 13).
   static double titleSizeFor(
     String title, {
     required double maxWidth,
     required TextScaler scaler,
     required int lines,
     TextStyle base = const TextStyle(),
+    bool bold = false,
+    double storyDrawn = 0,
+    double storySize = 17,
   }) {
-    if (maxWidth <= 0) return 17;
-    for (var size = 21.0; size > 17; size -= 1) {
-      // Measured on the style it is drawn with.
-      final m = VintageTextMeasure.of(
-        title,
-        base.merge(titleStyle(size)),
-        scaler: scaler,
-        maxWidth: maxWidth,
-      );
-      if (m.lines <= lines) return size;
-    }
-    final at17 = VintageTextMeasure.of(
+    final grow = storySize > 17 ? storySize / 17 : 1.0;
+    final largest = (21 * grow).roundToDouble();
+    final leastSize = (leastTitleSize * grow).roundToDouble();
+    final perPoint = scaler.scale(leastSize) / leastSize;
+    final floor = perPoint <= 0 ? 0.0 : storyDrawn / perPoint;
+    final least = math.max(leastSize, floor);
+    if (maxWidth <= 0) return least;
+    // Measured on the style it is drawn with.
+    int linesAt(double size) => VintageTextMeasure.of(
       title,
-      base.merge(titleStyle(17)),
+      VintageTextMeasure.drawn(base, titleStyle(size), bold: bold),
       scaler: scaler,
       maxWidth: maxWidth,
-    );
-    return at17.lines > 2 ? longTitleSize : 17;
+    ).lines;
+    // Every word on a line of its own, never broken in
+    // the middle (review of the local round 13 build,
+    // section 3: "Westminster Palace" was drawn
+    // "Westminste / r Palace" at 21 where it fits whole
+    // at 18). A word as wide as the line to the pixel
+    // would still be broken by rounding: keep one clear.
+    bool wordsFit(double size) {
+      for (final word in title.split(RegExp(r'\s+'))) {
+        if (word.isEmpty) continue;
+        final single = VintageTextMeasure.of(
+          word,
+          VintageTextMeasure.drawn(base, titleStyle(size), bold: bold),
+          scaler: scaler,
+          maxLines: 1,
+        );
+        if (single.width > maxWidth - 1) return false;
+      }
+      return true;
+    }
+
+    // The largest size, down to [least], at which the name
+    // keeps to [lines] lines with every word whole.
+    for (var size = largest; size >= least; size -= 1) {
+      if (linesAt(size) <= lines && wordsFit(size)) return size;
+    }
+    // A word too wide for the line even at [least]: as
+    // before, the largest size that keeps to [lines].
+    for (var size = largest; size > least; size -= 1) {
+      if (linesAt(size) <= lines) return size;
+    }
+    return least;
   }
 
   Widget _chrome(Widget child) => MediaQuery.withClampedTextScaling(
@@ -430,9 +561,14 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     child: child,
   );
 
-  /// Pinned head. Its right side stays clear for the
+  /// The head. Its right side stays clear for the
   /// count badge, which comes to rest there.
-  Widget _head(VintagePalette palette, {required bool compact}) {
+  Widget _head(
+    VintagePalette palette, {
+    required bool compact,
+    required double storyDrawn,
+    required double storySize,
+  }) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 82, 8),
       child: Column(
@@ -461,6 +597,9 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                   scaler: MediaQuery.textScalerOf(context),
                   lines: compact ? 1 : 2,
                   base: DefaultTextStyle.of(context).style,
+                  bold: MediaQuery.boldTextOf(context),
+                  storyDrawn: storyDrawn,
+                  storySize: storySize,
                 );
                 return Text(
                   widget.title,
@@ -484,7 +623,11 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     );
   }
 
-  Widget _body(VintagePalette palette, TextStyle storyStyle) {
+  Widget _body(
+    VintagePalette palette,
+    TextStyle storyStyle, {
+    required Widget head,
+  }) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = constraints.maxHeight;
@@ -540,7 +683,19 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                     ),
                     child: Align(
                       alignment: Alignment.topCenter,
-                      child: content,
+                      // The head is the start of the story's
+                      // scrolling content (round 13).
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          KeyedSubtree(
+                            key: const ValueKey('vintage-story-head'),
+                            child: head,
+                          ),
+                          content,
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -741,17 +896,15 @@ class _RenderSpotShield extends RenderProxyBox {
   }
 }
 
-enum _PanelSlot { head, body, foot }
+enum _PanelSlot { body, foot }
 
-/// Head on top, buttons at the foot, the story in
-/// between. The foot and the head take the height
-/// they need — the foot (the three buttons) first, up
-/// to what leaves the story [minBody], then the head up
-/// to what is left after that — and the story takes the
-/// rest. On a phone the mock
-/// was drawn for there is room for all of it; on a
-/// very small screen at a large text size nothing
-/// overflows: the head and the foot scroll instead.
+/// The story (with the head at its start) on top, the
+/// buttons at the foot. The foot takes the height it
+/// needs, up to what leaves the story [minBody], and
+/// the story takes the rest. On a phone the mock was
+/// drawn for there is room for all of it; on a very
+/// small screen at a large text size nothing
+/// overflows: the foot scrolls instead.
 class _PanelLayout extends MultiChildLayoutDelegate {
   _PanelLayout({required this.minBody});
 
@@ -762,7 +915,7 @@ class _PanelLayout extends MultiChildLayoutDelegate {
     final width = size.width;
     // The buttons come first: they are never squeezed
     // out by a long name (review of 66dd10f, PR205-01);
-    // the story under the head keeps at least [minBody].
+    // the story keeps at least [minBody].
     final foot = layoutChild(
       _PanelSlot.foot,
       BoxConstraints(
@@ -772,26 +925,14 @@ class _PanelLayout extends MultiChildLayoutDelegate {
       ),
     );
     positionChild(_PanelSlot.foot, Offset(0, size.height - foot.height));
-    // The head, with the painting's whole name, takes
-    // what is left above the story; a head taller than
-    // that scrolls.
-    final head = layoutChild(
-      _PanelSlot.head,
-      BoxConstraints(
-        minWidth: width,
-        maxWidth: width,
-        maxHeight: math.max(0, size.height - foot.height - minBody),
-      ),
-    );
-    positionChild(_PanelSlot.head, Offset.zero);
     layoutChild(
       _PanelSlot.body,
       BoxConstraints.tightFor(
         width: width,
-        height: math.max(0, size.height - head.height - foot.height),
+        height: math.max(0, size.height - foot.height),
       ),
     );
-    positionChild(_PanelSlot.body, Offset(0, head.height));
+    positionChild(_PanelSlot.body, Offset.zero);
   }
 
   @override

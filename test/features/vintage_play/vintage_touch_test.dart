@@ -77,7 +77,7 @@ void main() {
         final board = boardOf(tester);
         // The painter and the pointer machine read the
         // same layout object as this test.
-        expect(layout, layoutFor(device, 3));
+        expect(layout, layoutFor(device, 3, wholeAspect: testPictureAspect));
         expect(trayPainter(tester).layout, same(layout));
         var corner = 0;
         for (var row = 0; row < 3; row++) {

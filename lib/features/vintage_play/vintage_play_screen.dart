@@ -13,29 +13,33 @@
 /// What it is, in the mock's words:
 ///
 /// * Plain cream background. No AppBar.
-/// * Landscape: a round Back button at the top left
-///   and the Restart button under it (the top bar the
-///   players chose on 23/12, in place of the mock's
-///   menu button); under them the painting's name, a small brass
-///   ornament, the theme and the number of pieces; the
-///   board in the middle on a paper mat; on the right
-///   Preview, the brass count badge and Hint above a
-///   two-column wooden tray that scrolls up and down.
-/// * Portrait: the name centred at the top between a
-///   small Back button at the top left and a small
-///   Restart button at the top right; the board;
-///   a row of Preview, badge, Hint; a one-row tray
-///   that scrolls sideways, with two arrow keys and a
-///   thin scroll bar.
-/// * Restart opens a small box: "Start this puzzle
-///   again?", then "Keep playing", "Restart" and
-///   "Settings" (the Sound sheet), so a stray touch
-///   on it loses nothing. Back leaves the game, which
-///   stays saved.
-/// * At 100% the screen itself finishes: the tray
-///   slides away, the painting moves aside and the
+/// * Landscape: one round menu key (three lines) at
+///   the top left (round 13, chat 24 Dec 2026: "Cỡ 17
+///   3 gạch", in place of the Back and Restart buttons
+///   chosen on 23/12); under it the painting's name, a
+///   small brass ornament, the theme and the number of
+///   pieces; the board in the middle on a paper mat; on
+///   the right Preview, the brass count badge and Hint
+///   above a two-column wooden tray that scrolls up and
+///   down.
+/// * Portrait: the menu key at the top left and the
+///   name centred at the top; the board; a row of
+///   Preview, badge, Hint; a one-row tray that scrolls
+///   sideways, with two arrow keys and a thin scroll
+///   bar.
+/// * The menu key opens a small box: "Back to Home",
+///   "Keep Playing", "Restart" and "Settings". Back to
+///   Home leaves the game, which stays saved; Restart
+///   asks "Start this puzzle again?" first, so a stray
+///   touch loses nothing; Settings shows Sound, Theme
+///   and Keep screen on, as before.
+/// * At 100% the screen itself finishes: the tray and
+///   the top keys go, the whole painting rises to the
+///   top (on its side, into the left column) and the
 ///   story panel comes in (see
-///   `vintage_story_panel.dart`).
+///   `vintage_story_panel.dart`). Its three buttons are
+///   the way on; the system Back leaves, losing
+///   nothing.
 /// * No timer is ever shown while playing (see
 ///   `vintage_play_clock.dart`).
 ///
@@ -71,7 +75,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart' show VelocityTracker;
+import 'package:flutter/gestures.dart' show VelocityTracker, kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart' show FrictionSimulation, Tolerance;
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -122,6 +126,12 @@ class VintagePlayScreen extends StatefulWidget {
     this.onKeepScreenOnChanged,
     this.clockSource,
   });
+
+  /// How long the menu's box stays shut after it has
+  /// opened, changed what it shows or closed, counted
+  /// from the last touch on it: a double-tap time, as
+  /// for the spot where Skip was.
+  static const Duration menuSwapQuiet = kDoubleTapTimeout;
 
   /// Hints in one game (Paul's decision recorded in
   /// PLAY-1: three per game).
@@ -225,6 +235,7 @@ class VintagePlayScreen extends StatefulWidget {
   /// the display follows at once. No
   /// [onKeepScreenOnChanged] leaves the row out.
   final bool keepScreenOn;
+
   final ValueChanged<bool>? onKeepScreenOnChanged;
 
   /// A monotonic time source for the clock (tests).
@@ -322,6 +333,21 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// question every time.
   bool _menuSettings = false;
 
+  /// Restart was pressed in the menu, and the box asks
+  /// "Start this puzzle again?".
+  bool _menuConfirm = false;
+
+  /// The box has just changed what it shows in place
+  /// (the menu became the question, or the Settings):
+  /// its rows moved under the finger, so a second tap
+  /// of a double tap would land on whatever row is now
+  /// there, and "Restart" in the question would wipe
+  /// the game (review of the local round 13 build,
+  /// item 1.1). The box takes no touch until none has
+  /// come for [menuSwapQuiet].
+  bool _menuShielded = false;
+  Timer? _menuShieldTimer;
+
   // The pointer machine (PLAY-1 §2.6 and §2.12): at
   // most one pointer is tracked, and what it is doing
   // is decided once.
@@ -387,6 +413,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   );
   double _shownFrom = 0;
   double _shownTo = 0;
+
+  /// How far the story panel's head has scrolled up
+  /// with the story (round 13: on a screen on its side,
+  /// with a long name). The count badge rests on the
+  /// head's corner and goes up with it.
+  final ValueNotifier<double> _headShift = ValueNotifier<double>(0);
 
   /// The finish, on one clock: the screen rearranges
   /// (0-900 ms), and from 650 ms the badge's 1.8 s
@@ -489,6 +521,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   @override
   void dispose() {
+    _menuShieldTimer?.cancel();
     // Leaving the screen is a save point (it catches
     // the clock). After a solve it is skipped.
     _enqueueSavePoint();
@@ -501,6 +534,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _motion.dispose();
     _closeRun.dispose();
     _countRun.dispose();
+    _headShift.dispose();
     _end.dispose();
     _trayMotion.dispose();
     super.dispose();
@@ -783,6 +817,51 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// piece, the target outline and the drop.
   Offset _liftedCentre(VintageLayout layout, Offset finger) =>
       vintageDragCentre(finger, bodyBottom: layout.bodyRect.bottom);
+
+  /// Where the board's mat is drawn on the way to the
+  /// finish: from its place in play ([move] 0) to the
+  /// finished painting's place. The painter draws the
+  /// mat at one scale. While the square opens out into
+  /// the whole painting ([whole], round 12) that scale
+  /// changes with it, so that the mat as drawn always
+  /// fits [VintageLayout.doneMatRect], in its middle,
+  /// and fills it once the painting is whole: a wide
+  /// painting grows to the full width as it opens, with
+  /// nothing jumping.
+  Rect _matOnTheWay(VintageLayout layout, double move, double whole) {
+    final mat = layout.matRect;
+    final done = layout.doneMatRect;
+    final picture = _uiImage;
+    if (mat.isEmpty || done.isEmpty) return Rect.lerp(mat, done, move)!;
+    final open = picture == null ? 0.0 : whole.clamp(0.0, 1.0);
+    const seams = VintageBoardPainter.seamsGoneAt;
+    final widen = ((open - seams) / (1 - seams)).clamp(0.0, 1.0);
+    const pad = VintageLayout.matPadding;
+    final board = layout.boardRect.size;
+    final full = picture == null
+        ? Offset.zero & board
+        : VintageBoardPainter.wholeIn(
+            board,
+            picture.width.toDouble(),
+            picture.height.toDouble(),
+          );
+    // The mat as the painter draws it now, in its own
+    // units (as in [VintageBoardPainter.paint]).
+    final local = Rect.lerp(
+      Offset.zero & mat.size,
+      full.shift(const Offset(pad, pad)).inflate(pad),
+      widen,
+    )!;
+    if (local.isEmpty) return Rect.lerp(mat, done, move)!;
+    final scale = min(done.width / local.width, done.height / local.height);
+    final target = Rect.fromLTWH(
+      done.center.dx - local.center.dx * scale,
+      done.center.dy - local.center.dy * scale,
+      mat.width * scale,
+      mat.height * scale,
+    );
+    return Rect.lerp(mat, target, move)!;
+  }
 
   void _beginDrag(
     VintageLayout layout,
@@ -1386,6 +1465,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _boardVersion++;
       _game++;
       _completed = false;
+      _headShift.value = 0;
       _solvedFired = false;
       _finaleCountDone = false;
       _hintsLeft = VintagePlayScreen.hintsPerGame;
@@ -1398,6 +1478,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _showPreview = false;
       _menuOpen = false;
       _menuSettings = false;
+      _menuConfirm = false;
+      _endMenuShield();
       _shownFrom = 0;
       _shownTo = 0;
     });
@@ -1434,26 +1516,68 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   void _openMenu() {
-    if (_menuOpen) return;
+    // Never over a finished game: a finger held on the
+    // key while another places the last piece would
+    // otherwise open the box over the story (review of
+    // the play logic of the local round 13 build, A.3).
+    if (_menuOpen || _completed) return;
     // A finger still on a piece lets go of it.
     _trayMotion.stop();
     _returnHeld();
     setState(() {
       _menuOpen = true;
       _menuSettings = false;
+      _menuConfirm = false;
       _showPreview = false;
       _releasePointer();
+      _menuShielded = true;
     });
+    _quietMenuShield();
     _syncMenuHold();
   }
 
+  /// Closes the box. For a double-tap time after, until
+  /// no touch has come for [VintagePlayScreen.menuSwapQuiet],
+  /// the screen takes no touch: the second tap of a
+  /// double tap on "Keep Playing" or "Done" would
+  /// otherwise land on the board and place the piece
+  /// picked before (review of the play logic, A.4).
   void _closeMenu() {
     if (!_menuOpen) return;
     setState(() {
       _menuOpen = false;
       _menuSettings = false;
+      _menuConfirm = false;
+      _menuShielded = true;
     });
+    _quietMenuShield();
     _syncMenuHold();
+  }
+
+  /// The box changes what it shows: [change] makes the
+  /// new state, and the box stays shut to touches
+  /// until none has come for [VintagePlayScreen.menuSwapQuiet].
+  void _swapMenu(VoidCallback change) {
+    setState(() {
+      change();
+      _menuShielded = true;
+    });
+    _quietMenuShield();
+  }
+
+  /// A touch came on the shut box (or it has just
+  /// shut): it opens again only after a quiet spell.
+  void _quietMenuShield() {
+    _menuShieldTimer?.cancel();
+    _menuShieldTimer = Timer(VintagePlayScreen.menuSwapQuiet, () {
+      if (mounted) setState(() => _menuShielded = false);
+    });
+  }
+
+  void _endMenuShield() {
+    _menuShieldTimer?.cancel();
+    _menuShieldTimer = null;
+    _menuShielded = false;
   }
 
   /// Whether the box has a Settings to show.
@@ -1479,17 +1603,24 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     double height,
     TextScaler scaler,
     TextStyle base,
+    bool bold,
     double width,
   })?
   _nameNeed;
 
-  double _landscapeNameWidth(double height, TextScaler scaler, TextStyle base) {
+  double _landscapeNameWidth(
+    double height,
+    TextScaler scaler,
+    TextStyle base,
+    bool bold,
+  ) {
     final kept = _nameNeed;
     if (kept != null &&
         kept.title == _title &&
         kept.height == height &&
         kept.scaler == scaler &&
-        kept.base == base) {
+        kept.base == base &&
+        kept.bold == bold) {
       return kept.width;
     }
     final width = _LandscapeName.neededWidth(
@@ -1497,12 +1628,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       scaler,
       height,
       base: base,
+      bold: bold,
     );
     _nameNeed = (
       title: _title,
       height: height,
       scaler: scaler,
       base: base,
+      bold: bold,
       width: width,
     );
     return width;
@@ -1531,6 +1664,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         body: LayoutBuilder(
           builder: (context, constraints) {
             final nameStyle = DefaultTextStyle.of(context).style;
+            final nameBold = media.boldText;
             final nameScaler = media.textScaler.clamp(
               maxScaleFactor: VintagePlayScreen.chromeTextScaleCap,
             );
@@ -1543,6 +1677,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               insetBottom: media.padding.bottom,
               labelScale: chromeScale,
               aspect: _boardAspect ?? 1,
+              // The finished painting takes the whole
+              // picture's shape (round 12).
+              wholeAspect: _uiImage == null || _uiImage!.height <= 0
+                  ? null
+                  : _uiImage!.width / _uiImage!.height,
               // A long name takes more lines, from the
               // room above the board; at 17 and still
               // too long, from the board (as far as
@@ -1555,6 +1694,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 ),
                 width: width,
                 base: nameStyle,
+                bold: nameBold,
                 scaler: nameScaler,
               ),
               portraitNameLeast: (width) => _PortraitName.leastHeight(
@@ -1565,12 +1705,13 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 ),
                 width: width,
                 base: nameStyle,
+                bold: nameBold,
                 scaler: nameScaler,
               ),
               // On its side the name needs a column wide
               // enough for it at 17.
               landscapeNameWidth: (height) =>
-                  _landscapeNameWidth(height, nameScaler, nameStyle),
+                  _landscapeNameWidth(height, nameScaler, nameStyle, nameBold),
             );
             // A new screen size (a rotation): what was
             // gliding is where it belongs at once.
@@ -1646,7 +1787,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               .clamp(0.0, 1.0)
         : 0.0;
 
-    final matNow = Rect.lerp(layout.matRect, layout.doneMatRect, move)!;
+    final matNow = _matOnTheWay(layout, move, whole);
     final badgeCentre = Offset.lerp(
       layout.badgeCenter,
       layout.doneBadgeCenter,
@@ -1813,36 +1954,36 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               ),
             ),
           ),
-        // The top bar: Back and Restart, 48 in
-        // landscape, 40 (touch 48) in portrait. Back
-        // leaves the game (it is saved on the way out);
-        // Restart only opens the box.
-        _centred(
-          'back',
-          layout.backRect.center,
-          VintageRoundButton(
-            key: const ValueKey('vintage-back-button'),
-            palette: palette,
-            glyph: VintageGlyph.back,
-            glyphSize: layout.landscape ? 26 : 24,
-            diameter: layout.backRect.width,
-            semanticsLabel: 'Back',
-            onPressed: _backToThemes,
+        // The top bar: one menu key, three lines, 48 in
+        // landscape, 40 (touch 48) in portrait (chat,
+        // 24 Dec 2026: "Cỡ 17 3 gạch", in place of Back
+        // and Restart). Once the painting is done there
+        // is no top bar at all (the same chat: the two
+        // icons go): it leaves with the tray, and the
+        // story's own buttons and Android's Back lead on.
+        if (controlsAlpha > 0)
+          _centred(
+            'menu',
+            layout.backRect.center,
+            ExcludeSemantics(
+              excluding: _completed,
+              child: IgnorePointer(
+                ignoring: _completed,
+                child: Opacity(
+                  opacity: controlsAlpha,
+                  child: VintageRoundButton(
+                    key: const ValueKey('vintage-menu-button'),
+                    palette: palette,
+                    glyph: VintageGlyph.menuLines,
+                    glyphSize: layout.landscape ? 26 : 24,
+                    diameter: layout.backRect.width,
+                    semanticsLabel: 'Menu',
+                    onPressed: _menuOpen ? _closeMenu : _openMenu,
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
-        _centred(
-          'restart',
-          layout.restartRect.center,
-          VintageRoundButton(
-            key: const ValueKey('vintage-restart-button'),
-            palette: palette,
-            glyph: VintageGlyph.restart,
-            glyphSize: layout.landscape ? 26 : 24,
-            diameter: layout.restartRect.width,
-            semanticsLabel: 'Restart',
-            onPressed: _menuOpen ? _closeMenu : _openMenu,
-          ),
-        ),
         // Preview and Hint, each with its label.
         if (controlsAlpha > 0) ...[
           _centred(
@@ -1949,31 +2090,85 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   onNextPainting: widget.onNextPainting,
                   onBackToThemes: _backToThemes,
                   onPlayAgain: _restart,
+                  onHeadShift: (shift) => _headShift.value = shift,
+                  largeTablet: layout.largeTablet,
                 ),
               ),
             ),
           ),
         // The count badge: above the story, because it
-        // comes to rest on the panel's corner.
-        Positioned(
+        // comes to rest on the panel's corner. Where the
+        // head scrolls with the story (round 13) the badge
+        // goes up with it, and is cut where the panel's
+        // border is, as the story is.
+        Positioned.fill(
           key: const ValueKey('vintage-layer-badge'),
-          left: badgeCentre.dx - 32 - VintageCountBadge.bleed,
-          top: badgeCentre.dy - 32 - VintageCountBadge.bleed,
-          child: IgnorePointer(
-            // The count runs on its own: the badge alone
-            // is rebuilt for it, not the screen.
-            child: AnimatedBuilder(
-              animation: _countRun,
-              builder: (context, _) => VintageCountBadge(
-                key: const ValueKey('vintage-count-badge'),
-                shown: _shown,
-                total: pieces,
-                finish: finale,
-              ),
-            ),
+          child: ValueListenableBuilder<double>(
+            valueListenable: _headShift,
+            builder: (context, shift, _) {
+              final badge = IgnorePointer(
+                // The count runs on its own: the badge alone
+                // is rebuilt for it, not the screen.
+                child: AnimatedBuilder(
+                  animation: _countRun,
+                  builder: (context, _) => VintageCountBadge(
+                    key: const ValueKey('vintage-count-badge'),
+                    shown: _shown,
+                    total: pieces,
+                    finish: finale,
+                  ),
+                ),
+              );
+              const reach = 32 + VintageCountBadge.bleed;
+              if (shift <= 0 || !_completed) {
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: badgeCentre.dx - reach,
+                      top: badgeCentre.dy - reach,
+                      child: badge,
+                    ),
+                  ],
+                );
+              }
+              final inside = layout.storyRect.deflate(1.5);
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fromRect(
+                    rect: inside,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16.5),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Positioned(
+                            left: badgeCentre.dx - reach - inside.left,
+                            top: badgeCentre.dy - reach - shift - inside.top,
+                            child: badge,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         if (_menuOpen) ..._menuLayer(layout, palette),
+        // Just after the box has closed: touches wait for
+        // the quiet spell ([_closeMenu]).
+        if (!_menuOpen && _menuShielded)
+          Positioned.fill(
+            key: const ValueKey('vintage-layer-menu-after'),
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => _quietMenuShield(),
+              child: const AbsorbPointer(child: SizedBox.expand()),
+            ),
+          ),
       ],
     );
   }
@@ -2126,30 +2321,33 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
   }
 
-  /// The Restart box: a small box under the Restart
-  /// button, over a layer that closes it on a touch
-  /// outside. As chosen in the chat on 23/12 for the
-  /// album draft and asked for here too: the line
-  /// "Start this puzzle again?", then "Keep playing",
-  /// "Restart" and "Settings", in that order. The box
-  /// is the question, so "Restart" starts again at
-  /// once and a stray touch on the Restart button
-  /// loses nothing. "Settings" opens the shell's Sound
-  /// sheet. There is no "Back to themes" row: the top
-  /// bar's Back does that. At 100% the box is the
-  /// same: "Restart" is a new game, as "Play again" in
-  /// the story is, and "Keep playing" only closes it.
-  /// While the box is open the clock is held.
+  /// The menu: a small box under the menu key (beside
+  /// it on a screen on its side), over a layer that
+  /// closes it on a touch outside. Round 13 (chat, 24
+  /// Dec 2026: "Back to Home / Keep Playing / Restart /
+  /// Settings", "settings bên trong vẫn như cũ"):
+  /// "Back to Home" leaves the game, saved; "Keep
+  /// Playing" only closes the box; "Restart" asks
+  /// "Start this puzzle again?" with "Keep Playing"
+  /// (where it stood) and "Restart", so a stray touch
+  /// loses nothing;
+  /// "Settings" shows, in the same box, Sound, Theme
+  /// and Keep screen on, as in round 11. The finished
+  /// screen has no menu. While the box is open the
+  /// clock is held.
   List<Widget> _menuLayer(VintageLayout layout, VintagePalette palette) {
     final settingsShown = _menuSettings && _hasSettings;
-    final label = settingsShown ? 'Settings' : 'Start this puzzle again?';
+    final label = settingsShown
+        ? 'Settings'
+        : _menuConfirm
+        ? 'Start this puzzle again?'
+        : 'Menu';
     // Upright the box hangs under Restart, against the
     // right edge. On its side it stands to the right of
     // the two buttons, from the top: under Restart it
     // would run off a short screen.
-    final top = layout.landscape
-        ? layout.safeRect.top
-        : layout.restartRect.bottom + 4;
+    final key = layout.backRect;
+    final top = layout.landscape ? layout.safeRect.top : key.bottom + 4;
     // The Settings are wider than the question, as in
     // the draft of PR #208, and never run off the
     // screen: a box taller than the room scrolls.
@@ -2177,20 +2375,34 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           ),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: room),
-            child: SingleChildScrollView(
-              key: const ValueKey('vintage-menu-scroll'),
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                key: ValueKey(
-                  settingsShown
-                      ? 'vintage-menu-settings-view'
-                      : 'vintage-menu-ask',
+            // Shut for a double-tap time after the box has
+            // changed what it shows ([_menuShielded]); a
+            // screen reader's actions wait the same short
+            // spell.
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) {
+                if (_menuShielded) _quietMenuShield();
+              },
+              child: AbsorbPointer(
+                key: const ValueKey('vintage-menu-shield'),
+                absorbing: _menuShielded,
+                child: SingleChildScrollView(
+                  key: const ValueKey('vintage-menu-scroll'),
+                  padding: const EdgeInsets.all(6),
+                  child: Column(
+                    key: ValueKey(
+                      settingsShown
+                          ? 'vintage-menu-settings-view'
+                          : 'vintage-menu-ask',
+                    ),
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: settingsShown
+                        ? _settingsRows(palette)
+                        : _menuRows(palette),
+                  ),
                 ),
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: settingsShown
-                    ? _settingsRows(palette)
-                    : _questionRows(palette),
               ),
             ),
           ),
@@ -2216,22 +2428,21 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       // a second press closes the box.
       _centred(
         'menu-close',
-        layout.restartRect.center,
+        key.center,
         VintageRoundButton(
           palette: palette,
-          glyph: VintageGlyph.restart,
+          glyph: VintageGlyph.menuLines,
           glyphSize: layout.landscape ? 26 : 24,
-          diameter: layout.restartRect.width,
+          diameter: key.width,
           semanticsLabel: 'Close',
           onPressed: _closeMenu,
         ),
       ),
       Positioned(
         key: const ValueKey('vintage-layer-menu-sheet'),
-        left: layout.landscape ? layout.restartRect.right + 8 : null,
-        right: layout.landscape
-            ? null
-            : layout.size.width - layout.safeRect.right,
+        // The key is in the top left: upright the box
+        // hangs under it, against the left edge.
+        left: layout.landscape ? key.right + 8 : layout.safeRect.left,
         top: top,
         width: width,
         child: sheet,
@@ -2239,37 +2450,91 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     ];
   }
 
-  /// The box's question and its answers, then
-  /// Settings apart under a stronger line.
-  List<Widget> _questionRows(VintagePalette palette) {
+  /// The menu: "Back to Home", "Keep Playing",
+  /// "Restart", "Settings", in the order of the chat
+  /// (24 Dec 2026, "Em draft cho anh 1 bản", then "Cỡ
+  /// 17 3 gạch"). Restart still asks first. Back to
+  /// Home leaves for the home shelf, the game saved on
+  /// the way out, as Back did.
+  List<Widget> _menuRows(VintagePalette palette) {
+    if (_menuConfirm) {
+      // "Keep Playing" first, where it stood in the menu:
+      // the question takes the place of "Back to Home",
+      // exactly as tall (measured as that row is laid
+      // out, at the same width and text size), so the
+      // rows under it stay where they were. A
+      // mistaken tap on Restart, then a tap where "Keep
+      // Playing" was, keeps the game; with "Restart"
+      // first that spot was the new "Restart" and wiped
+      // it, at every text size (review of the play logic
+      // of the local round 13 build, A.1). The order is
+      // ours: the chat sets none for the question's rows,
+      // and at 5bc1fc4 "Keep playing" came first too.
+      final rows = <Widget>[
+        LayoutBuilder(
+          builder: (context, box) => SizedBox(
+            height: _MenuRow.heightFor(context, 'Back to Home', box.maxWidth),
+            child: _MenuNote(
+              palette: palette,
+              text: 'Start this puzzle again?',
+              oneLine: true,
+            ),
+          ),
+        ),
+        _MenuRow(
+          key: const ValueKey('vintage-menu-restart-no'),
+          palette: palette,
+          label: 'Keep Playing',
+          onPressed: _closeMenu,
+        ),
+        _MenuRow(
+          key: const ValueKey('vintage-menu-restart-yes'),
+          palette: palette,
+          label: 'Restart',
+          onPressed: _restart,
+        ),
+      ];
+      return [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0) Container(height: 1, color: palette.line),
+          rows[i],
+        ],
+      ];
+    }
     final rows = <Widget>[
-      _MenuNote(palette: palette, text: 'Start this puzzle again?'),
       _MenuRow(
-        key: const ValueKey('vintage-menu-restart-no'),
+        key: const ValueKey('vintage-menu-home'),
         palette: palette,
-        label: 'Keep playing',
+        label: 'Back to Home',
+        onPressed: () {
+          _closeMenu();
+          _backToThemes();
+        },
+      ),
+      _MenuRow(
+        key: const ValueKey('vintage-menu-keep'),
+        palette: palette,
+        label: 'Keep Playing',
         onPressed: _closeMenu,
       ),
       _MenuRow(
-        key: const ValueKey('vintage-menu-restart-yes'),
+        key: const ValueKey('vintage-menu-restart'),
         palette: palette,
         label: 'Restart',
-        onPressed: _restart,
+        onPressed: () => _swapMenu(() => _menuConfirm = true),
       ),
+      if (_hasSettings)
+        _MenuRow(
+          key: const ValueKey('vintage-menu-settings'),
+          palette: palette,
+          label: 'Settings',
+          onPressed: () => _swapMenu(() => _menuSettings = true),
+        ),
     ];
     return [
       for (var i = 0; i < rows.length; i++) ...[
         if (i > 0) Container(height: 1, color: palette.line),
         rows[i],
-      ],
-      if (_hasSettings) ...[
-        Container(height: 1.5, color: palette.matLine),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-settings'),
-          palette: palette,
-          label: 'Settings',
-          onPressed: () => setState(() => _menuSettings = true),
-        ),
       ],
     ];
   }
@@ -2459,10 +2724,16 @@ class _LandscapeName extends StatelessWidget {
     TextScaler scaler,
     double height, {
     TextStyle base = const TextStyle(),
+    bool bold = false,
   }) {
     const most = 400.0;
-    // Measured as drawn: on the screen's own text style.
-    final style = base.merge(_style(_nameLeast(scaler)));
+    // Measured as drawn: on the screen's own text style,
+    // in bold where the phone asks for bold text.
+    final style = VintageTextMeasure.drawn(
+      base,
+      _style(_nameLeast(scaler)),
+      bold: bold,
+    );
     final room = height - _below(scaler);
     var word = 0.0;
     for (final part in title.split(RegExp(r'\s+'))) {
@@ -2501,6 +2772,7 @@ class _LandscapeName extends StatelessWidget {
     // The name is measured on the style it is drawn
     // with: the screen's own, under the name's.
     final base = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final column = constraints.maxWidth;
@@ -2515,7 +2787,7 @@ class _LandscapeName extends StatelessWidget {
         ) {
           final whole = VintageTextMeasure.of(
             title,
-            base.merge(_titleStyle(size)),
+            VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
             scaler: scaler,
             maxWidth: width,
             textAlign: TextAlign.center,
@@ -2525,7 +2797,7 @@ class _LandscapeName extends StatelessWidget {
             if (word.isEmpty) continue;
             final single = VintageTextMeasure.of(
               word,
-              base.merge(_titleStyle(size)),
+              VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
               scaler: scaler,
               maxLines: 1,
             );
@@ -2743,19 +3015,26 @@ class _PortraitName extends StatelessWidget {
     required String kicker,
     required double width,
     required TextStyle base,
+    required bool bold,
     required TextScaler scaler,
     required double size,
     int? maxLines,
   }) =>
       _textHeight(
         title,
-        base.merge(_titleStyle(size)),
+        VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
         width,
         scaler,
         maxLines: maxLines,
       ) +
       _gap +
-      _textHeight(kicker, base.merge(_kickerStyle), width, scaler, maxLines: 1);
+      _textHeight(
+        kicker,
+        VintageTextMeasure.drawn(base, _kickerStyle, bold: bold),
+        width,
+        scaler,
+        maxLines: 1,
+      );
 
   /// The height the name area would like at [width]:
   /// the whole name at the mock's size, with its room
@@ -2766,6 +3045,7 @@ class _PortraitName extends StatelessWidget {
     required double width,
     required TextStyle base,
     required TextScaler scaler,
+    bool bold = false,
   }) {
     if (width <= 0) return 0;
     return _top +
@@ -2774,6 +3054,7 @@ class _PortraitName extends StatelessWidget {
           kicker: kicker,
           width: width,
           base: base,
+          bold: bold,
           scaler: scaler,
           size: 21,
         ) +
@@ -2792,6 +3073,7 @@ class _PortraitName extends StatelessWidget {
     required double width,
     required TextStyle base,
     required TextScaler scaler,
+    bool bold = false,
   }) {
     if (width <= 0) return 0;
     return _blockHeight(
@@ -2799,6 +3081,7 @@ class _PortraitName extends StatelessWidget {
       kicker: kicker,
       width: width,
       base: base,
+      bold: bold,
       scaler: scaler,
       size: _sizesFor(scaler).last,
     );
@@ -2810,6 +3093,7 @@ class _PortraitName extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final base = DefaultTextStyle.of(context).style;
+        final bold = MediaQuery.boldTextOf(context);
         final scaler = MediaQuery.textScalerOf(context);
         final width = box.maxWidth;
         final room = box.maxHeight;
@@ -2828,6 +3112,7 @@ class _PortraitName extends StatelessWidget {
             kicker: kicker,
             width: width,
             base: base,
+            bold: bold,
             scaler: scaler,
             size: candidate,
           );
@@ -2845,6 +3130,7 @@ class _PortraitName extends StatelessWidget {
               kicker: kicker,
               width: width,
               base: base,
+              bold: bold,
               scaler: scaler,
               size: size,
               maxLines: lines,
@@ -2857,6 +3143,7 @@ class _PortraitName extends StatelessWidget {
             kicker: kicker,
             width: width,
             base: base,
+            bold: bold,
             scaler: scaler,
             size: size,
             maxLines: maxLines,
@@ -2939,14 +3226,33 @@ class _MenuRow extends StatelessWidget {
   /// that opens something else).
   final String? trailing;
 
+  static const TextStyle _labelStyle = TextStyle(
+    fontSize: 15,
+    height: 1.25,
+    fontWeight: FontWeight.w700,
+  );
+
+  /// How tall a row with [label] (and no mark) is in a
+  /// box [width] wide, as [build] lays it out: at least
+  /// 48, the words wrapped inside its 10 on each side
+  /// and 8 above and below.
+  static double heightFor(BuildContext context, String label, double width) {
+    final text = VintageTextMeasure.of(
+      label,
+      VintageTextMeasure.drawn(
+        DefaultTextStyle.of(context).style,
+        _labelStyle,
+        bold: MediaQuery.boldTextOf(context),
+      ),
+      scaler: MediaQuery.textScalerOf(context),
+      maxWidth: max(0.0, width - 20),
+    );
+    return max(48.0, text.height + 16);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
-      fontSize: 15,
-      height: 1.25,
-      fontWeight: FontWeight.w700,
-      color: palette.ink,
-    );
+    final style = _labelStyle.copyWith(color: palette.ink);
     final mark = trailing;
     return Semantics(
       button: true,
@@ -2979,10 +3285,15 @@ class _MenuNote extends StatelessWidget {
     required this.palette,
     required this.text,
     this.title = false,
+    this.oneLine = false,
   });
 
   final VintagePalette palette;
   final String text;
+
+  /// On one line, smaller where it would not fit: the
+  /// question stands in a row's place.
+  final bool oneLine;
 
   /// The Settings' own name, set like the painting's
   /// name rather than as a question.
@@ -2990,6 +3301,30 @@ class _MenuNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = title
+        ? TextStyle(
+            fontFamily: 'Fraunces',
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            height: 1.2,
+            color: palette.ink,
+          )
+        : TextStyle(fontSize: 14, height: 1.3, color: palette.sub);
+    if (oneLine) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: ExcludeSemantics(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(text, maxLines: 1, softWrap: false, style: style),
+            ),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
       child: ExcludeSemantics(
@@ -3114,14 +3449,20 @@ class _ChoiceKey extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onPressed,
+        // At least 48 tall, the touch size of every other
+        // key here; the chosen key is filled with the deep
+        // brass, on which the cream words read at 6.3 to
+        // 1 (on the lighter brass they read at 3.6 to 1,
+        // under the 4.5 that words of this size need:
+        // review of the local round 13 build, section 3).
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: selected ? VintagePalette.brass : null,
+              color: selected ? VintagePalette.brassDeep : null,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: selected ? VintagePalette.brassDeep : palette.matLine,
+                color: selected ? VintagePalette.brass : palette.matLine,
                 width: 1.5,
               ),
             ),

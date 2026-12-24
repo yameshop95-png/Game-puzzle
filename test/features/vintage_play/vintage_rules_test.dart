@@ -723,10 +723,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1700));
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
 
-      // The Restart button only opens its box, which
-      // asks: a stray touch on it loses nothing.
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
-      await tester.pump(const Duration(milliseconds: 300));
+      // "Restart" in the menu only asks: a stray touch
+      // on it loses nothing.
+      await askRestart(tester);
       expect(find.text('Start this puzzle again?'), findsOneWidget);
       expect(boardOf(tester).placedCount, 3, reason: 'not before the yes');
       await flushSaves(tester);

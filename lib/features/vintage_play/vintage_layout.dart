@@ -51,6 +51,7 @@ class VintageLayout {
     required this.doneMatRect,
     required this.storyRect,
     required this.doneBadgeCenter,
+    required this.largeTablet,
   });
 
   /// Diameter of the count badge.
@@ -64,6 +65,14 @@ class VintageLayout {
 
   /// Padding of the paper mat around the board.
   static const double matPadding = 6;
+
+  /// At 100%, the gap between the badge's disc and the
+  /// story panel's edge, the same at the top and at the
+  /// right (round 13, chat 24 Dec 2026: "logo icon 100%
+  /// chỉnh vị trí lại cho đẹp, bên cạnh hở nhiều trong
+  /// khi cạnh top chạm nhau"). 12 from the panel's edge
+  /// is 10.5 clear of its 1.5 border line.
+  static const double doneBadgeGap = 12;
 
   /// Gap between tray slots.
   static const double _landscapeSlotGap = 8;
@@ -97,6 +106,35 @@ class VintageLayout {
   /// row, one-row tray).
   final bool landscape;
 
+  /// A large tablet, where the finished story takes more
+  /// room and its text is 21: upright (chat, 24 Dec 2026,
+  /// 7:28 PM: "Làm cả hai") and on its side (10:40 PM:
+  /// "21 cho tablet lớn"). The window's short side is
+  /// [largeTabletShortSide] or more and its long side
+  /// [largeTabletLongSide] or more, the same held upright
+  /// and on its side, so a device never changes kind
+  /// when it is turned. One rule for PR #205 and the
+  /// album's draft page (PR #208), set by the
+  /// coordinating session after the second look at the
+  /// local round 13 build. Opened foldables (673 by 841,
+  /// 852 by 883) and the 600 by 960 tablet are not
+  /// large; 768 by 1024, 753 by 1205 and the tablets the
+  /// chat saw (800 by 1280, 1280 by 800, 1366 by 1024)
+  /// are.
+  final bool largeTablet;
+
+  /// The least short side of a large tablet's window.
+  static const double largeTabletShortSide = 700;
+
+  /// The least long side of a large tablet's window.
+  static const double largeTabletLongSide = 1000;
+
+  /// Whether a window of [size] is a large tablet's
+  /// ([largeTablet]).
+  static bool isLargeTablet(Size size) =>
+      size.shortestSide >= largeTabletShortSide &&
+      size.longestSide >= largeTabletLongSide;
+
   final int gridSize;
 
   /// The screen minus the device's own insets (status
@@ -108,15 +146,20 @@ class VintageLayout {
   /// The screen minus the insets the mock keeps clear.
   final Rect safeRect;
 
-  /// The visible Back button: 48 in landscape (top
+  /// The menu key, the top bar's one key since round
+  /// 13 (it was the Back button): 48 in landscape (top
   /// left), 40 in portrait (top left; it is touched in
-  /// a box of at least 48).
+  /// a box of at least 48). The menu opens under it.
   final Rect backRect;
 
-  /// The visible Restart button, which opens the small
-  /// sheet ("Play again", "Settings"): 48 in landscape,
-  /// under Back; 40 in portrait, top right (touched in
-  /// a box of at least 48).
+  /// Where the Restart button was until round 13, top
+  /// right in portrait (40): nothing is drawn there now,
+  /// and the name keeps its place, centred between it
+  /// and the menu key. In landscape the place under the
+  /// menu key is given back to the name (review of the
+  /// local round 13 build, item 1.8; chat, 24 Dec 2026,
+  /// 11:27 AM: "khi bỏ tên chủ đề và 2 icon đi thì khoảng
+  /// trống rất nhiều"), so there it is [Rect.zero].
   final Rect restartRect;
 
   /// Where the painting's name block sits: the left
@@ -264,6 +307,7 @@ class VintageLayout {
       other is VintageLayout &&
       other.size == size &&
       other.landscape == landscape &&
+      other.largeTablet == largeTablet &&
       other.gridSize == gridSize &&
       other.bodyRect == bodyRect &&
       other.safeRect == safeRect &&
@@ -282,6 +326,7 @@ class VintageLayout {
   int get hashCode => Object.hash(
     size,
     landscape,
+    largeTablet,
     gridSize,
     bodyRect,
     safeRect,
@@ -341,9 +386,13 @@ VintageLayout vintageLayoutFor({
   double Function(double width)? portraitNameHeight,
   double Function(double width)? portraitNameLeast,
   double Function(double height)? landscapeNameWidth,
+  double? wholeAspect,
 }) {
   final landscape = size.width > size.height;
   final shape = aspect > 0 && aspect.isFinite ? aspect : 1.0;
+  final whole = wholeAspect != null && wholeAspect > 0 && wholeAspect.isFinite
+      ? wholeAspect
+      : null;
   return landscape
       ? _landscape(
           size,
@@ -355,6 +404,7 @@ VintageLayout vintageLayoutFor({
           labelScale,
           shape,
           landscapeNameWidth,
+          whole,
         )
       : _portrait(
           size,
@@ -367,7 +417,25 @@ VintageLayout vintageLayoutFor({
           shape,
           portraitNameHeight,
           portraitNameLeast,
+          whole,
         );
+}
+
+/// The finished painting's mat, in the units of the mat
+/// of play: the whole painting of [wholeAspect] (width
+/// over height) as large as fits in the board of
+/// [boardWidth] x [boardHeight], as the painter draws it
+/// ([VintageBoardPainter.wholeIn]), with the mat's paper
+/// around it. With no picture yet, the mat of play.
+Size _wholeMat(double boardWidth, double boardHeight, double? wholeAspect) {
+  const pad = VintageLayout.matPadding;
+  if (wholeAspect == null || boardWidth <= 0 || boardHeight <= 0) {
+    return Size(boardWidth + 2 * pad, boardHeight + 2 * pad);
+  }
+  if (wholeAspect >= boardWidth / boardHeight) {
+    return Size(boardWidth + 2 * pad, boardWidth / wholeAspect + 2 * pad);
+  }
+  return Size(boardHeight * wholeAspect + 2 * pad, boardHeight + 2 * pad);
 }
 
 /// The most the board may give way for the painting's
@@ -425,6 +493,7 @@ VintageLayout _landscape(
   double labelScale,
   double aspect,
   double Function(double height)? landscapeNameWidth,
+  double? wholeAspect,
 ) {
   // The mock keeps 14 clear on each side, 8 on top
   // and 10 at the bottom, or the device's own insets
@@ -486,10 +555,12 @@ VintageLayout _landscape(
   var columnLeft = w - trayWidth - gaps - matWidth;
 
   // The painting's name, whole, in the column under the
-  // two buttons: when the column is too narrow for it
-  // at 17, the board gives way, by at most
-  // [nameBoardGive] of its width.
-  final nameColumnHeight = _atLeast(h - 8 - (56 + 48 + 12), 0);
+  // menu key: when the column is too narrow for it at
+  // 17, the board gives way, by at most [nameBoardGive]
+  // of its width. Round 13: the 56 that were kept for
+  // the Restart button under the key are the name's
+  // again.
+  final nameColumnHeight = _atLeast(h - 8 - (48 + 12), 0);
   if (landscapeNameWidth != null && matWidth > 2 * pad) {
     // A long name may take the whole column (the mat
     // is 13 further on).
@@ -521,14 +592,13 @@ VintageLayout _landscape(
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
 
-  // Back in the top left corner, Restart under it, 8
-  // apart: the column is too narrow for both side by
-  // side on a small phone, and at 100% the painting
-  // leaves the left 60 only.
+  // The menu key in the top left corner (round 13; it
+  // was Back, with Restart under it): at 100% the
+  // painting leaves the left 60 only.
   final backRect = Rect.fromLTWH(safe.left, safe.top, 48, 48);
-  final restartRect = Rect.fromLTWH(safe.left, safe.top + 56, 48, 48);
+  const restartRect = Rect.zero;
   // The name block is centred in the column under the
-  // two buttons (12 under Restart, 8 from the bottom).
+  // menu key (12 under it, 8 from the bottom).
   // Without [landscapeNameWidth], under 96 there is no
   // room for a name.
   final titleRect =
@@ -536,7 +606,7 @@ VintageLayout _landscape(
       ? Rect.zero
       : Rect.fromLTRB(
           safe.left,
-          restartRect.bottom + 12,
+          backRect.bottom + 12,
           safe.left + columnLeft,
           safe.bottom - 8,
         );
@@ -575,39 +645,66 @@ VintageLayout _landscape(
     VintageLayout.arrowBand,
   );
 
-  // 100%: the painting moves left, next to Back and
-  // Restart, and the story takes the right; both the
-  // same width, 13 apart, centred top to bottom. The tray
-  // is gone, so the painting may be larger than the
-  // board was. On a very short screen the story keeps
-  // 320 of height so the text stays readable.
+  // 100%: the story takes the right, where it stood
+  // beside the painting before round 12 (as wide as the
+  // painting's square of p, 13 apart, centred top to
+  // bottom; on a very short screen it keeps 320 of
+  // height so the text stays readable). The top bar
+  // leaves when the painting is done (chat, 24 Dec 2026:
+  // the two icons go), so the painting has all the room
+  // left of the story, up to the safe area's edges.
+  // On a large tablet the story's text is 21 (chat,
+  // 24 Dec 2026, 10:40 PM: "21 cho tablet lớn"), so
+  // there the story runs the whole safe height: a story
+  // of usual length then shows whole with its three
+  // buttons. Its width, and so the painting's room,
+  // stay as they were.
   const left = 60.0;
   final p = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
-  final storyInset = _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
+  final largeTablet = VintageLayout.isLargeTablet(size);
+  final storyInset = largeTablet
+      ? 0.0
+      : _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
   final extra = _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
-  // The finished painting keeps the board's shape, as
-  // large as fits in its square of p, in the middle.
-  final doneWidth = matWidth >= matHeight || matHeight <= 0
-      ? p
-      : p * matWidth / matHeight;
-  final doneHeight = matWidth >= matHeight && matWidth > 0
-      ? p * matHeight / matWidth
-      : p;
-  final doneMatRect = Rect.fromLTWH(
-    safe.left + left + extra + (p - doneWidth) / 2,
-    safe.top + (h - doneHeight) / 2,
-    doneWidth,
-    doneHeight,
-  );
   final storyRect = Rect.fromLTRB(
     safe.left + left + extra + p + 13,
     safe.top + storyInset,
     safe.right - extra,
     safe.bottom - storyInset,
   );
+  // The finished painting at its own shape once it has
+  // opened out (round 12: the whole painting, not the
+  // board, sets the shape), as large as fits in the
+  // room left of the story, in its middle.
+  final whole = _wholeMat(
+    matWidth - 2 * VintageLayout.matPadding,
+    matHeight - 2 * VintageLayout.matPadding,
+    wholeAspect,
+  );
+  final room = Rect.fromLTRB(
+    safe.left,
+    safe.top,
+    _atLeast(storyRect.left - 13, safe.left),
+    safe.bottom,
+  );
+  final doneScale = whole.width <= 0 || whole.height <= 0
+      ? 0.0
+      : math.min(room.width / whole.width, room.height / whole.height);
+  final doneWidth = whole.width * doneScale;
+  final doneHeight = whole.height * doneScale;
+  final doneMatRect = Rect.fromLTWH(
+    room.left + (room.width - doneWidth) / 2,
+    room.top + (room.height - doneHeight) / 2,
+    doneWidth,
+    doneHeight,
+  );
   final doneBadgeCenter = Offset(
-    storyRect.right - 12 - 32,
-    storyRect.top + 6 + 32,
+    storyRect.right -
+        VintageLayout.doneBadgeGap -
+        VintageLayout.badgeDiameter / 2,
+    storyRect.top +
+        VintageLayout.doneBadgeGap +
+        VintageLayout.badgeDiameter / 2,
   );
 
   return VintageLayout._(
@@ -641,6 +738,7 @@ VintageLayout _landscape(
     doneMatRect: doneMatRect,
     storyRect: storyRect,
     doneBadgeCenter: doneBadgeCenter,
+    largeTablet: largeTablet,
   );
 }
 
@@ -655,6 +753,7 @@ VintageLayout _portrait(
   double aspect,
   double Function(double width)? portraitNameHeight,
   double Function(double width)? portraitNameLeast,
+  double? wholeAspect,
 ) {
   // 8 clear on each side, 10 on top and at the
   // bottom, or the device's own insets when larger.
@@ -830,19 +929,39 @@ VintageLayout _portrait(
 
   // 100%: the name and its line leave the top (chat,
   // 24 Dec 2026, 10:43 AM: "tên chủ đề ở trên bỏ đi",
-  // the name shows only in the story), so the painting
-  // rises to just under the top bar's buttons and the
-  // story gets the room the name had. The painting
-  // shrinks if needed, never past the board's size; the
+  // the name shows only in the story), and so does the
+  // top bar (the same chat: the two icons go). The
+  // painting rises to the top of the safe area, under
+  // the status bar, and takes its own shape once it has
+  // opened out ("làm tranh to ra mà mở rộng phần đọc
+  // truyện to ra"): as wide as the screen's safe width
+  // when the height allows it, and only as tall as it
+  // is, so the story gets the height it leaves. The
   // story takes about 52% of the height, never under
-  // 300.
-  final storyMin = math.max(300.0, (h * 0.52).roundToDouble());
-  final doneTop = safe.top + topBar;
-  final scale = matHeight <= 0
-      ? 1.0
-      : ((h - topBar - g - storyMin) / matHeight).clamp(0.0, 1.0);
-  final doneWidth = matWidth * scale;
-  final doneHeight = matHeight * scale;
+  // 300; the painting shrinks to leave it that. On a
+  // large tablet held upright ([VintageLayout.largeTablet])
+  // the story takes 40%, so the painting is larger
+  // (chat, 24 Dec 2026, 7:28 PM: "Làm cả hai"); phones
+  // and the small tablet keep 52%.
+  final largeTablet = VintageLayout.isLargeTablet(size);
+  final storyMin = math.max(
+    300.0,
+    (h * (largeTablet ? 0.40 : 0.52)).roundToDouble(),
+  );
+  final doneTop = safe.top;
+  final whole = _wholeMat(
+    matWidth - 2 * VintageLayout.matPadding,
+    matHeight - 2 * VintageLayout.matPadding,
+    wholeAspect,
+  );
+  final scale = whole.width <= 0 || whole.height <= 0
+      ? 0.0
+      : math.max(
+          0.0,
+          math.min(w / whole.width, (h - g - storyMin) / whole.height),
+        );
+  final doneWidth = whole.width * scale;
+  final doneHeight = whole.height * scale;
   final doneMatRect = Rect.fromLTWH(
     safe.left + (w - doneWidth) / 2,
     doneTop,
@@ -852,8 +971,12 @@ VintageLayout _portrait(
   final storyTop = math.min(doneTop + doneHeight + g, safe.bottom);
   final storyRect = Rect.fromLTRB(safe.left, storyTop, safe.right, safe.bottom);
   final doneBadgeCenter = Offset(
-    storyRect.right - 10 - 34,
-    storyRect.top + 6 + 32,
+    storyRect.right -
+        VintageLayout.doneBadgeGap -
+        VintageLayout.badgeDiameter / 2,
+    storyRect.top +
+        VintageLayout.doneBadgeGap +
+        VintageLayout.badgeDiameter / 2,
   );
 
   return VintageLayout._(
@@ -887,5 +1010,6 @@ VintageLayout _portrait(
     doneMatRect: doneMatRect,
     storyRect: storyRect,
     doneBadgeCenter: doneBadgeCenter,
+    largeTablet: largeTablet,
   );
 }

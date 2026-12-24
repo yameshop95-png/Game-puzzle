@@ -345,9 +345,9 @@ void main() {
       expect(screen.keepScreenOn, isTrue);
       expect(screen.onKeepScreenOnChanged, isNotNull);
 
-      // Restart, Settings, Sound: the shell's Sound sheet
+      // The menu, Settings, Sound: the shell's Sound sheet
       // opens over the game.
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.tap(find.byKey(menuKey));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -442,7 +442,7 @@ void main() {
     });
 
     testWidgets('WF-02 "Next painting" opens the next painting of the '
-        'theme; Back in the top bar leaves the game', (tester) async {
+        'theme; Back to Home in the menu leaves the game', (tester) async {
       final dao = _ShellDao(openDb());
       await tester.runAsync(() => dao.saveInProgress(save8(0)));
       await startApp(tester, dao, vintagePlay: true);
@@ -461,7 +461,8 @@ void main() {
       await _untilDealt(tester);
       expect(_vintage(tester).asset.id, 'a1p2');
       expect(find.text('Second Painting'), findsWidgets);
-      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
       await _settle(tester);
       expect(find.byType(VintagePlayScreen), findsNothing);
       expect(find.byType(ModeSelectScreen), findsNothing);
@@ -492,7 +493,8 @@ void main() {
       await tester.tap(find.text('Play again'));
       await _run(tester, 600);
       expect(wakelock.calls, <bool>[true, false, true], reason: 'a new game');
-      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
       await _settle(tester);
       expect(wakelock.calls.last, isFalse);
     });
@@ -679,7 +681,7 @@ void main() {
       final screenContext = tester.element(find.byType(VintagePlayScreen));
       expect(Theme.of(screenContext).brightness, Brightness.light);
 
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.tap(find.byKey(menuKey));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
       await tester.pump(const Duration(milliseconds: 300));
@@ -737,9 +739,10 @@ void main() {
       expect(trayOf(tester), trayBefore);
       expect(dao.log.where((line) => line.startsWith('delete')), isEmpty);
 
-      // Back: the game is saved with its clock carried
+      // Back to Home: the game is saved with its clock carried
       // on from 5 s, never started again.
-      await tester.tap(find.byKey(const ValueKey('vintage-back-button')));
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
       await _settle(tester);
       final saved = await tester.runAsync(() => dao.inProgressFor('a1p1', 3));
       expect(saved, isNotNull);
@@ -770,7 +773,7 @@ void main() {
       await startJigsaw(tester);
       await _untilDealt(tester);
       expect(wakelock.calls.where((on) => on), isEmpty, reason: 'off');
-      await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+      await tester.tap(find.byKey(menuKey));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-settings')));
       await tester.pump(const Duration(milliseconds: 300));

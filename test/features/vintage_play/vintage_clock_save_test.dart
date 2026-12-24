@@ -17,10 +17,10 @@ import 'package:game_puzzle/engine/jigsaw/board.dart';
 
 import 'vintage_test_harness.dart';
 
-/// The top bar's Restart button, which opens the small
-/// box ("Start this puzzle again?", "Keep playing",
-/// "Restart", "Settings").
-const _menuButton = ValueKey<String>('vintage-restart-button');
+/// The top bar's one key (round 13), which opens the
+/// menu ("Back to Home", "Keep Playing", "Restart",
+/// "Settings").
+const _menuButton = menuKey;
 
 void main() {
   setUpAll(loadTestPicture);
@@ -235,7 +235,7 @@ void main() {
         await tester.tap(find.byKey(_menuButton));
         await tester.pump(const Duration(milliseconds: 300));
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-restart')),
           findsOneWidget,
         );
         // A long look at the sheet.
@@ -244,7 +244,7 @@ void main() {
 
       void expectClosed() {
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-restart')),
           findsNothing,
         );
         expect(
@@ -264,7 +264,7 @@ void main() {
         reason: 'only closes',
       );
 
-      // 2. The Restart button again.
+      // 2. The menu key again.
       await open();
       await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump(const Duration(milliseconds: 300));
@@ -278,10 +278,10 @@ void main() {
       expectClosed();
       expect(find.byKey(_menuButton), findsOneWidget, reason: 'still here');
 
-      // 4. A touch on Back while the sheet is open only
-      // closes the sheet: Back lies under it.
+      // 4. A touch on Hint while the sheet is open only
+      // closes the sheet: Hint lies under it.
       await open();
-      await tester.tapAt(liveLayout(tester).backRect.center);
+      await tester.tapAt(liveLayout(tester).hintCenter);
       await tester.pump(const Duration(milliseconds: 300));
       expectClosed();
       expect(find.byKey(_menuButton), findsOneWidget, reason: 'still here');

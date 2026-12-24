@@ -963,11 +963,11 @@ void main() {
         expect(motionPainter(tester).dragPieceId, piece);
         expect(motionPainter(tester).dragTarget, board.homeOf(piece));
 
-        // A second finger presses the Restart key.
-        await tester.tap(find.byKey(const ValueKey('vintage-restart-button')));
+        // A second finger presses the menu key.
+        await tester.tap(find.byKey(menuKey));
         await tester.pump();
         expect(
-          find.byKey(const ValueKey('vintage-menu-restart-yes')),
+          find.byKey(const ValueKey('vintage-menu-restart')),
           findsOneWidget,
           reason: 'the sheet is open',
         );
