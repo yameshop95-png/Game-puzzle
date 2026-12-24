@@ -68,6 +68,14 @@ nhường. Lời 10:43 sáng: màn hoàn thành bỏ khối tên ở trên, tên
 (cỡ 15), tranh và khung truyện to hơn. Bản nháp nút menu ở nhánh riêng, chưa vào PR. Sửa 7 trong 10 mục của bản soát
 `8012635615`. Chi tiết ở **mục 16**.
 
+**Đợt 13 (24/12/2026):** "Cỡ 17 3 gạch": màn chơi chỉ còn một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart; menu có
+"Back to Home", "Keep Playing", "Restart" (hỏi lại trước) và "Settings" (bên trong như cũ). Màn hoàn thành không còn nút nào ở
+trên: tranh lên sát thanh trạng thái, theo hình cả bức tranh, rộng hết màn dọc khi chiều cao cho phép; màn ngang tranh dùng
+cả cột trái. Tên trong khung truyện từ 21 nhỏ dần tới 18, không bao giờ nhỏ hơn chữ truyện; cỡ 15 của đợt 12 bỏ. Huy hiệu ở góc
+khung truyện hở mép trên bằng mép phải. Phần đầu khung truyện (dòng số mảnh, tên, tác giả, huy hiệu) luôn cuộn đi cùng
+truyện, màn dọc và màn ngang, mọi tên ("Cho cuộn theo truyện"; "cuộn lên hết luôn cả ngang dọc"; "Cả tên ngắn tên dài luôn
+cho gọn"). Lời chat, chưa phải §0; lệch PLAY-1 §2.20 và erratum nháp `8009080238`, Paul cần ghi nhận. Chi tiết ở **mục 17**.
+
 ## 1. Thử
 
 ```
@@ -78,6 +86,9 @@ flutter build apk --debug --dart-define=PAPERFOX_VINTAGE_PLAY=true
 Trong test: `MyApp(vintagePlay: true)`.
 
 ## 2. Có gì
+
+*Ảnh trong mục này là bản đợt 1 (22/12/2026), đã khác nhiều: thanh trên, menu, màn hoàn thành và tên tranh. Ảnh bản
+hiện tại ở mục 17.2.*
 
 | Ngang, đang chơi | Ngang, 100% (truyện trước) | Ngang, đọc xong (3 nút) |
 |---|---|---|
@@ -99,12 +110,12 @@ Trong test: `MyApp(vintagePlay: true)`.
 phải ảnh chụp từ máy thật.** Ảnh dựng ở đợt 1 (head `5a43466`); đợt 2 không đổi bố cục, nhưng thứ
 tự mảnh trong khay của ván mới giờ theo màu nên khác ảnh, và ảnh chưa có viền ô đích lúc kéo.
 
-- **Ngang:** nút lùi và nút Restart ở góc trái trên (đợt 9; trước đó là một nút menu riêng); cột trái là tên tranh, vạch đồng, tên chủ đề, số mảnh; bên
+- **Ngang:** một nút menu 3 gạch ở góc trái trên (đợt 13; đợt 9 tới 12 là nút lùi và nút Restart); cột trái là tên tranh, vạch đồng, tên chủ đề, số mảnh; bên
   phải là Preview / huy hiệu đếm bằng đồng / Hint (nến) nằm trên khay gỗ 2 cột cuộn lên xuống.
-- **Dọc:** nút lùi góc trái trên, nút Restart góc phải trên (đợt 9), tên tranh ở giữa trên cùng, khay một hàng 3 mảnh có phím ◀ ▶ và
+- **Dọc:** nút menu 3 gạch góc trái trên (đợt 13), tên tranh ở giữa trên cùng, khay một hàng 3 mảnh có phím ◀ ▶ và
   thanh cuộn màu đồng.
-- **100%:** khay trượt ra; tranh dời sang trái (ngang) hoặc lên trên và nhỏ lại (dọc); khung truyện
-  hiện ra. Lúc đầu chỉ có truyện. Đọc tới cuối hoặc bấm "Skip ›" thì hiện dòng nhỏ "Time played
+- **100%:** khay và nút menu đi mất; tranh mở ra thành cả bức, dời sang cột trái (ngang) hoặc lên sát mép trên (dọc); khung truyện
+  hiện ra (đợt 13, mục 17). Lúc đầu chỉ có truyện. Đọc tới cuối hoặc bấm "Skip ›" thì hiện dòng nhỏ "Time played
   m:ss", rồi 3 nút: "Next painting" (tấm gỗ nâu), "Back to themes", "Play again" (hai nút ngà).
 - **Kéo thả (đợt 2, theo PLAY-1 §2.6 và §2.12):** kéo thẳng mảnh từ khay, không nhấn giữ. Mảnh
   đang kéo nổi lên trên ngón tối đa 48dp (giảm dần khi ngón xuống sát mép dưới), ô sẽ nhận mảnh có
@@ -176,7 +187,7 @@ chỉ còn 7 tranh dài hơn 1,50 bị cắt (mục 11, mục 14.2).
 | D4 | Nhãn "Time played m:ss", nhỏ, ở cuối truyện. | "Time: m:ss". | UI-3 (UI-3.md:105); S1-05 (S1-05.md:130) |
 | D5 | Không có con dấu 36dp và nghi thức masterpiece. Thay bằng hiệu ứng huy hiệu 1,8 giây (vệt sáng, quầng, hai cành nguyệt quế). | Con dấu 36×36dp, nghi thức masterpiece thay thế. | UI-3.1 (UI-3.1.md:854, 927, 955) |
 | D6 | Chuông hoàn thành được gọi từ màn vintage lúc đặt mảnh cuối (tranh masterpiece vẫn phát chuông masterpiece). | Móc trong `CompletionScreen.initState`; đúng một lời gọi `playCompletion(`. | SOUND-1 (SOUND-1.md:526–531, 1131) |
-| D7 | "Play again" chơi lại ngay trên màn: xáo mới, 3 gợi ý, giờ từ 0. | Play again đi qua shell. Kết quả như nhau; ghi để biết. | S1-05 |
+| D7 | "Play again" chơi lại ngay trên màn: khay chia lại theo thứ tự màu như ván mới (từ đợt 2; dòng này trước đây ghi sai là "xáo mới"), 3 gợi ý, giờ từ 0. | Play again đi qua shell. Kết quả như nhau; ghi để biết. | S1-05 |
 
 Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_play_screen.dart` không đổi.
 
@@ -230,8 +241,8 @@ Paul hoặc James đổi được từng mục.
    quyền mở khoá, rồi màn chọn chế độ). Hết chủ đề thì về kệ.
 2. **Preview:** giữ nút thì tranh mẫu hiện mờ 70% trên bàn; thả ra thì tắt.
 3. **Máy ngang rất hẹp (16:9 trở xuống):** cột trái thu còn 96dp; hẹp hơn nữa thì ẩn tên tranh để
-   bàn không quá nhỏ. *Đợt 11:* tên không còn bị ẩn; tên dài thì chữ nhỏ lại tới 17, rồi bàn nhường, tối đa 10%
-   (mục 15.3).
+   bàn không quá nhỏ. *Đợt 11:* tên không còn bị ẩn; tên dài thì chữ nhỏ lại tới 17, rồi bàn nhường (đợt 11 tối đa
+   10%, mục 15.3; từ đợt 12 tối đa 60%, bàn giữ ít nhất 40%, mục 16 và 17).
 4. **Khung truyện hẹp:** hai nút ngà luôn cùng một hàng; thiếu chỗ thì chữ nhỏ lại, vùng chạm vẫn 48dp.
 5. **TalkBack bật:** dòng thời gian và 3 nút hiện ngay, không bắt cuộn. **Giảm chuyển động:** bỏ
    trượt và mờ dần, hiện ngay trạng thái cuối.
@@ -1365,7 +1376,8 @@ Nguồn, đều là lời chat, chưa phải §0:
   17 là tên dài: cỡ 15 (nhỏ hơn 17 là 12%), bao nhiêu dòng cũng được, luôn đủ chữ, không dấu "…". Đây là chỗ duy nhất tên
   dưới 17 (`longTitleSize`).
 - **Khung truyện (PR205-01):** phần chân (thời gian và ba nút) được xếp trước, rồi phần đầu, rồi truyện; ba nút luôn đủ
-  trong khung, kể cả chữ máy to. Phần đầu cuộn được khi cao hơn chỗ của nó.
+  trong khung, kể cả chữ máy to. Phần đầu cuộn được khi cao hơn chỗ của nó. *Đợt 13: phần đầu nay là đoạn đầu của chữ
+  cuộn, không còn chỗ riêng (mục 17).*
 - **Skip sớm (PR205-04):** bấm Skip trong 0,9 giây đầu sau mảnh cuối không còn để mũi tên nhún chạy tiếp.
 - **Bộ nhớ đo chữ (PR205-09):** 96 lên 512 kết quả. Trước đây tên dài màn ngang đo lại 9.000 tới 15.000 lần lúc hoàn
   thành; nay vài lần.
@@ -1406,11 +1418,12 @@ Màn chơi, đo trên cả 125 tên (bàn vuông): số tên bàn phải nhườ
 2. **Tên ở màn chơi không lớn theo chữ máy khi tên dài** (lời "Nếu v thì cho cỡ chữ nhỏ đi nhé"): lệch luật chữ phóng
    theo cỡ chữ máy. Tên ngắn còn chỗ vẫn lớn theo chữ máy; khung truyện vẫn phóng như cũ.
 3. **Tên dưới 17 trong khung truyện** (cỡ 15 cho tên dài) và **không còn khối tên ở trên màn hoàn thành**: theo lời chat
-  24/12/2026 10:43 sáng; Paul chưa ghi nhận. Mốc 8009455554 mục 3 (tối thiểu 17) vẫn giữ ở màn chơi.
+  24/12/2026 10:43 sáng; Paul chưa ghi nhận. Mốc 8009455554 mục 3 (tối thiểu 17) vẫn giữ ở màn chơi. *Đợt 13: bỏ cỡ 15,
+  tên trong khung truyện nhỏ nhất 18 (mục 17), nên chỗ lệch "dưới 17" không còn.*
 4. **Ca còn lại:** 568 × 320 (2 tên dưới 17 ở chữ thường; 3 ở chữ máy 1,35, 2 còn bị cắt).
 5. **Ô nhỏ trên máy nhỏ:** 640 × 360 với chữ máy 1,35 bàn nhường tới 37,8%, ô 16 mảnh khoảng 41 dp, dưới 48 dp.
 6. **Restart ở màn hoàn thành (PR205-02):** chưa sửa, chờ người dùng chọn bản nháp nút menu (màn hoàn thành chỉ còn
-   Back to Home và Settings).
+   Back to Home và Settings). *Đợt 13: màn hoàn thành không còn nút nào ở trên (mục 17), mục này đóng.*
 
 ### 16.4 Bản soát `8012635615`
 
@@ -1446,3 +1459,324 @@ Sau khi gộp main `cc8e1853` và head `0ece2c0a`: `flutter analyze` sạch; c�
 `tool/verify_tests_lock.sh`, `tool/test_verify_tests_lock.sh` và 41 cổng tĩnh đạt. Đầu `harness/tests.lock` vẫn 188
 dòng. CI đỏ 2 trên 5 ở `0ece2c0a` (bản dựng AAB và test tích hợp Android) là do kho Maven trả lỗi 429 (quá nhiều yêu cầu)
 khi Gradle tải plugin Kotlin, không phải lỗi code; CI chạy lại khi đẩy đợt này.
+
+## 17. Đợt 13 (24/12/2026): một nút menu; màn hoàn thành không còn nút trên; tên trong khung truyện từ 18
+
+Nguồn, đều là lời chat, chưa phải §0:
+
+- 24/12/2026, 10:28 sáng: bản nháp nút menu ("Chỉ bỏ mũi tên quay lại và nút restart thay bằng nút 3 gạch hoặc 3 chấm /
+  Gồm : / Back to Home / Keep Playing / Restart / Settings / - settings bên trong vẫn như cũ").
+- 11:27 sáng: "Cỡ 17 3 gạch, mấy bức tranh vuông k làm to thêm được hả, vì khi bỏ tên chủ đề và 2 icon đi thì khoảng trống
+  rất nhiều". Đọc là: tên ở màn chơi giữ tối thiểu 17; chọn 3 gạch; màn hoàn thành bỏ cả hai nút trên, tranh to ra.
+- 11:30 sáng: "Em chỉnh sửa đầy đủ bản hoàn thành chona xem để chốt đăng 1 lần sửa một lần".
+- 12:01 trưa, khi xem cỡ 15: "Tên chủ đề mà nhỏ hơn chữ đọc truyện nhìn có mất cân đôi k". Đề xuất gửi lại người dùng: từ 21
+  nhỏ dần tới 18, không bao giờ nhỏ hơn chữ truyện.
+- 12:26 trưa: "Ok nhé, logo icon 100% chỉnh vị trí lại cho đẹp , bên cạnh hở nhiều trong khi cạnh top chạm nhau". "Ok nhé"
+  nhận cỡ 18; nửa sau nói về huy hiệu 16/16 ở góc khung truyện (trên hở 4,5, phải hở 10,5).
+- 12:50 trưa, khi xem phần đọc 64 ở màn ngang và ảnh cách cho tên cuộn: "Cho cuộn theo truyện".
+- 1:32 chiều, khi xem bản màn ngang: "Nếu cuộn tên chủ đề thì là cuộn lên hết luôn cả ngang dọc" và "Cả tên ngắn tên dài
+  luôn cho gọn".
+- 7:12 tối: "Em test thử giao diện màn hình tablet xem". 7:28 tối, trả lời câu hỏi về hai đề xuất cho máy tính bảng lớn cầm
+  dọc (chữ truyện 17 lên 21; khung truyện 52% xuống 40% chiều cao): "Làm cả hai".
+- 10:40 tối, trả lời câu hỏi cỡ chữ truyện ở màn hoàn thành khi máy tính bảng cầm ngang: "21 cho tablet lớn".
+
+### 17.1 Đã đổi
+
+- **Màn chơi, một nút menu:** nút tròn 3 gạch ở góc trên trái, chỗ nút lùi cũ, biểu tượng to hơn một chút (ngang 26, dọc
+  24). Bấm mở hộp dưới nút (màn ngang: cạnh nút): "Back to Home" (rời màn, ván được lưu), "Keep Playing" (chỉ đóng hộp),
+  "Restart" (hỏi "Start this puzzle again?" với "Keep Playing" rồi "Restart"; không lỡ tay mất ván), "Settings" (Sound,
+  Theme, Keep screen on và "Done", như đợt 11). Nút Restart riêng và nút lùi không còn. Hộp mở thì đồng hồ ngầm dừng.
+  Phím Back của Android: hộp đang mở thì đóng hộp; không thì rời màn, ván được lưu, như trước. Chặn chạm lạc quanh hộp
+  và thứ tự trong câu hỏi: mục 17.8.
+- **Tên ở màn chơi** giữ luật đợt 12 (tối thiểu 17). Màn dọc tên vẫn ở chỗ cũ, ô Restart cũ để trống. Màn ngang cột tên
+  không còn chừa chỗ cho nút Restart đã bỏ (mục 17.8).
+- **Màn hoàn thành, không còn nút trên:** nút menu mờ đi cùng khay; không còn gì để bấm ở trên. Ba nút của khung truyện là
+  đường đi tiếp; phím Back của Android vẫn rời màn, không mất gì (lần giải đã được báo). Mục PR205-02 đóng.
+- **Màn hoàn thành, tranh:** khung tranh theo hình cả bức tranh (vuông, dọc, ngang), không còn ô vuông của bàn chơi. Màn dọc:
+  tranh lên sát dưới thanh trạng thái (mép trên vùng an toàn), rộng hết màn khi chiều cao cho phép; khung truyện cao ít nhất
+  52% chiều cao (trên A23 là 406, bằng đợt 12), phần còn lại cho tranh. Màn ngang: khung truyện giữ chỗ, tranh dùng cả cột
+  trái (trước đây cột nút), to nhất vừa cột, ở giữa cột.
+- **Cảnh mở tranh:** từ ô vuông lúc chơi, tranh dời tới chỗ mới trước, vẫn vuông (0 đến 500 ms), rồi mới mở ra thành cả
+  bức (khoảng 550 đến 1200 ms), không giật (`_matOnTheWay`; `matOnScreen` của painter cho biết khung đang ở đâu). Vì vậy
+  tranh co lại rồi mới nở ra: Fuji trên A23 dọc 368 × 368 → 253 × 253 → 368 × 253, ngang 341 → 276 → 401 × 276 (dải
+  khung hình `mo-tranh-khung-hinh.jpg` ở thư mục chung). Dòng này trước đây ghi sai là "cùng lúc". Paul cần xem chuyển
+  động này (mục 17.3).
+- **Tên trong khung truyện:** 21, nhỏ dần tới 18 để giữ hai dòng; tên cần hơn hai dòng ở 18 thì giữ 18, xuống hàng, đủ chữ
+  (`leastTitleSize`). Không bao giờ vẽ nhỏ hơn chữ truyện (17 màn dọc, 16 màn ngang): khi chữ máy lớn hơn trần 1,35 của phần
+  đầu, tên lớn theo chữ truyện. Cỡ 15 của đợt 12 bỏ.
+- **Huy hiệu ở góc khung truyện:** khi tranh xong, vòng huy hiệu nằm cách mép khung 12 ở cả mép trên và mép phải
+  (`doneBadgeGap`), tức hở 10,5 với đường viền dày 1,5; trước đây trên 4,5, phải 10,5. Cỡ giữ 64. Phần đầu khung truyện cao
+  ít nhất tới dưới huy hiệu 4 (`headLeast`), nên tên, dòng số mảnh và truyện không bao giờ nằm dưới huy hiệu, kể cả khi
+  tranh không có dòng tác giả.
+- **Phần đầu cuộn theo truyện, dọc và ngang, mọi tên:** dòng số mảnh, tên và tác giả là đoạn đầu của chữ cuộn, không còn
+  đứng yên ở trên; khung truyện chỉ còn phần chữ cuộn và chân nút. Lúc mở, phần đầu hiện đủ ở trên, truyện bắt đầu ngay
+  dưới; huy hiệu ở đúng chỗ của nó (hở 10,5 trên và phải) khi chạy xong. Kéo xuống, tên, dòng số mảnh và huy hiệu lên cùng
+  chữ; huy hiệu bị cắt ở viền khung như chữ, không vẽ lên tranh. Kéo lên lại, tất cả về chỗ cũ. Truyện ngắn vừa khung: vẫn
+  chỉ cần kéo 60 như trước rồi mới hiện nút, mũi tên và Skip như cũ; sau Skip không còn gì để cuộn và tên vẫn ở trên.
+  Trên A23 không truyện nào của game vừa khung (đo cả 125 truyện bằng phông thật, dọc và ngang): trường hợp này chỉ gặp ở
+  máy tính bảng và trong test. Skip với truyện dài tới cuối, ba nút đủ, thấy "Time played"; tên đã cuộn lên khỏi khung
+  (A23 dọc 120 trên 125 tranh, ngang cả 125), kéo lên là thấy lại tên. Khung truyện màn dọc và cỡ tranh
+  không đổi, chỉ phần đọc rộng ra. Máy đọc màn hình đọc dòng số mảnh, tên, tác giả, truyện, Time played rồi ba nút. Xoay
+  máy khi đang cuộn thì không mất chữ, không cắt tên.
+- **Máy tính bảng lớn cầm dọc:** chữ truyện to theo bề rộng khung, 17 lên tới 21, cho mỗi dòng gần 75 chữ cái (đo được
+  77–78 trên 800 × 1280) (`storySizeFor`). Tên trong khung giữ tỉ lệ của điện thoại (21 và 18 trên chữ truyện 17): 26 cho
+  tên ngắn, 22 cho tên dài, trên chữ truyện 21. Ở màn hoàn thành, khung truyện giữ 40% chiều cao thay 52%, tranh lấy phần
+  còn lại. 600 × 960 và điện thoại giữ đúng số cũ; màn ngang xem mục dưới; máy nào là máy tính bảng lớn: mục 17.8.
+- **Máy tính bảng lớn cầm ngang:** chữ truyện 21 thay 16, tên 26 (ngắn) và 22 (dài), như khi cầm dọc. Luật "máy tính bảng
+  lớn" (`VintageLayout.largeTablet`) đổi ở mục 17.8 cho khỏi bắt nhầm điện thoại gập mở ra; 600 × 960 vẫn không phải
+  (cạnh ngắn dưới 700). Ở chữ 21, khung truyện giữa màn cũ không đủ chỗ cho truyện và ba nút, nên trên máy tính bảng lớn cầm ngang
+  khung truyện chạy hết chiều cao an toàn (từ mép trên tới mép dưới vùng an toàn, không còn chừa trên dưới); bề rộng
+  khung, chỗ và cỡ tranh giữ như cũ. Máy tính bảng nhỏ và điện thoại cầm ngang giữ chữ 16, tên 21 và 18, khung giữa màn.
+- Code: `vintage_layout.dart`, `vintage_play_screen.dart`, `vintage_board_painter.dart`, `vintage_story_panel.dart`,
+  `vintage_icons.dart`.
+
+### 17.2 Số đo
+
+A23 thật (384 × 856 có thanh hệ thống; ngang 784,7 × 359,8), chữ thường, sau Skip. Tranh / khung truyện / phần đọc, theo
+dp, trước (head `5bc1fc4`) → sau:
+
+| Tranh | Màn dọc | Màn ngang |
+|---|---|---|
+| Vuông, Japan and the Land of Yezo | 311×311 → 368×352 / 406 → 417 / 193 → 309 | 341×341 → 357×342 / như cũ / 128 → 233 |
+| Dọc, The Flowering Orchard | 311×311 → 272×363 / 406 → 406 / 217 → 298 | 341×341 → 256×342 / như cũ / 152 → 233 |
+| Ngang, Niagara | 368×249 → 368×177 / 468 → 592 / 279 → 484 | 341×231 → 401×193 / như cũ / 152 → 233 |
+| Tên dài nhất (Fuji) | 311×311 → 368×253 / 406 → 516 / 156 → 408 | 341×341 → 401×276 / như cũ / 91 → 233 |
+
+- Ô "trước" của tranh vuông và dọc là ô vuông của bàn, tranh nằm trong ô; ô "sau" là chính tranh. Khung truyện ngang là
+  343 × 341 ở cả hai bản.
+- Tên dài nhất trong khung truyện: cỡ 15 năm dòng → cỡ 18 sáu dòng (chữ máy 1,35: tám dòng dọc, chín dòng ngang).
+- Phần đọc là cả khung truyện trừ chân nút, vì phần đầu cuộn cùng truyện: sau Skip 233 ở mọi tranh trên A23 ngang, 212 trên
+  640 × 360; khi phần đầu còn đứng yên, tên dài nhất ngang còn 64. Lúc mở, truyện bắt đầu ngay dưới phần đầu: tên dài nhất
+  ở 179 dưới mép khung (chữ máy 1,35: 315 ngang, 288 dọc; 640 × 360: 259), Niagara ở 83.
+- Chữ máy 1,35 và máy nhỏ (384 × 729 dọc, 640 × 360 ngang): ba nút luôn nằm đủ trong khung, mọi tranh. Phần đọc nhỏ nhất
+  sau Skip là 212 (640 × 360); trước đây là 64.
+- Máy tính bảng (ảnh dựng; có thanh trạng thái 24 và thanh điều hướng 48): 600 × 960, 960 × 600, 800 × 1280, 1280 × 800,
+  sáng và tối, chữ máy 1 và 1,35: không có gì chồng nhau, cắt chữ hay ra ngoài màn. Trên 800 × 1280 dọc, trước → sau: mỗi
+  dòng truyện 92–100 → 77–78 chữ cái; tranh vuông 594 × 568 → 746 × 713; tranh dọc 423 × 568 → 530 × 713; tranh ngang và
+  tên dài nhất giữ 784 rộng (bị bề rộng giữ). Tên dài nhất với truyện dài nhất (Pheasant and Snake): 74 chữ cái một dòng;
+  ở chữ máy 1,35 sau Skip ba nút đủ, thấy "Time played". Máy tính bảng nhỏ dọc 66–69 chữ cái, 960 × 600 ngang 50–56:
+  không đổi.
+- Máy tính bảng cầm ngang, màn hoàn thành (có thanh 24 và 48), trước "21 cho tablet lớn" (bản ở máy, chưa đẩy) → sau: 1280 × 800 khung truyện 590 × 589 → 590 × 728
+  (không có thanh: 590 × 782), chữ 16 → 21, mỗi dòng 69–78 → 50–56 chữ cái; 1366 × 1024 khung 633 × 632 → 633 × 952, mỗi
+  dòng 77–84 → 60–62. Tranh giữ đúng cỡ và chỗ so với bản ngay trước đó (1280 × 800: vuông 649 × 621, ngang 649 × 307, tên dài nhất 649 × 443).
+  Ở chữ máy 1, cả 125 truyện của game hiện trọn sau Skip, kèm "Time played" và ba nút, không phải cuộn, ở cả 1280 × 800
+  (có và không có thanh) và 1366 × 1024 (đo bằng font thật của game). Ở chữ máy 1,35 truyện cuộn (1280 × 800 tên dài nhất:
+  cuộn 280), ba nút luôn ở chân khung; 1366 × 1024 hiện trọn 119 truyện trên 125 (trước 102). 960 × 600 và điện thoại
+  ngang: đúng số cũ.
+- Chữ máy 2,0: chữ truyện 34 (dọc) và 32 (ngang); tên vẽ ra bằng đúng cỡ đó.
+- Ảnh: `VINTAGE-PLAY/menu-dot-13.jpg` (màn chơi, menu đóng và mở, dọc và ngang, sáng và tối; câu hỏi Restart với
+  "Keep Playing" đúng chỗ cũ), `VINTAGE-PLAY/hoan-thanh-dot-13.jpg` (tranh vuông, trước và sau),
+  `VINTAGE-PLAY/ten-dai-dot-13.jpg` (tên dài nhất: cỡ 15 của bản cũ, phần đầu đứng yên, cạnh cỡ 18 của bản này lúc mở và
+  sau Skip; số đo trên chính các ảnh), `VINTAGE-PLAY/huy-hieu-dot-13.jpg` (ảnh cận huy hiệu ở góc khung lúc truyện mới mở,
+  bản cũ và bản này), `VINTAGE-PLAY/cuon-doc-dot-13.jpg` và `VINTAGE-PLAY/cuon-ngang-dot-13.jpg` (phần đầu cuộn theo
+  truyện, dọc và ngang, tên dài nhất và Niagara: lúc mở, đang cuộn, sau Skip, sáng và tối, cạnh bản trước). Ở thư mục
+  chung của dự án, không trong nhánh: máy tính bảng lớn bản này (`tablet-doc-21.jpg`, `tablet-ngang-21.jpg`;
+  `tablet-doc.jpg` và `tablet-ngang.jpg` là bản trước, có ghi "TRƯỚC"), cột tên màn ngang trước và sau
+  (`cot-ten-ngang-truoc-sau.jpg`), dải khung hình cảnh mở tranh (`mo-tranh-khung-hinh.jpg`). Tên chủ đề trên ảnh là chủ
+  đề thật của từng tranh.
+
+### 17.3 Chỗ lệch cho Paul
+
+1. **Một nút menu ở màn chơi** thay nút lùi và Restart: lệch PLAY-1 §2.20 và erratum nháp `8009080238`. Lời chat 24/12/2026
+   10:28 sáng (bản nháp) và 11:27 sáng; Paul chưa ghi nhận.
+2. **Màn hoàn thành không có thanh trên:** cùng nguồn; Paul chưa ghi nhận.
+3. **Tên trong khung truyện tối thiểu 18** và lớn theo chữ truyện khi chữ máy quá 1,35: theo câu 12:01 và "Ok nhé" 12:26.
+   Chỗ lệch "tên dưới 17" của đợt 12 (mục 16.3 điểm 3) không còn.
+4. **Phần đầu khung truyện cuộn theo truyện**, không đứng yên, màn dọc và màn ngang, mọi tên: theo câu 12:50 "Cho cuộn theo
+   truyện" và 1:32 "cuộn lên hết luôn cả ngang dọc", "Cả tên ngắn tên dài luôn cho gọn". Huy hiệu cuộn cùng tên và bị cắt
+   ở viền khung: cách cho huy hiệu là em chọn.
+5. **Huy hiệu ở góc khung truyện** dời xuống 6 (hở trên bằng hở phải, 10,5): theo câu 12:26 (đọc là hở mép trên bằng mép
+   phải); số 12 là em chọn.
+6. **Máy tính bảng lớn cầm dọc:** chữ truyện 21, khung truyện 40% chiều cao: theo câu 7:28 tối "Làm cả hai". Cỡ tên 26 và
+   22 là phòng Duet chọn cho khớp trang nháp PR #208, không phải lời anh.
+7. **Máy tính bảng lớn cầm ngang:** chữ truyện 21: theo câu 10:40 tối "21 cho tablet lớn". Tên 26 và 22, khung truyện chạy
+   hết chiều cao an toàn và luật máy nào là máy tính bảng lớn (mục 17.8) là phòng Duet và em chọn, không phải lời anh.
+8. **Menu trong ván trái cả MENU-1 §3** ("Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở bước này",
+   MENU-1.md:647), ngoài PLAY-1 §2.20 và erratum nháp `8009080238`. Thứ tự "Keep Playing" rồi "Restart" trong câu hỏi là
+   em chọn (lời chat không nói); ở `5bc1fc4` "Keep playing" cũng đứng trước.
+9. **Sàn bàn 40% ở màn chơi** (tên dài nhường tới 60% của bàn) và **tên dài ở màn chơi không lớn theo chữ máy** (thu tới
+   cỡ hiện ra 17 rồi bàn mới nhường, lời 10:23 sáng "Nếu v thì cho cỡ chữ nhỏ đi nhé"): Paul chưa ghi nhận.
+10. **Sau Skip trên điện thoại tên đã cuộn khuất** (A23 dọc 120 trên 125 tranh, ngang cả 125), kéo lên mới thấy: đúng lời
+    "cuộn lên hết luôn", ghi ra để Paul biết.
+11. **Tranh co lại rồi mới nở ra ở cảnh mở tranh** (mục 17.1): ảnh tĩnh không cho thấy; Paul cần xem dải khung hình hoặc
+    trên máy.
+
+### 17.4 Bản soát `8012635615`
+
+- **Đóng thêm:** 02 (Restart ở màn hoàn thành: không còn nút trên; từ mục 17.8 menu cũng không mở được trên màn hoàn
+  thành), 10 (các dòng tài liệu đã nêu, cùng các dòng hai bản soát ở máy nêu thêm, mục 17.8).
+- **05:** người dùng đã trả lời trong chat (bàn được nhỏ hơn 10%), chưa phải §0.
+- **Còn:** 06 (mục cũ của `8009676665`), 07 (erratum PLAY-1 và MENU-1 là việc của phòng build).
+
+### 17.5 Test
+
+- **Viết lại:** `vintage_top_bar_test.dart` (VTB-01..06: một nút menu, vị trí, biến mất ở 100%; Back to Home lưu ván; phím
+  Back của Android lúc chơi và ở 100%; thứ tự và vị trí các dòng menu, Restart hỏi lại, Settings mở Sound, Keep Playing giữ
+  đồng hồ; chạm lạc; máy đọc màn hình chỉ thấy "Menu", ở 100% không thấy; ba gạch được vẽ).
+- **Sửa ca của chính PR này** cho nút menu và màn hoàn thành mới: arrows glide, box settings, bugfix, clock save, finish,
+  hint, layout, long name, motion, portrait name, rect board, rules, shell, touch, tray, whole painting; thêm vào harness
+  `menuKey`, `openMenu`, `askRestart`, `restartFromMenu`, `expectRectNear`, `testPictureAspect`.
+- **Thêm:** VLN-09 (tên không bao giờ nhỏ hơn chữ truyện, chữ máy 1 và 2, dọc và ngang); VLS-01 kiểm tranh hoàn thành ở mép
+  trên (dọc) và ở giữa cột trái (ngang); VWP-01 kiểm tranh rộng hết màn dọc và khung theo hình tranh; VWP-03 (từng khung hình
+  lúc tranh mở ra, tranh không ra ngoài vùng an toàn); VTB-01 (nút menu không còn ở 100%; lúc đang mờ đi thì xem VTB-05 ở
+  mục 17.8); VLS-08 và VLS-09 (huy
+  hiệu hở trên bằng hở phải, không đè tên, dòng số mảnh và truyện; dọc và ngang, sáng và tối, chữ thường và 1,35, tên ngắn,
+  tên dài nhất, không có dòng tác giả; sau khi huy hiệu chạy xong và sau Skip).
+- **Cho phần đầu cuộn theo truyện:** VLN-10 viết lại (A23 dọc, A23 ngang và 640 × 360; tên dài nhất và Niagara; sáng và
+  tối; chữ máy 1 và 1,35: lúc mở phần đầu đủ ở trên, truyện ngay dưới, huy hiệu đúng chỗ; kéo thì tên, dòng số mảnh và huy
+  hiệu lên đúng bằng nhau, huy hiệu bị cắt ở viền khung; kéo lên lại về chỗ cũ; Skip thì thấy "Time played", ba nút dưới
+  chữ và bấm được. Thêm: màn dọc khung truyện giữ cỡ, chữ cuộn chiếm cả khung trên chân nút; truyện ngắn chỉ cần kéo 60,
+  sau Skip không còn gì để cuộn và tên vẫn thấy; 560 × 280 và 540 × 270 ở chữ máy to; thứ tự máy đọc màn hình đọc, dọc và
+  ngang; xoay máy cả hai chiều khi đang cuộn). Sửa VLN-01, VLN-04, VLN-05 (phần đầu luôn trong chữ cuộn, chỉ một chỗ
+  cuộn) và cách VLS-08, VLS-09 đo huy hiệu.
+- **Cho máy tính bảng:** VLN-11 (cỡ chữ truyện theo bề rộng, 17 và 16 ở điện thoại và màn ngang, 21 là trần; tên ngắn 26
+  và 21; tên dài nhất với truyện dài nhất ở 800 × 1280, 600 × 960, 1280 × 800, 960 × 600 và A23, chữ máy 1 và 1,35: tên
+  không nhỏ hơn chữ truyện, đủ chữ; sau Skip "Time played" và ba nút đủ; kéo lên thấy lại tên). VLS-01 thêm phần của khung
+  truyện: 40% trên máy tính bảng lớn dọc, 52% ở máy tính bảng nhỏ và điện thoại. VRB-01 sửa số ghim của 800 × 1280 cho
+  khung truyện 40%.
+- **Cho máy tính bảng cầm ngang:** file mới `vintage_tablet_side_test.dart` dùng font thật của game (Fraunces, Atkinson
+  Hyperlegible): VTS-01 (1280 × 800 có và không có thanh, 1366 × 1024: cả 125 truyện, sau Skip, hiện trọn ở chữ 21, tên 26
+  hoặc 22, không nhỏ hơn chữ truyện, "Time played" và ba nút, không cuộn, 45–70 chữ cái một dòng; tên ngắn 26 và tên dài
+  nhất 22, sáng và tối; chữ máy 1,35 thì truyện cuộn, tên và ba nút đủ); VTS-02 (960 × 600 có và không có thanh, điện thoại
+  ngang: chữ 16, tên 21, khung giữa màn như cũ). VLN-11 thêm 1280 × 800, 1366 × 1024 và 960 × 600 ngang (cỡ chữ, cỡ tên,
+  khung hết chiều cao, ba nút ở chân khung, tranh không nhỏ đi; máy nhỏ giữ khung giữa màn). VLS-01 thêm danh sách máy nào
+  là máy tính bảng lớn và sửa số ghim 1280 × 800; VRB-01 sửa số ghim khung truyện và huy hiệu 1280 × 800.
+- Do chính phiên viết code viết và khoá: không độc lập, cần code owner duyệt.
+- **Cố ý làm hỏng code**, mỗi lần một chỗ: 12 cách (menu không có Back to Home làm gì; Restart không hỏi lại; nút menu còn
+  nhận chạm ở 100%; tranh hoàn thành dưới thanh trên cũ; tranh hoàn thành vuông lại; màn ngang giữ cột cũ; cảnh mở tranh phóng
+  sai chiều; tên về cỡ 15; tên được nhỏ hơn chữ truyện; phím Back của Android bị chặn ở 100%; huy hiệu về chỗ cũ; phần đầu
+  khung truyện không giữ chỗ cho huy hiệu). Khi đó cả 12 làm test đỏ; hai cách (nút menu lúc mờ đi, cảnh mở tranh) lần đầu
+  không đỏ, nên em thêm VTB-01 và VWP-03. *Sửa sau bản soát ở máy:* câu "cả 12 làm test đỏ" không đúng với bản `fa2f1f2`,
+  vì ở đó phép kiểm "tên không nhỏ hơn chữ truyện" so tên với dòng số mảnh chứ không phải chữ truyện, nên bỏ luật đó vẫn
+  xanh. Các con số 12, 9, 8 và 7 trong mục này là lần chạy trước; lần chạy lại trên cây mới ở mục 17.8.
+- **Cố ý làm hỏng phần cuộn theo truyện:** 9 cách (huy hiệu không được báo tên đã lên bao nhiêu; truyện ngắn phải kéo xa
+  hơn 60; sau Skip vẫn còn chỗ cuộn thừa; phần đầu thấp hơn huy hiệu; phần đầu có chỗ cuộn riêng bên trong; truyện đứng trước
+  phần đầu; xoay máy mà huy hiệu không theo; huy hiệu không bị cắt; cắt sai chỗ). Cả 9 làm test đỏ; cách "phần đầu có chỗ
+  cuộn riêng" lần đầu không đỏ, nên em sửa phép kiểm "chỉ một chỗ cuộn" cho đếm từ tên.
+- **Cố ý làm hỏng phần máy tính bảng:** 8 cách (chữ truyện không to lên; to lên cả ở điện thoại; to lên cả màn ngang; to
+  quá 21; khung truyện vẫn 52%; khung 40% cả ở máy nhỏ và điện thoại; tên không lớn theo; tên dài không lớn theo). Cả 8 làm
+  test đỏ.
+- **Cố ý làm hỏng phần máy tính bảng cầm ngang:** 7 cách (chữ không lên 21; máy tính bảng nhỏ cũng tính là lớn; điện thoại
+  cũng tính là lớn; khung vẫn giữa màn; khung hết chiều cao cả ở máy nhỏ; màn chơi không báo cho khung truyện; tên không lớn
+  theo). Cả 7 làm test đỏ.
+
+### 17.6 Chưa kiểm được
+
+- Máy thật: chưa ai thử nút menu, màn hoàn thành mới và phần đầu cuộn theo truyện trên A23.
+- Máy tính bảng thật: chưa có; mọi số máy tính bảng là ảnh dựng với thanh hệ thống giả định (24 trên, 48 dưới).
+- Phím Back của Android trên máy thật (đã kiểm bằng test, chưa trên máy).
+
+### 17.7 Kết quả chạy tại chỗ
+
+Trên main `cc8e1853` (đã nằm trong nhánh), sau các sửa ở mục 17.8: `flutter analyze` sạch; cả bộ 1677 phép thử đạt (890
+test khác, không đổi, cộng 787 của màn vintage); 787 phép thử này đạt thêm ở một thứ tự ngẫu nhiên (seed 24122026);
+`tool/verify_tests_lock.sh`, `tool/test_verify_tests_lock.sh` và 41 cổng tĩnh đạt. Đầu `harness/tests.lock` lên 189 dòng vì
+một file test mới của đợt 13 (`vintage_tablet_side_test.dart`); các file khác chỉ là file test của chính PR này.
+
+### 17.8 Sửa theo các bản soát ở máy, đêm 24 rạng 25/12 (bản `fa2f1f2`, rồi `b9d3d27d`)
+
+Hai bản soát chạy trên bản ở máy, chưa đẩy: bố cục, chữ, ảnh, tài liệu (nhóm B) và test, cổng, khoá test (nhóm C) soát
+bằng Fable, người soát C báo giữa chừng máy chuyển sang mô hình khác; logic chơi, lưu ván, đồng hồ và công tắc (nhóm A)
+do hai người soát khác, dùng mô hình James chọn trong chat, không phải Fable. Bản sửa (`b9d3d27d`) được soát lại ở máy
+ngày 25/12 bởi phiên điều hành, cũng không phải bằng Fable, không độc lập với lần soát trước: không còn lỗi phải sửa; ba
+việc nhỏ làm thêm (luật máy tính bảng lớn chung cho hai PR, chữ trong comment, test xoay máy khi mảnh cuối đang bay). Mục
+này là việc em làm theo các phát hiện, mỗi điều đã kiểm lại trước khi sửa.
+
+- **Hộp menu, chạm lạc (soát B 1.1, soát A A.1 đến A.4).** Chạm đúp "Restart" ở chữ máy từ 1,2 xoá ván, vì câu hỏi đẩy nút
+  "Restart" xác nhận xuống dưới ngón tay; lỡ bấm "Restart" rồi bấm vào chỗ "Keep Playing" vừa nằm xoá ván ở mọi cỡ chữ, cả
+  vài giây sau; chạm đúp "Settings" đổi Theme hoặc Keep screen on; chạm đúp "Keep Playing" thì cú thứ hai đặt mảnh đang
+  chọn; một ngón giữ nút menu trong khi ngón kia đặt mảnh cuối thì hộp mở đè lên truyện. Đã tái hiện cả năm. Sửa:
+  - Câu hỏi "Start this puzzle again?" đứng đúng chỗ của "Back to Home" và cao bằng nó (đo như dòng đó được dựng, cùng bề
+    rộng và cỡ chữ; câu hỏi một dòng, nhỏ lại nếu không vừa), rồi "Keep Playing" đúng chỗ cũ, rồi "Restart". Thứ tự là em
+    chọn, ghi ở 17.3 điểm 8.
+  - Hộp không nhận chạm khi vừa mở, vừa đổi nội dung (câu hỏi, Settings) hay vừa đóng, cho tới khi không có chạm nào trong
+    một khoảng chạm đúp (300 ms, `menuSwapQuiet`); máy đọc màn hình cũng chờ khoảng đó trong hộp. Vừa đóng thì cả màn chờ.
+  - Menu không mở trên màn hoàn thành (`_openMenu`).
+- **Cột tên màn ngang (soát B 1.8):** không còn chừa 56 dp cho nút Restart đã bỏ; tên bắt đầu ngay dưới nút menu. Đo trên
+  125 tên của game bằng phông thật, trước → sau: 568 × 320 bàn nhỏ nhất 40,4% → 51,8% (chữ 1,35: 40,4% → 48,2%), tên dưới 17
+  2 → 0 (chữ 1,35: 3 → 0), tên bị cắt 2 → 0; 640 × 360 bàn nhỏ nhất 68,2% → 71,2% (chữ 1,35: 62,2% → 71,2%); A23 ngang bàn
+  không còn phải nhường (trước nhỏ nhất 99,1%, chữ 1,35: 94,2%). Ở cả 384 × 729, A23 dọc, A23 ngang, 640 × 360 và 568 × 320,
+  chữ thường và chữ 1,35, cả 125 tên hiện đủ, không tên nào vẽ dưới 17. Ảnh `cot-ten-ngang-truoc-sau.jpg` (thư mục chung).
+- **Luật máy tính bảng lớn (soát B 2.2, rồi lần soát lại):** máy tính bảng lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài
+  từ 1000, dọc và ngang như nhau, nên một máy không đổi loại khi xoay (`VintageLayout.isLargeTablet`). Một luật cho cả PR
+  #205 và trang nháp PR #208, do phiên điều hành chốt theo lần soát lại. So với `fa2f1f2`: điện thoại gập mở ra 673 × 841
+  khung truyện 657 × 308 (40%) → 657 × 400 (52%), tranh 449 → 357; 841 × 673 chữ 21 trong khung 370 × 601 → chữ 16 trong
+  370 × 370 như điện thoại; 852 × 883 cũng như điện thoại. 768 × 1024, 1024 × 768 và 753 × 1205 vẫn là máy tính bảng lớn
+  cả hai chiều (bản `b9d3d27d` từng xếp 768 × 1024 và 1024 × 768 như điện thoại: tranh nhỏ đi mà không được gì; 753 × 1205
+  khi đó dọc là thường, ngang là lớn). 600 × 960, 960 × 600, điện thoại, và 800 × 1280, 1280 × 800, 1366 × 1024 không đổi.
+- **Phím Theme đang chọn (soát B mục 3):** nền đồng đậm, chữ kem trên đó tương phản 6,3:1 (trước 3,6:1), viền đồng; cao 48
+  (trước 44).
+- **Tên bị ngắt giữa chữ trong khung truyện (soát B mục 3):** cỡ tên nay là cỡ lớn nhất giữ được số dòng mà mọi chữ nguyên;
+  không cỡ nào được thì như cũ. Sửa được ít: đo 125 tên bằng phông thật, tên có chữ bị ngắt (không tính ngắt sau gạch nối)
+  640 × 360 chữ 1,15: 12 → 9, chữ 1,35: 20 → 19; 568 × 320 chữ thường 15 → 15, chữ 1,35 40 → 40; A23 dọc và ngang chữ 1,35
+  2 → 2; 841 × 673 chữ 1,35 2 → 2. Còn lại cho Paul (mục 17.9).
+- **Chữ đậm của Android (soát B mục 3, nghi ngờ):** đúng là lỗi. Máy bật "Bold text" thì tên được đo ở nét 600 mà vẽ ở nét
+  900: trên 12 tên dài nhất, màn chơi cắt tên ở A23 ngang (1 tên, chữ 1,35: 3), 640 × 360 (2; 4), 568 × 320 (6; 6), và màn
+  dọc A23 tràn chỗ (4; 8 lỗi bố cục). Nay mọi phép đo tên (màn chơi dọc, ngang, khung truyện) đo theo nét thật vẽ
+  (`VintageTextMeasure.drawn`): 0 ở mọi máy và cỡ trên.
+- **Code chết:** bỏ `VintageGlyph.back`, `.restart` và nét vẽ của chúng; chú thích cũ còn nói Back và Restart đã sửa.
+- **Test:**
+  - Sửa ba test không bắt được lỗi: VLN-09 tìm chữ truyện bằng chính nội dung truyện (soát B 1.2); FS100-06 kiểm huy
+    hiệu sau "Play again", truyện đã cuộn (1.3); VRB-04 thêm tranh 215:100 và 60:100, dọc và ngang (1.4).
+  - Thêm: VTB-07 (chạm đúp Restart và Settings, A23 dọc và ngang, chữ 1, 1,2, 1,35 và 2); VTB-08 (lỡ bấm Restart rồi bấm
+    chỗ "Keep Playing" sau 0,1, 0,5 và 2 giây, A23 dọc, ngang và 800 × 1280, bốn cỡ chữ; "Keep Playing" đúng chỗ cũ; chạm
+    đúp "Keep Playing", "Done" hay ngoài hộp không đặt mảnh; chạm lúc hộp vừa mở không làm gì; menu không mở trên màn hoàn
+    thành); VTB-05 lúc nút menu đang mờ đi (120 ms sau mảnh cuối: máy đọc màn hình không đọc "Menu", chạm không mở gì) và
+    tên đọc của hộp ("Start this puzzle again?", "Settings"); VLN-03 sàn 40% (tên dài hơn mọi tên của game); VLN-12 khung
+    thấp dưới 300 giữ tên một dòng, và chữ không bị ngắt khi cỡ nhỏ hơn giữ được; VLN-13 chữ đậm; phím Theme (cao, màu,
+    tương phản); luật máy tính bảng lớn mới trong `vintage_layout_test.dart` (danh sách máy, và mọi cỡ từ 560 tới 1500, dọc
+    và ngang, có và không có thanh hệ thống, cùng một kết quả), VTS-02 và VTS-03; FS100-07 (phép thử của lần soát lại:
+    xoay máy 0 tới 1000 ms sau mảnh cuối, chạm hay kéo, A23 và máy tính bảng, bật và tắt giảm chuyển động: luôn tới màn
+    hoàn thành, đúng một lần).
+  - Phép kiểm F1 đến F4 của người soát A (`A1-21_test.dart`): F1, F3, F4 xanh như đã viết; F2 xanh khi chờ hết khoảng
+    chặn sau "Done" (bản viết mở lại menu 100 ms sau "Done", lúc màn vừa đóng hộp và đang chờ). F5 đến F8 thuộc mục 17.9,
+    chưa sửa, vẫn đỏ.
+- **Cố ý làm hỏng code, chạy lại trên cây này**, mỗi lần một chỗ, chạy các file test liên quan: 30 cách cũ và mới (tên dưới
+  chữ truyện; huy hiệu không về chỗ sau Play again; tranh hoàn thành theo hình bàn; bỏ sàn 40%; khung thấp vẫn hai dòng;
+  nút menu lúc mờ đi còn đọc được; câu hỏi không có tên đọc; mốc 600 dọc; bỏ bề rộng tối thiểu khung ngang; cột tên giữ chỗ
+  Restart; phím Theme 44 và màu cũ; Back to Home không làm gì; Restart không hỏi; nút menu còn nhận chạm ở 100%; tranh dưới
+  thanh trên cũ; tên về 15; phím Back bị chặn ở 100%; huy hiệu về chỗ cũ; phần đầu không chừa chỗ cho huy hiệu; bảy cách cho
+  máy tính bảng; tắt chặn chạm của hộp; không báo phần đầu đã cuộn bao nhiêu; cho phép ngắt giữa chữ), 2 cách cho chữ đậm
+  và 5 cách cho hộp menu (thứ tự cũ, bỏ chặn lúc vừa đóng, bỏ chặn lúc vừa mở, menu mở được trên màn hoàn thành, câu hỏi
+  không cao bằng dòng "Back to Home"). Cả 37 làm test đỏ. Sau lần soát lại, 3 cách cho luật máy tính bảng lớn (cạnh ngắn
+  về 600; bỏ cạnh dài; màn dọc theo luật cũ): cả 3 đỏ.
+
+### 17.9 Từ hai bản soát: để Paul quyết, và biết mà để sau
+
+Để Paul hoặc James quyết, em không dựng:
+
+1. Menu trong ván trái MENU-1 §3 và erratum nháp `8009080238` (17.3 điểm 8).
+2. Sau Skip trên điện thoại tên đã cuộn khuất (17.3 điểm 10).
+3. Test, code và khoá test của đợt 13 do cùng một phiên viết và nằm trong cùng một commit, trái `harness/MUSE_STEPS.md`
+   (test viết và khoá trước, bởi phiên khác). Cần code owner duyệt.
+4. Kho công khai nêu tên và số đo của game "puffies." ở mục 9. Không thấy hình, màu hay code nào bị chép; giữ hay bỏ tên là
+   quyền của anh.
+5. Các chỗ lệch tài liệu chưa kê: UI-3 §2.3 khi bật TalkBack, INSET-1 §2.2(b) lề dưới nút, khoảng cách nút 8 so với
+   `spacing_min_dp` 12, PLAY-1 §0.4 màn chia đôi (bàn còn 32 dp ở 384 × 428).
+6. Tranh co lại rồi mới nở ra ở cảnh mở tranh (17.3 điểm 11, dải khung hình `mo-tranh-khung-hinh.jpg`).
+7. Tên bị ngắt giữa chữ còn lại ở máy nhỏ và chữ to (17.8): hai cách có thể chọn, chữ của tên chạy hết bề rộng dưới huy
+   hiệu, hoặc cho một chữ quá dài nhỏ hơn 18.
+8. Từ soát logic: gợi ý hồi lại 3 khi thoát ra vào lại (đã chọn chờ #192 và #196; khi #196 vào main phải nối #205 ngay,
+   nếu không bản lưu của màn vintage ghi số gợi ý về 0; VGR-07 và FS100-06 đang ghim điều ngược với PLAY-1 §2.12, phải sửa
+   cùng lúc); "Next painting" sau tranh free cuối của chủ đề mở thẳng cửa hàng, không báo trước (khớp lời chat, chỉ cần
+   ghi nhận); phím Back của Android ở câu hỏi và Settings đóng cả hộp, không lùi về menu (an toàn); bấm Skip sớm khi truyện
+   dài thì hiệu ứng huy hiệu lúc đủ mảnh cuộn đi mất (PLAY-1 §2.20(D)(2)); xoay máy thì khay giữ chỗ cuộn theo điểm ảnh, không
+   theo mảnh đang xem; đồng hồ ngầm dừng khi mở menu và tờ Sound, trái MENU-1 §0.5(1) (đã khai ở E3, E5); ván mới giải mã
+   tranh hai lần, PLAY-1 §2.13(A) và §2.10 nói khác nhau, chưa đo trên A23.
+
+Biết mà để sau (nhỏ, chưa sửa):
+
+- "Next painting" không xét level (`app.dart`): nay cả 125 tranh đều level 1 nên không ai gặp; ngày có tranh level 2, người
+  đã mua sẽ bị đưa vào trang bán đúng gói họ đang có. Nên sửa trước bản cập nhật lớn 5 chủ đề nếu dùng level 2.
+- Tờ Sound đang mở thì máy đọc màn hình vẫn dời được mảnh (đồng hồ đứng).
+- BT-12: xoay máy trong 260 ms sau khi đặt mảnh, mảnh trong khay lệch rồi trượt về. DND-05-08: nhấc mảnh lúc khay đang dồn
+  chỗ, mảnh nhảy rồi mới theo ngón.
+- Bật Reduce Motion lúc đang đọc truyện thì mũi tên vẫn nhún.
+- Cuộn khay thì nền và huy hiệu vẽ lại mỗi khung hình (chưa đo trên A23).
+- Lưu lúc rời màn chậm khoảng 0,45 giây; kệ có thể hiện "88%, Continue" cho tranh vừa xong nếu máy ghi chậm, tự đúng lần
+  tải sau (màn chơi hiện tại cũng vậy).
+- Không gì cảnh báo nếu dựng bản phát hành có bật công tắc: nên thêm một dòng vào danh sách phát hành.
+- Khoảng chặn 300 ms của hộp menu (lần soát lại): vừa đóng hộp mà kéo mảnh ngay thì cú kéo đó không ăn, phải kéo lại; bấm
+  Restart hai lần cách nhau hơn 300 ms thì vẫn chơi lại từ đầu, vì đó là hai lần bấm có chủ ý vào cùng chữ "Restart".
+- Mã test VTS-01, VTS-02 trùng ở hai file; 5 MB ảnh trong nhánh, nhiều ảnh của các đợt cũ; `run_gates.sh` (ngoài kho)
+  nay trả mã lỗi khi có cổng hỏng.
