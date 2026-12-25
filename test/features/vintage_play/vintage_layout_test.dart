@@ -212,16 +212,22 @@ void main() {
         reason: 'a quarter, 340 at most',
       );
       expect(l.pieceCore, closeTo(90, 0.01));
+      // Round 20 (issue #2 8080221222, change 3; the
+      // painting kept large, chat of 26 Dec 2026): on a
+      // tablet on its side the finished painting is as
+      // large as the mat was in play (it was 649, from 14
+      // and 74.5), and the story takes the rest (it was
+      // 590 wide, from 676).
       _expectRect(
         l.doneMatRect,
-        const Rect.fromLTRB(14, 74.5, 663, 723.5),
+        const Rect.fromLTRB(44, 8, 826, 790),
         'done mat',
       );
       // Round 13 (chat, 24 Dec 2026, 10:40 PM: "21 cho
       // tablet lớn"): a large tablet's story runs the whole
       // safe height on its side; it stood at 104.5 to
-      // 693.5. Its width and the painting stay.
-      _expectRect(l.storyRect, const Rect.fromLTRB(676, 8, 1266, 790), 'story');
+      // 693.5.
+      _expectRect(l.storyRect, const Rect.fromLTRB(869, 8, 1266, 790), 'story');
       expect(l.largeTablet, isTrue);
     });
 
@@ -356,6 +362,13 @@ void main() {
     // on a large tablet held upright the finished story
     // takes 40% of the height, not 52%, and the painting
     // the rest; phones and the small tablet keep 52%.
+    // Round 20 (issue #2 8080221222, change 4; 8081170422,
+    // B and D): on folds and tablets (shortest side 600 or
+    // more) neither share holds: the painting is as large
+    // as the mat was in play, and the story takes the
+    // rest, never under 300; phones keep 52%. A window
+    // with a lot of height left over (600 x 1400) shows
+    // that the story is not held to a share any more.
     for (final (device, share) in <(Device, double)>[
       (tabletPortrait, 0.40),
       (
@@ -371,14 +384,30 @@ void main() {
         const Device('753x1205 bars', Size(753, 1205), top: 24, bottom: 48),
         0.40,
       ),
+      (const Device('600x1400 bars', Size(600, 1400), top: 24, bottom: 48), 0),
       (mockPortrait, 0.52),
       (barsPortrait, 0.52),
     ]) {
+      final tablet = device.size.shortestSide >= 600;
       test('VLS-01 ${device.name}: the finished story keeps '
-          '${(share * 100).round()}% of the height, the painting the rest', () {
+          '${tablet ? 'what the painting leaves at the board\'s size, '
+                    'never under 300' : '${(share * 100).round()}% of the height'}, '
+          'the painting the rest', () {
         final l = layoutFor(device, 4, wholeAspect: 1);
         final h = l.safeRect.height;
-        final least = (h * share).roundToDouble().clamp(300.0, h);
+        final shared = (h * share).roundToDouble();
+        if (tablet) {
+          final least = (h - 12 - l.matRect.height).clamp(300.0, h);
+          expect(l.storyRect.height, closeTo(least, 0.5));
+          expect(
+            l.doneMatRect.height,
+            greaterThanOrEqualTo(l.matRect.height - 0.5),
+            reason: 'as large as the mat in play',
+          );
+          expect(l.storyRect.bottom, closeTo(l.safeRect.bottom, 0.5));
+          return;
+        }
+        final least = shared.clamp(300.0, h);
         expect(l.storyRect.height, greaterThanOrEqualTo(least - 0.5));
         expect(l.storyRect.bottom, closeTo(l.safeRect.bottom, 0.5));
         if (share < 0.5) {
@@ -663,5 +692,510 @@ void main() {
         });
       }
     }
+  });
+
+  // Round 20: the board's geometry reviewed at 4c83326
+  // (H-01 and H-02) and the user's choices recorded in
+  // issue #2 8080221222 (chat words, not §0): on its side
+  // the name column is 100 and a board of any shape grows
+  // without a jump as the window grows; upright, where
+  // the height holds the board back, tray pieces give way
+  // (to 80 on folds and tablets, by a quarter at most and
+  // never under 48 on phones); finished, the painting is
+  // as large as the board was (on its side while the
+  // story keeps 360; upright on folds and tablets).
+  group('VLS-03 boards grow with the window, pieces and the finished '
+      'painting give way to them', () {
+    VintageLayout at(
+      double w,
+      double h, {
+      double t = 0,
+      double b = 0,
+      double l = 0,
+      double r = 0,
+      double aspect = 1,
+    }) => vintageLayoutFor(
+      size: Size(w, h),
+      gridSize: 3,
+      insetTop: t,
+      insetBottom: b,
+      insetLeft: l,
+      insetRight: r,
+      aspect: aspect,
+      wholeAspect: aspect,
+    );
+
+    // Upright, the tray's pieces follow the width, so a
+    // board may get smaller as the window gets wider
+    // (issue #2 8081170422, A), but never smaller than it
+    // was at 4c83326: every upright window pinned in these
+    // tests, and a few more, in three shapes, against the
+    // board it had there (width and height, measured on
+    // 4c83326; 8081170422 and 8081429069).
+    test('VLS-03 upright, no pinned window has a board smaller than at '
+        '4c83326', () {
+      // (width, height, top, bottom, left, right, shape,
+      // board width and height at 4c83326)
+      const before =
+          <
+            (
+              double,
+              double,
+              double,
+              double,
+              double,
+              double,
+              double,
+              double,
+              double,
+            )
+          >[
+            (320, 533, 0, 0, 0, 0, 0.78, 137, 176),
+            (320, 533, 0, 0, 0, 0, 1, 176, 176),
+            (320, 533, 0, 0, 0, 0, 1.5, 264, 176),
+            (320, 568, 0, 0, 0, 0, 0.78, 164, 211),
+            (320, 568, 0, 0, 0, 0, 1, 211, 211),
+            (320, 568, 0, 0, 0, 0, 1.5, 292, 194),
+            (320, 568, 24, 48, 0, 0, 0.78, 124, 159),
+            (320, 568, 24, 48, 0, 0, 1, 159, 159),
+            (320, 568, 24, 48, 0, 0, 1.5, 238, 159),
+            (320, 569, 24, 48, 0, 0, 0.78, 124, 160),
+            (320, 569, 24, 48, 0, 0, 1, 160, 160),
+            (320, 569, 24, 48, 0, 0, 1.5, 240, 160),
+            (337, 412, 24, 0, 0, 48, 0.78, 38, 49),
+            (337, 412, 24, 0, 0, 48, 1, 49, 49),
+            (337, 412, 24, 0, 0, 48, 1.5, 73, 49),
+            (360, 375, 0, 0, 0, 0, 0.78, 3, 4),
+            (360, 375, 0, 0, 0, 0, 1, 4, 4),
+            (360, 375, 0, 0, 0, 0, 1.5, 6, 4),
+            (360, 375, 0, 48, 0, 0, 0.78, 0, 0),
+            (360, 375, 0, 48, 0, 0, 1, 0, 0),
+            (360, 375, 0, 48, 0, 0, 1.5, 0, 0),
+            (360, 375, 24, 0, 0, 0, 0.78, 0, 0),
+            (360, 375, 24, 0, 0, 0, 1, 0, 0),
+            (360, 375, 24, 0, 0, 0, 1.5, 0, 0),
+            (360, 380, 0, 48, 0, 0, 0.78, 0, 0),
+            (360, 380, 0, 48, 0, 0, 1, 0, 0),
+            (360, 380, 0, 48, 0, 0, 1.5, 0, 0),
+            (360, 390, 0, 48, 0, 0, 0.78, 0, 0),
+            (360, 390, 0, 48, 0, 0, 1, 0, 0),
+            (360, 390, 0, 48, 0, 0, 1.5, 0, 0),
+            (360, 390, 24, 0, 0, 0, 0.78, 3, 5),
+            (360, 390, 24, 0, 0, 0, 1, 5, 5),
+            (360, 390, 24, 0, 0, 0, 1.5, 7, 5),
+            (360, 400, 0, 48, 0, 0, 0.78, 0, 0),
+            (360, 400, 0, 48, 0, 0, 1, 0, 0),
+            (360, 400, 0, 48, 0, 0, 1.5, 0, 0),
+            (360, 400, 24, 0, 0, 0, 0.78, 11, 15),
+            (360, 400, 24, 0, 0, 0, 1, 15, 15),
+            (360, 400, 24, 0, 0, 0, 1.5, 22, 15),
+            (360, 640, 0, 0, 0, 0, 0.78, 209, 269),
+            (360, 640, 0, 0, 0, 0, 1, 269, 269),
+            (360, 640, 0, 0, 0, 0, 1.5, 332, 221),
+            (360, 640, 24, 48, 0, 0, 0.78, 169, 217),
+            (360, 640, 24, 48, 0, 0, 1, 217, 217),
+            (360, 640, 24, 48, 0, 0, 1.5, 325, 217),
+            (360, 740, 24, 48, 0, 0, 0.78, 247, 317),
+            (360, 740, 24, 48, 0, 0, 1, 317, 317),
+            (360, 740, 24, 48, 0, 0, 1.5, 332, 221),
+            (360, 800, 24, 48, 0, 0, 0.78, 287, 369),
+            (360, 800, 24, 48, 0, 0, 1, 332, 332),
+            (360, 800, 24, 48, 0, 0, 1.5, 332, 221),
+            (384, 400, 0, 48, 0, 0, 0.78, 0, 0),
+            (384, 400, 0, 48, 0, 0, 1, 0, 0),
+            (384, 400, 0, 48, 0, 0, 1.5, 0, 0),
+            (384, 402, 0, 48, 0, 0, 0.78, 0, 0),
+            (384, 402, 0, 48, 0, 0, 1, 0, 0),
+            (384, 402, 0, 48, 0, 0, 1.5, 0, 0),
+            (384, 411, 0, 48, 0, 0, 0.78, 0, 0),
+            (384, 411, 0, 48, 0, 0, 1, 0, 0),
+            (384, 411, 0, 48, 0, 0, 1.5, 0, 0),
+            (384, 412, 0, 0, 0, 0, 0.78, 25, 33),
+            (384, 412, 0, 0, 0, 0, 1, 33, 33),
+            (384, 412, 0, 0, 0, 0, 1.5, 49, 33),
+            (384, 412, 27, 0, 0, 0, 0.78, 12, 16),
+            (384, 412, 27, 0, 0, 0, 1, 16, 16),
+            (384, 412, 27, 0, 0, 0, 1.5, 24, 16),
+            (384, 423, 0, 48, 0, 0, 0.78, 4, 6),
+            (384, 423, 0, 48, 0, 0, 1, 6, 6),
+            (384, 423, 0, 48, 0, 0, 1.5, 9, 6),
+            (384, 428, 0, 0, 0, 0, 0.78, 38, 49),
+            (384, 428, 0, 0, 0, 0, 1, 49, 49),
+            (384, 428, 0, 0, 0, 0, 1.5, 73, 49),
+            (384, 428, 0, 48, 0, 0, 0.78, 8, 11),
+            (384, 428, 0, 48, 0, 0, 1, 11, 11),
+            (384, 428, 0, 48, 0, 0, 1.5, 16, 11),
+            (384, 428, 27, 0, 0, 0, 0.78, 24, 32),
+            (384, 428, 27, 0, 0, 0, 1, 32, 32),
+            (384, 428, 27, 0, 0, 0, 1.5, 48, 32),
+            (384, 559, 0, 48, 0, 0, 0.78, 110, 142),
+            (384, 559, 0, 48, 0, 0, 1, 142, 142),
+            (384, 559, 0, 48, 0, 0, 1.5, 213, 142),
+            (384, 559, 27, 0, 0, 0, 0.78, 127, 163),
+            (384, 559, 27, 0, 0, 0, 1, 163, 163),
+            (384, 559, 27, 0, 0, 0, 1.5, 244, 163),
+            (384, 729, 0, 0, 0, 0, 0.78, 273, 350),
+            (384, 729, 0, 0, 0, 0, 1, 350, 350),
+            (384, 729, 0, 0, 0, 0, 1.5, 356, 237),
+            (384, 856, 24, 48, 0, 0, 0.78, 325, 417),
+            (384, 856, 24, 48, 0, 0, 1, 356, 356),
+            (384, 856, 24, 48, 0, 0, 1.5, 356, 237),
+            (384, 856, 27, 48, 0, 0, 0.78, 322, 414),
+            (384, 856, 27, 48, 0, 0, 1, 356, 356),
+            (384, 856, 27, 48, 0, 0, 1.5, 356, 237),
+            (390, 422, 0, 34, 0, 0, 0.78, 14, 18),
+            (390, 422, 0, 34, 0, 0, 1, 18, 18),
+            (390, 422, 0, 34, 0, 0, 1.5, 27, 18),
+            (390, 422, 24, 0, 0, 0, 0.78, 21, 28),
+            (390, 422, 24, 0, 0, 0, 1, 28, 28),
+            (390, 422, 24, 0, 0, 0, 1.5, 42, 28),
+            (390, 844, 0, 0, 0, 0, 0.78, 355, 456),
+            (390, 844, 0, 0, 0, 0, 1, 362, 362),
+            (390, 844, 0, 0, 0, 0, 1.5, 362, 241),
+            (393, 426, 0, 24, 0, 0, 0.78, 23, 30),
+            (393, 426, 0, 24, 0, 0, 1, 30, 30),
+            (393, 426, 0, 24, 0, 0, 1.5, 45, 30),
+            (393, 426, 0, 48, 0, 0, 0.78, 4, 6),
+            (393, 426, 0, 48, 0, 0, 1, 6, 6),
+            (393, 426, 0, 48, 0, 0, 1.5, 9, 6),
+            (393, 426, 24, 0, 0, 0, 0.78, 23, 30),
+            (393, 426, 24, 0, 0, 0, 1, 30, 30),
+            (393, 426, 24, 0, 0, 0, 1.5, 45, 30),
+            (411, 731, 24, 48, 0, 0, 0.78, 226, 291),
+            (411, 731, 24, 48, 0, 0, 1, 291, 291),
+            (411, 731, 24, 48, 0, 0, 1.5, 383, 255),
+            (412, 457, 0, 48, 0, 0, 0.78, 24, 31),
+            (412, 457, 0, 48, 0, 0, 1, 31, 31),
+            (412, 457, 0, 48, 0, 0, 1.5, 46, 31),
+            (412, 457, 24, 0, 0, 0, 0.78, 42, 55),
+            (412, 457, 24, 0, 0, 0, 1, 55, 55),
+            (412, 457, 24, 0, 0, 0, 1.5, 82, 55),
+            (412, 598, 0, 48, 0, 0, 0.78, 134, 172),
+            (412, 598, 0, 48, 0, 0, 1, 172, 172),
+            (412, 598, 0, 48, 0, 0, 1.5, 258, 172),
+            (412, 598, 24, 0, 0, 0, 0.78, 152, 196),
+            (412, 598, 24, 0, 0, 0, 1, 196, 196),
+            (412, 598, 24, 0, 0, 0, 1.5, 294, 196),
+            (412, 915, 0, 0, 0, 0, 0.78, 384, 492),
+            (412, 915, 0, 0, 0, 0, 1, 384, 384),
+            (412, 915, 0, 0, 0, 0, 1.5, 384, 256),
+            (412, 915, 24, 16, 0, 0, 0.78, 384, 492),
+            (412, 915, 24, 16, 0, 0, 1, 384, 384),
+            (412, 915, 24, 16, 0, 0, 1.5, 384, 256),
+            (427, 640, 0, 0, 0, 0, 0.78, 191, 246),
+            (427, 640, 0, 0, 0, 0, 1, 246, 246),
+            (427, 640, 0, 0, 0, 0, 1.5, 369, 246),
+            (599, 960, 0, 0, 0, 0, 0.78, 397, 509),
+            (599, 960, 0, 0, 0, 0, 1, 509, 509),
+            (599, 960, 0, 0, 0, 0, 1.5, 571, 380),
+            (599, 960, 24, 48, 0, 0, 0.78, 356, 457),
+            (599, 960, 24, 48, 0, 0, 1, 457, 457),
+            (599, 960, 24, 48, 0, 0, 1.5, 571, 380),
+            (600, 960, 0, 0, 0, 0, 0.78, 397, 509),
+            (600, 960, 0, 0, 0, 0, 1, 509, 509),
+            (600, 960, 0, 0, 0, 0, 1.5, 572, 381),
+            (600, 960, 24, 48, 0, 0, 0.78, 356, 457),
+            (600, 960, 24, 48, 0, 0, 1, 457, 457),
+            (600, 960, 24, 48, 0, 0, 1.5, 572, 381),
+            (600, 1400, 24, 48, 0, 0, 0.78, 572, 733),
+            (600, 1400, 24, 48, 0, 0, 1, 572, 572),
+            (600, 1400, 24, 48, 0, 0, 1.5, 572, 381),
+            (673, 841, 0, 0, 0, 0, 0.78, 299, 384),
+            (673, 841, 0, 0, 0, 0, 1, 384, 384),
+            (673, 841, 0, 0, 0, 0, 1.5, 576, 384),
+            (673, 841, 24, 48, 0, 0, 0.78, 258, 332),
+            (673, 841, 24, 48, 0, 0, 1, 332, 332),
+            (673, 841, 24, 48, 0, 0, 1.5, 498, 332),
+            (699, 1100, 24, 48, 0, 0, 0.78, 460, 591),
+            (699, 1100, 24, 48, 0, 0, 1, 591, 591),
+            (699, 1100, 24, 48, 0, 0, 1.5, 671, 447),
+            (700, 1100, 24, 48, 0, 0, 0.78, 460, 591),
+            (700, 1100, 24, 48, 0, 0, 1, 591, 591),
+            (700, 1100, 24, 48, 0, 0, 1.5, 672, 448),
+            (753, 1205, 24, 48, 0, 0, 0.78, 542, 696),
+            (753, 1205, 24, 48, 0, 0, 1, 696, 696),
+            (753, 1205, 24, 48, 0, 0, 1.5, 725, 483),
+            (768, 1024, 0, 0, 0, 0, 0.78, 442, 567),
+            (768, 1024, 0, 0, 0, 0, 1, 567, 567),
+            (768, 1024, 0, 0, 0, 0, 1.5, 740, 493),
+            (768, 1024, 24, 48, 0, 0, 0.78, 401, 515),
+            (768, 1024, 24, 48, 0, 0, 1, 515, 515),
+            (768, 1024, 24, 48, 0, 0, 1.5, 740, 493),
+            (800, 1280, 0, 0, 0, 0, 0.78, 635, 815),
+            (800, 1280, 0, 0, 0, 0, 1, 772, 772),
+            (800, 1280, 0, 0, 0, 0, 1.5, 772, 514),
+            (800, 1280, 24, 48, 0, 0, 0.78, 601, 771),
+            (800, 1280, 24, 48, 0, 0, 1, 771, 771),
+            (800, 1280, 24, 48, 0, 0, 1.5, 772, 514),
+            (852, 883, 0, 0, 0, 0, 0.78, 332, 426),
+            (852, 883, 0, 0, 0, 0, 1, 426, 426),
+            (852, 883, 0, 0, 0, 0, 1.5, 639, 426),
+            (852, 883, 24, 48, 0, 0, 0.78, 291, 374),
+            (852, 883, 24, 48, 0, 0, 1, 374, 374),
+            (852, 883, 24, 48, 0, 0, 1.5, 561, 374),
+            (1024, 1366, 0, 0, 0, 0, 0.78, 709, 909),
+            (1024, 1366, 0, 0, 0, 0, 1, 909, 909),
+            (1024, 1366, 0, 0, 0, 0, 1.5, 996, 664),
+            (1024, 1366, 24, 48, 0, 0, 0.78, 668, 857),
+            (1024, 1366, 24, 48, 0, 0, 1, 857, 857),
+            (1024, 1366, 24, 48, 0, 0, 1.5, 996, 664),
+            (1200, 1920, 24, 48, 0, 0, 0.78, 1094, 1403),
+            (1200, 1920, 24, 48, 0, 0, 1, 1172, 1172),
+            (1200, 1920, 24, 48, 0, 0, 1.5, 1172, 781),
+          ];
+      expect(before, hasLength(192));
+      for (final (w, h, t, b, l, r, a, bw, bh) in before) {
+        final board = at(w, h, t: t, b: b, l: l, r: r, aspect: a).boardRect;
+        final where = '$w x $h, bars $t $b $l $r, shape $a';
+        expect(board.width, greaterThanOrEqualTo(bw - 0.01), reason: where);
+        expect(board.height, greaterThanOrEqualTo(bh - 0.01), reason: where);
+      }
+    });
+
+    // Upright, 960 high, from 556 wide (where the floor of
+    // 80 first holds for the pieces) up to 960: the board
+    // never gets smaller as the window gets wider, across
+    // the line of 600 too, where the pieces stop at 80 on
+    // both sides (issue #2 8081429069). From 961 wide the
+    // window is wider than tall and is laid out on its side,
+    // under the rule of the first test of this group.
+    test('VLS-03 upright, 960 high, 556 to 960 wide: no board gets '
+        'smaller as the window gets wider; 564 at 599 and 600 without '
+        'bars, 512 with bars of 24 and 48', () {
+      for (final (t, b) in <(double, double)>[(0, 0), (24, 48)]) {
+        for (final aspect in <double>[0.78, 1, 1.5]) {
+          var before = 0.0;
+          for (var w = 556.0; w <= 960; w++) {
+            final board = at(w, 960, t: t, b: b, aspect: aspect).boardRect;
+            expect(
+              board.width,
+              greaterThanOrEqualTo(before - 0.01),
+              reason: 'shape $aspect, $w wide, bars $t $b',
+            );
+            before = board.width;
+          }
+        }
+      }
+      for (final w in <double>[599, 600]) {
+        final bare = at(w, 960);
+        expect(bare.boardRect.width, closeTo(564, 0.01), reason: '$w');
+        expect(bare.pieceCore, closeTo(80, 0.01), reason: '$w');
+        final bars = at(w, 960, t: 24, b: 48);
+        expect(bars.boardRect.width, closeTo(512, 0.01), reason: '$w bars');
+        expect(bars.pieceCore, closeTo(80, 0.01), reason: '$w bars');
+      }
+    });
+
+    test('VLS-03 on its side, no board gets smaller as the window gets '
+        'wider or taller', () {
+      for (final aspect in <double>[0.667, 0.78, 1, 1.29, 1.5, 1.82]) {
+        for (final (t, l, r) in <(double, double, double)>[
+          (0, 0, 0),
+          (24, 0, 48),
+          (24, 48, 0),
+        ]) {
+          for (final h in <double>[320, 360, 390, 412, 600, 800]) {
+            var before = 0.0;
+            for (var w = h + 1; w <= 1400; w++) {
+              final board = at(
+                w,
+                h,
+                t: t,
+                l: l,
+                r: r,
+                aspect: aspect,
+              ).boardRect.width;
+              expect(
+                board,
+                greaterThanOrEqualTo(before - 0.01),
+                reason: 'aspect $aspect, $w x $h, bars $t $l $r',
+              );
+              before = board;
+            }
+          }
+          for (final w in <double>[568, 640, 731, 800, 915, 1280]) {
+            var before = 0.0;
+            for (var h = 300.0; h < w; h++) {
+              final board = at(
+                w,
+                h,
+                t: t,
+                l: l,
+                r: r,
+                aspect: aspect,
+              ).boardRect.width;
+              expect(
+                board,
+                greaterThanOrEqualTo(before - 0.01),
+                reason: 'aspect $aspect, $w x $h, bars $t $l $r',
+              );
+              before = board;
+            }
+          }
+        }
+      }
+    });
+
+    test('VLS-03 on its side, a tall board takes the free height and a '
+        'wide one leaves the name column 100', () {
+      // Tall: as tall as the safe height less the mat.
+      for (final (w, h, t, r) in <(double, double, double, double)>[
+        (640, 360, 24, 48),
+        (667, 375, 0, 0),
+      ]) {
+        final layout = at(w, h, t: t, r: r, aspect: 0.78);
+        final safeHeight = h - (t > 8 ? t : 8) - 10;
+        expect(
+          layout.boardRect.height,
+          closeTo(safeHeight - 2 * VintageLayout.matPadding, 1),
+          reason: '$w x $h',
+        );
+      }
+      // Wide, on the A23 on its side: 100 left for the
+      // name, so the board is 407 wide (it was 379 with
+      // 128).
+      final a23 = at(784.7, 359.8, aspect: 1.5);
+      expect(a23.boardRect.width, closeTo(407, 1));
+      expect(a23.matRect.left - a23.safeRect.left - 13, closeTo(100, 1));
+      // The square on the A23 is held by the height, as
+      // before.
+      expect(at(784.7, 359.8).boardRect.width, closeTo(329, 1));
+    });
+
+    test('VLS-03 upright, pieces give way where the height holds the '
+        'board back', () {
+      // Opened folds and tablets: pieces down to 80, the
+      // board to the numbers the review measured.
+      for (final (w, h, board) in <(double, double, double)>[
+        (673, 841, 417),
+        (852, 883, 459),
+        (600, 960, 512),
+        (768, 1024, 576),
+      ]) {
+        final layout = at(w, h, t: 24, b: h == 960 || h == 1024 ? 48 : 24);
+        expect(layout.pieceCore, 80, reason: '$w x $h');
+        expect(layout.boardRect.width, closeTo(board, 0.5), reason: '$w x $h');
+      }
+      // Where the board takes the width, pieces keep
+      // their size (800 x 1280: 119, the board at the
+      // width).
+      final wide = at(800, 1280, t: 24, b: 48);
+      expect(wide.pieceCore, greaterThan(110));
+      expect(wide.boardRect.width, closeTo(800 - 16 - 12, 0.5));
+      // Phones that take the width keep their pieces.
+      expect(at(384, 856, t: 27, b: 48).pieceCore, 69);
+      expect(at(384, 856, t: 27, b: 48).boardRect.width, 356);
+      expect(at(412, 915, t: 24, b: 48).pieceCore, 75);
+      // Short phones: a quarter smaller at most, 48 at
+      // least; the board grows (360 x 640: 217 to 242,
+      // 24% more area).
+      final short = at(360, 640, t: 24, b: 48);
+      expect(short.pieceCore, 48);
+      expect(short.boardRect.width, 242);
+      final low = at(411, 731, t: 24, b: 48);
+      expect(low.pieceCore, 57);
+      expect(low.boardRect.width, 319);
+      for (var h = 520.0; h <= 1400; h += 3) {
+        for (final w in <double>[320, 360, 384, 411, 480, 600, 673, 800]) {
+          if (w >= h) continue;
+          final layout = at(w, h, t: 24, b: 48);
+          final widest =
+              ((((w - 16 - 14 - 3 - 16) - 12) / 3).floorToDouble() / 1.54)
+                  .floorToDouble()
+                  .clamp(48.0, 120.0);
+          expect(layout.pieceCore, greaterThanOrEqualTo(48), reason: '$w x $h');
+          expect(
+            layout.pieceCore,
+            greaterThanOrEqualTo(
+              (widest * 0.75).ceilToDouble().clamp(48.0, 80.0) - 0.01,
+            ),
+            reason: '$w x $h',
+          );
+          expect(
+            layout.pieceCore,
+            lessThanOrEqualTo(widest + 0.01),
+            reason: '$w x $h',
+          );
+        }
+      }
+      // Upright, a taller window never gives a smaller
+      // board.
+      for (final w in <double>[360, 411, 600, 673, 768, 852]) {
+        for (final aspect in <double>[0.78, 1, 1.5]) {
+          var before = 0.0;
+          for (var h = w + 1; h <= 1400; h++) {
+            final board = at(
+              w,
+              h,
+              t: 24,
+              b: 48,
+              aspect: aspect,
+            ).boardRect.width;
+            expect(
+              board,
+              greaterThanOrEqualTo(before - 0.01),
+              reason: 'aspect $aspect, $w x $h',
+            );
+            before = board;
+          }
+        }
+      }
+    });
+
+    test('VLS-03 finished, the painting as large as the board was', () {
+      // On its side: never smaller than the mat in play
+      // while the story keeps 360.
+      for (final (w, h, aspect, story) in <(double, double, double, double)>[
+        (1280, 800, 1, 451),
+        (1280, 800, 1.5, 366),
+        (1024, 768, 1, 360),
+        (960, 600, 1, 360),
+        (1366, 1024, 1, 388),
+      ]) {
+        final layout = at(w, h, t: 24, b: h == 1024 ? 24 : 48, aspect: aspect);
+        expect(layout.storyRect.width, closeTo(story, 1), reason: '$w x $h');
+        expect(
+          layout.doneMatRect.width,
+          greaterThanOrEqualTo(layout.matRect.width - 0.5),
+          reason: '$w x $h',
+        );
+      }
+      // Elsewhere on its side the story keeps 360, or
+      // what the half split gave it where that was less.
+      for (var w = 560.0; w <= 1400; w += 7) {
+        for (final h in <double>[320, 412, 600, 800]) {
+          if (w <= h) continue;
+          final layout = at(w, h, t: 24, r: 48);
+          final safeWidth = w - 14 - 48;
+          final half = ((safeWidth - 60 - 13) / 2).floorToDouble();
+          final p = half < h - 24 - 10 ? half : h - 24 - 10;
+          expect(
+            layout.storyRect.width,
+            greaterThanOrEqualTo((p < 360 ? p : 360) - 1),
+            reason: '$w x $h',
+          );
+        }
+      }
+      // Upright, on folds and tablets: the painting as
+      // tall as the mat was; the story takes the rest.
+      for (final (w, h, b, story) in <(double, double, double, double)>[
+        (673, 841, 24, 352),
+        (852, 883, 24, 352),
+        (600, 960, 48, 352),
+        (768, 1024, 48, 352),
+        (800, 1280, 48, 412),
+      ]) {
+        final layout = at(w, h, t: 24, b: b);
+        expect(layout.storyRect.height, closeTo(story, 1), reason: '$w x $h');
+        expect(
+          layout.doneMatRect.height,
+          greaterThanOrEqualTo(layout.matRect.height - 0.5),
+          reason: '$w x $h',
+        );
+      }
+      // Phones keep 52% (the A23: 406).
+      expect(at(384, 856, t: 27, b: 48).storyRect.height, closeTo(406, 1));
+      expect(at(360, 800, t: 24, b: 48).storyRect.height, closeTo(379, 1));
+    });
   });
 }

@@ -11,6 +11,19 @@
 // width, and so the painting beside it, stay as they
 // were. Chat words, not a §0 of Paul's.
 //
+// Round 20 (issue #2 8080221222, change 3): on a
+// tablet on its side the finished painting is as large
+// as the board was in play, and the story takes the
+// rest, still at 21. On a large tablet the story is then
+// 388 to 451 wide, so a long story scrolls (at 1280 x
+// 800, 54 of the 125 with the bars, 81 without), and a
+// line holds 29 to 48 letters (it was 45 to 70). After
+// Skip, as on a phone, the time line and the three
+// buttons are in view at once, the story at its end;
+// before it, the fade and the copper chevron say there
+// is more. Asked, the user kept the painting large
+// there (chat, 26 Dec 2026; chat words, not §0).
+//
 // These tests load the game's own fonts (Fraunces for
 // the name, Atkinson Hyperlegible for the story), so
 // lines and heights are the ones drawn on a device, and
@@ -77,6 +90,7 @@ Future<void> _pumpPanel(
   required String story,
   double textScale = 1,
   bool dark = false,
+  bool revealAtOnce = true,
 }) async {
   final layout = layoutFor(device, 4, wholeAspect: 1);
   await tester.pumpWidget(
@@ -105,7 +119,7 @@ Future<void> _pumpPanel(
                 story: story,
                 timePlayed: '12 min 40 s',
                 portrait: !layout.landscape,
-                revealAtOnce: true,
+                revealAtOnce: revealAtOnce,
                 largeTablet: layout.largeTablet,
                 onNextPainting: () {},
                 onBackToThemes: () {},
@@ -178,18 +192,18 @@ void main() {
       .reduce((a, b) => a.$1.length >= b.$1.length ? a : b)
       .$1;
 
-  group('VTS-01 a large tablet on its side: the story at 21, every story '
-      'whole with its three buttons', () {
+  group('VTS-01 a large tablet on its side: the story at 21, its three '
+      'buttons in view after Skip', () {
     for (final device in const <Device>[
       Device('1280x800 bars', Size(1280, 800), top: 24, bottom: 48),
       Device('1280x800', Size(1280, 800)),
       Device('1366x1024 bars', Size(1366, 1024), top: 24, bottom: 48),
     ]) {
       testWidgets('VTS-01 ${device.name}: every one of the '
-          '${paintings.length} stories, after Skip, shows whole at 21 with '
-          'its name (26, or 22 at least when long, never under the story), '
-          'the time line and the three buttons; nothing scrolls; 45 '
-          'to 70 letters a line', (tester) async {
+          '${paintings.length} stories, after Skip, at 21 with its name '
+          '(26, or 22 at least when long, never under the story); the time '
+          'line and the three buttons in view at once; 28 to 70 letters a '
+          'line', (tester) async {
         useDevice(tester, device);
         final layout = layoutFor(device, 4, wholeAspect: 1);
         expect(layout.largeTablet, isTrue);
@@ -200,6 +214,19 @@ void main() {
             title: title,
             credit: credit,
             story: story,
+            revealAtOnce: false,
+          );
+          // Skip, as a player who does not want to read:
+          // the story jumps to its end above the time
+          // line and the buttons, in the next frame.
+          await tester.tap(find.text('Skip \u203A'));
+          await tester.pump();
+          await tester.pump();
+          final position = _position(tester);
+          expect(
+            position.pixels,
+            closeTo(position.maxScrollExtent, 0.5),
+            reason: '$title: at its end after Skip',
           );
           expect(
             _paragraph(tester, story).text.style!.fontSize,
@@ -213,11 +240,8 @@ void main() {
             greaterThanOrEqualTo(21),
             reason: '$title: never under the story',
           );
-          expect(
-            _position(tester).maxScrollExtent,
-            0,
-            reason: '$title: shows whole',
-          );
+          // A long story scrolls; the time line and the
+          // buttons stay in view under it.
           final read = tester.getRect(find.byKey(_scroll));
           expect(
             tester.getRect(_timeLine).bottom,
@@ -235,11 +259,70 @@ void main() {
             expect(find.text(label).hitTestable(), findsOneWidget);
           }
           final letters = _firstLine(tester, story);
-          expect(letters, inInclusiveRange(45, 70), reason: title);
+          expect(letters, inInclusiveRange(28, 70), reason: title);
           expect(tester.takeException(), isNull, reason: title);
         }
       });
     }
+
+    testWidgets('VTS-01 1280x800, the longest story: before Skip the fade and '
+        'the chevron say there is more; Skip brings the time line and the '
+        'three buttons into view at once', (tester) async {
+      const device = Device('1280x800', Size(1280, 800));
+      useDevice(tester, device);
+      final layout = layoutFor(device, 4, wholeAspect: 1);
+      final (title, credit, story) = paintings.reduce(
+        (a, b) => a.$3.length >= b.$3.length ? a : b,
+      );
+      await _pumpPanel(
+        tester,
+        device,
+        title: title,
+        credit: credit,
+        story: story,
+        revealAtOnce: false,
+      );
+      expect(_position(tester).maxScrollExtent, greaterThan(0));
+      final chevron = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter.runtimeType.toString() == '_MoreChevronPainter',
+      );
+      expect(chevron, findsOneWidget);
+      final fade = tester.widget<AnimatedOpacity>(
+        find
+            .ancestor(of: chevron, matching: find.byType(AnimatedOpacity))
+            .first,
+      );
+      expect(fade.opacity, 1, reason: 'there is more');
+      final chevronRect = tester.getRect(chevron);
+      expect(
+        chevronRect.bottom,
+        lessThanOrEqualTo(layout.storyRect.bottom + 0.5),
+        reason: 'in the panel',
+      );
+      await tester.tap(find.text('Skip \u203A'));
+      await tester.pump();
+      await tester.pump();
+      final read = tester.getRect(find.byKey(_scroll));
+      expect(tester.getRect(_timeLine).bottom, lessThanOrEqualTo(read.bottom));
+      for (final label in <String>[
+        'Next painting',
+        'Back to themes',
+        'Play again',
+      ]) {
+        expect(
+          tester.getRect(find.text(label)).bottom,
+          lessThanOrEqualTo(layout.storyRect.bottom),
+          reason: label,
+        );
+        expect(find.text(label).hitTestable(), findsOneWidget, reason: label);
+      }
+      final position = _position(tester);
+      expect(position.pixels, closeTo(position.maxScrollExtent, 0.5));
+      await tester.pump(const Duration(seconds: 2));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('VTS-01 1280x800 bars: a short name at 26, the longest at '
         '22, both whole; light and dark alike', (tester) async {

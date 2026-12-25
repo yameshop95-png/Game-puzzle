@@ -124,27 +124,37 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'hint': <double>[331, 594],
         'doneBadge': <double>[338, 440],
       },
+      // Round 20 (chat, 26 Dec 2026): on a short phone
+      // whose board the height holds back, the tray's
+      // pieces give way (69 to 65, a quarter at most), so
+      // the board is 356, not 350, and the tray and the
+      // controls stand 6 lower.
       '384x729': <String, List<double>>{
-        'board': <double>[17, 80, 350, 350],
-        'mat': <double>[11, 74, 362, 362],
+        'board': <double>[14, 80, 356, 356],
+        'mat': <double>[8, 74, 368, 368],
         'done': <double>[28, 10, 328, 328],
         'story': <double>[8, 350, 368, 369],
-        'tray': <double>[8, 531, 368, 188],
+        'tray': <double>[8, 537, 368, 182],
         'title': <double>[52, 10, 280, 52],
-        'preview': <double>[59, 480],
-        'badge': <double>[192, 480],
-        'hint': <double>[325, 480],
+        'preview': <double>[59, 486],
+        'badge': <double>[192, 486],
+        'hint': <double>[325, 486],
         'doneBadge': <double>[332, 394],
       },
       '1280x800': <String, List<double>>{
         'board': <double>[164, 14, 770, 770],
         'mat': <double>[158, 8, 782, 782],
-        'done': <double>[14, 74.5, 649, 649],
+        // Round 20 (chat, 26 Dec 2026): on a tablet on
+        // its side the finished painting is as large as
+        // the mat was in play (it was 649, centred 74.5
+        // down), and the story takes the rest (it was
+        // 590 wide, from 676).
+        'done': <double>[44, 8, 782, 782],
         // Round 13 ("21 cho tablet lớn"): on the large
         // tablet on its side the story runs the whole
         // safe height (it was 104.5 down, 589 tall), and
         // the badge rides its corner.
-        'story': <double>[676, 8, 590, 782],
+        'story': <double>[869, 8, 397, 782],
         'tray': <double>[953, 91, 313, 699],
         'title': <double>[14, 68, 131, 714],
         'preview': <double>[986, 40],
@@ -157,15 +167,18 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'mat': <double>[8, 103.5, 784, 784],
         // Round 13 ("Làm cả hai"): on the large tablet
         // upright the story keeps 40% of the height, the
-        // painting the rest.
-        'done': <double>[28, 10, 744, 744],
-        'story': <double>[8, 766, 784, 504],
+        // painting the rest. Round 20 (chat, 26 Dec
+        // 2026): on folds and tablets the painting is as
+        // large as the mat was in play (it was 744), and
+        // the story takes the rest (it was 504 tall).
+        'done': <double>[8, 10, 784, 784],
+        'story': <double>[8, 806, 784, 464],
         'tray': <double>[8, 1004, 784, 266],
         'title': <double>[52, 18, 696, 52],
         'preview': <double>[59, 953],
         'badge': <double>[400, 953],
         'hint': <double>[741, 953],
-        'doneBadge': <double>[748, 810],
+        'doneBadge': <double>[748, 850],
       },
       '384x856 with bars': <String, List<double>>{
         'board': <double>[14, 134, 356, 356],
@@ -533,9 +546,27 @@ void main() {
               reason: '$why: long side $long',
             );
             _expectClear(l, why);
-            // The tray and the controls do not move.
-            expect(l.trayRect, square.trayRect, reason: why);
-            expect(l.badgeCenter, square.badgeCenter, reason: why);
+            // The tray and the controls do not move, but
+            // where the height holds the square back and
+            // its pieces give way, a wide board that
+            // takes the width needs less of them: its
+            // pieces give way less, or not at all (round
+            // 20; chat, 26 Dec 2026). Then the tray keeps
+            // its bottom and its pieces are larger.
+            if (l.pieceCore == square.pieceCore) {
+              expect(l.trayRect, square.trayRect, reason: why);
+              expect(l.badgeCenter, square.badgeCenter, reason: why);
+            } else {
+              expect(shape, greaterThan(1), reason: why);
+              expect(l.landscape, isFalse, reason: why);
+              expect(l.pieceCore, greaterThan(square.pieceCore), reason: why);
+              expect(l.trayRect.bottom, square.trayRect.bottom, reason: why);
+              expect(
+                l.boardRect.width,
+                closeTo(l.safeRect.width - 12, 0.5),
+                reason: '$why: the wide board takes the width',
+              );
+            }
             expect(l.titleRect.top, square.titleRect.top, reason: why);
           }
         }

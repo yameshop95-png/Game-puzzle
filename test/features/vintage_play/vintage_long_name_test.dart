@@ -296,8 +296,7 @@ double _boardWithoutName(Device device, {double scale = 1}) =>
 /// The share of [screen] that [device] takes, by area,
 /// the bars of each left out: the window less its own
 /// bars over the screen less [bars] (round 19; issue #2
-/// 8075652330, answer 1: the user's answer in the main
-/// chat, 26 Dec 2026, 7:14 AM).
+/// 8075652330, answer 1).
 double _shareOf(Device device, Size screen, EdgeInsets bars) {
   final window =
       (device.size.width - device.left - device.right) *
@@ -305,6 +304,43 @@ double _shareOf(Device device, Size screen, EdgeInsets bars) {
   final whole =
       (screen.width - bars.horizontal) * (screen.height - bars.vertical);
   return window / whole;
+}
+
+/// The most a window may take of its screen, by
+/// [_shareOf], and still count as a third (issue #2
+/// 8065008296, Q2; 8075652330, answer 1). VLN-17 uses
+/// it, and VLN-25 fails if it moves.
+const double _thirdMost = 0.35;
+
+/// Whether [device], a part of [screen] with [bars],
+/// counts as a third of it.
+bool _isThird(Device device, Size screen, EdgeInsets bars) =>
+    _shareOf(device, screen, bars) <= _thirdMost + 1e-9;
+
+/// The keys, in `content/manifest.json`, of the two
+/// Hokusai prints whose names alone may read 14 to 16 on
+/// its side in a window over a third whose board is at
+/// its floor with the gaps closed (issue #2 8075652330,
+/// answer 2; the keys, 8079404084, point 1). Any other
+/// name that reads under 17 or is cut in a window that
+/// is not spared fails the test, so a new painting whose
+/// name does not fit is found here (8079404084, point 2).
+const Set<String> _hokusaiKeys = {'landscapes_1_10', 'landscapes_1_13'};
+
+/// The names of the two prints of [_hokusaiKeys].
+Set<String> get _hokusaiTwo {
+  final entries =
+      jsonDecode(File('content/manifest.json').readAsStringSync())
+          as List<dynamic>;
+  final names = <String>{
+    for (final entry in entries)
+      if (_hokusaiKeys.contains(
+        (entry as Map<String, dynamic>)['image_id'] as String,
+      ))
+        entry['title'] as String,
+  };
+  expect(names, hasLength(2), reason: 'both keys are in the manifest');
+  return names;
 }
 
 void main() {
@@ -1718,10 +1754,23 @@ void main() {
         final layout = layoutFor(device, 4, wholeAspect: 1);
         expect(layout.largeTablet, isFalse);
         final h = layout.safeRect.height;
-        final p = math.min(
+        final half = math.min(
           h,
           ((layout.safeRect.width - 73) / 2).floorToDouble(),
         );
+        // Round 20 (chat, 26 Dec 2026): on a fold or a
+        // tablet (shortest side 600 or more) the finished
+        // painting is as large as the mat was in play
+        // while the story keeps 360.
+        final p = device.size.shortestSide >= 600
+            ? math.max(
+                half,
+                math.min(
+                  layout.matRect.width,
+                  layout.safeRect.width - 73 - 360,
+                ),
+              )
+            : half;
         final tall = math.max(p, math.min(h, 320.0));
         expect(layout.storyRect.height, closeTo(tall, 0.01));
         expect(
@@ -2259,11 +2308,9 @@ void main() {
   // the gaps around the mat have closed up, a name may
   // read under 17, down to 14, but always whole (review
   // of 83ae8f4, PR205G-01; issue #2 8075652330, answer
-  // 2: the user's answer in the main chat, 26 Dec 2026,
-  // 7:14 AM, "Theo hết gợi ý", to the suggestion to give
-  // those names 14 to 16 rather than take the board under
-  // four tenths). Upright such a window keeps 17 (the
-  // same answer). Every other window here that is not
+  // 2: the two Hokusai names may read 14 to 16 rather
+  // than the board go under four tenths). Upright such a
+  // window keeps 17 (the same answer). Every other window here that is not
   // spared shows every name whole and reading as 17 or
   // more. The code has no list of these windows: it is
   // the same layout everywhere, and this test checks the
@@ -2288,8 +2335,7 @@ void main() {
   // answer, 25 Dec 2026, 10:44 PM; the share is by area,
   // 8065081303), the phone's own bars left out of both:
   // the window less its bars over the screen less its
-  // bars (issue #2 8075652330, answer 1: the user's
-  // answer in the main chat, 26 Dec 2026, 7:14 AM). The
+  // bars (issue #2 8075652330, answer 1). The
   // bars left out of a window are those its name gives:
   // "bar", the status bar on top (24; 27 on the A23);
   // "nav", the navigation bar under it (48 unless the
@@ -2321,6 +2367,8 @@ void main() {
     'part 412x324 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
     'part 412x321 bar': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
     'part 412x345 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 412x342 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 412x318 bar': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
     'part 412x357 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
     'part 411x268': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
     'part 411x268 bar': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
@@ -2353,32 +2401,32 @@ void main() {
       (0, 0, 0, 2),
     ],
     'A23 split 384x428': [
+      (0, 0, 0, 0),
+      (0, 0, 0, 0),
       (0, 0, 0, 2),
       (0, 0, 0, 2),
       (0, 0, 0, 2),
-      (0, 0, 0, 2),
-      (0, 0, 2, 2),
     ],
     'A23 split 384x428 bar': [
       (0, 0, 0, 2),
       (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+    ],
+    'A23 split 384x428 nav': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
       (0, 0, 0, 3),
       (0, 0, 0, 3),
       (0, 0, 2, 2),
     ],
-    'A23 split 384x428 nav': [
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 16),
-      (0, 0, 2, 16),
-      (0, 0, 2, 3),
-    ],
     'A23 split 384x423 nav': [
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
       (0, 0, 0, 3),
       (0, 0, 0, 3),
-      (0, 0, 2, 3),
+      (0, 0, 2, 2),
     ],
     'A23 split 384x411 nav': [
       (0, 0, 2, 3),
@@ -2390,23 +2438,23 @@ void main() {
     'A23 split 384x402 nav': [
       (0, 0, 2, 3),
       (0, 0, 2, 3),
-      (0, 0, 3, 16),
-      (0, 0, 3, 16),
+      (0, 0, 2, 16),
+      (0, 0, 2, 16),
       (0, 0, 2, 3),
     ],
     'A23 split 384x412': [
       (0, 0, 0, 2),
       (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+    ],
+    'A23 split 384x412 bar': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
       (0, 0, 0, 3),
       (0, 0, 0, 3),
       (0, 0, 2, 2),
-    ],
-    'A23 split 384x412 bar': [
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
     ],
     'A23 split 424x384 bars': [
       (0, 0, 0, 16),
@@ -2430,53 +2478,46 @@ void main() {
       (0, 0, 0, 34),
     ],
     'split 390x422 bar': [
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 2, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
     ],
     'split 390x422 nav': [
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 2),
     ],
     'split 393x426 bar': [
       (0, 0, 0, 2),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 1, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
     ],
     'split 393x426 nav': [
       (0, 0, 0, 2),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 0, 3),
-      (0, 0, 1, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
     ],
     'split 393x426 nav48': [
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
       (0, 0, 0, 3),
       (0, 0, 0, 3),
-      (0, 0, 2, 3),
-    ],
-    'split 412x457 bar': [
-      (0, 0, 0, 2),
-      (0, 0, 0, 2),
-      (0, 0, 0, 2),
-      (0, 0, 0, 2),
-      (0, 0, 0, 2),
+      (0, 0, 1, 2),
     ],
     'split 412x457 nav': [
       (0, 0, 0, 2),
       (0, 0, 0, 2),
       (0, 0, 0, 2),
       (0, 0, 0, 2),
-      (0, 0, 0, 3),
+      (0, 0, 0, 2),
     ],
     'split 457x412 bars': [
       (0, 0, 0, 7),
@@ -2500,46 +2541,46 @@ void main() {
       (0, 0, 0, 20),
     ],
     'split 360x400 bar': [
+      (0, 0, 2, 2),
+      (0, 0, 2, 2),
       (0, 0, 2, 3),
       (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 3),
-      (0, 0, 2, 4),
+      (0, 0, 2, 2),
     ],
     'split 360x400 nav': [
       (0, 0, 2, 3),
       (0, 0, 2, 3),
-      (0, 0, 2, 24),
-      (0, 0, 2, 24),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
       (0, 0, 2, 4),
     ],
     'split 360x390 bar': [
-      (0, 0, 2, 3),
+      (0, 0, 2, 2),
       (0, 0, 2, 3),
       (0, 0, 2, 3),
       (0, 0, 2, 3),
       (0, 0, 2, 4),
     ],
     'split 360x390 nav': [
-      (2, 0, 2, 24),
-      (2, 0, 2, 24),
-      (2, 0, 3, 24),
-      (2, 0, 3, 24),
-      (2, 0, 2, 27),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 4),
     ],
     '360x380 nav': [
-      (2, 0, 3, 24),
-      (2, 0, 3, 24),
-      (2, 0, 3, 66),
-      (2, 0, 3, 66),
-      (2, 0, 4, 27),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 4),
     ],
     '384x400 nav': [
-      (1, 0, 2, 3),
-      (1, 0, 2, 16),
-      (1, 0, 3, 16),
-      (1, 0, 3, 16),
-      (2, 0, 2, 21),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 16),
+      (0, 0, 2, 16),
+      (0, 0, 2, 3),
     ],
     'split 400x360 bars': [
       (0, 0, 0, 27),
@@ -2605,7 +2646,7 @@ void main() {
       (0, 0, 0, 21),
     ],
     '360x375': [
-      (0, 0, 2, 3),
+      (0, 0, 2, 2),
       (0, 0, 2, 3),
       (0, 0, 2, 3),
       (0, 0, 2, 3),
@@ -2614,16 +2655,16 @@ void main() {
     '360x375 bar': [
       (0, 0, 2, 3),
       (0, 0, 2, 3),
-      (0, 0, 2, 24),
-      (0, 0, 2, 24),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
       (0, 0, 2, 4),
     ],
     '360x375 nav': [
-      (2, 0, 3, 24),
-      (2, 0, 3, 24),
-      (2, 0, 24, 66),
-      (2, 0, 24, 66),
-      (3, 0, 4, 27),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 24),
+      (0, 0, 2, 24),
+      (0, 0, 2, 4),
     ],
     '385x360': [
       (0, 0, 0, 34),
@@ -2658,6 +2699,20 @@ void main() {
       (0, 0, 0, 21),
       (0, 0, 0, 21),
       (0, 0, 0, 21),
+      (0, 2, 0, 29),
+    ],
+    'part 412x342 nav': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 23),
+      (0, 0, 0, 23),
+      (0, 2, 0, 29),
+    ],
+    'part 412x318 bar': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 23),
+      (0, 0, 0, 23),
       (0, 2, 0, 29),
     ],
     'part 412x357 nav': [
@@ -2710,11 +2765,11 @@ void main() {
       (2, 4, 0, 77),
     ],
     'side 337x412 bars': [
+      (0, 0, 2, 4),
+      (0, 0, 2, 4),
       (0, 0, 3, 4),
       (0, 0, 3, 4),
-      (0, 0, 3, 4),
-      (0, 0, 3, 4),
-      (2, 0, 3, 6),
+      (2, 0, 2, 6),
     ],
     'third 384x293 bar': [
       (0, 2, 0, 40),
@@ -2726,7 +2781,9 @@ void main() {
   };
   group('VLN-17 the smallest windows: every name whole and reading as 17 '
       'or more and clear of the board and the controls, except where the '
-      'board cannot be played or the window is a third of the screen', () {
+      'board cannot be played or the window is a third of the screen, and, '
+      'on its side, where the board is at four tenths with the gaps closed '
+      '(only the two Hokusai names, whole, 14 to 16)', () {
     for (final device in <Device>[
       const Device('320x533', Size(320, 533)),
       const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
@@ -2813,6 +2870,9 @@ void main() {
       const Device('part 412x324 nav', Size(412, 324), bottom: 48),
       const Device('part 412x321 bar', Size(412, 321), top: 24),
       const Device('part 412x345 nav', Size(412, 345), bottom: 48),
+      // Just under the line, beside the two just over it.
+      const Device('part 412x342 nav', Size(412, 342), bottom: 48),
+      const Device('part 412x318 bar', Size(412, 318), top: 24),
       const Device('part 412x357 nav', Size(412, 357), bottom: 48),
       const Device('part 411x268', Size(411, 268)),
       const Device('part 411x268 bar', Size(411, 268), top: 24),
@@ -2827,9 +2887,7 @@ void main() {
             measured[device.name]?[index] ?? (0, 0, 0, 0);
         final short = cutMost + underMost > 0;
         final split = partOf[device.name];
-        final third =
-            split != null &&
-            _shareOf(device, split.$1, split.$2) <= 0.35 + 1e-9;
+        final third = split != null && _isThird(device, split.$1, split.$2);
         testWidgets('VLN-17 ${device.name} at text size $scale'
             '${bold ? ', bold text' : ''}: '
             '${short ? '${third ? 'a third of the screen' : 'the board under '
@@ -2843,11 +2901,11 @@ void main() {
           final spared = _boardWithoutName(device) < unplayable || third;
           if (short) {
             expect(
-              spared || (device.landscape && cutMost == 0),
+              spared || (device.landscape && cutMost == 0 && underMost <= 2),
               isTrue,
               reason:
-                  'short only under the line or in a third, or whole on '
-                  'its side',
+                  'short only under the line or in a third, or the two '
+                  'Hokusai keys whole on its side',
             );
             expect(
               device.name.startsWith('A23') &&
@@ -2867,6 +2925,7 @@ void main() {
           final key = landscape
               ? _landscapeName
               : const ValueKey<String>('vintage-portrait-name');
+          final hokusai = _hokusaiTwo;
           for (final name in _allNames()) {
             await pumpVintage(
               tester,
@@ -2894,21 +2953,52 @@ void main() {
             );
             if (drawn < 17 - 0.05) under++;
             if (!_whole(tester, key)) cut++;
-            // Never under what reads as 14 (issue #2
-            // 8064528592, answer 3).
-            expect(drawn, greaterThanOrEqualTo(14 - 0.05), reason: name);
+            // On its side never under what reads as 14
+            // (issue #2 8064528592, answer 3); upright never
+            // under 17, in every window: the floor of 14 is
+            // for the screen on its side only (8065008296,
+            // Q3; PLAY-1 line 3), and upright a name keeps 17
+            // and is cut where the board is 0 (review of
+            // 141a5a5, 8080860426).
+            expect(
+              drawn,
+              greaterThanOrEqualTo((landscape ? 14 : 17) - 0.05),
+              reason: name,
+            );
             final layout = liveLayout(tester);
             expect(
               layout.boardRect.width,
               greaterThanOrEqualTo(full * _floor - 0.5),
               reason: '$name: board',
             );
-            // Over a third and over the line, a name under
-            // 17 only on its side, whole, with the board at
-            // four tenths and the gaps around the mat closed
-            // up (PR205G-01; issue #2 8075652330, answer 2).
+            // On its side, with the board at its floor for
+            // the name, the name reads as 17 at most: it gets
+            // smaller first, and does not draw larger into the
+            // room the lines under it leave (review of the
+            // board's geometry at 4c83326, H-02).
+            if (landscape && layout.boardRect.width < full * _floor + 1.5) {
+              expect(
+                drawn,
+                lessThanOrEqualTo(17 + 0.05),
+                reason: '$name: over 17 with the board at its floor',
+              );
+            }
+            // Where not spared, every name is whole, and a
+            // name reads under 17 only if it is one of the
+            // two Hokusai keys, on its side, with the board
+            // at four tenths and the gaps around the mat
+            // closed up (PR205G-01; issue #2 8075652330,
+            // answer 2; 8079404084, points 1 and 2).
+            if (!spared) {
+              expect(_whole(tester, key), isTrue, reason: '$name: cut');
+            }
             if (!spared && drawn < 17 - 0.05) {
               expect(landscape, isTrue, reason: '$name: upright under 17');
+              expect(
+                hokusai.contains(name),
+                isTrue,
+                reason: '$name: under 17, not one of the two Hokusai keys',
+              );
               expect(_whole(tester, key), isTrue, reason: '$name: cut');
               expect(
                 layout.boardRect.width,
@@ -3031,14 +3121,18 @@ void main() {
 
   // Where the labels under Preview and Hint make way for
   // the name, the two keys keep their names for a screen
-  // reader (review of 4032c41, D-01).
+  // reader (review of 4032c41, D-01). Round 20: at 384 x
+  // 428 over the bar the tray's pieces now give way
+  // first (chat, 26 Dec 2026), so the labels stay there;
+  // the A23's lower half at its least height, 384 x 402
+  // over the bar, still loses them.
   testWidgets('VLN-17 the A23\'s lower half, the longest name: no labels '
       'under Preview and Hint, the name whole; the keys still read "Preview" '
       'and "Hint, 3 left"', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpVintage(
       tester,
-      device: const Device('A23 split 384x428 nav', Size(384, 428), bottom: 48),
+      device: const Device('A23 split 384x402 nav', Size(384, 402), bottom: 48),
       asset: _named(_longest),
     );
     const key = ValueKey<String>('vintage-portrait-name');
@@ -3370,10 +3464,12 @@ void main() {
   // chat, 25 Dec 2026, 10:00 PM). It was 12 at the size
   // itself: drawn at 10.2 at 0.85, and at 16.2 at 1.35
   // and more, where a name was then cut. Of the windows
-  // of VLN-17, a name of the game reaches it only in
-  // third 384x293 bar, in bold (two names drawn at 14);
-  // a name made up to be too long stands in here, so
-  // that the floor shows at every text size.
+  // of VLN-17, names of the game reach it in third
+  // 384x293 bar and part 411x268 bar, in bold, and in
+  // part 411x256 nav and part 360x293 nav at every text
+  // size; a name made up to be too long stands in here,
+  // so that the floor shows at every text size in one
+  // window.
   group('VLN-23 on its side, the last size reads as 14 at every text size', () {
     final tooLong = List<String>.filled(6, _longest).join(' ');
     const device = Device('third 412x313 bar', Size(412, 313), top: 24);
@@ -3433,5 +3529,196 @@ void main() {
         }
       });
     }
+  });
+
+  // On its side too, a board of 0 leaves no empty mat
+  // (issue #2 8079232870, Q4; the user's answer is
+  // 8079404084, answer 4): before round 20 a mat of
+  // 1 to 12 stood there with no board in it. That
+  // happens only where the width inside the margins is
+  // 311 or less: windows 328 to 339 wide had the empty
+  // mat, or 362 to 373 with a 48 bar at their side.
+  group('VLN-26 on its side with no board, no empty mat', () {
+    test('VLN-26 the layout: no board, no mat, at every width', () {
+      for (final (left, right) in <(double, double)>[
+        (0, 0),
+        (48, 0),
+        (0, 48),
+      ]) {
+        for (var width = 300.0; width <= 400; width++) {
+          for (final height in <double>[120, 200, 290]) {
+            final layout = vintageLayoutFor(
+              size: Size(width, height),
+              gridSize: 3,
+              insetLeft: left,
+              insetTop: 24,
+              insetRight: right,
+            );
+            final where = '${width}x$height left $left right $right';
+            if (layout.boardRect.width <= 0) {
+              expect(layout.matRect.width, 0, reason: where);
+              expect(layout.matRect.height, 0, reason: where);
+              expect(layout.boardRect.width, 0, reason: where);
+              expect(layout.doneMatRect.width, 0, reason: where);
+            } else {
+              expect(
+                layout.matRect.width,
+                closeTo(
+                  layout.boardRect.width + 2 * VintageLayout.matPadding,
+                  0.01,
+                ),
+                reason: where,
+              );
+            }
+          }
+        }
+      }
+      // The last window with no board, and the first with
+      // one.
+      final last = vintageLayoutFor(size: const Size(339, 200), gridSize: 3);
+      final first = vintageLayoutFor(size: const Size(340, 200), gridSize: 3);
+      expect(last.boardRect.width, 0);
+      expect(first.boardRect.width, greaterThan(0));
+    });
+
+    for (final device in <Device>[
+      const Device('side 339x200', Size(339, 200)),
+      const Device('side 330x200 bar', Size(330, 200), top: 24),
+      const Device('side 373x240 bars', Size(373, 240), top: 24, left: 48),
+    ]) {
+      testWidgets('VLN-26 ${device.name}: no board, no mat, the name shown, '
+          'nothing over the tray', (tester) async {
+        for (final name in <String>['Niagara', _pantheon, _oxbow]) {
+          await pumpVintage(tester, device: device, asset: _named(name));
+          final layout = liveLayout(tester);
+          expect(layout.boardRect.width, 0, reason: name);
+          expect(layout.matRect.width, 0, reason: name);
+          expect(layout.doneMatRect.width, 0, reason: name);
+          expect(find.byKey(_landscapeName), findsOneWidget, reason: name);
+          final paragraph = _paragraph(tester, _landscapeName);
+          final text = (paragraph.localToGlobal(Offset.zero) & paragraph.size)
+              .deflate(0.5);
+          expect(text.overlaps(layout.trayRect), isFalse, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+      });
+    }
+  });
+
+  // On its side the board never gets smaller as the window
+  // gets wider, with the names of the game too: the board
+  // takes all the room there is (issue #2 8080860426,
+  // point 1). A long name takes its room from the board,
+  // down to the board's floor, and then the lines under it
+  // go; the board does not take their room back, or it
+  // would shrink where the window grows enough for the
+  // lines to come back (review of the board's geometry at
+  // 4c83326, H-02). VLS-03 holds this for every shape of
+  // board without a name.
+  group('VLN-27 on its side, with the names of the game, no board '
+      'gets smaller as the window gets wider', () {
+    for (final device in <Device>[
+      const Device('360 high', Size(361, 360)),
+      const Device('320 high, bars', Size(321, 320), top: 24, left: 48),
+      const Device('412 high, bars', Size(413, 412), top: 24, right: 48),
+    ]) {
+      for (final scale in <double>[1, 1.35]) {
+        testWidgets('VLN-27 ${device.name}, text size $scale: the four '
+            'longest names and a short one, every 3 dp from 361 to 1000 '
+            'wide', (tester) async {
+          final names = [..._allNames()]
+            ..sort((a, b) => b.length.compareTo(a.length));
+          for (final name in <String>[...names.take(4), 'Niagara']) {
+            var before = 0.0;
+            for (var w = device.size.height + 1; w <= 1000; w += 3) {
+              await pumpVintage(
+                tester,
+                device: Device(
+                  device.name,
+                  Size(w, device.size.height),
+                  top: device.top,
+                  left: device.left,
+                  right: device.right,
+                ),
+                asset: _named(name),
+                textScale: scale,
+              );
+              final board = liveLayout(tester).boardRect.width;
+              expect(
+                board,
+                greaterThanOrEqualTo(before - 0.01),
+                reason: '$name: $w wide',
+              );
+              before = board;
+              await leaveScreen(tester);
+            }
+          }
+        });
+      }
+    }
+  });
+
+  // Where the line of a third falls, pinned by windows on
+  // either side of it: 35% of the screen at most, by
+  // area, the bars of both left out (issue #2 8065008296,
+  // Q2; 8075652330, answer 1). Two windows just under it
+  // count as thirds and two just over it do not, so that
+  // moving [_thirdMost] either way, or counting the bars
+  // again, fails here (review of 4c83326, M-12).
+  group('VLN-25 the line of a third, and the two Hokusai names', () {
+    const phone = Size(412, 915);
+    const phoneBars = EdgeInsets.only(top: 24, bottom: 48);
+    test('VLN-25 35% at most, the bars left out', () {
+      expect(_thirdMost, 0.35);
+      for (final (device, under) in <(Device, bool)>[
+        (const Device('part 412x342 nav', Size(412, 342), bottom: 48), true),
+        (const Device('part 412x318 bar', Size(412, 318), top: 24), true),
+        (const Device('part 412x345 nav', Size(412, 345), bottom: 48), false),
+        (const Device('part 412x321 bar', Size(412, 321), top: 24), false),
+      ]) {
+        final share = _shareOf(device, phone, phoneBars);
+        expect(
+          share,
+          under ? inInclusiveRange(0.345, 0.35) : inExclusiveRange(0.35, 0.355),
+          reason: device.name,
+        );
+        expect(_isThird(device, phone, phoneBars), under, reason: device.name);
+      }
+    });
+
+    // In a window over a third on its side, whose board
+    // is at four tenths with the gaps closed, only the two
+    // Hokusai names read under 17: both of them, whole,
+    // 14 to 16; every other name reads as 17 or more
+    // (8075652330, answer 2).
+    testWidgets('VLN-25 part 411x268 bar: only the two Hokusai names read '
+        'under 17, whole, 14 to 16', (tester) async {
+      const device = Device('part 411x268 bar', Size(411, 268), top: 24);
+      expect(_isThird(device, const Size(411, 731), phoneBars), isFalse);
+      final full = _boardWithoutName(device);
+      final under = <String>{};
+      for (final name in _allNames()) {
+        await pumpVintage(tester, device: device, asset: _named(name));
+        final paragraph = _paragraph(tester, _landscapeName);
+        final drawn = paragraph.textScaler.scale(
+          paragraph.text.style!.fontSize!,
+        );
+        expect(_whole(tester, _landscapeName), isTrue, reason: '$name: cut');
+        if (drawn < 17 - 0.05) {
+          under.add(name);
+          expect(drawn, greaterThanOrEqualTo(14 - 0.05), reason: name);
+          final layout = liveLayout(tester);
+          expect(
+            layout.boardRect.width,
+            lessThan(full * _floor + 1.5),
+            reason: '$name: board over its floor',
+          );
+        }
+        expect(tester.takeException(), isNull, reason: name);
+        await leaveScreen(tester);
+      }
+      expect(under, _hokusaiTwo);
+    });
   });
 }

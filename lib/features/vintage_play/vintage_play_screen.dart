@@ -2013,6 +2013,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                           title: _title,
                           theme: widget.themeName,
                           pieces: pieces,
+                          atFloor: layout.nameGapsClosed,
                         )
                       : _PortraitName(
                           palette: palette,
@@ -2800,13 +2801,19 @@ double _readingAs(double seen, TextScaler scaler) {
 /// keeps names under 17 to the windows spared by VLN-17
 /// (those whose board cannot be played, or that take a
 /// third of the screen or less, the phone's bars left
-/// out) and to larger parts of a phone on their side
-/// where the board is already at four tenths and the
-/// gaps closed (review of 83ae8f4, PR205G-01; issue #2
-/// 8075652330, answers 1 and 2: the user's answers in the
-/// main chat, 26 Dec 2026, 7:14 AM).
-/// Nothing here knows those windows; VLN-17 shows that in
-/// every other window it measures, no name needs it.
+/// out), where any name may read as 14, and to larger
+/// windows on their side where the board is already at
+/// four tenths and the gaps closed, for the names of
+/// landscapes_1_10 and landscapes_1_13 only (review of
+/// 83ae8f4, PR205G-01; issue #2 8075652330, answers 1
+/// and 2; 8079404084, points 1 and 2). This floor is not
+/// tied to those two names: nothing here tells a spared
+/// window from a larger one, and tied to the names it
+/// would cut every other name in a spared window. The
+/// tests hold the rule by name instead: VLN-17 and VLN-25
+/// show that in every larger window they measure, no
+/// other name needs it, and a name that would turns
+/// VLN-17 red.
 double _nameLast(TextScaler scaler) => _readingAs(14, scaler);
 
 class _LandscapeName extends StatelessWidget {
@@ -2815,12 +2822,21 @@ class _LandscapeName extends StatelessWidget {
     required this.title,
     required this.theme,
     required this.pieces,
+    this.atFloor = false,
   });
 
   final VintagePalette palette;
   final String title;
   final String theme;
   final int pieces;
+
+  /// Whether the board is at its floor for this name and
+  /// the gaps around the mat have closed up
+  /// ([VintageLayout.nameGapsClosed]): the name then keeps
+  /// its least size, even where the closed gaps leave room
+  /// for it to draw larger (review of the board's geometry
+  /// at 4c83326, H-02).
+  final bool atFloor;
 
   /// The name's style; [bare] is the last resort of a
   /// name short of room, without the lines under it:
@@ -2984,9 +3000,10 @@ class _LandscapeName extends StatelessWidget {
             measureAt(size, width);
 
         ({double size, ({double height, bool wordsFit, int lines}) m}) fitIn(
-          double room,
-        ) {
-          var size = 25.0;
+          double room, {
+          double largest = 25,
+        }) {
+          var size = largest;
           var m = measure(size);
           while ((!m.wordsFit || m.lines > 3) && size > top + 0.001) {
             size = max(top, size - 1);
@@ -3001,7 +3018,7 @@ class _LandscapeName extends StatelessWidget {
           return (size: size, m: m);
         }
 
-        var (:size, :m) = fitIn(room);
+        var (:size, :m) = fitIn(room, largest: atFloor ? least : 25);
         // With the board as small as it may be and the
         // name still short of room at its least size, the
         // rule, theme and pieces under it go, and the name
@@ -3016,11 +3033,23 @@ class _LandscapeName extends StatelessWidget {
         // may be). Only a name too tall even so gets
         // smaller still, down to what reads as 14
         // ([_nameLast]): that happens only where the board
-        // cannot be played or the window is a third of the
-        // screen or less (doc 17.14, VLN-17).
+        // cannot be played, the window is a third of the
+        // screen or less, or, in a larger window, for the
+        // two names of landscapes_1_10 and landscapes_1_13
+        // with the board already at its floor and the gaps
+        // closed (issue #2 8075652330, answers 1 and 2;
+        // 8079404084; doc 17.14 to 17.16, VLN-17 and
+        // VLN-25). Why the floor is not tied to the names:
+        // see [_nameLast].
+        // The name then keeps its least size: the board is
+        // at its floor for it, so it does not draw larger
+        // into the room the lines leave (review of the
+        // board's geometry at 4c83326, H-02: at 568 x 320
+        // and text size 1.35 two names read as 20.3 with
+        // the board at its floor).
         if (m.height > room || !m.wordsFit) {
           bare = true;
-          (:size, :m) = fitIn(constraints.maxHeight);
+          (:size, :m) = fitIn(constraints.maxHeight, largest: least);
         }
         final last = min(_nameLast(scaler), least);
         final roomNow = bare ? constraints.maxHeight : room;
