@@ -15,23 +15,23 @@ run next-a "$B?s=done&reveal=1&pick=8"         3600  "$(cat t7_next.js)"
 run next-b "$B?s=done&reveal=1&pick=8&pack=1"  3600  "$(cat t7_next.js)"
 run next-c "$B?s=done&reveal=1&pick=10&pack=1" 3600  "$(cat t7_next.js)"
 run restart "$B?s=play&place=3"                5600  "$(cat t6_restart.js)"
-run seam4  "$B?s=done&pick=8"                  2600  "$S5 $(cat t6_seam.js)"
-run seam4d "$B?s=done&pick=8&skin=dark"        2600  "$S5 $(cat t6_seam.js)"
-run seam6  "$B?s=view&pick=8"                  9500  "window.__grid=6; $S5 $(cat t6_seam.js)"
-run seam6d "$B?s=view&pick=8&skin=dark"        9500  "window.__grid=6; $S5 $(cat t6_seam.js)"
-run seam3  "$B?s=view&pick=8"                  5000  "window.__grid=3; $S5 $(cat t6_seam.js)"
+run seam4  "$B?s=done&pick=8"                  6000  "$S5 $(cat t6_seam.js)"
+run seam4d "$B?s=done&pick=8&skin=dark"        6000  "$S5 $(cat t6_seam.js)"
+run seam6  "$B?s=view&pick=8"                  12000  "window.__grid=6; $S5 $(cat t6_seam.js)"
+run seam6d "$B?s=view&pick=8&skin=dark"        12000  "window.__grid=6; $S5 $(cat t6_seam.js)"
+run seam3  "$B?s=view&pick=8"                  8000  "window.__grid=3; $S5 $(cat t6_seam.js)"
 run swipe  "$B?still=1&pick=8"                 6500  "$(cat t6_swipe.js)"
 run hint   "$B?s=play&place=10&pick=8"         4500  "$S5 $(cat t6_hint.js)"
 run reduce "$B?still=1&pick=8&pack=1"          17500  "$S5 $(cat t6_reduce.js)"
 run measure "$B?s=play&pick=8"                 2000  "window.__sel=['#p-menu','#p-menu svg','#b-hint','#mat','#board','#well .slot']; $(cat t6_measure.js)"
 run skip   "$B?s=play&place=10&pick=8"         3000  "$(cat t7_skip.js)"
 # answers of 23 Dec: the whole painting at 100%; the original-ratio prints on a rectangle
-run full1  "$B?s=play&place=10&pick=1&pack=1"  3900  "$(cat t7_full.js)"
-run full4  "$B?s=play&place=10&pick=4&pack=1"  3900  "$(cat t7_full.js)"
-run full5  "$B?s=play&place=10&pick=5&pack=1"  3900  "$(cat t7_full.js)"
+run full1  "$B?s=play&place=10&pick=1&pack=1"  9000  "$(cat t7_full.js)"
+run full4  "$B?s=play&place=10&pick=4&pack=1"  9000  "$(cat t7_full.js)"
+run full5  "$B?s=play&place=10&pick=5&pack=1"  9000  "$(cat t7_full.js)"
 run again  "$B?s=done&reveal=1&pick=1&pack=1"  3600  "$(cat t7_again.js)"
-run seam4w "$B?s=done&pick=4&pack=1"           2600  "$S5 $(cat t6_seam.js)"
-run seam6p "$B?s=view&pick=5&pack=1"           9500  "window.__grid=6; $S5 $(cat t6_seam.js)"
+run seam4w "$B?s=done&pick=4&pack=1"           6000  "$S5 $(cat t6_seam.js)"
+run seam6p "$B?s=view&pick=5&pack=1"           12000  "window.__grid=6; $S5 $(cat t6_seam.js)"
 run hint5  "$B?s=play&place=10&pick=5&pack=1"  4500  "$S5 $(cat t6_hint.js)"
 run size5  "$B?s=play&pick=5&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
 run size4  "$B?s=play&pick=4&pack=1"           2000  "window.__sel=['#mat','#board','#well .slot canvas']; $(cat t6_measure.js)"
@@ -49,7 +49,7 @@ run label5d "$B?s=play&place=10&pick=5&pack=1&skin=dark" 4200 "$(cat t8_label.js
 # Restart box (chat 23/12): Keep playing, Restart, Settings; Settings opens the play settings in the same box
 run set     "$B?s=play&place=3&pick=1&pack=1"            4400 "$(cat t9_settings.js)"
 run setd    "$B?s=play&place=3&pick=5&pack=1&skin=dark"  4400 "$(cat t9_settings.js)"
-# Round 14 (24/12): a painting's name never below 17 px (17 sp); the board gives way, past 10% when needed (chat, 9:50);
+# Round 14 (24/12): a painting's name never below 17 px (17 as seen); the board gives way, past 10% when needed (chat, 9:50);
 # the home painting gives up a row. The test window closes at 30 s, so each run takes three of the ten paintings.
 for wh in "440 821" "440 767" "375 667" "360 740"; do set -- $wh; for r in "0 3" "3 6" "6 8" "8 10"; do set -- $1 $2 $r
   run "floor$1x$2-$3" "$B?still=1&pick=1&pack=1" 28000 "window.T14A=$3;window.T14B=$4;$(cat t14_floor.js)" $1 $2; done; done

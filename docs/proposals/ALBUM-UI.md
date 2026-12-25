@@ -46,7 +46,9 @@ nhỏ của PR #205, chủ dự án trả lời lúc 22:44 "Giữ như cũ", lú
 "Đổi thứ tự keep playing , restart và setting". Commit thứ tám giữ hộp hỏi lại, thêm dòng Settings và
 xếp các dòng dưới câu "Start this puzzle again?" theo thứ tự Keep playing, Restart, Settings. Thanh
 trên vẫn chỉ có nút lùi và Restart. Đây cũng là lời trong chat, chưa phải quyết định của Paul. Còn mở:
-câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở câu 5 (chờ Paul duyệt).
+câu 2 (bức kế là Masterpiece hoặc đã giải). Bốn tranh thay ở câu 5: phòng build ghi Paul đã duyệt tranh và truyện qua
+chat (7978237662, 7980100775), và ngày 25/12 người dùng xác nhận trong chat điều phối là đã duyệt (D6, 8058699930); chưa phải
+§0 (mục 21).
 
 **Hộp Restart nền tối và bản soát `54646e9` (commit thứ chín).** Lúc 23:11 ngày 23/12, sau khi xem
 ảnh hộp Restart, chủ dự án nhắc hộp mới cần có "cả 2 bản dọc ngang sáng tối". Ở commit thứ tám hộp
@@ -90,7 +92,9 @@ nhỏ nhất 17, rồi bàn nhường chỗ, bàn nhỏ quá 10% thì dừng và
 Hokusai dài nhất làm bàn phải nhỏ đi 14 đến 21% ở máy A23 và máy nhỏ hơn. Trình lại trong chat, câu trả
 lời lúc 9:50 sáng 24/12 là "Ok cho nhỏ hơn 10% đi": cho bàn nhỏ đi quá 10% khi cần. Commit thứ mười ba dựng
 theo đó; mục 16 ghi số đo. Tất cả là lời trong chat, chưa phải §0 của Paul. Số catalogue "No. N" và khung
-bàn nền tối giữ nguyên, chờ xác nhận lại (văn bản thống nhất, issue #2 comment 8011856107, L7 và D1).
+bàn nền tối giữ nguyên (văn bản thống nhất, issue #2 comment 8011856107, L7 và D1): có lời xác nhận trong chat tối 23/12
+(7992814437), 8010993382 đưa hai mục này về chờ xác nhận lại, và ngày 25/12 người dùng xác nhận cả hai trong chat điều phối
+(8058699930): số cố định, tranh thay mang số của chỗ cũ; khung bàn nền tối giữ như hiện tại. Chưa phải §0 (mục 21).
 
 **Màn hoàn thành không còn tên ở trên (commit thứ mười bốn).** Lúc 10:43 sáng 24/12, sau khi thử bản
 nháp trên iPhone (ảnh chụp màn hoàn thành của tờ sóng Hokusai ở head `45a3165`: dòng "No. 38 · Landscapes ·
@@ -100,7 +104,9 @@ tên dài "thu nhỏ lại 10%-15%". Bản đầu cho tên dài 15 px. Lúc 12:0
 truyện (17 px) có mất cân đối không; lúc 12:26, khi xem tên 15 cạnh 18, câu trả lời là "Ok nhé". Commit thứ mười bốn
 dựng theo đó, cùng luật với PR #205 để hai bên khớp: tên thu từ 21 xuống 18 px cho vừa hai dòng; tên cần quá hai
 dòng ngay ở 18 px giữ 18 px và xuống dòng. 18 nhỏ hơn cỡ thường 21 là 14%, tên luôn to hơn chữ truyện và không đi
-dưới sàn 17 của 8009455554 mục 3. Mục 18 ghi số đo. Lời trong chat, chưa phải §0. Màn chơi và nhãn màn chính giữ
+dưới sàn 17 của 8009455554 mục 3. Mục 18 ghi số đo. Vòng 18 sửa luật này cho đúng `titleSizeFor` của PR #205 ở
+head `4032c41`: chỉ xuống dưới 18 khi một chữ rộng hơn dòng, không bao giờ dưới cỡ chữ truyện, và ở máy tính bảng hai cỡ
+nhân theo cỡ chữ truyện (mục 21). Lời trong chat, chưa phải §0. Màn chơi và nhãn màn chính giữ
 sàn 17 như cũ.
 
 **Nút menu ba gạch, màn hoàn thành không có nút ở trên (cũng commit thứ mười bốn).** Lúc 10:28 sáng 24/12, chủ dự án
@@ -216,10 +222,17 @@ màn cao để trống nhiều. Lúc 19:52, câu trả lời trong chat cho các
 bề ngang, và chữ, nút, con cáo, thẻ Xem tranh phóng theo chiều cao (tới 1,7 lần); điện thoại vẫn là cột 384. Lúc 21:06, câu trả lời
 trong chat là "Vẽ bản ngang": máy tính bảng cầm ngang có bản vẽ riêng cho mọi màn (mục 19). Lúc 19:28, cho màn
 hoàn thành ở máy tính bảng lớn cầm dọc, câu trả lời trong chat là "Làm cả hai", cho cả hai PR: chữ truyện từ 17 lên 21 và
-khung truyện cao ít nhất 40% thay cho 52%, để tranh to hơn. Trang nháp đã có luật này, chỉ chạy khi khung game rộng từ 600
-và cao hơn rộng, nên điện thoại không đổi; nay khung rộng hết màn khi cầm dọc nên luật hiện ra. Tên tranh trong khung truyện theo
-chữ truyện, từ 21 và 18 lên 26 và 22 (cùng tỉ lệ 21/17); hai con số này là người dựng chọn, cần so với PR #205. Lời trong
+khung truyện cao ít nhất 40% thay cho 52%, để tranh to hơn. Luật đó đã đổi hai lần: từ vòng 17, máy
+lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài từ 1000 (mục 20); từ vòng 18, cầm dọc với cửa sổ rộng từ 600 thì chữ truyện to
+dần theo bề ngang cửa sổ, 18 từ 677, 19 từ 713, 20 từ 749, 21 từ 785, và tên trong khung truyện nhân cùng hệ số, 26 và 22 khi
+chữ 21 (lời trong chat 25/12, 8052005632 mục 3, 8052178511 mục 2, 8052304288; mục 21). Điện thoại không đổi. Lời trong
 chat, chưa phải §0: điểm này đổi PLAY-1 §2.20 nên vẫn chờ Paul ghi.
+
+**Hai bản soát ngày 25/12 (vòng 17 và vòng 18).** Hai người soát độc lập đọc và chạy bản vá vòng 16; vòng 17 sửa mọi lỗi họ
+nêu (mục 20). Phòng Game design soát head `4bea8e4`: CHỈNH, 13 điểm (8055265801); vòng 18 sửa đủ 13 điểm, đo cửa sổ chia
+đôi màn hình, và đối chiếu lại từng số bản nháp chép từ PR #205 với head `4032c41` của nó, rồi theo thêm head `586b21e`
+ở một bước (mục 21). D1, D6, D7 của mốc 8011856107 được người dùng xác nhận trong chat điều phối ngày 25/12 (8058699930);
+mốc miễn "bàn dưới 72" và cỡ 17 nhìn thấy khi chữ máy dưới 1 có ghi nhận ở 8058922266. Đều là lời trong chat, chưa phải §0.
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -440,7 +453,7 @@ bản nháp **chưa** làm được điều đó (mục 5, điểm 2 và 3). Ba 
 - Màu trong dải kem, nâu, đồng. Chữ Fraunces và Atkinson Hyperlegible của game; từ commit thứ mười bốn, chữ PaperFox
   trên bảng gỗ màn chính là Berkshire Swash (mục 18), phông chưa có trong game.
 
-**Lấy từ PR #205 (đọc công thức ở head `afe63aa`), chưa phải luật của game trên `main`.** Các phần
+**Lấy từ PR #205 (đọc công thức ở head `afe63aa`; vòng 18 đối chiếu lại từng số với head `4032c41`, mục 21), chưa phải luật của game trên `main`.** Các phần
 này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không làm chúng thành luật:
 
 - Bố cục màn chơi dọc: thanh tên 52, bo 6, hàng Preview / huy hiệu 64 / Hint, khay 3 ô có phím và
@@ -630,9 +643,11 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
    - Trả lời trong chat 23/12: bỏ việc bắt buộc xoay ngang và bỏ hẳn bốn bức; thay bằng bốn bức
      khác, bức Masterpiece (`landmarks_1_24`) thay bằng một Masterpiece khác. Theo lời chủ dự án từ
      sáng 23/12, bên dựng game tìm tranh thay; bên dựng nháp không chọn tranh nào cho game. Bản
-     dựng thử vẫn treo bốn bức cũ tới khi có danh sách thay được Paul duyệt.
+     dựng thử vẫn treo bốn bức cũ: bốn bức thay và bốn truyện được phòng build ghi là Paul đã duyệt qua chat
+     (7978237662, 7980100775) và được người dùng xác nhận trong chat điều phối ngày 25/12 (D6, 8058699930); chưa phải §0,
+     và chưa vào `content/` của game (mục 21).
    - Vẫn chờ Paul: CROP-1 §2.4 ghi "không thay tranh" và PLAY-1 §2.11 (19/12/2026) ghi tự xoay
-     ngang; cả hai cần Paul sửa, và Paul duyệt từng bức thay.
+     ngang; cả hai cần Paul sửa trên GitHub.
 10. **"Next painting" chưa có luật.**
     - Contract: UI-3 và INSET-1 chỉ có hai nút; "Next puzzle" ngoài phạm vi (PR #205 mục D3).
     - Trả lời trong chat 23/12: có nút; bức kế chưa mua thì bấm vào mở Store để mua gói Level. Còn
@@ -719,15 +734,16 @@ máy tính bảng lớn dọc và ngang. Game ở PR #205 không có; bỏ các 
     lượt, và nhãn cùng nút Continue đi theo bức nào (liên quan điểm 6). Câu trả lời 7 (mục 11) thêm
     một trường hợp: Masterpiece đang ghép dở hiện ở màn chính để hỏi chơi tiếp.
 27. **Tên tranh.** Từ commit thứ mười, mọi màn hiện **tên đầy đủ** trong manifest, không rút gọn,
-    không dấu "…" (câu 1, mục 13). Từ commit thứ mười ba, tên **không bao giờ nhỏ hơn 17 px** (17 sp
-    trong app thật; mục 16). Thanh trên màn chơi: một dòng nhỏ dần từ 21 tới 17 px, vẫn dài thì xuống
+    không dấu "…" (câu 1, mục 13). Từ commit thứ mười ba, tên **không bao giờ nhỏ hơn 17 px** (17 là cỡ
+    nhìn thấy, cả trong game: khoảng 12,6 sp ở chữ máy 1,35, lời trong chat 25/12 ở 8050884949 mục 4; mục 16). Thanh trên màn chơi: một dòng nhỏ dần từ 21 tới 17 px, vẫn dài thì xuống
     dòng ở 17 px; khối tên lớn dần xuống dưới, và bàn chơi nhường chỗ: khung bàn dịch xuống trong phần
     trống của bàn vuông, không đủ thì bàn nhỏ lại (có thể quá 10%, theo câu trả lời lúc 9:50 ngày 24/12).
     Nhãn màn chính: nhỏ dần tới 17 px, rồi dùng nét 700 và khoảng cách khít hơn; vẫn không vừa giữa khung
     tranh và dải Collection Archive thì bức tranh màn chính bớt một hàng mảnh. Màn hoàn thành: từ commit
     thứ mười bốn không còn khối tên ở trên; tên chỉ hiện trong khung truyện, thu từ 21 xuống 18 px cho vừa
     hai dòng, cần quá hai dòng ngay ở 18 px thì giữ 18 px và xuống dòng, theo lời trong chat lúc 10:43 và
-    12:26 ngày 24/12 và cùng luật với PR #205 (mục 18). Trước commit thứ mười bốn,
+    12:26 ngày 24/12 và cùng luật với PR #205 (mục 18; từ vòng 18 chỉ dưới 18 khi một chữ rộng hơn dòng, không
+    dưới cỡ chữ truyện, mục 21). Trước commit thứ mười bốn,
     tên ở khung truyện nhỏ nhất 17 px và phần truyện cuộn nhường chỗ. Tên dài nhất trong cả 125 bức (145 ký tự,
     `landscapes_1_10`) đã thử trên cả mười bức (mục 7, mục 16). Trước commit thứ mười ba, nhãn màn chính
     xuống tới 12 px và thanh trên tới 11 px. Ảnh 04 và ảnh 15 chụp
@@ -765,17 +781,23 @@ Các điểm trả lời trong chat được ghi là câu trả lời trong chat
     `assets/fonts/`).
 35. **Logo mở đầu:** ở nền tối, khi máy bật giảm chuyển động, và chỗ đặt nút xem lại (SPLASH §0.1, §0.3).
 36. **Bố cục máy tính bảng, cầm dọc và cầm ngang** (LAND-1), gồm luật máy lớn ở mục 20; tên 26 xuống 22 trong khung
-    truyện của máy lớn là người dựng chọn.
-37. **Khác PR #205: bàn của tranh giữ tỉ lệ riêng khi cầm dọc nhỏ hơn trong game.** Trang nháp giữ bàn trong diện tích
-    ô vuông; game cho bàn dùng hết bề ngang hoặc hết chiều cao còn trống. Alexandria ở 375×667: 253×194 so với 330×253;
-    Zodiac ở 430×932: 275×356 so với 356×460.
+    truyện của máy lớn theo lời trong chat 25/12 (8052005632 mục 3), chữ truyện cầm dọc theo bảng mốc ở mục 21.
+37. **Bàn của tranh giữ tỉ lệ riêng khi cầm dọc.** Đến vòng 17 trang nháp giữ bàn trong diện tích ô vuông, nhỏ hơn trong
+    game (Alexandria ở 375×667: 253×194 so với 330×253). Vòng 18 theo cách đo của PR #205 (`_portrait`, `fit()`): bàn dùng
+    hết bề ngang hoặc hết chiều cao còn trống (mục 21; Zodiac ở 430×932 nay 356×460, như game). Còn chờ Paul vì đổi
+    PLAY-1 §2.20 như PR #205.
 38. **Khác PR #205: tên ở thanh trên màn chơi khi cầm dọc.** Trang nháp nhỏ dần tới 17 rồi mới xuống dòng; game xuống
     dòng ở 21 trước. Saint Mark's ở 440×821: 17 px hai dòng ở trang nháp, 21 px hai dòng trong game.
 39. **Khác PR #205: Back to Home rồi Continue** luôn về ván mẫu (13 mảnh đã đặt thành 5, gợi ý về 3), vì trang nháp
     không có bản lưu thật (điểm 26); game mở ván đang dở.
+40. **Khác PR #205: tên ở cửa sổ được miễn.** Cửa sổ chỉ được miễn hiện đủ tên khi bàn chưa nhường dưới 72 (lời trong chat
+    25/12, ghi ở 8058922266); trong các cửa sổ đã đo chỉ có 360×400 (mục 21). Ở đó bản nháp giữ cỡ 17 nhìn thấy và dừng ở
+    dòng nguyên cuối cùng, không "…"; cột tên cầm ngang của PR #205 cho tên nhỏ tiếp tới 12. Chưa có quyết cho chỗ này.
 
 Bản soát còn ghi: sau Skip ba nút không nhận chạm trong 0,8 giây, trong khi lời chọn ngày 23/12 là nhận ngay, chỉ chặn
-0,3 giây ở chỗ Skip. Vòng 17 đã sửa theo lời chọn đó (mục 20), nên không còn khác. Báo cáo gốc của người soát còn nêu hai
+0,3 giây ở chỗ Skip. Vòng 17 đã sửa theo lời chọn đó (mục 20). Vòng 18 thêm hai chi tiết của PR #205: chỗ Skip tính rộng
+thêm 8 px mỗi phía và mỗi chạm ở đó tính lại 300 ms; ba nút hiện bằng cách khác (đọc tới cuối, truyện vừa khung) nhận chạm
+sau 800 ms (mục 21). Báo cáo gốc của người soát còn nêu hai
 điểm nhỏ: truyện vừa khung thì trang nháp tự hiện giờ chơi và ba nút, còn game chờ kéo 60 và ghim nút ở chân khung; vài vùng
 chạm dưới 48 ngoài điểm 18 (dải Collection Archive 46 trên điện thoại, mũi tên khay 44 ở máy tính bảng cầm ngang, tranh
 trên tường phòng tranh).
@@ -952,7 +974,7 @@ khi đó chỉ chạy năm bức (bản soát `54646e9`, F3; từ commit thứ c
   chưa được script kiểm hết (F2); commit thứ chín thêm phép đo chữ so với ô (khối commit thứ chín ở
   trên). Tên ở màn hoàn
   thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px; từ commit thứ mười ba nhỏ
-  nhất 17 px; từ commit thứ mười bốn thu từ 21 xuống 18 px cho vừa hai dòng, dài hơn thì giữ 18 px, mục 18);
+  nhất 17 px; từ commit thứ mười bốn thu từ 21 xuống 18 px cho vừa hai dòng, dài hơn thì giữ 18 px, mục 18; vòng 18 theo đúng PR #205, mục 21);
   tên dài nhất, tờ sóng của Hokusai, chiếm năm dòng.
 - Ở commit thứ bảy (đã thay từ commit thứ mười: tên đầy đủ ở mọi màn, mục 5 điểm 27; từ commit thứ
   mười ba không nhỏ hơn 17 px, mục 16): màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự,
@@ -1080,8 +1102,8 @@ và thứ tư):
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
 - Hộp Restart nền tối có ở màn dọc và ở máy tính bảng cầm ngang; điện thoại cầm ngang chưa có.
 - Tên rất dài ở 17 px, bàn nhỏ đi tới 21% và tranh màn chính bớt một hàng mới xem trên máy tính; chưa
-  xem trên điện thoại thật và với chữ phóng to. Cỡ 17 sp của app thật không đổi được sang px của trình
-  duyệt một cách chắc chắn khi người dùng phóng to chữ. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
+  xem trên điện thoại thật và với chữ phóng to. Trong game, 17 là cỡ nhìn thấy (khoảng 12,6 sp ở chữ máy
+  1,35, 8050884949 mục 4); trang nháp không giả lập chữ máy phóng to, nên chưa xem được trường hợp đó. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
 - Ổ khoá và dòng "Level 1 Pack" ở màn chính chưa xét với chữ phóng to và TalkBack.
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
@@ -1116,8 +1138,8 @@ Trong PR (tất cả dưới `docs/proposals/`):
   giấy), và `intro/` (từ commit thứ mười bốn: tệp video hiệu ứng logo đã chốt, giống từng byte với tệp của phòng dựng,
   1,18 MB, và khung hình cuối của nó làm logo đứng yên, 135 KB). Trang nháp riêng có thêm bản lớn của 106 tranh còn lại
   (`tools/prep_large.py`); PR không thêm chúng. Mọi ảnh tranh đều cắt và thu nhỏ từ
-  `content/packs/` của game. Khoảng 11 MB.
-- `ALBUM-UI/anh/`: 19 tấm ảnh kiểm.
+  `content/packs/` của game. 190 tệp, khoảng 13,1 MB (12,5 MiB); vòng 17 ghi 11 MB là sai.
+- `ALBUM-UI/anh/`: 19 tấm ảnh kiểm, khoảng 4,4 MB.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
@@ -1147,6 +1169,12 @@ Trong PR (tất cả dưới `docs/proposals/`):
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
     địa chỉ của từng kịch bản.
+  - Thêm từ vòng 16 đến vòng 18, chưa kê ở đây tới vòng 18 (bản soát 4bea8e4, C-12): `midmove.sh` (mảnh đang bay khi mở menu
+    hay xoay máy, có ca `menuwait`), `spl_log.js` (ghi nhật ký cho các lượt logo mở đầu), `t31_sign.js` (chữ PaperFox và dòng
+    Jigsaw Puzzles trên bảng gỗ), `t32_fit.js` (truyện vừa khung khi cầm ngang), `t33_box.js` (hộp menu và bộ chặn chạm),
+    `t34_d1.js`, `t34_end.js`, `t34run.sh` (phép thử của bản soát độc lập ngày 25/12), `t36_late.js`, `t36run.sh` (ảnh màn chính
+    về trễ sau khi đổi tranh), `t7_wait.js` (Hint và Skip, chờ trang), và `t18_split.js` (vòng 18: màn chơi ở cửa sổ thấp, như
+    nửa màn hình chia đôi; mục 21).
 
 Nguồn của các ảnh không phải tranh:
 
@@ -1277,9 +1305,9 @@ trong `NHAN-DIEN-PAPERFOX/` là của Paul, nên các mục chỉ ra lỗi trong
 | F7 | Tên quá 44 ký tự vẫn rút gọn ở màn chính và thanh trên | Dựng ở commit thứ mười theo câu trả lời câu 1: tên đầy đủ ở mọi màn |
 | F8 | Hộp Restart chưa có Settings chứa Sound | Đã làm ở commit thứ tám (`ffbbf0d`); commit thứ chín đổi hộp theo nền tối |
 | F9 | Mục 5 điểm 14 chưa kê "No. N" ở bốn màn; màn chính không còn "Room II" | Đã sửa điểm 14 |
-| F10 | `RA-KHAC-BIET-2026-12-23.md` vẫn giữ panorama §2.11 | Tệp của Paul, để nguyên; chờ Paul |
-| F11 | `RA-KHAC-BIET` và bản báo cáo ghi "đã duyệt" cho PR #205, chưa phải §0 | Tệp của Paul, để nguyên; chờ Paul |
-| F12 | Bản báo cáo dẫn một thư mục không có trong repo, và dẫn kế hoạch v2 như đã chốt (nay đã có v3, v4) | Tệp của Paul, để nguyên; chờ Paul |
+| F10 | `RA-KHAC-BIET-2026-12-23.md` vẫn giữ panorama §2.11 | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
+| F11 | `RA-KHAC-BIET` và bản báo cáo ghi "đã duyệt" cho PR #205, chưa phải §0 | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
+| F12 | Bản báo cáo dẫn một thư mục không có trong repo, và dẫn kế hoạch v2 như đã chốt (nay đã có v3, v4) | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
 
 Năm câu hỏi của bản soát. Lúc 23:32 ngày 23/12 cả năm câu được đưa ra trong chat, mỗi câu kèm một gợi
 ý, và câu trả lời là "Theo hết gợi ý". Tài khoản dùng chung nên bên dựng nháp không biết ai bấm; đây là
@@ -1310,7 +1338,7 @@ sửa ở commit thứ mười một vì không cần Paul quyết, theo lời t
 | N4 | Ở cỡ A23 (384×729) tên dài có thể đè khung bàn | Đo thật: có chạm 3 điểm. Đã sửa: thanh trên nhỏ tiếp tới 11 px; nay cách khung bàn 12 (mục 7). Từ commit thứ mười ba tên không nhỏ hơn 17 px và bàn nhường chỗ (mục 16) |
 | N5 | Ghi chú trong khung game còn tiếng Việt; thanh công cụ và `lang="vi"` | Đã sửa trong khung game (tiếng Anh, "Draft note", `lang="en"`); thanh công cụ bản nháp giữ tiếng Việt vì không thuộc game; từ commit thứ mười hai cũng sang tiếng Anh (mục 15) |
 | R4, R5, R6 | Tên đủ, tai mảnh, mục 13 | Bản soát xác nhận đã đạt |
-| F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; chờ Paul |
+| F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
 
 Hai câu hỏi của bản soát: câu 1 (chạm Restart xoá ván ngay hay hỏi lại) đã có câu trả lời lúc 7:34
 (hỏi lại). Câu 2: "Settings" có chữ s đã được xác nhận; nhãn trong hộp là "Restart" (mục 15, D1).
@@ -1326,7 +1354,7 @@ cả ba và dựng theo hai câu trả lời. Các câu trả lời là lời tr
 | D2 | Mục Settings trong ván chưa có quyết mà tài liệu không ghi là câu hỏi mở | Đã có câu trả lời lúc 8:11 ("Dựng cả ba mục"): Sound, Theme và Keep screen on, như bản nháp. Ghi ở phần mở đầu, mục 5 điểm 4 và mục 11 câu 9. Phần dựng vào game thuộc PR #205 |
 | D3 | Số đo ở 375×667 không có lượt nào trong `run7.sh` | Đã thêm lượt `long375` (cửa sổ 375×667); mục 7 |
 | N5 | Thanh công cụ, bảng Tuỳ chọn, tiêu đề, mô tả và `lang="vi"` của trang vẫn tiếng Việt | Đã sang tiếng Anh theo câu "toàn bộ phải bằng tiếng anh hết" lúc 8:10 trong phòng Game design (ghi ở 8008966320). Tài liệu nội bộ giữ tiếng Việt |
-| F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; chờ Paul |
+| F10, F11, F12 | Lỗi trong `NHAN-DIEN-PAPERFOX/` | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
 
 Ngoài PR này: "Settings" ở menu chính của game thật (`menu_screen.dart:165`) thuộc một PR nhỏ riêng của
 phòng build (8008869064, câu 5); bản dựng thử không đụng vào mã game.
@@ -1334,7 +1362,7 @@ phòng build (8008869064, câu 5); bản dựng thử không đụng vào mã ga
 ## 16. Tên tranh nhỏ nhất 17 và bàn nhường chỗ (commit thứ mười ba)
 
 Nguồn: Paul trong chat phòng build lúc 8:25 sáng 24/12 (issue #2, 8009455554, mục 3): cỡ 17 tính bằng sp
-trong app thật, áp cho cả bản dựng thử này. Luật tên dài: 8008869064 mục 2. Câu trả lời trong chat lúc 9:50
+trong app thật, áp cho cả bản dựng thử này (lời trong chat 25/12 đổi lại: 17 là cỡ nhìn thấy, 8050884949 mục 4). Luật tên dài: 8008869064 mục 2. Câu trả lời trong chat lúc 9:50
 sáng 24/12: "Ok cho nhỏ hơn 10% đi", tức cho bàn nhỏ đi quá 10% khi cần. Lời trong chat, chưa phải §0.
 
 Đo với tên dài nhất cả bộ (145 ký tự) trên cả mười bức (`tools/t14_floor.js`). Bàn vuông là trường hợp
@@ -1359,7 +1387,7 @@ khi máy để chữ to, tên vẫn thu xuống cỡ 17 như lúc chữ thườn
 ngang; tên vẫn hiện đủ. Bản dựng thử dùng px của trình duyệt, không phóng theo cỡ chữ của máy, nên không
 có gì phải đổi trong bản dựng thử; phần dựng vào game thuộc PR #205. Lời trong chat, chưa phải §0.
 
-Chưa làm: cỡ 17 sp trên máy thật khi người dùng phóng to chữ; tranh màn chính bớt hàng mới xem trên máy
+Chưa làm: cỡ 17 nhìn thấy trên máy thật khi người dùng phóng to chữ; tranh màn chính bớt hàng mới xem trên máy
 tính. Phần dựng vào game của luật này thuộc PR #205.
 
 ## 17. Bản soát `2a5c484` của phòng Game design (issue #2, comment 8012732222)
@@ -1370,8 +1398,8 @@ Bản soát kết luận CHỈNH với 7 mục, ở head trước commit thứ m
 |---|---|
 | PR208-01, sàn chữ 17 | Dựng ở commit thứ mười ba (mục 16); bàn nhỏ quá 10% theo câu trả lời 9:50 |
 | PR208-06, tài liệu tả sai mã | Đã sửa: điểm 27 ở mục 5 và mục 16 tả cỡ chữ mới; các dòng báo trích ở mục 1 nay là chữ tiếng Anh thật; khối commit thứ bảy ở mục 7 ghi rõ là cách cũ |
-| PR208-04, báo cáo nhận diện dẫn thư mục `nhan-dien-paperfox-2026-12-23/` và kế hoạch thay tranh v2 | Đúng: dòng 2 của `NHAN-DIEN-PAPERFOX/BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dẫn tên thư mục khác thư mục trong PR, dòng 6 dẫn kế hoạch v2. Tệp của Paul để nguyên văn. D7 đã có câu trả lời trong chat ngày 24/12 (chưa phải §0): giữ nguyên văn, thêm đính chính. Đính chính, ghi ở đây: thư mục trong PR là `docs/proposals/NHAN-DIEN-PAPERFOX/`; kế hoạch thay tranh đã có bản mới hơn bản v2 (v5, issue #2 comment 7993774362) |
-| PR208-02, 03, 05, 07 | Đã trả lời trong chat ngày 24/12 ("No. N", khung bàn nền tối, bốn tranh thay, tài liệu nhận diện), chưa phải §0; các điểm đổi hợp đồng đã khoá vẫn chờ Paul (mục 5). Phần Settings của 07 không chờ ai: tới vòng 16 chưa làm; vòng 17 đã làm, mục 2 nay dẫn 8009163431 và ghi quy tắc dùng chung khóa với menu chính |
+| PR208-04, báo cáo nhận diện dẫn thư mục `nhan-dien-paperfox-2026-12-23/` và kế hoạch thay tranh v2 | Đúng: dòng 2 của `NHAN-DIEN-PAPERFOX/BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dẫn tên thư mục khác thư mục trong PR, dòng 6 dẫn kế hoạch v2. Tệp của Paul để nguyên văn. D7: giữ nguyên văn và thêm ghi chú đính chính, phủ cả phần panorama §2.11 và các dòng ghi "#205 đã duyệt"; đến vòng 18 đây mới là đề xuất trong một tin soạn sẵn ngày 24/12, và ngày 25/12 người dùng xác nhận trong chat điều phối (8058699930). Vòng 17 ghi sai là đã trả lời ngày 24/12, và dẫn 7993774362 (bản nháp erratum PLAY-1 §2.11 v5) như kế hoạch thay tranh. Ghi chú đính chính, đủ các điểm, ở mục 21: thư mục trong PR là `docs/proposals/NHAN-DIEN-PAPERFOX/`; kế hoạch thay tranh mới nhất là bản v8 (nháp, 8011886251) |
+| PR208-02, 03, 05, 07 | Vòng 17 ghi sai là đã trả lời ngày 24/12. Ngày 25/12 người dùng xác nhận cả ba trong chat điều phối (8058699930), chưa phải §0. 02 và 03 ("No. N" cố định, tranh thay mang số của chỗ cũ; khung bàn nền tối giữ như hiện tại): trước đó có lời xác nhận trong chat tối 23/12 (7992814437), rồi 8010993382 đưa về chờ xác nhận lại. 05 (bốn tranh thay, bốn truyện): phòng build ghi Paul đã duyệt qua chat (7978237662, 7980100775), người dùng xác nhận là đã duyệt. 07 (tài liệu nhận diện): như D7 ở dòng trên (mục 21); các điểm đổi hợp đồng đã khoá vẫn chờ Paul (mục 5). Phần Settings của 07 không chờ ai: tới vòng 16 chưa làm; vòng 17 đã làm, mục 2 nay dẫn 8009163431 và ghi quy tắc dùng chung khóa với menu chính |
 
 ## 18. Màn hoàn thành mới, nút menu ba gạch và ảnh tranh nét (commit thứ mười bốn)
 
@@ -1404,7 +1432,8 @@ chủ đề · số mảnh" luôn nằm trên khung bàn, kể cả với tên d
 - Tên chỉ ở đầu khung truyện, cùng luật với PR #205: cỡ thường 21 px, thu từng điểm tới 18 px cho tới khi vừa hai
   dòng; tên cần quá hai dòng ngay ở 18 px giữ 18 px và xuống dòng. Luôn đủ, không "…", luôn to hơn chữ truyện (17 px),
   không đi dưới sàn 17 của 8009455554 mục 3. Bản đầu của vòng này cho tên dài 15 px; câu hỏi lúc 12:02 về cân đối
-  dẫn tới cỡ 18.
+  dẫn tới cỡ 18. Vòng 18 sửa luật này cho đúng PR #205: dưới 18 chỉ khi một chữ rộng hơn dòng, không dưới cỡ chữ truyện
+  (mục 21).
 - Huy hiệu 16/16 (64 px) cách đường viền trong của khung truyện đều 10 px ở trên và bên phải (trước: 0 ở trên, 6 bên
   phải). Lúc đếm, huy hiệu phồng tới 1,06 lần nên khoảng hở nhỏ nhất là khoảng 8 px, vẫn không chạm đường viền.
 
@@ -1591,8 +1620,8 @@ chạy khi khung game rộng từ 600 và cao hơn rộng (`geom()` và `fitStor
 | `landscapes_1_13` (ngang, tên 139 ký tự) | chữ 17, tên 18; tranh 772×528; khung truyện 665 | chữ 21, tên 22; tranh giữ 772×528 |
 | `landmarks_1_02` (ngang) | chữ 17, tên 21; tranh 754×558 | chữ 21, tên 26; tranh 772×571 |
 
-Lời trong chat, chưa phải §0: điểm này đổi PLAY-1 §2.20, nên vẫn chờ Paul ghi. Tên 26 và 22 là người dựng chọn; PR #205
-được đề nghị dùng cùng hai con số.
+Lời trong chat, chưa phải §0: điểm này đổi PLAY-1 §2.20, nên vẫn chờ Paul ghi. Tên 26 và 22 lúc đầu là người dựng chọn;
+lời trong chat 25/12 giữ đúng hai số đó cho cả hai PR (8052005632 mục 3; mục 21).
 
 **Rộng hết màn khi cầm dọc.** Lúc 19:52, câu trả lời trong chat là "Rộng hết màn". Cửa sổ rộng từ 600 mà khung game cao hơn
 rộng thì khung rộng hết bề ngang (`sizeFrame()` trong `js/app.js`, lớp `wide`); cầm ngang, cửa sổ gần vuông và điện thoại
@@ -1646,7 +1675,8 @@ hệ số này.
   phần còn lại, theo cùng cách treo, mỗi hàng cao tới 150 lần hệ số.
 - Xem tranh: tranh bên trái, to theo chiều cao; thẻ nhãn bên phải rộng 40% (340 đến 470 lần hệ số), đứng giữa chiều cao,
   tự cuộn khi chữ dài; dòng phòng ở trên đứng giữa phần tranh.
-- Màn chơi: đúng số của PR #205 (`_landscape` trong `vintage_layout.dart`, không tính phần lề máy): lề 14 hai bên, 8 trên,
+- Màn chơi: đúng số của PR #205 (`_landscape` trong `vintage_layout.dart`, không tính phần lề máy; vòng 18 đối chiếu lại ở
+  head `4032c41` và sửa cột tên cùng bề ngang nút, mục 21): lề 14 hai bên, 8 trên,
   10 dưới; nút menu ba gạch ở góc trên trái, tên tranh giữa cột dưới nút; bàn giữa; Preview, huy hiệu và Hint trên khay
   rộng một phần tư bề ngang (211 đến 340). Khay hai cột, cuộn lên xuống, mũi tên ở trên và dưới, không có thanh cuộn. Kiểu
   thanh treo: mỗi hàng hai mảnh treo trên một đoạn thanh đồng riêng. Tên bắt đầu 25, xuống dòng, chỉ nhỏ dần (không dưới
@@ -1745,8 +1775,8 @@ nằm, nên chạm vào chỗ cũ là mất ván. Trang nháp có cùng lỗi: �
 chỗ cũ của "Keep Playing". Sửa như PR #205, cả hai việc: câu hỏi nay là "Start this puzzle again?", "Keep Playing",
 "Restart", nên "Keep Playing" nằm đúng chỗ của nó trong menu (che 100% chỗ cũ, "Restart" che 0%); và mọi chạm trong màn
 chơi bị bỏ qua trong 300 ms sau khi hộp mở, đổi danh sách hay đóng (`boxHold()` trong `playBox()` và `closeMenus()`,
-một bộ nghe ở pha capture của `#play`). Chỉ đổi thứ tự thì chạm đúp Restart sẽ trúng "Restart" của câu hỏi; bộ chặn 300 ms
-giữ ván. Settings của trang nháp chỉ có dòng chữ, không có nút bật tắt, nên chạm đúp Settings vốn không đổi được Theme
+một bộ nghe ở pha capture của `#play`; từ vòng 17 nghe trên cả khung game, mục 20). Chỉ đổi thứ tự thì chạm đúp Restart sẽ
+trúng "Restart" của câu hỏi; bộ chặn 300 ms giữ ván. Từ vòng 18, mỗi chạm lúc đang chặn tính lại 300 ms, như PR #205 (mục 21). Settings của trang nháp chỉ có dòng chữ, không có nút bật tắt, nên chạm đúp Settings vốn không đổi được Theme
 (mục A.2 không xảy ra ở đây); bộ chặn vẫn áp dụng. Mục A.3 (menu mở được trên màn hoàn thành) không xét lại ở vòng này.
 Phép đo mới `tools/t33_box.js`: chạm Keep Playing ngay khi menu mở, chạm nhanh vào chỗ cũ của Keep Playing sau Restart,
 chạm đúp Restart, chạm đúp Settings, chạm khay ngay sau khi hộp đóng, mỗi lần chạm là bấm vào phần tử dưới giữa chỗ đó:
@@ -1794,8 +1824,11 @@ từ 600 và cao hơn rộng" (dọc).
 | 960×600 ngang | không | 16 | 21, tới 18 | cao bằng ô tranh |
 | 1024×768, 1280×800, 1366×1024 ngang | có | 21 | 26, tới 22 | cao hết vùng an toàn |
 
-Cầm dọc, chữ truyện theo công thức của game (`storySizeFor` của PR #205): (bề ngang khung truyện bên trong − 28) / 36, làm
-tròn, từ 17 tới 21; bề ngang bên trong là bề ngang cửa sổ trừ 3. Tên trong khung truyện theo `titleSizeFor`: 21 và 18 nhân
+Cầm dọc, vòng 17 tính chữ truyện từ `storySizeFor` của PR #205, (bề ngang khung truyện bên trong − 28) / 36, làm tròn, từ 17
+tới 21, nhưng lấy sai bề ngang bên trong là bề ngang cửa sổ trừ 3, nên ra (bề ngang − 31) / 36. Trong PR #205 khung truyện
+cách mép 8 mỗi bên và có viền 1,5, nên bề ngang bên trong là bề ngang cửa sổ trừ 19 và công thức của nó là (bề ngang cửa sổ
+− 47) / 36, đúng bảng của 8052304288. Lỗi là ở bản nháp chép sai, không ở PR #205 (bản soát 4bea8e4, C-01). Vòng 18 dùng
+(bề ngang cửa sổ − 47) / 36, làm tròn nửa lên (mục 21). Tên trong khung truyện theo `titleSizeFor`: 21 và 18 nhân
 cỡ chữ truyện / 17 (26 và 22 khi chữ 21). Chữ đầu đoạn to cũng theo tỉ lệ đó (55 nhân cỡ / 17, làm tròn). Khung truyện cao
 ít nhất 40% ở máy lớn cầm dọc, 52% ở máy nhỏ. Cầm ngang: chữ 21 trên dòng 1,5 và khung truyện cao hết vùng an toàn ở máy lớn,
 chữ 16 ở máy nhỏ, như vòng 16.
@@ -1845,10 +1878,12 @@ màn chính đè lên màn chơi hay màn hoàn thành vừa mở. Lỗi có t�
   ghi thời gian chờ. `t8_long.js` chờ màn chơi tới 8 giây và in màn đang đứng cùng chữ thật trên nút, không còn câu ghi cứng
   "not bought"; cầm ngang thì đo cột tên bên trái bàn. `midmove.sh` thêm ca `menuwait` (mở menu giữa lúc mảnh bay rồi đặt
   nốt, mỗi bước chờ trang). `t7_wait.js` mới đo lại Hint và Skip theo cách đó. `t36_late.js` mới cho ca ảnh về trễ.
-- Mục 17: sửa hai dòng còn ghi chờ trả lời D1, D6, D7 (đã trả lời trong chat ngày 24/12, chưa phải §0); mục 2 thêm quy tắc
-  Settings trong ván theo 8009163431.
+- Mục 17: sửa hai dòng còn ghi chờ trả lời D1, D6, D7 (vòng 17 ghi là đã trả lời trong chat ngày 24/12; điều đó sai, vòng 18
+  sửa lại ở mục 17 và 21); mục 2 thêm quy tắc Settings trong ván theo 8009163431.
 
-**Kiểm trên bản cuối.** Lượt nào không in kết quả tính là hỏng. Nhật ký đủ trong gói `vong-17b` (lần chạy sau lần soát lại); gói `vong-17` giữ nhật ký lần chạy đầu.
+**Kiểm trên bản cuối.** Lượt nào không in kết quả tính là hỏng. Nhật ký đủ trong gói `vong-17b` (lần chạy sau lần soát lại); gói `vong-17` giữ nhật ký lần chạy đầu. Hai gói đó, cùng bản soát
+lại `ket-qua/pr208-ket-qua-soat-vong-2.md` và báo cáo của hai người soát độc lập, nằm ngoài repo, trong thư mục làm việc của
+bên dựng; PR không kèm chúng.
 
 | Lượt | Kết quả |
 |---|---|
@@ -1867,3 +1902,198 @@ màn chính đè lên màn chơi hay màn hoàn thành vừa mở. Lỗi có t�
 | Xoay máy (`rot.sh`) | Bản cuối xếp lại ngay khi hướng máy đổi (B1). Trên máy thử, đo 1,6 giây sau khi xoay, bố cục cũ vẫn còn ở 6 trên 28 lần đo của bản cuối và 5 trên 28 của trang đầu vòng 17 (màn chính, màn chơi, hộp menu đang mở), vì máy thử báo đổi cỡ muộn. Màn hoàn thành xoay rồi quay lại cầm ngang: lúc 1,6 giây còn đang dựng lại ở bản cuối 4 trên 6 lần, ở trang đầu vòng 17 1 trên 6; cầm dọc thì 0 trên 4 ở cả hai. Nhìn lại ở 3 và 5 giây (2 lần mỗi bản): cả hai đã xong, ảnh đúng. Nút con cáo lệch mép phải 5 đến 13 px ở mọi lần đo màn chính, cả hai bản: đó là góc trống của ảnh nghiêng (bản soát để sau, mục G). |
 | Đo 11 cửa sổ | Đúng bảng luật máy lớn ở trên: 768×1024 chữ 20, tên 25; 600×960 chữ 17, khung truyện theo luật máy nhỏ; 800×1280, 820×1180, 1024×1366 chữ 21, tên 26; 1024×768, 1180×820, 1280×800, 1366×1024 máy lớn ngang, chữ 21; 960×600 chữ 16; 440×821 chữ 17. |
 | Ảnh | 272 ảnh (8 cỡ × 2 nền × 17 màn), từ lần chạy đầu. Bên dựng xem từng tờ ảnh. Chín ảnh màn hoàn thành ở lần đó chụp giữa lúc màn còn đang mở (`done0` ở 600×960, 960×600, 768×1024, 1024×768, 1024×1366, 1366×1024 nền tối, 800×1280 sáng và tối; `dlong` 1024×1366 nền tối): đã chụp lại muộn hơn trên bản cuối, cả chín đúng (truyện vừa khung thì hiện giờ chơi và ba nút, chưa vừa thì còn Skip). Lần soát lại chỉ đổi bố cục khi xoay máy lúc ba nút đã hiện (B2), nên các ảnh khác giữ từ lần chạy đầu. |
+
+
+## 21. Bản soát `4bea8e4` của phòng Game design và vòng sửa thứ mười tám (25/12/2026)
+
+Phòng Game design soát head `4bea8e4` (issue #2, comment 8055265801): CHỈNH, 13 điểm, cả 13 được soát đối kháng xác nhận.
+Bên dựng đọc lại từng điểm trên mã và tài liệu trước khi sửa; cả 13 đều đúng. Vòng này sửa đủ 13 điểm, theo thêm quyết mới
+trong chat điều phối 8055136060 (25/12, ba câu về PR #205, chưa phải §0), và đối chiếu lại mọi số bản nháp chép từ PR #205
+với mã ở head hiện tại của PR #205 (`4032c41`), không chỉ các điểm phòng nêu, vì C-01 lọt do chép sai một công thức.
+
+### Mười ba điểm
+
+| Điểm | Đã làm |
+|---|---|
+| C-01 chữ truyện cầm dọc | `sizeFrame()`: cỡ chữ truyện ở cửa sổ rộng từ 600, cầm dọc, là (bề ngang cửa sổ − 47) / 36, làm tròn nửa lên, từ 17 tới 21 (8052304288). Mốc 677, 713, 749, 785. Tên trong khung truyện 21 và 18 nhân cỡ chữ / 17, làm tròn: 22/19, 23/20, 25/21, 26/22. `t15_names.js` nay so với bảng viết sẵn (mốc và cỡ tên), không tính lại bằng công thức của trang. Mục 20 ghi đúng nguồn lỗi: bản nháp chép sai bề ngang bên trong; công thức của PR #205 đúng. |
+| C-02 sàn 40% và bước bỏ dòng chủ đề | `geom()` viết lại theo `_portrait` của PR #205: bàn nhường theo cạnh, từng điểm, không nhỏ dưới 40% cạnh gốc (8050884949 mục 2); tới sàn mà tên còn thiếu chỗ thì bỏ dòng chủ đề, khe 12 thành 2 và dòng tên khít 1,0 (8052005632 mục 2). Cạnh không bao giờ âm. |
+| C-03 cỡ 17 | Mọi chỗ ghi "17 sp" nay ghi 17 là cỡ nhìn thấy, khoảng 12,6 sp ở chữ máy 1,35 (8050884949 mục 4): `app.js` ba chỗ, `t14_floor.js`, `run7.sh`, tài liệu dòng 722, 1083, 1362. |
+| C-04 chia đôi màn hình | Theo 8055136060 mục 3: tên phải hiện đủ ở cả hai nửa A23; chỉ miễn khi bàn nhỏ tới mức không chơi được. Đo trên trình duyệt ở bảng dưới (phép thử mới `t18_split.js`). Bàn âm đã chặn. |
+| C-05 dưới 18 | `fitStoryTitle()` theo `titleSizeFor` của PR #205: từ cỡ lớn xuống cỡ nhỏ, lấy cỡ đầu tiên vừa hai dòng mà không chữ nào gãy; không có thì cỡ nhỏ trên bao nhiêu dòng cũng được nếu chữ nguyên; chữ còn rộng hơn dòng thì nhỏ dần tới khi nguyên, không bao giờ dưới cỡ chữ truyện (16 khi cầm ngang ở máy nhỏ). Chữ tách ở khoảng trắng và ở gạch dài, như PR #205 (8055136060 mục 1, 8052005632 mục 4). |
+| C-06 D1, D6, D7 | Không có lời nào ngày 24/12 như vòng 17 ghi: D1 có lời trong chat tối 23/12 (7992814437), sau đó 8010993382 đưa về chờ xác nhận lại; D6 phòng build ghi đã duyệt (7978237662, 7980100775); D7 chỉ là đề xuất. Ngày 25/12 người dùng xác nhận cả ba trong chat điều phối (8058699930): D1 cả hai ("No. N" cố định, tranh thay mang số của chỗ cũ; khung bàn nền tối giữ như hiện tại); D6 bốn tranh thay và bốn truyện đã duyệt; D7 giữ nguyên văn, thêm ghi chú đính chính phủ cả panorama §2.11 và các dòng "#205 đã duyệt". Chưa phải §0. Đã ghi ở phần mở đầu, mục 5, 13, 14, 17 và F10 đến F12. Câu "đã có câu trả lời trong chat ngày 24/12" trong mô tả PR đã sửa trên GitHub. |
+| C-07 tham chiếu | 7993774362 là bản nháp erratum §2.11 v5, không phải kế hoạch thay tranh; kế hoạch mới nhất là v8 (8011886251, nháp). Đã sửa ở mục 17. |
+| C-08 nhận diện | Tệp của Paul để nguyên văn; ghi chú đính chính ở dưới, theo D7 (8058699930). |
+| C-09 tài liệu cũ | Phần mở đầu ghi luật máy tính bảng mới; dòng 221, 767–768 và 1594 ghi 26 và 22 theo 8052005632 mục 3. Mô tả PR đã thay ở 03:59Z, nay cập nhật cho head mới. |
+| C-10 852×883 | Hướng xét theo cửa sổ (bề ngang `document.documentElement.clientWidth`, bề cao `innerHeight`), không trừ thanh công cụ 38 của trang nháp: 852×883 là cầm dọc (8052178511 mục 2), chữ 21, tên 26 xuống 22. |
+| C-11 chú thích cũ | `app.css` ghi 700 và 1000; chú thích `geomL` và `BIGL` ghi tranh hoàn thành lấy cả phần bên trái. |
+| C-12 danh mục | Mục 9 kê đủ 12 tệp công cụ (11 tệp phòng nêu và `t18_split.js`); mục 20 và mục này ghi rõ nhật ký và các bản soát nằm ngoài repo. |
+| C-13 tên model | Commit của vòng này không ghi tên model. |
+
+### Đối chiếu lại với PR #205 (head `4032c41`)
+
+118 số bản nháp chép hoặc mô phỏng từ PR #205, mỗi số đọc ở mã của cả hai bên: 65 khớp, 12 khác đã kê từ trước (mục 5H và
+các mục trước), 41 khác chưa kê. Trong 41 chỗ đó:
+
+- **30 chỗ sửa theo PR #205.** Bố cục cầm dọc của màn chơi (khối tên và bàn, khe, sàn, bước bỏ dòng chủ đề, dòng tên 1,1,
+  hộp menu cách đỉnh 50, khung truyện ít nhất 52% hay 40% làm tròn, tranh hoàn thành sát đỉnh vùng an toàn); cột tên cầm
+  ngang (bắt đầu dưới nút menu 12 thay vì 68, bề ngang max(140, cột − 40) khi tên vừa ở 17 với chữ nguyên, bước bỏ dòng chủ
+  đề, nút điều khiển rộng 62; tên vẫn thiếu chỗ thì PR #205 nhỏ tiếp tới 12, bản nháp dừng ở 17 nhìn thấy theo 8052005632
+  mục 2 và cắt ở dòng cuối vừa, như cửa sổ được miễn: trên máy tính bảng cầm ngang chưa gặp ca nào); tên trong khung truyện (chữ nguyên ở mọi cỡ, gạch dài là chỗ tách, dòng 1,12); thời gian:
+  mảnh đặt bằng chạm bay tối đa 120 ms (33 ms và 0,3 ms mỗi px, đường cong (.16, 1, .3, 1); trước 340 ms), gợi ý sáng 1,6 giây
+  (trước 1,2), mở cả bức từ 550 tới 1150 ms theo easeInOut, đường cắt mờ trong 30% đầu của lần mở (trước tan trong 0 đến
+  500 ms sau mảnh cuối), khung truyện cầm ngang trượt 30 px từ phải, khay cầm ngang trượt 1,25 lần bề ngang, hai nút Back to
+  themes và Play again lên 16 px theo đường settle; Time played lấy giây nguyên, không dưới 0, h:mm:ss từ một giờ; bộ chặn:
+  chỗ Skip rộng thêm 8 px và mỗi chạm ở đó tính lại 300 ms, ba nút hiện bằng cách khác nhận chạm sau 800 ms, hộp menu tính lại
+  300 ms mỗi chạm lúc đang chặn; huy hiệu: quầng sáng đều .38 tới r − 2, tắt ở r + 12, chữ "pieces" Fraunces nghiêng .17 đường
+  kính, dòng chân −1 + .19; màu đồng #A97A0F ở cả nền tối.
+- **11 chỗ thuộc dáng riêng của bản nháp, để nguyên và ghi cho Paul** (9 dòng ở bảng dưới). Bản nháp là đề xuất giao diện, nên dáng
+  khung, nút và chữ ở đây là một phần đề xuất; nếu nhận, PR #205 theo bản nháp, nếu không, bản nháp theo PR #205.
+
+| Chỗ | Bản nháp | PR #205 |
+|---|---|---|
+| Dòng trên tên (màn chơi và khung truyện) | "No. N · chủ đề · N pieces", "No. N · 16 pieces · finished", chữ hoa 11,5 | "chủ đề · N pieces", "16 pieces · finished", 13 đậm 700. "No. N" cố định là D1, người dùng xác nhận ngày 25/12 (8058699930) |
+| Nút menu ba gạch, cầm dọc | nét 26 | nét 24 dọc, 26 ngang |
+| Preview, Hint, nút menu ngang | đĩa vẽ 40 trong ô chạm 48 | đĩa vẽ 48 |
+| Khung truyện | viền đôi lồng vào 5, đường trong cách mép 6 | viền 1,5 ở mép |
+| Huy hiệu khi nằm trong khung truyện | cách đường trong 10 (cách mép 16) | cách viền 10,5 (cách mép 12) |
+| Lề chữ khung truyện | đầu khung 18 trái, 90 phải (dòng tên rộng khung − 108); chữ truyện 18 hai bên | 15,5 trái, 83,5 phải (khung − 99); 15,5 hai bên. Tên có thể xuống dòng ở chỗ khác game |
+| Lớp mờ "còn tiếp" ở chân khung | cao 58 | cao 44 (nhịp gật 800 ms mỗi chiều, 4 px, như nhau) |
+| Nút Skip | vuông, cao 34, chữ 14, cách phải 14, dưới 9 | viên thuốc, cao ít nhất 30, chữ 13, cách phải 11,5, dưới 2,5 |
+| Đường kẻ dày 1,5 | trên Settings trong menu | menu toàn 1 px; 1,5 trên Done trong Settings |
+
+### Theo PR #205 ở head `586b21e`
+
+Trong lúc vòng này chạy, PR #205 có head mới `586b21e` (sửa theo bản soát 8054849581; phòng soát nó ở 8058284695: CHỈNH).
+Bên dựng đọc phần đổi từ `4032c41`: ba tệp; ngoài chú thích chỉ một luật đổi bố cục, và bản nháp theo luật đó. Mọi số khác ở
+trên là đối chiếu với `4032c41`. PR #205 còn đổi nữa, nên khi đối chiếu lại cần ghi head.
+
+Ba luật bản nháp theo, từ câu trả lời "Theo hết gợi ý" trong chat ngày 25/12 (17:40 giờ Melbourne) cho các gợi ý của bên
+điều phối về 8058284695. Hai luật sau (mốc 72 và cỡ 17 nhìn thấy khi chữ máy dưới 1) có ghi nhận trên issue #2 ở 8058922266.
+Đó là lời trả lời trong chat, chưa phải §0.
+
+- **Nhãn Preview và Hint nhường chỗ cho tên.** Cầm dọc, khi bàn đã ở sàn 40%, dòng chủ đề đã bỏ và tên vẫn thiếu chỗ, hai
+  nhãn dưới nút Preview và Hint bỏ đi và chỗ của chúng (19) thành chỗ của tên; bàn giữ cỡ (`geom()`, như `_portrait` của
+  `586b21e`). Hai nút giữ tên cho trình đọc màn hình. Đo lại: bố cục y hệt bản trước ở 17 trên 20 cửa sổ (so từng số và
+  từng khung của màn chơi với năm tên, `tools` ngoài repo); chỉ khác ở ba cửa sổ thấp nhất (440×428, 360×440, 360×400),
+  nơi hai nhãn bỏ đi. Ở hai cửa sổ đầu, bỏ nhãn là đủ chỗ cho tên dài, nên hai cửa sổ này không còn được miễn như bản trước.
+- **Mốc miễn: bàn dưới 72** (8058922266). Cửa sổ chỉ được miễn hiện đủ tên khi bàn chưa nhường (gốc) dưới 72. Bản nháp chỉ cắt tên khi
+  không còn cách nào khác, và `t18_split.js` tính là lỗi mọi cửa sổ cắt tên với gốc từ 72 (OVER-72). Ở mọi cửa sổ đã đo,
+  chỗ cắt chỉ có ở gốc dưới 72.
+- **Tên giữ cỡ 17 nhìn thấy cả khi chữ máy dưới 1** (8058922266). Trang nháp không có cỡ chữ máy (cỡ trên trang là cỡ nhìn thấy), nên
+  không có gì để đổi; luật ghi ở đây cho game.
+
+### Cửa sổ chia đôi và cửa sổ thấp (C-04)
+
+Đo bằng `t18_split.js` trên trình duyệt, nền sáng và tối như nhau, với tên ngắn (12 ký tự), tên 60 ký tự và ba tên dài nhất
+của bộ sưu tập (145, 139 và 83 ký tự). "Gốc" là cạnh bàn khi chưa nhường cho tên; "sàn" là 40% của gốc.
+
+Mỗi ô là cạnh bàn (px) và phần bàn nhường cho tên. "Gọn" là bước sau sàn: bỏ dòng chủ đề, khe còn 2, dòng tên giãn 1,0;
+"bỏ nhãn" là bước của `586b21e`.
+
+| Cửa sổ (màn chơi) | Gốc | Sàn | Tên ngắn | Tên 60 ký tự | Tên 145 và 139 ký tự | Tên 83 ký tự |
+|---|---|---|---|---|---|---|
+| 430×932 (384×894) | 356 | 143 | 356 | 356 | 356 | 356 |
+| 440×821 (384×783) | 356 | 143 | 356 | 356 | 343 (3,7%) | 356 |
+| 440×767 (384×729) | 350 | 140 | 350 | 350 | 289 (17,4%) | 307 (12,3%) |
+| 360×740 (360×702) | 331 | 133 | 331 | 306 (7,6%) | 252 (23,9%) | 288 (13%) |
+| 375×667 (375×629) | 253 | 102 | 253 | 253 | 192 (24,1%) | 210 (17%) |
+| 440×538 (384×500) | 121 | 49 | 121 | 121 | 60 (50,4%) | 78 (35,5%) |
+| 360×500 (360×462) | 91 | 37 | 91 | 66 (27,5%) | 37, sàn, gọn | 48 (47,3%) |
+| 440×488 (384×450) | 71 | 29 | 71 | 71 | 29, sàn, gọn | 29, sàn, gọn |
+| 440×458 (384×420) | 41 | 17 | 41 | 41 | 17, sàn, gọn, bỏ dòng chủ đề | 17, sàn, gọn |
+| 440×428 (384×390) | 11 | 5 | 11 | 11 | 5, sàn, gọn, bỏ nhãn | 5, sàn, gọn |
+| 360×440 (360×402) | 31 | 13 | 31 | 13, sàn, gọn | 13, sàn, gọn, bỏ nhãn | 13, sàn, gọn |
+| 360×400 (360×362) | 0 | 0 | 0 | 0, gọn | 0, gọn, bỏ nhãn, **miễn** | 0, gọn, bỏ nhãn |
+
+Ở mọi ô trừ hai ô có chữ "miễn", tên hiện đủ ở cỡ 17 (tên ngắn 21), nguyên chữ, không đè bàn (tên 145 ký tự: 5 dòng ở bề
+ngang 384, 6 dòng ở bề ngang 360). Không ô nào ra bàn âm: `geom()` chặn cạnh bàn ở 0 và `t18_split.js` ghi lỗi nếu có số âm.
+
+Cầm ngang không có chỗ nhường: cột tên 129×476 ở 960×600, 128×576 ở 1024×700, 169×676 ở 1280×800, bàn 532, 581 và 732;
+tên dài nhất vừa cột ở cỡ 17 (10 tới 12 dòng), nguyên chữ, nằm trong cột, bên trái khung bàn. Tên ngắn 25.
+
+**Cửa sổ được miễn** (8055136060 mục 3 và 8058922266: chỉ khi bàn chưa nhường dưới 72, nhỏ tới mức không chơi được): trong
+các cửa sổ đã đo chỉ có một, 360×400 (màn chơi 360×362, như nửa màn hình của máy 360×740 khi chia đôi), với hai tên 145 và
+139 ký tự. Cạnh gốc của bàn ở đó là 0: không còn bàn, kể cả khi tên ngắn. Ở đó tên giữ cỡ 17
+nhìn thấy và dừng sau dòng nguyên cuối cùng vừa chỗ, không có "…" (8052005632), dòng giãn 1,25 để không chữ nào của dòng
+sau lộ ra; trang ghi `data-exempt`. Mọi cửa sổ khác: tên đủ, nguyên chữ, không đè bàn.
+
+Chỗ này còn khác PR #205 và chưa có quyết: khi tên vẫn thiếu chỗ cả sau bước bỏ dòng chủ đề, cột tên cầm ngang của PR #205
+(`_LandscapeName`) cho tên nhỏ tiếp dưới 17, tới 12, để hiện đủ; bản nháp giữ 17 và cắt theo dòng, cầm dọc cũng vậy. 8055136060 mục 3 chỉ nói được miễn, không nói vẽ gì ở
+cửa sổ được miễn; hai cách cần một lời chọn (mục 5, điểm 40).
+
+Ảnh soát thêm một điều chung cho cả hai PR: ở hai cửa sổ thấp nhất (440×428 và 360×400), màn hoàn thành chỉ còn bức tranh
+nhỏ như con tem (vài chục px), vì khung truyện giữ cao ít nhất 300 (`vintage_layout.dart` dòng 1032 ở `586b21e`; bản nháp
+làm y như vậy). Chưa có lời nào bàn tới chỗ này; ghi để phòng soát và Paul biết.
+
+### Bản soát `45a31657` (8049281053, 24/12)
+
+Bản soát đó chưa có mục riêng; ghi ở đây cho đủ.
+
+- PR208-01 (sàn 17) và điểm dừng 10%: phòng ghi là đã đạt.
+- PR208B-01 (Restart ở màn hoàn thành), PR208B-02 (màn hoàn thành và thanh trên): không còn chỗ áp, vì từ commit thứ mười
+  bốn màn hoàn thành không có tên hay nút ở trên và không mở menu (mục 18, vòng 17).
+- PR208B-03 và PR208B-04 (bàn thu quá 10%, cỡ chữ khi máy để chữ to): câu "Ok cho nhỏ hơn 10% đi" (9:50) và "Nếu v thì cho cỡ
+  chữ nhỏ đi nhé" (10:23) là lời trong chat ngày 24/12 (mục 16); sau đó người dùng xác nhận trong chat điều phối (8050884949,
+  25/12): bàn co tính theo cạnh, không dưới 40%; cỡ 17 của tên màn chơi là cỡ nhìn thấy. Chưa phải §0.
+- PR208B-05, PR208B-06 (PR208-02 đến 05 và 07): D1, D6, D7 nay có lời xác nhận trong chat điều phối (8058699930), như ở trên.
+- PR208B-07 (chú thích "12 px"): đã bỏ.
+- Câu hỏi 1 và 2: trả lời như hai dòng trên. Câu 3 (Restart ở màn hoàn thành): 8050884949 mục 3, bỏ luôn lối mở Settings ở
+  màn hoàn thành; bản nháp không có. Câu 4: D1, D6, D7, xác nhận ngày 25/12 (8058699930).
+
+### Ghi chú đính chính cho bộ tài liệu nhận diện (C-08, D7)
+
+Theo D7 (người dùng xác nhận trong chat điều phối ngày 25/12, 8058699930, chưa phải §0): `RA-KHAC-BIET` và bản báo cáo nhận
+diện trong `NHAN-DIEN-PAPERFOX/` giữ nguyên văn, và ghi chú đính chính dưới đây phủ cả phần panorama §2.11 và các dòng ghi
+"#205 đã duyệt". Hai tệp đó không đổi; ghi chú nằm ở đây. Ai đọc hai tệp đó thì đọc kèm bảng này.
+
+| Tệp, dòng | Nguyên văn nói | Đính chính |
+|---|---|---|
+| `RA-KHAC-BIET-2026-12-23.md` dòng 111, 140 | áp vào "panorama §2.11", giữ luật "panorama §2.11" | Panorama đã bỏ (lời chọn trong chat 23/12; comment ký tên Paul 7974853417 trên PR #205; bản nháp erratum §2.11 v5 là 7993774362, chưa phải §0). Không còn bàn panorama để áp. |
+| `RA-KHAC-BIET-2026-12-23.md` dòng 17, 75, 134, 140 | PR #205 "Paul đã duyệt", "#205 đã duyệt", "Duet đã duyệt" | PR #205 vẫn là nháp, chưa có §0, chưa gộp. Các chỗ đó nên đọc là "bản Duet đang chờ duyệt". |
+| `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 28 | "nghi thức #205 đã duyệt" | Như trên: nghi thức của PR #205, chưa duyệt. |
+| `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 2 | thư mục `nhan-dien-paperfox-2026-12-23/` | Trong PR là `docs/proposals/NHAN-DIEN-PAPERFOX/`. |
+| `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 6 | kế hoạch thay tranh v2 (7984154184) | Kế hoạch mới nhất là v8 (8011886251), còn nháp. |
+
+### Phép thử đổi ở vòng này
+
+- `t15_names.js`: so cỡ chữ truyện và cỡ tên với bảng viết sẵn (mốc 677, 713, 749, 785 và cỡ tên 21/18 tới 26/22), không
+  tính lại bằng công thức của trang; luật tên theo C-05.
+- `t18_split.js` (mới): màn chơi ở cửa sổ thấp và chia đôi, cả cầm ngang ở máy tính bảng.
+- `t34_d1.js`: bước Play again chờ ba nút nhận chạm (800 ms sau khi phần cuối tự hiện ở truyện vừa khung), vì trên máy thử
+  trang có lúc tới đó trước cú bấm Skip.
+- `t6_seam.js`: lần nhìn "sau" chờ cả bức hiện (từ khung đó đường cắt đã mất), tối đa 6 giây, ghi thời gian chờ; khung chụp
+  các lượt đường cắt trong `run7.sh` dài thêm.
+- `t7_full.js`: lần mở không còn là Web Animation, nên phép thử giữ lần mở ở khung đầu (`window.PF_HOLD_OPEN = 0`, móc chỉ cho
+  phép thử) để so khung với bàn, rồi thả.
+- `t14_floor.js`, `run7.sh`: chú thích "17 nhìn thấy".
+
+Trang có thêm hai móc cho phép thử, trang nháp không dùng: `window.PF_LP` (xếp lại màn chơi) và `window.PF_HOLD_OPEN`.
+
+### Kiểm trên bản cuối
+
+Lượt chạy chính chạy trên một bản sao khoá của trang trước bước bỏ nhãn của `586b21e`; bước đó chỉ đổi bố cục màn chơi ở
+ba cửa sổ thấp nhất (so từng số và từng khung ở 20 cửa sổ, mục trên), nên những phép thử dính tới bố cục đó (cửa sổ chia
+đôi, tên, menu, cả bức, Hint, cuộn, màn hoàn thành ở 1366×1024) chạy lại trên bản cuối. Máy thử chậm: có khung hình mất
+hơn 2 giây, nên phép đo theo giờ cố định có khi nhìn trước khi trang kịp vẽ; các dòng đó được chạy lại khi máy rảnh.
+
+| Phép thử | Kết quả |
+|---|---|
+| `t34_end`, `t34_d1` (bản soát độc lập), nền sáng và tối | 98 trên 98 lượt, 0 lỗi |
+| `run7` (điện thoại) | 193 trên 193 lượt in kết quả, 0 lỗi script. Ảnh `l-landmarks_1_03.webp` không có (404 đã biết từ trước, trang dùng ảnh khác) |
+| Cả bức khi hoàn thành (`t7_full` mới), bản cuối | 9 trên 9 (3 tranh × 3 lần): khung đầu trùng khung bàn, cuối hiện đủ bản in đúng tỉ lệ, trên khung truyện |
+| Hint (`t6_hint`), bản cuối | 8 lượt; đường cắt không còn ở mọi lượt; 2 lượt nhìn lúc 0,6 giây khi trang chưa vẽ xong (tới 2,5 giây thì đạt). Bản chờ trang (`t7_wait`): 9 trên 9 |
+| Skip, chờ trang (`t7_wait`) | 9 trên 9: Time played và ba nút hiện, nhận chạm, Skip mất |
+| `run29`, `run30` (máy tính bảng dọc, ngang) | 102 trên 102 lượt in kết quả, 0 lỗi script |
+| Cuộn khung truyện (`t19_scroll`), 5 dòng đo theo giờ, bản cuối, chạy 4 lần | Đầu khung, tên và huy hiệu cuộn cùng chữ và không đè chữ khi trang đã vẽ (cầm ngang, dòng "over painting" của phép thử chỉ so theo chiều dọc nên không áp: tranh nằm bên trái khung truyện). Ở 8 trên 20 lần, huy hiệu đang bay hoặc đang đếm chưa đi theo lần cuộn trong 200 ms đo. Đo riêng: ở 800×1280 máy thử không vẽ khung nào trong 2,8 giây sau khi xong ván; ở 440×821, khi khung kế tiếp được vẽ, huy hiệu lên đúng 38 px và bị cắt ở mép trong. Bên dựng xếp là do máy thử |
+| Màn hoàn thành (`t15_done`) | 86 trên 86 (2 dòng 1366×1024 chạy lại trên bản cuối: 4 trên 4) |
+| Menu, Restart, Settings, hộp hỏi (`t6_restart`, `t9_settings`, `t33_box`) | 36 lượt; 9 lượt không in gì khi máy bận, chạy lại trên bản cuối với khung 13 và 11 giây: 9 trên 9 đạt |
+| Sàn của bàn (`t14_floor`) | mọi tên nguyên chữ; 440×821 nhường 3,7% |
+| Cỡ chữ (`t15_names`) | 20 cửa sổ, so với bảng viết sẵn: 0 lệch |
+| Cửa sổ chia đôi và thấp (`t18_split`), bản cuối | 15 cửa sổ × 5 tên × 2 nền: 0 bàn âm, 0 cửa sổ cắt tên với gốc từ 72; miễn chỉ ở 360×400 với hai tên dài nhất; nền sáng và tối như nhau |
+| Ảnh màn chính về trễ (`t36_late`) | 8 trên 8 |
+| Mảnh đang bay khi mở menu hoặc xoay máy (`midmove`) | mọi lượt kết thúc đủ 16 trên 16, menu đóng sau một lần bấm |
+| Xoay máy giữa các màn (`rot`, `rotgame`, `rotdone`) | ván, gợi ý và giờ chơi giữ nguyên qua mỗi lần xoay; vài lần nhìn ngay sau khi xoay thấy khung cũ còn ngoài màn trước khi xếp lại (đã biết từ mục 20), và nút con cáo lệch mép phải 5 tới 13 px (đã ghi ở mục 20) |
+| Khung truyện cầm ngang (`t32_fit`) | 5 cỡ, chữ 16 và 21 đúng luật, tên 21/18 và 26/22 |
+| Logo mở đầu (`run27_intro`), biển tên phòng (`t31_sign`) | 25 trường hợp đều in kết quả; 22 lượt, 0 lỗi |
+| Cây gộp với `main` (`082434b3`) | không xung đột; `prototype/` trên cây gộp giống từng byte bản trong commit |
+| CI | xem mô tả PR (chạy sau khi đẩy) |

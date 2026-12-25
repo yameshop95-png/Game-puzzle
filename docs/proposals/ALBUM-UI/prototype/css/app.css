@@ -30,7 +30,7 @@
   --paper:#241C14; --paper-hi:#33291F; --card:#3A2F27; --bed:#322820;
   --ink:#F1E6CF; --ink2:#C9BBA3; --edge:#57493A; --slot:#8A7860;
   --fox:#D97C33; --copper:#D97C33;
-  --brass:#C9982B; --gold:#E3B341;--frame-wood:#4A3222;
+  --brass:#A97A0F; --gold:#E3B341;   /* brass as PR #205 in both themes (#C9982B until round 18) */--frame-wood:#4A3222;
   --wall:#120D09; --wall-hi:#1F1711; --w-ink:#F3EADB; --w-ink2:#D9CBB3; --w-brass:#D2A544;
   --on-ink:#241C14; --shade:0,0,0; --grain:0; --grain-hi:.05;
 }
@@ -418,10 +418,12 @@ img{display:block;max-width:100%}
 #play{display:block}
 #play[hidden]{display:none}
 #play>*{position:absolute}
-.p-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-height:52px}
-.p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;max-width:100%}
-.p-title b.wrap{white-space:normal;line-height:1.12;text-wrap:balance}
+.p-title{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center;box-sizing:border-box}   /* upright: the block at the top of the area geom() gives it, padded as PR #205 (placeName) */
+.p-title b{font:600 21px/1.1 var(--display);white-space:nowrap;max-width:100%}   /* 1.1 as PR #205 (1.15 until round 18) */
+.p-title b.wrap{white-space:normal;line-height:1.1;text-wrap:balance}
+.p-title.bare b{line-height:1}   /* the theme line gone and the gaps closed (placeName): PR #205's bare name */
 .p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
+.p-title.cut b,#stage.tab-land .p-title.cut b{overflow:hidden;line-height:1.25}   /* an exempt window only: whole lines, no "…" (section 21) */
 /* finished screen: the name shows only in the story panel, so the block at the top goes */
 #play .p-title{transition:opacity .3s ease}
 #play.is-done .p-title{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
@@ -445,6 +447,7 @@ img{display:block;max-width:100%}
 #hintc{pointer-events:none}
 .ctl{display:flex;flex-direction:column;align-items:center;gap:3px;width:66px}
 .ctl>span{font:700 14px/16px var(--body);color:var(--ink)}
+#play.nolabels .ctl>span{display:none}   /* the smallest windows: the name takes the labels' room (geom(), round 18) */
 #b-hint i{position:absolute;top:-5px;right:-5px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--on-ink);font:700 13px/22px var(--body);text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--paper)}
 #b-hint.spent{opacity:.45}
 #badge{pointer-events:none}
@@ -487,7 +490,7 @@ img{display:block;max-width:100%}
 .s-head{padding:10px 84px 10px 12px;position:relative}
 .s-head::after{content:"";position:absolute;left:12px;bottom:0;width:54px;border-top:1.5px solid var(--copper)}
 .s-eyebrow{margin:0 0 6px;font:700 11.5px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
-.s-title{margin:0;font:600 21px/1.15 var(--display);text-wrap:balance}
+.s-title{margin:0;font:600 21px/1.12 var(--display);text-wrap:balance;overflow-wrap:break-word}   /* a word wider than the line breaks inside, as in the game, once the name is down to the story's size (round 18) */
 .s-by{margin:4px 0 0;font-size:14px;color:var(--ink)}
 .s-body{flex:1;min-height:0;margin:6px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0;outline-offset:-4px}
 .s-main{padding:14px 12px 0}
@@ -519,7 +522,7 @@ img{display:block;max-width:100%}
 .story.rev .tailpiece{animation:stamp 520ms 40ms cubic-bezier(.2,1.3,.4,1) both}
 .story.rev .time{animation:inkin 500ms 96ms both}
 .story.rev .s-end .btn-ink{animation:rise 460ms 176ms var(--settle) both}
-.story.rev .s-pair{animation:inkin 480ms 320ms both}
+.story.rev .s-pair{animation:rise 480ms 320ms var(--settle) both}   /* 320 to 800 ms, 16 px, settle, as PR #205 (6 px and ease until round 18) */
 .story.quick.rev .tailpiece,.story.quick.rev .time,.story.quick.rev .s-end .btn-ink,.story.quick.rev .s-pair{animation-duration:200ms;animation-delay:0ms}
 @keyframes stamp{0%{opacity:0;transform:scale(1.35)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -620,7 +623,9 @@ img{display:block;max-width:100%}
 #stage.tab-land .v-hang{padding:0}
 #stage.tab-land .v-card{margin:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px*var(--k))}
 /* play: PR 205's landscape layout (js geomL); the name stands in the column under the menu button */
-#stage.tab-land .p-title{justify-content:center;gap:0;padding:0 4px;min-height:0}
+#stage.tab-land .p-title{justify-content:center;gap:0;padding:0;min-height:0}   /* no side padding, as PR #205 (4 until round 18) */
+#stage.tab-land .ctl{width:62px}   /* PR #205's controlWidth sideways */
+#stage.tab-land .p-title.bare b{line-height:1}
 #stage.tab-land .p-title[hidden]{display:none}
 #stage.tab-land .p-title b{white-space:normal;line-height:1.12;text-wrap:balance;overflow-wrap:normal}
 #stage.tab-land #p-sub{white-space:normal;text-wrap:balance;margin-top:8px;line-height:1.35}
@@ -651,7 +656,7 @@ img{display:block;max-width:100%}
 #stage.tab-land .key.end svg{opacity:.35} #stage.tab-land .key.end{opacity:1}
 /* the finished screen: PR 205 sets the story at 16 on 1.5 sideways */
 #stage.tab-land .s-text{font-size:16px;line-height:1.5}
-/* a large tablet sideways (screen's short side 600 or more and safe height 600 or more, chat 24/12 22:40 "21 cho tablet lớn"): 21 as upright */
+/* a large tablet sideways (window's short side 700 or more and long side 1000 or more, chat 24/12 22:40 "21 cho tablet lớn", rule of 25/12 in 8052005632, item 3): 21 */
 #stage.tab-land.big-land .s-text{font-size:21px;line-height:1.5}   /* 1.5 as PR #205 sideways (its thread, 24/12 23:20) */
 #stage.tab-land.big-land .s-text::first-letter{font-size:68px}
 

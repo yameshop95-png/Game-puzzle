@@ -26,7 +26,10 @@
     f(60, function () { q('#p-menu').click(); check('no menu on the finished screen', q('#menu-play').hidden); menuDone = true; });
     f(400, function () { if (!q('#menu-play').hidden) q('#mp-menu [data-act="keep"]').click(); });
     f(750, function () { q('#skip').click(); });
-    f(1450, function () { q('#s-end [data-act="again"]').click(); });   /* Play again while the counter still runs (until about 2.8 s after the last tap) */
+    /* Play again while the counter still runs (until about 2.8 s after the last tap). Since round 18 a story that fits shows
+       its end by itself 900 ms after the finish and the buttons answer 800 ms after that (PR #205's footDelay); when the page
+       got there before the Skip tap, the tap waits until they answer */
+    f(1450, function () { (function tap() { var w = (q('#story')._arm || 0) - performance.now(); if (w > 0) setTimeout(tap, w + 20); else q('#s-end [data-act="again"]').click(); })(); });
     f(3650, function () { check('new game: ' + q('#badge-say').textContent, /^0 of/.test(q('#badge-say').textContent)); check('the counter shows 0, not 16 of 16', !ring()); check('Preview is off the board', q('#peek').hidden);
       q('#p-menu').click(); });
     f(4150, function () { var r = q('#mp-menu [data-act="home"]').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * .75; at(x, y).click();

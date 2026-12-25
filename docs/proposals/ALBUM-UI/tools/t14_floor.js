@@ -1,4 +1,5 @@
-/* Round 14: a painting's name never below 17 px (17 sp in the app; Paul's chat words of 24/12, 8:25, in 8009455554).
+/* Round 14: a painting's name never below 17 px (17 as seen, in the game too, about 12.6 sp at a system text size of 1.35:
+   chat 25/12, in 8050884949, item 4; the floor first set in 8009455554).
    Puts the longest name of the collection on each of the ten home paintings in turn, then reports the home label
    (size, whole, inside its band between the frame and the archive strip, rows the painting gave up) and, after Continue, the play header
    (size, whole, above the board's frame) and how much the board gave way (more than 10% allowed by the answer of 24/12, 9:50, and reported).
