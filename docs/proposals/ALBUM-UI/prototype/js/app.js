@@ -468,13 +468,14 @@ function buildWall(enter, dir) {
   wall.classList.remove('enter', 'slide-l', 'slide-r'); void wall.offsetWidth;
   if (!reduce()) { if (enter) wall.classList.add('enter'); if (dir) wall.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
   clearTimeout(wallT); wallT = setTimeout(() => wall.classList.remove('enter', 'slide-l', 'slide-r'), 2400);
-  glowStart(enter || dir ? 2500 : 0);
+  glowStart((enter || dir) && !reduce() ? 2500 : 0);   /* Reduce Motion: no entrance, so one painting is lit at once (review 8066124983, PR208F-07) */
 }
 /* one painting at a time lights up on the wall of the room (chat 25/12: 19:03, "e cho stage light hình tròn hiệu ứng soi
    random các tấm chưa chơi"; 19:05, "Soi cả bức còn khoá"; 19:30, "vậy cư để nguyên v" for the piece on the painting in
    progress; 20:06, "Nếu bỏ stage light đi mà để cho hình tự sáng 2,6s rồi mờ đi và sáng random từng tấm xem"; 20:09,
    "Mình k làm trắng đen chỉ la hình tối màu đi thôi"; 20:30, "sáng như mấy bức free là dc"; 20:49, "Tranh tự sáng",
-   picked over a round stage light that was tried on the draft page and is not in this PR).
+   picked over a round stage light that was tried on the draft page and is not in this PR; recorded on issue #2 in
+   8066432367, item 2: chat words, not §0).
    Paintings not played yet (not restored, not the game in progress; open and locked alike) rest
    darker, in full colour: a shade over frame and picture, .42 on an open one; a locked one keeps its .4 veil and takes
    .22 more, so it stays darker than an open one. Restored paintings stay as they are, and so does the one in progress,
@@ -483,7 +484,8 @@ function buildWall(enter, dir) {
    too, and a small lock, the draft's keyhole, shows on it, chat 23/12: not bought, dim and with a lock); it holds 2.6 s,
    dims again over 1.1 s, and then the next one starts. Nothing is drawn outside a frame, no picture is filtered or laid
    over another, and a tap does what it did. With Reduce Motion one painting stays lit, with no fades; with one painting
-   left it stays lit; with none nothing is darker. The Masterpiece, which shows only its ? until it is restored, has no
+   left it stays lit; with none nothing is darker. Lighting starts 2.5 s after the wall comes in, at once with Reduce Motion
+   (no entrance then). The Masterpiece, which shows only its ? until it is restored, has no
    picture to light up: it keeps its look and is never picked. It waits while the page is hidden and stops off the wall. */
 let glowT = 0, glowTok = 0, glowLast = null;
 function glowStart(delay) {
@@ -497,7 +499,7 @@ function glowStart(delay) {
     if (c.length > 1 && c[k].dataset.id === glowLast) k = (k + 1 + Math.floor(Math.random() * (c.length - 1))) % c.length;
     const t = c[k]; glowLast = t.dataset.id;
     hang.classList.toggle('still', reduce()); glowMark(t, reduce() ? 0 : 60);
-    hang.dataset.glow = glowLast;   /* read by tools/t37_glow.js */
+    hang.dataset.glow = glowLast; hang.dataset.glowN = (+hang.dataset.glowN || 0) + 1;   /* read by tools/t37_glow.js: the painting and the count of picks */
     if (reduce() || c.length === 1) return;
     glowT = setTimeout(() => { if (tok !== glowTok) return; glowMark(null); glowT = setTimeout(() => step(false), 1300); }, 60 + 1800 + 2600);
   };
@@ -610,9 +612,11 @@ function geom(nm) {
   /* a wide board of the print's own shape is less tall than the square: what it leaves is the name's room too */
   const wideSlack = s => { if (ar <= 1 || s <= 0) return 0; return Math.max(0, s - fit(ar, Math.max(s, Math.floor(w - 12)), s)[1]); };
   /* the name's area a board of side s leaves: the top bar, the room above and below the mat beyond the two least gaps of
-     12, less the drop of 8 the name comes down over the square board */
-  const nameAreaFor = s => { const base = h - 52 - s - 12 - ctlH - 8 - trayH;
-    return 52 + Math.max(0, Math.max(0, base + wideSlack(s)) - 2 * g) - Math.min(8, Math.max(0, Math.max(0, base) - 2 * g)); };
+     12, less the drop of 8 the name comes down over the square board. In a window too short even for the top bar, the
+     controls and the tray, the top bar itself is what is left above the controls (PR #205 at 2558366: review of 996fe3b,
+     PR205F-06) */
+  const nameAreaFor = s => { const base = h - 52 - s - 12 - ctlH - 8 - trayH, squeeze = Math.min(base + wideSlack(s), 0);
+    return Math.max(0, 52 + squeeze + Math.max(0, Math.max(0, base + wideSlack(s)) - 2 * g) - Math.min(8, Math.max(0, Math.max(0, base) - 2 * g))); };
   /* the whole name at 17 wrapped not in that area: the board gives way, never under four tenths of its side (chat 25/12, in
      8050884949, item 2; PR #205's nameBoardGive 0.60). At that floor and still short: tight, the gaps close up to 2 and the
      name is not brought down (8052005632, item 2; PR #205's portraitNameGapTight); the board stays at its floor */
@@ -625,17 +629,22 @@ function geom(nm) {
      8058922266 item 3, round 18). The counter (64) stands lower than the two keys, so it keeps 6 clear of the tray; still
      short, the name takes the place kept clear on the right for it to stay centred, 4 left there; with no board left, the
      empty mat and the gaps around it give their room too (PR #205 at 996fe3b: review of 586b21e, PR205E-11, -01, -02).
-     The two keys keep their names for a screen reader (aria-label) */
+     The area is never more than what is left above the controls, even in a window too short for the top bar (PR #205
+     at 2558366). The two keys keep their names for a screen reader (aria-label) */
   let nameR = 44;
   if (tight && nm && nm.bare != null) {
     const matAndGaps = side > 0 ? 12 + 2 * 2 : 0;
-    const tightArea = c => 52 + Math.max(0, h - 52 - side - c - 8 - trayH + wideSlack(side) - matAndGaps);
+    const tightArea = c => Math.min(Math.max(0, h - c - 8 - trayH), 52 + Math.max(0, h - 52 - side - c - 8 - trayH + wideSlack(side) - matAndGaps));
     if (nm.bare > tightArea(ctlH) + .01) {
       ctlH = 64 - 8 + 6; labels = false;
       if (nm.bare > tightArea(ctlH) + .01) { nameR = 4; if (nm.wide) nm = nm.wide(); }
     }
   }
-  const matGone = tight && side <= 0, gap = matGone ? 0 : tight ? 2 : g, matSide = matGone ? 0 : side + 12;
+  /* with no board left at all, the empty mat and the gaps around it are not drawn, whether the name is short of room or not:
+     there is nothing to play (PR #205 at 2558366: an empty mat of 12 stood over the counter's row at 360 x 380; until
+     round 20 the draft, as PR #205 at 996fe3b, dropped it only when the name was short of room, review 8066124983,
+     PR208F-05) */
+  const matGone = side <= 0, gap = matGone ? 0 : tight ? 2 : g, matSide = matGone ? 0 : side + 12;
   const spareBase = h - 52 - matSide - ctlH - 8 - trayH, spare = Math.max(0, spareBase + wideSlack(side)), room = Math.max(0, spare - 2 * gap);
   const drop = tight ? 0 : Math.min(8, Math.max(0, Math.max(0, spareBase) - 2 * g));   /* the name a little lower when there is room (PR #205's portraitNameDrop) */
   let grow = clamp((nm ? nm.wanted : 52) - 52, 0, Math.max(0, room - drop));
@@ -643,10 +652,13 @@ function geom(nm) {
     const leastGrow = clamp(nm.least - 52, 0, Math.max(0, room - drop)), tallest = fit(ar, Math.max(side, Math.floor(w - 12)), side + Math.max(0, room - drop - leastGrow));
     const most = Math.max(leastGrow, room - drop - Math.max(0, tallest[1] - side)); if (grow > most) grow = most;
   }
-  const nameTop = st + drop, nameH = 52 + grow, taken = drop + grow;
+  const nameTop = st + drop, taken = drop + grow;
   let matW = matSide, matH = matSide;
   if (ar !== 1 && side > 0) { const b = fit(ar, Math.max(side, Math.floor(w - 12)), side + Math.max(0, room - taken)); matW = b[0] + 12; matH = b[1] + 12; }
   const trayY = st + h - trayH, ctlTop = trayY - 8 - ctlH, spareNow = Math.max(0, h - 52 - matH - ctlH - 8 - trayH);
+  /* the name never reaches into the row of the controls: its area ends where they begin (PR #205 at 2558366, review of
+     996fe3b, PR205F-06) */
+  const nameH = Math.max(0, Math.min(nameTop + 52 + grow, ctlTop) - nameTop);
   const matX = sl + (w - matW) / 2, matY = st + 52 + taken + (spareNow - taken) / 2;
   /* the finished screen has no name block and no buttons at the top (chat 24/12, 10:43 and 11:27). The whole print, in
      its own shape, rises to the top of the safe area and takes the full width where the height allows; the story panel
@@ -666,8 +678,8 @@ function geom(nm) {
    middle; Preview, the counter and Hint over a tray of two columns that scrolls up and down. Finished: the story at
    the right in a column of p (half the width less the 60 at the left and the 13 between), and the painting in its own
    shape in all the room at its left, from the safe edge to 13 short of the story (round 17, as PR #205's round 13).
-   need: the width the name needs at 17. */
-function geomL(need) {
+   need: the width the name needs at 17; bare: the width it needs at 17 with nothing under it and its lines at 1.0. */
+function geomL(need, bare) {
   const W = stage.clientWidth, H = stage.clientHeight, sl = 14, st = 8, w = W - 28, h = H - 18;
   const trayW = clamp(w * .25, 211, 340), gaps = 26, pad = 6, ar = (PK[NOW] && PK[NOW].bar) || 1;
   const fit = (a, mw, mh) => { mw = Math.max(0, mw); mh = Math.max(0, mh); if (mw <= 0 || mh <= 0) return [0, 0]; return mw / mh > a ? [Math.floor(mh * a), Math.floor(mh)] : [Math.floor(mw), Math.floor(mw / a)]; };
@@ -683,27 +695,35 @@ function geomL(need) {
     if (ar === 1) { matW -= cut; matH = matW; } else { const b = fit(ar, bw0 - cut, matH - 2 * pad); matW = b[0] + 2 * pad; matH = b[1] + 2 * pad; }
     colL = w - trayW - gaps - matW;
   }
-  const matX = sl + colL + 13, matY = st + (h - matH) / 2, bw = matW - 2 * pad, bh = matH - 2 * pad;
+  /* with the board at that floor, a long name still short of room at 17 even with nothing under it gets the last of the room
+     around it: the gaps on each side of the mat close from 13 to 6, and its column runs from 4 under the menu key to the
+     foot of the safe area; the board does not get smaller for it (PR #205 at 2558366: review of 996fe3b, PR205F-04). PR #205
+     would then let the name go down to 14 as seen in an exempt window; the draft keeps 17 and cuts it by whole lines
+     (8065081303) */
+  let gapB = 13, gapA = 13, nTop = 12, nBot = 8;
+  if (bare && matW > 2 * pad && bare > colL + .01) { gapB = gapA = 6; nTop = 4; nBot = 0; colL = w - trayW - gapB - gapA - matW; }
+  const matX = sl + colL + gapB, matY = st + (h - matH) / 2, bw = matW - 2 * pad, bh = matH - 2 * pad;
   /* the name column under the menu key, 12 under it, 8 from the foot: PR #205's round 13 gave the 56 kept for the Restart
      button back to the name (checked at 4032c41 in round 18; until then the column started 56 lower) */
-  const titleR = colL <= 0 ? null : { x: sl, y: st + 48 + 12, w: colL, h: (st + h - 8) - (st + 48 + 12) };
-  const rightL = sl + colL + 13 + matW + 13, trayY = st + 8 + 48 + 3 + 16 + 8, trayH = st + h - trayY;
+  const titleR = colL <= 0 ? null : { x: sl, y: st + 48 + nTop, w: colL, h: (st + h - nBot) - (st + 48 + nTop) };
+  const rightL = sl + colL + gapB + matW + gapA, trayY = st + 8 + 48 + 3 + 16 + 8, trayH = st + h - trayY;
   const wellW = trayW - 17, wellH = trayH - 17, slotW = Math.max(1, (wellW - 16 - 8) / 2), core = Math.max(56, Math.floor(slotW / 1.5)), slotH = Math.ceil(core * 1.5);
   const left = 60, p = Math.max(0, Math.min(h, Math.floor((w - left - 13) / 2))), sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = Math.max(0, Math.floor((w - left - 13 - 2 * p) / 2));
   const storyX = sl + left + extra + p + 13, storyY = BIGL ? st : st + sIn;   /* large tablet: the panel takes the full height; the painting fills the room at its left either way (dW, dH) */
   const cw = bw / P.N, ch = bh / P.N, tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);
-  return { land: true, W, H, sl, st, w, h, colL, titleR, trayX: rightL, trayY, trayW, trayH, wellW, wellH, slotW, slotH, core,
+  return { land: true, W, H, sl, st, w, h, colL, titleR, gapB, gapA, trayX: rightL, trayY, trayW, trayH, wellW, wellH, slotW, slotH, core,
     matX, matY, matW, matH, bw, bh, cw, ch, tx, ty, cell: cw, shrink: 1 - matW / board0,
     prevX: rightL + 2 + 31, hintX: rightL + trayW - 2 - 31, discY: st + 8 + 24, bcx: rightL + trayW / 2, bcy: st + 32,
     dX: sl, dY: st, dW: Math.max(0, storyX - 13 - sl), dH: h, storyX, storyY, storyW: (sl + w - extra) - storyX, storyH: (st + h - (BIGL ? 0 : sIn)) - storyY };
 }
 /* the width the name needs at 17 to fit the name column of G whole (every word on a line of its own at most), with what
-   goes under it (the rule, the theme and the pieces); 0 when the column already holds it */
-function nameNeed(G) {
+   goes under it (the rule, the theme and the pieces), or with bare, with nothing under it and its lines at 1.0 (PR #205's
+   bare width at 2558366); 0 when the column already holds it */
+function nameNeed(G, bare) {
   if (!G.titleR) return 0;
   const m = nameNeed.m || (nameNeed.m = (() => { const d = el('div', 'p-title land-measure'); d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<b class="wrap"></b>'; return d; })());
-  const b = m.firstChild; b.textContent = $('#p-name').textContent; b.style.fontSize = '17px'; m.style.padding = '0'; $('#play').appendChild(m);
-  const sub = $('#p-sub'), room = G.titleR.h - (sub ? sub.offsetHeight + 21 : 60);
+  const b = m.firstChild; b.textContent = $('#p-name').textContent; b.style.fontSize = '17px'; m.style.padding = '0'; m.classList.toggle('bare', !!bare); $('#play').appendChild(m);
+  const sub = $('#p-sub'), room = bare ? G.titleR.h : G.titleR.h - (sub ? sub.offsetHeight + 21 : 60);
   const fits = x => { m.style.width = x + 'px'; return b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight <= room; };
   /* PR #205's neededWidth: from the widest piece a line never breaks inside, plus 1, up to 400 */
   let need = 0; if (!fits(G.colL)) { let lo = Math.max(G.colL, Math.ceil(wordWidest(b) + 1)), hi = 400; if (lo >= hi) need = hi; else if (fits(lo)) need = lo; else if (!fits(hi)) need = hi; else { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fits(mid)) hi = mid; else lo = mid; } need = hi; } }
@@ -729,7 +749,9 @@ function fitNameL() {
 }
 function layoutPlayL() {
   let G = P.G = geomL(0); const pt = $('#p-title');
-  pt.hidden = false; if (G.titleR) { put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); const need = nameNeed(G); if (need) { G = P.G = geomL(need); put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); } fitNameL(); } else pt.hidden = true;
+  pt.hidden = false;
+  if (G.titleR) { put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); const need = nameNeed(G);
+    if (need) { G = P.G = geomL(need, nameNeed(G, true)); put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); } fitNameL(); } else pt.hidden = true;
   put($('#p-menu'), G.sl, G.st);
   put($('#mat'), G.matX, G.matY, G.matW, G.matH); $('#mat').style.visibility = G.matGone ? 'hidden' : '';   /* no board left: no empty mat */
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();

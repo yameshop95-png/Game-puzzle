@@ -239,8 +239,16 @@ mốc miễn "bàn dưới 72" và cỡ 17 nhìn thấy khi chữ máy dưới 1
 chơi (cả bức còn khoá) tối đi một chút, và lần lượt từng bức, chọn ngẫu nhiên, sáng lên đúng màu thật rồi tối lại. Câu trả lời
 trong chat lúc 20:49 ngày 25/12 là "Tranh tự sáng", sau khi một kiểu đèn sân khấu tròn được thử trên trang nháp (mục 23).
 Vòng này cũng sửa chín điểm của bản soát `8ea470e` (mục 22) và cho bản nháp theo ba luật mới của PR #205 ở head `996fe3b` cho
-cửa sổ thấp nhất (mục 21). Đều là lời trong chat, chưa phải §0; tường phòng tranh mới đổi SHELF-VIS-1 §3 nên chờ Paul (mục 5,
-điểm 41).
+cửa sổ thấp nhất (mục 21). Cả hai có ghi nhận sau ở issue #2, 8066432367: câu 1 giữ ba luật đó, căn cứ kích thước màn chơi
+theo #205; câu 2 xác nhận "Tranh tự sáng". Đều là lời trong chat, chưa phải §0; tường phòng tranh mới lệch SHELF-VIS-1 §2.1
+và §3 nên chờ §0 của Paul (mục 5, điểm 41).
+
+**Vòng 20 (25/12/2026): bản soát `6ac5949` và PR #205 ở `2558366`.** Phòng Game design soát head `6ac5949`: CHỈNH, 9 điểm,
+không điểm cao (8066124983); vòng này sửa đủ 9 điểm (mục 24). Hai câu hỏi của bản soát có câu trả lời trong chat, ghi ở
+8066432367 (cùng nội dung 8066400643): giữ ba luật cửa sổ nhỏ của PR #205 trong bản nháp; xác nhận "Tranh tự sáng" với bốn ý
+đã dựng và bỏ kiểu đèn sân khấu tròn. Bản nháp cũng theo PR #205 ở head `2558366` (mục 21). Lời trong chat, chưa phải §0 và
+chưa phải lời cho gộp; các chỗ tường phòng tranh lệch SHELF-VIS-1 chờ §0 của Paul, và bản nháp giữ như hiện tại tới khi Paul
+quyết (mục 5, điểm 41).
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -456,7 +464,9 @@ bản nháp **chưa** làm được điều đó (mục 5, điểm 2 và 3). Ba 
 
 - Người chơi chọn lưới 3×3, 4×4 hoặc 6×6; bàn chia đúng số mảnh đó.
 - Hint 3 lần mỗi ván, viền đen và vàng `#FFD600`. Không có đồng hồ lúc chơi (PLAY-1 §2.20(E)).
-- Tranh khoá: lớp phủ `#140F0A` 40%. Masterpiece chưa giải: nền đen, dấu "?", giấu tên.
+- Tranh khoá: lớp phủ `#140F0A` 40%. Từ vòng 19, ở tường phòng tranh, tranh khoá chưa chơi có thêm lớp .22 lúc nằm yên (tối
+  khoảng 53%) và đĩa khoá chỉ hiện trong lượt sáng của nó: lệch SHELF-VIS-1, kê ở mục 5, điểm 41. Masterpiece chưa giải:
+  nền đen, dấu "?", giấu tên.
 - Các câu "Collection Archive · n of m Prints Restored", "{n} of {m} solved", "Includes 1
   Masterpiece", "The Level 1 Pack unlocks all remaining prints": giữ nguyên văn.
 - Màu trong dải kem, nâu, đồng. Chữ Fraunces và Atkinson Hyperlegible của game; từ commit thứ mười bốn, chữ PaperFox
@@ -687,8 +697,8 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
 13. **Tường phòng tranh lệch SHELF-VIS-1.** So với ma trận trạng thái ở SHELF-VIS-1 §3:
     - tranh treo đúng tỉ lệ gốc, không có dòng tên dưới từng tranh (tên vẫn có cho trình đọc màn
       hình);
-    - tranh khoá (T4, T5) không có đĩa khoá ở tâm từng tranh, chỉ một đĩa khoá cạnh dòng "The
-      Level 1 Pack…";
+    - tranh khoá (T4, T5) chỉ có đĩa khoá ở tâm trong lượt sáng của nó (từ vòng 19, điểm 41), nhỏ hơn 36 dp; lúc nằm yên
+      không có, chỉ một đĩa khoá cạnh dòng "The Level 1 Pack…";
     - Masterpiece chưa giải (T6, T7) có nền đen, "?" và viền vàng nhưng **không có pill
       "Masterpiece"**;
     - tranh đang dở (T2) hiện một mảnh gỗ nhỏ, **không có huy hiệu %**;
@@ -802,9 +812,10 @@ Các điểm trả lời trong chat được ghi là câu trả lời trong chat
     không có bản lưu thật (điểm 26); game mở ván đang dở.
 40. **Khác PR #205: tên ở cửa sổ được miễn.** Cửa sổ chỉ được miễn hiện đủ tên khi bàn chưa nhường dưới 72 (lời trong chat
     25/12, ghi ở 8058922266). Từ vòng 19 (bản nháp theo PR #205 ở `996fe3b`) không cửa sổ nào trong bảng ở mục 21 còn được
-    miễn; thấp hơn nữa thì có (360×380, 360×360 và 320×400, với hai tên dài nhất). Ở đó bản nháp giữ cỡ 17 nhìn thấy và dừng ở
-    dòng nguyên cuối cùng, không "…"; cột tên cầm ngang của PR #205 (ở `996fe3b`) cho tên nhỏ tiếp tới 12. Chưa có quyết cho chỗ này; câu
-    hỏi vẫn chờ người dùng (mục 22).
+    miễn; thấp hơn nữa thì có (360×380, 360×375, 360×360 và 320×400, với hai tên dài nhất). Ở đó bản nháp giữ cỡ 17 nhìn thấy và
+    dừng ở dòng nguyên cuối cùng, không "…". Câu trả lời trong chat, ghi ở 8065081303: giữ đúng như vậy (cỡ 17, dừng ở dòng
+    nguyên cuối, không "…"); lời trong chat, chưa phải §0. Cột tên cầm ngang của PR #205 cho tên nhỏ tiếp dưới 17: tới 12 ở
+    `996fe3b`, tới 14 nhìn thấy và chỉ ở cửa sổ được miễn từ `2558366` (8064528592, 8065008296).
 
 Bản soát còn ghi: sau Skip ba nút không nhận chạm trong 0,8 giây, trong khi lời chọn ngày 23/12 là nhận ngay, chỉ chặn
 0,3 giây ở chỗ Skip. Vòng 17 đã sửa theo lời chọn đó (mục 20). Vòng 18 thêm hai chi tiết của PR #205: chỗ Skip tính rộng
@@ -816,10 +827,18 @@ trên tường phòng tranh).
 
 ### I. Thêm ở vòng 19 (25/12)
 
-41. **Phòng tranh: tranh tự sáng** (mục 23). Khi nằm yên, tranh chưa chơi có thêm lớp `#0C0804` độ đục .42 nếu đã mở, .22
-    nếu còn khoá (trên lớp 40% của game): trái SHELF-VIS-1 §3 dòng T1, tranh mở chưa giải "rõ" 100%. Trong lượt sáng, tranh
-    khoá bỏ lớp 40% và hiện đĩa khoá ở tâm: trái dòng T4 (dim 40% luôn có). Không dùng filter, blur hay shader (§2.1 vẫn giữ).
-    Lời chọn trong chat lúc 20:49 ngày 25/12, chưa phải §0. Masterpiece không bao giờ được chọn là bên dựng chọn.
+41. **Phòng tranh: tranh tự sáng** (mục 23). Lời chọn trong chat lúc 20:49 ngày 25/12, ghi nhận ở 8066432367 câu 2 (cùng nội
+    dung 8066400643); lời trong chat, chưa phải §0. Các chỗ lệch SHELF-VIS-1 dưới đây chờ §0 của Paul, và bản nháp giữ như
+    hiện tại tới khi Paul quyết:
+    - lúc nằm yên, tranh mở chưa chơi có lớp `#0C0804` độ đục .42: trái §3 dòng T1 ("Rõ", 100%);
+    - lúc nằm yên, tranh khoá chưa chơi có lớp .22 trên lớp `#140F0A` 40% của game, tối khoảng 53% (1 − 0,60 × 0,78 = 0,532):
+      trái §2.1 (một lớp duy nhất, alpha 0,40) và dòng T4, T5 ("Dim 40%");
+    - trong lượt sáng, tranh khoá bỏ lớp 40%: trái dòng T4, T5 (dim 40% luôn có);
+    - đĩa khoá ở tâm chỉ hiện trong lượt sáng (dòng T4, T5: luôn có); cạnh bằng .36 cạnh ngắn của tranh, từ 18 tới 34 px
+      (§2.1: 36 dp), viền 1 (§2.1: 1,5), hình lỗ khoá của bản nháp rộng 56% đĩa (§2.1: `Icons.lock` 20 dp); màu kem `#FAF5EA`
+      và mực `#2E2620` như §2.1.
+    Không dùng filter, blur hay shader (§2.1 vẫn giữ). Masterpiece không bao giờ được chọn: bên dựng chọn vậy vì §2.2 không cho
+    lộ tranh trước khi giải, và ghi chú của điều phối ở 8066432367 đọc "Bức còn khoá cũng được chọn" là tranh khoá thường.
 
 ## 6. Mười bức tranh ở màn chính
 
@@ -1194,7 +1213,8 @@ Trong PR (tất cả dưới `docs/proposals/`):
     `t34_d1.js`, `t34_end.js`, `t34run.sh` (phép thử của bản soát độc lập ngày 25/12), `t36_late.js`, `t36run.sh` (ảnh màn chính
     về trễ sau khi đổi tranh), `t7_wait.js` (Hint và Skip, chờ trang), và `t18_split.js` (vòng 18: màn chơi ở cửa sổ thấp, như
     nửa màn hình chia đôi; mục 21).
-  - Thêm ở vòng 19: `t37_glow.js` (phòng tranh, tranh tự sáng; mục 23).
+  - Thêm ở vòng 19: `t37_glow.js` (phòng tranh, tranh tự sáng; mục 23). Vòng 20: đếm lượt chọn, chờ 6,5 giây sau khi rời
+    tường, kiểm Reduce Motion sáng ngay (mục 24).
 
 Nguồn của các ảnh không phải tranh:
 
@@ -1281,7 +1301,7 @@ cần Paul ghi trên PR.
 | 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá; ngày 24/12 đổi: chưa mua thì chỉ hai bức free, mua rồi mới đủ mười bức | Đã dựng; từ commit thứ mười bốn chưa mua là hai bức free, không ổ khoá | Bức free thứ hai (`landscapes_1_02`) do người dựng chọn | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |
 | 8. Khay | Đổi sang thanh treo | Giữ thanh treo | | PLAY-1 §2.19 (8) |
-| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối. Lúc 7:34 sáng 24/12: giữ ba dòng, có hỏi lại. Lúc 8:11: Settings trong ván có Sound, Theme và Keep screen on | Đã dựng; Settings mở phần cài đặt (Sound, Theme, Keep screen on) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
+| 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối. Lúc 7:34 sáng 24/12: giữ ba dòng, có hỏi lại (đã thay: từ 25/12 câu hỏi có hai dòng Keep Playing và Restart, 8065008296 Q1, vì Settings đã ở menu ba gạch). Lúc 8:11: Settings trong ván có Sound, Theme và Keep screen on | Đã dựng; Settings mở phần cài đặt (Sound, Theme, Keep screen on) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
 | 10. Dấu đã giải | Đổi sang ảnh cáo | Giữ ảnh cáo | | UI-3 §2.4 (12) |
 | 11. Tường nâu đậm khi Sáng | Nhận | Giữ | | (20) |
 | 12. Tiến độ ở màn chính | Giữ ý "mảnh cuối" | Giữ | | (25) |
@@ -1972,7 +1992,8 @@ các mục trước), 41 khác chưa kê. Trong 41 chỗ đó:
   300 ms mỗi chạm lúc đang chặn; huy hiệu: quầng sáng đều .38 tới r − 2, tắt ở r + 12, chữ "pieces" Fraunces nghiêng .17 đường
   kính, dòng chân −1 + .19; màu đồng #A97A0F ở cả nền tối.
 - **11 chỗ thuộc dáng riêng của bản nháp, để nguyên và ghi cho Paul** (9 dòng ở bảng dưới). Bản nháp là đề xuất giao diện, nên dáng
-  khung, nút và chữ ở đây là một phần đề xuất; nếu nhận, PR #205 theo bản nháp, nếu không, bản nháp theo PR #205.
+  khung, nút và chữ ở đây là một phần đề xuất; nếu nhận, PR #205 theo bản nháp, nếu không, bản nháp theo PR #205. Câu trả
+  lời trong chat, ghi ở 8065081303: 11 chỗ này để nguyên tới khi dựng #208 vào game; lời trong chat, chưa phải §0.
 
 | Chỗ | Bản nháp | PR #205 |
 |---|---|---|
@@ -2017,7 +2038,11 @@ PR #205 nay ở head `996fe3b`, ba commit sau `586b21e`: `8fb6793` sửa theo b�
 đưa vào `harness/contracts/` erratum PLAY-1 §2.20 (VINTAGE) và MENU-1 §3 (một nút menu ba gạch, menu bốn dòng Back to Home,
 Keep Playing, Restart, Settings; Restart hỏi lại; Settings trong ván có Sound, Theme, Keep screen on; màn hoàn thành không có
 menu), `996fe3b` thêm cờ `PAPERFOX_VINTAGE_PLAY` vào tài liệu phát hành và CI. Erratum ghi rõ là còn chờ soát và chờ comment
-§0 của chính Paul trên head cuối; trang nháp đã dựng menu đó từ commit thứ mười bốn (mục 18).
+§0 của chính Paul trên head cuối; trang nháp đã dựng menu đó từ commit thứ mười bốn (mục 18). Một chỗ erratum chưa theo kịp:
+nó vẫn ghi hộp Restart có ba dòng "Keep playing" / "Restart" / "Settings" (theo 8008387645), trong khi câu trả lời trong
+chat ngày 25/12 cho cả #205 và #208 là hai dòng "Keep Playing" và "Restart" (8065008296 Q1; PR205F-01). Trang nháp dựng hai
+dòng. Ở `2558366` erratum vẫn chưa đổi (`harness/contracts/` không đổi từ `996fe3b`). Phòng build sửa ở `fc489c3`: từ head
+`0757e7e` erratum ghi đúng hai dòng "Keep Playing" / "Restart" (dẫn 8064528592 câu 1), vẫn chờ soát và §0 của Paul.
 
 Bên dựng đọc phần đổi của ba tệp màn chơi từ `586b21e`. `vintage_story_panel.dart` chỉ đổi chú thích.
 `vintage_play_screen.dart` đổi cỡ nhỏ nhất của tên khi chữ máy dưới 1: luôn là 17 nhìn thấy (20 ở 0,85; PR205E-05), tức
@@ -2031,8 +2056,13 @@ nhất, và bản nháp theo cả ba (`geom()`):
   phần dành cho hàng nút là 64 − 8 + 6 = 62, không còn 8 + 48 = 56. Trước đây ở ba cửa sổ thấp nhất mép dưới huy hiệu chạm
   khay; nay cách 6 (đo ở 440×428 và 360×400).
 - **Vẫn thiếu chỗ: tên lấy chỗ bên phải, và bàn bằng 0 thì bỏ khung trống** (PR205E-01, 02). Sau khi bỏ nhãn mà tên vẫn
-  thiếu chỗ, tên lấy phần 44 giữ trống bên phải (chỗ của nút Restart cũ), chỉ còn cách mép 4, nên không còn nằm giữa. Khi
-  không còn bàn, khung giấy trống và hai khe quanh nó cũng nhường chỗ cho tên, và trang không vẽ khung đó.
+  thiếu chỗ, tên lấy phần 44 giữ trống bên phải (chỗ của nút Restart cũ), chỉ còn cách mép 4, nên không còn nằm giữa. Ở
+  `996fe3b`, khi bàn bằng 0 và tên thiếu chỗ, khung giấy trống và hai khe quanh nó nhường chỗ cho tên và không được vẽ; khi
+  tên đủ chỗ, khung trống 12×12 vẫn hiện (vòng 19 ghi thiếu điều kiện này, PR208F-05). Từ `2558366`, khung trống không được
+  vẽ mỗi khi bàn bằng 0 (phần theo `2558366` ở dưới).
+
+Căn cứ để bản nháp giữ ba luật này: câu trả lời trong chat ghi ở 8066432367 câu 1 (giữ cả ba; căn cứ kích thước màn chơi
+theo #205, như mốc 8011856107 mục B9); lời trong chat, chưa phải §0.
 
 Đo lại bằng `t18_split.js` (15 cửa sổ × 5 tên × 2 nền, tranh vuông `landscapes_1_13`): 14 cửa sổ y như bảng dưới. Chỉ 360×400
 đổi: hai tên 145 và 139 ký tự nay hiện đủ, 5 dòng ở cỡ 17, nhờ thêm chỗ bên phải và chỗ của khung trống; tên 83 ký tự không
@@ -2040,7 +2070,46 @@ còn phải bỏ nhãn. Không cửa sổ nào trong bảng còn được miễn
 320×400, với hai tên dài nhất.
 
 Bảng 11 chỗ khác ở trên đọc lại ở `996fe3b`: không dòng nào đổi (hai tệp kia chỉ đổi chú thích và cỡ nhỏ nhất của tên).
-Hai câu hỏi cho người dùng ở bản soát 8060605428 (cách vẽ tên ở cửa sổ được miễn; 11 chỗ khác) vẫn chờ trả lời (mục 22).
+Hai câu hỏi cho người dùng ở bản soát 8060605428 (cách vẽ tên ở cửa sổ được miễn; 11 chỗ khác) có câu trả lời ở 8065081303
+(mục 5 điểm 40, và đoạn 11 chỗ ở trên).
+
+### Theo PR #205 ở head `2558366` (vòng 20)
+
+PR #205 nay ở head `2558366`, một commit sau `996fe3b`: sửa theo bản soát 8063777428 (PR205F-04, 05, 06, 08, 09, 10 và lỗi
+ở 360×380), với câu trả lời trong chat ghi ở 8064528592 và 8065008296. Bên dựng đọc phần đổi của `vintage_layout.dart` và
+`vintage_play_screen.dart`; `harness/contracts/` không đổi. Bản nháp theo ba chỗ (`geom()`, `geomL()` và `nameNeed()` trong
+`js/app.js`):
+
+- **Bàn bằng 0 thì không vẽ khung trống, dù tên ngắn hay dài.** Ở `996fe3b`, với tên ngắn, khung trống 12 vẫn hiện và chồng
+  lên hàng huy hiệu ở 360×380 có thanh dưới 48. Bản nháp ở `6ac5949` vẽ khung 12×12 với tên ngắn ở 360×400, 360×380, 360×375
+  và 360×360; nay không còn. Ghi nhận 8066432367 câu 1 tả luật này như ở `996fe3b` ("khi bàn bằng 0 và tên thiếu chỗ"); bản
+  nháp theo PR #205 ở `2558366` vì căn cứ của câu 1 là kích thước màn chơi theo #205. Chỗ này ghi để Paul biết khi ghi §0.
+- **Tên không chạm hàng nút.** Vùng tên dừng ở mép trên hàng Preview, huy hiệu, Hint; ở cửa sổ thấp tới mức không đủ cho
+  thanh trên, hàng nút và khay, vùng tên là phần còn lại phía trên hàng nút (PR205F-06). Ở `6ac5949`, cửa sổ 360×360: tên
+  ngắn cùng dòng chủ đề đè lên hàng nút 6 px, tên 60 ký tự đè 14 px. Nay tên ngắn cách hàng nút 3 px (cỡ 17 thay vì 21), tên
+  60 ký tự bỏ nhãn và nằm trong vùng tên. Các cửa sổ khác ở bảng dưới, và 360×400, 360×380, 360×375, 320×400, không đổi chỗ
+  nào ngoài khung trống.
+- **Cầm ngang: khe quanh bàn khép từ 13 còn 6.** Khi bàn đã nhường tới sàn mà tên vẫn thiếu chỗ ở cỡ 17 ngay cả khi bỏ các
+  dòng dưới tên, khe hai bên tấm nền còn 6 và cột tên chạy từ 4 dưới nút menu tới chân vùng an toàn (rộng thêm 14, cao thêm
+  16); bàn không nhỏ thêm (PR205F-04). Với các tên của bộ sưu tập, bước này không xảy ra ở các cửa sổ cầm ngang đã đo
+  (640×600, 700×600, 800×600, 960×600, 1024×700, 1280×800): bàn còn nhường được đủ. Bên dựng kiểm phép tính bằng cách gọi
+  `geomL()` với một tên rất dài: khe 6, cột rộng thêm 14, và cột, hai khe, tấm nền, khay cộng lại vẫn bằng bề ngang.
+
+Hai chỗ PR #205 đổi mà bản nháp không theo:
+
+- Cỡ nhỏ nhất của tên cầm ngang ở cửa sổ được miễn nay là 14 nhìn thấy (trước là 12). Bản nháp giữ 17 và dừng ở dòng nguyên
+  cuối (8065081303).
+- Cửa sổ chiếm một phần ba màn hình trở xuống được miễn luật "tên đủ, từ 17" (8064528592, 8065008296). Các cửa sổ như vậy
+  đều rộng hơn cao (412×313, 428×317), và trang nháp không dựng điện thoại cầm ngang: ở đó nó hiện lời nhắc xoay máy (mục
+  20), nên luật này không có chỗ dùng.
+
+Bảng 11 chỗ khác ở trên đọc lại ở `2558366`: không dòng nào đổi.
+
+Sau đó PR #205 lên head `0757e7e` (1:42 sáng 26/12, giờ Melbourne): năm commit, chỉ đổi erratum trong
+`harness/contracts/PLAY-1.md` và `MENU-1.md` (hộp hai dòng; thêm hai luật tên ở cửa sổ nhỏ: miễn cho cửa sổ tối đa 35% diện
+tích màn hình và cho bàn không tên dưới 72 dp, và sàn 14 nhìn thấy cho tên cầm ngang ở cửa sổ được miễn; cách ghi nguồn).
+`lib/` và `test/` y như `2558366`, nên bản nháp không phải đổi gì thêm. Hai luật tên đó là hai chỗ bản nháp không theo, đã kê
+ở trên.
 
 ### Cửa sổ chia đôi và cửa sổ thấp (C-04)
 
@@ -2049,6 +2118,7 @@ của bộ sưu tập (145, 139 và 83 ký tự). "Gốc" là cạnh bàn khi ch
 
 Mỗi ô là cạnh bàn (px) và phần bàn nhường cho tên. "Gọn" là bước sau sàn: bỏ dòng chủ đề, khe còn 2, dòng tên giãn 1,0;
 "bỏ nhãn" là bước của `586b21e`. Số đo theo bản nháp ở vòng 19 (theo PR #205 ở `996fe3b`); chỉ hàng 360×400 khác vòng 18.
+Vòng 20 đo lại: mọi ô y như vậy; ở 360×400 tên ngắn nay không còn khung trống 12×12 (phần theo `2558366`).
 
 | Cửa sổ (màn chơi) | Gốc | Sàn | Tên ngắn | Tên 60 ký tự | Tên 145 và 139 ký tự | Tên 83 ký tự |
 |---|---|---|---|---|---|---|
@@ -2078,9 +2148,10 @@ hai tên 145 và 139 ký tự; cạnh gốc của bàn ở đó là 0. Từ vòn
 nhìn thấy và dừng sau dòng nguyên cuối cùng vừa chỗ, không có "…" (8052005632), dòng giãn 1,25 để không chữ nào của dòng
 sau lộ ra; trang ghi `data-exempt`. Mọi cửa sổ khác: tên đủ, nguyên chữ, không đè bàn.
 
-Chỗ này còn khác PR #205 và chưa có quyết: khi tên vẫn thiếu chỗ cả sau bước bỏ dòng chủ đề, cột tên cầm ngang của PR #205
-(`_LandscapeName`) cho tên nhỏ tiếp dưới 17, tới 12 (vẫn vậy ở `996fe3b`), để hiện đủ; bản nháp giữ 17 và cắt theo dòng, cầm dọc cũng vậy. 8055136060 mục 3 chỉ nói được miễn, không nói vẽ gì ở
-cửa sổ được miễn; hai cách cần một lời chọn (mục 5, điểm 40).
+Chỗ này còn khác PR #205: khi tên vẫn thiếu chỗ cả sau bước bỏ dòng chủ đề, cột tên cầm ngang của PR #205 (`_LandscapeName`)
+cho tên nhỏ tiếp dưới 17 để hiện đủ, tới 12 ở `996fe3b`, tới 14 nhìn thấy và chỉ ở cửa sổ được miễn từ `2558366`; bản nháp giữ
+17 và cắt theo dòng, cầm dọc cũng vậy. Câu trả lời trong chat ghi ở 8065081303 giữ cách của bản nháp (mục 5, điểm 40); lời
+trong chat, chưa phải §0.
 
 Ảnh soát thêm một điều chung cho cả hai PR: ở hai cửa sổ thấp nhất (440×428 và 360×400), màn hoàn thành chỉ còn bức tranh
 nhỏ như con tem (vài chục px), vì khung truyện giữ cao ít nhất 300 (`vintage_layout.dart` dòng 1076 ở `996fe3b`; bản nháp
@@ -2163,8 +2234,9 @@ hơn 2 giây, nên phép đo theo giờ cố định có khi nhìn trước khi 
 
 Kết luận của bản soát: CHỈNH (nhẹ), 2 điểm trung bình, 7 điểm thấp, một ghi chú không chặn và hai câu hỏi cho người dùng.
 Bên dựng kiểm từng điểm trên mã và tài liệu ở `8ea470e`; cả chín điểm đúng và đã sửa. Hai câu hỏi (cách vẽ tên ở cửa sổ được
-miễn; 11 chỗ bản nháp khác PR #205) vẫn chờ người dùng trả lời tới lượt đẩy vòng 19, nên bản nháp giữ nguyên cách làm ở hai
-chỗ đó.
+miễn; 11 chỗ bản nháp khác PR #205) chưa có câu trả lời lúc đẩy vòng 19, nên bản nháp giữ nguyên cách làm ở hai chỗ đó. Câu
+trả lời trong chat ghi sau ở 8065081303: giữ cả hai như bản nháp (cỡ 17, dừng ở dòng nguyên cuối, không "…"; 11 chỗ để
+nguyên tới khi dựng #208 vào game); lời trong chat, chưa phải §0.
 
 | Điểm | Kiểm ở `8ea470e` | Đã sửa |
 |---|---|---|
@@ -2182,8 +2254,10 @@ chỗ đó.
 
 ### Lời trong chat
 
-Các câu dưới đây là câu trả lời trong chat ngày 25/12 (giờ Melbourne), chưa phải §0. Tường phòng tranh mới đổi SHELF-VIS-1 §3,
-nên vẫn chờ Paul (mục 5, điểm 41).
+Các câu dưới đây là câu trả lời trong chat ngày 25/12 (giờ Melbourne), chưa phải §0. Ghi nhận ở issue #2: 8066432367 câu 2
+(cùng nội dung 8066400643), sau bản soát 8066124983: tranh chưa chơi giữ đủ màu, chỉ tối đi lúc nằm yên; từng bức sáng lên
+ngẫu nhiên, giữ 2,6 giây rồi tối lại, bức còn khoá cũng được chọn; lúc sáng tranh hiện đúng màu thật như tranh free; bỏ kiểu
+đèn sân khấu tròn. Tường phòng tranh mới lệch SHELF-VIS-1 §2.1 và §3, nên chờ §0 của Paul (mục 5, điểm 41).
 
 - 19:03: "e cho stage light hình tròn hiệu ứng soi random các tấm chưa chơi nhé"; 19:05: "Soi cả bức còn khoá".
 - 19:30: "vậy cư để nguyên v" (dấu mảnh gỗ của tranh đang dở giữ như cũ) và "stage light soi tới hình thì cho hình rõ sáng
@@ -2195,6 +2269,9 @@ nên vẫn chờ Paul (mục 5, điểm 41).
 - 22:05, sau khi xem tường trên trang nháp: "Gallery wall sáng mượt r nhé" (không nói xem trên máy nào).
 
 Kiểu đèn sân khấu tròn đã được dựng và thử trên trang nháp từ 19:03 tới 20:49, rồi không được chọn; nó không có trong PR này.
+Vòng 20 kiểm lại `js/app.js` và `css/app.css`: không còn mã nào của đèn tròn, không vòng sáng nào di chuyển hay lần theo tranh.
+Trên tường vẫn có một quầng sáng ấm đứng yên sau mỗi tranh đã mở (lớp `.pool`), có từ bản nháp đầu tiên ngày 23/12 và không
+đổi theo lượt sáng; tường được xem lúc 22:05 với quầng này ("Gallery wall sáng mượt r nhé"), nên bản nháp giữ nguyên.
 
 ### Cách tường sáng
 
@@ -2211,20 +2288,26 @@ Kiểu đèn sân khấu tròn đã được dựng và thử trên trang nháp 
 - **Tranh còn khoá** cũng được chọn ("Soi cả bức còn khoá"). Trong lượt sáng, lớp 40% tan và đĩa khoá kem viền mực hiện ở tâm
   (cạnh bằng .36 cạnh ngắn của tranh, từ 18 tới 34); hết lượt, lớp 40% trở lại và đĩa khoá ẩn. Chạm vào vẫn mở Store như cũ.
 - **Masterpiece** chưa giải không bao giờ được chọn và chỉ hiện dấu "?" như game, vì tranh thật của nó không được lộ trước khi
-  giải (SHELF-VIS-1 §2.2). Đây là bên dựng chọn.
-- **Reduce Motion.** Một bức sáng sẵn và đứng yên: không chuyển, không đổi lượt.
+  giải (SHELF-VIS-1 §2.2). Đây là bên dựng chọn; ghi chú của điều phối ở 8066432367 đọc "Bức còn khoá cũng được chọn" là tranh
+  khoá thường, Masterpiece vẫn không được chọn trừ khi người dùng nói khác.
+- **Reduce Motion.** Một bức sáng ngay khi tường hiện, không chờ 2,5 giây (không có cảnh vào tường), rồi đứng yên: không
+  chuyển, không đổi lượt. Đến vòng 19 bức đó vẫn chờ 2,5 giây (PR208F-07).
 - **Còn một bức chưa chơi:** bức đó sáng và đứng yên. **Không còn bức nào:** không bức nào tối thêm.
 - Trang bị ẩn thì chờ; rời tường thì dừng. Không có gì vẽ ra ngoài khung tranh. Mã ở `js/app.js` (`glowStart`,
   `glowTargets`, `glowMark`) và `css/app.css` (lớp `.shade`, `.glowing`).
 
 ### Phép thử mới `t37_glow.js`
 
-Chạy trên tường trong khoảng 21 giây (9 giây với Reduce Motion hoặc khi chỉ còn một bức hay không còn bức nào). 2,4 giây sau mỗi lần chọn, nó kiểm:
-bức được chọn chưa chơi, không phải Masterpiece, không trùng bức trước; bức đó có lớp tối 0, ảnh không bị filter, không gì đè
+Chạy trên tường trong khoảng 17 giây (vòng 19: 21 giây; 9 giây với Reduce Motion hoặc khi chỉ còn một bức hay không còn bức
+nào). 2,4 giây sau mỗi lần chọn, nó kiểm: bức được chọn chưa chơi, không phải Masterpiece, không trùng bức trước (từ vòng 20
+phép thử đếm số lần chọn do trang ghi, `data-glow-n`, nên hai lần chọn liền cùng một bức cũng thấy; trước đó phép này không
+thể báo lỗi, PR208F-06); bức đó có lớp tối 0, ảnh không bị filter, không gì đè
 lên; tranh khoá thì lớp 40% bằng 0 và đĩa khoá hiện, tranh mở thì không có đĩa khoá; các bức khác đúng độ tối lúc nằm yên
 (.42, .22 cùng lớp 40%, 0 với tranh đã giải, Masterpiece không có lớp tối); chạm vào tâm bức sáng tới đúng ô đó. Lần nhìn rơi
-vào lúc đang chuyển thì nhìn lại sau 0,9 giây. Với Reduce Motion bức sáng không được đổi; khi không còn bức chưa chơi thì không
-bức nào sáng và không bức nào tối. Cuối lượt nó chạm một tranh mở và kiểm rằng sau khi rời tường không bức nào được chọn thêm.
+vào lúc đang chuyển thì nhìn lại sau 0,9 giây. Với Reduce Motion, phép thử dựng lại tường sau khi giả lập Reduce Motion: một bức phải sáng trong 0,6 giây và không được đổi;
+khi không còn bức chưa chơi thì không bức nào sáng và không bức nào tối. Cuối lượt nó chạm một tranh mở, chờ 6,5 giây (hơn một
+lượt, khoảng 5,8 giây; vòng 19 chỉ chờ 2,5 giây) và kiểm rằng không bức nào được chọn thêm, và ngoài Reduce Motion hay khi còn
+một bức, không bức nào còn sáng.
 
 ### Kiểm trên bản cuối
 
@@ -2244,5 +2327,51 @@ chạy lại một mình, ghi ở cột kết quả. Nhật ký nằm ngoài rep
 | Sàn của bàn (`t14_floor`), cỡ chữ (`t15_names`), biển tên phòng (`t31_sign`), khung truyện cầm ngang (`t32_fit`) | 15, 20, 22 và 8 lượt; mọi tên nguyên chữ; kết quả `t15_names` và `t31_sign` y như vòng 18 |
 | Mảnh đang bay khi mở menu hoặc xoay máy (`midmove`), xoay máy (`rot`, `rotgame`, `rotdone`) | 18 trên 18 trường hợp ghép đủ 16 mảnh; ván, gợi ý và giờ chơi giữ qua mỗi lần xoay; một lần nhìn ngay sau khi xoay thấy khung cũ còn ngoài màn trước khi xếp lại, như vòng 18 |
 | Hint và Skip chờ trang (`t7_wait`), ảnh màn chính về trễ (`t36_late`), logo mở đầu (`run27_intro`) | 18 trên 18, 8 trên 8, 25 trường hợp đều in kết quả |
+| Cây gộp với `main` (`082434b3`) | không xung đột; trên cây gộp, `docs/proposals/` giống từng byte với commit, và ngoài `docs/proposals/` không tệp nào khác `main` |
+| CI | xem mô tả PR (chạy sau khi đẩy) |
+
+## 24. Bản soát `6ac5949` của phòng Game design và vòng 20 (issue #2, comment 8066124983, 25/12/2026)
+
+Kết luận của bản soát: CHỈNH, không điểm cao; 2 điểm trung bình (PR208F-03, 04), 7 điểm thấp, và hai câu hỏi cho người dùng.
+Bản soát chỉ đọc, không chạy. Hai câu hỏi có câu trả lời trong chat, ghi ở 8066432367 (cùng nội dung 8066400643): (1) giữ cả ba
+luật cửa sổ nhỏ của PR #205 trong bản nháp, căn cứ kích thước màn chơi theo #205; (2) xác nhận "Tranh tự sáng" với bốn ý đã
+dựng, bỏ kiểu đèn sân khấu tròn; các chỗ lệch SHELF-VIS-1 chờ §0 của Paul, bản nháp giữ như hiện tại. Lời trong chat, chưa phải
+§0 và chưa phải lời cho gộp. Bên dựng kiểm từng điểm trên mã và tài liệu ở `6ac5949`; cả chín điểm đúng và đã sửa trong một lần
+đẩy.
+
+| Điểm | Kiểm ở `6ac5949` | Đã sửa |
+|---|---|---|
+| PR208F-01 | Đúng: mục 5 điểm 40, mục 21 (ba chỗ) và mục 22 còn ghi hai câu của 8060605428 là chưa có quyết | Ghi câu trả lời ở 8065081303 ở cả năm chỗ: giữ cỡ 17; dừng ở dòng nguyên cuối, không "…"; 11 chỗ để nguyên tới khi dựng #208 vào game; lời trong chat, chưa phải §0 |
+| PR208F-02 | Đúng: đầu tài liệu ghi "lời trong chat" cho ba luật mà mục 21 không dẫn lời nào | Dẫn 8066432367 câu 1 (căn cứ kích thước màn chơi theo #205, như mốc 8011856107 mục B9) ở đầu tài liệu và mục 21 |
+| PR208F-03 | Đúng: tranh khoá nằm yên có hai lớp .4 và .22, tối khoảng 53%; đĩa khoá 18–34 so với 36 dp; dòng ở mục 4 ghi 40% | Kê đủ các chỗ lệch SHELF-VIS-1 ở điểm 41 và mô tả PR; dòng ở mục 4 ghi thêm lớp đó. Tường không đổi: 8066432367 ghi chờ §0 của Paul, bản nháp giữ như hiện tại |
+| PR208F-04 | Đúng: lúc soát, "Tranh tự sáng" chưa có ghi nhận trên GitHub | Dẫn 8066432367 câu 2 ở điểm 41 và mục 23, và ở chú thích `js/app.js` và đầu `tools/t37_glow.js` |
+| PR208F-05 | Đúng: ở 360×400 với tên ngắn, khung trống 12×12 vẫn hiện khi bàn bằng 0 | Theo PR #205 ở `2558366`: bàn bằng 0 thì không vẽ khung trống, dù tên ngắn hay dài (mục 21, phần theo `2558366`); chú thích `geom()` và mục 21 ghi đúng điều kiện ở `996fe3b` |
+| PR208F-06 | Đúng: hai lần chọn liền cùng một bức không đổi `data-glow`, nên phép "không trùng bức trước" không thể báo lỗi; phép "rời tường" chờ 2,5 giây, ngắn hơn một lượt (khoảng 5,8 giây) | Trang ghi thêm `data-glow-n`, số lần chọn; phép thử đếm theo số đó, và chờ 6,5 giây sau khi rời tường. Lượt chạy rút từ 21 còn 17 giây để cả lượt vẫn trong 30 giây của công cụ chụp |
+| PR208F-07 | Đúng: `glowStart(enter \|\| dir ? 2500 : 0)` không xét Reduce Motion | Với Reduce Motion độ trễ là 0, vì không có cảnh vào tường; phép thử dựng lại tường sau khi giả lập Reduce Motion và kiểm một bức sáng trong 0,6 giây |
+| PR208F-08 | Đúng: điểm 13 nói tranh khoá không có đĩa khoá ở tâm, điểm 41 nói có trong lượt sáng | Điểm 13: đĩa ở tâm chỉ hiện trong lượt sáng, nhỏ hơn 36 dp |
+| PR208F-09 | Đúng: mục 21 chưa nêu hộp hai dòng; câu 9 ở mục 11 còn ghi "giữ ba dòng, có hỏi lại" | Mục 21 thêm câu về hộp hai dòng (8065008296 Q1) và ghi erratum PLAY-1 ở `996fe3b` và `2558366` vẫn ghi ba dòng (PR205F-01); từ head `0757e7e` của PR #205 erratum đã ghi hai dòng. Câu 9 ở mục 11 ghi đã thay |
+
+Bản soát còn ghi: nếu PR #205 đổi head thì #208 phải theo lại. PR #205 lên `2558366` lúc 11:32 tối; bản nháp theo ở vòng này
+(mục 21, phần theo `2558366`). Sau đó PR #205 lên `0757e7e`, chỉ đổi erratum; mã màn chơi không đổi.
+
+### Kiểm trên bản cuối (vòng 20)
+
+Chạy trên bản sẽ đẩy, bằng WebKitGTK trên máy tính của bên dựng (không phải iPhone hay máy Android thật), hai luồng song song.
+Mỗi lượt máy bận làm hỏng được chạy lại một mình, ghi ở cột kết quả. Nhật ký nằm ngoài repo.
+
+| Phép thử | Kết quả |
+|---|---|
+| Tranh tự sáng (`t37_glow`, sửa ở vòng này), 13 cỡ và trường hợp như vòng 19, Reduce Motion ở hai cỡ, còn một bức, không còn bức nào | 17 trên 17 đạt ngay, 0 lỗi script. Mỗi lượt chọn 3 bức trong 17 giây, không bức nào trùng bức trước; Reduce Motion: bức đầu sáng 92 và 96 ms sau khi tường dựng lại, rồi không đổi; còn một bức: 1 bức; không còn bức nào: 0; sau khi chạm một tranh mở, 6,5 giây không bức nào được chọn thêm |
+| Cửa sổ chia đôi và thấp (`t18_split`), 15 cửa sổ × 5 tên × 2 nền | mọi ô y như vòng 19; 0 bàn âm, 0 cửa sổ cắt tên |
+| Sáu cửa sổ dọc thấp nhất (360×400, 360×380, 360×375, 360×360, 320×400, 440×428), 5 tên: khung trống, vùng tên và hàng nút, so với `6ac5949` | khung trống 12×12 với tên ngắn không còn ở bốn cửa sổ rộng 360; ở 360×360, tên ngắn cùng dòng chủ đề và tên 60 ký tự không còn đè hàng nút (ở `6ac5949` đè 6 và 14 px); mọi số khác y như `6ac5949` |
+| Cầm ngang với tên dài (640×600, 700×600, 800×600, 960×600, 1024×700, 1280×800), và gọi thẳng `geomL()` | khe 13 với mọi tên của bộ sưu tập; khi ép một tên rất dài: khe 6, cột rộng thêm 14, cột, hai khe, tấm nền và khay cộng lại bằng bề ngang |
+| Phép thử của bản soát độc lập (`t34_end`, `t34_d1`), sáng và tối | 98 lượt, 0 lỗi script; 3 lượt (440×767 sáng, 430×932 sáng, 440×821 tối) nhìn lúc lớp mờ ở chân khung còn đang tan sau Skip; chạy lại một mình hai lần mỗi lượt: đạt |
+| `run7` (điện thoại) | 194 lượt, 0 lỗi script |
+| `run29`, `run30` (máy tính bảng dọc, ngang) | 102 trên 102 lượt in kết quả, 0 lỗi script |
+| Màn hoàn thành (`t15_done`) | 86 trên 86 |
+| Menu, Restart, Settings, hộp hỏi (`t6_restart`, `t9_settings`, `t33_box`) | 36 lượt; 6 lượt không in gì khi máy bận, chạy lại một mình với khung dài hơn: in đủ và đạt cả 6 |
+| Sàn của bàn (`t14_floor`), cỡ chữ (`t15_names`), biển tên phòng (`t31_sign`), khung truyện cầm ngang (`t32_fit`) | 15, 20, 22 và 8 lượt; `t15_names` y như vòng 19; `t31_sign` y như vòng 19 trừ vị trí ngang của chữ khi phòng còn đang trượt vào |
+| Mảnh đang bay khi mở menu hoặc xoay máy (`midmove`), xoay máy (`rot`, `rotgame`, `rotdone`) | 6 lượt × 3 trường hợp (chờ trang rồi đặt hết; xoay rồi đặt hết; xoay lúc mảnh cuối đang bay): 18 trên 18 ghép đủ 16 mảnh. 2 lượt đặt theo đồng hồ cố định sau khi đóng menu (nền tối, 1280×800 và 800×1280) dừng ở 11 và 14 mảnh khi máy bận, như chú thích của `midmove.sh` đã ghi; chạy lại một mình hai lần mỗi lượt: đủ 16. Ván, gợi ý và giờ chơi giữ qua mỗi lần xoay; `rotdone` 6 trên 6 sạch |
+| Hint và Skip chờ trang (`t7_wait`), ảnh màn chính về trễ (`t36_late`), logo mở đầu (`run27_intro`) | 18 trên 18, 8 trên 8 (y như vòng 19), logo: mọi trường hợp in kết quả như vòng 19 |
 | Cây gộp với `main` (`082434b3`) | không xung đột; trên cây gộp, `docs/proposals/` giống từng byte với commit, và ngoài `docs/proposals/` không tệp nào khác `main` |
 | CI | xem mô tả PR (chạy sau khi đẩy) |
