@@ -9,12 +9,12 @@
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const stage = $('#stage'), D = window.PF_DATA;
-/* a tablet held upright (chat 24/12, 19:51, "Rộng hết màn"): a window at least 600 wide whose game frame is taller than
-   wide. The frame then fills the width (#stage.wide) and the screens drawn for a phone scale by --tk: how much taller
-   the frame is than a phone's 384x783, from 1 to 1.7 (TK). A phone, and a tablet held sideways, keep the 384 column and
+/* a tablet held upright (chat 24/12, 19:51, "Rộng hết màn"): a window at least 600 wide that is taller than wide (the
+   window decides, not the draft's frame, since round 18: sizeFrame()). The frame then fills the width (#stage.wide) and
+   the screens drawn for a phone scale by --tk: how much taller the frame is than a phone's 384x783, from 1 to 1.7 (TK). A phone, and a tablet held sideways, keep the 384 column and
    tk 1, so their layouts do not change.
-   A tablet held sideways (chat 24/12, 21:06, "Vẽ bản ngang"): a window whose short side is at least 600 and whose game
-   frame is wider than tall. The frame fills the window (#stage.wide) and every screen takes a layout of its own
+   A tablet held sideways (chat 24/12, 21:06, "Vẽ bản ngang"): a window whose short side is at least 600 and that is
+   wider than tall. The frame fills the window (#stage.wide) and every screen takes a layout of its own
    (#stage.tab-land, LAND): home, the gallery wall and the painting view are drawn for the width; play and the finished
    screen follow PR #205's landscape maths (vintage_layout.dart). Its sizes scale by tk from the frame's height: 1 up to
    620 high, at most 1.6. A phone held sideways (short side under 600) is not part of it. */
@@ -200,7 +200,7 @@ function fitName() {
    line goes and the lines close to 1.0 (bare); still short, it is cut after the lines that fit (an exempt window, section 21) */
 function placeName(G) {
   const b = $('#p-name'), box = $('#p-title'), sub = $('#p-sub'), room = G.nameH;
-  put(box, 52, G.nameTop, G.W - 104); box.style.height = room + 'px';
+  put(box, 52, G.nameTop, G.W - 60 - G.nameR); box.style.height = room + 'px';
   let block = b.offsetHeight + 3 + sub.offsetHeight;
   if (block > room - 6 + .01) { b.classList.add('wrap'); b.style.fontSize = '17px'; block = b.offsetHeight + 3 + sub.offsetHeight; }
   if (block > room + .01 && G.tight) { box.classList.add('bare'); sub.hidden = true; block = b.offsetHeight; }
@@ -457,16 +457,69 @@ function buildWall(enter, dir) {
       const st = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${r.h.toFixed(1)}px;--i:${i}`;
       if (open) pools += `<i class="pool" style="left:${(x - w * .2).toFixed(1)}px;top:${(y - r.h * .42).toFixed(1)}px;width:${(w * 1.4).toFixed(1)}px;height:${(r.h * 1.62).toFixed(1)}px;--i:${i}"></i>`;
       if (p.mp) html += `<button type="button" class="wt mp" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><b aria-hidden="true" style="font-size:${Math.round(r.h * .52)}px">?</b><i class="veil"></i></button>`;
-      else html += `<button type="button" class="wt ${open ? 'lit' : 'dim'}" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><img class="art" src="img/w-${p.id}.webp" alt="" decoding="async"><i class="veil"></i>${solved ? '<span class="seal"><img src="img/fox.webp" alt=""></span>' : ''}${now ? '<img class="nowleaf" src="img/leaf.webp" alt="">' : ''}</button>`;
+      else html += `<button type="button" class="wt ${open ? 'lit' : 'dim'}${solved || now ? '' : ' fresh'}" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><img class="art" src="img/w-${p.id}.webp" alt="" decoding="async"><i class="veil"></i><i class="shade"></i>${open ? '' : `<i class="lockdisc wlock" aria-hidden="true" style="--lk:${Math.round(clamp(Math.min(w, r.h) * .36, 18, 34))}px">${KEYHOLE}</i>`}${solved ? '<span class="seal"><img src="img/fox.webp" alt=""></span>' : ''}${now ? '<img class="nowleaf" src="img/leaf.webp" alt="">' : ''}</button>`;
       x += w + g; i++;
     }
     y += r.h + g;
   }
+  hang.classList.remove('still');
+
   hang.innerHTML = pools + html;
   wall.classList.remove('enter', 'slide-l', 'slide-r'); void wall.offsetWidth;
   if (!reduce()) { if (enter) wall.classList.add('enter'); if (dir) wall.classList.add(dir > 0 ? 'slide-l' : 'slide-r'); }
   clearTimeout(wallT); wallT = setTimeout(() => wall.classList.remove('enter', 'slide-l', 'slide-r'), 2400);
+  glowStart(enter || dir ? 2500 : 0);
 }
+/* one painting at a time lights up on the wall of the room (chat 25/12: 19:03, "e cho stage light hình tròn hiệu ứng soi
+   random các tấm chưa chơi"; 19:05, "Soi cả bức còn khoá"; 19:30, "vậy cư để nguyên v" for the piece on the painting in
+   progress; 20:06, "Nếu bỏ stage light đi mà để cho hình tự sáng 2,6s rồi mờ đi và sáng random từng tấm xem"; 20:09,
+   "Mình k làm trắng đen chỉ la hình tối màu đi thôi"; 20:30, "sáng như mấy bức free là dc"; 20:49, "Tranh tự sáng",
+   picked over a round stage light that was tried on the draft page and is not in this PR).
+   Paintings not played yet (not restored, not the game in progress; open and locked alike) rest
+   darker, in full colour: a shade over frame and picture, .42 on an open one; a locked one keeps its .4 veil and takes
+   .22 more, so it stays darker than an open one. Restored paintings stay as they are, and so does the one in progress,
+   with its piece. In turn one painting, picked at random and never the same one twice running, lights up to its own
+   true colours, as bright as a restored painting and no brighter: its shade goes over 1.8 s (a locked one's veil goes
+   too, and a small lock, the draft's keyhole, shows on it, chat 23/12: not bought, dim and with a lock); it holds 2.6 s,
+   dims again over 1.1 s, and then the next one starts. Nothing is drawn outside a frame, no picture is filtered or laid
+   over another, and a tap does what it did. With Reduce Motion one painting stays lit, with no fades; with one painting
+   left it stays lit; with none nothing is darker. The Masterpiece, which shows only its ? until it is restored, has no
+   picture to light up: it keeps its look and is never picked. It waits while the page is hidden and stops off the wall. */
+let glowT = 0, glowTok = 0, glowLast = null;
+function glowStart(delay) {
+  clearTimeout(glowT); const tok = ++glowTok, hang = $('#hang');
+  const step = first => {
+    if (tok !== glowTok) return;
+    if (cur !== 'wall') { glowMark(null); return; }
+    if (document.hidden) { glowT = setTimeout(() => step(first), 1000); return; }
+    const c = glowTargets(); if (!c.length) { glowMark(null); delete hang.dataset.glow; return; }
+    let k = Math.floor(Math.random() * c.length);
+    if (c.length > 1 && c[k].dataset.id === glowLast) k = (k + 1 + Math.floor(Math.random() * (c.length - 1))) % c.length;
+    const t = c[k]; glowLast = t.dataset.id;
+    hang.classList.toggle('still', reduce()); glowMark(t, reduce() ? 0 : 60);
+    hang.dataset.glow = glowLast;   /* read by tools/t37_glow.js */
+    if (reduce() || c.length === 1) return;
+    glowT = setTimeout(() => { if (tok !== glowTok) return; glowMark(null); glowT = setTimeout(() => step(false), 1300); }, 60 + 1800 + 2600);
+  };
+  glowT = setTimeout(() => step(true), delay);
+}
+window.PF_GLOW = { solved: SOLVED, now: () => NOW, wall: () => buildWall(true), screen: () => cur, pack: () => S.pack };   /* hook for tools/t37_glow.js only */
+function glowTargets() {
+  const hr = $('#hang').getBoundingClientRect(), sr = stage.getBoundingClientRect(), top = Math.max(hr.top, sr.top), bot = Math.min(hr.bottom, sr.bottom);
+  return [...document.querySelectorAll('#hang .wt[data-id]')].filter(t => {
+    const id = t.dataset.id; if (SOLVED.has(id) || id === NOW || t.classList.contains('mp')) return false;   /* the Masterpiece shows only its ? */
+    const r = t.getBoundingClientRect(), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    return cx > hr.left && cx < hr.right && cy > top && cy < bot;   /* its middle in view */
+  });
+}
+/* the painting in its turn: .glowing takes its shade off, and a locked one's veil, and shows its lock; the last one's
+   mark goes first */
+function glowMark(t, delay) {
+  clearTimeout(glowMarkT);
+  for (const e of document.querySelectorAll('#hang .wt.glowing')) if (e !== t) e.classList.remove('glowing');
+  if (t) glowMarkT = setTimeout(() => t.classList.add('glowing'), delay);
+}
+let glowMarkT = 0;
 function setRoom(k) { k = clamp(k, 0, ROOMS.length - 1); if (k === S.room) return; const dir = k > S.room ? 1 : -1; S.room = k; buildWall(true, dir); }
 let swipe = null, swiped = 0;
 function swipeOn(node, fn) {
@@ -563,17 +616,26 @@ function geom(nm) {
   /* the whole name at 17 wrapped not in that area: the board gives way, never under four tenths of its side (chat 25/12, in
      8050884949, item 2; PR #205's nameBoardGive 0.60). At that floor and still short: tight, the gaps close up to 2 and the
      name is not brought down (8052005632, item 2; PR #205's portraitNameGapTight); the board stays at its floor */
+  /* run with the board already at nothing as well (the lower half of a split window), as PR #205 at 996fe3b (review of
+     586b21e, PR205E-01): the name may still fit there, and if not the gaps close up */
   const floor = Math.ceil(board * .4); let tight = false;
-  if (nm && side > 0) { while (side > floor && nm.least > nameAreaFor(side) + .01) side -= 1; tight = nm.least > nameAreaFor(side) + .01; }
-  else if (nm && side <= 0) tight = true;
+  if (nm) { while (side > floor && nm.least > nameAreaFor(side) + .01) side -= 1; tight = nm.least > nameAreaFor(side) + .01; }
   /* closed up, with no theme line, and still short of room: the labels under Preview and Hint go too and their room is the
-     name's; the board keeps its size (PR #205 at 586b21e, review of 4032c41 D-01; chat 25/12, "Theo hết gợi ý", round 18).
+     name's; the board keeps its size (PR #205 at 586b21e, review of 4032c41 D-01; confirmed in chat 25/12, issue #2
+     8058922266 item 3, round 18). The counter (64) stands lower than the two keys, so it keeps 6 clear of the tray; still
+     short, the name takes the place kept clear on the right for it to stay centred, 4 left there; with no board left, the
+     empty mat and the gaps around it give their room too (PR #205 at 996fe3b: review of 586b21e, PR205E-11, -01, -02).
      The two keys keep their names for a screen reader (aria-label) */
+  let nameR = 44;
   if (tight && nm && nm.bare != null) {
-    const tightArea = c => 52 + Math.max(0, h - 52 - side - 12 - c - 8 - trayH + wideSlack(side) - 2 * 2);
-    if (nm.bare > tightArea(ctlH) + .01) { ctlH = 56; labels = false; }
+    const matAndGaps = side > 0 ? 12 + 2 * 2 : 0;
+    const tightArea = c => 52 + Math.max(0, h - 52 - side - c - 8 - trayH + wideSlack(side) - matAndGaps);
+    if (nm.bare > tightArea(ctlH) + .01) {
+      ctlH = 64 - 8 + 6; labels = false;
+      if (nm.bare > tightArea(ctlH) + .01) { nameR = 4; if (nm.wide) nm = nm.wide(); }
+    }
   }
-  const gap = tight ? 2 : g, matSide = side + 12;
+  const matGone = tight && side <= 0, gap = matGone ? 0 : tight ? 2 : g, matSide = matGone ? 0 : side + 12;
   const spareBase = h - 52 - matSide - ctlH - 8 - trayH, spare = Math.max(0, spareBase + wideSlack(side)), room = Math.max(0, spare - 2 * gap);
   const drop = tight ? 0 : Math.min(8, Math.max(0, Math.max(0, spareBase) - 2 * g));   /* the name a little lower when there is room (PR #205's portraitNameDrop) */
   let grow = clamp((nm ? nm.wanted : 52) - 52, 0, Math.max(0, room - drop));
@@ -594,9 +656,9 @@ function geom(nm) {
   const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, story0 = Math.max(300, Math.round((BIGU ? .40 : .52) * h));
   const dY = st, dW = Math.max(0, Math.min(w, (h - g - story0) * par)), dH = dW / par, dX = (W - dW) / 2;
   const storyY = Math.min(dY + dH + g, st + h), storyH = st + h - storyY;
-  const bw = matW - 12, bh = matH - 12, cw = bw / P.N, ch = bh / P.N, shrink = board > 0 ? 1 - side / board : 0;
+  const bw = Math.max(0, matW - 12), bh = Math.max(0, matH - 12), cw = bw / P.N, ch = bh / P.N, shrink = board > 0 ? 1 - side / board : 0;
   const tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);   /* a tray piece keeps its cell's shape */
-  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, side, floor, tight, labels, mat: matSide, trayY, ctlTop, matX, matY, shrink,
+  return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, side, floor, tight, labels, nameR, matGone, mat: matSide, trayY, ctlTop, matX, matY, shrink,
     nameTop, nameH, storyH, storyY, dW, dH, dX, dY, bw, bh, matW, matH, cw, ch, tx, ty, cell: cw };
 }
 /* PR 205 landscape layout (_landscape in vintage_layout.dart, no device insets): 14 clear at the sides, 8 at the top and
@@ -669,7 +731,7 @@ function layoutPlayL() {
   let G = P.G = geomL(0); const pt = $('#p-title');
   pt.hidden = false; if (G.titleR) { put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); const need = nameNeed(G); if (need) { G = P.G = geomL(need); put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); } fitNameL(); } else pt.hidden = true;
   put($('#p-menu'), G.sl, G.st);
-  put($('#mat'), G.matX, G.matY, G.matW, G.matH);
+  put($('#mat'), G.matX, G.matY, G.matW, G.matH); $('#mat').style.visibility = G.matGone ? 'hidden' : '';   /* no board left: no empty mat */
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
   for (const c of [b, hc]) { c.width = Math.round(G.bw * dpr); c.height = Math.round(G.bh * dpr); c.style.width = G.bw + 'px'; c.style.height = G.bh + 'px'; }
   const pk = $('#peek'); pk.style.width = G.bw + 'px'; pk.style.height = G.bh + 'px';
@@ -688,9 +750,10 @@ function layoutPlay() {
   if (LAND) return layoutPlayL();
   $('#p-title').hidden = false; $('#p-name').classList.remove('wrap'); $('#well').style.removeProperty('--slw'); for (const k of ['#k-l', '#k-r']) { $(k).style.width = ''; $(k).style.height = ''; }
   put($('#p-title'), 52, 10, stage.clientWidth - 104); $('#p-title').style.height = ''; $('#p-name').style.fontSize = '';
-  const nm = fitName(), G = P.G = geom(nm); $('#play').classList.toggle('nolabels', !G.labels); placeName(G);   /* the whole name keeps its room; the board gives way, to its floor */
+  const nm = fitName(); nm.wide = () => { put($('#p-title'), 52, 10, stage.clientWidth - 64); return fitName(); };   /* the name 4 from the right (geom()) */
+  const G = P.G = geom(nm); $('#play').classList.toggle('nolabels', !G.labels); placeName(G);   /* the whole name keeps its room; the board gives way, to its floor */
   put($('#p-menu'), 4, G.st + 2);
-  put($('#mat'), G.matX, G.matY, G.matW, G.matH);
+  put($('#mat'), G.matX, G.matY, G.matW, G.matH); $('#mat').style.visibility = G.matGone ? 'hidden' : '';   /* no board left: no empty mat */
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
   for (const c of [b, hc]) { c.width = Math.round(G.bw * dpr); c.height = Math.round(G.bh * dpr); c.style.width = G.bw + 'px'; c.style.height = G.bh + 'px'; }
   const pk = $('#peek'); pk.style.width = G.bw + 'px'; pk.style.height = G.bh + 'px';
@@ -899,9 +962,14 @@ function finish(instant) {
   at(300, () => { st.style.transition = ms ? 'none' : `opacity 450ms ease, transform 550ms ${E}`; st.style.opacity = 1; st.style.transform = 'none'; storyOpen(); });
   at(650, () => animTo(P.N * P.N, true));
   at(900, () => { st.classList.add('ready'); if (st._fits) reveal(false, true); });
-  /* the seams have melted and the mat has settled: open the square out to the whole painting */
-  const fi = $('#full-img'), open = () => { if (P.done) showFull(!ms); };
-  at(550, () => { if (fi.complete && fi.naturalWidth) open(); else fi.addEventListener('load', open, { once: true }); });
+  /* the seams have melted and the mat has settled: open the square out to the whole painting. If the whole print cannot
+     load, the square board stays, but its cut lines still go (review of 8ea470e, PR208D-06) */
+  const fi = $('#full-img'), open = () => { if (P.done) showFull(!ms); }, bare = () => { if (P.done && P.seam) { P.seam = 0; drawBoard(); } };
+  at(550, () => {
+    if (fi.complete && fi.naturalWidth) open();
+    else if (fi.complete) bare();   /* complete with no size: the load has already failed */
+    else { fi.addEventListener('load', open, { once: true }); fi.addEventListener('error', bare, { once: true }); }
+  });
 }
 /* the name on the finished screen lives only in the story panel (chat 24/12, 10:43), the same rule as PR #205; the sizes
    and steps are in the comment inside (round 18: below the least only for a word wider than the line, never under the
@@ -962,7 +1030,7 @@ $('#s-end').addEventListener('animationend', moreHint);
 function moreHint() {
   const st = $('#story'), sb = $('#s-body'), e = $('#s-end'), want = !!st._fits && st.classList.contains('rev') && sb.scrollTop + sb.clientHeight < sb.scrollHeight - 6;
   /* while the end still rises the scroller counts its 16 px offset (round 18): the hint is not put up then, only taken down;
-     the look after the last rise ends decides (the animationend listener below) */
+     the look after the last rise ends decides (the animationend listener above) */
   const rising = e.getAnimations ? e.getAnimations({ subtree: true }).some(a => a.playState === 'running') : false;
   if (!want) st.classList.remove('more'); else if (!rising) st.classList.add('more');
 }
@@ -1008,7 +1076,7 @@ pv.addEventListener('pointerdown', e => { pv.setPointerCapture && pv.setPointerC
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pv.addEventListener(t, () => peek(false));
 pv.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') peek(true); }); pv.addEventListener('keyup', () => peek(false));
 pv.addEventListener('contextmenu', e => e.preventDefault());
-/* Hint: lights the home cell of the first tray piece for 1.2 s; outline colours are the game's fixed ones */
+/* Hint: lights the home cell of the first tray piece for 1.6 s (PR #205's 1600 ms, round 18); outline colours are the game's fixed ones */
 let hintOn = 0;
 $('#b-hint').addEventListener('click', () => {
   if (P.done || hintOn || P.hints < 1) return; const first = $('#well .slot'); if (!first) return;

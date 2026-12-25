@@ -8,7 +8,7 @@
    the board: clear there means inside the column, above its foot, and left of the board's frame; sizes the sideways
    layout does not have are not counted. Since 586b21e of PR #205 (round 18) the labels under Preview and Hint may go in
    the smallest windows (labels gone); a window cut (EXEMPT) with a base board of 72 or more is a fault (OVER-72: the exempt
-   line stays at a board under 72 dp, chat 25/12, "Theo hết gợi ý"). */
+   line stays at a board under 72 dp, confirmed in chat 25/12, issue #2 8058922266 item 1). */
 (function () {
   var D = window.PF_DATA, nm = document.getElementById('p-name'), pt = document.getElementById('p-title'), mat = document.getElementById('mat'), st = document.getElementById('stage');
   var ids = Object.keys(D).sort(function (a, b) { return D[b].title.length - D[a].title.length; });

@@ -316,6 +316,21 @@ img{display:block;max-width:100%}
 /* a lit painting has a pool of warm light on the wall around it; an unlit one is locked */
 .pool{position:absolute;pointer-events:none;background:radial-gradient(ellipse 50% 50% at 50% 46%,rgba(255,208,140,.36),rgba(255,208,140,.13) 55%,rgba(255,208,140,0) 100%)}
 .wt.dim .veil{opacity:.4}
+/* the wall of the room, one painting at a time (25/12, js: glowStart): paintings not played yet rest darker under a
+   shade over frame and picture; the one in its turn takes the shade off over 1.8 s and shows its true colours, as a
+   restored one does, holds, and the shade comes back over 1.1 s. A locked one's veil goes too and its lock shows */
+.wt.dim.glowing .veil{opacity:0}
+.lockdisc.wlock{width:var(--lk);height:var(--lk);margin:calc(var(--lk) / -2) 0 0 calc(var(--lk) / -2);border-width:1px;opacity:0;pointer-events:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.45);transition:opacity 600ms ease}
+.lockdisc.wlock svg{width:56%;height:56%}
+.wt.glowing .lockdisc.wlock{opacity:1}
+.wt .shade{position:absolute;inset:0;background:#0C0804;opacity:0;pointer-events:none}
+#hang .wt.fresh .shade{opacity:.42}
+#hang .wt.fresh.dim .shade{opacity:.22}
+#hang .wt.glowing .shade,#hang .wt.fresh.dim.glowing .shade{opacity:0}
+#hang .wt .shade,#hang .wt .veil,#hang .wt .lockdisc.wlock{transition:opacity 1100ms cubic-bezier(.4,0,.2,1)}
+#hang .wt.glowing .shade,#hang .wt.glowing .veil,#hang .wt.glowing .lockdisc.wlock{transition-duration:1800ms}
+#hang.still .wt .veil,#hang.still .wt .lockdisc.wlock,#hang.still .wt .shade{transition:none}
 .wt.mp{background:#050505;padding:0;box-shadow:0 0 0 2px #E3B341, 0 8px 12px -7px rgba(0,0,0,.9);display:grid;place-items:center}
 .wt.mp b{font:600 30px/1 var(--display);color:#FAF5EA}
 .wt .seal{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;z-index:2;box-shadow:0 0 0 1.5px #9E4E19, 0 0 0 2.5px #FFFDF8, 0 1px 3px 2px rgba(0,0,0,.5)}
