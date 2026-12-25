@@ -100,7 +100,8 @@ class VintageStoryPanel extends StatefulWidget {
   /// The story itself follows the device's text size
   /// all the way, and so does the painting's name in
   /// the head (review of 5262fa3, PR205C-03; chat, 25
-  /// Dec 2026, 12:19 PM: "Theo hết gợi ý"). The rest of
+  /// Dec 2026, 12:19 PM: "Theo hết gợi ý", recorded on
+  /// issue #2 in 8052005632, item 4). The rest of
   /// the head, the Skip key and the buttons stop
   /// growing here, so that on a small screen at the
   /// largest text size they still leave the story room
@@ -130,6 +131,11 @@ class VintageStoryPanel extends StatefulWidget {
   /// tablet lớn"), where its panel is about 600 wide
   /// and a line holds about 55 letters. Phones keep 17
   /// and 16, and so does the small tablet on its side.
+  /// The chat kept all this on 25 Dec 2026 (12:19 PM,
+  /// "Theo hết gợi ý": issue #2 8052005632, item 3, and
+  /// 8052178511; the upright steps, 8052304288; the
+  /// panel's height, 2:42 PM, "Ok e": 8055136060,
+  /// answer 2).
   /// [panelWidth] is the panel's inner width.
   static double storySizeFor({
     required bool portrait,
@@ -483,7 +489,8 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// on [lines] lines (two, on every panel: a long name
   /// is one that does not fit two lines at 21; review
   /// of 5262fa3, point F, and the chat's "Theo hết gợi
-  /// ý", 25 Dec 2026, 12:19 PM; until round 15 a panel
+  /// ý", 25 Dec 2026, 12:19 PM, recorded on issue #2 in
+  /// 8052005632, item 5; until round 15 a panel
   /// under 300 tall kept it to one line), smaller down
   /// to [leastTitleSize] (20, 19 or 18) to keep to them;
   /// a name that needs more lines than that at 18 stays
@@ -497,8 +504,12 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// would then be broken in the middle does it get
   /// smaller than 18, and never smaller than the story
   /// as drawn ([storyDrawn], after the system text
-  /// size): there a word too wide for the line even
-  /// so is broken.
+  /// size), at every text size and on every screen,
+  /// small ones on their side included (review of
+  /// 4032c41, D-02; chat, 25 Dec 2026, 2:42 PM: "Ok e",
+  /// recorded on issue #2 in 8055136060, answer 1):
+  /// there a word too wide for the line even so is
+  /// broken.
   ///
   /// [storySize] is the story's own size (see
   /// [VintageStoryPanel.storySizeFor]). Where the story

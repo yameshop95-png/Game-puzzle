@@ -203,7 +203,10 @@ class VintageLayout {
   final Offset hintCenter;
 
   /// Top and height of the "Preview" / "Hint" labels
-  /// under the two buttons.
+  /// under the two buttons. Upright, the height is 0
+  /// where the labels make way for the name (see
+  /// [vintageLayoutFor]); the keys keep their names for
+  /// a screen reader.
   final double labelTop;
   final double labelHeight;
 
@@ -375,13 +378,24 @@ class VintageLayout {
 /// gets smaller, down to 17, and only then does the
 /// board give way, as far as the name needs ("Ok cho
 /// nhỏ hơn 10% đi", the same day), down to
-/// [nameBoardGive] of its size at most. [portraitNameLeast] tells how tall the name
-/// area must be at 17 for a given width (portrait);
+/// [nameBoardGive] of its size at most.
+/// [portraitNameLeast] tells how tall the name area
+/// must be at 17 for a given width (portrait);
 /// [landscapeNameWidth] tells how wide the name must be
 /// at 17 to fit a name column of a given height
 /// (landscape). Without them the board never gives
 /// way, and a narrow landscape screen leaves the name
 /// out, as before round 11.
+///
+/// [portraitNameBareLeast] tells how tall the name
+/// alone is at 17, without its theme line and with its
+/// lines closed up. Upright, with the board as small as
+/// it may be and the theme line gone, a name still
+/// short of room takes the labels' room under Preview
+/// and Hint too (review of 4032c41, D-01; chat, 25 Dec
+/// 2026, 2:42 PM: "Ok e", issue #2 8055136060, answer
+/// 3: the name whole in a split window, unless the
+/// board cannot be played).
 VintageLayout vintageLayoutFor({
   required Size size,
   required int gridSize,
@@ -393,6 +407,7 @@ VintageLayout vintageLayoutFor({
   double aspect = 1,
   double Function(double width)? portraitNameHeight,
   double Function(double width)? portraitNameLeast,
+  double Function(double width)? portraitNameBareLeast,
   double Function(double height)? landscapeNameWidth,
   double? wholeAspect,
 }) {
@@ -425,6 +440,7 @@ VintageLayout vintageLayoutFor({
           shape,
           portraitNameHeight,
           portraitNameLeast,
+          portraitNameBareLeast,
           whole,
         );
 }
@@ -762,6 +778,7 @@ VintageLayout _portrait(
   double aspect,
   double Function(double width)? portraitNameHeight,
   double Function(double width)? portraitNameLeast,
+  double Function(double width)? portraitNameBareLeast,
   double? wholeAspect,
 ) {
   // 8 clear on each side, 10 on top and at the
@@ -788,8 +805,8 @@ VintageLayout _portrait(
   const navHeight = 52.0;
   final trayHeight = 14 + 3 + wellHeight + navHeight;
 
-  final labelHeight = _labelHeight(labelScale);
-  final controlsHeight = 8 + 48 + 3 + labelHeight;
+  var labelHeight = _labelHeight(labelScale);
+  var controlsHeight = 8 + 48 + 3 + labelHeight;
 
   var boardSide = _atLeast(
     math
@@ -851,6 +868,31 @@ VintageLayout _portrait(
       boardSide -= 1;
     }
     tight = least > nameAreaFor(boardSide) + 0.01;
+  }
+  // Closed up and with no theme line, and still short
+  // of room: the labels under Preview and Hint go too,
+  // and their room is the name's (review of 4032c41,
+  // D-01; the two keys keep their names for a screen
+  // reader). The board keeps its size.
+  if (tight && portraitNameBareLeast != null) {
+    double tightArea(double controls) =>
+        topBar +
+        _atLeast(
+          h -
+              topBar -
+              boardSide -
+              2 * VintageLayout.matPadding -
+              controls -
+              8 -
+              trayHeight +
+              wideSlack(boardSide) -
+              2 * VintageLayout.portraitNameGapTight,
+          0,
+        );
+    if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
+      labelHeight = 0;
+      controlsHeight = 8 + 48;
+    }
   }
   final gap = tight ? VintageLayout.portraitNameGapTight : minGap;
   final matSide = boardSide + 2 * VintageLayout.matPadding;

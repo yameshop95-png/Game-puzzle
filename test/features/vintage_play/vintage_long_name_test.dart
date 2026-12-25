@@ -235,7 +235,9 @@ bool _storyWordsFitAt(WidgetTester tester, String name, double size) {
 /// than two lines at 18 stays at 18. It is never drawn
 /// smaller than the story text under it. Round 15
 /// (review of 5262fa3, PR205C-03; chat, 25 Dec 2026,
-/// 12:19 PM: "Theo hết gợi ý"): only where a word
+/// 12:19 PM: "Theo hết gợi ý", issue #2 8052005632,
+/// item 4; at every text size, 2:42 PM: "Ok e", issue
+/// #2 8055136060, answer 1): only where a word
 /// would be broken at 18 is it smaller, down to the
 /// story as drawn.
 void _expectStoryNameSize(WidgetTester tester, String name) {
@@ -1809,7 +1811,8 @@ void main() {
     }
 
     // Round 15 (review of 5262fa3, point F; chat, 25
-    // Dec 2026, 12:19 PM: "Theo hết gợi ý"): a long name
+    // Dec 2026, 12:19 PM: "Theo hết gợi ý", issue #2
+    // 8052005632, item 5): a long name
     // is one that does not fit two lines at 21, on every
     // panel; until then a panel under 300 tall kept the
     // name to one line.
@@ -2169,6 +2172,21 @@ void main() {
         }
       });
     }
+
+    // The case the record names (issue #2, 8052178511;
+    // review of 4032c41, D-03): on the A23 on its side,
+    // space_1_16 keeps the long size, 21, because the line
+    // may break after its dash.
+    testWidgets('VLN-16 A23 on its side: "The Celestial Globe\u2014Southern '
+        'Hemisphere" stays at 21, whole', (tester) async {
+      const name = 'The Celestial Globe\u2014Southern Hemisphere';
+      expect(_allNames(), contains(name));
+      await pumpVintage(tester, device: a23Landscape, asset: _named(name));
+      await frames(tester, 100);
+      expect(_fontSize(tester, _landscapeName), closeTo(21, 0.01));
+      expect(_whole(tester, _landscapeName), isTrue);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   // The review of 5262fa3 (PR205C-01) found names cut
@@ -2176,34 +2194,98 @@ void main() {
   // few very small windows, with the board already as
   // small as it may be. There the theme line goes and
   // the gaps close up (chat, 25 Dec 2026, 12:19 PM:
-  // "Theo hết gợi ý").
+  // "Theo hết gợi ý", issue #2 8052005632, item 2).
+  // The review of 4032c41 (D-01; chat, 25 Dec 2026,
+  // 2:42 PM: "Ok e" to "the name whole, unless the window
+  // is so small that the board cannot be played"; issue
+  // #2 8055136060, answer 3) found
+  // the A23's lower half cut two names; the labels under
+  // Preview and Hint now make way there. A window whose
+  // board, with no name at all, is under [unplayable] is
+  // spared, as measured (17.12): at three by three, each
+  // cell would be under half the smallest touch target.
+  // The number is the PR's own; the chat gave none.
+  const unplayable = 1.5 * VintageLayout.touchFloor;
+  // The labels go only where they had to, as measured:
+  // two of Hokusai's names on these two windows, and on
+  // no other window that is not spared.
+  const labelsMayGo = <String, int>{
+    'A23 split 384x428 nav': 2,
+    'split 390x422 nav': 2,
+  };
   group('VLN-17 the smallest windows: no name cut, none reading under 17', () {
-    for (final device in <Device>[
-      const Device('320x533', Size(320, 533)),
-      const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
-      const Device('320x569 bars', Size(320, 569), top: 24, bottom: 48),
-      const Device('533x320 bars', Size(533, 320), top: 24, left: 48),
-      const Device('568x320 bars', Size(568, 320), top: 24, left: 48),
-      // The A23 split in two, upright (top half, with
-      // and without its status bar) and on its side.
-      const Device('A23 split 384x428', Size(384, 428)),
-      const Device('A23 split 384x428 bar', Size(384, 428), top: 27),
-      const Device(
-        'A23 split 424x384 bars',
-        Size(424, 384),
-        top: 24,
-        bottom: 16,
+    for (final (device, spared) in <(Device, bool)>[
+      (const Device('320x533', Size(320, 533)), false),
+      (
+        const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
+        false,
       ),
-      const Device('A23 split 392x360', Size(392, 360)),
+      (
+        const Device('320x569 bars', Size(320, 569), top: 24, bottom: 48),
+        false,
+      ),
+      (const Device('533x320 bars', Size(533, 320), top: 24, left: 48), false),
+      (const Device('568x320 bars', Size(568, 320), top: 24, left: 48), false),
+      // The A23 split in two, upright (top half, with
+      // and without its status bar; the lower half, over
+      // the navigation bar) and on its side.
+      (const Device('A23 split 384x428', Size(384, 428)), false),
+      (const Device('A23 split 384x428 bar', Size(384, 428), top: 27), false),
+      (
+        const Device('A23 split 384x428 nav', Size(384, 428), bottom: 48),
+        false,
+      ),
+      (
+        const Device(
+          'A23 split 424x384 bars',
+          Size(424, 384),
+          top: 24,
+          bottom: 16,
+        ),
+        false,
+      ),
+      (const Device('A23 split 400x384 bar', Size(400, 384), top: 24), false),
+      (const Device('A23 split 392x360', Size(392, 360)), false),
+      // Other phones split in two, upright and on their
+      // side.
+      (const Device('split 390x422 bar', Size(390, 422), top: 24), false),
+      (const Device('split 390x422 nav', Size(390, 422), bottom: 34), false),
+      (const Device('split 393x426 bar', Size(393, 426), top: 24), false),
+      (const Device('split 393x426 nav', Size(393, 426), bottom: 24), false),
+      (const Device('split 412x457 bar', Size(412, 457), top: 24), false),
+      (const Device('split 412x457 nav', Size(412, 457), bottom: 48), false),
+      (
+        const Device('split 457x412 bars', Size(457, 412), top: 24, bottom: 16),
+        false,
+      ),
+      (const Device('split 433x412 bar', Size(433, 412), top: 24), false),
+      (
+        const Device('split 426x393 bars', Size(426, 393), top: 24, bottom: 16),
+        false,
+      ),
+      // 360 x 800 and 360 x 780 split in two, and one
+      // window of the PR's own: spared.
+      (const Device('split 360x400 bar', Size(360, 400), top: 24), true),
+      (const Device('split 360x400 nav', Size(360, 400), bottom: 48), true),
+      (const Device('split 360x390 bar', Size(360, 390), top: 24), true),
+      (const Device('split 360x390 nav', Size(360, 390), bottom: 48), true),
+      (
+        const Device('split 400x360 bars', Size(400, 360), top: 24, bottom: 16),
+        true,
+      ),
+      (const Device('split 376x360 bar', Size(376, 360), top: 24), true),
+      (const Device('384x380 bar', Size(384, 380), top: 27), true),
     ]) {
       for (final scale in const <double>[1, 1.35, 2]) {
         testWidgets('VLN-17 ${device.name} at text size $scale: every name '
-            'whole and reading as 17 or more; the board at four tenths at '
+            'whole and reading as 17 or more${spared ? ', or the board '
+                      'cannot be played' : ''}; the board at four tenths at '
             'least', (tester) async {
           final full = _boardWithoutName(device, scale: scale);
-          final landscape =
-              device.size.width - device.left - device.right >
-              device.size.height - device.top - device.bottom;
+          var labelsGone = 0;
+          // As the layout chooses: by the window, not by
+          // its safe area (review of 4032c41, D-01).
+          final landscape = device.landscape;
           final key = landscape
               ? _landscapeName
               : const ValueKey<String>('vintage-portrait-name');
@@ -2225,15 +2307,40 @@ void main() {
             final drawn = paragraph.textScaler.scale(
               paragraph.text.style!.fontSize!,
             );
-            expect(drawn, greaterThanOrEqualTo(17 - 0.05), reason: name);
-            expect(_whole(tester, key), isTrue, reason: '$name: whole');
+            final whole = _whole(tester, key);
+            if (spared && (drawn < 17 - 0.05 || !whole)) {
+              expect(full, lessThan(unplayable), reason: '$name: spared');
+            } else {
+              expect(drawn, greaterThanOrEqualTo(17 - 0.05), reason: name);
+              expect(whole, isTrue, reason: '$name: whole');
+            }
             expect(
               liveLayout(tester).boardRect.width,
               greaterThanOrEqualTo(full * _floor - 0.5),
               reason: '$name: board',
             );
+            if (find.text('Preview').evaluate().isEmpty) {
+              labelsGone++;
+              // The layer of keys still fills the window.
+              final layers = find.ancestor(
+                of: find.byKey(const ValueKey('vintage-layer-preview-label')),
+                matching: find.byType(Stack),
+              );
+              expect(
+                tester.getSize(layers.first).height,
+                greaterThan(device.size.height / 2),
+                reason: '$name: the screen drawn',
+              );
+            }
             expect(tester.takeException(), isNull, reason: name);
             await leaveScreen(tester);
+          }
+          if (!spared) {
+            expect(
+              labelsGone,
+              lessThanOrEqualTo(labelsMayGo[device.name] ?? 0),
+              reason: 'names whose labels went',
+            );
           }
         });
       }
@@ -2245,7 +2352,9 @@ void main() {
     for (final device in <Device>[a23Portrait, _a23Bars, a23Landscape]) {
       for (final scale in const <double>[1, 1.35]) {
         testWidgets('VLN-17 ${device.name} at text size $scale: every name '
-            'keeps its theme line', (tester) async {
+            'keeps its theme line and the labels under Preview and Hint', (
+          tester,
+        ) async {
           final landscape = device.size.width > device.size.height;
           for (final name in _allNames()) {
             await pumpVintage(
@@ -2265,11 +2374,50 @@ void main() {
               findsOneWidget,
               reason: name,
             );
+            // And the labels under Preview and Hint.
+            expect(find.text('Preview'), findsOneWidget, reason: name);
+            expect(find.text('Hint'), findsOneWidget, reason: name);
             await leaveScreen(tester);
           }
         });
       }
     }
+  });
+
+  // Where the labels under Preview and Hint make way for
+  // the name, the two keys keep their names for a screen
+  // reader (review of 4032c41, D-01).
+  testWidgets('VLN-17 the A23\'s lower half, the longest name: no labels '
+      'under Preview and Hint, the name whole; the keys still read "Preview" '
+      'and "Hint, 3 left"', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpVintage(
+      tester,
+      device: const Device('A23 split 384x428 nav', Size(384, 428), bottom: 48),
+      asset: _named(_longest),
+    );
+    const key = ValueKey<String>('vintage-portrait-name');
+    expect(_whole(tester, key), isTrue);
+    expect(find.text('Preview'), findsNothing);
+    expect(find.text('Hint'), findsNothing);
+    expect(find.bySemanticsLabel('Preview'), findsOneWidget);
+    expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+    expect(liveLayout(tester).labelHeight, 0);
+    // The screen is still all there: the layer that holds
+    // the keys fills the window (a label left out as a
+    // bare box once shrank it to nothing, so nothing was
+    // drawn and no touch landed), and the menu key opens
+    // its box.
+    final layers = find.ancestor(
+      of: find.byKey(const ValueKey('vintage-layer-preview-label')),
+      matching: find.byType(Stack),
+    );
+    expect(tester.getSize(layers.first).height, greaterThan(300));
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await frames(tester, 40);
+    expect(find.text('Back to Home'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   // Upright on a tablet the story grows with the
@@ -2320,7 +2468,8 @@ void main() {
   });
 
   // The review of 5262fa3 (PR205C-03; chat, 25 Dec
-  // 2026, 12:19 PM: "Theo hết gợi ý"): in the story
+  // 2026, 12:19 PM: "Theo hết gợi ý", issue #2
+  // 8052005632, item 4): in the story
   // panel the name followed the system text size only
   // up to 1.35, the story all the way, so at 2.0 every
   // name was drawn at the story's size. Now it follows
@@ -2404,6 +2553,63 @@ void main() {
         }
         expect(broken, lessThanOrEqualTo(most));
       });
+    }
+  });
+
+  // The review of 4032c41 (D-02) found the story panel's
+  // name drawn at 16 to 17 on small screens on their
+  // side. The chat kept it (25 Dec 2026, 2:42 PM: "Ok e"
+  // to "the name goes under 18 only where a word would
+  // break, never under the story text, at every text
+  // size"; issue #2 8055136060, answer 1): here every
+  // name is held to that, one by one.
+  group('VLN-20 the story panel on small screens on their side, every text '
+      'size: under 18 only for a word that would break', () {
+    for (final device in <Device>[
+      const Device('568x320', Size(568, 320)),
+      const Device('533x320 bars', Size(533, 320), top: 24, left: 48),
+      const Device('640x360', Size(640, 360)),
+    ]) {
+      for (final scale in const <double>[1, 1.35, 2]) {
+        testWidgets('VLN-20 ${device.name} at text size $scale: a name under '
+            '18 only where a word of it is too wide at 18, then as large as '
+            'its words allow, never under the story; every name whole', (
+          tester,
+        ) async {
+          var under = 0;
+          for (final name in _allNames()) {
+            await pumpVintage(
+              tester,
+              device: device,
+              asset: _named(name),
+              save: almostSolved(3),
+              textScale: scale,
+            );
+            await placeFirstHome(tester);
+            await settleFinish(tester);
+            _expectStoryNameSize(tester, name);
+            expect(_whole(tester, _storyTitle), isTrue, reason: name);
+            final size = _fontSize(tester, _storyTitle);
+            if (size < 18) {
+              under++;
+              // Smaller only as far as its words ask: at the
+              // next whole size up a word would not fit (the
+              // story's size, where it stops, included).
+              expect(
+                _storyWordsFitAt(tester, name, size.floorToDouble() + 1),
+                isFalse,
+                reason: '$name: at $size, no smaller than its words ask',
+              );
+            }
+            expect(tester.takeException(), isNull, reason: name);
+            await leaveScreen(tester);
+          }
+          // How many go under 18 (568 x 320: 15, 40, 97 at
+          // the three text sizes) is recorded in 17.12; the
+          // rule above, not the count, is what holds.
+          expect(under, lessThan(_allNames().length + 1));
+        });
+      }
     }
   });
 }

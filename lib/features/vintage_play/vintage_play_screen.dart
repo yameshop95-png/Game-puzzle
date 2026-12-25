@@ -1726,6 +1726,19 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 bold: nameBold,
                 scaler: nameScaler,
               ),
+              // The last resort: with no theme line (review
+              // of 5262fa3, PR205C-01), for the labels under
+              // Preview and Hint to make way (review of
+              // 4032c41, D-01).
+              portraitNameBareLeast: (width) => _PortraitName.leastHeight(
+                title: _title,
+                kicker: '',
+                width: width,
+                base: nameStyle,
+                bold: nameBold,
+                scaler: nameScaler,
+                bare: true,
+              ),
               // On its side the name needs a column wide
               // enough for it at 17.
               landscapeNameWidth: (height) =>
@@ -2244,6 +2257,22 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     VintagePalette palette,
     double alpha,
   ) {
+    // No room for the label (the smallest windows, where
+    // the name takes it): the key keeps its name for a
+    // screen reader all the same. Still placed, with no
+    // size: a box left unplaced in the layer would make
+    // the layer itself that size, and nothing on the
+    // screen would be drawn or take a touch.
+    if (layout.labelHeight <= 0) {
+      return Positioned(
+        key: ValueKey('vintage-layer-$slot-label'),
+        left: centre.dx,
+        top: layout.labelTop,
+        width: 0,
+        height: 0,
+        child: const SizedBox.shrink(),
+      );
+    }
     return Positioned(
       key: ValueKey('vintage-layer-$slot-label'),
       left: centre.dx - layout.controlWidth / 2,
@@ -2910,7 +2939,8 @@ class _LandscapeName extends StatelessWidget {
         // rule, theme and pieces under it go, and the name
         // takes the whole column (review of 5262fa3,
         // PR205C-01; chat, 25 Dec 2026, 12:19 PM: "Theo
-        // hết gợi ý"). A word still too wide for the
+        // hết gợi ý", recorded on issue #2 in 8052005632,
+        // item 2, option (a)). A word still too wide for the
         // column at the least size then breaks inside
         // itself: the name never reads under 17 and is
         // never cut (in a split window the column can be
@@ -3098,7 +3128,9 @@ class _PortraitName extends StatelessWidget {
 
   /// How tall the name and the line under it are at
   /// [size], the name on as many lines as it needs (or
-  /// at most [maxLines]).
+  /// at most [maxLines]). With [bare], the name alone,
+  /// its lines closed up: the last resort of a name
+  /// short of room (see [_titleStyle]).
   static double _blockHeight({
     required String title,
     required String kicker,
@@ -3158,11 +3190,14 @@ class _PortraitName extends StatelessWidget {
   }
 
   /// The height the name area needs at the least: the
-  /// whole name at its least size (17 at the usual
+  /// whole name at its least size (17 as drawn, at any
   /// text size) and the line under it (the room
   /// below may go: the name is still whole without
   /// it). The layout lets the board give way when the
-  /// room above it is less.
+  /// room above it is less. With [bare], the name
+  /// alone, without the theme line: the layout asks
+  /// this to decide whether the labels under Preview
+  /// and Hint must make way too.
   static double leastHeight({
     required String title,
     required String kicker,
@@ -3244,7 +3279,11 @@ class _PortraitName extends StatelessWidget {
         // small as it may be: the theme line goes, and so
         // does the room kept above and below, so that the
         // whole name shows (review of 5262fa3, PR205C-01;
-        // chat, 25 Dec 2026, 12:19 PM: "Theo hết gợi ý").
+        // chat, 25 Dec 2026, 12:19 PM: "Theo hết gợi ý",
+        // recorded on issue #2 in 8052005632, item 2,
+        // option (a)). Still short even so, the labels
+        // under Preview and Hint go too (see
+        // [vintageLayoutFor]'s portraitNameBareLeast).
         var bare = false;
         if (!fits) {
           bare = true;

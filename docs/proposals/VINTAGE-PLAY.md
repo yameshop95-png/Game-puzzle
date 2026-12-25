@@ -205,8 +205,8 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| F1 | "Sound" là một dòng trong menu; bấm thì mở đúng tờ Sound hiện có. | Sound là một action riêng trên AppBar. | MENU-1 (MENU-1.md:463–467); PLAY-1 §2.20(A) (PLAY-1.md:359) |
-| F2 | Menu có "Back to themes" và "Restart" (hỏi lại "Start this puzzle again?"). | Không có menu Pause/Restart/Quit trong ván. | MENU-1 (MENU-1.md:647) |
+| F1 | Từ đợt 13: một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart. Hộp mở ra có bốn dòng "Back to Home", "Keep Playing", "Restart", "Settings"; Sound nằm trong Settings của hộp, cùng Theme và Keep screen on. Màn hoàn thành không có nút trên. (*Đợt 16 sửa dòng này: trước đây còn tả "Sound" là một dòng của menu cũ.*) | Sound là một action riêng trên AppBar. | MENU-1 (MENU-1.md:463–467); PLAY-1 §2.20(A) (PLAY-1.md:359) |
+| F2 | "Restart" trong hộp hỏi lại "Start this puzzle again?" với "Keep Playing" và "Restart"; "Back to Home" rời ván, ván vẫn lưu. (*Đợt 16 sửa: trước đây ghi "Back to themes".*) Lời chat 24/12 và 25/12 12:19 trưa (ghi nhận ở issue #2 `8051988238`). | Không có menu Pause/Restart/Quit trong ván. | MENU-1 (MENU-1.md:647) |
 
 ### G. Gợi ý
 
@@ -221,7 +221,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
 | H1 | Sàn chạm 48dp cho mọi nút. | 56dp cho điều khiển; sàn 48 cho nút phụ mới là đề xuất chờ Paul. | thresholds.yaml:15 |
-| H2 | Chữ phần khung (nhãn nút, tên tranh, đầu khung truyện, 3 nút, dòng thời gian) ngừng lớn ở 1,35×. Truyện theo đủ cỡ chữ của máy. | Không kẹp cỡ chữ. | PLAY-1 §2.15(E), §2.20(E) (PLAY-1.md:264, 367); thresholds.yaml:18 |
+| H2 | Chữ phần khung (nhãn nút, tên tranh ở màn chơi, dòng số mảnh trong khung truyện, Skip, 3 nút, dòng thời gian) ngừng lớn ở 1,35×; tên ở màn chơi không bao giờ hiện ra dưới 17. Truyện, và từ đợt 15 cả tên trong khung truyện, theo đủ cỡ chữ của máy; tên trong khung truyện chỉ nhỏ dưới 18 khi một chữ sẽ bị gãy, không nhỏ hơn chữ truyện (mục 17.11, 17.12). (*Đợt 16 sửa: trước đây ghi cả đầu khung truyện ngừng ở 1,35.*) | Không kẹp cỡ chữ. | PLAY-1 §2.15(E), §2.20(E) (PLAY-1.md:264, 367); thresholds.yaml:18 |
 
 Ở cỡ chữ 2,0× trên màn 320dp không có chỗ tràn (đã thử cả dọc và ngang).
 
@@ -1594,7 +1594,7 @@ dp, trước (head `5bc1fc4`) → sau:
 
 1. **Một nút menu ở màn chơi** thay nút lùi và Restart: lệch PLAY-1 §2.20 và erratum nháp `8009080238`. Lời chat 24/12/2026
    10:28 sáng (bản nháp) và 11:27 sáng; Paul chưa ghi nhận. *Đợt 15: người dùng giữ menu 3 gạch ("Theo hết gợi ý", 25/12
-   12:19 trưa, trả lời câu 1 của bản soát `8051838967`).*
+   12:19 trưa, trả lời câu 1 của bản soát `8051838967`; điều phối ghi nhận ở issue #2 `8051988238` và `8052005632`).*
 2. **Màn hoàn thành không có thanh trên:** cùng nguồn; Paul chưa ghi nhận.
 3. **Tên trong khung truyện tối thiểu 18** và lớn theo chữ truyện khi chữ máy quá 1,35: theo câu 12:01 và "Ok nhé" 12:26.
    Chỗ lệch "tên dưới 17" của đợt 12 (mục 16.3 điểm 3) không còn.
@@ -1605,11 +1605,14 @@ dp, trước (head `5bc1fc4`) → sau:
    phải); số 12 là em chọn.
 6. **Máy tính bảng lớn cầm dọc:** chữ truyện 21, khung truyện 40% chiều cao: theo câu 7:28 tối "Làm cả hai". Cỡ tên 26 và
    22 là phòng Duet chọn cho khớp trang nháp PR #208, không phải lời anh. *Đợt 15: người dùng giữ chữ 21 và tên 26/22
-   ("Theo hết gợi ý", 25/12 12:19 trưa). Nói rõ hơn: chữ truyện khi cầm dọc lớn theo bề ngang khung ở mọi cửa sổ có cạnh
+   ("Theo hết gợi ý", 25/12 12:19 trưa; ghi nhận `8052005632` mục 3, tỉ lệ ở `8052178511`, bảng cầm dọc ở `8052304288`).
+   Đợt 16: khung truyện 40% chiều cao khi cầm dọc cũng được giữ (25/12 2:42 chiều "Ok e", ghi nhận `8055136060` câu 2).
+   Nói rõ hơn: chữ truyện khi cầm dọc lớn theo bề ngang khung ở mọi cửa sổ có cạnh
    ngắn từ 600, không riêng máy tính bảng lớn (bảng ở mục 17.11); khung 40% chỉ ở máy tính bảng lớn.*
 7. **Máy tính bảng lớn cầm ngang:** chữ truyện 21: theo câu 10:40 tối "21 cho tablet lớn". Tên 26 và 22, khung truyện chạy
    hết chiều cao an toàn và luật máy nào là máy tính bảng lớn (mục 17.8) là phòng Duet và em chọn, không phải lời anh.
-   *Đợt 15: người dùng giữ như vậy ("Theo hết gợi ý", 25/12 12:19 trưa); mốc 700 và 1000 dp vẫn là phòng Duet chọn.*
+   *Đợt 15: người dùng giữ như vậy ("Theo hết gợi ý", 25/12 12:19 trưa; ghi nhận `8052005632`); mốc 700 và 1000 dp vẫn là
+   phòng Duet chọn. Đợt 16: khung truyện cao hết màn khi cầm ngang được giữ (`8055136060` câu 2).*
 8. **Menu trong ván trái cả MENU-1 §3** ("Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở bước này",
    MENU-1.md:647), ngoài PLAY-1 §2.20 và erratum nháp `8009080238`. Thứ tự "Keep Playing" rồi "Restart" trong câu hỏi là
    em chọn (lời chat không nói); ở `5bc1fc4` "Keep playing" cũng đứng trước.
@@ -1878,7 +1881,9 @@ Nguồn: bản soát `8051838967` của phòng Game design (CHỈNH, 10 mục PR
 test). Lời chat 25/12/2026 12:19 trưa "Theo hết gợi ý", trả lời năm gợi ý của phiên điều phối: giữ menu 3 gạch; máy tính
 bảng lớn giữ chữ truyện 21, tên 26 và 22; màn rất nhỏ bỏ dòng chủ đề để tên hiện đủ; ở chữ máy lớn nhất tên trong khung
 truyện to theo chữ máy, chỉ thu khi có chữ bị gãy; tên dài là tên hơn hai dòng ở 21, thu tới 18, mọi máy như nhau. Lời
-chat, chưa phải §0. Mọi số dưới đây đo bằng phông thật của game trong test, cả 125 tên.
+chat, chưa phải §0; điều phối ghi nhận ở issue #2: `8051988238` (menu), `8052005632` (năm câu trả lời), `8052178511`
+(cách hiểu, tỉ lệ máy tính bảng, luật dấu gạch dài, space_1_16 giữ 21), `8052304288` (công thức và bảng cầm dọc). Mọi số
+dưới đây đo bằng phông thật của game trong test, cả 125 tên.
 
 | Mục | Đợt 15 |
 |---|---|
@@ -1914,9 +1919,12 @@ mọi dòng bàn còn ít nhất 40%):
 - Ở cửa sổ chia đôi, bàn chỉ còn 12 tới 36 dp (sàn 40% của một bàn vốn đã nhỏ); cột tên ngang chỉ 89 tới 115 dp, nên vài
   chữ Latin dài gãy trong chữ (ví dụ "(Minob / ugawa"). Ở 384 × 380 có thanh 27 (cao dùng được 353, nên xếp ngang), hai tên
   Hokusai dài nhất cần 306 dp ở cỡ 17 trong cột cao 275: hai tên đó còn 16 (chữ 1) và 16,2 hiện ra (chữ 1,35). Không cắt.
-- Dòng chủ đề chỉ bỏ ở 533 × 320 có thanh (2 tên). 360 × 640, 390 × 844, 412 × 915, 320 × 533, 320 × 568, 640 × 360,
-  720 × 360, 568 × 320, 768 × 1024, 852 × 883, ở chữ 1 và 1,35: không tên nào mất dòng chủ đề. A23 dọc, dọc có thanh và
-  ngang: không tên nào (VLN-17).
+- *Đợt 16 sửa câu này (bản soát `8054849581`, D-05): trước đây ghi dòng chủ đề chỉ bỏ ở 533 × 320 có thanh (2 tên), sai.*
+  Đếm lại bằng test, cả 125 tên, chữ máy 1 · 1,35 · 2: 533 × 320 có thanh 2 · 2 · 2; 568 × 320 có thanh 1 · 2 · 2; A23 chia
+  đôi dọc 384 × 428 không thanh: 2 · 2 · 2, có thanh 27: 2 · 3 · 3; A23 chia đôi ngang 424 × 384 có thanh (24, 16):
+  27 · 27 · 27, 400 × 384 có thanh 24: 34 · 34 · 34, 392 × 360: 43 · 43 · 43; 384 × 380 có thanh 27: 50 · 51 · 51. 360 × 640, 390 × 844,
+  412 × 915, 320 × 533, 320 × 568 và 320 × 569 có thanh, 640 × 360, 720 × 360, 568 × 320, 768 × 1024, 852 × 883: không tên
+  nào. A23 dọc, dọc có thanh và ngang: không tên nào (VLN-17). Các cửa sổ chia đôi khác ở mục 17.12.
 - So với `5262fa39` trên 33 cửa sổ, 3 cỡ chữ: không tên nào nhỏ đi, không bàn nào nhỏ đi. A23 dọc (384 × 729 và 384 × 856
   có thanh): giống hệt ở cả ba cỡ chữ.
 
@@ -1968,3 +1976,88 @@ nay kiểm dòng đó đúng từng chữ.
 **Chưa kiểm được:** máy thật (A23, chữ máy to, chia đôi màn); cỡ cửa sổ chia đôi của A23 là em ước theo thanh hệ thống, chưa
 đo trên máy; phóng chữ phi tuyến của Android 14; chữ đậm của máy ở chữ 2 trong khung truyện. Dòng "LANDSCAPES · 16 PIEC…"
 ở 320 × 533 chữ 1,35 bị cắt ở dòng chủ đề (không phải tên), có từ trước; chưa sửa vì không trong 10 mục.
+
+### 17.12 Đợt 16 (25/12/2026): sửa theo bản soát `8054849581` (head `4032c411`, 11 điểm)
+
+Nguồn: bản soát `8054849581` của phòng Game design (CHỈNH, 11 điểm D-01 tới D-11). Lời chat 25/12/2026 2:42 chiều "Ok e",
+trả lời ba câu của bản soát qua phiên điều phối; điều phối ghi nhận ở issue #2 `8055136060`: (1) tên trong khung truyện
+chỉ xuống dưới 18 khi có chữ bị gãy, không bao giờ nhỏ hơn chữ truyện, ở mọi cỡ chữ máy, giữ như code; (2) máy tính bảng
+lớn giữ như code; (3) cửa sổ chia đôi: tên phải đủ, cả hai nửa của A23, chỉ miễn khi bàn nhỏ tới mức không chơi được, và
+phòng build ghi rõ số đo cửa sổ được miễn. Lời chat, chưa phải §0. Mọi số dưới đây đo bằng phông thật của game trong test,
+cả 125 tên, chữ máy 1 · 1,35 · 2.
+
+| Điểm | Đợt 16 |
+|---|---|
+| D-01 (cao) nửa dưới A23 và 360 × 800 chia đôi cắt tên | Đã sửa nửa dưới A23. Gốc lỗi: ở 384 × 428 có thanh dưới 48 bàn đã ở sàn 40%, dòng chủ đề đã bỏ, khe đã còn 2, mà hai tên Hokusai dài nhất (`landscapes_1_10`, `landscapes_1_13`) vẫn cần khoảng 85 dp trong chỗ khoảng 78. Chỗ duy nhất còn lại mà không làm bàn nhỏ dưới sàn là hàng nhãn "Preview" và "Hint" (19 dp ở chữ 1). Nay, chỉ ở màn dọc và chỉ khi tên trơn vẫn không vừa, hàng nhãn nhường chỗ cho tên; bàn giữ nguyên cỡ; hai nút vẫn có tên cho máy đọc màn hình ("Preview", "Hint, 3 left"). Cách soát viên gợi ý (thêm cửa sổ vào VLN-17, chọn key theo `device.landscape`, bỏ hàng nhãn) đúng gốc: key phải theo cả cửa sổ vì layout chọn dọc hay ngang theo cả cửa sổ; nửa dưới A23 có vùng an toàn 384 × 380 (rộng hơn cao) nhưng vẫn xếp dọc. 360 × 800 chia đôi: được miễn, bàn không tên chỉ 0 tới 15 dp (bảng dưới). |
+| D-02 (cao) tên khung truyện 16 tới 17 ở màn nhỏ cầm ngang | Giữ như code (`8055136060` câu 1). Thêm VLN-20: cả 125 tên ở 568 × 320, 533 × 320 có thanh và 640 × 360, ba cỡ chữ; tên dưới 18 chỉ khi một chữ của nó rộng quá dòng ở 18, rồi lớn nhất mà mọi chữ còn nguyên, không nhỏ hơn chữ truyện. |
+| D-03 space_1_16 | Thêm ca vào VLN-16: "The Celestial Globe—Southern Hemisphere" trên A23 ngang ở 21, đủ chữ. |
+| D-04 bảng mục 3 | Sửa dòng F1, F2 (menu 3 gạch, hộp bốn dòng, Sound trong Settings), H2 (tên khung truyện theo đủ cỡ chữ máy). |
+| D-05 số tên mất dòng chủ đề | Sửa câu ở mục 17.11 bằng số đếm lại; các cửa sổ chia đôi khác ở bảng dưới. |
+| D-06 mô tả PR | Sửa câu "luôn đủ chữ" và câu dẫn VLN-17 cho 400 × 384 (nay VLN-17 có cửa sổ này). |
+| D-07, D-10 | Việc của phòng build; đợt này không đổi `ci.yml` hay tài liệu phát hành. |
+| D-08 nguồn | Code, test và tài liệu dẫn thêm các ghi nhận `8051988238`, `8052005632`, `8052178511`, `8052304288` và `8055136060` bên cạnh lời chat. |
+| D-09 chú thích, tham số `bare` | Sửa chú thích của `_blockHeight`, `leastHeight` (cỡ nhỏ nhất là 17 nhìn thấy ở mọi cỡ chữ máy, và nghĩa của `bare`), của `labelHeight` và `vintageLayoutFor`. |
+| D-11 tên model trong commit | Commit đợt này không có dòng ghi tên model. Commit `4032c411` đã đẩy thì để nguyên (không viết lại lịch sử). |
+
+**Cửa sổ chia đôi và cửa sổ nhỏ** (số tên bị cắt / số tên hiện ra dưới 17, chữ máy 1 · 1,35 · 2; `4032c411` → đợt 16;
+"bàn không tên" là cạnh bàn nếu không có tên, ở chữ 1; "nhãn" là số tên mà hàng nhãn nhường chỗ):
+
+| Cửa sổ | `4032c411` | Đợt 16 | Bàn không tên | Nhãn | Mất dòng chủ đề |
+|---|---|---|---|---|---|
+| A23 nửa trên, dọc 384 × 428 không thanh | 0 / 0 | 0 / 0 | 49 dp | 0 | 2 · 2 · 2 |
+| A23 nửa trên, dọc 384 × 428 có thanh 27 | 0 / 0 | 0 / 0 | 32 dp | 0 | 2 · 3 · 3 |
+| A23 nửa dưới, dọc 384 × 428 có thanh dưới 48 | 2 · 2 · 2 / 0 | 0 / 0 | 11 dp | 2 · 2 · 2 | 3 · 16 · 16 |
+| A23 chia đôi ngang 424 × 384 có thanh (24, 16) | 0 / 0 | 0 / 0 | 85 dp | 0 | 27 |
+| A23 chia đôi ngang 428 × 384 | 0 / 0 | 0 / 0 | 89 dp | 0 | 25 |
+| A23 chia đôi ngang 400 × 384 có thanh 24 | 0 / 0 | 0 / 0 | 61 dp | 0 | 34 |
+| A23 chia đôi ngang 392 × 360 | 0 / 0 | 0 / 0 | 53 dp | 0 | 43 |
+| 390 × 844 chia đôi, 390 × 422 thanh trên 24 | 0 / 0 | 0 / 0 | 28 dp | 0 | 3 |
+| 390 × 844 chia đôi, 390 × 422 thanh dưới 34 | 2 · 2 · 2 / 0 | 0 / 0 | 18 dp | 2 · 2 · 2 | 3 |
+| 393 × 852 chia đôi, 393 × 426 thanh trên 24 hoặc dưới 24 | 0 / 0 | 0 / 0 | 30 dp | 0 | 3 |
+| 412 × 915 chia đôi, 412 × 457 thanh trên 24 hoặc dưới 48 | 0 / 0 | 0 / 0 | 55 và 31 dp | 0 | 2 |
+| 412 × 915 chia đôi ngang 457 × 412 có thanh (24, 16) | 0 / 0 | 0 / 0 | 118 dp | 0 | 14 |
+| 433 × 412 có thanh 24 | 0 / 0 | 0 / 0 | 94 dp | 0 | 19 · 21 · 21 |
+| 426 × 393 có thanh (24, 16) | 0 / 0 | 0 / 0 | 87 dp | 0 | 25 |
+| **Miễn:** 360 × 800 chia đôi, 360 × 400 thanh trên 24 | 2 · 2 · 2 / 0 | 2 · 0 · 0 / 0 | 15 dp (9 ở chữ 1,35) | 2 · 2 · 2 | 3 |
+| **Miễn:** 360 × 800 chia đôi, 360 × 400 thanh dưới 48 | 3 · 3 · 3 / 0 | 3 · 3 · 3 / 0 | 0 dp | 0 | 66 |
+| **Miễn:** 360 × 780 chia đôi, 360 × 390 thanh trên 24 | 2 · 3 · 3 / 0 | 2 · 3 · 3 / 0 | 5 dp (0 ở chữ 1,35) | 2 · 0 · 0 | 3 · 66 · 66 |
+| **Miễn:** 360 × 780 chia đôi, 360 × 390 thanh dưới 48 | 3 · 3 · 3 / 0 | 3 · 3 · 3 / 0 | 0 dp | 0 | 66 |
+| **Miễn:** 800 × 360 chia đôi ngang, 400 × 360 có thanh (24, 16) | 0 / 1 · 1 · 1 | 0 / 1 · 1 · 1 (16 ở chữ 1) | 61 dp | 0 | 34 |
+| **Miễn:** 376 × 360 có thanh 24 | 0 · 2 · 2 / 2 · 0 · 0 | 0 · 2 · 2 / 2 · 0 · 0 (15 ở chữ 1) | 37 dp | 0 | 64 |
+| **Miễn:** 384 × 380 có thanh 27 (cửa sổ em tự đặt) | 0 / 2 · 2 · 2 | 0 / 2 · 2 · 2 (16 và 16,2) | 45 dp | 0 | 50 · 51 · 51 |
+
+- **Mốc "không chơi được" là em đặt**, vì lời chat và ghi nhận không cho số: bàn không tên dưới 72 dp (1,5 lần sàn chạm
+  48 dp của màn: ở bàn 3 × 3 mỗi ô chưa tới nửa sàn chạm). Soát viên từng đề nghị 11 dp; đó là số của soát viên. Bảy cửa
+  sổ được miễn ở trên đều có bàn không tên từ 0 tới 61 dp. Anh hoặc Paul đổi mốc thì chỉ cần đổi một hằng trong VLN-17.
+- **Điều anh nên biết:** ở cửa sổ chia đôi cầm dọc, kể cả hai nửa A23, bàn chỉ còn 5 tới 55 dp, nhỏ tới mức khó chơi dù tên
+  đủ. Tên đủ là theo lời chat; game có nên chơi được ở cửa sổ chia đôi dọc hay không là việc thiết kế, em không tự đổi.
+- Không cửa sổ nào ở trên có bàn nhỏ đi so với `4032c411`. So 30 cửa sổ có số đo ở cả hai bản (A23 dọc, dọc có thanh,
+  ngang, điện thoại, máy tính bảng, cửa sổ nhỏ), ba cỡ chữ: không tên nào nhỏ đi, không bàn nào nhỏ đi; A23 toàn màn
+  giống hệt. Hàng nhãn chỉ nhường ở 4 cửa sổ trên, đều cho đúng hai tên Hokusai.
+
+**Khung truyện ở màn nhỏ cầm ngang** (số tên dưới 18, tính theo cỡ trước khi nhân chữ máy; VLN-20): 568 × 320: 15 · 40 · 97;
+533 × 320 có thanh: 40 · 88 · 120; 640 × 360: 0 · 19 · 71. Ở chữ 1,35 và 2 tên hiện ra vẫn lớn theo chữ máy, không nhỏ hơn
+chữ truyện. Mỗi tên dưới 18 đều có một chữ rộng quá dòng ở cỡ lớn hơn một bậc.
+
+**Máy tính bảng lớn:** giữ như code (`8055136060` câu 2): cầm dọc khung truyện 40% chiều cao, chữ truyện 21, tên 26 và 22;
+cầm ngang khung cao hết vùng an toàn. Không đổi code.
+
+**Test đợt 16** (do chính phiên viết code viết và khoá, không độc lập, cần code owner duyệt): VLN-17 nay 27 cửa sổ × 3 cỡ
+chữ (thêm nửa dưới A23, 400 × 384, các cửa sổ chia đôi hay gặp và 7 cửa sổ được miễn), key theo `device.landscape`; ở cửa
+sổ được miễn, tên chưa đủ chỉ được khi bàn không tên dưới mốc; hàng nhãn chỉ nhường ở nửa dưới A23 và 390 × 422 thanh dưới,
+tối đa 2 tên, và lớp nút vẫn phủ cửa sổ; ở A23 toàn màn hàng nhãn luôn còn. Một ca mới: nửa dưới A23, tên dài nhất, không
+nhãn, tên đủ, hai nút vẫn có tên cho máy đọc màn hình, nút menu vẫn mở hộp. VLN-16 thêm ca space_1_16. VLN-20 (9 ca). Không đổi test có từ trước PR.
+
+Cố ý làm hỏng code, mỗi lần một chỗ: không bao giờ bỏ hàng nhãn (7 ca đỏ); bỏ hàng nhãn ngay khi khe đã khít (đỏ ở các cửa
+sổ nhỏ); xoá tên "Preview" cho máy đọc màn hình (đỏ); cho tên ngang lên 4 dòng (space_1_16 ra 25, đỏ); cho tên khung truyện
+nhỏ hơn mức chữ cần (đỏ 8 trên 9 ca VLN-20; ca còn lại không có tên nào dưới 18). Cả 5 làm test đỏ, cùng lỗi lớp nút ở dưới (6). Một lần thử không
+làm đỏ: bỏ việc tách ở dấu gạch dài vẫn để space_1_16 ở 21, vì ở A23 ngang chữ "Globe—Southern" vẫn vừa ở 21; ca này giữ
+cỡ, không kiểm việc tách.
+
+**Lỗi chính em gây ra rồi tự bắt được trong đợt:** bản đầu của bước bỏ nhãn để lại một ô rỗng không đặt chỗ trong lớp chứa
+các nút. Lớp đó co về đúng cỡ ô ấy, nên ở bốn cửa sổ mà nhãn nhường chỗ cả màn chơi trống trơn, không vẽ gì và không nhận
+chạm, dù test đo vị trí vẫn đạt. Bắt được nhờ soi ảnh; đã sửa trước khi đẩy (ô ấy nay được đặt chỗ, cỡ 0). Test mới kiểm
+lớp nút vẫn phủ cả cửa sổ và nút menu vẫn mở hộp; trên code lỗi, test này đỏ (lớp cao 0).
+
+**Chưa kiểm được:** máy thật (A23 chia đôi, cả hai nửa; chữ máy to); cỡ cửa sổ chia đôi là em ước theo thanh hệ thống, chưa
+đo trên máy; trình đọc màn hình thật (TalkBack) với hai nút không nhãn.
