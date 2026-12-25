@@ -2,7 +2,8 @@
 
 **Trạng thái:** bản nháp để Paul soát. James đã duyệt bản vẽ chốt ngày 22/12/2026 và yêu cầu dựng
 đúng bản vẽ đó bằng Flutter cho Android, kể cả ở những chỗ bản vẽ lệch contract PLAY-1, rồi kê mọi
-chỗ lệch để Paul quyết. File này là danh sách đó. Không contract nào bị sửa.
+chỗ lệch để Paul quyết. File này là danh sách đó. Các commit của phòng Duet không sửa contract nào. Hai erratum ở đầu
+PLAY-1 và MENU-1 là commit `fbabf61` của phòng build (D-07), còn chờ soát và chờ §0 của Paul.
 
 Code nằm sau một công tắc, **mặc định tắt**. Không bật thì app, các test đã khoá và bản build CI
 chạy y như trước.
@@ -46,14 +47,17 @@ dùng chưa lưu được ở PR này vì cần một lần đổi schema chung 
 **Đợt 9 (23/12/2026):** thanh trên mới thay nút menu: nút lùi và nút Restart; Restart mở một bảng nhỏ chỉ có
 "Play again" và "Settings". Đây là lời chat, chưa phải §0; lệch PLAY-1 §2.20 và bản vẽ chốt của James nên cần
 Paul xác nhận và một erratum trước khi gộp. Chi tiết, ảnh và các chỗ lệch ở **mục 13**; mục 13 thay các dòng A1
-(phần menu), E3, F1 và F2 ở bảng mục 3.
+(phần menu), E3, F1 và F2 ở bảng mục 3. *Đợt 13 thay thanh trên này bằng một nút menu 3 gạch (xem dưới); các dòng A1, E3, F1
+và F2 ở bảng mục 3 nay tả menu đó, không còn tả thanh của đợt 9.*
 
 **Đợt 10 (23/12/2026):** bảng hai dòng của đợt 9 nay là một hộp, giống hộp đã chọn cho PR #208: câu "Start this
 puzzle again?", rồi "Keep playing", "Restart", "Settings", ở cả dọc, ngang, sáng, tối. Cùng đợt: sửa các điểm của bản
 soát `7985895324` không cần Paul quyết, và dựng bốn gợi ý mà người dùng nhận bằng "Theo hết gợi ý" (tai mảnh theo
 PLAY-1 §2.5, khay đang trôi sau mũi tên, chờ ảnh theo PLAY-1 §2.2, nút sau Skip nhận chạm ngay). Lời chat, chưa phải
 §0; hộp ba dòng có hỏi lại được ghi ở issue #2, comment `8008387645`, và người dùng giữ đúng kiểu này khi được hỏi
-lại (mục 14.1). Chi tiết ở **mục 14**.
+lại (mục 14.1). Chi tiết ở **mục 14**. *Đợt 13 thay hộp này bằng menu 3 gạch bốn dòng; Restart trong menu hỏi lại bằng
+hai dòng "Keep Playing" và "Restart". Người dùng giữ hai dòng đó (chat chính 25/12 10:00 tối, câu 1 của bản soát
+`8063777428`, ghi nhận `8064528592`), thay ghi nhận `8008387645`.*
 
 **Đợt 11 (24/12/2026):** "Settings" trong hộp Restart nay mở phần Settings ngay trong hộp: Sound, Theme, Keep screen
 on và "Done", dùng chung giá trị với Settings ở menu chính ("Dựng cả ba mục"). Cùng đợt, theo ba câu trả lời cho bản
@@ -74,7 +78,8 @@ trên: tranh lên sát thanh trạng thái, theo hình cả bức tranh, rộng 
 cả cột trái. Tên trong khung truyện từ 21 nhỏ dần tới 18, không bao giờ nhỏ hơn chữ truyện; cỡ 15 của đợt 12 bỏ. Huy hiệu ở góc
 khung truyện hở mép trên bằng mép phải. Phần đầu khung truyện (dòng số mảnh, tên, tác giả, huy hiệu) luôn cuộn đi cùng
 truyện, màn dọc và màn ngang, mọi tên ("Cho cuộn theo truyện"; "cuộn lên hết luôn cả ngang dọc"; "Cả tên ngắn tên dài luôn
-cho gọn"). Lời chat, chưa phải §0; lệch PLAY-1 §2.20 và erratum nháp `8009080238`, Paul cần ghi nhận. Chi tiết ở **mục 17**.
+cho gọn"). Lời chat, chưa phải §0; lệch PLAY-1 §2.20. Erratum của phòng build cho menu này (`fbabf61`, thay erratum nháp cũ
+`8009080238`) còn chờ soát và chờ Paul ghi nhận. Chi tiết ở **mục 17**.
 
 **Đợt 14 (25/12/2026):** sửa theo bản soát `8049280784` (head `5bc1fc4d`): màn ngang chữ máy to, màn dọc tranh ngang,
 tài liệu và chú thích. Chi tiết ở **mục 17.10**.
@@ -88,6 +93,11 @@ Hint nhường chỗ cho tên; mốc "bàn không chơi được" 72 dp. Chi ti�
 **Đợt 17 (25/12/2026):** sửa theo bản soát `8058284695` (head `586b21e7`) và bốn câu trả lời trong chat chính (25/12 5:40
 chiều, ghi nhận `8058922266`): bước cuối chạy cả khi bàn đã về 0, tên lấy chỗ trống bên phải và chỗ của tấm nền rỗng, chữ đậm, chữ máy dưới
 1 vẫn hiện từ 17, huy hiệu không sát khay. Lời chat, chưa phải §0. Chi tiết ở **mục 17.13**.
+
+**Đợt 18 (25/12/2026):** sửa theo bản soát `8063777428` (head `996fe3b9`) và ba câu trả lời trong chat chính (25/12 10:00
+tối, ghi nhận `8064528592`): màn ngang, tên dài lấy chỗ của khe quanh bàn trước khi nhỏ đi, và mức cuối của tên là 14 nhìn
+thấy ở mọi cỡ chữ; cửa sổ chiếm một phần ba màn hình trở xuống được miễn; bàn bằng 0 thì không vẽ tấm nền rỗng; tên không
+chạm hàng nút; tài liệu và chú thích. Lời chat, chưa phải §0. Chi tiết ở **mục 17.14**.
 
 ## 1. Thử
 
@@ -147,7 +157,8 @@ tự mảnh trong khay của ván mới giờ theo màu nên khác ảnh, và �
 
 File: `lib/features/vintage_play/` (14 file, tính tới đợt 12) và `lib/theme/vintage_palette.dart`. `lib/app.dart` chỉ
 thêm nhánh rẽ sau công tắc (+232 dòng tính tới đợt 12, không xoá dòng nào). Màn chơi và màn hoàn thành hiện tại,
-engine, save (schema 2), contract, `config/`, `content/`, `ci.yml` không đổi. Đợt 2 thêm 12 file
+engine, save (schema 2), `config/` và `content/` không đổi; contract và `ci.yml` cũng không đổi trong các commit của phòng Duet
+(phòng build đổi ở `fbabf61` và `996fe3b`, xem mục 17.13). Đợt 2 thêm 12 file
 test mới trong `test/features/vintage_play/` và 12 dòng mới trong `harness/tests.lock`; không file
 test cũ nào và không dòng khoá cũ nào bị sửa (xem mục 7.1 về việc ai viết và ai khoá).
 
@@ -159,10 +170,10 @@ Mỗi dòng: bản chốt (code PR này) làm gì → contract nói gì (nguồn
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| A1 | Không có AppBar. Menu là một nút tròn riêng (ngang 48dp, dọc vẽ 40dp chạm 48dp); tên tranh là khối chữ riêng. | Giữ AppBar; không thêm chrome mới ngoài hàng nút §2.20. | PLAY-1 §0.2(b), §2.11, §2.15(E), §3 (PLAY-1.md:57, 169, 264, 379) |
-| A2 | Ngang: Preview / huy hiệu / Hint nằm ở cột phải, ngay trên khay. | Mọi bề mặt ngang: cụm này nằm trong AppBar. | PLAY-1 §2.20(A), (F) (PLAY-1.md:359, 369) |
-| A3 | Huy hiệu 64dp, màu đồng riêng. Preview và Hint là nút tròn 48dp với hình vẽ riêng (con mắt, cây nến); Hint ghi "Hint" kèm chấm số lượt. | Huy hiệu 42dp, chỉ dùng màu token; icon `Icons.visibility_outlined` và `lightbulb_outline`; nhãn "Hint · x". | PLAY-1 §2.20(D) (PLAY-1.md:365) |
-| A4 | Chữ "pieces" trong huy hiệu và "Time played" là chữ nghiêng giả lập (phông Fraunces đóng gói không có bản nghiêng). | Cấm nghiêng giả cho chữ huy hiệu. | PLAY-1 §2.20(G) (PLAY-1.md:371) |
+| A1 | Không có AppBar. Menu là một nút tròn riêng (ngang 48dp, dọc vẽ 40dp chạm 48dp); tên tranh là khối chữ riêng. | Giữ AppBar; không thêm chrome mới ngoài hàng nút §2.20. | PLAY-1 §0.2(b), §2.11, §2.15(E), §3 |
+| A2 | Ngang: Preview / huy hiệu / Hint nằm ở cột phải, ngay trên khay. | Mọi bề mặt ngang: cụm này nằm trong AppBar. | PLAY-1 §2.20(A), (F) |
+| A3 | Huy hiệu 64dp, màu đồng riêng. Preview và Hint là nút tròn 48dp với hình vẽ riêng (con mắt, cây nến); Hint ghi "Hint" kèm chấm số lượt. | Huy hiệu 42dp, chỉ dùng màu token; icon `Icons.visibility_outlined` và `lightbulb_outline`; nhãn "Hint · x". | PLAY-1 §2.20(D) |
+| A4 | Chữ "pieces" trong huy hiệu và "Time played" là chữ nghiêng giả lập (phông Fraunces đóng gói không có bản nghiêng). | Cấm nghiêng giả cho chữ huy hiệu. | PLAY-1 §2.20(G) |
 | A5 | Bảng màu riêng `VintagePalette` trong `lib/theme/` (kem, gỗ, đồng, ngà). | Một `ThemeExtension` `PaperFoxTokens` chứa mọi màu của app. | UI-1 D1 (UI-1.md:27) |
 | A6 | Hình học riêng trong `vintage_layout.dart`. | Một nguồn hình học cho màn chơi. | LAND-1 I4 |
 
@@ -170,12 +181,12 @@ Mỗi dòng: bản chốt (code PR này) làm gì → contract nói gì (nguồn
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| B1 | Ngang, mọi tranh: khay 2 cột rộng khoảng 1/4 màn (211–340dp), cuộn dọc bằng vuốt và bằng hai dải mũi tên ▲ ▼. Đợt 2: luật cử chỉ 12dp/18dp của thanh dọc (§2.12) được dùng cho cả khay ngang này, đổi trục. | Ngang không phải panorama: khay lưới hiện đủ mảnh, không cuộn. Panorama: khay B 2 cột lật trang bằng ▲/▼ 64×48, không cuộn bằng cử chỉ, không thanh cuộn. | PLAY-1 §2.1, §2.11, §2.12, §2.13(B) (PLAY-1.md:107, 165, 173, 175, 185, 211) |
-| B2 | Khay gỗ nâu có viền trong màu kem và bóng đổ. | Lòng khay phẳng `#5A3F2A` / `#4A3222`, không viền kem. | PLAY-1 §2.19 (PLAY-1.md:318–327) |
-| B3 | Dọc: một hàng 3 mảnh, thân mảnh theo bề rộng màn (48–120dp); phím ◀ ▶ vẽ 52×38 (chạm ≥48); thanh cuộn màu đồng. | Cỡ mảnh theo luật nền/nới §2.17; nút ◀ ▶ ≥64×48; rãnh và cục trượt giữ `progressTrack` / `progressFill`. | PLAY-1 §2.12, §2.17, §2.19 (PLAY-1.md:195, 282, 323) |
-| B4 | Đợt 2: ván mới gom màu theo đúng công thức §2.13(A); tranh `a1p1` 3×3 ra đúng dãy ghim trong contract. | **Khớp** (đợt 1 còn xáo ngẫu nhiên). | PLAY-1 §2.13(A) (PLAY-1.md:209) |
-| B5 | Đợt 2: dính theo ô chứa tâm mảnh, bỏ dung sai; lift động L48; cỡ mảnh khi kéo 1,0–1,5× ô; kéo thẳng từ khay. | **Khớp** (đợt 1 còn dùng `Board.snapTarget` và nhấn giữ). | PLAY-1 §2.6 (PLAY-1.md:140–143) |
-| B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. Đợt 4: mảnh dồn chỗ trượt 260 ms, giảm tốc dần (phần này **khớp**; đợt 1–3 dồn chỗ ngay). | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 (PLAY-1.md:193, 195) |
+| B1 | Ngang, mọi tranh: khay 2 cột rộng khoảng 1/4 màn (211–340dp), cuộn dọc bằng vuốt và bằng hai dải mũi tên ▲ ▼. Đợt 2: luật cử chỉ 12dp/18dp của thanh dọc (§2.12) được dùng cho cả khay ngang này, đổi trục. | Ngang không phải panorama: khay lưới hiện đủ mảnh, không cuộn. Panorama: khay B 2 cột lật trang bằng ▲/▼ 64×48, không cuộn bằng cử chỉ, không thanh cuộn. | PLAY-1 §2.1, §2.11, §2.12, §2.13(B) |
+| B2 | Khay gỗ nâu có viền trong màu kem và bóng đổ. | Lòng khay phẳng `#5A3F2A` / `#4A3222`, không viền kem. | PLAY-1 §2.19 |
+| B3 | Dọc: một hàng 3 mảnh, thân mảnh theo bề rộng màn (48–120dp); phím ◀ ▶ vẽ 52×38 (chạm ≥48); thanh cuộn màu đồng. | Cỡ mảnh theo luật nền/nới §2.17; nút ◀ ▶ ≥64×48; rãnh và cục trượt giữ `progressTrack` / `progressFill`. | PLAY-1 §2.12, §2.17, §2.19 |
+| B4 | Đợt 2: ván mới gom màu theo đúng công thức §2.13(A); tranh `a1p1` 3×3 ra đúng dãy ghim trong contract. | **Khớp** (đợt 1 còn xáo ngẫu nhiên). | PLAY-1 §2.13(A) |
+| B5 | Đợt 2: dính theo ô chứa tâm mảnh, bỏ dung sai; lift động L48; cỡ mảnh khi kéo 1,0–1,5× ô; kéo thẳng từ khay. | **Khớp** (đợt 1 còn dùng `Board.snapTarget` và nhấn giữ). | PLAY-1 §2.6 |
+| B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. Đợt 4: mảnh dồn chỗ trượt 260 ms, giảm tốc dần (phần này **khớp**; đợt 1–3 dồn chỗ ngay). | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 |
 
 B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn; em ghi ra để Paul biết còn lệch.
 
@@ -183,7 +194,7 @@ B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| C1 | Bản vẽ chốt: bàn luôn vuông, mọi tranh cắt vuông quanh tiêu điểm (Niagara vẽ như vậy); PR này làm vậy tới đợt 6. **Từ đợt 7:** 54 tranh full chơi trên bàn chữ nhật đúng tỉ lệ tranh, không cắt, không giãn, dài nhất 1,50; 71 tranh `focal_crop` giữ bàn vuông; tranh full dài hơn 1,50 (7 tranh, mục 14.2) bị game cắt tại tiêu điểm cho tới khi bên nội dung cắt. Panorama bỏ (mục 7.3). | 54 tranh `original_ratio` (Niagara là một) chơi đúng tỉ lệ thật: bàn chữ nhật, không cắt, không giãn; panorama khoá ngang. Trên main hiện 54 tranh này là `full` (ép cả tranh vào ô vuông) trong lúc chờ PLAY-1. | CROP-1 §0 câu 5 và 12, §2 (CROP-1.md:15, 23, 68); PLAY-1 §2.1, §2.11 (PLAY-1.md:106, 167) |
+| C1 | Bản vẽ chốt: bàn luôn vuông, mọi tranh cắt vuông quanh tiêu điểm (Niagara vẽ như vậy); PR này làm vậy tới đợt 6. **Từ đợt 7:** 54 tranh full chơi trên bàn chữ nhật đúng tỉ lệ tranh, không cắt, không giãn, dài nhất 1,50; 71 tranh `focal_crop` giữ bàn vuông; tranh full dài hơn 1,50 (7 tranh, mục 14.2) bị game cắt tại tiêu điểm cho tới khi bên nội dung cắt. Panorama bỏ (mục 7.3). | 54 tranh `original_ratio` (Niagara là một) chơi đúng tỉ lệ thật: bàn chữ nhật, không cắt, không giãn; panorama khoá ngang. Trên main hiện 54 tranh này là `full` (ép cả tranh vào ô vuông) trong lúc chờ PLAY-1. | CROP-1 §0 câu 5 và 12, §2 (CROP-1.md:15, 23, 68); PLAY-1 §2.1, §2.11 |
 | C2 | Bản vẽ chốt: màn hoàn thành là bản cắt vuông đó. **Từ đợt 6:** màn hoàn thành hiện cả bức tranh đúng tỉ lệ (mục 10.4) — **khớp**, cả với 7 tranh dài hơn 1,50: trên bàn chúng bị cắt về 1,50, còn màn hoàn thành hiện trọn bức, nhỏ hơn, trong khung của bàn (*đợt 11 sửa dòng này: trước đây ghi sai là còn bị cắt*). | Màn hoàn thành hiện trọn tranh. | CROP-1 §3 (CROP-1.md:99) |
 
 Với 54 tranh original, bảng đo của CROP-1 ghi rõ chủ thể không lọt khung vuông. Cắt vuông như bản
@@ -208,9 +219,9 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| E1 | Không hiện đồng hồ khi chơi. | **Khớp.** | PLAY-1 §2.20(E) (PLAY-1.md:367) |
+| E1 | Không hiện đồng hồ khi chơi. | **Khớp.** | PLAY-1 §2.20(E) |
 | E2 | Chạy từ khi bàn hiện, dừng ở mảnh cuối, ván lưu dở cộng dồn. | **Khớp.** | S1-05 (S1-05.md:168–170); SAVE-1 (SAVE-1.md:112) |
-| E3 | Đứng khi mở menu, và khi tờ Sound mở từ menu. | Mở overlay Sound trong ván: đồng hồ mặc định vẫn chạy. | MENU-1 (MENU-1.md:207–208) |
+| E3 | Đứng khi mở menu, và khi tờ Sound mở từ menu. | Mở overlay Sound trong ván: đồng hồ mặc định vẫn chạy. | MENU-1 §0.5 mục 1 |
 | E4 | Đứng khi app ra nền hoặc khoá máy. | Chưa contract nào nói. | — |
 | E5 | Vì E3 và E4, `best_time` ghi qua `markSolved` là giờ lắp ghép thuần. | Nghĩa cũ của `best_time` gồm cả thời gian đó. Hai màn ghi chung một cột. | SAVE-1 (SAVE-1.md:253–257) |
 
@@ -218,23 +229,23 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| F1 | Từ đợt 13: một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart. Hộp mở ra có bốn dòng "Back to Home", "Keep Playing", "Restart", "Settings"; Sound nằm trong Settings của hộp, cùng Theme và Keep screen on. Màn hoàn thành không có nút trên. (*Đợt 16 sửa dòng này: trước đây còn tả "Sound" là một dòng của menu cũ.*) | Sound là một action riêng trên AppBar. | MENU-1 (MENU-1.md:463–467); PLAY-1 §2.20(A) (PLAY-1.md:359) |
-| F2 | "Restart" trong hộp hỏi lại "Start this puzzle again?" với "Keep Playing" và "Restart"; "Back to Home" rời ván, ván vẫn lưu. (*Đợt 16 sửa: trước đây ghi "Back to themes".*) Lời chat 24/12 và 25/12 12:19 trưa (ghi nhận ở issue #2 `8051988238`). | Không có menu Pause/Restart/Quit trong ván. | MENU-1 (MENU-1.md:647) |
+| F1 | Từ đợt 13: một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart. Hộp mở ra có bốn dòng "Back to Home", "Keep Playing", "Restart", "Settings"; Sound nằm trong Settings của hộp, cùng Theme và Keep screen on. Màn hoàn thành không có nút trên. (*Đợt 16 sửa dòng này: trước đây còn tả "Sound" là một dòng của menu cũ.*) | Sound là một action riêng trên AppBar. | MENU-1 §2.5; PLAY-1 §2.20(A) |
+| F2 | "Restart" trong hộp hỏi lại "Start this puzzle again?" với "Keep Playing" và "Restart"; "Back to Home" rời ván, ván vẫn lưu. (*Đợt 16 sửa: trước đây ghi "Back to themes".*) Lời chat 24/12 và 25/12 12:19 trưa (ghi nhận ở issue #2 `8051988238`). | Không có menu Pause/Restart/Quit trong ván. | MENU-1 §3 |
 
 ### G. Gợi ý
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| G1 | 3 lượt mỗi ván; chọn mảnh đầu khay. Đợt 2: bấm khi đang kéo mảnh, đang giữ Preview hoặc gợi ý trước còn sáng thì không làm gì và không trừ lượt. | **Khớp.** | PLAY-1 §2.12 (PLAY-1.md:199) |
-| G2 | Đợt 3: sáng cả mảnh trong khay lẫn ô nhà 1,6 giây; khay cuộn về để mảnh đó lộ ra. | **Khớp** (đợt 1 và 2 chỉ sáng ô, 1,2 giây). | PLAY-1 §2.12 (PLAY-1.md:199, 509) |
-| G3 | Số lượt đã dùng không lưu theo ván: thoát rồi vào lại có lại 3 lượt. | `hints_used` lưu cùng ván. | PLAY-1 §2.12, §2.13 (PLAY-1.md:199, 220) |
+| G1 | 3 lượt mỗi ván; chọn mảnh đầu khay. Đợt 2: bấm khi đang kéo mảnh, đang giữ Preview hoặc gợi ý trước còn sáng thì không làm gì và không trừ lượt. | **Khớp.** | PLAY-1 §2.12 |
+| G2 | Đợt 3: sáng cả mảnh trong khay lẫn ô nhà 1,6 giây; khay cuộn về để mảnh đó lộ ra. | **Khớp** (đợt 1 và 2 chỉ sáng ô, 1,2 giây). | PLAY-1 §2.12, §8 mục (3) |
+| G3 | Số lượt đã dùng không lưu theo ván: thoát rồi vào lại có lại 3 lượt. | `hints_used` lưu cùng ván. | PLAY-1 §2.12, §2.13 |
 
 ### H. Chạm và chữ
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
 | H1 | Sàn chạm 48dp cho mọi nút. | 56dp cho điều khiển; sàn 48 cho nút phụ mới là đề xuất chờ Paul. | thresholds.yaml:15 |
-| H2 | Chữ phần khung (nhãn nút, tên tranh ở màn chơi, dòng số mảnh trong khung truyện, Skip, 3 nút, dòng thời gian) ngừng lớn ở 1,35×; ở mọi cỡ chữ máy, kể cả dưới 1, tên ở màn chơi hiện ra từ 17, trừ các cửa sổ có bàn không chơi được ở mục 17.12 và 17.13 (*đợt 17 sửa: trước ghi "không bao giờ dưới 17", sai ở các cửa sổ đó và ở chữ máy dưới 1; chữ máy dưới 1 vẫn hiện từ 17 theo câu trả lời trong chat chính 25/12 5:40 chiều, ghi nhận `8058922266` câu 4*). Truyện, và từ đợt 15 cả tên trong khung truyện, theo đủ cỡ chữ của máy; tên trong khung truyện chỉ nhỏ dưới 18 khi một chữ sẽ bị gãy, không nhỏ hơn chữ truyện (mục 17.11, 17.12). (*Đợt 16 sửa: trước đây ghi cả đầu khung truyện ngừng ở 1,35.*) | Không kẹp cỡ chữ. | PLAY-1 §2.15(E), §2.20(E) (PLAY-1.md:264, 367); thresholds.yaml:18 |
+| H2 | Chữ phần khung (nhãn nút, tên tranh ở màn chơi, dòng số mảnh trong khung truyện, Skip, 3 nút, dòng thời gian) ngừng lớn ở 1,35×; ở mọi cỡ chữ máy, kể cả dưới 1, tên ở màn chơi hiện ra từ 17, trừ các cửa sổ có bàn không chơi được ở mục 17.12 và 17.13 và, từ đợt 18, các cửa sổ chiếm một phần ba màn hình trở xuống (mục 17.14); ở màn ngang tên không bao giờ dưới 14 nhìn thấy (*đợt 17 sửa: trước ghi "không bao giờ dưới 17", sai ở các cửa sổ đó và ở chữ máy dưới 1; chữ máy dưới 1 vẫn hiện từ 17 theo câu trả lời trong chat chính 25/12 5:40 chiều, ghi nhận `8058922266` câu 4*). Truyện, và từ đợt 15 cả tên trong khung truyện, theo đủ cỡ chữ của máy; tên trong khung truyện chỉ nhỏ dưới 18 khi một chữ sẽ bị gãy, không nhỏ hơn chữ truyện (mục 17.11, 17.12). (*Đợt 16 sửa: trước đây ghi cả đầu khung truyện ngừng ở 1,35.*) | Không kẹp cỡ chữ. | PLAY-1 §2.15(E), §2.20(E); thresholds.yaml:18 |
 
 Ở cỡ chữ 2,0× trên màn 320dp không có chỗ tràn (đã thử cả dọc và ngang).
 
@@ -244,7 +255,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 |---|---|---|
 | I1 | Công tắc mặc định tắt. | 25 file test đã khoá gọi `JigsawPlayScreen`, và `.maestro/persistence_restart.yaml` khẳng định "Completed" / "Play again". Bật mặc định cần PR test đi trước theo quy trình. |
 | I2 | Đợt 2: PR này **có** thêm 12 file test mới trong `test/features/vintage_play/` và khoá chúng trong `harness/tests.lock`. | Quy trình của kho: PR test riêng đi trước, người viết code không tự viết và tự khoá test (`harness/MUSE_STEPS.md`). Ở đây James bảo phiên dựng viết cả test, nên test **không độc lập** với code. Thay đổi trong `test/` và `tests.lock` cần code owner duyệt. Xem mục 7.1. |
-| I3 | Không thêm phông hay ảnh. | Tấm gỗ "Next painting" vẽ bằng code, không dùng ảnh Canva của bản vẽ (PLAY-1 §3 cấm asset mới, PLAY-1.md:379). |
+| I3 | Không thêm phông hay ảnh. | Tấm gỗ "Next painting" vẽ bằng code, không dùng ảnh Canva của bản vẽ (PLAY-1 §3 cấm asset mới). |
 
 ## 4. Những chỗ bản chốt không vẽ, em tự chọn
 
@@ -1440,7 +1451,7 @@ Màn chơi, đo trên cả 125 tên (bàn vuông): số tên bàn phải nhườ
 
 ### 16.3 Chỗ lệch cho Paul
 
-1. **Sàn 40%** là em chọn. *Đợt 15: người dùng xác nhận trong chat điều phối (`8050884949`, `8051139448`).*
+1. **Sàn 40%** là em chọn. *Đợt 15: người dùng xác nhận trong chat điều phối (`8050884949` mục 2).*
 2. **Tên ở màn chơi không lớn theo chữ máy khi tên dài** (lời "Nếu v thì cho cỡ chữ nhỏ đi nhé"): lệch luật chữ phóng
    theo cỡ chữ máy. Tên ngắn còn chỗ vẫn lớn theo chữ máy; khung truyện vẫn phóng như cũ.
 3. **Tên dưới 17 trong khung truyện** (cỡ 15 cho tên dài) và **không còn khối tên ở trên màn hoàn thành**: theo lời chat
@@ -1605,7 +1616,8 @@ dp, trước (head `5bc1fc4`) → sau:
 
 ### 17.3 Chỗ lệch cho Paul
 
-1. **Một nút menu ở màn chơi** thay nút lùi và Restart: lệch PLAY-1 §2.20 và erratum nháp `8009080238`. Lời chat 24/12/2026
+1. **Một nút menu ở màn chơi** thay nút lùi và Restart: lệch PLAY-1 §2.20 (erratum của phòng build ở `fbabf61`, thay erratum
+   nháp cũ `8009080238`, còn chờ soát và §0). Lời chat 24/12/2026
    10:28 sáng (bản nháp) và 11:27 sáng; Paul chưa ghi nhận. *Đợt 15: người dùng giữ menu 3 gạch (trả lời trong chat chính, 25/12
    12:19 trưa, cho câu 1 của bản soát `8051838967`; ghi nhận ở issue #2 `8051988238` và `8052005632`).*
 2. **Màn hoàn thành không có thanh trên:** cùng nguồn; Paul chưa ghi nhận.
@@ -1627,7 +1639,8 @@ dp, trước (head `5bc1fc4`) → sau:
    *Đợt 15: người dùng giữ như vậy (trả lời trong chat chính, 25/12 12:19 trưa; ghi nhận `8052005632`); mốc 700 và 1000 dp vẫn là
    phòng Duet chọn. Đợt 16: khung truyện cao hết màn khi cầm ngang được giữ (`8055136060` câu 2).*
 8. **Menu trong ván trái cả MENU-1 §3** ("Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở bước này",
-   MENU-1.md:647), ngoài PLAY-1 §2.20 và erratum nháp `8009080238`. Thứ tự "Keep Playing" rồi "Restart" trong câu hỏi là
+   dòng đầu của §3), ngoài PLAY-1 §2.20. Erratum của phòng build ở `fbabf61` (thay erratum nháp cũ `8009080238`) thêm
+   ngoại lệ vintage cho dòng đó; còn chờ soát và §0. Thứ tự "Keep Playing" rồi "Restart" trong câu hỏi là
    em chọn (lời chat không nói); ở `5bc1fc4` "Keep playing" cũng đứng trước.
 9. **Sàn bàn 40% ở màn chơi** (tên dài nhường tới 60% của bàn) và **tên dài ở màn chơi không lớn theo chữ máy** (thu tới
    cỡ hiện ra 17 rồi bàn mới nhường, lời 10:23 sáng "Nếu v thì cho cỡ chữ nhỏ đi nhé"): Paul chưa ghi nhận.
@@ -1783,7 +1796,7 @@ này là việc em làm theo các phát hiện, mỗi điều đã kiểm lại 
 
 Để Paul hoặc James quyết, em không dựng:
 
-1. Menu trong ván trái MENU-1 §3 và erratum nháp `8009080238` (17.3 điểm 8).
+1. Menu trong ván trái MENU-1 §3 (17.3 điểm 8; erratum của phòng build ở `fbabf61` chờ soát và §0).
 2. Sau Skip trên điện thoại tên đã cuộn khuất (17.3 điểm 10).
 3. Test, code và khoá test của đợt 13 do cùng một phiên viết và nằm trong cùng một commit, trái `harness/MUSE_STEPS.md`
    (test viết và khoá trước, bởi phiên khác). Cần code owner duyệt.
@@ -2098,7 +2111,7 @@ build thêm D-07 và D-10 lên trên (H2). Mọi số dưới đây đo bằng p
 | PR205E-02 | Đúng ở `586b21e7`. Harness nay bật được chữ đậm; VLN-17 chạy cả chữ đậm ở chữ 1 trên 38 cửa sổ. Nửa dưới A23 với chữ đậm: đủ cả 125 tên. |
 | PR205E-03 | Câu "đổi một hằng trong VLN-17" ở mục 17.12 sai (đã ghi sửa ở đó). Nay VLN-17 có một hằng, `unplayable` = 1,5 × sàn chạm = 72 dp, và một bảng số đo. Một cửa sổ chỉ được có tên bị cắt hoặc dưới 17 khi bàn không tên ở chữ 1 dưới hằng đó; nửa dưới A23 cầm dọc không bao giờ được miễn (câu 3). Đổi mốc là đổi một dòng; cửa sổ nào không còn được miễn sẽ đỏ cho tới khi tên có chỗ. |
 | PR205E-04 | VLN-17 giữ cho từng cửa sổ, từng cỡ chữ: số tên bị cắt, số tên hiện dưới 17, số tên mất hàng nhãn, số tên mất dòng chủ đề. Không cửa sổ nào được hơn số đo ở bảng dưới. |
-| PR205E-05 | Sửa dòng H2 ở bảng mục 3. Câu 4: cỡ nhỏ nhất của tên ở màn chơi nay là 17 nhìn thấy ở mọi cỡ chữ máy (20 ở chữ 0,85; trước là 17, hiện ra 14,45). Màn ngang cũng bắt đầu từ cỡ đó. Thêm VLN-21: điện thoại và máy tính bảng, hai chiều, chữ 0,85 và 0,9. |
+| PR205E-05 | Sửa dòng H2 ở bảng mục 3. Câu 4: cỡ nhỏ nhất của tên ở màn chơi nay là 17 nhìn thấy ở mọi cỡ chữ máy (20 ở chữ 0,85; trước là 17, hiện ra 14,45). Màn ngang cũng bắt đầu từ cỡ đó. Thêm VLN-21: điện thoại và máy tính bảng, hai chiều, chữ 0,85 và 0,9. *(Đợt 18: ở màn ngang, trong cửa sổ được miễn, tên nay xuống tới 14 nhìn thấy; mục 17.14.)* |
 | PR205E-06 | Sửa "5 tới 55 dp" thành 2 tới 55 ở mục 17.12. |
 | PR205E-07 | Mô tả PR nay có danh sách đủ các cửa sổ còn có tên ngắn và một con số cửa sổ đem so. Ba ví dụ của soát viên, đo ở bản này: 393 × 426 thanh dưới 48 và 384 × 412 đủ tên; 360 × 380 thanh dưới 48 còn cắt 2 tên (bàn không tên 0 dp, được miễn); 360 × 380 không thanh đủ tên. |
 | PR205E-08 | Sửa chú thích của `nameBoardGive`, của hộp menu (treo dưới nút menu, không còn nút Restart), của khối tên ở màn ngang và của `_nameLeast`. |
@@ -2106,7 +2119,7 @@ build thêm D-07 và D-10 lên trên (H2). Mọi số dưới đây đo bằng p
 | PR205E-10 | VLN-20 giữ số tên dưới 18 không quá số đo ở `586b21e7` (568 × 320: 15, 40, 97; 533 × 320 có thanh: 40, 88, 120; 640 × 360: 0, 19, 71). Sửa lý do ở ca space_1_16: ở 21 tên đủ ba dòng dù có xuống dòng ở dấu gạch dài hay không, nên ca này giữ cỡ; việc xuống dòng do các ca khác giữ. |
 | PR205E-11 | Khi hàng nhãn nhường chỗ, huy hiệu cách khay 6 dp (trước 0). VLN-17 kiểm khe này ở mọi cửa sổ bỏ nhãn. |
 | PR205E-12 | Phần đầu tài liệu thêm đợt 14 tới 17. |
-| D-07, D-10 | Không có trong H1. Theo `8058922266`, phòng build thêm hai commit lên trên H1. Bản vá nháp cho D-10 nằm trong thư mục làm việc của đợt soát (`D-10-nhap-co-PAPERFOX_VINTAGE_PLAY.patch`). |
+| D-07, D-10 | Không có trong H1 (`8fb6793`). Theo `8058922266`, phòng build thêm hai commit lên trên H1: `fbabf61` (D-07: erratum ở đầu PLAY-1 và MENU-1) và `996fe3b` (D-10: bước dựng có cờ trong `ci.yml`, lệnh dựng có cờ trong `docs/release/build_release.md`). Hai commit đó là của phòng build, không phải của đợt 17. |
 
 **Cửa sổ có bàn không tên dưới 72 dp** (được miễn theo câu 1). Mỗi ô là số tên, theo thứ tự chữ 0,85 · 1 · 1,35 · 2 · chữ
 đậm ở chữ 1; một số là cả năm như nhau. Cỡ các nửa chia đôi là em ước theo thanh hệ thống, chưa đo trên máy.
@@ -2141,10 +2154,13 @@ build thêm D-07 và D-10 lên trên (H2). Mọi số dưới đây đo bằng p
 
 Ở 376 × 360, chữ 1,35 và 2, hai tên bị cắt cũng là hai tên hiện dưới 17. **Tên nhỏ nhất hiện ra** ở màn chơi trong mọi cửa
 sổ đã đo: 14, ở 376 × 360 với chữ đậm, chữ 1 ("View from the Other Side of Fuji from the Minobu River…"); không chữ đậm thì
-15 (376 × 360, chữ 1). Ở màn ngang, mức cuối cùng của tên vẫn là 12 theo đơn vị logic như các đợt trước. **Danh sách đủ các cửa sổ còn có tên ngắn** (in đậm ở
+15 (376 × 360, chữ 1). Ở màn ngang, mức cuối cùng của tên vẫn là 12 theo đơn vị logic như các đợt trước (*đợt 18: nay
+là 14 nhìn thấy ở mọi cỡ chữ*). **Trong 38 cửa sổ đã đo ở đợt này, các cửa sổ còn có tên ngắn** (in đậm ở
 trên): 360 × 390 và 360 × 380 thanh dưới 48 (2 tên cắt), 384 × 400 thanh dưới 48 (1 tên cắt, chữ đậm 2), 376 × 360 (2 tên dưới
 17, ở 1,35 và 2 bị cắt), 384 × 380 (2 tên dưới 17), 400 × 360 (1 tên dưới 17, chữ đậm 2), và hai nửa A23 chia đôi ngang chỉ khi
-bật chữ đậm: 400 × 384 (1 tên) và 392 × 360 (2 tên). Cả tám có bàn không tên từ 0 tới 61 dp.
+bật chữ đậm: 400 × 384 (1 tên) và 392 × 360 (2 tên). Cả tám có bàn không tên từ 0 tới 61 dp. *(Đợt 18 sửa: đây không
+phải danh sách đủ. Bản soát `8063777428` tìm thêm cửa sổ có tên ngắn ngoài 38 cửa sổ này, kể cả cửa sổ có bàn không tên từ
+72 dp; xem mục 17.14.)*
 
 **Cửa sổ có bàn không tên từ 72 dp trở lên** trong VLN-17: không tên nào bị cắt hay dưới 17 ở cả năm cách đo. A23 dọc (384 ×
 729 và 384 × 856 có thanh) và ngang (784,7 × 359,8) giữ dòng chủ đề và hàng nhãn ở mọi tên, kể cả chữ 0,85. Dòng chủ đề mất ở
@@ -2188,3 +2204,134 @@ không theo chữ đậm.
 
 **Chưa kiểm được:** máy thật (A23 chia đôi, chữ máy to, chữ đậm, chữ máy 0,85); cỡ thật của các nửa chia đôi; TalkBack với
 hai nút không nhãn.
+
+### 17.14 Đợt 18: sửa theo bản soát `8063777428` (head `996fe3b9`)
+
+Nguồn: bản soát `8063777428` của phòng Game design (CHỈNH, 11 điểm PR205F-01 tới 11; số cửa sổ của soát viên tính từ code,
+không chạy trên máy). Câu trả lời của người dùng, ghi nhận ở issue #2 `8064528592` (25/12/2026 10:00 tối) và `8065008296`
+(10:44 tối): (1) hộp hỏi lại khi bấm Restart giữ hai dòng "Keep Playing" và "Restart", cho cả #205 và #208; (2) cửa sổ chia
+không đều, tức game chiếm khoảng một phần ba màn hình trở xuống, tối đa 35% (ví dụ 412 × 313 của 412 × 915), được miễn luật
+"tên đủ, từ 17", kể cả khi bàn không tên từ 72 dp; chia đôi và toàn màn hình giữ luật, mốc 72 dp giữ như cũ; (3) cỡ nhỏ nhất
+của tên ở màn chơi ngang là 14 nhìn thấy ở mọi cỡ chữ máy, chỉ trong cửa sổ được miễn; tên trong khung truyện không đổi;
+(4) PR205F-07 xử lý khi gộp squash, PR205F-11 để nguyên, lỗi 360 × 380 sửa trong lần đẩy này. Lời chat, chưa phải §0, chưa
+phải lời cho gộp. Phòng Duet đẩy một lần PR205F-04, 05, 06, 08, 09, 10 và lỗi 360 × 380; phòng build đẩy PR205F-01, 02, 03
+lên trên. Tỉ lệ "một phần ba" đo theo diện tích cửa sổ trên diện tích màn, tính cả thanh hệ thống và vạch chia như các
+cỡ ở đây (ghi nhận `8065008296`; với cửa sổ chia trên dưới, đo theo diện tích hay theo chiều cao cho cùng số).
+
+| Điểm | Đợt 18 |
+|---|---|
+| PR205F-04 | Đúng. Ở `996fe3b` em đo ra đúng số của soát viên (bảng dưới). Đo rộng hơn thì thấy tên dưới 17 ở mọi cửa sổ ngang rộng khoảng 411 tới 460 dp và cao tới 360, cả ở cửa sổ chia đôi (như 420 × 360, nửa của điện thoại 360 × 840 nằm ngang), nơi luật vẫn giữ. Sửa ở code: ở màn ngang, khi bàn đã ở sàn 40% mà tên dài vẫn thiếu chỗ ở 17 kể cả khi bỏ các dòng dưới tên, hai khe hai bên bàn khép từ 13 xuống 6 dp, và cột tên chạy từ 4 dp dưới nút menu tới đáy vùng an toàn (trước là 12 dưới nút và 8 trên đáy). Bàn không nhỏ thêm. Bước này chỉ chạy khi cần: ở A23 ngang và 640 × 360 khe vẫn 13 (VLN-22). Câu 3: mức cuối của tên ngang nay là cỡ hiện ra như 14 ở mọi cỡ chữ máy; trước là 12 theo đơn vị logic, hiện 10,2 ở chữ 0,85 và 16,2 ở chữ 1,35 và 2, nên ở 1,35 và 2 tên bị cắt thay vì nhỏ thêm (VLN-23). Câu 2: VLN-17 miễn cửa sổ chiếm tối đa 35% màn gốc theo diện tích, với bảng màn gốc trong test. VLN-17 thêm 16 cửa sổ, nay 54 (kể cả A23 dọc, dọc có thanh và ngang). Câu "danh sách đủ" ở mục 17.13 và trong mô tả PR đổi thành "trong 38 cửa sổ đã đo" và ghi rằng danh sách đó không đủ. |
+| PR205F-05 | Sửa dòng đầu tài liệu (không còn "Không contract nào bị sửa"), dòng tệp ở mục 2 (contract và `ci.yml` đổi trong hai commit của phòng build), bốn chỗ dẫn erratum nháp `8009080238` (nay dẫn erratum của phòng build ở `fbabf61`, chờ soát và §0), và dòng D-07, D-10 ở bảng mục 17.13 (ghi đúng hai commit `fbabf61` và `996fe3b`). |
+| PR205F-06 | VLN-17 kiểm mọi tên không đè nút menu, tấm nền, Preview, huy hiệu, Hint và khay, ở cả 54 cửa sổ và năm cách đo. Kiểm này bắt được một lỗi thật: ở 360 × 375 thanh dưới 48, chữ 1,35 và 2, 42 tên chồng lên đỉnh huy hiệu 4 dp, vì cửa sổ quá thấp cho cả thanh trên, hàng nút và khay. Nay vùng tên dừng ở mép trên hàng nút, và khi thiếu chỗ thì hàng nhãn dưới Preview và Hint nhường như ở các cửa sổ nhỏ khác (ở đó 24 tên mất nhãn, trước 3). VLN-03 nay bắt buộc 640 × 360 (chữ 1 và 1,35) và 360 × 640 (chữ 1,35) không có tên bị cắt hay dưới 17, kể cả khi bàn ở sàn. |
+| PR205F-08 | Bảng mục 3 dẫn contract theo số mục (§), không theo số dòng; không còn chỗ nào dẫn `PLAY-1.md` hay `MENU-1.md` theo dòng. Phần đầu tài liệu ghi ở đợt 9 và đợt 10 rằng đợt 13 đã thay thanh trên và hộp ba dòng, và ghi câu 1 (hai dòng). |
+| PR205F-09 | Chú thích sàn 40% ở `vintage_layout.dart` dẫn `8050884949` mục 2; câu "down to [nameBoardGive]" nay nói bàn nhường tối đa sáu phần mười và giữ bốn phần mười. Mục 16.3 của tài liệu sửa nguồn như vậy. Khoá test tính lại cho `vintage_long_name_test.dart`. |
+| PR205F-10 | Mô tả PR, đoạn đợt 15: dẫn ghi nhận `8052005632` cho câu trả lời lúc 12:19 trưa, không trích lời chat. |
+| 360 × 380 thanh dưới 48 | Đúng: khi bàn bằng 0 mà tên ngắn, tấm nền rỗng 12 dp vẫn được vẽ và chồng lên huy hiệu (em đo 5 dp ở chữ 1, 11 dp ở chữ 1,35; soát viên ghi `586b21e7` cũng vậy). Nay bàn bằng 0 thì không vẽ tấm nền, với mọi tên (VLN-24). Chưa thử trên máy thật. |
+| PR205F-01, 02, 03, 07, 11 | 01 tới 03 là erratum của phòng build, đẩy lên trên sau lần này; em không sửa contract. 07 xử lý khi gộp squash, 11 để nguyên (câu 4). |
+
+**Các cửa sổ của PR205F-04.** Màn gốc và kiểu chia là em ước theo cỡ cửa sổ, chưa đo trên máy. Số đo cả 125 tên, chữ máy
+0,85 · 1 · 1,35 · 2 và chữ đậm ở chữ 1.
+
+| Cửa sổ | Màn gốc, phần chiếm (diện tích) | Bàn không tên | Ở `996fe3b` | Đợt 18 |
+|---|---|---|---|---|
+| 412 × 313 thanh trên 24 | một phần ba của 412 × 915, 34,2%: chia không đều, được miễn | 73 dp | hai tên Hokusai hiện 15,3 · 15 · 16,2 · 16,2 · 15; bị cắt ở 1,35 và 2 | đủ, từ 17 ở bốn cỡ chữ; chữ đậm: hai tên 16, đủ |
+| 411,43 × 312 thanh trên 24 | một phần ba của 411,43 × 914,29, 34,1%: chia không đều, được miễn | 72 dp | như 412 × 313 | như 412 × 313 |
+| 428 × 317 thanh (24, 16) | một phần ba của 428 × 926, 34,2%: chia không đều, được miễn | 89 dp | hai tên hiện 16,15 · 16 · 16,2 · 16,2 · 15 | đủ, từ 17 ở cả năm cách đo |
+| 415 × 360 thanh (24, 16) | nửa của 360 × 830 nằm ngang, 50%: chia đôi, giữ luật | 76 dp | hai tên hiện 16,15 · 16 · 16,2 · 16,2 (chữ đậm 17) | đủ, từ 17 ở cả năm cách đo |
+| 360 × 375 | nửa của 360 × 750 dọc, 50%: chia đôi; bàn dưới 72 dp nên được miễn | 4 dp | không thanh: đủ; soát viên ghi cắt 2 (em không đo thanh dưới 48 ở `996fe3b`) | không thanh và thanh trên 24: đủ; thanh dưới 48: cắt 2, chữ đậm 3 |
+| 385 × 360 | nửa của 360 × 770 nằm ngang, 50%: chia đôi; bàn dưới 72 dp nên được miễn | 46 dp | hai tên hiện 16,15 · 16 · 16,2 · 16,2 · 15 | đủ, từ 17 ở cả năm cách đo |
+
+Đo thêm theo ghi nhận `8064528592`: phần hai phần ba của 412 × 915 (412 × 598, 65,4%, thanh trên 24 hoặc thanh dưới 16 và 48)
+và của A23 384 × 856 (384 × 559, 65,3%, thanh trên 27 hoặc dưới 48): mọi tên đủ, từ 17, không mất dòng chủ đề hay hàng nhãn.
+Phần một phần ba của A23 (384 × 293 thanh trên 27, 34,2%, bàn không tên 45 dp): được miễn; hai tên dưới 17 (nhỏ nhất 14,3
+ở chữ 1,35 và 2, 14 với chữ đậm), không tên nào bị cắt.
+
+**Cửa sổ được miễn** (bàn không tên dưới 72 dp, hoặc chiếm tối đa 35% màn). Mỗi ô là số tên, theo thứ tự chữ 0,85 · 1 · 1,35 ·
+2 · chữ đậm ở chữ 1; một số là cả năm như nhau. Cỡ các nửa chia đôi là em ước theo thanh hệ thống, chưa đo trên máy.
+
+| Cửa sổ | Bàn không tên | Bị cắt | Dưới 17 | Mất nhãn | Mất dòng chủ đề |
+|---|---|---|---|---|---|
+| A23 chia đôi, 384 × 428 không thanh | 49 dp | 0 | 0 | 0 · 0 · 0 · 0 · 2 | 2 |
+| A23 chia đôi, 384 × 428 thanh trên 27 | 32 dp | 0 | 0 | 0 · 0 · 0 · 0 · 2 | 2 · 2 · 3 · 3 · 2 |
+| A23 chia đôi, 384 × 428 thanh dưới 48 | 11 dp | 0 | 0 | 2 | 3 · 3 · 16 · 16 · 3 |
+| A23 chia đôi, 384 × 423 thanh dưới 48 | 6 dp | 0 | 0 | 2 · 2 · 0 · 0 · 2 | 3 |
+| A23 chia đôi, 384 × 411 thanh dưới 48 | 0 dp | 0 | 0 | 2 | 3 |
+| A23 chia đôi, 384 × 402 thanh dưới 48 | 0 dp | 0 | 0 | 2 · 2 · 3 · 3 · 2 | 3 · 3 · 16 · 16 · 3 |
+| A23 chia đôi, 384 × 412 không thanh | 33 dp | 0 | 0 | 0 · 0 · 0 · 0 · 2 | 2 · 2 · 3 · 3 · 2 |
+| A23 chia đôi, 384 × 412 thanh trên 27 | 16 dp | 0 | 0 | 2 | 3 |
+| A23 chia đôi, 400 × 384 thanh trên 24 | 61 dp | 0 | 0 | 0 | 27 · 27 · 27 · 27 · 31 |
+| A23 chia đôi, 392 × 360 không thanh | 53 dp | 0 | 0 | 0 | 31 · 31 · 31 · 31 · 34 |
+| 390 × 422 thanh trên 24 | 28 dp | 0 | 0 | 0 · 0 · 0 · 0 · 2 | 3 |
+| 390 × 422 thanh dưới 34 | 18 dp | 0 | 0 | 2 | 3 |
+| 393 × 426 thanh trên 24 | 30 dp | 0 | 0 | 0 · 0 · 0 · 0 · 1 | 2 · 3 · 3 · 3 · 3 |
+| 393 × 426 thanh dưới 24 | 30 dp | 0 | 0 | 0 · 0 · 0 · 0 · 1 | 2 · 3 · 3 · 3 · 3 |
+| 393 × 426 thanh dưới 48 | 6 dp | 0 | 0 | 2 · 2 · 0 · 0 · 2 | 3 |
+| 412 × 457 thanh trên 24 | 55 dp | 0 | 0 | 0 | 2 |
+| 412 × 457 thanh dưới 48 | 31 dp | 0 | 0 | 0 | 2 · 2 · 2 · 2 · 3 |
+| 360 × 400 thanh trên 24 | 15 dp | 0 | 0 | 2 | 3 · 3 · 3 · 3 · 4 |
+| 360 × 400 thanh dưới 48 | 0 dp | 0 | 0 | 2 | 3 · 3 · 24 · 24 · 4 |
+| 360 × 390 thanh trên 24 | 5 dp | 0 | 0 | 2 | 3 · 3 · 3 · 3 · 4 |
+| 360 × 390 thanh dưới 48 | 0 dp | **2** | 0 | 2 · 2 · 3 · 3 · 2 | 24 · 24 · 24 · 24 · 27 |
+| 360 × 380 thanh dưới 48 | 0 dp | **2** | 0 | 3 · 3 · 3 · 3 · 4 | 24 · 24 · 66 · 66 · 27 |
+| 384 × 400 thanh dưới 48 | 0 dp | **1 · 1 · 1 · 1 · 2** | 0 | 2 · 2 · 3 · 3 · 2 | 3 · 16 · 16 · 16 · 21 |
+| 400 × 360 thanh (24, 16) | 61 dp | 0 | 0 | 0 | 27 · 27 · 27 · 27 · 31 |
+| 376 × 360 thanh trên 24 | 37 dp | 0 | **0 · 0 · 0 · 0 · 1** | 0 | 35 · 35 · 35 · 35 · 45 |
+| 384 × 380 thanh trên 27 | 45 dp | 0 | 0 | 0 | 34 · 34 · 35 · 35 · 38 |
+| một phần ba, 412 × 313 thanh trên 24 | 73 dp | 0 | **0 · 0 · 0 · 0 · 2** | 0 | 21 · 21 · 23 · 23 · 29 |
+| một phần ba, 411,43 × 312 thanh trên 24 | 72 dp | 0 | **0 · 0 · 0 · 0 · 2** | 0 | 21 · 21 · 23 · 23 · 29 |
+| một phần ba, 428 × 317 thanh (24, 16) | 89 dp | 0 | 0 | 0 | 17 · 17 · 17 · 17 · 21 |
+| 360 × 375 không thanh | 4 dp | 0 | 0 | 2 | 3 · 3 · 3 · 3 · 4 |
+| 360 × 375 thanh trên 24 | 0 dp | 0 | 0 | 2 | 3 · 3 · 24 · 24 · 4 |
+| 360 × 375 thanh dưới 48 | 0 dp | **2 · 2 · 2 · 2 · 3** | 0 | 3 · 3 · 24 · 24 · 4 | 24 · 24 · 66 · 66 · 27 |
+| 385 × 360 không thanh | 46 dp | 0 | 0 | 0 | 34 · 34 · 35 · 35 · 38 |
+| 385 × 360 thanh (24, 16) | 46 dp | 0 | 0 | 0 | 35 · 35 · 36 · 36 · 39 |
+| một phần ba, 384 × 293 thanh trên 27 | 45 dp | 0 | **2** | 0 | 40 · 44 · 44 · 44 · 46 |
+
+Ở các cửa sổ ngang được miễn (A23 400 × 384 và 392 × 360, 400 × 360, 376 × 360, 384 × 380, 385 × 360, ba cửa sổ một phần
+ba và 384 × 293), không tên nào bị cắt ở cả năm cách đo; trước đợt này, 376 × 360 cắt 2 tên ở chữ 1,35 và 2. Tên bị cắt chỉ
+còn ở bốn cửa sổ dọc có bàn không tên 0 dp: 360 × 390, 360 × 380 và 360 × 375 thanh dưới 48 (2 tên, chữ đậm ở 360 × 375: 3)
+và 384 × 400 thanh dưới 48 (1, chữ đậm 2). Màn dọc không đổi theo câu 3: tên dọc không nhỏ dưới 17, và khi bàn bằng 0 mà vẫn
+thiếu chỗ thì tên bị cắt. **Tên nhỏ nhất hiện ra** trong mọi cửa sổ đã đo: 14 (384 × 293, chữ đậm); không kể chữ đậm, 14,3
+(384 × 293, chữ 1,35 và 2). Không cửa sổ nào ngoài 384 × 293 có tên dưới 16.
+
+**Cửa sổ giữ luật** (bàn không tên từ 72 dp, chiếm hơn 35% màn): không tên nào bị cắt hay dưới 17, không tên nào đè nút
+hay bàn, ở cả năm cách đo. Chỉ dòng chủ đề mất ở các cửa sổ sau; còn lại (A23 dọc, dọc có thanh và ngang; 320 × 533,
+320 × 568 và 320 × 569 có thanh; bốn cửa sổ hai phần ba) không mất gì.
+
+| Cửa sổ | Bàn không tên | Bị cắt | Dưới 17 | Mất nhãn | Mất dòng chủ đề |
+|---|---|---|---|---|---|
+| 533 × 320 thanh trên 24, trái 48 | 160 dp | 0 | 0 | 0 | 2 |
+| 568 × 320 thanh trên 24, trái 48 | 195 dp | 0 | 0 | 0 | 1 · 1 · 2 · 2 · 2 |
+| A23 chia đôi, 424 × 384 thanh (24, 16) | 85 dp | 0 | 0 | 0 | 16 · 16 · 17 · 17 · 20 |
+| 457 × 412 thanh (24, 16) | 118 dp | 0 | 0 | 0 | 7 · 7 · 7 · 7 · 14 |
+| 433 × 412 thanh trên 24 | 94 dp | 0 | 0 | 0 | 14 · 14 · 16 · 16 · 18 |
+| 426 × 393 thanh (24, 16) | 87 dp | 0 | 0 | 0 | 16 · 16 · 16 · 16 · 20 |
+| 415 × 360 thanh (24, 16) | 76 dp | 0 | 0 | 0 | 21 · 21 · 21 · 21 · 26 |
+| 420 × 360 thanh (24, 16) | 81 dp | 0 | 0 | 0 | 19 · 19 · 19 · 19 · 24 |
+| 425 × 360 thanh trên 24 | 86 dp | 0 | 0 | 0 | 17 · 17 · 17 · 17 · 21 |
+
+**Sàn 14 chỉ trong cửa sổ được miễn:** em chọn cách test chứng minh, không thêm điều kiện trong code. Code không biết cửa sổ
+nào là chia không đều (máy không báo điều đó). Mức 14 là bước cuối cùng, sau khi bàn đã ở sàn, dòng dưới tên đã bỏ và hai
+khe quanh bàn đã khép. VLN-17 kiểm ở mọi cửa sổ không được miễn trong 54 cửa sổ đo, ở cả năm cách đo, rằng mọi tên đủ và từ
+17, nên ở những cửa sổ đó không tên nào tới bước 14. Cửa sổ ngoài 54 cửa sổ này thì chưa đo.
+
+**So với `996fe3b`:** 55 cửa sổ của đợt 17 (A23 dọc, ngang, chia đôi; điện thoại; máy tính bảng; cửa sổ nhỏ), chữ 0,85 · 1 ·
+1,35 · 2 và chữ đậm: không bàn nào nhỏ đi, không tên nào nhỏ đi; tên to lên ở các cửa sổ nhỏ (bước khe 6 dp ở màn ngang,
+tấm nền rỗng bỏ ở màn dọc).
+
+**Điều anh nên biết:**
+- Ở màn ngang, khi bước khe 6 dp chạy, bàn sát cột tên và khay hơn (6 dp thay vì 13). Chỉ xảy ra với tên dài ở cửa sổ ngang
+  hẹp; em chưa xem trên máy thật.
+- Ở cửa sổ dọc quá thấp cho cả thanh trên, hàng nút và khay (360 × 375 thanh dưới 48, chữ to), vùng tên nay ngắn hơn thanh
+  trên 52 dp; tên vẫn đủ, nhưng nhiều tên hơn mất hàng nhãn.
+
+**Test:** `flutter analyze` sạch; 2024 phép thử đạt (890 khác, không đổi, cộng 1134 của màn vintage), 1134 đạt thêm ở thứ tự ngẫu nhiên. Khoá test (189 dòng; đổi dòng của `vintage_long_name_test.dart`) và 41 cổng
+tĩnh đạt; trên cây ghép với main `082434b3` cũng vậy. VLN-17 nay 54 cửa sổ, mỗi cửa sổ năm cách đo, kiểm thêm tên không đè
+nút và bàn, và tên ngang không dưới 14; VLN-22 (khe 6 dp, 4 ca), VLN-23 (mức 14, 4 ca), VLN-24 (không tấm nền rỗng, tên trên
+hàng nút, 3 ca) mới. Không đổi test có từ trước PR.
+
+Cố ý làm hỏng code, mỗi lần một chỗ, cả 4 làm test đỏ: tấm nền rỗng chỉ bỏ khi khe đã khít (VLN-24); bỏ bước khe 6 dp
+(VLN-22 và VLN-17 ở 415 × 360, 420 × 360); mức cuối về lại 12 theo đơn vị logic (VLN-23); bỏ giới hạn vùng tên trên hàng nút
+(VLN-17 và VLN-24 ở 360 × 375).
+
+**Chưa kiểm được:** máy thật (A23 chia đôi và chia ba, chữ máy to, chữ đậm, khe 6 dp); cỡ thật của các cửa sổ chia; TalkBack.

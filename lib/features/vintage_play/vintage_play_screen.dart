@@ -1626,13 +1626,26 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   })?
   _nameNeed;
 
-  double _landscapeNameWidth(
+  /// The same without the lines under the name ([bare]),
+  /// kept apart: the layout asks both on one frame.
+  ({
+    String title,
     double height,
     TextScaler scaler,
     TextStyle base,
     bool bold,
-  ) {
-    final kept = _nameNeed;
+    double width,
+  })?
+  _nameBareNeed;
+
+  double _landscapeNameWidth(
+    double height,
+    TextScaler scaler,
+    TextStyle base,
+    bool bold, {
+    bool bare = false,
+  }) {
+    final kept = bare ? _nameBareNeed : _nameNeed;
     if (kept != null &&
         kept.title == _title &&
         kept.height == height &&
@@ -1647,8 +1660,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       height,
       base: base,
       bold: bold,
+      bare: bare,
     );
-    _nameNeed = (
+    final need = (
       title: _title,
       height: height,
       scaler: scaler,
@@ -1656,6 +1670,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       bold: bold,
       width: width,
     );
+    if (bare) {
+      _nameBareNeed = need;
+    } else {
+      _nameNeed = need;
+    }
     return width;
   }
 
@@ -1743,6 +1762,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               // enough for it at 17.
               landscapeNameWidth: (height) =>
                   _landscapeNameWidth(height, nameScaler, nameStyle, nameBold),
+              // The same without the lines under it: short
+              // of that with the board at its floor, the
+              // gaps around the mat close up (review of
+              // 996fe3b, PR205F-04).
+              landscapeNameBareWidth: (height) => _landscapeNameWidth(
+                height,
+                nameScaler,
+                nameStyle,
+                nameBold,
+                bare: true,
+              ),
             );
             // A new screen size (a rotation): what was
             // gliding is where it belongs at once, and so
@@ -2730,7 +2760,10 @@ class _BackgroundPainter extends CustomPainter {
 /// and the name takes the whole column; a word too
 /// wide for it breaks inside itself rather than the
 /// name reading under 17 (review of 5262fa3,
-/// PR205C-01).
+/// PR205C-01). Short of room even so, the gaps around
+/// the mat close up (review of 996fe3b, PR205F-04); only
+/// then does the name get smaller, down to what reads as
+/// 14 ([_nameLast]).
 /// The smallest size the painting's name takes on the
 /// play screen before the board gives way for it: 17
 /// as it reads at the usual text size. At a larger text
@@ -2746,10 +2779,30 @@ class _BackgroundPainter extends CustomPainter {
 /// 586b21e, PR205E-05; issue #2 8058922266, answer 4:
 /// the user's answer in the main chat, 25 Dec 2026,
 /// 5:40 PM). The story panel keeps its own rule.
-double _nameLeast(TextScaler scaler) {
-  final drawn = scaler.scale(17);
-  return drawn <= 0 ? 17 : 17 * 17 / drawn;
+double _nameLeast(TextScaler scaler) => _readingAs(17, scaler);
+
+/// The size at which a name of the play screen reads as
+/// [seen] at the phone's text size.
+double _readingAs(double seen, TextScaler scaler) {
+  final drawn = scaler.scale(seen);
+  return drawn <= 0 ? seen : seen * seen / drawn;
 }
+
+/// The very last size of the name on its side, when it
+/// is short of room even at what reads as 17 with the
+/// lines under it gone, the board as small as it may be
+/// and the gaps around the mat closed up: what reads as
+/// 14, at every text size (issue #2 8063777428, answer
+/// 3, and 8065008296, Q3: the user's answers, 25 Dec
+/// 2026, 10:00 and 10:44 PM). It was 12 at the size
+/// itself, which read as 16.2 at 1.35, so that a name
+/// was cut there rather than drawn smaller. The user
+/// keeps it to the windows spared by VLN-17: those whose
+/// board cannot be played, or that take a third of the
+/// screen or less. Nothing here knows those windows;
+/// VLN-17 shows that in every window it measures that is
+/// not spared, no name needs it.
+double _nameLast(TextScaler scaler) => _readingAs(14, scaler);
 
 class _LandscapeName extends StatelessWidget {
   const _LandscapeName({
@@ -2796,16 +2849,19 @@ class _LandscapeName extends StatelessWidget {
     double height, {
     TextStyle base = const TextStyle(),
     bool bold = false,
+    bool bare = false,
   }) {
     const most = 400.0;
     // Measured as drawn: on the screen's own text style,
-    // in bold where the phone asks for bold text.
+    // in bold where the phone asks for bold text. With
+    // [bare], the name alone, its lines closed up, as it
+    // is drawn when the lines under it have gone.
     final style = VintageTextMeasure.drawn(
       base,
-      _style(_nameLeast(scaler)),
+      _style(_nameLeast(scaler), bare: bare),
       bold: bold,
     );
-    final room = height - _below(scaler);
+    final room = bare ? height : height - _below(scaler);
     var word = 0.0;
     for (final part in VintageTextMeasure.unbreakable(title)) {
       final m = VintageTextMeasure.of(part, style, scaler: scaler, maxLines: 1);
@@ -2953,13 +3009,15 @@ class _LandscapeName extends StatelessWidget {
         // not cut (in a split window the column can be
         // under 100 wide, the board being as small as it
         // may be). Only a name too tall even so gets
-        // smaller still: that happens only where the
-        // board cannot be played (doc 17.13, VLN-17).
+        // smaller still, down to what reads as 14
+        // ([_nameLast]): that happens only where the board
+        // cannot be played or the window is a third of the
+        // screen or less (doc 17.14, VLN-17).
         if (m.height > room || !m.wordsFit) {
           bare = true;
           (:size, :m) = fitIn(constraints.maxHeight);
         }
-        final last = min(12.0, least);
+        final last = min(_nameLast(scaler), least);
         final roomNow = bare ? constraints.maxHeight : room;
         while (m.height > roomNow && size > last + 0.001) {
           size = max(last, size - 1);

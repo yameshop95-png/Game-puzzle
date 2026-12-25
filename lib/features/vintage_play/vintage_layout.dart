@@ -107,6 +107,13 @@ class VintageLayout {
   /// brought down, and the name drops its theme line.
   static const double portraitNameGapTight = 2;
 
+  /// On its side, the gap on each side of the mat (13
+  /// as a rule) when the board is as small as it may be
+  /// and a long name is still short of room at 17
+  /// without the lines under it (review of 996fe3b,
+  /// PR205F-04).
+  static const double landscapeNameGapTight = 6;
+
   /// The whole screen the layout was computed for.
   final Size size;
 
@@ -382,8 +389,8 @@ class VintageLayout {
 /// answer 2 to the review of 435577e): its text first
 /// gets smaller, down to 17, and only then does the
 /// board give way, as far as the name needs ("Ok cho
-/// nhỏ hơn 10% đi", the same day), down to
-/// [nameBoardGive] of its size at most.
+/// nhỏ hơn 10% đi", the same day), by [nameBoardGive]
+/// of its size at most: it keeps four tenths.
 /// [portraitNameLeast] tells how tall the name area
 /// must be at 17 for a given width (portrait);
 /// [landscapeNameWidth] tells how wide the name must be
@@ -415,6 +422,7 @@ VintageLayout vintageLayoutFor({
   double Function(double width)? portraitNameLeast,
   double Function(double width)? portraitNameBareLeast,
   double Function(double height)? landscapeNameWidth,
+  double Function(double height)? landscapeNameBareWidth,
   double? wholeAspect,
 }) {
   final landscape = size.width > size.height;
@@ -433,6 +441,7 @@ VintageLayout vintageLayoutFor({
           labelScale,
           shape,
           landscapeNameWidth,
+          landscapeNameBareWidth,
           whole,
         )
       : _portrait(
@@ -475,14 +484,16 @@ Size _wholeMat(double boardWidth, double boardHeight, double? wholeAspect) {
 /// (answer 2 to the review of 435577e), then let the
 /// board give more ("Ok cho nhỏ hơn 10% đi", 24 Dec
 /// 2026); the floor of four tenths, by side, is
-/// recorded on issue #2 in 8050884949 and 8051139448. A
+/// recorded on issue #2 in 8050884949, item 2. A
 /// name still short of room with the board at this
 /// floor first loses the lines under it and the room
 /// around it, then, upright, the labels under Preview
 /// and Hint, the place kept clear on its right and, with
 /// no board left, the empty mat (see [vintageLayoutFor]);
-/// only in a window whose board cannot be played is a
-/// name left cut or under 17 (tests VLN-17, doc 17.13).
+/// on its side, the gaps around the mat close up. Only in
+/// a window whose board cannot be played, or that is a
+/// third of the screen or less, is a name left cut or
+/// under 17 (tests VLN-17, doc 17.14).
 const double nameBoardGive = 0.60;
 
 /// The largest board of [aspect] (width over height)
@@ -526,6 +537,7 @@ VintageLayout _landscape(
   double labelScale,
   double aspect,
   double Function(double height)? landscapeNameWidth,
+  double Function(double height)? landscapeNameBareWidth,
   double? wholeAspect,
 ) {
   // The mock keeps 14 clear on each side, 8 on top
@@ -618,8 +630,35 @@ VintageLayout _landscape(
     }
   }
 
+  // With the board at that floor, a long name still
+  // short of room at 17 even without the lines under it
+  // gets the last of the room around it: the gaps on
+  // each side of the mat close up from 13 to 6, and its
+  // column runs from 4 under the menu key to the bottom
+  // of the safe area. Only then, and only in a window
+  // whose board cannot be played or that is a third of
+  // the screen or less, does a name read under 17 in the
+  // windows VLN-17 measures (review
+  // of 996fe3b, PR205F-04; issue #2 8063777428, answers
+  // 2 and 3, and 8065008296, Q2 and Q3: the user's
+  // answers, 25 Dec 2026, 10:00 and 10:44 PM). The board
+  // does not get smaller for it.
+  var gapBefore = 13.0;
+  var gapAfter = 13.0;
+  var nameTop = 12.0;
+  var nameBottom = 8.0;
+  if (landscapeNameBareWidth != null &&
+      matWidth > 2 * pad &&
+      landscapeNameBareWidth(nameColumnHeight) > columnLeft + 0.01) {
+    gapBefore = VintageLayout.landscapeNameGapTight;
+    gapAfter = VintageLayout.landscapeNameGapTight;
+    nameTop = 4;
+    nameBottom = 0;
+    columnLeft = w - trayWidth - gapBefore - gapAfter - matWidth;
+  }
+
   final matRect = Rect.fromLTWH(
-    safe.left + columnLeft + 13,
+    safe.left + columnLeft + gapBefore,
     safe.top + (h - matHeight) / 2,
     matWidth,
     matHeight,
@@ -640,12 +679,12 @@ VintageLayout _landscape(
       ? Rect.zero
       : Rect.fromLTRB(
           safe.left,
-          backRect.bottom + 12,
+          backRect.bottom + nameTop,
           safe.left + columnLeft,
-          safe.bottom - 8,
+          safe.bottom - nameBottom,
         );
 
-  final rightLeft = safe.left + columnLeft + 13 + matWidth + 13;
+  final rightLeft = safe.left + columnLeft + gapBefore + matWidth + gapAfter;
   final labelHeight = _labelHeight(labelScale);
   // Button 48 under an 8 margin, 3 gap, then the label.
   final controlsHeight = 8 + 48 + 3 + labelHeight;
@@ -865,7 +904,19 @@ VintageLayout _portrait(
         trayHeight;
     final room = _atLeast(_atLeast(base + wideSlack(side), 0) - 2 * minGap, 0);
     final squareRoom = _atLeast(_atLeast(base, 0) - 2 * minGap, 0);
-    return topBar + room - math.min(VintageLayout.portraitNameDrop, squareRoom);
+    // In a window too short even for the top bar, the
+    // controls and the tray, the top bar itself is what
+    // is left above the controls (review of 996fe3b,
+    // PR205F-06: the name over the count badge at 360 x
+    // 375 over a 48 bar).
+    final squeeze = math.min(base + wideSlack(side), 0.0);
+    return _atLeast(
+      topBar +
+          squeeze +
+          room -
+          math.min(VintageLayout.portraitNameDrop, squareRoom),
+      0,
+    );
   }
 
   // The painting's name is always whole: when even at
@@ -898,19 +949,21 @@ VintageLayout _portrait(
     final matAndGaps = boardSide > 0
         ? 2 * VintageLayout.matPadding + 2 * VintageLayout.portraitNameGapTight
         : 0.0;
-    double tightArea(double controls) =>
-        topBar +
-        _atLeast(
-          h -
-              topBar -
-              boardSide -
-              controls -
-              8 -
-              trayHeight +
-              wideSlack(boardSide) -
-              matAndGaps,
-          0,
-        );
+    // Never more than what is left above the controls,
+    // even in a window too short for the top bar.
+    double tightArea(double controls) => _atLeast(
+      math.max(
+        topBar,
+        h -
+            boardSide -
+            controls -
+            8 -
+            trayHeight +
+            wideSlack(boardSide) -
+            matAndGaps,
+      ),
+      0,
+    ).clamp(0.0, _atLeast(h - controls - 8 - trayHeight, 0)).toDouble();
     if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
       labelHeight = 0;
       // The count badge stands lower than the two keys:
@@ -928,11 +981,14 @@ VintageLayout _portrait(
       }
     }
   }
-  // Closed up with no board left at all (a split
-  // window's lower half: review of 586b21e, PR205E-01),
-  // the empty mat and the gaps around it give their
-  // room to the name as well: there is nothing to play.
-  final matGone = tight && boardSide <= 0;
+  // With no board left at all (a split window's lower
+  // half: review of 586b21e, PR205E-01), the empty mat
+  // and the gaps around it give their room to the name
+  // as well: there is nothing to play. So with a short
+  // name too: an empty mat of 12 then stood over the
+  // row of the count badge (review of 996fe3b, noted at
+  // 360 x 380 over a 48 bar).
+  final matGone = boardSide <= 0;
   final gap = matGone
       ? 0.0
       : (tight ? VintageLayout.portraitNameGapTight : minGap);
@@ -1018,11 +1074,16 @@ VintageLayout _portrait(
   // the two (44 kept clear on each side).
   final backRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
   final restartRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  // The name never reaches into the row of the controls:
+  // in a window too short for the top bar, the controls
+  // and the tray, its area ends where they begin (review
+  // of 996fe3b, PR205F-06).
+  final controlsTopNow = safe.bottom - trayHeight - 8 - controlsHeight;
   final titleRect = Rect.fromLTRB(
     safe.left + 44,
     nameTop,
     safe.right - nameRightInset,
-    nameBottom,
+    math.max(nameTop, math.min(nameBottom, controlsTopNow)),
   );
 
   final trayRect = Rect.fromLTWH(

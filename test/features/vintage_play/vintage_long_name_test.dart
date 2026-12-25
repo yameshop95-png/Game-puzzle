@@ -535,10 +535,15 @@ void main() {
         // the room of the Restart button under the menu
         // key (review of the local round 13 build, item
         // 1.8): before, two names there were under 17.
+        // And on 640 x 360 and 360 x 640 (review of
+        // 996fe3b, PR205F-06: the floor no longer excuses
+        // a name short there).
         if (device == a23Landscape ||
             device == _a23Bars ||
             device == a23Portrait ||
-            device == _smallest) {
+            device == _smallest ||
+            device == _narrow ||
+            device.name == '360x640') {
           expect(over, isEmpty, reason: '$over');
         }
         // At a large text size the board gives way about
@@ -2206,6 +2211,14 @@ void main() {
   // name takes the place kept clear on its right, and an
   // empty mat gives its room too.
   //
+  // The review of 996fe3b (PR205F-04) found names short
+  // in windows over the line: a third of an upright
+  // phone (412 x 313) and windows about 415 to 460 wide
+  // on their side. On its side the gaps around the mat
+  // now close up for a long name (the board keeps its
+  // size), and the last size of a name reads as 14 at
+  // every text size.
+  //
   // One constant decides which windows may show a name
   // short (cut, or reading under 17): those whose board,
   // with no name at all and at text size 1, is under
@@ -2214,7 +2227,17 @@ void main() {
   // that line for every window in the main chat (25 Dec
   // 2026, 5:40 PM; issue #2 8058922266, answer 1). The
   // A23's upright lower half is never spared (the same,
-  // answer 3: every name whole there).
+  // answer 3: every name whole there). A window that is
+  // a third of the screen or less ("third" in its name
+  // here, [thirdOf]) is spared over the line too; a whole
+  // screen or a half keeps the rule (issue #2 8063777428,
+  // answer 2, and 8065008296, Q2 and Q3: the user's
+  // answers, 25 Dec 2026, 10:00 and 10:44 PM). There, on
+  // its side, a name may read as little as 14. Every
+  // window here that is not spared shows every name
+  // whole and reading as 17 or more: that is what keeps
+  // the last size of 14 to the spared windows (the code
+  // has no list of them).
   //
   // [measured] holds, as measured at this head, for each
   // window and each variant in [variants]: names cut,
@@ -2226,6 +2249,19 @@ void main() {
   // here, a window the new line no longer spares fails
   // until its names are given room.
   const unplayable = 1.5 * VintageLayout.touchFloor;
+  // A window counts as a third only where it takes about
+  // a third of the screen it is a part of or less, 35% at
+  // most, by area, bars and divider counted as measured
+  // here (412 x 313 of 412 x 915 is 34.2%). Halves, the
+  // two-thirds part and the whole screen keep the rule,
+  // and so does the line of 72 dp (issue #2 8065008296,
+  // Q2: the user's answer, 25 Dec 2026, 10:44 PM).
+  const thirdOf = <String, Size>{
+    'third 412x313 bar': Size(412, 915),
+    'third 411x312 bar': Size(411.43, 914.29),
+    'third 428x317 bars': Size(428, 926),
+    'third 384x293 bar': Size(384, 856),
+  };
   const variants = <(double, bool)>[
     (0.85, false),
     (1, false),
@@ -2305,25 +2341,25 @@ void main() {
       (0, 0, 2, 3),
     ],
     'A23 split 424x384 bars': [
+      (0, 0, 0, 16),
+      (0, 0, 0, 16),
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 20),
+    ],
+    'A23 split 400x384 bar': [
       (0, 0, 0, 27),
       (0, 0, 0, 27),
       (0, 0, 0, 27),
       (0, 0, 0, 27),
       (0, 0, 0, 31),
     ],
-    'A23 split 400x384 bar': [
-      (0, 0, 0, 34),
-      (0, 0, 0, 34),
-      (0, 0, 0, 34),
-      (0, 0, 0, 34),
-      (0, 1, 0, 45),
-    ],
     'A23 split 392x360': [
-      (0, 0, 0, 43),
-      (0, 0, 0, 43),
-      (0, 0, 0, 43),
-      (0, 0, 0, 43),
-      (0, 2, 0, 55),
+      (0, 0, 0, 31),
+      (0, 0, 0, 31),
+      (0, 0, 0, 31),
+      (0, 0, 0, 31),
+      (0, 0, 0, 34),
     ],
     'split 390x422 bar': [
       (0, 0, 0, 3),
@@ -2375,25 +2411,25 @@ void main() {
       (0, 0, 0, 3),
     ],
     'split 457x412 bars': [
+      (0, 0, 0, 7),
+      (0, 0, 0, 7),
+      (0, 0, 0, 7),
+      (0, 0, 0, 7),
       (0, 0, 0, 14),
-      (0, 0, 0, 14),
-      (0, 0, 0, 14),
-      (0, 0, 0, 14),
-      (0, 0, 0, 17),
     ],
     'split 433x412 bar': [
-      (0, 0, 0, 19),
-      (0, 0, 0, 19),
-      (0, 0, 0, 21),
-      (0, 0, 0, 21),
-      (0, 0, 0, 27),
+      (0, 0, 0, 14),
+      (0, 0, 0, 14),
+      (0, 0, 0, 16),
+      (0, 0, 0, 16),
+      (0, 0, 0, 18),
     ],
     'split 426x393 bars': [
-      (0, 0, 0, 25),
-      (0, 0, 0, 25),
-      (0, 0, 0, 25),
-      (0, 0, 0, 25),
-      (0, 0, 0, 31),
+      (0, 0, 0, 16),
+      (0, 0, 0, 16),
+      (0, 0, 0, 16),
+      (0, 0, 0, 16),
+      (0, 0, 0, 20),
     ],
     'split 360x400 bar': [
       (0, 0, 2, 3),
@@ -2438,29 +2474,114 @@ void main() {
       (2, 0, 2, 21),
     ],
     'split 400x360 bars': [
-      (0, 1, 0, 34),
-      (0, 1, 0, 34),
-      (0, 1, 0, 34),
-      (0, 1, 0, 34),
-      (0, 2, 0, 45),
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 31),
     ],
     'split 376x360 bar': [
-      (0, 2, 0, 64),
-      (0, 2, 0, 64),
-      (2, 2, 0, 64),
-      (2, 2, 0, 64),
-      (0, 2, 0, 77),
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 1, 0, 45),
     ],
     '384x380 bar': [
-      (0, 2, 0, 50),
-      (0, 2, 0, 50),
-      (0, 2, 0, 51),
-      (0, 2, 0, 51),
-      (0, 2, 0, 66),
+      (0, 0, 0, 34),
+      (0, 0, 0, 34),
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 0, 0, 38),
+    ],
+    'third 412x313 bar': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 23),
+      (0, 0, 0, 23),
+      (0, 2, 0, 29),
+    ],
+    'third 411x312 bar': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 23),
+      (0, 0, 0, 23),
+      (0, 2, 0, 29),
+    ],
+    'third 428x317 bars': [
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 21),
+    ],
+    '415x360 bars': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 26),
+    ],
+    '420x360 bars': [
+      (0, 0, 0, 19),
+      (0, 0, 0, 19),
+      (0, 0, 0, 19),
+      (0, 0, 0, 19),
+      (0, 0, 0, 24),
+    ],
+    '425x360 bar': [
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 17),
+      (0, 0, 0, 21),
+    ],
+    '360x375': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 4),
+    ],
+    '360x375 bar': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 24),
+      (0, 0, 2, 24),
+      (0, 0, 2, 4),
+    ],
+    '360x375 nav': [
+      (2, 0, 3, 24),
+      (2, 0, 3, 24),
+      (2, 0, 24, 66),
+      (2, 0, 24, 66),
+      (3, 0, 4, 27),
+    ],
+    '385x360': [
+      (0, 0, 0, 34),
+      (0, 0, 0, 34),
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 0, 0, 38),
+    ],
+    '385x360 bars': [
+      (0, 0, 0, 35),
+      (0, 0, 0, 35),
+      (0, 0, 0, 36),
+      (0, 0, 0, 36),
+      (0, 0, 0, 39),
+    ],
+    'third 384x293 bar': [
+      (0, 2, 0, 40),
+      (0, 2, 0, 44),
+      (0, 2, 0, 44),
+      (0, 2, 0, 44),
+      (0, 2, 0, 46),
     ],
   };
   group('VLN-17 the smallest windows: every name whole and reading as 17 '
-      'or more, except where the board cannot be played', () {
+      'or more and clear of the board and the controls, except where the '
+      'board cannot be played or the window is a third of the screen', () {
     for (final device in <Device>[
       const Device('320x533', Size(320, 533)),
       const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
@@ -2514,23 +2635,55 @@ void main() {
       const Device('split 400x360 bars', Size(400, 360), top: 24, bottom: 16),
       const Device('split 376x360 bar', Size(376, 360), top: 24),
       const Device('384x380 bar', Size(384, 380), top: 27),
+      // Round 18 (review of 996fe3b, PR205F-04): a third
+      // of an upright phone (412 x 915 and its kin), and
+      // windows on their side whose board is just over
+      // the line; under it, 360 x 375 and 385 x 360.
+      const Device('third 412x313 bar', Size(412, 313), top: 24),
+      const Device('third 411x312 bar', Size(411.43, 312), top: 24),
+      const Device('third 428x317 bars', Size(428, 317), top: 24, bottom: 16),
+      const Device('415x360 bars', Size(415, 360), top: 24, bottom: 16),
+      const Device('420x360 bars', Size(420, 360), top: 24, bottom: 16),
+      const Device('425x360 bar', Size(425, 360), top: 24),
+      const Device('360x375', Size(360, 375)),
+      const Device('360x375 bar', Size(360, 375), top: 24),
+      const Device('360x375 nav', Size(360, 375), bottom: 48),
+      const Device('385x360', Size(385, 360)),
+      const Device('385x360 bars', Size(385, 360), top: 24, bottom: 16),
+      // The rest of a screen split in thirds: two thirds
+      // of 412 x 915 and of the A23 (384 x 856), above
+      // or below; and a third of the A23.
+      const Device('two-thirds 412x598 bar', Size(412, 598), top: 24),
+      const Device('two-thirds 412x598 nav48', Size(412, 598), bottom: 48),
+      const Device('two-thirds 384x559 bar', Size(384, 559), top: 27),
+      const Device('two-thirds 384x559 nav', Size(384, 559), bottom: 48),
+      const Device('third 384x293 bar', Size(384, 293), top: 27),
     ]) {
       for (final (index, (scale, bold)) in variants.indexed) {
         final (cutMost, underMost, labelsMost, themeMost) =
             measured[device.name]?[index] ?? (0, 0, 0, 0);
         final spared = cutMost + underMost > 0;
+        final screen = thirdOf[device.name];
+        final third =
+            screen != null &&
+            device.size.width *
+                    device.size.height /
+                    (screen.width * screen.height) <=
+                0.35 + 1e-9;
         testWidgets('VLN-17 ${device.name} at text size $scale'
             '${bold ? ', bold text' : ''}: '
-            '${spared ? 'the board cannot be played: at most $cutMost cut, '
+            '${spared ? '${third ? 'a third of the screen' : 'the board cannot '
+                                'be played'}: at most $cutMost cut, '
                       '$underMost under 17' : 'every name whole and reading '
-                      'as 17 or more'}; labels and theme lines no more than '
-            'measured; the board at four tenths at least', (tester) async {
+                      'as 17 or more'}; no name over the board or the '
+            'controls; labels and theme lines no more than measured; the '
+            'board at four tenths at least', (tester) async {
           final full = _boardWithoutName(device, scale: scale);
           if (spared) {
             expect(
-              _boardWithoutName(device),
-              lessThan(unplayable),
-              reason: 'spared only under the line',
+              _boardWithoutName(device) < unplayable || third,
+              isTrue,
+              reason: 'spared only under the line or in a third',
             );
             expect(
               device.name.startsWith('A23') &&
@@ -2577,12 +2730,44 @@ void main() {
             );
             if (drawn < 17 - 0.05) under++;
             if (!_whole(tester, key)) cut++;
+            // Never under what reads as 14 (issue #2
+            // 8063777428, answer 3).
+            expect(drawn, greaterThanOrEqualTo(14 - 0.05), reason: name);
             final layout = liveLayout(tester);
             expect(
               layout.boardRect.width,
               greaterThanOrEqualTo(full * _floor - 0.5),
               reason: '$name: board',
             );
+            // The name, as drawn, keeps clear of the menu
+            // key, the mat, the three controls and the tray
+            // (review of 996fe3b, PR205F-06).
+            final text = (paragraph.localToGlobal(Offset.zero) & paragraph.size)
+                .deflate(0.5);
+            final others = <String, Rect>{
+              'menu': layout.backRect,
+              if (layout.matRect.width > 0) 'mat': layout.matRect,
+              'preview': Rect.fromCircle(
+                center: layout.previewCenter,
+                radius: VintageLayout.controlDiameter / 2,
+              ),
+              'hint': Rect.fromCircle(
+                center: layout.hintCenter,
+                radius: VintageLayout.controlDiameter / 2,
+              ),
+              'badge': Rect.fromCircle(
+                center: layout.badgeCenter,
+                radius: VintageLayout.badgeDiameter / 2,
+              ),
+              'tray': layout.trayRect,
+            };
+            for (final MapEntry(key: what, value: rect) in others.entries) {
+              expect(
+                rect.overlaps(text),
+                isFalse,
+                reason: '$name: the name over the $what',
+              );
+            }
             if (find.text('Preview').evaluate().isEmpty) {
               labelsGone++;
               // The layer of keys still fills the window.
@@ -2932,6 +3117,132 @@ void main() {
           }
         });
       }
+    }
+  });
+
+  // Round 18 (review of 996fe3b, PR205F-04): on its side,
+  // with the board at its floor and a long name still
+  // short of room at 17 without the lines under it, the
+  // gaps on each side of the mat close up from 13 to 6
+  // and the name's column runs from 4 under the menu key
+  // to the bottom of the safe area. The board keeps its
+  // size.
+  group('VLN-22 on its side, a long name gets the room around the mat '
+      'before it gets smaller', () {
+    const device = Device('415x360 bars', Size(415, 360), top: 24, bottom: 16);
+    testWidgets('VLN-22 ${device.name}: the longest name, whole at 17, the '
+        'gaps closed up to 6', (tester) async {
+      await pumpVintage(tester, device: device, asset: _named(_longest));
+      final layout = liveLayout(tester);
+      final paragraph = _paragraph(tester, _landscapeName);
+      expect(
+        paragraph.textScaler.scale(paragraph.text.style!.fontSize!),
+        greaterThanOrEqualTo(17 - 0.05),
+      );
+      expect(_whole(tester, _landscapeName), isTrue);
+      expect(
+        layout.matRect.left - layout.titleRect.right,
+        closeTo(VintageLayout.landscapeNameGapTight, 0.01),
+      );
+      expect(
+        layout.trayRect.left - layout.matRect.right,
+        closeTo(VintageLayout.landscapeNameGapTight, 0.01),
+      );
+      expect(layout.titleRect.top, closeTo(layout.backRect.bottom + 4, 0.01));
+      expect(layout.titleRect.bottom, closeTo(layout.safeRect.bottom, 0.01));
+      expect(
+        layout.boardRect.width,
+        greaterThanOrEqualTo(_boardWithoutName(device) * _floor - 0.5),
+      );
+      expect(tester.takeException(), isNull);
+    });
+    for (final (device, name) in <(Device, String)>[
+      (device, 'Niagara'),
+      (a23Landscape, _longest),
+      (_narrow, _longest),
+    ]) {
+      testWidgets('VLN-22 ${device.name}, $name: the gaps stay 13', (
+        tester,
+      ) async {
+        await pumpVintage(tester, device: device, asset: _named(name));
+        final layout = liveLayout(tester);
+        expect(layout.matRect.left - layout.titleRect.right, closeTo(13, 0.01));
+        expect(layout.trayRect.left - layout.matRect.right, closeTo(13, 0.01));
+        expect(
+          layout.titleRect.top,
+          closeTo(layout.backRect.bottom + 12, 0.01),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // On its side the very last size of a name short of
+  // room reads as 14 at every text size (issue #2
+  // 8063777428, answer 3: the user's answer in the main
+  // chat, 25 Dec 2026, 10:00 PM). It was 12 at the size
+  // itself: 10.2 as read at 0.85, and 16.2 at 1.35 and
+  // more, where a name was then cut. No name in the game
+  // needs it in the windows of VLN-17; a name made up to
+  // be too long stands in.
+  group('VLN-23 on its side, the last size reads as 14 at every text size', () {
+    final tooLong = List<String>.filled(6, _longest).join(' ');
+    const device = Device('third 412x313 bar', Size(412, 313), top: 24);
+    for (final scale in const <double>[0.85, 1, 1.35, 2]) {
+      testWidgets('VLN-23 ${device.name} at text size $scale: a name far too '
+          'long reads as 14', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          asset: _named(tooLong),
+          textScale: scale,
+        );
+        final paragraph = _paragraph(tester, _landscapeName);
+        expect(
+          paragraph.textScaler.scale(paragraph.text.style!.fontSize!),
+          closeTo(14, 0.05),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  // With no board left there is no empty mat either, also
+  // for a short name: an empty mat of 12 stood over the
+  // row of the count badge (review of 996fe3b, noted at
+  // 360 x 380 over a 48 bar). In a window too short even
+  // for the top bar, the controls and the tray, the name
+  // ends where the controls begin (360 x 375 over a 48
+  // bar, at a large text size).
+  group('VLN-24 with no board, no empty mat, and the name above the '
+      'controls', () {
+    for (final (device, scale) in <(Device, double)>[
+      (const Device('360x380 nav', Size(360, 380), bottom: 48), 1),
+      (const Device('360x380 nav', Size(360, 380), bottom: 48), 1.35),
+      (const Device('360x375 nav', Size(360, 375), bottom: 48), 1.35),
+    ]) {
+      testWidgets('VLN-24 ${device.name} at text size $scale', (tester) async {
+        for (final name in <String>['Niagara', _pantheon, _oxbow]) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            textScale: scale,
+          );
+          final layout = liveLayout(tester);
+          expect(layout.boardRect.width, 0, reason: name);
+          expect(layout.matRect.width, 0, reason: name);
+          final controlsTop =
+              layout.badgeCenter.dy - VintageLayout.badgeDiameter / 2;
+          expect(
+            layout.titleRect.bottom,
+            lessThanOrEqualTo(controlsTop + 0.01),
+            reason: name,
+          );
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+      });
     }
   });
 }
