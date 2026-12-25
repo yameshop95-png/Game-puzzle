@@ -191,10 +191,13 @@ tiếng Anh ở §2.3.2 (tóm tắt sống), §2.4.4 (dòng muted), §2.4.5 (ch�
 thích máy không rung), §2.6.2 (nhãn gói), §2.11 (chú thích Keep screen on) do phòng soạn theo giọng
 văn hiện hành của app; Paul duyệt §0 là duyệt luôn các chuỗi này.
 
-**(g) Nhãn "Setting" / "Settings":** hàng trên trang Menu ghi
-**"Setting"** đúng danh sách Paul duyệt; tiêu đề màn đích giữ
-**"Settings"** như app hiện tại (AppBar `Settings`, tooltip cũ).
-Không đổi tên màn.
+**(g) Nhãn "Settings" (ERRATUM 24/12/2026 — Paul xác nhận trong chat điều phối, ghi nhận ở issue #2 `8007657811`; §0 của chính Paul trên head cuối của PR erratum):** hàng trên trang Menu ghi
+**"Settings"** (có chữ s). Mọi nhãn nhìn thấy trong game cho điểm vào
+cài đặt đều là **"Settings"** — trang Menu, hộp Restart của màn chơi,
+và tiêu đề màn đích (vốn đã là "Settings"). Không bề mặt nào ghi
+"Setting" trơ. Không đổi tên biến/hàm/khoá trong code
+(`onSettingSelected`, `splashSeenSettingKey`, …) — đó không phải nhãn
+người chơi nhìn thấy.
 
 **(h) Màn Store trong Menu là màn MỚI, StoreScreen cũ giữ nguyên.**
 Màn mới (`MenuStoreScreen`) dùng chung `StoreService`/entitlement
@@ -398,7 +401,7 @@ thích tính lưu bền; chân trang: tên app + PaperFoxtail + phiên bản
 1. **Sound** › — tóm tắt theo mẫu
    `Music {on|off} · Effects {on|off} · Feedback: {Chime|Haptic|Off}`,
    vd `Music on · Effects on · Feedback: Haptic`. → §2.4.
-2. **Setting** › — tóm tắt theo mẫu
+2. **Settings** › — tóm tắt theo mẫu
    `Theme: {Light|Dark|Default} · Keep screen on: {On|Off}`, vd
    `Theme: Light · Keep screen on: Off`. → §2.7.
 3. **Privacy** ↗ — nhãn hàng **"Privacy"**, tóm tắt đúng nguyên
@@ -695,7 +698,7 @@ Stub tối thiểu ở PR test theo lệ (bề mặt §7.2): các màn hình m�
   overflow (kế thừa UI-2 T3-09 cho bề mặt mới).
 
 **Trang Menu (menu_screen_test):**
-- MENU-T1-07: đủ 4 hàng theo thứ tự Store/Sound/Setting/Privacy,
+- MENU-T1-07: đủ 4 hàng theo thứ tự Store/Sound/Settings/Privacy,
   mỗi hàng 76 dp, icon đĩa + nhãn + chevron (Privacy: icon
   mở-ngoài, không chevron).
 - MENU-T1-08: chuỗi tóm tắt đúng nguyên văn §2.3.2 cho cả hai

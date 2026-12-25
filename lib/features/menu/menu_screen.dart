@@ -162,7 +162,7 @@ class MenuScreen extends StatelessWidget {
                         _MenuRow(
                           rowKey: const ValueKey('menu-row-setting'),
                           icon: Icons.settings,
-                          label: 'Setting',
+                          label: 'Settings',
                           summary: _settingSummary,
                           trailing: Icons.chevron_right,
                           tokens: tokens,
