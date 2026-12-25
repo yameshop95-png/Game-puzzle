@@ -409,6 +409,18 @@ class VintageLayout {
 /// window, unless the board cannot be played; the
 /// user's answer in the main chat, 25 Dec 2026, 2:42
 /// PM).
+///
+/// [landscapeNameBareWidth], on its side, tells how wide
+/// the name alone must be at 17, without the lines under
+/// it, to fit a name column of a given height. When,
+/// with the board as small as it may be, that width is
+/// still more than the column has, the gaps on each side
+/// of the mat close up from 13 to
+/// [VintageLayout.landscapeNameGapTight] and the column
+/// runs from 4 under the menu key to the bottom of the
+/// safe area. The board does not get smaller for it.
+/// Without it the gaps stay 13 (review of 996fe3b,
+/// PR205F-04; issue #2 8064528592, answers 2 and 3).
 VintageLayout vintageLayoutFor({
   required Size size,
   required int gridSize,
@@ -635,14 +647,18 @@ VintageLayout _landscape(
   // gets the last of the room around it: the gaps on
   // each side of the mat close up from 13 to 6, and its
   // column runs from 4 under the menu key to the bottom
-  // of the safe area. Only then, and only in a window
-  // whose board cannot be played or that is a third of
-  // the screen or less, does a name read under 17 in the
-  // windows VLN-17 measures (review
-  // of 996fe3b, PR205F-04; issue #2 8063777428, answers
-  // 2 and 3, and 8065008296, Q2 and Q3: the user's
-  // answers, 25 Dec 2026, 10:00 and 10:44 PM). The board
-  // does not get smaller for it.
+  // of the safe area. Only then may a name read under 17
+  // (down to 14): in a window whose board cannot be
+  // played or that is a third of the screen or less
+  // (review of 996fe3b, PR205F-04; issue #2 8064528592,
+  // answers 2 and 3, and 8065008296, Q2 and Q3: the
+  // user's answers, 25 Dec 2026, 10:00 and 10:44 PM), and
+  // in a larger part of a low phone whose board is just
+  // over the line (review of 83ae8f4, PR205G-01; issue
+  // #2 8075652330, answers 1 and 2: the user's answers in
+  // the main chat, 26 Dec 2026, 7:14 AM). VLN-17 checks
+  // that elsewhere every name reads as 17 or more. The
+  // board does not get smaller for it.
   var gapBefore = 13.0;
   var gapAfter = 13.0;
   var nameTop = 12.0;

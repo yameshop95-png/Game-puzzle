@@ -2792,16 +2792,21 @@ double _readingAs(double seen, TextScaler scaler) {
 /// is short of room even at what reads as 17 with the
 /// lines under it gone, the board as small as it may be
 /// and the gaps around the mat closed up: what reads as
-/// 14, at every text size (issue #2 8063777428, answer
+/// 14, at every text size (issue #2 8064528592, answer
 /// 3, and 8065008296, Q3: the user's answers, 25 Dec
 /// 2026, 10:00 and 10:44 PM). It was 12 at the size
 /// itself, which read as 16.2 at 1.35, so that a name
 /// was cut there rather than drawn smaller. The user
-/// keeps it to the windows spared by VLN-17: those whose
-/// board cannot be played, or that take a third of the
-/// screen or less. Nothing here knows those windows;
-/// VLN-17 shows that in every window it measures that is
-/// not spared, no name needs it.
+/// keeps names under 17 to the windows spared by VLN-17
+/// (those whose board cannot be played, or that take a
+/// third of the screen or less, the phone's bars left
+/// out) and to larger parts of a phone on their side
+/// where the board is already at four tenths and the
+/// gaps closed (review of 83ae8f4, PR205G-01; issue #2
+/// 8075652330, answers 1 and 2: the user's answers in the
+/// main chat, 26 Dec 2026, 7:14 AM).
+/// Nothing here knows those windows; VLN-17 shows that in
+/// every other window it measures, no name needs it.
 double _nameLast(TextScaler scaler) => _readingAs(14, scaler);
 
 class _LandscapeName extends StatelessWidget {

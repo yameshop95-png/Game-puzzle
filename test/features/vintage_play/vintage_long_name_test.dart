@@ -293,6 +293,20 @@ void _expectNotUnderStory(WidgetTester tester, String name) {
 double _boardWithoutName(Device device, {double scale = 1}) =>
     layoutFor(device, 3, labelScale: scale.clamp(1.0, 1.35)).boardRect.width;
 
+/// The share of [screen] that [device] takes, by area,
+/// the bars of each left out: the window less its own
+/// bars over the screen less [bars] (round 19; issue #2
+/// 8075652330, answer 1: the user's answer in the main
+/// chat, 26 Dec 2026, 7:14 AM).
+double _shareOf(Device device, Size screen, EdgeInsets bars) {
+  final window =
+      (device.size.width - device.left - device.right) *
+      (device.size.height - device.top - device.bottom);
+  final whole =
+      (screen.width - bars.horizontal) * (screen.height - bars.vertical);
+  return window / whole;
+}
+
 void main() {
   setUpAll(() async {
     await loadTestPicture();
@@ -334,8 +348,11 @@ void main() {
           final text = tester.widget<Text>(find.byKey(_storyTitle));
           expect(text.maxLines, isNull, reason: name);
           expect(text.overflow, isNot(TextOverflow.ellipsis), reason: name);
-          // Smaller than 21 only to keep to two lines (one
-          // on a very short panel); more lines only at 18.
+          // Smaller than 21 only to keep to two lines with
+          // every word whole; more lines only at 18 (issue
+          // #2 8052005632, item 5, and 8052178511, item 1;
+          // no word broken at 21 to 18, 8075652330, answer
+          // 3).
           final lines =
               (_paragraph(tester, _storyTitle).size.height / (size * 1.12))
                   .round();
@@ -2227,40 +2244,91 @@ void main() {
   // that line for every window in the main chat (25 Dec
   // 2026, 5:40 PM; issue #2 8058922266, answer 1). The
   // A23's upright lower half is never spared (the same,
-  // answer 3: every name whole there). A window that is
-  // a third of the screen or less ("third" in its name
-  // here, [thirdOf]) is spared over the line too; a whole
-  // screen or a half keeps the rule (issue #2 8063777428,
-  // answer 2, and 8065008296, Q2 and Q3: the user's
-  // answers, 25 Dec 2026, 10:00 and 10:44 PM). There, on
-  // its side, a name may read as little as 14. Every
-  // window here that is not spared shows every name
-  // whole and reading as 17 or more: that is what keeps
-  // the last size of 14 to the spared windows (the code
-  // has no list of them).
+  // answer 3, and 8075652330, answer 4: every name whole
+  // there, at 17 or more). A window that is
+  // a third of the screen or less (its share in
+  // [partOf], 35% at most) is spared over the line too;
+  // a whole screen or a half keeps the rule (issue #2
+  // 8064528592, answer 2, and 8065008296, Q2 and Q3: the
+  // user's answers, 25 Dec 2026, 10:00 and 10:44 PM).
+  // There, on its side, a name may read as little as 14.
+  //
+  // A window over a third whose board is over the line
+  // keeps the rule, with one exception on its side: where
+  // the board is already at four tenths of its size and
+  // the gaps around the mat have closed up, a name may
+  // read under 17, down to 14, but always whole (review
+  // of 83ae8f4, PR205G-01; issue #2 8075652330, answer
+  // 2: the user's answer in the main chat, 26 Dec 2026,
+  // 7:14 AM, "Theo hết gợi ý", to the suggestion to give
+  // those names 14 to 16 rather than take the board under
+  // four tenths). Upright such a window keeps 17 (the
+  // same answer). Every other window here that is not
+  // spared shows every name whole and reading as 17 or
+  // more. The code has no list of these windows: it is
+  // the same layout everywhere, and this test checks the
+  // windows listed only.
   //
   // [measured] holds, as measured at this head, for each
   // window and each variant in [variants]: names cut,
   // names reading under 17, names whose labels under
   // Preview and Hint went, names whose theme line went.
   // A window not listed: none of the four. No window may
-  // lose more than measured, and only a window under the
-  // line may show a name short; with another number
-  // here, a window the new line no longer spares fails
-  // until its names are given room.
+  // lose more than measured. Only a window under the line
+  // or a third may show a name cut; a window over a third
+  // and over the line may show a name under 17 only on
+  // its side, whole, with the board at four tenths and
+  // the gaps closed. With another number here, a window
+  // the rules no longer spare fails until its names are
+  // given room.
   const unplayable = 1.5 * VintageLayout.touchFloor;
   // A window counts as a third only where it takes about
   // a third of the screen it is a part of or less, 35% at
-  // most, by area, bars and divider counted as measured
-  // here (412 x 313 of 412 x 915 is 34.2%). Halves, the
+  // most, by area (issue #2 8065008296, Q2: the user's
+  // answer, 25 Dec 2026, 10:44 PM; the share is by area,
+  // 8065081303), the phone's own bars left out of both:
+  // the window less its bars over the screen less its
+  // bars (issue #2 8075652330, answer 1: the user's
+  // answer in the main chat, 26 Dec 2026, 7:14 AM). The
+  // bars left out of a window are those its name gives:
+  // "bar", the status bar on top (24; 27 on the A23);
+  // "nav", the navigation bar under it (48 unless the
+  // [Device] says otherwise); "bars", both; on a phone on
+  // its side, the navigation bar may stand at its right.
+  // The bars of the screen are its status bar and its
+  // navigation bar, as [partOf] gives them. So 412 x 313
+  // under the status bar of 412 x 915 (bars 24 and 48)
+  // is 289 / 843, 34.3%; the lower part 412 x 324
+  // over the navigation bar, 276 / 843, 32.7%, is a third
+  // too, though 35.4% of the whole screen. Halves, the
   // two-thirds part and the whole screen keep the rule,
-  // and so does the line of 72 dp (issue #2 8065008296,
-  // Q2: the user's answer, 25 Dec 2026, 10:44 PM).
-  const thirdOf = <String, Size>{
-    'third 412x313 bar': Size(412, 915),
-    'third 411x312 bar': Size(411.43, 914.29),
-    'third 428x317 bars': Size(428, 926),
-    'third 384x293 bar': Size(384, 856),
+  // and so does the line of 72 dp. [partOf] gives, for
+  // each window that is a part of a screen named here,
+  // that screen and its bars; the bars of the split
+  // screens are as the sizes of the windows: estimated,
+  // not measured on a phone.
+  const partOf = <String, (Size, EdgeInsets)>{
+    'third 412x313 bar': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'third 411x312 bar': (
+      Size(411.43, 914.29),
+      EdgeInsets.only(top: 24, bottom: 48),
+    ),
+    'third 428x317 bars': (
+      Size(428, 926),
+      EdgeInsets.only(top: 24, bottom: 16),
+    ),
+    'third 384x293 bar': (Size(384, 856), EdgeInsets.only(top: 27, bottom: 48)),
+    'part 412x324 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 412x321 bar': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 412x345 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 412x357 nav': (Size(412, 915), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 411x268': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 411x268 bar': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 411x256 nav': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 411x300 bar': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 411x321 nav': (Size(411, 731), EdgeInsets.only(top: 24, bottom: 48)),
+    'part 360x293 nav': (Size(360, 800), EdgeInsets.only(top: 24, bottom: 48)),
+    'side 337x412 bars': (Size(915, 412), EdgeInsets.only(top: 24, right: 48)),
   };
   const variants = <(double, bool)>[
     (0.85, false),
@@ -2571,6 +2639,83 @@ void main() {
       (0, 0, 0, 36),
       (0, 0, 0, 39),
     ],
+    'part 412x324 nav': [
+      (0, 1, 0, 23),
+      (0, 1, 0, 23),
+      (0, 1, 0, 29),
+      (0, 1, 0, 29),
+      (0, 2, 0, 31),
+    ],
+    'part 412x321 bar': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 23),
+      (0, 0, 0, 23),
+      (0, 2, 0, 29),
+    ],
+    'part 412x345 nav': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 2, 0, 29),
+    ],
+    'part 412x357 nav': [
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 27),
+    ],
+    'part 411x268': [
+      (0, 2, 0, 29),
+      (0, 2, 0, 29),
+      (0, 2, 0, 30),
+      (0, 2, 0, 30),
+      (0, 2, 0, 38),
+    ],
+    'part 411x268 bar': [
+      (0, 2, 0, 30),
+      (0, 2, 0, 35),
+      (0, 2, 0, 35),
+      (0, 2, 0, 35),
+      (0, 2, 0, 44),
+    ],
+    'part 411x256 nav': [
+      (1, 3, 0, 48),
+      (1, 3, 0, 64),
+      (1, 3, 0, 64),
+      (1, 3, 0, 64),
+      (2, 3, 0, 67),
+    ],
+    'part 411x300 bar': [
+      (0, 1, 0, 23),
+      (0, 1, 0, 23),
+      (0, 1, 0, 29),
+      (0, 1, 0, 29),
+      (0, 2, 0, 31),
+    ],
+    'part 411x321 nav': [
+      (0, 1, 0, 23),
+      (0, 1, 0, 23),
+      (0, 1, 0, 29),
+      (0, 1, 0, 29),
+      (0, 2, 0, 31),
+    ],
+    'part 360x293 nav': [
+      (2, 3, 0, 60),
+      (2, 3, 0, 66),
+      (2, 3, 0, 66),
+      (2, 3, 0, 66),
+      (2, 4, 0, 77),
+    ],
+    'side 337x412 bars': [
+      (0, 0, 3, 4),
+      (0, 0, 3, 4),
+      (0, 0, 3, 4),
+      (0, 0, 3, 4),
+      (2, 0, 3, 6),
+    ],
     'third 384x293 bar': [
       (0, 2, 0, 40),
       (0, 2, 0, 44),
@@ -2658,32 +2803,51 @@ void main() {
       const Device('two-thirds 384x559 bar', Size(384, 559), top: 27),
       const Device('two-thirds 384x559 nav', Size(384, 559), bottom: 48),
       const Device('third 384x293 bar', Size(384, 293), top: 27),
+      // Round 19 (review of 83ae8f4, PR205G-01): parts of
+      // an upright phone between a third and 44%, by the
+      // whole screen, under its status bar or over its
+      // navigation bar; on a tall phone (412 x 915) and a
+      // low one (411 x 731), whose boards are just over
+      // the line; 360 x 800, whose board is under it; and
+      // a part of 915 x 412 on its side, upright.
+      const Device('part 412x324 nav', Size(412, 324), bottom: 48),
+      const Device('part 412x321 bar', Size(412, 321), top: 24),
+      const Device('part 412x345 nav', Size(412, 345), bottom: 48),
+      const Device('part 412x357 nav', Size(412, 357), bottom: 48),
+      const Device('part 411x268', Size(411, 268)),
+      const Device('part 411x268 bar', Size(411, 268), top: 24),
+      const Device('part 411x256 nav', Size(411, 256), bottom: 48),
+      const Device('part 411x300 bar', Size(411, 300), top: 24),
+      const Device('part 411x321 nav', Size(411, 321), bottom: 48),
+      const Device('part 360x293 nav', Size(360, 293), bottom: 48),
+      const Device('side 337x412 bars', Size(337, 412), top: 24, right: 48),
     ]) {
       for (final (index, (scale, bold)) in variants.indexed) {
         final (cutMost, underMost, labelsMost, themeMost) =
             measured[device.name]?[index] ?? (0, 0, 0, 0);
-        final spared = cutMost + underMost > 0;
-        final screen = thirdOf[device.name];
+        final short = cutMost + underMost > 0;
+        final split = partOf[device.name];
         final third =
-            screen != null &&
-            device.size.width *
-                    device.size.height /
-                    (screen.width * screen.height) <=
-                0.35 + 1e-9;
+            split != null &&
+            _shareOf(device, split.$1, split.$2) <= 0.35 + 1e-9;
         testWidgets('VLN-17 ${device.name} at text size $scale'
             '${bold ? ', bold text' : ''}: '
-            '${spared ? '${third ? 'a third of the screen' : 'the board cannot '
-                                'be played'}: at most $cutMost cut, '
-                      '$underMost under 17' : 'every name whole and reading '
-                      'as 17 or more'}; no name over the board or the '
+            '${short ? '${third ? 'a third of the screen' : 'the board under '
+                                'the line, or on its side at four tenths '
+                                'with the gaps closed'}: at most $cutMost '
+                      'cut, $underMost under 17' : 'every name whole and '
+                      'reading as 17 or more'}; no name over the board or the '
             'controls; labels and theme lines no more than measured; the '
             'board at four tenths at least', (tester) async {
           final full = _boardWithoutName(device, scale: scale);
-          if (spared) {
+          final spared = _boardWithoutName(device) < unplayable || third;
+          if (short) {
             expect(
-              _boardWithoutName(device) < unplayable || third,
+              spared || (device.landscape && cutMost == 0),
               isTrue,
-              reason: 'spared only under the line or in a third',
+              reason:
+                  'short only under the line or in a third, or whole on '
+                  'its side',
             );
             expect(
               device.name.startsWith('A23') &&
@@ -2731,7 +2895,7 @@ void main() {
             if (drawn < 17 - 0.05) under++;
             if (!_whole(tester, key)) cut++;
             // Never under what reads as 14 (issue #2
-            // 8063777428, answer 3).
+            // 8064528592, answer 3).
             expect(drawn, greaterThanOrEqualTo(14 - 0.05), reason: name);
             final layout = liveLayout(tester);
             expect(
@@ -2739,6 +2903,29 @@ void main() {
               greaterThanOrEqualTo(full * _floor - 0.5),
               reason: '$name: board',
             );
+            // Over a third and over the line, a name under
+            // 17 only on its side, whole, with the board at
+            // four tenths and the gaps around the mat closed
+            // up (PR205G-01; issue #2 8075652330, answer 2).
+            if (!spared && drawn < 17 - 0.05) {
+              expect(landscape, isTrue, reason: '$name: upright under 17');
+              expect(_whole(tester, key), isTrue, reason: '$name: cut');
+              expect(
+                layout.boardRect.width,
+                lessThan(full * _floor + 1.5),
+                reason: '$name: under 17 with the board over its floor',
+              );
+              expect(
+                layout.matRect.left - layout.titleRect.right,
+                closeTo(VintageLayout.landscapeNameGapTight, 0.01),
+                reason: '$name: under 17 with the gaps open',
+              );
+              expect(
+                layout.trayRect.left - layout.matRect.right,
+                closeTo(VintageLayout.landscapeNameGapTight, 0.01),
+                reason: '$name: under 17 with the gaps open',
+              );
+            }
             // The name, as drawn, keeps clear of the menu
             // key, the mat, the three controls and the tray
             // (review of 996fe3b, PR205F-06).
@@ -3179,12 +3366,14 @@ void main() {
 
   // On its side the very last size of a name short of
   // room reads as 14 at every text size (issue #2
-  // 8063777428, answer 3: the user's answer in the main
+  // 8064528592, answer 3: the user's answer in the main
   // chat, 25 Dec 2026, 10:00 PM). It was 12 at the size
-  // itself: 10.2 as read at 0.85, and 16.2 at 1.35 and
-  // more, where a name was then cut. No name in the game
-  // needs it in the windows of VLN-17; a name made up to
-  // be too long stands in.
+  // itself: drawn at 10.2 at 0.85, and at 16.2 at 1.35
+  // and more, where a name was then cut. Of the windows
+  // of VLN-17, a name of the game reaches it only in
+  // third 384x293 bar, in bold (two names drawn at 14);
+  // a name made up to be too long stands in here, so
+  // that the floor shows at every text size.
   group('VLN-23 on its side, the last size reads as 14 at every text size', () {
     final tooLong = List<String>.filled(6, _longest).join(' ');
     const device = Device('third 412x313 bar', Size(412, 313), top: 24);
