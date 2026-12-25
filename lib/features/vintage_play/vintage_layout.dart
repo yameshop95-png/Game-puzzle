@@ -95,6 +95,13 @@ class VintageLayout {
   /// and the mat when the name takes more than one line.
   static const double portraitNameGap = 12;
 
+  /// The least gap kept instead of [portraitNameGap]
+  /// when the board is as small as it may be and the
+  /// name is still short of room (review of 5262fa3,
+  /// PR205C-01): the gaps close up, the name is not
+  /// brought down, and the name drops its theme line.
+  static const double portraitNameGapTight = 2;
+
   /// The whole screen the layout was computed for.
   final Size size;
 
@@ -833,13 +840,19 @@ VintageLayout _portrait(
   // The painting's name is always whole: when even at
   // 17 it does not fit, the board gives way, by at most
   // [nameBoardGive] of its side.
+  // With the board at that floor and the name still
+  // short of room, the gaps close up (see
+  // [VintageLayout.portraitNameGapTight]).
+  var tight = false;
   if (portraitNameLeast != null && boardSide > 0) {
     final least = portraitNameLeast(nameWidth);
     final floor = (boardSide * (1 - nameBoardGive)).ceilToDouble();
     while (boardSide > floor && least > nameAreaFor(boardSide) + 0.01) {
       boardSide -= 1;
     }
+    tight = least > nameAreaFor(boardSide) + 0.01;
   }
+  final gap = tight ? VintageLayout.portraitNameGapTight : minGap;
   final matSide = boardSide + 2 * VintageLayout.matPadding;
   // What is left over is shared by the two gaps above
   // and below the mat (a wide board's own height: see
@@ -852,11 +865,13 @@ VintageLayout _portrait(
   // gaps keeps at least [VintageLayout.portraitNameGap].
   // It comes down as over the square board (see
   // [nameAreaFor]).
-  final room = _atLeast(spare - 2 * minGap, 0);
-  final drop = math.min(
-    VintageLayout.portraitNameDrop,
-    _atLeast(_atLeast(spareBase, 0) - 2 * minGap, 0),
-  );
+  final room = _atLeast(spare - 2 * gap, 0);
+  final drop = tight
+      ? 0.0
+      : math.min(
+          VintageLayout.portraitNameDrop,
+          _atLeast(_atLeast(spareBase, 0) - 2 * minGap, 0),
+        );
   final wanted = portraitNameHeight == null
       ? topBar
       : portraitNameHeight(nameWidth);

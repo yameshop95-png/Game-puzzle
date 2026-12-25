@@ -192,8 +192,9 @@ void main() {
       expect(name.height, closeTo(2 * line, 1), reason: 'two lines');
       expect(name.top, closeTo(shortTop, 0.5), reason: 'it grows downwards');
       // Brought down: the first line is level with the
-      // keys of the top bar, Back and Restart (it used
-      // to sit above the middle of the menu key there).
+      // menu key, and with where the Restart button was
+      // until round 13 (it used to sit above the middle
+      // of the key there).
       expect(name.top + line / 2, closeTo(layout.restartRect.center.dy, 2));
       expect(name.top + line / 2, closeTo(layout.backRect.center.dy, 2));
       expect(layout.boardRect.size, shortBoard.size, reason: 'board size');

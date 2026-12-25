@@ -421,7 +421,7 @@ Future<void> pumpVintage(
 }) async {
   useDevice(tester, device);
   // The shell's settings, as the app holds them: a pick
-  // in the Restart box's Settings changes the value, and
+  // in the menu box's Settings changes the value, and
   // the app (theme included) is built again with it.
   final listenables = <Listenable>[?themeSetting, ?keepScreenOnSetting];
   await tester.pumpWidget(

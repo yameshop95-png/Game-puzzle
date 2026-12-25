@@ -370,4 +370,91 @@ void main() {
       });
     }
   });
+
+  // The review of 5262fa3 (PR205C-06, from 8009676665):
+  // BT-12, the phone turned while the tray still closed
+  // up: the pieces slid on by how far they had been in
+  // the old orientation, so they stood off their slots
+  // and slid back. DND-05-08: a piece picked up while
+  // the tray still closed up rose from its slot, not from
+  // where it was drawn, so it jumped first.
+  group('VTS-04 the phone turns while the tray still closes up', () {
+    for (final (from, to) in <(Device, Device)>[
+      (a23Portrait, a23Landscape),
+      (a23Landscape, a23Portrait),
+    ]) {
+      testWidgets('VTS-04 ${from.name} to ${to.name}: in the first frame '
+          'after the turn every piece is in its slot', (tester) async {
+        await pumpVintage(
+          tester,
+          device: from,
+          grid: 4,
+          save: saveWith(4, const <int>[0]),
+        );
+        final layout = liveLayout(tester);
+        final piece = trayOf(tester)[1];
+        await dragFromTray(
+          tester,
+          1,
+          cellCentre(layout, wrongFreeCell(boardOf(tester), piece)),
+        );
+        await tester.pump(_frame);
+        expect(traySliding(tester), isTrue);
+        useDevice(tester, to);
+        await tester.pump();
+        expect(liveLayout(tester).landscape, to.size.width > to.size.height);
+        expect(traySliding(tester), isFalse);
+        final slots = _slots(tester);
+        for (final entry in _drawn(tester).entries) {
+          expect(
+            (entry.value - slots[entry.key]!).distance,
+            lessThanOrEqualTo(_still),
+            reason: 'piece ${entry.key} off its slot after the turn',
+          );
+        }
+        await settleMotion(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('VTS-05 a piece picked up while the tray still closes up', () {
+    for (final device in _devices) {
+      testWidgets('VTS-05 ${device.name}: it rises from where it is drawn, '
+          'not from its slot', (tester) async {
+        await pumpVintage(
+          tester,
+          device: device,
+          grid: 4,
+          save: saveWith(4, const <int>[0]),
+        );
+        final layout = liveLayout(tester);
+        final first = trayOf(tester)[1];
+        await dragFromTray(
+          tester,
+          1,
+          cellCentre(layout, wrongFreeCell(boardOf(tester), first)),
+        );
+        await tester.pump(_frame);
+        expect(traySliding(tester), isTrue);
+        // The piece now in slot 1 slides in from slot 2.
+        final piece = trayOf(tester)[1];
+        final drawn = trayPainter(tester).slotNow(1).center;
+        final slot = layout.slotRect(1, trayPainter(tester).trayScroll).center;
+        expect((drawn - slot).distance, greaterThan(5), reason: 'no slide');
+        final gesture = await liftFromTray(tester, 1);
+        final motion = motionOf(tester);
+        expect(motion.heldId, piece);
+        final look = motion.heldLook!;
+        expect(
+          (look.centre - drawn).distance,
+          lessThanOrEqualTo(1),
+          reason: 'it rose from ${look.centre}, drawn at $drawn, slot $slot',
+        );
+        await gesture.up();
+        await settleMotion(tester);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 }

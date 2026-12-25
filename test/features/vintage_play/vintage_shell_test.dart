@@ -655,7 +655,7 @@ void main() {
   });
 
   // Round 11 (chat, 24 Dec 2026, "Dựng cả ba mục"; issue
-  // #2 comment 8009163431): the Restart box's Settings
+  // #2 comment 8009163431): the menu box's Settings
   // share the app's own theme and Keep screen on
   // settings, and changing either changes nothing in the
   // game.

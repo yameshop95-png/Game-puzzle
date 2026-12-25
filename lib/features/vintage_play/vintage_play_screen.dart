@@ -916,7 +916,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// of the tray nearest to it.
   PieceLook _trayLook(VintageLayout layout, int pieceId) {
     final index = _trayPieces().indexOf(pieceId);
-    final slot = layout.slotRect(index < 0 ? 0 : index, _trayScroll);
+    // Where the slot is drawn: while the tray closes up,
+    // on its way (review of 5262fa3, PR205C-06,
+    // DND-05-08: a piece picked up then rose from its
+    // slot, so it jumped first).
+    final slot = _slotDrawn(layout, index < 0 ? 0 : index);
     final well = layout.wellRect;
     var centre = slot.center;
     if (!slot.overlaps(well) && !well.isEmpty) {
@@ -931,6 +935,19 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       lift: VintageFeel.trayLift,
       trayEdge: 1,
     );
+  }
+
+  /// Where slot [index] of the tray is drawn right now:
+  /// the slot, or on its way there while the tray
+  /// closes up (as [VintageTrayPainter.slotNow]).
+  Rect _slotDrawn(VintageLayout layout, int index) {
+    final slot = layout.slotRect(index, _trayScroll);
+    final t = _closeRun.value;
+    final pieces = _trayPieces();
+    if (t >= 1 || index >= pieces.length) return slot;
+    final offset = _slideOffsets[pieces[index]];
+    if (offset == null) return slot;
+    return slot.shift(offset * (1 - VintageFeel.closeCurve.transform(t)));
   }
 
   /// Where [pieceId] lies at rest right now.
@@ -1715,8 +1732,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   _landscapeNameWidth(height, nameScaler, nameStyle, nameBold),
             );
             // A new screen size (a rotation): what was
-            // gliding is where it belongs at once.
-            if (_layout != null && _layout != layout) _motion.landAll();
+            // gliding is where it belongs at once, and so
+            // is the tray if it was closing up: its slide
+            // was measured on the old screen (review of
+            // 5262fa3, PR205C-06, BT-12).
+            if (_layout != null && _layout != layout) {
+              _motion.landAll();
+              if (_closeRun.value < 1 || _slideOffsets.isNotEmpty) {
+                _slideOffsets = const <int, Offset>{};
+                _closeRun.value = 1;
+              }
+            }
             _layout = layout;
             final trayPieces = _trayPieces();
             // Rotating can shorten the tray: the offset
@@ -2669,8 +2695,12 @@ class _BackgroundPainter extends CustomPainter {
 /// too short for it at 17, it shrinks to its least
 /// size ([_nameLeast]: 17, or at a large text size
 /// what reads as 17, 12.6 at 1.35), the board having
-/// given way first; only with the board as small as it
-/// may be does it go further (not under 12).
+/// given way first. With the board as small as it may
+/// be, the rule, theme and pieces under the name go
+/// and the name takes the whole column; a word too
+/// wide for it breaks inside itself rather than the
+/// name reading under 17 (review of 5262fa3,
+/// PR205C-01).
 /// The smallest size the painting's name takes on the
 /// play screen before the board gives way for it: 17
 /// as it reads at the usual text size. At a larger text
@@ -2700,15 +2730,18 @@ class _LandscapeName extends StatelessWidget {
   final String theme;
   final int pieces;
 
-  static TextStyle _style(double size) => TextStyle(
+  /// The name's style; [bare] is the last resort of a
+  /// name short of room, without the lines under it:
+  /// its lines close up too.
+  static TextStyle _style(double size, {bool bare = false}) => TextStyle(
     fontFamily: 'Fraunces',
     fontWeight: FontWeight.w600,
     fontSize: size,
-    height: 1.12,
+    height: bare ? 1.0 : 1.12,
   );
 
-  TextStyle _titleStyle(double size) =>
-      _style(size).copyWith(color: palette.ink);
+  TextStyle _titleStyle(double size, {bool bare = false}) =>
+      _style(size, bare: bare).copyWith(color: palette.ink);
 
   /// What goes under the name: gap 8, rule 5, gap 8,
   /// theme and pieces (about 36 at scale 1).
@@ -2740,8 +2773,7 @@ class _LandscapeName extends StatelessWidget {
     );
     final room = height - _below(scaler);
     var word = 0.0;
-    for (final part in title.split(RegExp(r'\s+'))) {
-      if (part.isEmpty) continue;
+    for (final part in VintageTextMeasure.unbreakable(title)) {
       final m = VintageTextMeasure.of(part, style, scaler: scaler, maxLines: 1);
       if (m.width > word) word = m.width;
     }
@@ -2785,20 +2817,36 @@ class _LandscapeName extends StatelessWidget {
         // Measured once for each size and width: the
         // column is built again on every frame of the
         // finish.
+        // The pieces a line never breaks inside: words, and
+        // the parts of a word on each side of an em dash
+        // ([VintageTextMeasure.unbreakable]). Which of the
+        // two widths the name takes is still chosen on
+        // whole words, as before, so that no name is drawn
+        // smaller for it (PR205C-09).
+        final parts = VintageTextMeasure.unbreakable(title);
+        final words = <String>[
+          for (final word in title.split(RegExp(r'\s+')))
+            if (word.isNotEmpty) word,
+        ];
+        var bare = false;
         ({double height, bool wordsFit, int lines}) measureAt(
           double size,
-          double width,
-        ) {
+          double width, {
+          bool wholeWords = false,
+        }) {
           final whole = VintageTextMeasure.of(
             title,
-            VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
+            VintageTextMeasure.drawn(
+              base,
+              _titleStyle(size, bare: bare),
+              bold: bold,
+            ),
             scaler: scaler,
             maxWidth: width,
             textAlign: TextAlign.center,
           );
           var wordsFit = true;
-          for (final word in title.split(RegExp(r'\s+'))) {
-            if (word.isEmpty) continue;
+          for (final word in wholeWords ? words : parts) {
             final single = VintageTextMeasure.of(
               word,
               VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
@@ -2831,29 +2879,51 @@ class _LandscapeName extends StatelessWidget {
         // column's room left unused (review of 5bc1fc4,
         // PR205B-05).
         final least = _nameLeast(scaler);
-        final atPreferred = measureAt(17, preferred);
+        final atPreferred = measureAt(17, preferred, wholeWords: true);
         final width = atPreferred.wordsFit && atPreferred.height <= room
             ? preferred
             : column;
         ({double height, bool wordsFit, int lines}) measure(double size) =>
             measureAt(size, width);
 
-        var size = 25.0;
-        var m = measure(size);
-        while ((!m.wordsFit || m.lines > 3) && size > 17) {
-          size -= 1;
-          m = measure(size);
+        ({double size, ({double height, bool wordsFit, int lines}) m}) fitIn(
+          double room,
+        ) {
+          var size = 25.0;
+          var m = measure(size);
+          while ((!m.wordsFit || m.lines > 3) && size > 17) {
+            size -= 1;
+            m = measure(size);
+          }
+          // Smaller, to fit the room, down to its least
+          // size; the board has given way for that.
+          while ((m.height > room || !m.wordsFit) && size > least + 0.001) {
+            size = max(least, size - 1);
+            m = measure(size);
+          }
+          return (size: size, m: m);
         }
-        // Smaller, to fit the room, down to its least
-        // size; the board has given way for that. Only
-        // with the board as small as it may be does the
-        // name get smaller still.
-        while ((m.height > room || !m.wordsFit) && size > least + 0.001) {
-          size = max(least, size - 1);
-          m = measure(size);
+
+        var (:size, :m) = fitIn(room);
+        // With the board as small as it may be and the
+        // name still short of room at its least size, the
+        // rule, theme and pieces under it go, and the name
+        // takes the whole column (review of 5262fa3,
+        // PR205C-01; chat, 25 Dec 2026, 12:19 PM: "Theo
+        // hết gợi ý"). A word still too wide for the
+        // column at the least size then breaks inside
+        // itself: the name never reads under 17 and is
+        // never cut (in a split window the column can be
+        // under 100 wide, the board being as small as it
+        // may be). Only a name too tall even so gets
+        // smaller still.
+        if (m.height > room || !m.wordsFit) {
+          bare = true;
+          (:size, :m) = fitIn(constraints.maxHeight);
         }
         final last = min(12.0, least);
-        while ((m.height > room || !m.wordsFit) && size > last + 0.001) {
+        final roomNow = bare ? constraints.maxHeight : room;
+        while (m.height > roomNow && size > last + 0.001) {
           size = max(last, size - 1);
           m = measure(size);
         }
@@ -2872,37 +2942,39 @@ class _LandscapeName extends StatelessWidget {
                       key: const ValueKey('vintage-landscape-name'),
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.fade,
-                      style: _titleStyle(size),
+                      style: _titleStyle(size, bare: bare),
                     ),
                   ),
                 ),
-                const SizedBox(height: 8),
-                const _Ornament(),
-                const SizedBox(height: 8),
-                Text(
-                  theme.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.3,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.92,
-                    color: palette.sub,
+                if (!bare) ...[
+                  const SizedBox(height: 8),
+                  const _Ornament(),
+                  const SizedBox(height: 8),
+                  Text(
+                    theme.toUpperCase(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.92,
+                      color: palette.sub,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$pieces pieces',
-                  maxLines: 1,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.3,
-                    color: palette.sub,
+                  const SizedBox(height: 3),
+                  Text(
+                    '$pieces pieces',
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.3,
+                      color: palette.sub,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -2944,8 +3016,12 @@ class _Ornament extends StatelessWidget {
   }
 }
 
-/// The portrait top bar's middle: the painting's name
-/// on one line, and "THEME · N PIECES" under it.
+/// The portrait top bar's middle: the painting's name,
+/// whole on as many lines as it needs, and "THEME · N
+/// PIECES" under it. On the smallest screens, with the
+/// board as small as it may be, the theme line goes so
+/// that the whole name shows (review of 5262fa3,
+/// PR205C-01).
 class _PortraitName extends StatelessWidget {
   const _PortraitName({
     required this.palette,
@@ -2984,11 +3060,14 @@ class _PortraitName extends StatelessWidget {
   static String kickerFor(String theme, int pieces) =>
       '${theme.toUpperCase()} \u00B7 $pieces PIECES';
 
-  static TextStyle _titleStyle(double size) => TextStyle(
+  /// The name's style; [bare] is the last resort of a
+  /// name short of room, without its theme line: its
+  /// lines close up too.
+  static TextStyle _titleStyle(double size, {bool bare = false}) => TextStyle(
     fontFamily: 'Fraunces',
     fontWeight: FontWeight.w600,
     fontSize: size,
-    height: 1.1,
+    height: bare ? 1.0 : 1.1,
   );
 
   static const TextStyle _kickerStyle = TextStyle(
@@ -3029,22 +3108,29 @@ class _PortraitName extends StatelessWidget {
     required TextScaler scaler,
     required double size,
     int? maxLines,
+    bool bare = false,
   }) =>
       _textHeight(
         title,
-        VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
+        VintageTextMeasure.drawn(
+          base,
+          _titleStyle(size, bare: bare),
+          bold: bold,
+        ),
         width,
         scaler,
         maxLines: maxLines,
       ) +
-      _gap +
-      _textHeight(
-        kicker,
-        VintageTextMeasure.drawn(base, _kickerStyle, bold: bold),
-        width,
-        scaler,
-        maxLines: 1,
-      );
+      (bare
+          ? 0
+          : _gap +
+                _textHeight(
+                  kicker,
+                  VintageTextMeasure.drawn(base, _kickerStyle, bold: bold),
+                  width,
+                  scaler,
+                  maxLines: 1,
+                ));
 
   /// The height the name area would like at [width]:
   /// the whole name at the mock's size, with its room
@@ -3084,6 +3170,7 @@ class _PortraitName extends StatelessWidget {
     required TextStyle base,
     required TextScaler scaler,
     bool bold = false,
+    bool bare = false,
   }) {
     if (width <= 0) return 0;
     return _blockHeight(
@@ -3094,6 +3181,7 @@ class _PortraitName extends StatelessWidget {
       bold: bold,
       scaler: scaler,
       size: _sizesFor(scaler).last,
+      bare: bare,
     );
   }
 
@@ -3132,6 +3220,52 @@ class _PortraitName extends StatelessWidget {
             break;
           }
         }
+        // Short of that, the whole name at its least size
+        // with the line under it may take the room kept
+        // below it ([leastHeight]: what the board gives
+        // way for).
+        if (!fits) {
+          final least = _blockHeight(
+            title: title,
+            kicker: kicker,
+            width: width,
+            base: base,
+            bold: bold,
+            scaler: scaler,
+            size: sizes.last,
+          );
+          if (least <= room + 0.01) {
+            size = sizes.last;
+            block = least;
+            fits = true;
+          }
+        }
+        // Still short at the least size, with the board as
+        // small as it may be: the theme line goes, and so
+        // does the room kept above and below, so that the
+        // whole name shows (review of 5262fa3, PR205C-01;
+        // chat, 25 Dec 2026, 12:19 PM: "Theo hết gợi ý").
+        var bare = false;
+        if (!fits) {
+          bare = true;
+          for (final candidate in sizes) {
+            block = _blockHeight(
+              title: title,
+              kicker: kicker,
+              width: width,
+              base: base,
+              bold: bold,
+              scaler: scaler,
+              size: candidate,
+              bare: true,
+            );
+            if (block <= room + 0.01) {
+              size = candidate;
+              fits = true;
+              break;
+            }
+          }
+        }
         if (!fits) {
           maxLines = 1;
           for (var lines = 2; lines < 12; lines++) {
@@ -3144,6 +3278,7 @@ class _PortraitName extends StatelessWidget {
               scaler: scaler,
               size: size,
               maxLines: lines,
+              bare: bare,
             );
             if (tall > room + 0.01) break;
             maxLines = lines;
@@ -3157,6 +3292,7 @@ class _PortraitName extends StatelessWidget {
             scaler: scaler,
             size: size,
             maxLines: maxLines,
+            bare: bare,
           );
         }
         final top = ((room - block) / 2).clamp(0.0, _top).toDouble();
@@ -3177,17 +3313,22 @@ class _PortraitName extends StatelessWidget {
                         ? TextOverflow.visible
                         : TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: _titleStyle(size).copyWith(color: palette.ink),
+                    style: _titleStyle(
+                      size,
+                      bare: bare,
+                    ).copyWith(color: palette.ink),
                   ),
                 ),
-                const SizedBox(height: _gap),
-                Text(
-                  kicker,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: _kickerStyle.copyWith(color: palette.sub),
-                ),
+                if (!bare) ...[
+                  const SizedBox(height: _gap),
+                  Text(
+                    kicker,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: _kickerStyle.copyWith(color: palette.sub),
+                  ),
+                ],
               ],
             ),
           ),

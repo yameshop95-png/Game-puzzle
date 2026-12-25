@@ -1,5 +1,5 @@
-// VST — the Settings of the Restart box, as built in
-// round 11 of PR #205 (chat, 24 Dec 2026: "Dựng cả ba
+// VST — the Settings of the menu box (until round 13
+// the Restart box), as built in round 11 of PR #205 (chat, 24 Dec 2026: "Dựng cả ba
 // mục", after the pick of Sound, Theme and Keep screen
 // on; issue #2 comment 8009163431 records it: share the
 // app's theme and Keep screen on settings, and show that

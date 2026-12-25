@@ -705,7 +705,8 @@ void main() {
   });
 
   group('VGR-07 a new game on the same screen', () {
-    testWidgets('VGR-07 Restart, then "Restart" in its box: empty board, a '
+    testWidgets('VGR-07 "Restart" in the menu, then "Restart" in its '
+        'question: empty board, a '
         'full tray, count 0, three hints, the old save deleted', (
       tester,
     ) async {

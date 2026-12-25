@@ -100,6 +100,22 @@ abstract final class VintageTextMeasure {
 
   static const TextStyle _bold = TextStyle(fontWeight: FontWeight.bold);
 
+  /// The pieces of [text] that a line never breaks
+  /// inside: its words, split at white space, and split
+  /// again at an em dash, where a line may break before
+  /// or after the dash (review of 5262fa3, PR205C-09:
+  /// "Catskill\u2014Early" was measured as one word, so
+  /// a narrow screen's board gave way for it needlessly).
+  /// The dash goes with the piece after it, the wider
+  /// way round when the line breaks before it.
+  static List<String> unbreakable(String text) => <String>[
+    for (final word in text.split(RegExp(r'\s+')))
+      if (word.isNotEmpty)
+        for (final (index, part) in word.split('\u2014').indexed)
+          if ((index == 0 ? part : '\u2014$part').isNotEmpty)
+            index == 0 ? part : '\u2014$part',
+  ];
+
   static void _listenForFonts() {
     if (_listening) return;
     _listening = true;

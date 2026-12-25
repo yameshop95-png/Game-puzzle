@@ -98,10 +98,13 @@ class VintageStoryPanel extends StatefulWidget {
   final bool reduceMotion;
 
   /// The story itself follows the device's text size
-  /// all the way. The head, the Skip key and the
-  /// buttons stop growing here, so that on a small
-  /// screen at the largest text size they still leave
-  /// the story room to be read.
+  /// all the way, and so does the painting's name in
+  /// the head (review of 5262fa3, PR205C-03; chat, 25
+  /// Dec 2026, 12:19 PM: "Theo hết gợi ý"). The rest of
+  /// the head, the Skip key and the buttons stop
+  /// growing here, so that on a small screen at the
+  /// largest text size they still leave the story room
+  /// to be read.
   final double chromeTextScaleCap;
 
   /// How far the head has scrolled up with the story,
@@ -392,9 +395,6 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
             padding: const EdgeInsets.all(1.5),
             child: LayoutBuilder(
               builder: (context, box) {
-                // A very short panel (a small phone on
-                // its side): the name keeps to one line.
-                final compact = box.maxHeight < 300;
                 final storyStyle = TextStyle(
                   fontSize: VintageStoryPanel.storySizeFor(
                     portrait: widget.portrait,
@@ -421,7 +421,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                       child: _chrome(
                         _head(
                           palette,
-                          compact: compact,
+                          nameScaler: scaler,
                           storyDrawn: storyDrawn,
                           storySize: storyStyle.fontSize!,
                         ),
@@ -480,18 +480,25 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// The name's size in the head. The name is always
   /// shown whole (chat, 24 Dec 2026, answer 2 to the
   /// review of 435577e): at the mock's 21 when it fits
-  /// on [lines] lines (two, or one on a very short
-  /// panel), smaller down to [leastTitleSize] to keep to
-  /// them; a name that needs more lines than that at 18
-  /// stays at 18 on as many lines as it needs. The head
-  /// then takes the room from the story's scroll part,
-  /// never from the name.
+  /// on [lines] lines (two, on every panel: a long name
+  /// is one that does not fit two lines at 21; review
+  /// of 5262fa3, point F, and the chat's "Theo hết gợi
+  /// ý", 25 Dec 2026, 12:19 PM; until round 15 a panel
+  /// under 300 tall kept it to one line), smaller down
+  /// to [leastTitleSize] (20, 19 or 18) to keep to them;
+  /// a name that needs more lines than that at 18 stays
+  /// at 18 on as many lines as it needs. The head then
+  /// takes the room from the story's scroll part, never
+  /// from the name.
   ///
-  /// [storyDrawn] is the story text's size as drawn
-  /// (after the system text size). The name, drawn
-  /// with [scaler], is never drawn smaller than that,
-  /// also where [scaler] stops growing at the chrome's
-  /// cap and the story does not.
+  /// The name follows the system text size all the way,
+  /// as the story does ([scaler] is not the chrome's;
+  /// review of 5262fa3, PR205C-03). Only where a word
+  /// would then be broken in the middle does it get
+  /// smaller than 18, and never smaller than the story
+  /// as drawn ([storyDrawn], after the system text
+  /// size): there a word too wide for the line even
+  /// so is broken.
   ///
   /// [storySize] is the story's own size (see
   /// [VintageStoryPanel.storySizeFor]). Where the story
@@ -516,6 +523,9 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     final floor = perPoint <= 0 ? 0.0 : storyDrawn / perPoint;
     final least = math.max(leastSize, floor);
     if (maxWidth <= 0) return least;
+    // Under 18 only to keep a word whole, and never
+    // under the story.
+    final last = math.min(leastSize, math.max(floor, 0.0));
     // Measured on the style it is drawn with.
     int linesAt(double size) => VintageTextMeasure.of(
       title,
@@ -529,31 +539,32 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     // "Westminste / r Palace" at 21 where it fits whole
     // at 18). A word as wide as the line to the pixel
     // would still be broken by rounding: keep one clear.
-    bool wordsFit(double size) {
-      for (final word in title.split(RegExp(r'\s+'))) {
-        if (word.isEmpty) continue;
-        final single = VintageTextMeasure.of(
-          word,
+    // The pieces a line never breaks inside, one to a
+    // line: one layout gives the widest of them.
+    final pieces = VintageTextMeasure.unbreakable(title).join('\n');
+    bool wordsFit(double size) =>
+        VintageTextMeasure.of(
+          pieces,
           VintageTextMeasure.drawn(base, titleStyle(size), bold: bold),
           scaler: scaler,
-          maxLines: 1,
-        );
-        if (single.width > maxWidth - 1) return false;
-      }
-      return true;
-    }
+        ).width <=
+        maxWidth - 1;
 
     // The largest size, down to [least], at which the name
     // keeps to [lines] lines with every word whole.
     for (var size = largest; size >= least; size -= 1) {
       if (linesAt(size) <= lines && wordsFit(size)) return size;
     }
-    // A word too wide for the line even at [least]: as
-    // before, the largest size that keeps to [lines].
-    for (var size = largest; size > least; size -= 1) {
-      if (linesAt(size) <= lines) return size;
+    // Failing that, [least] on as many lines as it needs,
+    // if every word is whole there.
+    if (wordsFit(least)) return least;
+    // A word too wide for the line even at [least] (a
+    // large text size, or a narrow panel): smaller until
+    // every word is whole, down to the story as drawn.
+    for (var size = least - 1; size > last + 0.001; size -= 1) {
+      if (wordsFit(size)) return size;
     }
-    return least;
+    return last;
   }
 
   Widget _chrome(Widget child) => MediaQuery.withClampedTextScaling(
@@ -565,7 +576,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
   /// count badge, which comes to rest there.
   Widget _head(
     VintagePalette palette, {
-    required bool compact,
+    required TextScaler nameScaler,
     required double storyDrawn,
     required double storySize,
   }) {
@@ -594,8 +605,8 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                 final size = titleSizeFor(
                   widget.title,
                   maxWidth: box.maxWidth,
-                  scaler: MediaQuery.textScalerOf(context),
-                  lines: compact ? 1 : 2,
+                  scaler: nameScaler,
+                  lines: 2,
                   base: DefaultTextStyle.of(context).style,
                   bold: MediaQuery.boldTextOf(context),
                   storyDrawn: storyDrawn,
@@ -604,6 +615,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                 return Text(
                   widget.title,
                   key: const ValueKey('vintage-story-title'),
+                  textScaler: nameScaler,
                   style: titleStyle(size).copyWith(color: palette.ink),
                 );
               },
