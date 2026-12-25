@@ -27,8 +27,8 @@
   function ring(el) { var b = getComputedStyle(el).boxShadow; return /inset/.test(b) ? 'framed' : 'no frame'; }
   setTimeout(function () {
     var D = window.PF_DATA, nm = $('p-name').textContent, sub = $('p-sub').textContent;
-    L.push('play name=' + nm + ' [' + cut($('p-name')) + ', ' + spill($('p-name'), $('p-title')) + ', clear of Back and Restart=' + clear($('p-name'), ['p-back', 'p-restart']) + ', ' + getComputedStyle($('p-name')).fontSize + (function () { var r = document.createRange(); r.selectNodeContents($('p-name')); var t = {}; [].forEach.call(r.getClientRects(), function (q) { if (q.width) t[Math.round(q.top)] = 1; }); var k = Object.keys(t).length; return k > 1 ? ', ' + k + ' lines' : ''; })() + ']');
-    L.push('sub=' + sub + ' number=' + /NO\. \d+/.test(sub) + ' [' + spill($('p-sub'), $('p-title')) + ', clear=' + clear($('p-sub'), ['p-back', 'p-restart']) + ']');
+    L.push('play name=' + nm + ' [' + cut($('p-name')) + ', ' + spill($('p-name'), $('p-title')) + ', clear of the menu button=' + clear($('p-name'), ['p-menu']) + ', ' + getComputedStyle($('p-name')).fontSize + (function () { var r = document.createRange(); r.selectNodeContents($('p-name')); var t = {}; [].forEach.call(r.getClientRects(), function (q) { if (q.width) t[Math.round(q.top)] = 1; }); var k = Object.keys(t).length; return k > 1 ? ', ' + k + ' lines' : ''; })() + ']');
+    L.push('sub=' + sub + ' number=' + /NO\. \d+/.test(sub) + ' [' + spill($('p-sub'), $('p-title')) + ', clear=' + clear($('p-sub'), ['p-menu']) + ']');
     L.push('whole name=' + Object.keys(D).some(function (k) { return D[k].title === nm; }) + ' header above board=' + ($('p-title').getBoundingClientRect().bottom <= $('mat').getBoundingClientRect().top));
     var m = $('mat'), b = $('board'); L.push('mat ' + m.offsetWidth + 'x' + m.offsetHeight + ' ' + ring(m) + ', board ' + b.offsetWidth + 'x' + b.offsetHeight);
     document.querySelector('#well .slot').click();

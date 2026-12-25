@@ -9,9 +9,41 @@
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 const stage = $('#stage'), D = window.PF_DATA;
+/* a tablet held upright (chat 24/12, 19:51, "Rộng hết màn"): a window at least 600 wide whose game frame is taller than
+   wide. The frame then fills the width (#stage.wide) and the screens drawn for a phone scale by --tk: how much taller
+   the frame is than a phone's 384x783, from 1 to 1.7 (TK). A phone, and a tablet held sideways, keep the 384 column and
+   tk 1, so their layouts do not change.
+   A tablet held sideways (chat 24/12, 21:06, "Vẽ bản ngang"): a window whose short side is at least 600 and whose game
+   frame is wider than tall. The frame fills the window (#stage.wide) and every screen takes a layout of its own
+   (#stage.tab-land, LAND): home, the gallery wall and the painting view are drawn for the width; play and the finished
+   screen follow PR #205's landscape maths (vintage_layout.dart). Its sizes scale by tk from the frame's height: 1 up to
+   620 high, at most 1.6. A phone held sideways (short side under 600) is not part of it. */
+let TK = 1, LAND = false, BIGL = false, BIGU = false, SFS = 17;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function sizeFrame() {
+  const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 38;
+  const vw = document.documentElement.clientWidth || innerWidth, vh = innerHeight - bar;
+  const side = Math.min(vw, innerHeight) >= 600 && vw > vh, wide = (vw >= 600 && vh > vw) || side;
+  stage.classList.toggle('wide', wide);
+  const W = stage.clientWidth, H = stage.clientHeight, up = W >= 600 && H > W;
+  LAND = !up && side && W >= 600;
+  TK = up ? Math.round(Math.min(1.7, Math.max(1, Math.min(W / 384, H / 783))) * 1000) / 1000
+    : LAND ? Math.round(Math.min(1.6, Math.max(1, H / 620)) * 1000) / 1000 : 1;
+  /* a large tablet, one rule for both PRs (coordinator's decision after the review of 24/12): the window's short side is 700
+     or more and its long side 1000 or more, the same held upright or sideways, measured on the window, not on the draft's
+     frame (38 lower for the draft's bar). 768x1024, 1024x768, 800x1280, 1280x800, 1366x1024 are large; 600x960, 960x600
+     and opened foldables are not */
+  const big = Math.min(vw, innerHeight) >= 700 && Math.max(vw, innerHeight) >= 1000;
+  BIGL = LAND && big; BIGU = up && big;
+  /* the story's size upright, PR #205's storySizeFor: 17 on a phone; on a tablet it grows with the panel's inner width
+     (the window less 3), (width - 28) / 36 rounded, up to 21 (about 75 letters a line); sideways 16, or 21 on a large tablet */
+  SFS = up ? clamp(Math.round((vw - 3 - 28) / 36), 17, 21) : LAND ? (BIGL ? 21 : 16) : 17;
+  stage.classList.toggle('tab-up', up); stage.classList.toggle('tab-land', LAND); stage.classList.toggle('big-land', BIGL); stage.classList.toggle('big-up', BIGU);
+  stage.style.setProperty('--tk', TK); stage.style.setProperty('--sfs', SFS + 'px'); stage.style.setProperty('--sfd', Math.round(55 * SFS / 17) + 'px');
+}
+sizeFrame();
 /* "Swap painting" is an explicit ask to watch the motion, so it plays even when the phone asks for less motion */
 const reduce = () => !stage.classList.contains('force') && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const css = n => getComputedStyle(stage).getPropertyValue(n).trim();
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const put = (n, x, y, w, h) => { n.style.left = x + 'px'; n.style.top = y + 'px'; if (w != null) n.style.width = w + 'px'; if (h != null) n.style.height = h + 'px'; };
@@ -42,12 +74,18 @@ const FREE = 2, SOLVED = new Set(['a1p1', 'landscapes_1_01', 'landmarks_1_01']);
 const PK = {}; (window.PF_PICKS || []).forEach(p => { if (D[p.id]) { PK[p.id] = p; D[p.id].story = p.story; } });
 /* the order of the turns: each neighbour comes from another theme and has other colours */
 const TURN = ['landscapes_1_13', 'a1p5', 'landmarks_1_11', 'maps_1_21', 'space_1_11', 'landscapes_1_21', 'a1p18', 'landmarks_1_02', 'maps_1_16', 'space_1_25'].filter(id => PK[id]);
+/* 24/12, 16:31: without the Level 1 Pack only free paintings take turns (a new player has not tried the game yet and
+   must not be met by a painting to buy); the first two of every theme are free (freePuzzlesPerTheme 2 in
+   config/game_config.json), and landmarks_1_02 is the only free one of the ten, so landscapes_1_02 joins it */
+const TURN_FREE = ['landmarks_1_02', 'landscapes_1_02'].filter(id => PK[id] && D[id].pos <= FREE && !D[id].mp);
+const turns = () => (S.pack ? TURN : TURN_FREE);
+const nextTurn = () => { const T = turns(); return T[(T.indexOf(NOW) + 1) % T.length]; };
 const TURN_KEY = 'pf-home-turn';
 let NOW = TURN[0];
 const itemsOf = id => Object.values(D).filter(p => p.theme === id).sort((a, b) => a.pos - b.pos);
 const isOpen = p => !p.mp && (S.pack || p.pos <= FREE);
 const roomOf = id => ROOMS.findIndex(r => r.id === D[id].theme);
-const S = { room: roomOf(NOW), pack: false, view: NOW };
+const S = { room: roomOf(NOW), pack: !!q.get('pack'), view: NOW };   /* known before the first pick */
 const shortTitle = id => (PK[id] && PK[id].short) || D[id].title;
 /* labels carry the whole name everywhere (answer of 23/12, 23:32): a long name wraps to more, smaller lines and is
    never shortened or cut; fitTitle and fitName keep it clear of the frame, board, buttons and fox */
@@ -55,13 +93,13 @@ const labelTitle = id => D[id].title;
 /* catalogue number: room order x 25 + place in the room (the draft's numbering, not the manifest's). The number
    belongs to the slot, not the painting: a replacement painting put in the same place takes the same number */
 const catNo = id => roomOf(id) * 25 + D[id].pos;
-const sizeBy = (el, t, steps) => { el.style.fontSize = ''; for (const [n, px] of steps) if (t.length > n) el.style.fontSize = px + 'px'; };
 const maker = id => String(D[id].creator || '').replace(/\s*\(.*\)\s*$/, '');
 /* a fresh open shows the painting after the one shown last time; with nothing remembered it starts anywhere */
 function firstPick() {
   const want = q.get('pick'); if (want && PK[want]) return want; if (want && TURN[+want - 1]) return TURN[+want - 1];
   let last = null; try { last = localStorage.getItem(TURN_KEY); } catch (e) { last = null; }
-  const i = TURN.indexOf(last); return i < 0 ? TURN[Math.floor(Math.random() * TURN.length)] : TURN[(i + 1) % TURN.length];
+  /* the remembered painting may belong to the other list (the pack was bought, or the switch moved): then any of this one */
+  const T = turns(), i = T.indexOf(last); return i < 0 ? T[Math.floor(Math.random() * T.length)] : T[(i + 1) % T.length];
 }
 
 /* ---------- jigsaw geometry (tab as in piece_path.dart: depth .20, head .32, neck .18 of the cell) ---------- */
@@ -86,12 +124,18 @@ function piecePath(ctx, s, t, sy = s) {   /* s x sy cell; knobs keep one size on
   for (const p of pts) p[0] === 'L' ? ctx.lineTo(p[1], p[2]) : ctx.bezierCurveTo(p[1], p[2], p[3], p[4], p[5], p[6]);
   ctx.closePath();
 }
-window.PF_PIECE = piecePath; window.PF_G = () => P.G; window.PF_HG = () => HG;   /* read-only hooks for tools/t10_knob.js (knobs) and tools/t14_floor.js (board and home painting size) */
+window.PF_PIECE = piecePath; window.PF_G = () => P.G; window.PF_HG = () => HG; window.PF_FST = fitStoryTitle;   /* read-only hooks for tools/t10_knob.js (knobs) and tools/t14_floor.js (board and home painting size) */
 
 /* ---------- HOME: the painting as a framed puzzle under two stage lights ---------- */
 const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
 const backImg = new Image(); backImg.src = 'img/back.webp';
 /* put a painting on the table: pictures, the home label, the play header and the story all follow it */
+function fillPick() {
+  const pk = $('#pick'); if (!pk) return; const T = turns();
+  pk.innerHTML = T.map((id, k) => `<option value="${id}">${k + 1}. ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('') +
+    (T.includes(NOW) ? '' : `<option value="${NOW}">Now: ${esc(shortTitle(NOW))} (${esc(ROOMS[roomOf(NOW)].name)})</option>`);
+  pk.value = NOW;
+}
 /* a painting that is not bought shows dimmed with the lock on the home screen too, and Continue becomes the way to the Store */
 const nowLocked = () => !isOpen(D[NOW]);
 const storeNote = () => toast('Draft note: not bought yet; the game opens the Store for the Level 1 Pack');
@@ -100,29 +144,32 @@ function syncLock() {
   $('#home-lock').innerHTML = KEYHOLE; $('#h-lock .lockdisc').innerHTML = KEYHOLE;
 }
 function setNow(id) {
-  if (!PK[id]) id = TURN[0];
+  if (!PK[id]) id = turns()[0];
   NOW = id; S.view = id; syncLock(); const p = D[id], k = roomOf(id);
-  heroImg.src = `img/h-${id}.webp`; img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
+  const hero = loadHero(id); img.src = `img/b-${id}.webp`; $('#peek').src = `img/b-${id}.webp`;
   $('#h-eyebrow').textContent = `${ROOMS[k].name} · No. ${catNo(id)}`;   /* the catalogue number takes the room numeral's place on this narrow label */ $('#h-title').textContent = labelTitle(id); $('#h-by').textContent = [maker(id), p.year].filter(Boolean).join(', ');
-  $('#p-name').textContent = labelTitle(id); $('#s-title').textContent = p.title; sizeBy($('#s-title'), p.title, [[40, 18], [80, 17]]); $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
+  $('#p-name').textContent = labelTitle(id); $('#s-title').textContent = p.title; $('#s-by').textContent = [maker(id), p.year].filter(Boolean).join(' · ');
   $('#s-text').textContent = p.story || '';
-  const pk = $('#pick'); if (pk) pk.value = id;
+  fillPick();
   try { localStorage.setItem(TURN_KEY, id); } catch (e) { /* no storage: the next open starts anywhere */ }
-  return loaded(heroImg);
+  return hero;
 }
+function loadHero(id) { return new Promise(r => { let alt = false; heroImg.onload = () => { r(); if (heroImg.dataset.need) { delete heroImg.dataset.need; if (booted && cur === 'home' && !giving) relayout(true); else heroStale = true; } };   /* away from home, or the fox mid-give: home is rebuilt when it next shows (review 25/12) */ heroImg.onerror = () => { if (alt) r(); else { alt = true; heroImg.src = `img/b-${id}.webp`; } }; heroImg.src = `img/h-${id}.webp`; }); }
 /* the label is narrow: a long title steps down in size until it takes no more room than two lines at full size;
-   a very long whole name then takes more, smaller lines (down to 12 px), but the label never rises over the frame */
+   a very long whole name then takes more lines at 17 px, the floor (17 sp in the app), then a 700 weight and tighter
+   spacing; if it still does not fit, the home painting gives up a row of pieces (buildHero), so the label never rises
+   over the frame */
 function fitTitle() {
   const t = $('#h-title'), lab = t.closest('.lab');
   t.style.fontSize = ''; t.style.fontWeight = ''; t.style.letterSpacing = ''; t.style.webkitLineClamp = ''; t.style.display = 'block'; lab.classList.remove('tight');
-  const cs = getComputedStyle(t), max = parseFloat(cs.fontSize) || 27, room = 2 * parseFloat(cs.lineHeight) + 1.5;
+  const cs = getComputedStyle(t), max = parseFloat(cs.fontSize) || 27, room = (LAND ? 4 : 2) * parseFloat(cs.lineHeight) + 1.5;   /* sideways the column is tall: four lines at full size */
   const wide = () => t.scrollWidth > t.clientWidth + 1;
   const ar = document.querySelector('#home .archive'), lc = getComputedStyle(lab);   /* the label sits in the band between the frame and the archive strip; it must stay inside it */
   /* layout positions inside the table (whose top is the frame's bottom), so a running ink-in transform cannot fool it */
   const onFrame = () => { const top = lab.offsetTop + parseFloat(lc.paddingTop), bot = lab.offsetTop + lab.offsetHeight - parseFloat(lc.paddingBottom);
     return top < 4 || (!!ar && bot > ar.offsetTop - 4); };
   let fs = max;
-  while (fs > 17 && t.clientWidth && (wide() || t.offsetHeight > room)) { fs -= 1; t.style.fontSize = fs + 'px'; }   /* never below 17 (17 sp) */
+  while (fs > 17 && t.clientWidth && (wide() || t.offsetHeight > room)) { fs = Math.max(17, fs - 1); t.style.fontSize = fs + 'px'; }   /* never below 17 (17 sp), also from a tablet's size, which is not a whole number */
   if (t.clientWidth && (wide() || onFrame())) { t.style.fontWeight = '700'; t.style.letterSpacing = '0'; }   /* a long name: a lighter cut fits more letters per line */
   if (t.clientWidth && onFrame()) lab.classList.add('tight');   /* then the label's own gaps close up a little */
   t.style.display = '';   /* no line limit and no ellipsis */
@@ -139,9 +186,26 @@ function fitName() {
 }
 let HG = null, GAP = null, HT = null;
 function heroGeom(less) {   /* less: rows the painting gives up so that a long name keeps 17 px (see buildHero) */
-  const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : 10, iw = W - 2 * F, cell = iw / cols;
-  const full = clamp(Math.floor((H - 2 * F - 246) / cell), 3, 8), rows = Math.max(3, full - (less || 0));
+  if (LAND) return heroGeomL();
+  const W = stage.clientWidth, H = stage.clientHeight, cols = 5, F = W < 372 ? 8 : Math.round(10 * TK), iw = W - 2 * F, cell = iw / cols;
+  const full = clamp(Math.floor((H - 2 * F - Math.round(246 * TK)) / cell), 3, 8), rows = Math.max(3, full - (less || 0));   /* 246: the label's room, scaled on a tablet */
   return { W, H, F, cols, rows, full, cell, iw, ph: rows * cell, fh: rows * cell + 2 * F, m: Math.ceil(cell * .27) };
+}
+/* sideways: the framed painting fills the height at the left and is as wide as the column at the right allows (at
+   least 320 x tk for the wall label and the fox). Its pieces stay square: of the row counts that keep a piece at
+   least 96 x tk, the one that gives the widest painting, five or six rows on a tie. */
+function heroGeomL() {
+  const W = stage.clientWidth, H = stage.clientHeight, F = Math.round(10 * TK), side = Math.round(320 * TK), least = 96 * TK;
+  let best = null;
+  for (let rows = 4; rows <= 8; rows++) {
+    const cell = (H - 2 * F) / rows; if (cell < least && best) break;
+    const cols = Math.floor((W - side - 2 * F) / cell); if (cols < 4) continue;
+    const pw = cols * cell + 2 * F;
+    if (!best || pw > best.pw + .5 || (Math.abs(pw - best.pw) <= .5 && Math.abs(rows - 5.5) < Math.abs(best.rows - 5.5))) best = { rows, cols, cell, pw };
+  }
+  if (!best) { const cell = (H - 2 * F) / 4; best = { rows: 4, cols: 4, cell, pw: 4 * cell + 2 * F }; }
+  const { rows, cols, cell } = best;
+  return { W, H, F, cols, rows, full: rows, cell, iw: cols * cell, ph: rows * cell, fh: rows * cell + 2 * F, fw: cols * cell + 2 * F, m: Math.ceil(cell * .27), land: true };
 }
 /* the name plate (two cells) and the menu plate (one cell) are plain rectangles: no knob or hole cuts into the lettering.
    Every edge that meets a plate or the frame is straight. */
@@ -167,7 +231,11 @@ function heroFront(x, y) {
   const SH = heroImg.naturalHeight || 1200, SW = heroImg.naturalWidth || 1200, wr = G.iw / G.ph, pk = PK[NOW] || {};
   let sw = SW, sh = SH; if (SW / SH > wr) sw = SH * wr; else sh = SW / wr;   /* fill the frame, keep the part named in picks.js */
   const sx = (SW - sw) * (pk.hx == null ? .5 : pk.hx), sy = (SH - sh) * (pk.hy == null ? .5 : pk.hy);
-  g.save(); piecePath(g, s, t); g.clip(); g.drawImage(heroImg, sx, sy, sw, sh, -x * s, -y * s, G.iw, G.ph); g.restore();
+  /* a broken picture made drawImage throw ("in the 'broken' state") and stopped the whole home screen halfway, with
+     the wordmark and the menu left on top of each other at the corner: a piece with no picture yet is plain card,
+     and the home is drawn again when the picture comes (loadHero) */
+  const ok = heroImg.complete && heroImg.naturalWidth > 0; if (!ok) heroImg.dataset.need = 1;
+  g.save(); piecePath(g, s, t); g.clip(); if (ok) g.drawImage(heroImg, sx, sy, sw, sh, -x * s, -y * s, G.iw, G.ph); else { g.fillStyle = '#4A3A2C'; g.fillRect(-x * s, -y * s, G.iw, G.ph); } g.restore();
   seams(g, s, t, 'rgba(26,17,10,.5)', 'rgba(255,255,255,.18)'); c.className = 'ft'; return c;
 }
 function heroBack(x, y) {
@@ -179,10 +247,15 @@ function heroBack(x, y) {
   g.restore();
   seams(g, s, t, 'rgba(44,22,6,.8)', 'rgba(255,226,180,.26)'); c.className = 'bk'; return c;
 }
+/* a frame smaller than a phone (an app can lay the page out at no size, or narrow, before it shows it) builds
+   nothing: the wait screen stays until relayout() sees a real size. Built at no size, the pieces' canvases took
+   negative widths, which a browser reads as some four billion pixels. */
+const roomy = () => stage.clientWidth >= 240 && stage.clientHeight >= 420;
 function buildHero(less) {
-  const G = HG = heroGeom(less), puz = $('#puz'), F = G.F, S2 = G.cell + 2 * G.m; HT = heroTabs(G.cols, G.rows); GAP = { x: 3, y: G.rows - 1 };
+  if (!roomy()) { HG = null; stage.classList.add('booting'); return false; }
+  const G = HG = heroGeom(less), puz = $('#puz'), F = G.F, S2 = G.cell + 2 * G.m; HT = heroTabs(G.cols, G.rows); GAP = { x: G.cols - 2, y: G.rows - 1 };   /* the gap: bottom row, next to the last column (x 3 of 5 upright) */
   puz.innerHTML = ''; put(puz, F, F);
-  put($('#frame'), 0, 0, G.W, G.fh); $('#home').style.setProperty('--F', F + 'px');
+  put($('#frame'), 0, 0, G.land ? G.fw : G.W, G.fh); $('#home').style.setProperty('--F', F + 'px');
   /* the shadows the neighbours drop on the backing board show in the gap */
   const sh = $('#puz-sh'), dpr = dprOf(); sh.width = Math.round(G.iw * dpr); sh.height = Math.round(G.ph * dpr); put(sh, F, F, G.iw, G.ph);
   const sg = sh.getContext('2d'); sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, G.iw, G.ph);
@@ -198,17 +271,52 @@ function buildHero(less) {
     const fl = el('div', 'fl'); fl.append(heroBack(x, y), heroFront(x, y)); d.append(el('i', 'shd'), fl);
     puz.appendChild(d);
   }
-  const wm = $('#wm'), ws = $('span', wm), pw = 2 * G.cell;
+  const wm = $('#wm'), ws = $('.wm-a', wm), pw = 2 * G.cell;
   put(wm, F, F, pw, G.cell); put($('#hm-menu'), F + (G.cols - 1) * G.cell, F, G.cell, G.cell);
-  wm.style.fontSize = '30px'; const tw = ws.getBoundingClientRect().width; if (tw > pw - 11) wm.style.fontSize = (30 * (pw - 11) / tw).toFixed(2) + 'px';
+  fitMark(wm, ws, pw, G.cell);
   ['#light', '#puz-glint', '#frame-sh', '#home-veil'].forEach(q => put($(q), F, F, G.iw, G.ph)); put($('#home-lock'), F + G.iw / 2, F + G.ph / 2);
   put($('#puz-hit'), F, F + G.cell, G.iw, G.ph - G.cell);
-  const tb = $('#table'); tb.style.top = G.fh + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min(G.H - G.fh - 46 - 20, G.W * .46), 132, 232)) + 'px');
+  const tb = $('#table');
+  if (G.land) { tb.style.top = '0px'; tb.style.left = G.fw + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min((G.W - G.fw) * .8, G.H * .48), 132, 300 * TK)) + 'px'); }   /* the column: the label at the top, the fox under it (as large as the room leaves, css), the archive at the foot */
+  else { tb.style.left = ''; tb.style.top = G.fh + 'px'; tb.style.setProperty('--foxw', Math.round(clamp(Math.min(G.H - G.fh - 66 * TK, G.W * .46), 132, 232 * TK)) + 'px'); }
+  const mi = $('#hm-menu svg'); if (mi) mi.style.width = mi.style.height = TK > 1 ? Math.round(36 * G.cell / 72.8) + 'px' : '';   /* the menu plate's lines keep their share of the plate */
   $('#h-scale').innerHTML = scaleSVG(16, 5);
   /* the name never goes below 17 px: if it still does not fit between the frame and the archive strip, the painting
      gives up a row of pieces (only the longest names, mostly on small phones) and is built again */
-  const miss = fitTitle(); if (miss > 0 && G.rows > 3) { buildHero((less || 0) + Math.ceil(miss / G.cell)); return; }
-  const mm = $('#menu-main'); if (stage.dataset.screen === 'home') mm.style.top = (F + G.cell + 6) + 'px';
+  const miss = fitTitle(); if (!G.land && miss > 0 && G.rows > 3) return buildHero((less || 0) + Math.ceil(miss / G.cell));   /* sideways the fox gives way instead (css) */
+  const mm = $('#menu-main'); if (stage.dataset.screen === 'home') { mm.style.top = (F + G.cell + 6) + 'px'; mm.style.right = G.land ? (G.W - G.fw + F) + 'px' : ''; }
+  stage.classList.remove('booting'); return true;
+}
+/* the wordmark, Berkshire Swash (chat 24/12, 14:34, "Kiểu 3"): 32 px where it fits. The swash of the P reaches left
+   of the letter's own box, so the ink, not the box, is centred on the plate, with at least 12% of the plate clear
+   at each side; on a narrow phone the size steps down until it does. */
+/* 24/12, 16:32: under it, a small line "Jigsaw Puzzles" in the game's body face (Atkinson Hyperlegible Bold, spaced
+   capitals as the labels' eyebrows), about a third of the wordmark's size, never under 8.5 px and never wider than the
+   wordmark. Both lines are placed by their ink: each centred left to right, the pair centred top to bottom, the small
+   line clear of the descender of the p. */
+function fitMark(wm, ws, pw, ch) {
+  const c = fitMark.c || (fitMark.c = document.createElement('canvas').getContext('2d')), room = pw * .76, LS = .14, SUB = 'JIGSAW PUZZLES', sub = $('.wm-b', wm);
+  const F1 = s => `400 ${s}px "Berkshire Swash", Georgia, serif`, F2 = s => `700 ${s}px Atkinson, sans-serif`;
+  /* up and down from the canvas's measure (checked against the pictures); left to right from each line as laid out on
+     the page: WebKit's measureText gives no glyph bounds left and right, and its canvas draws this word about 4 px
+     narrower than the page does, while the page's own box sits within half a pixel of the drawn letters */
+  const vert = (s, f, t) => { c.font = f(s); const m = c.measureText(t); return { a: m.actualBoundingBoxAscent || s * .7, d: m.actualBoundingBoxDescent || 0,
+    A: m.fontBoundingBoxAscent != null ? m.fontBoundingBoxAscent : s * .8, D: m.fontBoundingBoxDescent != null ? m.fontBoundingBoxDescent : s * .2, w: m.width }; };
+  const wide = (el, s, ls, f, t) => { el.style.fontSize = s.toFixed(2) + 'px'; const b = el.getBoundingClientRect().width, sp = parseFloat(getComputedStyle(el).letterSpacing) || 0;
+    if (b > 0) return b - sp; c.font = f(s); return c.measureText(t).width + (ls ? ls * s * (t.length - 1) : 0); };   /* less the spacing after the last letter */
+  const kc = TK > 1 || LAND ? Math.max(1, ch / 72.8) : 1;   /* a tablet's plate is larger than a phone's (72.8): the lettering keeps its share */
+  let fs = 32 * kc, w1 = wide(ws, fs, 0, F1, 'PaperFox'); for (let i = 0; i < 6 && w1 > room && fs > 15; i++) { fs = Math.max(15, fs * room / w1 - .1); w1 = wide(ws, fs, 0, F1, 'PaperFox'); }   /* the width does not scale quite in step with the size: measure again */
+  if (sub) sub.style.letterSpacing = LS + 'em';
+  let f2 = clamp(fs * .36, 8.5, 11 * kc), w2 = sub ? wide(sub, f2, LS, F2, SUB) : 0; for (let i = 0; sub && i < 12 && w2 > w1 * .9 && f2 > 8.5; i++) { f2 = Math.max(8.5, f2 - .25); w2 = wide(sub, f2, LS, F2, SUB); }
+  const k = vert(fs, F1, 'PaperFox'), k2 = vert(f2, F2, SUB), gap = Math.max(2.5, fs * .1);   /* gap: from the foot of the p to the top of the capitals */
+  const top = (ch - (k.a + k.d + gap + k2.a + k2.d)) / 2, base1 = top + k.a, base2 = base1 + k.d + gap + k2.a;
+  const box = (kk, s, base) => base - ((s - (kk.A + kk.D)) / 2 + kk.A);   /* line-height 1: the baseline sits half the leading plus the ascent below the box's top */
+  const x1 = (pw - w1) / 2, x2 = (pw - w2) / 2;
+  ws.style.transform = `translate(${x1.toFixed(2)}px,${box(k, fs, base1).toFixed(2)}px)`;
+  if (sub) sub.style.transform = `translate(${x2.toFixed(2)}px,${box(k2, f2, base2).toFixed(2)}px)`;
+  /* read by tools/t21_mark.js: for each line its size and the clear room left and right of it; then above and below the pair */
+  const r2 = v => +(+v).toFixed(2);
+  wm.dataset.ink = [fs, x1, pw - x1 - w1, f2, x2, pw - x2 - w2, top, ch - base2 - k2.d].map(r2).join(',');
 }
 /* once the pieces are face up, their backs are not needed */
 function freeBacks() { $$('#puz .hp .bk').forEach(c => { c.width = c.height = 0; c.remove(); }); }
@@ -229,6 +337,7 @@ function intro(play, hold) {
 }
 function introRun() {
   if (!stage.classList.contains('intro-0') || introT.length) return;
+  if (!HG) { introRun.wait = 1; return; }   /* no home built yet (no real size): relayout() starts the opening once it is */
   introT.push(setTimeout(() => { stage.classList.remove('intro-0'); stage.classList.add('intro-1'); }, INTRO_DARK));
   introT.push(setTimeout(() => { stage.classList.remove('intro-1', 'force'); freeBacks(); idleStart(); }, INTRO_DARK + INTRO_RUN));
 }
@@ -259,7 +368,7 @@ let giving = false;
 function resetHome() { giving = false; const h = $('#home'); h.classList.remove('giving', 'given'); $$('.lastfly', h).forEach(f => f.remove()); }
 function giveLast() {
   if (giving) return; stage.classList.remove('force'); const home = $('#home'), leaf = $('#leaf');
-  if (reduce() || !home.animate || !HG) { go('play'); return; }
+  if (reduce() || !home.animate || !HG || turnWait) { go('play'); return; }   /* turnWait: the pieces on show are still the last painting's, so no travel */
   intro(false); giving = true; idleStop();
   const G = HG, S2 = G.cell + 2 * G.m, fx = G.F + GAP.x * G.cell - G.m, fy = G.F + GAP.y * G.cell - G.m, lr = rectIn(leaf), k0 = .8;
   const fly = el('div', 'lastfly'); put(fly, fx, fy, S2, S2);
@@ -281,7 +390,7 @@ function giveLast() {
 }
 
 /* ---------- THE ROOM ---------- */
-function hangFit(items, Wd, Hd, gap) {
+function hangFit(items, Wd, Hd, gap, top) {   /* top: the tallest row to try (150 on a phone) */
   const build = h0 => {
     const rows = []; let row = [], s = 0;
     for (const it of items) { row.push(it); s += it.ar; if (s * h0 + gap * (row.length - 1) >= Wd) { rows.push({ row, s }); row = []; s = 0; } }
@@ -291,21 +400,29 @@ function hangFit(items, Wd, Hd, gap) {
     return { rows, total };
   };
   let fallback = null;
-  for (let h0 = 150; h0 >= 34; h0 -= 1) { const b = build(h0); if (b.total > Hd) continue; if (!fallback) fallback = b; const last = b.rows[b.rows.length - 1]; if (!last.last || last.row.length > 1) return b; if (h0 < 44) break; }
+  for (let h0 = top || 150; h0 >= 34; h0 -= 1) { const b = build(h0); if (b.total > Hd) continue; if (!fallback) fallback = b; const last = b.rows[b.rows.length - 1]; if (!last.last || last.row.length > 1) return b; if (h0 < 44) break; }
   return fallback || build(34);
 }
 let wallT = 0;
+/* sideways the sign's name column is narrow: the theme name steps down a pixel at a time, not below 22k, until no word runs
+   past it (Landscapes and Landmarks at 960 wide); upright and on phones it keeps its size */
+function fitSign() {
+  const h = $('#w-name'); h.style.fontSize = ''; if (!LAND || !h.clientWidth) return;
+  let fs = parseFloat(getComputedStyle(h).fontSize); const least = 22 * TK;
+  while (fs > least && h.scrollWidth > h.clientWidth + .5) { fs = Math.max(least, fs - 1); h.style.fontSize = fs + 'px'; }
+}
 function buildWall(enter, dir) {
   const R = ROOMS[S.room], items = itemsOf(R.id), hang = $('#hang'), wall = $('#wall');
   $('#w-num').textContent = ROMAN[S.room]; $('#w-name').textContent = R.name;
+  fitSign();
   const done = items.filter(p => SOLVED.has(p.id)).length;
   $('#w-count').textContent = `${done} of ${items.length} solved · Includes 1 Masterpiece`;
   $('#w-pack').hidden = S.pack; $('#w-pack .lockdisc').innerHTML = KEYHOLE;
   $('#rooms').innerHTML = ROOMS.map((r, k) => `<button type="button" data-room="${k}" ${k === S.room ? 'aria-current="true"' : ''} aria-label="Room ${ROMAN[k]}, ${r.name}"><b aria-hidden="true">${ROMAN[k]}</b><span aria-hidden="true">${r.name}</span></button>`).join('');
-  const Wd = hang.clientWidth, Hd = hang.clientHeight - 14, L = hangFit(items, Wd, Hd, 8);
+  const g = Math.round(8 * TK), Wd = hang.clientWidth, Hd = hang.clientHeight - 14, L = hangFit(items, Wd, Hd, g, Math.round(150 * TK));
   let y = Math.max(0, (Hd - L.total) * .45), i = 0, html = '', pools = '';
   for (const r of L.rows) {
-    const wsum = r.row.reduce((a, p) => a + p.ar * r.h, 0) + 8 * (r.row.length - 1); let x = r.last ? (Wd - wsum) / 2 : 0;
+    const wsum = r.row.reduce((a, p) => a + p.ar * r.h, 0) + g * (r.row.length - 1); let x = r.last ? (Wd - wsum) / 2 : 0;
     for (const p of r.row) {
       const w = p.ar * r.h, open = isOpen(p), solved = SOLVED.has(p.id), now = p.id === NOW && open;
       const say = p.mp ? `${p.pos}. Masterpiece` : `${p.pos}. ${p.title}${solved ? ', restored' : now ? ', in progress' : open ? '' : ', locked'}`;
@@ -313,9 +430,9 @@ function buildWall(enter, dir) {
       if (open) pools += `<i class="pool" style="left:${(x - w * .2).toFixed(1)}px;top:${(y - r.h * .42).toFixed(1)}px;width:${(w * 1.4).toFixed(1)}px;height:${(r.h * 1.62).toFixed(1)}px;--i:${i}"></i>`;
       if (p.mp) html += `<button type="button" class="wt mp" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><b aria-hidden="true" style="font-size:${Math.round(r.h * .52)}px">?</b><i class="veil"></i></button>`;
       else html += `<button type="button" class="wt ${open ? 'lit' : 'dim'}" data-id="${p.id}" style="${st}" aria-label="${esc(say)}"><img class="art" src="img/w-${p.id}.webp" alt="" decoding="async"><i class="veil"></i>${solved ? '<span class="seal"><img src="img/fox.webp" alt=""></span>' : ''}${now ? '<img class="nowleaf" src="img/leaf.webp" alt="">' : ''}</button>`;
-      x += w + 8; i++;
+      x += w + g; i++;
     }
-    y += r.h + 8;
+    y += r.h + g;
   }
   hang.innerHTML = pools + html;
   wall.classList.remove('enter', 'slide-l', 'slide-r'); void wall.offsetWidth;
@@ -344,15 +461,28 @@ $('#rooms').addEventListener('click', e => { const b = e.target.closest('[data-r
 function fillView(id) {
   const p = D[id], k = roomOf(id); S.view = id;
   $('#v-eyebrow').innerHTML = `Room ${ROMAN[k]} · ${esc(ROOMS[k].name)}<b>No. ${catNo(id)} · ${p.pos} of 25</b>`;
-  const vt = $('#v-title'); vt.textContent = p.title; vt.style.fontSize = p.title.length > 48 ? '19px' : p.title.length > 28 ? '22px' : ''; $('#v-by').textContent = [p.creator, p.year, INST[p.inst]].filter(Boolean).join(' · ');
+  const vt = $('#v-title'); vt.textContent = p.title; vt.style.fontSize = p.title.length > 48 ? 19 * TK + 'px' : p.title.length > 28 ? 22 * TK + 'px' : ''; $('#v-by').textContent = [p.creator, p.year, INST[p.inst]].filter(Boolean).join(' · ');
   const st = $('#v-story'); st.hidden = !p.story; if (p.story) $('#hook').textContent = (p.story.match(/^.*?\.(?=\s|$)/) || [p.story])[0];
-  const im = $('#v-img'); im.onerror = () => { im.onerror = null; im.src = `img/w-${id}.webp`; };   /* the draft keeps a large copy only of some paintings */
+  const im = $('#v-img'); im.onerror = () => { im.onerror = null; im.src = `img/w-${id}.webp`; };   /* the draft page has a large copy of every painting (tools/prep_large.py); the PR copy keeps 19 and falls back to the wall tile */
   if (!im.src.endsWith(`img/l-${id}.webp`)) im.src = `img/l-${id}.webp`; im.alt = p.title;
-  const W = stage.clientWidth, H = stage.clientHeight, maxW = W - 44 - 16, maxH = clamp(H * .36, 150, 300), w = Math.min(maxW, maxH * p.ar), h = w / p.ar, fr = $('#v-frame');
-  fr.style.width = (w + 16) + 'px'; fr.style.height = (h + 16) + 'px'; $('#v-scroll').scrollTop = 0;
+  const W = stage.clientWidth, H = stage.clientHeight, pad = 16 * TK, fr = $('#v-frame');
+  /* sideways: the painting at the left, as large as the height allows; the wall label at the right (css) */
+  const vc = Math.round(clamp(W * .4, 340 * TK, 470 * TK)); $('#view').style.setProperty('--vc', vc + 'px');
+  const maxW = LAND ? W - vc - 2 * 44 * TK - pad : W - 44 * TK - 16, maxH = LAND ? H - 56 * TK - 46 * TK - pad : clamp(H * .36, 150, 300 * TK), w = Math.min(maxW, maxH * p.ar), h = w / p.ar;
+  fr.style.width = (w + pad) + 'px'; fr.style.height = (h + pad) + 'px'; $('#v-scroll').scrollTop = 0;
 }
 
 /* a picture travels between two places, so the screens feel like one room */
+/* the frame opens on the large copy only: if it is still loading when the travel lands, the travelling picture waits
+   in place (at most 1.5 s) and the frame opens the moment the large copy is decoded */
+function openSharp(fr, id) {
+  const v = $('#v-img'), t = $('#trav'), reveal = () => { if (S.view === id) { t.hidden = true; fr.style.visibility = ''; } };
+  if (v.complete && v.naturalWidth) { reveal(); return; }
+  const r = rectIn(v); t.hidden = false; put(t, r.x, r.y, r.w, r.h);
+  const late = setTimeout(reveal, 1500); (v.decode ? v.decode() : Promise.resolve()).catch(() => {}).then(() => { clearTimeout(late); reveal(); });
+}
+/* a press on a wall tile starts loading that painting's large copy before the travel begins */
+document.addEventListener('pointerdown', e => { const w = e.target.closest && e.target.closest('.wt.lit[data-id]'); if (w) { const i = new Image(); i.src = `img/l-${w.dataset.id}.webp`; } }, { passive: true });
 function travel(src, from, to, ms, done) {
   const t = $('#trav'); if (reduce() || !t.animate) { if (done) done(); return; }
   t.getAnimations().forEach(a => a.cancel());
@@ -390,8 +520,15 @@ function geom(hdr) {   /* hdr: the play header's height when a long name makes i
   const board = Math.floor(Math.min(w - 12, h - 52 - ctlH - 8 - trayH - 24 - 12)), mat = board + 12;
   const trayY = st + h - trayH, ctlTop = trayY - 8 - ctlH, free = ctlTop - (st + 52) - mat;
   const matX = (W - mat) / 2, matY = st + 52 + free / 2;
-  const storyH = Math.max(300, Math.floor(.52 * h)), storyY = st + h - storyH;
-  const dSide = Math.min(w, storyY - 12 - (st + 52) - 12), dX = (W - dSide) / 2, dY = st + 52 + 12;
+  /* the finished screen has no name block and no buttons at the top (chat 24/12, 10:43 and 11:27). The whole print, in
+     its own ratio, moves up to the top of the game frame and takes the full width where the height allows (square,
+     wide and tall prints alike); the story panel takes the height it leaves and never gets shorter than before
+     (52% of the frame, at least 300). On a large tablet held upright (BIGU, sizeFrame()) the panel's least height is 40%,
+     as in PR #205 (chat 24/12, 19:28, "Làm cả hai"); the story's size follows the window's width (SFS). */
+  const tab = BIGU;
+  const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, story0 = Math.max(300, Math.floor((tab ? .40 : .52) * h)), dBot = st + h - story0 - 12;
+  const dY = st + 8, dW = Math.min(w, (dBot - dY) * par), dH = dW / par, dX = (W - dW) / 2;
+  const storyY = Math.min(st + h - story0, Math.ceil(dY + dH + 12)), storyH = st + h - storyY;
   /* the full group: a rectangle of the print's shape inside PR 205's square board area; the focal_crop group: the square */
   const ar = (PK[NOW] && PK[NOW].bar) || 1;
   const size = bd => [Math.round(ar >= 1 ? bd : bd * ar), Math.round(ar >= 1 ? bd / ar : bd)];   /* whole px: the canvas matches */
@@ -406,13 +543,84 @@ function geom(hdr) {   /* hdr: the play header's height when a long name makes i
   const matW = bw + 12, matH = bh + 12, cw = bw / P.N, ch = bh / P.N, shrink = 1 - bd / board;
   const tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);   /* a tray piece keeps its cell's shape */
   return { W, H, sl, st, w, h, slotW, slotH, core, wellH, trayH, board, mat, trayY, ctlTop, free, matX: (W - matW) / 2, matY: top, shrink,
-    storyH, storyY, dSide, dX, dY, bw, bh, matW, matH, cw, ch, tx, ty, cell: cw };
+    storyH, storyY, dW, dH, dX, dY, bw, bh, matW, matH, cw, ch, tx, ty, cell: cw };
+}
+/* PR 205 landscape layout (_landscape in vintage_layout.dart, no device insets): 14 clear at the sides, 8 at the top and
+   10 at the foot; the menu button at the top left and the name centred in the column under it; the board in the
+   middle; Preview, the counter and Hint over a tray of two columns that scrolls up and down. Finished: the painting at
+   the left in a square of p, the story at the right, the same width, 13 apart. need: the width the name needs at 17. */
+function geomL(need) {
+  const W = stage.clientWidth, H = stage.clientHeight, sl = 14, st = 8, w = W - 28, h = H - 18;
+  const trayW = clamp(w * .25, 211, 340), gaps = 26, pad = 6, ar = (PK[NOW] && PK[NOW].bar) || 1;
+  const fit = (a, mw, mh) => { mw = Math.max(0, mw); mh = Math.max(0, mh); if (mw <= 0 || mh <= 0) return [0, 0]; return mw / mh > a ? [Math.floor(mh * a), Math.floor(mh)] : [Math.floor(mw), Math.floor(mw / a)]; };
+  let column = 128, tallest = h, side = Math.min(h, w - trayW - gaps - 128);
+  if (side < Math.min(h, 280)) { column = 96; tallest = Math.min(h, 280); side = Math.min(tallest, w - trayW - gaps - 96); }
+  if (side < Math.min(h, 240)) { column = 62; tallest = Math.min(h, 240); side = Math.min(tallest, w - trayW - gaps - 62); }
+  side = Math.max(0, Math.floor(side));
+  let matW = side, matH = side;
+  if (ar !== 1 && side > 2 * pad) { const b = fit(ar, w - trayW - gaps - column - 2 * pad, tallest - 2 * pad); matW = b[0] + 2 * pad; matH = b[1] + 2 * pad; }
+  let colL = w - trayW - gaps - matW; const board0 = matW;
+  if (need && matW > 2 * pad && need > colL) {   /* the name, whole at 17: the board gives way, at most six tenths of its width */
+    const bw0 = matW - 2 * pad, cut = Math.min(Math.ceil(need - colL), Math.floor(bw0 * .6));
+    if (ar === 1) { matW -= cut; matH = matW; } else { const b = fit(ar, bw0 - cut, matH - 2 * pad); matW = b[0] + 2 * pad; matH = b[1] + 2 * pad; }
+    colL = w - trayW - gaps - matW;
+  }
+  const matX = sl + colL + 13, matY = st + (h - matH) / 2, bw = matW - 2 * pad, bh = matH - 2 * pad;
+  const titleR = colL <= 0 ? null : { x: sl, y: st + 56 + 48 + 12, w: colL, h: (st + h - 8) - (st + 56 + 48 + 12) };
+  const rightL = sl + colL + 13 + matW + 13, trayY = st + 8 + 48 + 3 + 16 + 8, trayH = st + h - trayY;
+  const wellW = trayW - 17, wellH = trayH - 17, slotW = Math.max(1, (wellW - 16 - 8) / 2), core = Math.max(56, Math.floor(slotW / 1.5)), slotH = Math.ceil(core * 1.5);
+  const left = 60, p = Math.max(0, Math.min(h, Math.floor((w - left - 13) / 2))), sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = Math.max(0, Math.floor((w - left - 13 - 2 * p) / 2));
+  const storyX = sl + left + extra + p + 13, storyY = BIGL ? st : st + sIn;   /* large tablet: the panel takes the full height, the painting keeps its square */
+  const cw = bw / P.N, ch = bh / P.N, tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);
+  return { land: true, W, H, sl, st, w, h, colL, titleR, trayX: rightL, trayY, trayW, trayH, wellW, wellH, slotW, slotH, core,
+    matX, matY, matW, matH, bw, bh, cw, ch, tx, ty, cell: cw, shrink: 1 - matW / board0,
+    prevX: rightL + 2 + 31, hintX: rightL + trayW - 2 - 31, discY: st + 8 + 24, bcx: rightL + trayW / 2, bcy: st + 32,
+    dX: sl, dY: st, dW: Math.max(0, storyX - 13 - sl), dH: h, storyX, storyY, storyW: (sl + w - extra) - storyX, storyH: (st + h - (BIGL ? 0 : sIn)) - storyY };
+}
+/* the width the name needs at 17 to fit the name column of G whole (every word on a line of its own at most), with what
+   goes under it (the rule, the theme and the pieces); 0 when the column already holds it */
+function nameNeed(G) {
+  if (!G.titleR) return 0;
+  const m = nameNeed.m || (nameNeed.m = (() => { const d = el('div', 'p-title land-measure'); d.setAttribute('aria-hidden', 'true'); d.innerHTML = '<b class="wrap"></b>'; return d; })());
+  const b = m.firstChild; b.textContent = $('#p-name').textContent; b.style.fontSize = '17px'; $('#play').appendChild(m);
+  const sub = $('#p-sub'), room = G.titleR.h - (sub ? sub.offsetHeight + 21 : 60);
+  const fits = x => { m.style.width = x + 'px'; return b.scrollWidth <= b.clientWidth + 1 && b.offsetHeight <= room; };
+  let need = 0; if (!fits(G.colL)) { let lo = G.colL, hi = 400; if (!fits(hi)) need = hi; else { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fits(mid)) hi = mid; else lo = mid; } need = hi; } }
+  m.remove(); return need;
+}
+/* sideways the name starts at 25 and wraps; it gets smaller, not under 17, only while a word is too wide for the
+   column, it takes more than three lines, or the block does not fit the column (PR 205's _LandscapeName) */
+function fitNameL() {
+  const b = $('#p-name'), box = $('#p-title'); b.classList.add('wrap'); let fs = 25; b.style.fontSize = fs + 'px';
+  const lh = () => parseFloat(getComputedStyle(b).lineHeight) || fs * 1.12;
+  const bad = () => b.scrollWidth > b.clientWidth + 1 || Math.round(b.offsetHeight / lh()) > 3 || box.scrollHeight > box.clientHeight + 1;
+  while (fs > 17 && bad()) { fs -= 1; b.style.fontSize = fs + 'px'; }
+}
+function layoutPlayL() {
+  let G = P.G = geomL(0); const pt = $('#p-title');
+  pt.hidden = false; if (G.titleR) { put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); const need = nameNeed(G); if (need) { G = P.G = geomL(need); put(pt, G.titleR.x, G.titleR.y, G.titleR.w, G.titleR.h); } fitNameL(); } else pt.hidden = true;
+  put($('#p-menu'), G.sl, G.st);
+  put($('#mat'), G.matX, G.matY, G.matW, G.matH);
+  const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
+  for (const c of [b, hc]) { c.width = Math.round(G.bw * dpr); c.height = Math.round(G.bh * dpr); c.style.width = G.bw + 'px'; c.style.height = G.bh + 'px'; }
+  const pk = $('#peek'); pk.style.width = G.bw + 'px'; pk.style.height = G.bh + 'px';
+  put($('#c-prev'), G.prevX - 33, G.st + 8); put($('#c-hint'), G.hintX - 33, G.st + 8);
+  const bd = $('#badge'), BS = 64 + 28; bd.width = BS * dpr; bd.height = BS * dpr; put(bd, G.bcx - BS / 2, G.bcy - BS / 2, BS, BS);
+  put($('#tray'), G.trayX, G.trayY, G.trayW, G.trayH);
+  const well = $('#well'); put(well, 8.5, 8.5, G.wellW, G.wellH); well.style.padding = '44px 8px'; well.style.setProperty('--slw', G.slotW + 'px');
+  put($('#k-l'), 8.5, 8.5, G.wellW, 44); put($('#k-r'), 8.5, 8.5 + G.wellH - 44, G.wellW, 44);
+  put($('#story'), G.storyX, G.storyY, G.storyW, G.storyH); fitStoryTitle();
+  const ms = $('#menu-play'); ms.style.left = (G.sl + 48 + 8) + 'px'; ms.style.right = 'auto'; ms.style.top = G.st + 'px';
+  if (P.done && !$('#full').hidden) showFull(false);
+  badgeScroll();
 }
 function layoutPlay() {
+  if (LAND) return layoutPlayL();
+  $('#p-title').hidden = false; $('#p-name').classList.remove('wrap'); $('#well').style.removeProperty('--slw'); for (const k of ['#k-l', '#k-r']) { $(k).style.width = ''; $(k).style.height = ''; }
   let G = P.G = geom();
-  put($('#p-title'), 52, G.st, G.W - 104); $('#p-title').style.height = '';
+  put($('#p-title'), 52, G.st, G.W - 104); $('#p-title').style.height = ''; $('#p-name').style.fontSize = '';
   const hdr = fitName(); if (G.st + hdr + 4 > G.matY) G = P.G = geom(hdr);   /* the whole name keeps its room; the board gives way */   /* at least 52 high; a long whole name grows it downward, never past the board's frame */
-  put($('#p-back'), 4, G.st + 2); put($('#p-restart'), G.W - 8 - 48 + 4, G.st + 2);
+  put($('#p-menu'), 4, G.st + 2);
   put($('#mat'), G.matX, G.matY, G.matW, G.matH);
   const b = $('#board'), hc = $('#hintc'), dpr = dprOf();
   for (const c of [b, hc]) { c.width = Math.round(G.bw * dpr); c.height = Math.round(G.bh * dpr); c.style.width = G.bw + 'px'; c.style.height = G.bh + 'px'; }
@@ -425,9 +633,10 @@ function layoutPlay() {
   put($('#rail'), 8.5, 8.5 - 4, G.w - 17);
   const ky = 8.5 + G.wellH + 6; put($('#k-l'), 16.5, ky); put($('#k-r'), G.w - 16.5 - 52, ky);
   put($('.sbar'), 16.5 + 52 + 12, ky + 16, G.w - 2 * (16.5 + 52 + 12));
-  put($('#story'), G.sl, G.storyY, G.w, G.storyH);
-  const ms = $('#menu-play'); ms.style.right = '8px'; ms.style.top = (G.st + 52) + 'px';
+  put($('#story'), G.sl, G.storyY, G.w, G.storyH); fitStoryTitle();
+  const ms = $('#menu-play'); ms.style.left = '8px'; ms.style.right = 'auto'; ms.style.top = (G.st + 52) + 'px';
   if (P.done && !$('#full').hidden) showFull(false);
+  badgeScroll();
 }
 function trayOrder() {
   const n = P.N, c = document.createElement('canvas'); c.width = c.height = n * 8;
@@ -466,10 +675,12 @@ function buildTray() {
     const c = pieceCanvas(i, G.tx, 'tray', G.ty), t = P.T(i % n, Math.floor(i / n)), top = c._my - (t.t === 1 ? .2 * G.ty : 0);
     const hg = el('span', 'hang', '<i class="wire"></i><i class="clipb"></i>'); hg.style.setProperty('--wl', Math.max(8, Math.round(top + 3)) + 'px'); hg.style.setProperty('--t0', (((i * 37) % 7) - 3) * .45 + 'deg');
     hg.style.width = c.style.width; hg.style.margin = '0 auto'; hg.appendChild(c); sl.appendChild(hg); well.appendChild(sl); }
-  well.scrollLeft = 0; lastSL = 0; bar();
+  well.scrollLeft = 0; well.scrollTop = 0; lastSL = 0; bar();
 }
 function bar() {
-  const well = $('#well'), w = well.scrollWidth || 1, c = well.clientWidth, t = $('#sthumb'), max = w - c;
+  const well = $('#well');
+  if (LAND) { const max = well.scrollHeight - well.clientHeight; $('#k-l').classList.toggle('end', well.scrollTop < 4); $('#k-r').classList.toggle('end', well.scrollTop > max - 4); return; }   /* sideways: arrows only, as PR 205 */
+  const w = well.scrollWidth || 1, c = well.clientWidth, t = $('#sthumb'), max = w - c;
   t.style.width = Math.min(100, 100 * c / w) + '%'; t.style.left = (100 * well.scrollLeft / w) + '%';
   $('#k-l').classList.toggle('end', well.scrollLeft < 4); $('#k-r').classList.toggle('end', well.scrollLeft > max - 4);
 }
@@ -508,9 +719,9 @@ let anim = null;
 function animTo(target, finale) {
   cancelAnimationFrame(anim); const from = P.shown, t0 = performance.now();
   $('#badge-say').textContent = target >= P.N * P.N ? `Puzzle complete, ${target} of ${target} pieces` : `${target} of ${P.N * P.N} pieces placed`;
-  if (reduce()) { P.shown = target; P.fin = finale ? 1 : 0; drawBadge(); return; }
+  if (reduce()) { P.shown = target; P.fin = finale ? 1 : 0; drawBadge(); if (finale) dockBadge(); return; }
   const step = now => { const t = now - t0; P.shown = from + (target - from) * eCub(Math.min(1, t / 320)); P.fin = finale ? Math.min(1, t / 1800) : 0; drawBadge();
-    if (t < (finale ? 1800 : 320)) anim = requestAnimationFrame(step); else { P.shown = target; drawBadge(); } };
+    if (t < (finale ? 1800 : 320)) anim = requestAnimationFrame(step); else { P.shown = target; drawBadge(); if (finale) dockBadge(); } };
   anim = requestAnimationFrame(step);
 }
 function place(i, slot) {
@@ -521,21 +732,25 @@ function place(i, slot) {
   const sx = r.left - sr.left + r.width / 2 - (s / 2 + fly._m) * k, sy = r.top - sr.top + r.height / 2 - (s2 / 2 + fly._my) * k;
   put(fly, hx, hy); $('#play').appendChild(fly);
   P.placed.add(i); slot.remove(); bar(); P.busy++; swing(5);
-  const land = () => { fly.remove(); P.busy--; drawBoard(); if (P.placed.size === n * n && !P.busy) finish(); };
+  let landed = false;   /* a flight lands once: when its motion ends, or at once when the screen is rebuilt (relayout) */
+  const land = () => { if (landed) return; landed = true; fly.remove(); P.busy = Math.max(0, P.busy - 1); drawBoard(); if (P.placed.size === n * n && !P.busy) finish(); };
+  fly._land = land;
   animTo(P.placed.size, false);
   if (reduce() || !fly.animate) { land(); return; }
   fly.animate([{ transform: `translate(${sx - hx}px,${sy - hy}px) scale(${k})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = land;
 }
 function resetPlay(n, fresh) {
+  cancelAnimationFrame(anim); $('#peek').hidden = true;   /* the last game's count and Preview end here (review 24/12) */
   P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.seam = 1; cancelAnimationFrame(seamRaf);
   P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size; $('#badge-say').textContent = `${P.shown} of ${n * n} pieces placed`;
   P.order = trayOrder();
-  $('#p-sub').textContent = `NO. ${catNo(NOW)} · ${ROOMS[roomOf(NOW)].name.toUpperCase()} · ${n * n} PIECES`; $('#s-eyebrow').textContent = `No. ${catNo(NOW)} · ${n * n} pieces · finished`;
+  $('#p-sub').innerHTML = `<span class="ps-a">NO. ${catNo(NOW)} · ${esc(ROOMS[roomOf(NOW)].name.toUpperCase())}</span><span class="ps-sep"> · </span><span class="ps-b">${n * n} PIECES</span>`; $('#s-eyebrow').textContent = `No. ${catNo(NOW)} · ${n * n} pieces · finished`;
   $('#hint-n').textContent = 3; $('#b-hint').classList.remove('spent'); $('#b-hint').setAttribute('aria-label', 'Hint, 3 left');
   const pl = $('#play'); pl.classList.remove('is-done'); hideFull();
   const fi = $('#full-img'); if (!fi.src.endsWith(`img/l-${NOW}.webp`)) fi.src = `img/l-${NOW}.webp`;
   for (const q of ['#mat', '#badge', '#tray', '#c-prev', '#c-hint', '#story']) { const e = $(q); e.style.transition = 'none'; e.style.transform = ''; e.style.opacity = ''; }
-  const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev', 'quick'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
+  undockBadge();
+  const st = $('#story'); st.style.visibility = 'hidden'; st.style.opacity = 0; st.classList.remove('ready', 'rev', 'quick', 'more'); $('#s-end').style.display = 'none'; $('#s-text').style.paddingBottom = ''; $('#s-body').scrollTop = 0;
   layoutPlay(); clearHint(); drawBoard(); buildTray(); drawBadge();
   finT.forEach(clearTimeout); finT = [];
   /* the pieces swing once as the rail comes to rest */
@@ -549,12 +764,12 @@ let finT = [], seamRaf = 0;
    cut from the print (crop, as fractions of the print) and the print's shape (ar). The square opens out: the window
    grows or narrows from the board's square to the whole print while the print zooms out inside it. */
 let fullAnim = [];
-function doneMat(G) { const s = Math.min(G.dSide / G.matW, G.dSide / G.matH); return { s, x: G.dX + (G.dSide - G.matW * s) / 2, y: G.dY + (G.dSide - G.matH * s) / 2 }; }
+function doneMat(G) { const s = Math.min(G.dW / G.matW, G.dH / G.matH); return { s, x: G.dX + (G.dW - G.matW * s) / 2, y: G.dY + (G.dH - G.matH * s) / 2 }; }
 function fullRects() {
   const G = P.G, pk = PK[NOW], dm = doneMat(G), s = dm.s, bo = 6 * s, bw = G.bw * s, bh = G.bh * s;
   const bx = dm.x + bo, by = dm.y + bo, c = pk.crop, ar = pk.ar, w0 = bw / (c[2] - c[0]), h0 = bh / (c[3] - c[1]);
-  const inner = G.dSide - 2 * bo, iw = ar >= 1 ? inner : inner * ar, ih = ar >= 1 ? inner / ar : inner;
-  const ix = G.dX + (G.dSide - iw) / 2, iy = G.dY + (G.dSide - ih) / 2;
+  const iw = Math.min(G.dW - 2 * bo, (G.dH - 2 * bo) * ar), ih = iw / ar;
+  const ix = G.dX + (G.dW - iw) / 2, iy = G.dY + (G.dH - ih) / 2;
   return { bo, a: { win: [bx, by, bw, bh], img: [-c[0] * w0, -c[1] * h0, w0, h0] }, b: { win: [ix, iy, iw, ih], img: [0, 0, iw, ih] } };
 }
 function showFull(animate) {
@@ -583,42 +798,90 @@ function finish(instant) {
   const G = P.G, ms = instant || reduce() ? 1 : 0, E = 'cubic-bezier(.3,.7,.3,1)';
   const sec = Math.max(1, Math.round((performance.now() - P.t0) / 1000));
   $('#s-time').textContent = instant ? '12:34' : Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
-  $('#play').classList.add('is-done'); clearHint();
+  $('#play').classList.add('is-done'); clearHint(); closeMenus();
   meltSeams(ms ? 0 : 500);
   const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
   const dm = doneMat(G); T('#mat', `transform 500ms ${E}`, { transform: `translate(${dm.x - G.matX}px,${dm.y - G.matY}px) scale(${dm.s})` });
-  const bx = G.sl + G.w - 44, by = G.storyY + 38, b0x = G.W / 2, b0y = G.ctlTop + 32;
-  T('#badge', `transform 500ms ${E}`, { transform: `translate(${bx - b0x}px,${by - b0y}px)` });
-  T('#tray', `transform 500ms ${E}, opacity 400ms ease`, { transform: `translateY(${G.trayH * 1.3}px)`, opacity: 0 });
+  /* the 16/16 badge (64 across) sits in the story panel's top right corner, the same 10 px from the panel's inner line
+     (inset 5, 1 px wide, so its inside edge is 6 px in) at the top and at the right (chat 24/12, 12:26) */
+  const BGAP = 10, bx = (G.land ? G.storyX + G.storyW : G.sl + G.w) - 6 - BGAP - 32, by = G.storyY + 6 + BGAP + 32, b0x = G.land ? G.bcx : G.W / 2, b0y = G.land ? G.bcy : G.ctlTop + 32;
+  T('#badge', `transform 500ms ${E}`, { transform: `translate(${bx - b0x}px,${by - b0y}px)` }); followBadge();
+  T('#tray', `transform 500ms ${E}, opacity 400ms ease`, { transform: G.land ? `translateX(${G.trayW * 1.3}px)` : `translateY(${G.trayH * 1.3}px)`, opacity: 0 });
   T('#c-prev', 'opacity 400ms ease', { opacity: 0 }); T('#c-hint', 'opacity 400ms ease', { opacity: 0 });
   const st = $('#story'); st.style.transition = 'none'; st.style.transform = 'translateY(40px)'; st.style.opacity = 0; st.style.visibility = 'visible'; $('#badge').style.zIndex = 5;
   const at = (t, fn) => finT.push(setTimeout(fn, ms ? 0 : t));
   at(300, () => { st.style.transition = ms ? 'none' : `opacity 450ms ease, transform 550ms ${E}`; st.style.opacity = 1; st.style.transform = 'none'; storyOpen(); });
   at(650, () => animTo(P.N * P.N, true));
-  at(900, () => st.classList.add('ready'));
+  at(900, () => { st.classList.add('ready'); if (st._fits) reveal(false, true); });
   /* the seams have melted and the mat has settled: open the square out to the whole painting */
   const fi = $('#full-img'), open = () => { if (P.done) showFull(!ms); };
   at(560, () => { if (fi.complete && fi.naturalWidth) open(); else fi.addEventListener('load', open, { once: true }); });
 }
-function storyOpen() {
-  const sb = $('#s-body'), tx = $('#s-text'); tx.style.paddingBottom = '46px';
-  const over = sb.scrollHeight - sb.clientHeight; if (over < 60) tx.style.paddingBottom = (46 + 60 - Math.max(0, over)) + 'px';
+/* the name on the finished screen lives only in the story panel (chat 24/12, 10:43), the same rule as PR #205: the
+   normal size, 21 px, shrinking a pixel at a time to 18 px until the name fits two lines; a name that needs more than
+   two lines even at 18 px stays at 18 px (14% under 21), whole and wrapped. 18 px keeps the name larger than the
+   story text (17 px) and inside the 17 px floor of 8009455554 item 3. */
+function fitStoryTitle() {
+  const t = $('#s-title'), lines = () => { const lh = parseFloat(getComputedStyle(t).lineHeight) || 24; return t.offsetHeight ? Math.round(t.offsetHeight / lh) : 0; };
+  t.style.fontSize = ''; t.dataset.lines21 = lines();   /* read by tools/t15_names.js */
+  const g = SFS > 17 ? SFS / 17 : 1, top = Math.round(21 * g), low = Math.round(18 * g), up = g > 1;   /* PR #205's titleSizeFor: 26 and 22 over a story of 21 */
+  let fs = top; if (up) t.style.fontSize = fs + 'px';
+  while (fs > low && lines() > 2) { fs -= 1; t.style.fontSize = fs + 'px'; }
 }
-function reveal(now) {   /* now: Skip shows Time played and the three buttons at once */
+/* the head of the story panel (No. line, name, artist and the 16/16 badge) is the start of the scrolling story, in
+   portrait and landscape, for short and long names alike (chat 24/12, 13:32, "Nếu cuộn tên chủ đề thì là cuộn lên hết
+   luôn cả ngang dọc", "Cả tên ngắn tên dài luôn cho gọn"). The badge flies on its own layer; while it flies and counts
+   it follows the story's scroll (the translate property, so the flight's transform is untouched) and is cut at the
+   scroller's top edge, the panel's inner line. When the count ends, a copy of it is drawn into the head itself, so
+   from then on it scrolls with the words natively, with no lag. */
+let badgeRaf = 0;
+function badgeScroll() {
+  const bd = $('#badge'), sb = $('#s-body'), y = P.done && !bd.style.visibility ? sb.scrollTop : 0;
+  bd.style.translate = y ? `0 ${-y}px` : '';
+  if (!y) { bd.style.clipPath = ''; return; }
+  const r = bd.getBoundingClientRect(), k = r.height / bd.offsetHeight || 1, cut = (sb.getBoundingClientRect().top - r.top) / k;
+  bd.style.clipPath = cut > 0 ? `inset(${Math.min(cut, bd.offsetHeight)}px 0 0 0)` : '';
+}
+function followBadge() { cancelAnimationFrame(badgeRaf); const f = () => { if (!P.done || $('#badge').style.visibility) return; badgeScroll(); badgeRaf = requestAnimationFrame(f); }; badgeRaf = requestAnimationFrame(f); }
+function dockBadge() {
+  if (!P.done) return; const bd = $('#badge'), cp = $('#s-badge'), dpr = dprOf();
+  cp.width = bd.width; cp.height = bd.height; const g = cp.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cp.width, cp.height); g.drawImage(bd, 0, 0);
+  cp.hidden = false; bd.style.visibility = 'hidden'; bd.style.translate = ''; bd.style.clipPath = ''; cancelAnimationFrame(badgeRaf);
+}
+function undockBadge() { cancelAnimationFrame(badgeRaf); const bd = $('#badge'); bd.style.visibility = ''; bd.style.translate = ''; bd.style.clipPath = ''; $('#s-badge').hidden = true; }
+$('#s-body').addEventListener('scroll', () => { badgeScroll(); moreHint(); }, { passive: true });
+function moreHint() { const st = $('#story'), sb = $('#s-body'); st.classList.toggle('more', !!st._fits && st.classList.contains('rev') && sb.scrollTop + sb.clientHeight < sb.scrollHeight - 6); }
+/* a story that runs past the panel keeps a run-out of at least 60 at its foot, so the reader scrolls to the end and the
+   end (Time played and the three buttons) shows there; a story whose words fit whole, head included, gets no run-out, since a
+   scroll would only push the name and the badge up for nothing: its end shows by itself, in place, once the panel has
+   settled (finish(), 900 ms) */
+function storyOpen() {
+  const st = $('#story'), sb = $('#s-body'), tx = $('#s-text'), end = $('#s-end');
+  /* it fits only when the words and the end (Time played and the three buttons) fit the panel together: then the end
+     shows by itself, in place, and Skip goes; otherwise Skip stays until the reader reaches the end or presses it
+     (review 24/12, 1.1) */
+  tx.style.paddingBottom = '0px'; const ed = end.style.display; end.style.visibility = 'hidden'; end.style.display = 'flex';
+  st._fits = sb.scrollHeight - sb.clientHeight <= 1; end.style.display = ed; end.style.visibility = '';
+  tx.style.paddingBottom = '46px'; const over = sb.scrollHeight - sb.clientHeight;
+  if (st._fits || st.classList.contains('rev')) tx.style.paddingBottom = '0px'; else if (over < 60) tx.style.paddingBottom = (46 + 60 - over) + 'px';   /* the end shown: no room kept for Skip (review 25/12, B2) */
+}
+function reveal(now, inPlace) {   /* now: Skip shows Time played and the three buttons at once; inPlace: a story that fits, no scroll */
   const st = $('#story'), sb = $('#s-body'); if (st.classList.contains('rev') || !P.done) return;
-  st.classList.toggle('quick', !!now); st.classList.add('rev'); $('#s-text').style.paddingBottom = '0px'; $('#s-end').style.display = 'flex'; st._lock = performance.now() + 800;
-  requestAnimationFrame(() => sb.scrollTo({ top: sb.scrollHeight, behavior: now || reduce() ? 'auto' : 'smooth' }));
+  st._lock = 0; if (now) { st._skipR = $('#skip').getBoundingClientRect(); st._lock = performance.now() + 300; }   /* chat 23/12: the buttons work at once; only where Skip was, 300 ms */
+  st.classList.toggle('quick', !!now); st.classList.add('rev'); $('#s-text').style.paddingBottom = '0px'; $('#s-end').style.display = 'flex';
+  setTimeout(moreHint, 800);   /* again once the end has risen into place (review 24/12, 1.2) */
+  if (!inPlace) requestAnimationFrame(() => { sb.scrollTo({ top: sb.scrollHeight, behavior: now || reduce() ? 'auto' : 'smooth' }); badgeScroll(); }); else requestAnimationFrame(moreHint);
 }
 $('#s-body').addEventListener('scroll', e => { const sb = e.currentTarget; if ($('#story').classList.contains('ready') && sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 6) reveal(); });
 $('#skip').addEventListener('click', () => reveal(true));
 
 $('#well').addEventListener('click', e => { const s = e.target.closest('.slot'); if (s) place(+s.dataset.i, s); });
 let lastSL = 0;
-$('#well').addEventListener('scroll', () => { const w = $('#well'), dx = w.scrollLeft - lastSL; lastSL = w.scrollLeft; bar(); if (dx) swing(clamp(dx * .9, -11, 11)); });
-const nudge = dir => { const w = $('#well'); w.scrollBy({ left: dir * w.clientWidth * .7, behavior: reduce() ? 'auto' : 'smooth' }); };
+$('#well').addEventListener('scroll', () => { const w = $('#well'), at = LAND ? w.scrollTop : w.scrollLeft, dx = at - lastSL; lastSL = at; bar(); if (dx) swing(clamp(dx * (LAND ? .5 : .9), -11, 11)); });
+const nudge = dir => { const w = $('#well'), o = LAND ? { top: dir * w.clientHeight * .7 } : { left: dir * w.clientWidth * .7 }; o.behavior = reduce() ? 'auto' : 'smooth'; w.scrollBy(o); };
 $('#k-l').addEventListener('click', () => nudge(-1)); $('#k-r').addEventListener('click', () => nudge(1));
 /* Preview: hold to see the picture at 70% over the board */
-const pv = $('#b-prev'), peek = v => { if (!P.done) $('#peek').hidden = !v; };
+const pv = $('#b-prev'), peek = v => { if (!v || !P.done) $('#peek').hidden = !v; };   /* a release always hides it */
 pv.addEventListener('pointerdown', e => { pv.setPointerCapture && pv.setPointerCapture(e.pointerId); peek(true); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pv.addEventListener(t, () => peek(false));
 pv.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') peek(true); }); pv.addEventListener('keyup', () => peek(false));
@@ -628,7 +891,7 @@ let hintOn = 0;
 $('#b-hint').addEventListener('click', () => {
   if (P.done || hintOn || P.hints < 1) return; const first = $('#well .slot'); if (!first) return;
   const i = +first.dataset.i, G = P.G, n = P.N, s = G.cw, sy = G.ch, c = $('#hintc'), g = c.getContext('2d'), dpr = dprOf();
-  $('#well').scrollTo({ left: 0, behavior: reduce() ? 'auto' : 'smooth' });
+  $('#well').scrollTo({ left: 0, top: 0, behavior: reduce() ? 'auto' : 'smooth' });
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.bw, G.bh); g.save(); g.translate((i % n) * s, Math.floor(i / n) * sy); g.lineJoin = 'round';
   piecePath(g, s, P.T(i % n, Math.floor(i / n)), sy); g.lineWidth = 6; g.strokeStyle = '#000'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#FFD600'; g.stroke(); g.restore();
   P.hints--; $('#hint-n').textContent = P.hints; $('#b-hint').setAttribute('aria-label', `Hint, ${P.hints} left`); $('#b-hint').classList.toggle('spent', P.hints < 1);
@@ -639,7 +902,14 @@ $('#b-hint').addEventListener('click', () => {
 let toastT = 0;
 function toast(msg) { let t = $('#toast'); if (!t) { t = el('p'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:absolute;left:12px;right:12px;bottom:14px;z-index:30;margin:0;padding:10px 12px;background:#0E0A07;color:#F1E6CF;font:400 13.5px/1.4 Atkinson,Arial,sans-serif;border-radius:3px;text-align:center;box-shadow:0 0 0 1px rgba(241,230,207,.25)'; stage.appendChild(t); }
   t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
-function closeMenus() { $$('.menu-sheet').forEach(m => m.hidden = true); }
+/* the play screen's box: taps there are ignored for 300 ms after it opens, changes or closes, so a second tap of a
+   double tap never lands on the row that took the first one's place, nor on the board or tray under a box just closed
+   (PR #205 review, A.1, A.2, A.4); the Restart question also puts Keep Playing where it was in the menu */
+let boxT = 0;
+const boxHold = () => { boxT = performance.now() + 300; };
+function closeMenus() { const mp = $('#menu-play'); if (mp && !mp.hidden) boxHold(); $$('.menu-sheet').forEach(m => m.hidden = true); const b = $('#p-menu'); if (b) b.setAttribute('aria-expanded', 'false'); }
+/* the play box shows one of its three lists: the menu, the Restart question or the play settings */
+function playBox(list) { boxHold(); const m = $('#menu-play'); ['mp-menu', 'mp-ask', 'mp-set'].forEach(i => { $('#' + i).hidden = i !== list; }); m.classList.toggle('set', list === 'mp-set'); m.hidden = false; $('#p-menu').setAttribute('aria-expanded', 'true'); }
 /* "Next painting": the next print of the same theme in manifest order, through the same door as a tap on the wall.
    Not bought: the Store. After the last print of a theme, or when the next one is a Masterpiece, there is no rule yet: back to the room. */
 function nextPainting() {
@@ -649,9 +919,9 @@ function nextPainting() {
   else go('view', { id: nx.id });
 }
 let cur = 'home', navTok = 0;
-function show(id) { navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
+function show(id) { if (id !== 'home') stage.classList.remove('booting'); navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
 function swap(id, ms) {
-  ms = ms || 280; const a = $('#' + cur), b = $('#' + id);
+  ms = ms || 280; const a = $('#' + cur), b = $('#' + id); if (id !== 'home') stage.classList.remove('booting');
   if (cur === id || reduce()) { show(id); return; }
   const tok = ++navTok; closeMenus();
   $$('.screen').forEach(s => { if (s !== a && s !== b) { s.hidden = true; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; } });
@@ -664,28 +934,29 @@ function go(where, opt) {
   /* the board picture loads behind the opening; play waits for it */
   if ((where === 'play' || where === 'done') && !(img.complete && img.naturalWidth)) { const id = NOW; loaded(img).then(() => { if (id === NOW && img.naturalWidth) go(where, opt); }); return; }
   intro(false); idleStop();
-  if (where === 'home') { (hard ? show : swap)('home'); resetHome(); if (!HG) { buildHero(); freeBacks(); } idleStart(); }
+  if (where === 'home') { (hard ? show : swap)('home'); resetHome(); if (!HG || heroStale) { heroStale = false; buildHero(); freeBacks(); } idleStart(); }
   else if (where === 'wall') {
     if (opt.room != null) S.room = opt.room;
     if (opt.from === 'home' || from === 'view') S.room = roomOf(from === 'view' ? S.view : NOW);
     const fromRect = from === 'view' && !hard ? rectIn($('#v-img')) : null;
     (hard ? show : swap)('wall', 320); buildWall(true);
     const id = from === 'view' ? S.view : NOW, tile = $(`.wt[data-id="${id}"]`);
-    if (!hard && tile && (opt.from === 'home' || fromRect)) { tile.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect || { x: HG.F, y: HG.F, w: HG.iw, h: HG.ph }, rectIn(tile), 520, () => { tile.style.visibility = ''; }); }
+    if (!hard && tile && ((opt.from === 'home' && HG) || fromRect)) { tile.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect || { x: HG.F, y: HG.F, w: HG.iw, h: HG.ph }, rectIn(tile), 520, () => { tile.style.visibility = ''; }); }
   }
   else if (where === 'view') {
     const id = opt.id || NOW, tile = opt.from, fromRect = tile ? rectIn(tile) : null;
     fillView(id); (hard || !tile ? show : swap)('view', 320);
-    if (tile && !hard) { const fr = $('#v-frame'); fr.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect, rectIn($('#v-img')), 460, () => { fr.style.visibility = ''; }); }
+    if (tile && !hard) { const fr = $('#v-frame'); fr.style.visibility = 'hidden'; travel(`img/w-${id}.webp`, fromRect, rectIn($('#v-img')), 460, () => openSharp(fr, id)); }
   }
   else if (where === 'play') { (hard ? show : swap)('play', 300); resetPlay(opt.n || 4, opt.fresh); }
   else if (where === 'done') { show('play'); resetPlay(4, false); P.t0 = performance.now() - 754000; for (let i = 0; i < 16; i++) P.placed.add(i); P.shown = 15; drawBoard(); buildTray(); drawBadge(); finish(false); }
   stage.dataset.screen = where; $('#go').value = SEL[where] || 'home';
 }
+stage.addEventListener('click', e => { if (performance.now() < boxT) { e.stopPropagation(); e.preventDefault(); } }, true);   /* the whole stage: a double tap on Back to Home must not press Continue (review 24/12, 1.5) */
 document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) { if (!e.target.closest('.menu-sheet')) closeMenus(); return; }
   const act = a.dataset.act;
-  if (a.closest('#s-end') && $('#story')._lock > performance.now()) return;
+  if (a.closest('#s-end')) { const s = $('#story'), r = s._skipR; if (s._lock > performance.now() && r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) return; }
   if (act === 'continue') { if (performance.now() - swiped < 350 || cur !== 'home') return; if (introOn() && !a.classList.contains('cta')) return; if (nowLocked()) { storeNote(); return; } giveLast(); }
   else if (act === 'rooms') go('wall', { from: 'home' });
   else if (act === 'home') go('home');
@@ -695,55 +966,115 @@ document.addEventListener('click', e => {
   else if (act === 'themes') go('wall', { room: roomOf(NOW) });
   else if (act === 'next') nextPainting();
   else if (act === 'again') go('play', { n: P.N, fresh: true });
-  else if (act === 'ask-restart') { const m = $('#menu-play'), was = m.hidden; closeMenus(); $('#mp-ask').hidden = false; $('#mp-set').hidden = true; m.classList.remove('set'); m.hidden = !was; e.stopPropagation(); }
-  else if (act === 'settings') { $('#mp-ask').hidden = true; $('#mp-set').hidden = false; $('#menu-play').classList.add('set'); $('#mp-theme').textContent = stage.dataset.skin === 'dark' ? 'Dark' : 'Light'; e.stopPropagation(); }   /* same box; Done closes it and the game is untouched */
+  else if (act === 'play-menu') { if (P.done) return; const was = $('#menu-play').hidden; closeMenus(); if (was) playBox('mp-menu'); e.stopPropagation(); }
+  else if (act === 'ask-restart') { playBox('mp-ask'); e.stopPropagation(); }   /* Restart asks first: Restart or Keep Playing */
+  else if (act === 'settings') { playBox('mp-set'); $('#mp-theme').textContent = stage.dataset.skin === 'dark' ? 'Dark' : 'Light'; e.stopPropagation(); }   /* same box; Done closes it and the game is untouched */
   else if (act === 'keep') closeMenus();
-  else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.hidden = !was; e.stopPropagation(); }
+  else if (act === 'menu') { const m = $('#menu-main'), was = m.hidden; closeMenus(); $('#mm-theme').textContent = stage.dataset.skin === 'dark' ? 'Dark' : 'Light'; $('#mm-store').textContent = S.pack ? 'Level 1 purchased' : 'Level 1 not purchased'; m.style.top = (cur === 'home' && HG ? HG.F + HG.cell + 6 : 62) + 'px'; m.style.right = '';
+    if (LAND) { const r = rectIn(a); m.style.top = Math.round(r.y + r.h + 6) + 'px'; m.style.right = Math.round(stage.clientWidth - r.x - r.w) + 'px'; }   /* sideways: under the button pressed, its right edge on the button's */
+    m.hidden = !was; e.stopPropagation(); }
 });
 $$('.grid-pick button').forEach(b => b.addEventListener('click', () => $$('.grid-pick button').forEach(o => o.setAttribute('aria-checked', o === b ? 'true' : 'false'))));
-$('#go').addEventListener('change', e => { const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
+$('#go').addEventListener('change', e => { if (window.PFSplash) PFSplash.cut(); const v = e.target.value; if (v === 'home') { go('home', { hard: true }); intro(true); } else go(v, { hard: true }); });
 /* "Swap painting": the next painting in the turn, with its opening, so all ten can be seen without reopening the page */
-let turnTok = 0;
+let turnTok = 0, turnWait = 0, heroStale = false;   /* navTok (show, swap) tells a turn that the player moved on; turnWait: its picture is still on the way */
 /* "Swap painting" and the picker play the opening even with Reduce Motion on, for that one opening only */
-function turnTo(id) { const tok = ++turnTok; setNow(id).then(() => { if (tok !== turnTok) return; HG = null; go('home', { hard: true }); stage.classList.add('force'); intro(true); }); }
-$('#replay').addEventListener('click', () => turnTo(TURN[(TURN.indexOf(NOW) + 1) % TURN.length]));
+function turnTo(id) { const tok = ++turnTok, nav = navTok; turnWait = tok; setNow(id).then(() => { if (turnWait === tok) turnWait = 0; if (tok !== turnTok) return;
+  /* the new home picture can arrive after the player has moved on (Continue, or a screen in the draft's picker):
+     then it does not pull them back to home; the home painting is rebuilt the next time home shows (review 25/12) */
+  if (giving || (nav !== navTok && cur !== 'home')) { heroStale = true; if (!giving) HG = null; return; }
+  HG = null; go('home', { hard: true }); stage.classList.add('force'); intro(true); }); }
+$('#replay').addEventListener('click', () => { if (window.PFSplash) PFSplash.cut(); turnTo(nextTurn()); });
 const pickSel = $('#pick');
-pickSel.innerHTML = TURN.map((id, k) => `<option value="${id}">${k + 1}. ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('');
-pickSel.addEventListener('change', () => { openSheet(false); turnTo(pickSel.value); });
+fillPick();
+pickSel.addEventListener('change', () => { openSheet(false); if (window.PFSplash) PFSplash.cut(); turnTo(pickSel.value); });
 const sheet = $('#sheet'), more = $('#more'), openSheet = v => { sheet.hidden = !v; more.setAttribute('aria-expanded', v ? 'true' : 'false'); };
 more.addEventListener('click', () => openSheet(sheet.hidden)); $('#sheet-x').addEventListener('click', () => openSheet(false));
+$$('[data-spl]', sheet).forEach(b => b.addEventListener('click', () => {
+  if (!window.PFSplash) return;
+  const p = PFSplash.play(b.dataset.spl);
+  openSheet(false); turnTok++;
+  if (cur !== 'home') go('home', { hard: true });
+  stage.classList.add('force'); intro(true, true);
+  p.then(() => { if (PFSplash.done === p) introRun(); });
+}));
 const seg1 = (attr, b) => $$(`[data-${attr}]`, sheet).forEach(o => o.classList.toggle('on', o === b));
 $$('[data-skin]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.skin = b.dataset.skin; seg1('skin', b); if (cur === 'play') { drawBoard(); drawBadge(); } if (cur === 'home') { buildHero(); freeBacks(); } else HG = null; }));
-$$('[data-pack]', sheet).forEach(b => b.addEventListener('click', () => { S.pack = b.dataset.pack === '1'; seg1('pack', b); syncLock(); if (cur === 'wall') buildWall(true); }));
+/* the Bought switch: the list of turns follows it; a home painting that is not in the new list gives way to the next
+   one (with its opening on the home screen, quietly on the wall); the puzzle on the table of play or done stays */
+$$('[data-pack]', sheet).forEach(b => b.addEventListener('click', () => {
+  S.pack = b.dataset.pack === '1'; seg1('pack', b); fillPick(); syncLock();
+  const off = booted && !starting && !turns().includes(NOW);
+  if (off && cur === 'home') turnTo(nextTurn());
+  else if (off && cur === 'wall') setNow(nextTurn()).then(() => { HG = null; buildWall(true); });
+  else if (cur === 'wall') buildWall(true);
+}));
 $$('[data-tray]', sheet).forEach(b => b.addEventListener('click', () => { stage.dataset.tray = b.dataset.tray; seg1('tray', b); if (cur === 'play' && !P.done) { buildTray(); swing(7); } }));
 
 const tooShort = () => { $('#turn').hidden = stage.clientHeight >= 540; }; tooShort();
-let rz = 0;
-addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { tooShort(); intro(false);
-  if (cur === 'home') { buildHero(); freeBacks(); resetHome(); } else HG = null;
+/* the frame's size can change with no resize event: an app's sheet that lays the page out narrow or at no size
+   first, a frame shown after it was hidden, a page brought back from the cache. relayout() runs on a resize, on a
+   change the stage itself sees (ResizeObserver), when the page comes back or is shown, and every quarter second for
+   the first six seconds, and rebuilds only when the size really changed. Before the opening has begun, the home is
+   rebuilt in place and the opening still plays; once it has begun, the screen goes to its resting state, as before. */
+let rz = 0, booted = false, seen = { w: 0, h: 0 }; let starting = true;   /* true while start() presses the remembered options */
+function relayout(force) {
+  sizeFrame();
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!force && w === seen.w && h === seen.h) return; seen = { w, h }; tooShort();
+  if (!booted) return;   /* start() builds at the size it finds */
+  if (cur === 'home' && stage.classList.contains('intro-0') && !introT.length) { if (buildHero() && introRun.wait) { introRun.wait = 0; introRun(); } return; }
+  intro(false);
+  if (cur === 'home') { if (buildHero()) freeBacks(); resetHome(); } else HG = null;
   if (cur === 'wall') buildWall(false);
   if (cur === 'view') fillView(S.view);
-  if (cur === 'play') { const done = P.done, keep = new Set(P.placed), n = P.N; resetPlay(n, true); P.placed = keep; P.shown = keep.size; drawBoard(); buildTray(); drawBadge(); if (done) finish(true); } }, 120); });
+  if (cur === 'play') {   /* turning the tablet keeps the game: the pieces placed, the hints left, the clock and, when done, the end of the story */
+    $$('#play .fly').forEach(f => { (f.getAnimations ? f.getAnimations() : []).forEach(an => { an.onfinish = null; an.cancel(); }); if (f._land) f._land(); else f.remove(); });   /* a piece in flight lands now, at its place, before the rebuild */
+    const done = P.done, keep = new Set(P.placed), n = P.N, hints = P.hints, t0 = P.t0, time = $('#s-time').textContent, rev = $('#story').classList.contains('rev');
+    resetPlay(n, true); P.placed = keep; P.shown = keep.size; P.hints = hints; P.t0 = t0; $('#badge-say').textContent = `${keep.size} of ${n * n} pieces placed`;
+    $('#hint-n').textContent = hints; $('#b-hint').setAttribute('aria-label', `Hint, ${hints} left`); $('#b-hint').classList.toggle('spent', hints < 1);
+    drawBoard(); buildTray(); drawBadge(); if (done) { finish(true); $('#s-time').textContent = time; if (rev) reveal(true); }
+  }
+}
+const soon = force => { clearTimeout(rz); rz = setTimeout(() => relayout(force), 120); };
+addEventListener('resize', () => { if (booted && seen.w && ((document.documentElement.clientWidth || innerWidth) > innerHeight) !== (seen.w > seen.h)) relayout(); soon(); });   /* a turn of the device lays out at once (review 25/12, B1) */
+if (window.visualViewport) visualViewport.addEventListener('resize', () => soon());
+if ('ResizeObserver' in window) new ResizeObserver(() => soon()).observe(stage);
+addEventListener('pageshow', e => soon(e.persisted));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon(); });
+{ let n = 0; const look = setInterval(() => { relayout(); if (++n >= 24) clearInterval(look); }, 250); }
 
 /* ---------- boot ---------- */
 /* the opening waits until the page is visible and the stage is on screen (an app may load the page before it shows it) */
+/* An embedded viewer can keep reporting the page hidden, or paint no animation frames, while it shows it: so the
+   opening also starts at the first touch, or three seconds in, and a frame that paints nothing still gets it 400 ms
+   after the go. */
+/* the home screen's own opening comes after the game's opening logo (js/splash.js) */
+function afterSplash(fn) { const S = window.PFSplash; if (!S) { fn(); return; } const p = S.done; p.then(() => { if (S.done !== p) afterSplash(fn); else fn(); }); }
 function whenSeen(fn) {
-  let done = false, io = null;
-  const fire = () => { if (done || document.visibilityState !== 'visible') return; done = true; if (io) io.disconnect(); document.removeEventListener('visibilitychange', look); requestAnimationFrame(() => requestAnimationFrame(fn)); };
+  let done = false, io = null, late = 0;
+  const go1 = () => { if (done) return; done = true; if (io) io.disconnect(); document.removeEventListener('visibilitychange', look); clearTimeout(late); removeEventListener('pointerdown', go1, true);
+    let ran = false; const run = () => { if (!ran) { ran = true; fn(); } }; requestAnimationFrame(() => requestAnimationFrame(run)); setTimeout(run, 400); };
+  const fire = () => { if (!done && document.visibilityState === 'visible') go1(); };
+  late = setTimeout(go1, 3000); addEventListener('pointerdown', go1, true);
   const look = () => { if (document.visibilityState !== 'visible') return;
     if (!('IntersectionObserver' in window)) { fire(); return; }
     if (!io) { io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) fire(); }, { threshold: .4 }); io.observe(stage); setTimeout(fire, 1500); } };
   document.addEventListener('visibilitychange', look); look();
 }
 const first = q.get('s') || (location.hash || '').slice(1);
-const ready = Promise.all([document.fonts ? document.fonts.ready : 0, setNow(firstPick()), loaded(backImg)]);
+/* the start waits for the fonts and the first pictures, but never more than five seconds, then two more for the
+   faces themselves: a picture or a font that never comes must not leave the wait screen up */
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+const ready = within(Promise.all([document.fonts ? document.fonts.ready : 0, setNow(firstPick()), loaded(backImg)]), 5000);
 ready.then(() => {
-  if (document.fonts && document.fonts.load) return Promise.all([document.fonts.load('900 31px Fraunces'), document.fonts.load('600 19px Fraunces'), document.fonts.load('400 11px Atkinson')]).catch(() => 0);
+  if (document.fonts && document.fonts.load) return within(Promise.all([document.fonts.load('900 31px Fraunces'), document.fonts.load('600 19px Fraunces'), document.fonts.load('400 11px Atkinson'), document.fonts.load('400 32px "Berkshire Swash"')]).catch(() => 0), 2000);
 }).then(() => {
   /* keep the open screen and the options across a republish */
   const hot = window.claude && window.claude.hot;
   const start = d => {
-    d = d || {};
+    d = d || {}; booted = true; seen = { w: stage.clientWidth, h: stage.clientHeight };
+    if (d.screen && window.PFSplash) PFSplash.cut();
     /* after a republish the painting that was showing stays */
     if (d.pick && PK[d.pick] && d.pick !== NOW && !start.kept) { start.kept = 1; setNow(d.pick).then(() => start(d)); return; }
     const press = (attr, v) => { const b = $(`[data-${attr}="${v}"]`, sheet); if (b) b.click(); };
@@ -755,8 +1086,10 @@ ready.then(() => {
     if (['wall', 'view', 'play', 'done'].includes(to)) { stage.classList.remove('intro-0'); go(to, { hard: true, id: q.get('id') || undefined, room: S.room }); }
     else if (q.get('still')) { buildHero(); stage.classList.remove('intro-0'); freeBacks(); }
     else if (q.get('now')) intro(true);
-    else { intro(true, true); whenSeen(introRun); }
+    else { intro(true, true); afterSplash(() => whenSeen(introRun)); }
     if (reduce()) { stage.classList.remove('intro-0'); if (!HG && cur === 'home') { buildHero(); freeBacks(); } }
+    if (cur !== 'home' || HG) stage.classList.remove('booting');
+    starting = false;
   };
   if (hot && hot.snapshot) hot.snapshot(() => ({ screen: stage.dataset.screen, skin: stage.dataset.skin, room: S.room, pack: S.pack, tray: stage.dataset.tray, pick: NOW }));
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);

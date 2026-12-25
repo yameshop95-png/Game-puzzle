@@ -1,4 +1,5 @@
-/* The paintings that take turns on the home screen, one per fresh open: two from each of the game's five themes.
+/* The paintings that take turns on the home screen, one per fresh open: with the Level 1 Pack, ten, two from each of the game's five themes;
+   without it, the two free ones (landmarks_1_02 and landscapes_1_02).
    img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;
    short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */
 window.PF_PICKS = [
@@ -143,6 +144,20 @@ window.PF_PICKS = [
    0.0,
    0.0,
    0.74,
+   1.0
+  ]
+ },
+ {
+  "id": "landscapes_1_02",
+  "hx": 0.5,
+  "hy": 0.5,
+  "story": "Green fields climb a gentle hill in neat patches, and a small village rests among the trees as if it has always been there. Camille Pissarro painted this hill above Pontoise in 1867, when he was still a young painter learning to trust his own eyes. He would become the kind elder of Impressionism, the only artist to show work in all eight Impressionist exhibitions. This quiet slope, with its gardens, fences and red roofs, is the kind of everyday country he loved all his life. Look for the small figure in white walking the path at the right.",
+  "ar": 1.31579,
+  "bar": 1.0,
+  "crop": [
+   0.06438,
+   0.0,
+   0.82437,
    1.0
   ]
  }

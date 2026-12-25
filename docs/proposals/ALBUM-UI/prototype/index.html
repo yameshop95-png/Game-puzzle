@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PaperFox Album UI Draft</title>
 <meta name="claude:search" content="A clickable draft of a new look for the PaperFox Jigsaw Puzzles game, sized for a phone. The home screen is a painting in a wooden frame under two stage lights, cut into a jigsaw: the pieces lie face down and flip over as it opens, and the sleeping fox keeps the last piece; ten paintings from five themes take turns, one per visit. The gallery hangs 25 paintings in their true shapes on a dark wall, with the theme bar at the bottom. Painting view, play screen with a hanging rail of pieces, finished screen with the story. Draft UI, mockup, prototype, jigsaw, museum.">
+<style>html{background:#0F0B08}</style>   <!-- no white flash before the stylesheet comes -->
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
@@ -35,14 +36,22 @@
       <span class="seg"><button type="button" data-tray="rail" class="on">Rail</button><button type="button" data-tray="paper">Paper</button></span></div>
     <div class="sheet-row"><label for="pick">Home painting</label>
       <select id="pick"></select></div>
-    <p class="sheet-note">Each time the page opens, the home screen shows another of these 10 paintings, two from each theme. Swap painting moves on to the next one.</p>
+    <div class="sheet-row"><span>Opening logo</span>
+      <span class="seg"><button type="button" data-spl="first">First open</button><button type="button" data-spl="later">Later open</button></span></div>
+    <p class="sheet-note">Plays the game's opening logo again, then the home screen's own opening. First open: the whole 7.9 seconds with its sound, and a tap does not skip it. Later open: the still logo for 1.2 seconds, and a tap skips it.</p>
+    <p class="sheet-note">Each time the page opens, the home screen shows another painting: one of the two free paintings, or, with Bought on, one of these 10, two from each theme. Swap painting moves on to the next one.</p>
     <p class="sheet-note">This is a drawn draft, not the game. On the play screen, tap a piece and it goes to its place by itself (the real game uses drag and drop, as in PR 205), and only the painting on the home screen can be played. The paintings, their titles, the stories and the fox image come straight from the game.</p>
     <button type="button" id="sheet-x">Close</button>
   </div>
 </div>
 
-<main id="stage" lang="en" class="intro-0" data-skin="light" data-screen="home" data-tray="rail">
-  <p id="turn" hidden>Draft note: only the portrait screen is built. Turn the phone upright or open a taller window.</p>
+<main id="stage" lang="en" class="intro-0 booting" data-skin="light" data-screen="home" data-tray="rail">
+  <!-- the game's opening logo, PaperFoxtail intro v11 with sound A (SPLASH §0.1): js/splash.js (24/12, 17:51) -->
+  <div class="spl" id="spl" aria-hidden="true"><video id="spl-v" playsinline webkit-playsinline disablepictureinpicture disableremoteplayback x-webkit-airplay="deny" preload="none"></video><img id="spl-s" alt="" decoding="async"></div>
+  <script src="js/splash.js"></script>
+  <!-- shown until the home screen is built at the frame's real size (24/12, 14:29) -->
+  <div class="boot" id="boot" aria-hidden="true"><b class="boot-wm">PaperFox<small>Jigsaw Puzzles</small></b><span class="seal boot-seal"><img src="img/fox.webp" alt="" fetchpriority="high" decoding="sync"></span></div>
+  <p id="turn" hidden>Draft note: a phone held sideways is not built yet. Turn the phone upright or open a larger window.</p>
 
   <!-- ============ HOME: the painting as a puzzle, the fox keeps the last piece ============ -->
   <section class="screen" id="home" aria-label="PaperFox home">
@@ -59,7 +68,7 @@
     </div>
     <span class="lockdisc home-lock" id="home-lock" aria-hidden="true"></span>
     <i class="dark" id="dark" aria-hidden="true"></i>
-    <h1 class="wm plate" id="wm"><span>PaperFox</span></h1>
+    <h1 class="wm plate" id="wm" aria-label="PaperFox Jigsaw Puzzles"><span class="wm-a" aria-hidden="true">PaperFox</span><span class="wm-b" aria-hidden="true">Jigsaw Puzzles</span></h1>
     <button class="hm-menu plate" id="hm-menu" type="button" aria-label="Menu" data-act="menu">
       <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 9h18M6 15h18M6 21h18"/></svg>
     </button>
@@ -81,7 +90,7 @@
         </span>
       </button>
       <button class="archive ink-in" type="button" data-act="rooms" aria-label="Collection Archive, 3 of 125 Prints Restored. Open the rooms">
-        <span>Collection Archive · <b>3</b> of 125 Prints Restored</span>
+        <span><span class="ar-a">Collection Archive<span class="ar-sep"> · </span></span><span class="ar-b"><b>3</b> of 125 Prints Restored</span></span>
         <svg viewBox="0 0 20 12" aria-hidden="true"><path d="M3 9.5l7-7 7 7"/></svg>
       </button>
     </div>
@@ -138,11 +147,9 @@
   <!-- ============ PLAY + FINISH (one screen, as in PR 205) ============ -->
   <section class="screen" id="play" aria-label="Jigsaw" hidden>
     <div class="p-title" id="p-title"><b id="p-name"></b><span id="p-sub">LANDSCAPES · 16 PIECES</span></div>
-    <button class="disc small menu-btn" id="p-back" type="button" aria-label="Back to themes" data-act="themes">
-      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M18.5 6.5l-8.5 8.5 8.5 8.5"/></svg>
-    </button>
-    <button class="disc small menu-btn" id="p-restart" type="button" aria-label="Restart" data-act="ask-restart">
-      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M22.7 11.9A8.5 8.5 0 1 0 19.9 22.5"/><path d="M17.6 12.2h5.6V6.6"/></svg>
+    <!-- one menu button (chat 24/12, 10:28 and 11:27): Back to Home, Keep Playing, Restart, Settings -->
+    <button class="disc small menu-btn" id="p-menu" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="menu-play" data-act="play-menu">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7.5 9.5h15M7.5 15h15M7.5 20.5h15"/></svg>
     </button>
 
     <div class="mat" id="mat">
@@ -175,12 +182,14 @@
     </div>
 
     <article class="story" id="story" aria-label="The story of this painting">
-      <header class="s-head">
-        <p class="s-eyebrow" id="s-eyebrow">16 pieces · finished</p>
-        <h2 class="s-title" id="s-title"></h2>
-        <p class="s-by" id="s-by"></p>
-      </header>
       <div class="s-body" id="s-body" tabindex="0">
+        <header class="s-head">
+          <p class="s-eyebrow" id="s-eyebrow">16 pieces · finished</p>
+          <h2 class="s-title" id="s-title"></h2>
+          <p class="s-by" id="s-by"></p>
+          <canvas class="s-badge" id="s-badge" aria-hidden="true" hidden></canvas>
+        </header>
+        <div class="s-main">
         <p class="story-h">The Story</p>
         <p class="s-text" id="s-text"></p>
         <div class="s-end" id="s-end">
@@ -192,17 +201,23 @@
             <button class="btn-line" type="button" data-act="again">Play again</button>
           </div>
         </div>
+        </div>
       </div>
       <i class="s-fade" aria-hidden="true"><svg viewBox="0 0 20 12"><path d="M3 2.5l7 7 7-7"/></svg></i>
       <button class="skip" type="button" id="skip">Skip ›</button>
     </article>
 
     <div class="menu-sheet small" id="menu-play" hidden>
-      <ul id="mp-ask">
-        <li class="row note">Start this puzzle again?</li>
-        <li class="row"><button type="button" data-act="keep">Keep playing</button></li>
-        <li class="row"><button type="button" data-act="again">Restart</button></li>
+      <ul id="mp-menu">
+        <li class="row"><button type="button" data-act="home">Back to Home</button></li>
+        <li class="row"><button type="button" data-act="keep">Keep Playing</button></li>
+        <li class="row"><button type="button" data-act="ask-restart">Restart</button></li>
         <li class="row set-row"><button type="button" data-act="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z"/><path d="M19.4 13.5l1.7 1.3-1.8 3.1-2-.8a7.4 7.4 0 0 1-1.9 1.1l-.3 2.1H11l-.3-2.1a7.4 7.4 0 0 1-1.9-1.1l-2 .8-1.8-3.1 1.7-1.3a7.6 7.6 0 0 1 0-2.9L5 9.2l1.8-3.1 2 .8a7.4 7.4 0 0 1 1.9-1.1L11 3.7h3.6l.3 2.1a7.4 7.4 0 0 1 1.9 1.1l2-.8 1.8 3.1-1.7 1.3a7.6 7.6 0 0 1 0 2.9z"/></svg><span>Settings</span></button></li>
+      </ul>
+      <ul id="mp-ask" hidden>
+        <li class="row note">Start this puzzle again?</li>
+        <li class="row"><button type="button" data-act="keep">Keep Playing</button></li>
+        <li class="row"><button type="button" data-act="again">Restart</button></li>
       </ul>
       <ul id="mp-set" hidden>
         <li class="row note set-title">Settings</li>
@@ -217,9 +232,9 @@
   <div class="menu-sheet" id="menu-main" hidden>
     <p class="ms-title">Menu</p>
     <ul>
-      <li><b>Store</b><span>Level packs · Level 1 not purchased</span></li>
+      <li><b>Store</b><span>Level packs · <span id="mm-store">Level 1 not purchased</span></span></li>
       <li><b>Sound</b><span>Music on · Effects on · Feedback: Haptic</span></li>
-      <li><b>Settings</b><span>Theme: Light · Keep screen on: Off</span></li>
+      <li><b>Settings</b><span>Theme: <span id="mm-theme">Light</span> · Keep screen on: Off</span></li>
       <li><b>Privacy</b><span>Privacy Policy — opens in your browser</span></li>
     </ul>
   </div>

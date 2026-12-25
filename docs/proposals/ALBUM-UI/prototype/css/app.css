@@ -7,6 +7,8 @@
 @font-face{font-family:"Fraunces";src:url("../fonts/Fraunces-900.ttf") format("truetype");font-weight:900;font-display:swap}
 @font-face{font-family:"Atkinson";src:url("../fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:"Atkinson";src:url("../fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* the PaperFox wordmark only (chat 24/12, 14:34, "Kiểu 3"); OFL 1.1, fonts/OFL-BerkshireSwash.txt */
+@font-face{font-family:"Berkshire Swash";src:url("../fonts/BerkshireSwash-Regular.ttf") format("truetype");font-weight:400;font-display:block}
 
 :root{
   color-scheme:light;
@@ -37,6 +39,24 @@
 html,body{height:100%;margin:0}
 body{background:#0F0B08;color:#F1E6CF;font-family:var(--body);overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,select{font:inherit;color:inherit}
+/* the wait screen: the dark room, the wordmark and the fox, until the home screen is built at its real size */
+.boot{position:absolute;inset:0;z-index:60;display:none;align-content:center;justify-items:center;gap:22px;background:#1A130E}
+#stage.booting .boot{display:grid}
+/* the game's opening logo (js/splash.js): on the paper of the game's light surface token in both backgrounds, as in
+   the game, whose dark mode is still open there; the video and the still fitted whole and centred, as the game's
+   painter fits its 1024x1216 design; 400 ms out, as the game's switch to the app */
+.spl{position:absolute;inset:0;z-index:70;background:#FAF5EA;transition:opacity 400ms ease;touch-action:none;-webkit-tap-highlight-color:transparent}
+.spl[hidden]{display:none}
+.spl.out{opacity:0;pointer-events:none}
+.spl video,.spl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.spl video[hidden]{display:none}
+.spl img{opacity:0}
+.spl img.on{opacity:1}
+.boot-wm small{display:block;margin-top:9px;font:700 11px/1 var(--body);letter-spacing:.16em;text-indent:.16em;text-transform:uppercase;text-align:center;color:#E7D5B4;text-shadow:none}
+.boot-wm{display:block;text-align:center;font:400 34px/1 "Berkshire Swash",Georgia,serif;letter-spacing:.005em;color:#F3E6CC;text-shadow:0 1px 1px rgba(30,13,2,.6),0 0 9px rgba(30,13,2,.3)}
+.boot .boot-seal{width:84px;height:84px;animation:bootfox 1600ms ease-in-out infinite}
+@keyframes bootfox{0%,100%{opacity:.5;transform:scale(.97)}50%{opacity:.88;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.boot .boot-seal{animation:none;opacity:.8}}
 button{-webkit-appearance:none;appearance:none;border-radius:0;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
 img{display:block;max-width:100%}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -65,7 +85,7 @@ img{display:block;max-width:100%}
 #stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;top:var(--bar-h);bottom:0;left:50%;width:min(100%,384px);box-shadow:0 0 0 1px #3a2f25;transform:translateX(-50%);overflow:hidden;background:var(--paper);color:var(--ink)}
 .screen{position:absolute;inset:0;display:flex;flex-direction:column;background-color:var(--paper);isolation:isolate}
 .screen[hidden]{display:none}
-#turn{position:absolute;inset:0;z-index:40;margin:0;padding:24px;display:grid;place-items:center;text-align:center;background:#17120D;color:#F1E6CF;font-size:15px;line-height:1.5}
+#turn{position:absolute;inset:0;z-index:70;margin:0;padding:24px;display:grid;place-items:center;text-align:center;background:#17120D;color:#F1E6CF;font-size:15px;line-height:1.5}
 #turn[hidden]{display:none}
 /* the table is paper: a fine grain, no stains, no burnt edges */
 .screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:url("../img/paper.png") 0 0/256px 256px;opacity:var(--grain)}
@@ -180,8 +200,10 @@ img{display:block;max-width:100%}
   box-shadow:inset 0 0 0 1px rgba(26,12,3,.9),inset 0 2px 0 1px rgba(255,226,180,.2),inset 0 -2px 0 1px rgba(26,12,3,.3),0 2px 4px rgba(0,0,0,.4)}
 .plate::before{content:"";position:absolute;inset:1px;background:linear-gradient(165deg,rgba(38,17,3,.22),rgba(38,17,3,.46))}
 .plate>*{position:relative;z-index:1}
-.wm{display:grid;place-items:center;font:900 28px/1 var(--display);letter-spacing:-.012em;color:#FFF8E8;white-space:nowrap;
-  text-shadow:0 1.5px 0 rgba(30,13,2,.85),0 0 10px rgba(30,13,2,.35);pointer-events:none}
+.wm{display:block;font:400 32px/1 "Berkshire Swash",Georgia,serif;letter-spacing:.005em;color:#FFF8E8;white-space:nowrap;
+  text-shadow:0 1px 1px rgba(30,13,2,.6),0 0 9px rgba(30,13,2,.3);pointer-events:none}
+.wm span{position:absolute;left:0;top:0;display:block;line-height:1;white-space:nowrap}
+.wm .wm-b{font:700 9px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#F4E3C2;text-shadow:0 1px 1px rgba(30,13,2,.7)}   /* size and place set by fitMark */
 .hm-menu{display:grid;place-items:center}
 .hm-menu svg{width:36px;height:36px;fill:none;stroke:#FFF8E8;stroke-width:2.7;stroke-linecap:round;filter:drop-shadow(0 1.5px 0 rgba(30,13,2,.85))}
 .hm-menu:active svg{opacity:.6}
@@ -387,6 +409,10 @@ img{display:block;max-width:100%}
 #stage[data-skin="dark"] #menu-play .row.set-row svg{stroke:var(--ink)}
 #stage[data-skin="dark"] #menu-play .row.set-title{color:var(--ink)}
 #stage[data-skin="dark"] #menu-play :focus-visible{outline-color:#9CC8FF}
+/* the home menu goes dark with the skin too (chat 23/12 "nhớ là cả 2 bản dọc ngang sáng tối", the same colours as the Restart box) */
+#stage[data-skin="dark"] #menu-main{background:var(--paper-hi);color:var(--ink);box-shadow:0 0 0 1px var(--slot), 0 14px 30px -10px rgba(0,0,0,.85)}
+#stage[data-skin="dark"] #menu-main li{border-top-color:#6A5A48}
+#stage[data-skin="dark"] #menu-main li span{color:var(--ink2)}
 
 /* ---------- PLAY ---------- (positions are set in app.js from PR 205's layout maths) */
 #play{display:block}
@@ -396,8 +422,13 @@ img{display:block;max-width:100%}
 .p-title b{font:600 21px/1.15 var(--display);white-space:nowrap;max-width:100%}
 .p-title b.wrap{white-space:normal;line-height:1.12;text-wrap:balance}
 .p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
-#p-back,#p-restart{width:48px;height:48px}
-#p-back svg,#p-restart svg{width:24px;height:24px}
+/* finished screen: the name shows only in the story panel, so the block at the top goes */
+#play .p-title{transition:opacity .3s ease}
+#play.is-done .p-title{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
+#p-menu{width:48px;height:48px}
+#p-menu svg{width:26px;height:26px;stroke-width:2.1}
+#play #p-menu{transition:opacity .3s ease}
+#play.is-done #p-menu{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}   /* the finished screen has no buttons at the top */
 .mat{background:var(--paper-hi);transform-origin:0 0;
   box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
 #stage[data-skin="dark"] .mat{box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
@@ -450,16 +481,24 @@ img{display:block;max-width:100%}
 .story{background:var(--paper-hi);display:flex;flex-direction:column;opacity:0;visibility:hidden;border-radius:2px;
   box-shadow:0 0 0 1px rgba(var(--shade),.38), 0 16px 30px -16px rgba(var(--shade),.6)}
 .story::before{content:"";position:absolute;inset:5px;border:1px solid var(--edge);pointer-events:none}
-.s-head{padding:16px 90px 10px 18px;flex:none;position:relative}
-.s-head::after{content:"";position:absolute;left:18px;bottom:0;width:54px;border-top:1.5px solid var(--copper)}
+/* the head is the start of the scrolling story (chat 24/12, 13:32): the scroller sits just inside the panel's inner line
+   (inset 5, 1 px wide), so the head, the badge and the words are cut there and never cross the line; the paddings
+   keep every word where it was (16/90/18 from the panel's edge = 10/84/12 from the scroller's) */
+.s-head{padding:10px 84px 10px 12px;position:relative}
+.s-head::after{content:"";position:absolute;left:12px;bottom:0;width:54px;border-top:1.5px solid var(--copper)}
 .s-eyebrow{margin:0 0 6px;font:700 11.5px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 .s-title{margin:0;font:600 21px/1.15 var(--display);text-wrap:balance}
 .s-by{margin:4px 0 0;font-size:14px;color:var(--ink)}
-.s-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 0;outline-offset:-4px}
+.s-body{flex:1;min-height:0;margin:6px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0;outline-offset:-4px}
+.s-main{padding:14px 12px 0}
+/* the badge once it has landed: 92 square with the 64 seal in the middle, 10 from the inner line at the top and right */
+.s-badge{position:absolute;top:-4px;right:-4px;width:92px;height:92px;pointer-events:none}
 .s-body .story-h{margin:0 0 8px}
 .s-text{-webkit-user-select:text;user-select:text;margin:0;font-size:17px;line-height:1.55;color:var(--ink)}
+#stage.tab-up .s-text{font-size:var(--sfs,17px)}   /* upright tablets: PR #205's storySizeFor, set in sizeFrame() */
+#stage.tab-up .s-text::first-letter{font-size:var(--sfd,55px)}   /* 55 times size / 17, rounded: 68 over 21 */
 .s-text::first-letter{font:900 55px/.86 var(--display);float:left;padding:5px 5px 0 0;margin-left:-2px;color:var(--copper)}
-.s-end{padding:22px 0 16px;display:flex;flex-direction:column;align-items:stretch;gap:12px;visibility:hidden}
+.s-end{padding:22px 0 10px;display:flex;flex-direction:column;align-items:stretch;gap:12px;visibility:hidden}
 .tailpiece{align-self:center;width:44px;height:44px;opacity:0}
 .time{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--ink2);opacity:0}
 .time i{width:26px;border-top:1.5px solid var(--copper)} .time b{font:600 15px/1 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
@@ -475,6 +514,7 @@ img{display:block;max-width:100%}
 .skip::before{content:"";position:absolute;inset:-9px -8px}
 .story.ready .s-fade{opacity:1}
 .story.rev .s-fade,.story.rev .skip{opacity:0;pointer-events:none}
+.story.rev.more .s-fade{opacity:1}
 .story.rev .s-end{visibility:visible}
 .story.rev .tailpiece{animation:stamp 520ms 40ms cubic-bezier(.2,1.3,.4,1) both}
 .story.rev .time{animation:inkin 500ms 96ms both}
@@ -483,6 +523,137 @@ img{display:block;max-width:100%}
 .story.quick.rev .tailpiece,.story.quick.rev .time,.story.quick.rev .s-end .btn-ink,.story.quick.rev .s-pair{animation-duration:200ms;animation-delay:0ms}
 @keyframes stamp{0%{opacity:0;transform:scale(1.35)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* a tablet held upright (chat 24/12, 19:51): the frame fills the width and the phone's sizes scale by --tk (js sizeFrame) */
+#stage.wide{width:100%}
+#stage:is(.tab-up,.tab-land){--k:var(--tk,1)}
+#stage.tab-up .lab{padding:calc(18px*var(--k)) 0 calc(8px*var(--k)) calc(18px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .eyebrow{font-size:calc(11.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .title{margin-top:calc(6px*var(--k));font-size:calc(27px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .by{margin-top:calc(6px*var(--k));font-size:calc(15px*var(--k))}
+#stage:is(.tab-up,.tab-land) .prog{gap:calc(9px*var(--k));margin-top:calc(9px*var(--k))}
+#stage:is(.tab-up,.tab-land) .prog .scale{width:calc(80px*var(--k))}
+#stage:is(.tab-up,.tab-land) .scale,#stage:is(.tab-up,.tab-land) .scale svg{height:calc(11px*var(--k))}
+#stage:is(.tab-up,.tab-land) .pc{font-size:calc(13px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockline{gap:calc(8px*var(--k));margin-top:calc(9px*var(--k));font-size:calc(13px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockdisc.mini{width:calc(28px*var(--k));height:calc(28px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockdisc.mini svg{width:calc(16px*var(--k));height:calc(16px*var(--k))}
+#stage:is(.tab-up,.tab-land) .cta{gap:calc(12px*var(--k));margin-top:calc(11px*var(--k));min-height:calc(46px*var(--k));padding:0 calc(18px*var(--k));font-size:calc(17px*var(--k))}
+#stage:is(.tab-up,.tab-land) .cta svg{width:calc(22px*var(--k));height:calc(12px*var(--k))}
+#stage.tab-up .foxbtn{margin:calc(12px*var(--k)) calc(-8px*var(--k)) 0 0}
+#stage:is(.tab-up,.tab-land) .archive{min-height:calc(46px*var(--k));padding:0 calc(18px*var(--k));font-size:calc(13.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .archive svg{width:calc(20px*var(--k));height:calc(12px*var(--k))}
+#stage:is(.tab-up,.tab-land) #menu-main{right:calc(12px*var(--k));width:min(calc(300px*var(--k)),calc(100% - 24px));padding:calc(6px*var(--k)) calc(14px*var(--k)) calc(8px*var(--k))}
+#stage:is(.tab-up,.tab-land) #menu-main li{padding:calc(11px*var(--k)) 0}
+#stage:is(.tab-up,.tab-land) #menu-main .ms-title{margin:calc(8px*var(--k)) 0 calc(6px*var(--k));font-size:calc(22px*var(--k))}   /* the heading grows with the rows */
+#stage:is(.tab-up,.tab-land) #menu-main li b{font-size:calc(16px*var(--k))} #stage:is(.tab-up,.tab-land) #menu-main li span{font-size:calc(12.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top{gap:calc(8px*var(--k));padding:calc(6px*var(--k)) calc(8px*var(--k)) 0;min-height:calc(56px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top .disc,#stage:is(.tab-up,.tab-land) .sealbtn,#stage:is(.tab-up,.tab-land) .w-gap{width:calc(48px*var(--k));height:calc(48px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top .disc svg{width:calc(24px*var(--k));height:calc(24px*var(--k))}
+#stage:is(.tab-up,.tab-land) .sealbtn .seal{width:calc(34px*var(--k));height:calc(34px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-arch{font-size:calc(10.5px*var(--k))} #stage:is(.tab-up,.tab-land) .w-arch b{font-size:calc(13.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-sign{gap:calc(14px*var(--k));padding:calc(10px*var(--k)) calc(18px*var(--k)) calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-num{font-size:calc(56px*var(--k));min-width:calc(40px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-sign h2{font-size:calc(30px*var(--k))} #stage:is(.tab-up,.tab-land) .w-sign p{margin-top:calc(6px*var(--k));font-size:calc(13.5px*var(--k))}
+#stage.tab-up .w-hang{margin:0 calc(12px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-pack{gap:calc(10px*var(--k));margin:calc(12px*var(--k)) calc(18px*var(--k)) 0;font-size:calc(13.5px*var(--k))}
+#stage.tab-up .w-rooms{margin-top:calc(12px*var(--k))}
+#stage.tab-up .w-rooms button{min-height:calc(78px*var(--k));gap:calc(8px*var(--k))}
+#stage.tab-up .w-rooms b{font-size:calc(31px*var(--k))} #stage.tab-up .w-rooms span{font-size:calc(12.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .wt .seal{right:calc(-6px*var(--k));bottom:calc(-6px*var(--k));width:calc(20px*var(--k));height:calc(20px*var(--k))}
+#stage:is(.tab-up,.tab-land) .wt .nowleaf{right:calc(-11px*var(--k));bottom:calc(-12px*var(--k));width:calc(27px*var(--k))}
+/* the painting view: the frame and the wall label grow, and stand in the middle of the height when they leave room */
+#stage.tab-up #v-scroll{display:flex;flex-direction:column;padding-bottom:calc(22px*var(--k))}
+#stage.tab-up .v-hang{margin-top:auto;padding:calc(12px*var(--k)) 0 calc(24px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-frame{padding:calc(8px*var(--k))}
+#stage.tab-up .v-card{flex:none;width:calc(100% - 32px*var(--k));max-width:calc(440px*var(--k));margin:0 auto auto;padding:calc(16px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .m-title{font-size:calc(25px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .m-by{margin:calc(6px*var(--k)) 0 calc(12px*var(--k));font-size:calc(15px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .rule-copper{width:calc(54px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .story-h,#stage:is(.tab-up,.tab-land) .v-card .field-h{font-size:calc(11.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) #v-story .story-h{margin-top:calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .hook{margin-top:calc(6px*var(--k));font-size:calc(16.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .field-h{margin:calc(18px*var(--k)) 0 calc(8px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick{margin-bottom:calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick button{min-height:calc(54px*var(--k));gap:calc(9px*var(--k));font-size:calc(18px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick .die{width:calc(22px*var(--k));height:calc(22px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-btns{gap:calc(10px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-btns .big{min-height:calc(54px*var(--k));font-size:calc(19px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot{gap:calc(22px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot-wm{font-size:calc(34px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot-wm small{margin-top:calc(9px*var(--k));font-size:calc(11px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot .boot-seal{width:calc(84px*var(--k));height:calc(84px*var(--k))}
+
+/* a tablet held sideways (chat 24/12, 21:06, "Vẽ bản ngang"): every screen has its own layout (js LAND) */
+/* home: the framed painting fills the height at the left; at the right, its wall label at the top, the fox with the
+   last piece under it, as large as the room leaves, and the archive strip at the foot */
+#stage.tab-land .table{right:0;top:0;bottom:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#stage.tab-land .lab{grid-column:1;grid-row:1;align-self:start;padding:calc(34px*var(--k)) calc(22px*var(--k)) 0 calc(28px*var(--k))}
+#stage.tab-land .foxbtn{grid-column:1;grid-row:2;align-self:end;justify-self:end;width:auto;height:min(var(--foxw),100%);aspect-ratio:1;margin:0 calc(-4px*var(--k)) calc(2px*var(--k)) 0}
+#stage.tab-land .archive{grid-column:1;grid-row:3;padding:calc(10px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k)) calc(28px*var(--k))}
+#stage.tab-land .archive .ar-a{display:block;font:700 calc(11px*var(--k))/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+#stage.tab-land .archive .ar-sep{display:none}
+#stage.tab-land .archive .ar-b{display:block;margin-top:calc(2px*var(--k))}
+/* the gallery wall: the room's sign, the pack line and the five rooms stand in a column at the left; the wall of 25
+   paintings takes the rest of the width */
+#stage.tab-land #wall:not([hidden]){display:grid;--side:clamp(calc(270px*var(--k)),26%,calc(340px*var(--k)));grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+#stage.tab-land #wall>*{min-width:0}
+#stage.tab-land #wall .w-top{grid-column:1;grid-row:1;flex-wrap:wrap;row-gap:calc(6px*var(--k))}
+#stage.tab-land #wall .w-arch{order:3;flex-basis:100%;text-align:left;padding:0 calc(10px*var(--k))}   /* under the two buttons, in line with the sign */
+#stage.tab-land #view .w-top{padding-right:calc(var(--vc,400px) + 26px*var(--k))}   /* the room line stands over the painting */
+#stage.tab-land .w-sign{grid-column:1;grid-row:2;padding:calc(18px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k))}
+#stage.tab-land .w-sign{gap:calc(12px*var(--k))}   /* the numeral keeps a column as wide as III, so every room's name starts at the same place */
+#stage.tab-land .w-num{flex:none;font-size:calc(48px*var(--k));width:1.36em;min-width:0}
+#stage.tab-land .w-sign>div{flex:1 1 auto;min-width:0}
+#stage.tab-land .w-pack{grid-column:1;grid-row:3;margin:calc(8px*var(--k)) calc(18px*var(--k)) 0}
+#stage.tab-land .w-hang{grid-column:2;grid-row:1/5;margin:calc(22px*var(--k)) calc(22px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k))}
+#stage.tab-land .w-rooms{grid-column:1;grid-row:4;align-self:end;flex-direction:column;margin:0;padding:0 0 calc(14px*var(--k));border-top:0}
+#stage.tab-land .w-rooms button{flex:none;flex-direction:row;justify-content:flex-start;gap:calc(14px*var(--k));min-height:calc(54px*var(--k));padding:0 calc(18px*var(--k));border-top:1px solid rgba(243,234,219,.16)}
+#stage.tab-land .w-rooms button:first-child{border-top-color:rgba(243,234,219,.3)}
+#stage.tab-land .w-rooms b{font-size:calc(27px*var(--k));min-width:calc(44px*var(--k));text-align:center}
+#stage.tab-land .w-rooms span{font-size:calc(15px*var(--k))}
+#stage.tab-land .w-rooms [aria-current="true"]{background:linear-gradient(90deg,rgba(210,165,68,.2),rgba(210,165,68,0) 78%)}
+#stage.tab-land .w-rooms [aria-current="true"]::before{top:18%;bottom:18%;left:0;right:auto;border-top:0;border-left:3px solid var(--w-brass)}
+/* one painting: the painting at the left, as large as the height allows; the wall label at the right, which scrolls
+   by itself when its words run long */
+#stage.tab-land #v-scroll{display:grid;grid-template-columns:minmax(0,1fr) var(--vc,400px);grid-template-rows:minmax(0,1fr);align-items:center;overflow:hidden;padding:0 calc(26px*var(--k)) calc(20px*var(--k)) 0}
+#stage.tab-land .v-hang{padding:0}
+#stage.tab-land .v-card{margin:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px*var(--k))}
+/* play: PR 205's landscape layout (js geomL); the name stands in the column under the menu button */
+#stage.tab-land .p-title{justify-content:center;gap:0;padding:0 4px;min-height:0}
+#stage.tab-land .p-title[hidden]{display:none}
+#stage.tab-land .p-title b{white-space:normal;line-height:1.12;text-wrap:balance;overflow-wrap:normal}
+#stage.tab-land #p-sub{white-space:normal;text-wrap:balance;margin-top:8px;line-height:1.35}
+#stage.tab-land #p-sub::before{content:"";display:block;width:52px;height:7px;margin:0 auto 8px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 7'%3E%3Cpath d='M0 3.5h21M31 3.5h21' stroke='%23A97A0F' stroke-width='1.2'/%3E%3Cpath d='M26 0.6l2.9 2.9-2.9 2.9-2.9-2.9z' fill='%23A97A0F'/%3E%3C/svg%3E") center/52px 7px no-repeat}
+#stage.tab-land #p-sub span{white-space:normal}
+#stage.tab-land #p-sub .ps-sep{display:none}
+#stage.tab-land #p-sub .ps-b{display:block;margin-top:4px;letter-spacing:.08em}
+.land-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none}
+.land-measure b{font-size:17px;white-space:normal;line-height:1.12;text-wrap:balance}
+/* the tray: two columns that scroll up and down, arrows at its top and foot (PR 205); on the rail each row of two
+   pieces hangs from its own length of rail */
+#stage.tab-land .rail,#stage.tab-land .sbar{display:none}
+#stage.tab-land .well{display:grid;grid-template-columns:repeat(2,var(--slw,96px));gap:8px;align-content:start;overflow-x:hidden;overflow-y:auto;--keybg:var(--paper)}
+#stage.tab-land[data-tray="paper"] .well{--keybg:var(--bed)}
+#stage.tab-land .slot{width:auto !important}
+#stage.tab-land[data-tray="rail"] .slot::before{content:"";position:absolute;left:-4px;right:-4px;top:-3px;height:6px;border-radius:3px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,#F0D58E 0,#C2932B 42%,#8C6414 100%);box-shadow:0 2px 3px rgba(var(--shade),.4), inset 0 1px 0 rgba(255,255,255,.55)}
+#stage.tab-land[data-tray="rail"] .slot:nth-child(odd)::before{left:-6px;right:-4px;border-radius:3px 0 0 3px}
+#stage.tab-land[data-tray="rail"] .slot:nth-child(even)::before{left:-4px;right:-6px;border-radius:0 3px 3px 0}
+#stage.tab-land[data-tray="rail"] .slot:last-child:nth-child(odd)::before{right:-6px;border-radius:3px}
+#stage.tab-land[data-tray="rail"] .hang{margin-top:6px !important}
+#stage.tab-land .key{z-index:3;border-radius:0;box-shadow:none}
+#stage.tab-land #k-l{background:linear-gradient(180deg,var(--keybg) 55%,transparent)}
+#stage.tab-land #k-r{background:linear-gradient(0deg,var(--keybg) 55%,transparent)}
+#stage.tab-land .key svg{rotate:90deg}
+#stage.tab-land .key::before{inset:0}
+#stage.tab-land .key.end svg{opacity:.35} #stage.tab-land .key.end{opacity:1}
+/* the finished screen: PR 205 sets the story at 16 on 1.5 sideways */
+#stage.tab-land .s-text{font-size:16px;line-height:1.5}
+/* a large tablet sideways (screen's short side 600 or more and safe height 600 or more, chat 24/12 22:40 "21 cho tablet lớn"): 21 as upright */
+#stage.tab-land.big-land .s-text{font-size:21px;line-height:1.5}   /* 1.5 as PR #205 sideways (its thread, 24/12 23:20) */
+#stage.tab-land.big-land .s-text::first-letter{font-size:68px}
 
 @media (prefers-reduced-motion: reduce){
   #stage:not(.force) *{animation-duration:1ms !important;animation-delay:0ms !important;transition-duration:1ms !important}

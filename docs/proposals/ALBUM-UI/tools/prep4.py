@@ -17,6 +17,10 @@ PICKS = {
  'maps_1_16':       dict(hx=.62, hy=.5, hero=(6.5, 91, 49.5, 0, 100)),
  'landmarks_1_11':  dict(hx=.717, hy=.5, hero=(2.6, 96.8, 65.45, 2.3, 97.7), short='South Wind, Clear Sky (Red Fuji)'),
  'landmarks_1_02':  dict(hx=.50, hy=.5, hero=(.3, 99.7, 38, .3, 98.7)),
+ # 24 Dec: a player who has not bought the Level 1 Pack sees only free paintings on the home screen ("khách chưa mua gói
+ # thì em random 2 tấm free thôi"); landmarks_1_02 is the one free painting of the ten, this is the second. The game's
+ # file has a thin pale frame edge, about 16 to 22 px of 1600x1216, so the cut stays 2% inside it on every side.
+ 'landscapes_1_02': dict(hx=.50, hy=.5, hero=(2.0, 97.8, 45, 1.8, 98.2)),
 }
 # James's rule (23 Dec): a Masterpiece never takes a turn on the home screen
 for _i in PICKS: assert not by[_i].get('masterpiece'), 'Masterpiece not allowed on the home screen: ' + _i
@@ -64,16 +68,19 @@ if len(sys.argv) > 3:   # preview sheet: each id at 5:7, 5:8 and 5:5 with the pl
         d.text((x + 2, y), i, fill='#ffd27a', font=f)
     sh.save(sys.argv[3], quality=86); print(sh.size); sys.exit()
 os.makedirs(out + '/img', exist_ok=True); os.makedirs(out + '/js', exist_ok=True); rows = []
+# ONLY=id,id writes the pictures of those ids alone (the others keep their bytes); picks.js is still written whole
+ONLY = [x for x in os.environ.get('ONLY', '').split(',') if x]
 for i, spec in PICKS.items():
-    p = by[i]; board(i).save(f'{out}/img/b-{i}.webp', quality=84, method=6)
+    p = by[i]
+    if not ONLY or i in ONLY: board(i).save(f'{out}/img/b-{i}.webp', quality=84, method=6)
     lp = f'{out}/img/l-{i}.webp'
     if not os.path.exists(lp): im = play(i); k = 1100 / max(im.size); im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS).save(lp, quality=82, method=6)
-    hero_src(i, spec).save(f'{out}/img/h-{i}.webp', quality=84, method=6)
+    if not ONLY or i in ONLY: hero_src(i, spec).save(f'{out}/img/h-{i}.webp', quality=84, method=6)
     r = dict(id=i, hx=spec['hx'], hy=spec['hy'], story=p['text']['en'])
     im = play(i); w, h = im.size; x0, y0, x1, y1 = board_box(im, i)
     r['ar'] = round(w / h, 5); r['bar'] = round((x1 - x0) / (y1 - y0), 5)   # the print's shape, and the board's
     r['crop'] = [round(x0 / w, 5), round(y0 / h, 5), round(x1 / w, 5), round(y1 / h, 5)]   # where the board sits in the print, for the whole painting at 100%
     if spec.get('short'): r['short'] = spec['short']
     rows.append(r)
-open(out + '/js/picks.js', 'w').write("/* The paintings that take turns on the home screen, one per fresh open: two from each of the game's five themes.\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
+open(out + '/js/picks.js', 'w').write("/* The paintings that take turns on the home screen, one per fresh open: with the Level 1 Pack, ten, two from each of the game's five themes;\n   without it, the two free ones (landmarks_1_02 and landscapes_1_02).\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
 print('wrote', len(rows))

@@ -23,7 +23,8 @@ hỏi của bản soát với tài liệu này.
 xác minh được tin nào là của James, tin nào là của Paul, nên **các câu trả lời này chưa phải quyết
 định của Paul**: điểm nào đổi contract đã khoá vẫn chờ Paul ghi trên PR. Commit thứ năm dựng các
 câu trả lời rõ vào bản dựng thử: thanh trên màn chơi chỉ còn nút lùi và Restart; nút Skip hiện sẵn
-và bấm là hiện ngay ba nút; "Next painting" có luật; tranh chưa mua ở màn chính hiện mờ, có ổ khoá.
+và bấm là hiện ngay ba nút; "Next painting" có luật; tranh chưa mua ở màn chính hiện mờ, có ổ khoá
+(commit thứ mười bốn thay luật này: chưa mua thì màn chính chỉ đổi giữa hai bức free, không ổ khoá; mục 2).
 Mục 11 ghi đủ 13 câu.
 
 **Câu 4, trả lời thêm lúc 17:52 và 17:55 (commit thứ sáu).** Màn hoàn thành hiện cả bức tranh. Bàn
@@ -50,7 +51,8 @@ câu 2 (bức kế là Masterpiece hoặc đã giải), và bốn tranh thay ở
 **Hộp Restart nền tối và bản soát `54646e9` (commit thứ chín).** Lúc 23:11 ngày 23/12, sau khi xem
 ảnh hộp Restart, chủ dự án nhắc hộp mới cần có "cả 2 bản dọc ngang sáng tối". Ở commit thứ tám hộp
 và phần Settings vẫn nền trắng khi chơi nền tối; commit thứ chín đổi cả hai sang nền nâu sẫm của game
-khi chơi nền tối. Bản dựng thử chỉ có màn dọc (mục 5, điểm 32), nên hộp ở màn ngang thuộc PR #205.
+khi chơi nền tối. Lúc đó bản dựng thử chỉ có màn dọc (mục 5, điểm 32), nên hộp ở màn ngang thuộc PR #205; máy tính
+bảng cầm ngang có từ 24/12 (mục 19), điện thoại cầm ngang vẫn chưa.
 Lúc 23:16, chủ dự án trả lời "Sửa cả hai PR": sửa các mục của bản soát `54646e9` của phòng Game
 design (issue #2, comment 7991472667) không cần Paul quyết. Mục 13 kê từng mục: phần đã sửa, phần
 nằm trong tệp của Paul để nguyên, và năm câu hỏi chờ Paul. Cả hai câu là lời trong chat, chưa phải
@@ -90,6 +92,135 @@ lời lúc 9:50 sáng 24/12 là "Ok cho nhỏ hơn 10% đi": cho bàn nhỏ đi 
 theo đó; mục 16 ghi số đo. Tất cả là lời trong chat, chưa phải §0 của Paul. Số catalogue "No. N" và khung
 bàn nền tối giữ nguyên, chờ xác nhận lại (văn bản thống nhất, issue #2 comment 8011856107, L7 và D1).
 
+**Màn hoàn thành không còn tên ở trên (commit thứ mười bốn).** Lúc 10:43 sáng 24/12, sau khi thử bản
+nháp trên iPhone (ảnh chụp màn hoàn thành của tờ sóng Hokusai ở head `45a3165`: dòng "No. 38 · Landscapes ·
+16 pieces" của khối tên ở trên sát khung tranh), câu trả lời trong chat là: tên ở trên "bỏ đi luôn", tranh to
+ra và phần đọc truyện rộng ra, áp cho mọi tranh; tên chỉ hiện ở phần truyện, tên ngắn "cỡ chữ bình thường",
+tên dài "thu nhỏ lại 10%-15%". Bản đầu cho tên dài 15 px. Lúc 12:02, câu hỏi trong chat là tên nhỏ hơn chữ đọc
+truyện (17 px) có mất cân đối không; lúc 12:26, khi xem tên 15 cạnh 18, câu trả lời là "Ok nhé". Commit thứ mười bốn
+dựng theo đó, cùng luật với PR #205 để hai bên khớp: tên thu từ 21 xuống 18 px cho vừa hai dòng; tên cần quá hai
+dòng ngay ở 18 px giữ 18 px và xuống dòng. 18 nhỏ hơn cỡ thường 21 là 14%, tên luôn to hơn chữ truyện và không đi
+dưới sàn 17 của 8009455554 mục 3. Mục 18 ghi số đo. Lời trong chat, chưa phải §0. Màn chơi và nhãn màn chính giữ
+sàn 17 như cũ.
+
+**Nút menu ba gạch, màn hoàn thành không có nút ở trên (cũng commit thứ mười bốn).** Lúc 10:28 sáng 24/12, chủ dự án
+hỏi một bản nháp gộp nút lùi và nút Restart thành một nút menu (ba gạch hoặc ba chấm) có Back to Home, Keep Playing,
+Restart, Settings, phần Settings bên trong giữ nguyên. Lúc 11:27, câu trả lời trong chat là "Cỡ 17 3 gạch", kèm câu
+hỏi vì sao tranh vuông không to thêm khi đã bỏ tên và hai nút ở trên. Commit thứ mười bốn dựng: màn chơi có một nút
+ba gạch bên trái, tên tranh vẫn nhỏ nhất 17 px; menu có Back to Home, Keep Playing, Restart, Settings; Restart vẫn
+hỏi "Start this puzzle again?" với Restart và Keep Playing. Màn hoàn thành không còn nút nào ở trên (lối ra là các
+nút trong khung truyện); bản in lên sát đỉnh khung game và dùng hết bề rộng khi đủ cao. Mục 18 ghi số đo. Lời trong
+chat, chưa phải §0; thanh trên đổi PLAY-1 §2.20, Paul cần ghi lại.
+
+**Huy hiệu 16/16 và ảnh tranh nét (cũng commit thứ mười bốn).** Lúc 12:26 trưa 24/12, cùng tin "Ok nhé", chủ dự án
+nhắc huy hiệu ở góc khung truyện ("logo icon 100%") chạm đường viền trong ở cạnh trên mà bên phải còn hở. Huy hiệu nay
+cách đường viền trong đều 10 px ở trên và bên phải, giữ cỡ 64. Lúc 12:29, chủ dự án hỏi vì sao độ nét của các tranh
+trên trang nháp không đều: trang chỉ có bản lớn của 19 tranh, các tranh khác ở màn xem tranh phóng ảnh tường cao 264 lên. Trang nháp riêng
+nay có bản lớn (1100 px cạnh dài) của cả 125 tranh, cắt từ ảnh `play.webp` trong `content/packs/` của game như
+`prep2.py` làm (`tools/prep_large.py`). PR này không thêm các ảnh đó để repo công khai không nặng thêm khoảng 15 MB:
+bản sao ở `prototype/` vẫn giữ 19 bản lớn, các tranh khác ở màn xem tranh dùng ảnh tường. Bấm vào ô tranh trên tường
+là bắt đầu tải bản lớn, và khung tranh chỉ mở khi bản lớn đã sẵn, nên chuyến bay không dừng ở ảnh mờ. Lời trong chat,
+chưa phải §0. Mười tranh màn chính chỉ đạt khoảng 62 đến 84% độ nét iPhone cần ở 3x, vì `play.webp` của game dài nhất
+1600 px; muốn nét đủ thì cần ảnh gốc lớn hơn cho mười tranh đó. Việc này chờ Paul và phòng dựng quyết, bản nháp chưa đổi.
+
+**Đầu khung truyện cuộn theo truyện (cũng commit thứ mười bốn).** Lúc 13:32 trưa 24/12, câu trả lời trong chat là
+"Nếu cuộn tên chủ đề thì là cuộn lên hết luôn cả ngang dọc" và "Cả tên ngắn tên dài luôn cho gọn". Ở màn hoàn thành,
+dòng No., tên, tác giả và huy hiệu 16/16 nay là phần đầu của chữ cuộn, với mọi tên. Lúc mở, đầu khung hiện đủ ở trên
+và huy hiệu vẫn cách đường viền trong 10 px ở trên và bên phải. Khi kéo đọc, đầu khung và huy hiệu lên cùng chữ, bị cắt
+ở đường viền trong, không đè lên tranh hay lên chữ; kéo ngược lại thì hiện lại. Skip vẫn hiện ngay Time played và ba
+nút. Huy hiệu bay từ màn chơi trên lớp riêng: lúc bay và lúc đếm nó đi theo độ cuộn, rồi được vẽ vào chính đầu khung
+nên cuộn liền với chữ. Cỡ tranh và khung truyện không đổi. Lúc đó bản nháp chỉ dựng màn dọc (máy tính bảng cầm ngang có từ
+24/12, mục 19); màn ngang của điện thoại ở PR #205. Lời trong
+chat, chưa phải §0; màn hoàn thành của game có hợp đồng riêng (UI-3, UI-3.1, S4-05), việc ghi lại thuộc Paul.
+
+**Màn khởi động không còn vỡ (cũng commit thứ mười bốn).** Lúc 14:29 trưa 24/12, chủ dự án gửi ảnh trang nháp mở trong
+app Claude Duet trên iPhone (đồng hồ máy 12:51, tức bản trang trước khi có ảnh lớn): bảng gỗ PaperFox và nút ba gạch
+chồng lên nhau ở góc trái, không có tranh, phòng tối, con cáo lệch phải. Hai đường dẫn tới đúng hình đó, cả hai tái
+hiện được trên WebKit máy tính (`tools/boot/`):
+
+- Ảnh bìa màn chính (`img/h-<id>.webp`) không tải được: lệnh vẽ ảnh hỏng báo lỗi "in the 'broken' state", màn chính
+  dừng giữa chừng, bảng tên và nút menu nằm ở chỗ mặc định chồng lên nhau, màn mở đầu không chạy nên phòng tối. Hình
+  này khớp ảnh của chủ dự án nhất.
+- Trang được xếp khi khung còn hẹp hoặc bằng 0 (app có thể dựng trang trước khi hiện) và máy không báo đổi cỡ: màn chính
+  xếp theo khung hẹp và không tự xếp lại. Ở khung cỡ 0, khung vẽ của từng mảnh nhận cỡ âm, trình duyệt hiểu thành
+  khoảng bốn tỉ điểm ảnh và treo (WebKit máy tính dùng gần 100% CPU và hơn 800 MB).
+
+Không biết chắc lần 12:51 là đường nào: trang không ghi lại lỗi trên máy của chủ dự án. Commit thứ mười bốn chặn cả hai:
+mảnh chưa có ảnh vẽ màu thẻ thay vì báo lỗi, ảnh bìa hỏng thì dùng ảnh vuông của tranh, ảnh đến muộn thì vẽ lại; màn
+chính chỉ dựng khi khung ít nhất 240×420, trước đó hiện màn chờ (phòng tối, chữ PaperFox, con dấu cáo); khung đổi cỡ
+thì tự đo lại, kể cả khi máy không báo (theo dõi cỡ của chính khung, và nhìn lại bốn lần mỗi giây trong sáu giây đầu);
+màn mở đầu cũng chạy ở lần chạm đầu hoặc sau ba giây nếu app vẫn báo trang đang ẩn; phông và ảnh lúc mở chờ nhiều
+nhất năm giây rồi hai giây nữa. Lúc mở, trang tải 19 tệp, khoảng 1,15 MB; không tệp ảnh lớn nào (125 bản lớn chỉ tải
+ở màn xem tranh và màn chơi), nên chúng không làm lúc mở nặng hơn.
+
+**Chữ PaperFox kiểu 3 (cũng commit thứ mười bốn).** Lúc 14:31 và 14:34 trưa 24/12, chủ dự án hỏi chữ PaperFox có
+kiểu nào "nhẹ nhàng mềm mại" hơn, xem bốn kiểu và chọn "Kiểu 3": phông Berkshire Swash (Astigmatic, giấy phép SIL Open
+Font License 1.1). Tệp phông lấy nguyên từ `github.com/google/fonts` (`ofl/berkshireswash/`), kèm `fonts/OFL-BerkshireSwash.txt`;
+phông này chưa có trong `assets/fonts/` của game. Chỉ chữ PaperFox trên bảng gỗ màn chính và ở màn chờ đổi; tên tranh và
+chữ khác giữ nguyên. Cỡ 32 khi vừa; chữ canh giữa bảng, mỗi bên hở ít nhất 12% bề rộng bảng, nên máy hẹp thì cỡ chữ lùi
+tới khi vừa (26 ở 440×821 và A23). Lời trong chat, chưa phải §0.
+
+**Màn chính theo gói đã mua (cũng commit thứ mười bốn).** Lúc 16:31 chiều 24/12, chủ dự án đổi luật màn chính: người
+chưa mua gói chỉ thấy hai bức free thay nhau, mua rồi mới thấy đủ mười bức, để người mới không gặp ngay tranh phải mua
+khi chưa chơi thử (lời trong chat, chưa phải §0). Hai bức đầu của mỗi chủ đề là free (`freePuzzlesPerTheme` 2 trong `config/game_config.json`), và trong
+10 bức đã chọn chỉ landmarks_1_02 (Canaletto) là free. Bức free thứ hai là landscapes_1_02, Jalais Hill, Pontoise
+(Pissarro, 1867), không phải Masterpiece; người dựng chọn, chủ dự án chưa xác nhận, nên đổi bức khác chỉ cần sửa một dòng
+`TURN_FREE` trong `js/app.js` và một mục trong `tools/prep4.py`. Chưa mua gói: màn chính chỉ đổi qua lại hai bức này,
+không ổ khoá, nút Continue vào chơi luôn. Đã mua: đủ 10 bức như trước. Bức nhớ từ lần mở trước mà thuộc danh sách kia
+thì lần mở này lấy một bức bất kỳ của danh sách đúng. Công tắc Bought trong Options đổi danh sách ngay: ở màn chính thì
+sang bức kế, có màn mở đầu; ở phòng tranh thì đổi lặng lẽ; ở màn chơi và màn hoàn thành thì giữ bức đang chơi. Ảnh màn
+chính của Jalais Hill cắt từ `play.webp` của game bằng `tools/prep4.py` (`ONLY=landscapes_1_02`), vào trong 2% mỗi cạnh
+để không lộ viền khung mảnh của tệp gốc. Lời trong chat, chưa phải §0; game thật chọn tranh màn chính thế nào là việc của
+PR #205 và Paul.
+
+**Dòng Jigsaw Puzzles dưới chữ PaperFox (cũng commit thứ mười bốn).** Lúc 16:32, chủ dự án viết: "logo paperfox em để
+hàng chữ nhỏ vừa ở dưới nữa là Jigsaw Puzzles". Dưới chữ PaperFox trên bảng gỗ, và ở màn chờ, có thêm dòng JIGSAW
+PUZZLES: chữ in hoa giãn bằng Atkinson Hyperlegible Bold của game, như dòng chủ đề trên nhãn tranh; cỡ khoảng một phần ba
+chữ PaperFox, không dưới 8,5 px và không rộng hơn chữ PaperFox (9,4 px ở 440×821 và A23). Mỗi dòng canh giữa bảng theo
+chiều ngang, cả cặp canh giữa theo chiều dọc, dòng nhỏ không chạm chân chữ p. measureText của WebKit (Safari cũng là
+WebKit) không cho biên trái phải của nét chữ, và canvas vẽ chữ PaperFox hẹp hơn trang khoảng 4 px, nên mỗi dòng đo theo
+hộp của chính nó trên trang, bỏ khoảng giãn sau chữ cuối. Đo lại trên ảnh chụp (`tools/inkcheck.py`): hai bên lệch nhau
+dưới 1 px ở cả bốn cỡ. Lời trong chat, chưa phải §0.
+
+**Hiệu ứng logo khi mở app (cũng commit thứ mười bốn).** Lúc 17:51 chiều 24/12, chủ dự án hỏi: "Hiệu ứng lần đầu mở
+app đâu logo mảnh ghép lại đó". Đó là bản PaperFoxtail v11 với âm A, chốt ngày 15/12 và đã có trong game
+(`harness/contracts/SPLASH.md` §0.1, `lib/features/splash/`); trang nháp chưa có. Trang nháp nay mở bằng đúng hiệu ứng
+đó, theo luật của game: lần mở đầu chạy trọn 7,9 giây có âm, chạm không bỏ qua; từ lần thứ hai chỉ hiện logo đứng yên
+1,2 giây, không âm, chạm để bỏ qua; chỉ ghi "đã xem" khi bản dài chạy hết; tệp không tải được thì vào thẳng, không ghi.
+Rồi trang mờ dần 0,4 giây (như game chuyển sang app) vào màn chính, và màn chính chạy cảnh mở của riêng nó (phòng tối,
+hai đèn rọi, mảnh lật). Trang dùng nguyên tệp đã chốt `paperfoxtail-intro-v11@2x.mp4` (1024×1216, âm A ở trong, giống
+từng byte, 1,18 MB), đặt trong khung game trên nền giấy màu `PaperFoxTokens.light.surface` (#FAF5EA), vừa trọn và canh
+giữa như painter của game; logo đứng yên là khung hình cuối của chính video. Dòng Opening logo trong Options (ngoài khung
+game) xem lại lúc nào cũng được: First open hoặc Later open, rồi tới cảnh mở màn chính. Tên PaperFoxtail trong hiệu ứng
+và tên PaperFox trên bảng gỗ giữ như cũ. Hoạt ảnh và âm không đổi. Lời trong chat, chưa phải §0.
+
+Những chỗ game còn để mở thì người dựng chọn cho trang nháp, chờ Paul: nền tối vẫn hiện hiệu ứng trên nền giấy như game
+(dark mode của màn chào còn mở, §0.3), rồi mờ vào phòng tối; bật giảm chuyển động thì chỉ hiện logo đứng yên 1,2 giây và
+không ghi "đã xem", để lần mở đầu tiên không bật vẫn được xem bản dài (giảm chuyển động còn mở, §0.3), còn First open
+trong Options vẫn chạy bản dài như Swap painting; nút xem lại nằm trong Options của bản nháp, không phải Settings của game
+(§0.1 để sau). Trình duyệt khác app ở mấy điểm mà game không gặp: Safari trên iPhone và Chrome trên Android thường không
+cho phát tiếng khi trang chưa được chạm, nên lần mở đầu của trang nháp có thể chạy không tiếng (vẫn trọn và vẫn ghi "đã
+xem", như game khi tắt Âm thanh); First open trong Options là một lần chạm nên có tiếng. Trình duyệt không cho tự phát
+video chút nào (như iPhone ở chế độ nguồn điện thấp) thì hiện logo đứng yên 1,2 giây, không ghi. Safari chỉ phát video khi máy chủ gửi được từng đoạn tệp; nếu máy chủ của trang không làm vậy, trang tải cả
+tệp một lần rồi phát. Video không bắt đầu
+trong 4 giây, hay dừng giữa chừng quá 3 giây, thì vào thẳng, không ghi. Trang nháp không có công tắc Âm thanh thật, nên
+luật "tắt Âm thanh thì chạy không tiếng" chỉ ở game. Lần mở đầu tải thêm video 1,18 MB, phát được ngay khi phần đầu tới
+(chỉ mục nằm ở đầu tệp), và màn chính tải cùng lúc trong 7,9 giây đó; chạy xong thì trang tải sẵn logo đứng yên (135 KB)
+cho lần sau, và các lần sau không tải video.
+
+**Máy tính bảng (cũng commit thứ mười bốn).** Lúc 19:12 tối 24/12, chủ dự án viết: "Em test thử giao diện màn hình tablet
+xem". Trang nháp được chụp ở sáu cỡ cửa sổ (600×960, 800×1280, 1024×1366 cầm dọc; 960×600, 1280×800, 1366×1024 cầm ngang),
+mười hai màn mỗi cỡ, sáng và tối, kèm xoay máy: không màn nào có chữ hay nút ra ngoài khung, bị cắt hay đè nhau (mục 19).
+Khung game của trang nháp khi đó là một cột rộng tối đa 384 như điện thoại, nên trên máy tính bảng hai bên là nền tối và
+màn cao để trống nhiều. Lúc 19:52, câu trả lời trong chat cho cách bày là "Rộng hết màn": cầm dọc thì khung game rộng hết
+bề ngang, và chữ, nút, con cáo, thẻ Xem tranh phóng theo chiều cao (tới 1,7 lần); điện thoại vẫn là cột 384. Lúc 21:06, câu trả lời
+trong chat là "Vẽ bản ngang": máy tính bảng cầm ngang có bản vẽ riêng cho mọi màn (mục 19). Lúc 19:28, cho màn
+hoàn thành ở máy tính bảng lớn cầm dọc, câu trả lời trong chat là "Làm cả hai", cho cả hai PR: chữ truyện từ 17 lên 21 và
+khung truyện cao ít nhất 40% thay cho 52%, để tranh to hơn. Trang nháp đã có luật này, chỉ chạy khi khung game rộng từ 600
+và cao hơn rộng, nên điện thoại không đổi; nay khung rộng hết màn khi cầm dọc nên luật hiện ra. Tên tranh trong khung truyện theo
+chữ truyện, từ 21 và 18 lên 26 và 22 (cùng tỉ lệ 21/17); hai con số này là người dựng chọn, cần so với PR #205. Lời trong
+chat, chưa phải §0: điểm này đổi PLAY-1 §2.20 nên vẫn chờ Paul ghi.
+
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
 
@@ -103,7 +234,7 @@ python3 -m http.server 8765
 ```
 
 Mở `http://localhost:8765/` trong trình duyệt, thu cửa sổ về cỡ điện thoại dọc (khung của bản nháp
-rộng tối đa 384; em đã chụp kiểm ở cửa sổ rộng 360 đến 440). Thanh tối trên cùng ("Draft 4", ô chọn màn,
+rộng tối đa 384; em đã chụp kiểm ở cửa sổ rộng 360 đến 440; cửa sổ cỡ máy tính bảng cầm dọc thì khung rộng hết màn, mục 19). Thanh tối trên cùng ("Draft 4", ô chọn màn,
 "Swap painting", "Options") là công cụ của bản nháp, **không thuộc giao diện game**. Đến commit thứ mười
 một, thanh này và bảng Options ghi tiếng Việt ("Bản nháp 4", "Mở bức kế", "Tuỳ chọn", "Đã mua", "Khay
 giấy"); từ commit thứ mười hai mọi chữ trên trang là tiếng Anh. Các ghi chép kiểm cũ ở mục 7 giữ tên cũ.
@@ -115,6 +246,7 @@ Tham số trên địa chỉ để nhảy thẳng tới một trạng thái (dù
 | `s=wall` / `view` / `play` / `done` | mở thẳng phòng tranh, màn xem tranh, màn chơi, màn hoàn thành |
 | `pick=1..10` hoặc `pick=<mã tranh>` | chọn bức ở màn chính (mặc định: bức kế tiếp lượt trước) |
 | `still=1` | bỏ đoạn mở đầu, đứng yên |
+| `intro=first` / `later` / `off` | ép hiệu ứng logo kiểu lần đầu, kiểu lần sau, hoặc bỏ; không có thì theo "đã xem" (có `s=`, `still=1`, `now=1` hay `#màn` thì không hiệu ứng) |
 | `skin=dark` | nền tối |
 | `pack=1` | coi như đã mua gói Level 1 (cả tường sáng đèn, tranh ở màn chính hết khoá) |
 | `tray=paper` | khay giấy thay cho thanh treo |
@@ -134,7 +266,8 @@ Giới hạn của bản dựng thử (không phải đề xuất cho game):
   được khi chưa mua.
 - Store chưa dựng: chỗ nào game mở Store, bản dựng thử hiện dòng báo "Draft note: not bought yet; the
   game opens the Store for the Level 1 Pack" (đến commit thứ mười một dòng này bằng tiếng Việt).
-- Menu chỉ là danh sách mục. Màn ngang và chế độ Words chưa dựng.
+- Menu chỉ là danh sách mục. Chế độ Words và màn ngang của điện thoại chưa dựng; máy tính bảng cầm ngang có bản vẽ riêng
+  từ 24/12 (mục 19).
 - "Next painting" mới có luật cho bức kế đã mở hoặc chưa mua. Khi bức kế là Masterpiece, hoặc vừa
   xong bức cuối của chủ đề, bản dựng thử quay về phòng tranh và hiện một dòng báo (mục 5, điểm 10).
 - Mục "The Story" ở màn xem tranh chỉ có ở 11 trên 125 tranh (mười bức của màn chính và
@@ -168,7 +301,9 @@ mờ (lớp phủ `#140F0A` 40%, như tranh khoá của game) và có đĩa ổ 
 tiến độ bằng dòng "Level 1 Pack" có ổ khoá nhỏ, nút Continue đổi thành "Store". Lớp mờ và ổ khoá
 hiện ra sau đoạn lật mở đầu (ảnh 11). Chạm tranh, con cáo hay nút Store thì game mở Store; bản dựng
 thử chỉ hiện dòng báo. Trong mười bức, chỉ bức 8 (`landmarks_1_02`) nằm ở hai vị trí đầu của chủ
-đề, nên **người chưa mua thấy màn chính có ổ khoá ở 9 trên 10 lần mở** (mục 5, điểm 6).
+đề, nên **người chưa mua thấy màn chính có ổ khoá ở 9 trên 10 lần mở** (mục 5, điểm 6). Commit thứ mười bốn bỏ luật
+này: người chưa mua chỉ thấy hai bức free (`landmarks_1_02`, `landscapes_1_02`), không ổ khoá, Continue vào chơi luôn;
+mua rồi mới đủ mười bức (đoạn "Màn chính theo gói đã mua" ở trên). Tranh khoá mờ vẫn có trong phòng tranh.
 
 **Đoạn mở đầu (khoảng 4 giây).** Màn hình tối, chỉ bảng PaperFox còn sáng. Hai luồng đèn sân khấu
 quét từ hai bên vào và giao nhau trên tranh. Cả bộ ghép đang nằm úp mặt gỗ nâu; từng mảnh nhấc lên,
@@ -204,7 +339,14 @@ giấy, nút "Paper" trong Options). Từ commit thứ năm, thanh trên cùng c
 (Sound nằm trong cài đặt). Bấm Restart thì hiện hộp hỏi "Start this puzzle again?" với ba dòng theo
 thứ tự "Keep playing", "Restart", "Settings" (từ commit thứ tám; ảnh 17). "Settings" mở phần cài đặt
 của ván ngay trong hộp đó: Sound (Music, Effects, Feedback), Theme, Keep screen on, và nút "Done";
-"Done" đóng hộp, ván giữ nguyên. Các dòng cài đặt trong bản nháp chỉ để xem, chưa bật tắt được.
+"Done" đóng hộp, ván giữ nguyên. Các dòng cài đặt trong bản nháp chỉ để xem, chưa bật tắt được. Quy tắc cho game, theo
+trả lời trong chat ghi ở issue #2 comment 8009163431 (chưa phải §0): Settings trong ván dùng chung giá trị với Settings ở
+menu chính (Theme dùng khóa `themeModeSettingKey`, Keep screen on dùng khóa `keepScreenOnSettingKey`); đổi hai mục này không
+làm mất ván, không đổi mảnh, không khởi động lại đồng hồ; Restore Purchases, Support và About chỉ ở menu chính. Từ commit
+thứ mười bốn (mục 18), nút lùi và nút Restart gộp thành **một nút menu ba gạch** bên trái thanh trên; menu có
+"Back to Home", "Keep Playing", "Restart", "Settings"; "Restart" hỏi "Start this puzzle again?" với "Keep Playing"
+rồi "Restart" (từ 24/12 tối Keep Playing đứng trước, ở đúng chỗ của nó trong menu, và hộp bỏ qua chạm trong 300 ms sau
+khi mở, đổi hay đóng; mục 19); "Settings" mở phần cài đặt như trên.
 
 **Hoàn thành.** Ngay khi mảnh cuối vào chỗ, các đường nét của mảnh ghép tan đi trong khoảng nửa
 giây, cùng lúc tranh trượt lên, và ô tranh hiện liền một bức, không còn nét cắt nào (ảnh 09). Từ
@@ -295,7 +437,8 @@ bản nháp **chưa** làm được điều đó (mục 5, điểm 2 và 3). Ba 
 - Tranh khoá: lớp phủ `#140F0A` 40%. Masterpiece chưa giải: nền đen, dấu "?", giấu tên.
 - Các câu "Collection Archive · n of m Prints Restored", "{n} of {m} solved", "Includes 1
   Masterpiece", "The Level 1 Pack unlocks all remaining prints": giữ nguyên văn.
-- Màu trong dải kem, nâu, đồng. Chữ Fraunces và Atkinson Hyperlegible của game.
+- Màu trong dải kem, nâu, đồng. Chữ Fraunces và Atkinson Hyperlegible của game; từ commit thứ mười bốn, chữ PaperFox
+  trên bảng gỗ màn chính là Berkshire Swash (mục 18), phông chưa có trong game.
 
 **Lấy từ PR #205 (đọc công thức ở head `afe63aa`), chưa phải luật của game trên `main`.** Các phần
 này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không làm chúng thành luật:
@@ -307,7 +450,7 @@ này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không l
 - Lúc 100%: câu chuyện trước; đọc tới cuối hoặc "Skip ›" mới có "Time played" và ba nút (mục 5,
   điểm 1).
 - "Restart" hỏi lại trước khi xoá ván, cùng lời với menu màn chơi của PR #205 (mục 5, điểm 4).
-  Thanh trên của bản nháp thì khác PR #205: chỉ có nút lùi và Restart.
+  Từ commit thứ mười bốn, thanh trên của bản nháp giống PR #205: một nút menu ba gạch (mục 18).
 
 **Bàn ghép theo nhóm tranh (từ commit thứ sáu):** 71 tranh nhóm `focal_crop` giữ bàn vuông cắt
 theo tiêu điểm, đúng cách game cắt. Nhóm tỉ lệ gốc chơi trên bàn chữ nhật đúng hình bản in, như
@@ -425,6 +568,9 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      Keep screen on, như bản nháp đã dựng. Nhãn trong hộp là "Restart"; "Play again" giữ ở màn hoàn
      thành khi đã ghép xong, "Restart" chỉ dùng khi đang chơi vì nó xoá ván dở và có hỏi lại (câu trả
      lời 3 sáng 24/12, ghi ở 8008869064). Bản dựng thử đã đúng cả hai; mục 15, D1 và D2.
+   - Trả lời trong chat lúc 10:28 và 11:27 ngày 24/12 ("Cỡ 17 3 gạch"): nút lùi và Restart gộp thành một nút
+     menu ba gạch với Back to Home, Keep Playing, Restart, Settings; Restart vẫn hỏi lại; màn hoàn thành không có
+     nút ở trên. Commit thứ mười bốn dựng như vậy (mục 18). Đổi PLAY-1 §2.20; chờ Paul ghi lại.
    - Vẫn chờ Paul: MENU-1 §2.5.1 và PLAY-1 §2.20(A) (Sound là một action riêng trên AppBar);
      "Restart" trong ván trái MENU-1 (PR #205 mục F2); Settings trong hộp Restart cũng là một
      mục menu trong ván.
@@ -442,13 +588,16 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
      lưu hợp lệ mới nhất, thuộc tập mở được). SHELF-VIS-1 §2.3: Continue và Suggested "chỉ từ tập
      mở được: không dim, không khoá".
    - Trả lời trong chat 23/12: tranh chưa mua hiện mờ và có hình ổ khoá.
-   - Bản nháp từ commit thứ năm: mười bức vẫn xoay vòng, không xét bản lưu. Bức chưa mua hiện mờ
-     với ổ khoá, nhãn có dòng "Level 1 Pack", nút là "Store"; chạm vào thì game mở Store (bản dựng
-     thử chỉ hiện dòng báo, không có mảnh bay). 9 trên 10 bức nằm ngoài hai vị trí đầu của chủ đề
-     (chỉ `landmarks_1_02` mở sẵn), nên người chưa mua thấy màn chính có ổ khoá ở 9 trên 10 lần mở.
-     Trong phòng tranh, bức đó tối đèn như tranh khoá khác và không có mảnh gỗ "đang ghép dở".
-   - Vẫn chờ Paul: SHELF-VIS-1 §2.3 chỉ cho tranh mở được lên Continue và Suggested; màn chính có
-     tranh khoá cần Paul sửa. Chữ mới ở điểm 14; luật khi có ván dở ở điểm 26.
+   - Trả lời trong chat 24/12, 16:31 (thay câu trên): chưa mua gói thì màn chính chỉ đổi giữa hai bức
+     free, mua rồi mới đủ mười bức.
+   - Bản nháp từ commit thứ mười bốn: chưa mua thì đổi giữa `landmarks_1_02` (một trong mười bức) và
+     `landscapes_1_02` (người dựng chọn, chưa xác nhận), không ổ khoá, Continue vào chơi luôn; đã mua
+     thì đủ mười bức, không xét bản lưu. Từ commit thứ năm đến thứ mười ba, bức chưa mua hiện mờ với ổ
+     khoá, nhãn có dòng "Level 1 Pack", nút là "Store", nên người chưa mua thấy ổ khoá ở 9 trên 10
+     lần mở; luật đó đã bỏ. Tranh khoá mờ vẫn có trong phòng tranh.
+   - Vẫn chờ Paul: SHELF-VIS-1 §2.3 chỉ cho tranh mở được lên Continue và Suggested; hai bức free
+     khớp luật đó, nhưng đổi bức theo gói đã mua và chọn bức free thứ hai cần Paul ghi (UI-5). Chữ mới ở
+     điểm 14; luật khi có ván dở ở điểm 26.
 7. **Masterpiece ở màn chính.**
    - Contract: SHELF-VIS-1 §2.3: Suggested không bao giờ là Masterpiece, nhưng "Continue giữ
      nguyên hoàn toàn, kể cả masterpiece đang dở" (UI5-T1-10).
@@ -537,7 +686,7 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     (em tính khoảng 3,6:1).
 18. **Vùng chạm dưới 56.** `harness/thresholds.yaml:15` ghi `touch_target_dp: 56` cho điều khiển;
     sàn 48 cho nút phụ mới là đề xuất chờ Paul (PR #205 mục H1). Đo trên bản dựng thử, khung 384:
-    Preview, Hint, nút lùi và Restart 48×48; ba nút cuối màn hoàn thành vẽ cao 40 và 30, vùng chạm
+    Preview, Hint và nút menu 48×48 (trước commit thứ mười bốn là nút lùi và Restart); ba nút cuối màn hoàn thành vẽ cao 40 và 30, vùng chạm
     cao 48; "Skip ›" từ commit thứ năm vẽ 65×34, vùng chạm 81×52; ô chọn lưới, Jigsaw và Words cao
     54. Đĩa ổ khoá ở màn chính chỉ là hình, không phải nút. Ở vòng này em
     nới vùng chạm (không đổi hình vẽ) của hai chỗ còn dưới 48: phím khay vẽ 52×38, vùng chạm nay
@@ -560,6 +709,9 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     chơi dễ hiểu là chỉ còn một mảnh. Trả lời trong chat 23/12: giữ ý "mảnh cuối"; bản dựng thử
     giữ nguyên. Paul xác nhận trên PR.
 
+Thêm ngày 24/12 (mục 19): chữ đầu đoạn to (drop cap) ở khung truyện của màn hoàn thành, 55 px ở điện thoại và 68 px ở
+máy tính bảng lớn dọc và ngang. Game ở PR #205 không có; bỏ các dòng `.s-text::first-letter` là bằng game.
+
 ### E. Luật cho mười bức ở màn chính (cần viết thành luật nếu nhận)
 
 26. **Đang có ván ghép dở.** Bản nháp gộp hai việc: bức tới lượt cũng là bức "đang ghép dở" (5
@@ -572,8 +724,11 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
     dòng ở 17 px; khối tên lớn dần xuống dưới, và bàn chơi nhường chỗ: khung bàn dịch xuống trong phần
     trống của bàn vuông, không đủ thì bàn nhỏ lại (có thể quá 10%, theo câu trả lời lúc 9:50 ngày 24/12).
     Nhãn màn chính: nhỏ dần tới 17 px, rồi dùng nét 700 và khoảng cách khít hơn; vẫn không vừa giữa khung
-    tranh và dải Collection Archive thì bức tranh màn chính bớt một hàng mảnh. Khung truyện ở màn hoàn
-    thành: tên nhỏ nhất 17 px, phần truyện cuộn nhường chỗ. Tên dài nhất trong cả 125 bức (145 ký tự,
+    tranh và dải Collection Archive thì bức tranh màn chính bớt một hàng mảnh. Màn hoàn thành: từ commit
+    thứ mười bốn không còn khối tên ở trên; tên chỉ hiện trong khung truyện, thu từ 21 xuống 18 px cho vừa
+    hai dòng, cần quá hai dòng ngay ở 18 px thì giữ 18 px và xuống dòng, theo lời trong chat lúc 10:43 và
+    12:26 ngày 24/12 và cùng luật với PR #205 (mục 18). Trước commit thứ mười bốn,
+    tên ở khung truyện nhỏ nhất 17 px và phần truyện cuộn nhường chỗ. Tên dài nhất trong cả 125 bức (145 ký tự,
     `landscapes_1_10`) đã thử trên cả mười bức (mục 7, mục 16). Trước commit thứ mười ba, nhãn màn chính
     xuống tới 12 px và thanh trên tới 11 px. Ảnh 04 và ảnh 15 chụp
     trước commit thứ mười. Tên tác giả vẫn bỏ phần trong ngoặc. Cột "Tên ngắn trên nhãn" ở mục 6 nay
@@ -595,10 +750,35 @@ head `c181057`, mục 3 và mục 4); em ghi mã mục của bảng đó (A1, C1
 
 ### G. Chưa dựng
 
-32. Màn ngang (câu trả lời 5 bỏ việc bắt buộc xoay ngang); Menu, Store, Settings, Sound (mới có
+32. Màn ngang của điện thoại (câu trả lời 5 bỏ việc bắt buộc xoay ngang; máy tính bảng cầm ngang có từ 24/12, mục 19); Menu, Store, Settings, Sound (mới có
     danh sách mục); chế độ Words; kéo thả thật; hành vi khi chạm tranh khoá và Masterpiece; luật cho
     "Next painting" khi bức kế là Masterpiece hoặc hết chủ đề (điểm 10); Masterpiece đang dở ở màn
     chính (điểm 7).
+
+### H. Thêm từ bản soát độc lập ngày 25/12 (mục 20)
+
+Các điểm trả lời trong chat được ghi là câu trả lời trong chat, chưa phải §0; điểm nào đổi contract đã khoá vẫn chờ Paul.
+
+33. **Màn chính theo gói đã mua.** Chưa mua: hai bức free thay nhau; đã mua: mười bức (câu trả lời 24/12, 16:31).
+    Bức free thứ hai `landscapes_1_02` là người dựng chọn. SHELF-VIS-1 §2.3, UI-5.
+34. **Phông Berkshire Swash và dòng Jigsaw Puzzles** dưới chữ PaperFox, nếu đưa vào game (phông chưa có trong
+    `assets/fonts/`).
+35. **Logo mở đầu:** ở nền tối, khi máy bật giảm chuyển động, và chỗ đặt nút xem lại (SPLASH §0.1, §0.3).
+36. **Bố cục máy tính bảng, cầm dọc và cầm ngang** (LAND-1), gồm luật máy lớn ở mục 20; tên 26 xuống 22 trong khung
+    truyện của máy lớn là người dựng chọn.
+37. **Khác PR #205: bàn của tranh giữ tỉ lệ riêng khi cầm dọc nhỏ hơn trong game.** Trang nháp giữ bàn trong diện tích
+    ô vuông; game cho bàn dùng hết bề ngang hoặc hết chiều cao còn trống. Alexandria ở 375×667: 253×194 so với 330×253;
+    Zodiac ở 430×932: 275×356 so với 356×460.
+38. **Khác PR #205: tên ở thanh trên màn chơi khi cầm dọc.** Trang nháp nhỏ dần tới 17 rồi mới xuống dòng; game xuống
+    dòng ở 21 trước. Saint Mark's ở 440×821: 17 px hai dòng ở trang nháp, 21 px hai dòng trong game.
+39. **Khác PR #205: Back to Home rồi Continue** luôn về ván mẫu (13 mảnh đã đặt thành 5, gợi ý về 3), vì trang nháp
+    không có bản lưu thật (điểm 26); game mở ván đang dở.
+
+Bản soát còn ghi: sau Skip ba nút không nhận chạm trong 0,8 giây, trong khi lời chọn ngày 23/12 là nhận ngay, chỉ chặn
+0,3 giây ở chỗ Skip. Vòng 17 đã sửa theo lời chọn đó (mục 20), nên không còn khác. Báo cáo gốc của người soát còn nêu hai
+điểm nhỏ: truyện vừa khung thì trang nháp tự hiện giờ chơi và ba nút, còn game chờ kéo 60 và ghim nút ở chân khung; vài vùng
+chạm dưới 48 ngoài điểm 18 (dải Collection Archive 46 trên điện thoại, mũi tên khay 44 ở máy tính bảng cầm ngang, tranh
+trên tường phòng tranh).
 
 ## 6. Mười bức tranh ở màn chính
 
@@ -634,6 +814,51 @@ Dự bị: `a1p21`, `a1p13`; `landscapes_1_19`, `landscapes_1_02`, `landscapes_1
 Tất cả kiểm trên máy tính, bằng WebKitGTK chạy ẩn, với bản dựng phục vụ từ máy (`tools/shot.py`).
 Không có lần kiểm nào trên điện thoại thật.
 
+**Chạy lại sau khi khung rộng hết màn khi cầm máy tính bảng dọc (cũng commit thứ mười bốn).** Cả 193 lượt `tools/run7.sh` chạy lại trên bản sao trong PR, một lượt mỗi lúc: 0 lỗi script, tệp thiếu vẫn chỉ là ảnh lớn
+của landmarks_1_03. So với lượt chạy trước, 175 lượt ra y hệt. 18 lượt khác chỉ ở thời điểm: huy hiệu lúc chụp đang bay hay
+đã đậu, gợi ý ở 0,6 giây lúc đã tắt lúc chưa, đường nét đang tan ở 0 ms, khay đang đung đưa nên ô mảnh đo 97,4 hay 98 (chạy
+lại ba lần trên bản cũ và bản mới đều dao động như vậy), lượt `turn` nay kịp ghi dòng báo xoay máy ở 821×440. Ba màn hoàn
+thành (`done440x767-4`, `done360x740-3`, `done360x740-10`) mà lượt trước báo còn khối tên và nút ở trên vì máy chạy hai nửa
+cùng lúc, nay ra như khi chạy riêng: không còn khối tên, không nút ở trên. Trên điện thoại hệ số phóng luôn là 1 và khung vẫn
+là cột 384, nên bố cục điện thoại không đổi.
+
+**Chạy lại sau luật màn hoàn thành ở máy tính bảng (cũng commit thứ mười bốn).** Luật này sửa chung phần tính bố cục và
+cỡ tên trong khung truyện, nên các lượt màn hoàn thành, tên tranh và cuộn của điện thoại (`t15_names`, `t15_done`,
+`t19_scroll`, 12 lượt ở 440×821, 440×767, 375×667, 360×740 và 430×932) chạy lại: 0 lỗi script, cả 12 ra y hệt lượt
+trước. Ở 800×1280 khung rộng cả bề ngang, khung truyện của tranh dọc `space_1_11` từ 635 xuống 488, tranh từ 430×556
+lên 541×700; tranh ngang giữ cả bề ngang, chữ 21, tên 22 đến 26 (mục 19).
+
+**Chạy lại sau khi thêm hiệu ứng logo (cũng commit thứ mười bốn).** Cả 193 lượt `tools/run7.sh` chạy lại trên bản
+sao trong PR, chia hai nửa chạy cùng lúc cho nhanh: 0 lỗi script, tệp thiếu vẫn chỉ là ảnh lớn của landmarks_1_03 như dưới
+đây. So từng lượt với lượt chạy trước, bỏ qua các con số: 177 lượt ra y hệt. 16 lượt khác: năm lượt chỉ khác ở dòng báo dọn
+bộ nhớ đệm hoặc ở chỗ cắt kết quả giữa hai nửa; tám lượt khác ở thời điểm (huy hiệu lúc chụp đang bay hay đã đậu, gợi ý ở
+0,6 giây chưa tắt, Skip thiếu một khung chụp); ba lượt màn hoàn thành (`done440x767-4`, `done360x740-3`, `done360x740-10`)
+báo còn khối tên và nút ở trên trong lúc máy chạy hai nửa cùng lúc. Chạy riêng lại bảy lượt có thể là lỗi thật thì cả bảy ra
+như lượt trước: ba màn hoàn thành không còn khối tên, không nút ở trên; Skip và huy hiệu bay đúng; gợi ý ở 0,6 giây lúc đã
+tắt lúc chưa, như các vòng trước, và luôn tắt ở 2,5 giây. Các lượt này không chạy hiệu ứng logo vì địa chỉ có `still=1`
+hoặc `s=`; hiệu ứng có 29 lượt chụp riêng (`tools/run27_intro.sh`, mục 18).
+
+**Chạy lại ở commit thứ mười bốn (đầu khung truyện cuộn theo truyện, màn khởi động, chữ PaperFox kiểu 3, dòng Jigsaw
+Puzzles, màn chính theo gói đã mua), trên đúng bản sao trong PR (`prototype/`).** Cả loạt `tools/run7.sh` chạy lại, 193
+lượt, mỗi lượt một bộ nhớ đệm trình duyệt mới: 0 lỗi script. Danh sách tệp thiếu báo một tệp, ảnh lớn của
+landmarks_1_03: lượt `next-b` bấm Next painting sang bức đó, và bản sao trong PR chỉ có 19 ảnh lớn nên màn xem tranh dùng
+ảnh tường thay, như đã định; trang nháp riêng có đủ 125 ảnh lớn. Lượt chạy trước đó (192 lượt, trước dòng Jigsaw Puzzles
+và màn chính theo gói) cũng chỉ báo đúng tệp này. Từ commit này, chạm một ô tranh còn khoá cũng không tải trước ảnh lớn
+của nó. Mới trong lượt này:
+
+- `scroll…` (5 cỡ × 5 bức, thêm tên dài sáng, tối): 35 trên 35 lượt, mở, cuộn giữa, Skip và cuộn về đầu đều đúng:
+  huy hiệu cách viền 10 và 10, không đè tranh, không đè chữ truyện.
+- `scrollfly…`: huy hiệu bay khi người chơi cuộn giữa lúc nó còn bay; cả 5 cỡ đều đậu vào đầu khung truyện rồi cuộn
+  về đầu đúng chỗ. Ảnh chụp lúc 600 ms (và một lần lúc 1300 ms ở 360×740) bắt được huy hiệu đang bay ngang qua vài chữ,
+  như lượt trước; máy thử chạy chậm thì có lúc huy hiệu chưa đậu ở 3200 ms, chạy riêng lại thì đậu đúng.
+- `scrollshort…`: truyện vừa khung thì không có đoạn chạy đến cuối và hiện hết luôn; ở 430×932, 9 trong 10 bức vừa,
+  ở các cỡ khác không bức nào vừa.
+- `mark…` (`t21_mark.js`): Berkshire Swash và Atkinson đã tải; PaperFox và dòng Jigsaw Puzzles hở đều hai bên, cặp chữ
+  hở đều trên dưới, ở 440×821, A23, 375×667 và 360×740 (bảng ở mục 18).
+- `turns` (`t24_turns.js`): chưa mua thì chỉ 2 bức free, không ổ khoá; bật tắt Bought ở màn chính và ở phòng tranh đều
+  đổi đúng danh sách (bảng ở mục 18).
+- Màn khởi động (`tools/boot/`, chạy tay, không nằm trong `run7.sh`): bảng ở mục 18.
+
 **Chạy lại ở commit thứ mười ba (tên không nhỏ hơn 17 px), trên đúng bản sao trong PR (`prototype/`).**
 Cả loạt `tools/run7.sh` chạy lại và đều qua. Thêm `tools/t14_floor.js`: đặt tên dài nhất cả bộ (145 ký
 tự) lên từng bức trong mười bức, đo nhãn màn chính rồi bấm Continue đo thanh trên màn chơi. `run7.sh`
@@ -641,8 +866,8 @@ chạy nó ở 440×821, cỡ A23 (440×767), 375×667 và 360×740 (cửa sổ 
 bức). Kết quả ở mọi cỡ và cả mười bức: tên đủ, 17 px, không cắt, thanh trên kết thúc trên khung bàn,
 nhãn màn chính nằm trong dải giữa khung tranh và dải Collection Archive. Bàn nhỏ đi bao nhiêu và tranh
 màn chính bớt mấy hàng ở mục 16. Tên dài nhất nền tối cũng chạy ở A23, 375×667 và 360×740
-(`longd…`). Cửa sổ ngang 821×440 vẫn hiện ghi chú "Draft note" xoay dọc, vì bản dựng thử chỉ có màn dọc;
-màn ngang thuộc PR #205.
+(`longd…`). Cửa sổ ngang 821×440 vẫn hiện ghi chú "Draft note" xoay dọc, vì bản dựng thử chưa có màn ngang cho điện
+thoại; màn ngang điện thoại thuộc PR #205. Máy tính bảng cầm ngang (cạnh ngắn từ 600) có bản riêng (mục 19).
 
 **Chạy lại ở commit thứ mười hai (thanh công cụ và bảng Options bằng tiếng Anh, lượt đo 375×667), trên
 đúng bản sao trong PR (`prototype/`).** Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ mười
@@ -701,7 +926,8 @@ hộp và độ tương phản thấp nhất của chữ trong hộp:
   có số "No. N". Để chắc phép đo bắt được lỗi, em ép một tên to quá ô thì cả hai script đều báo
   "SPILLS". Phép đo cho phép phần chữ nhô quá dòng do khoảng cách dòng hẹp (nửa phần chênh giữa
   chiều cao chữ và chiều cao dòng), vì đó không phải tràn.
-- Bản dựng thử chỉ có màn dọc, nên hộp nền tối ở màn ngang không có ở đây; màn ngang thuộc PR #205.
+- Hộp nền tối ở màn ngang của điện thoại không có ở đây; màn ngang điện thoại thuộc PR #205. Máy tính bảng cầm ngang có
+  hộp nền tối (mục 19).
 
 **Chạy lại ở commit thứ tám (hộp Restart), trên đúng bản sao trong PR (`prototype/`), cỡ 440×821.**
 Cả loạt `tools/run7.sh` chạy lại và đều qua như commit thứ bảy. Thêm `tools/t9_settings.js`, nền sáng
@@ -726,7 +952,8 @@ khi đó chỉ chạy năm bức (bản soát `54646e9`, F3; từ commit thứ c
   chưa được script kiểm hết (F2); commit thứ chín thêm phép đo chữ so với ô (khối commit thứ chín ở
   trên). Tên ở màn hoàn
   thành là tên đầy đủ trong manifest, nhỏ dần theo độ dài (21, 18 hoặc 16 px; từ commit thứ mười ba nhỏ
-  nhất 17 px); tên dài nhất, tờ sóng của Hokusai, chiếm năm dòng.
+  nhất 17 px; từ commit thứ mười bốn thu từ 21 xuống 18 px cho vừa hai dòng, dài hơn thì giữ 18 px, mục 18);
+  tên dài nhất, tờ sóng của Hokusai, chiếm năm dòng.
 - Ở commit thứ bảy (đã thay từ commit thứ mười: tên đầy đủ ở mọi màn, mục 5 điểm 27; từ commit thứ
   mười ba không nhỏ hơn 17 px, mục 16): màn chơi và màn chính dùng tên đầy đủ khi tên dài tới 44 ký tự,
   quá thế thì dùng tên tới chỗ ngắt tự nhiên trong `picks.js` (ví dụ "Under the Wave off Kanagawa"),
@@ -851,7 +1078,7 @@ và thứ tư):
   screen on từ đó.
 - Khung bàn chơi và số catalogue mới xem ở mười bức; khung chưa thử ở bàn 3×3 và 6×6 nền tối trên
   máy thật, và chưa đo độ tương phản của chỉ đồng trên nền tối.
-- Hộp Restart nền tối mới có ở màn dọc; bản dựng thử không có màn ngang.
+- Hộp Restart nền tối có ở màn dọc và ở máy tính bảng cầm ngang; điện thoại cầm ngang chưa có.
 - Tên rất dài ở 17 px, bàn nhỏ đi tới 21% và tranh màn chính bớt một hàng mới xem trên máy tính; chưa
   xem trên điện thoại thật và với chữ phóng to. Cỡ 17 sp của app thật không đổi được sang px của trình
   duyệt một cách chắc chắn khi người dùng phóng to chữ. Tai mảnh mới đo ở bàn 4×4; các lưới khác dùng cùng công thức nhưng chưa đo riêng.
@@ -859,13 +1086,19 @@ và thứ tư):
 - Đoạn đường nét tan lúc hoàn thành chưa xem trên điện thoại thật.
 - "Giảm chuyển động" mới kiểm phần do script điều khiển, bằng giả lập. Phần quy định trong CSS
   (`@media (prefers-reduced-motion: reduce)`) chưa kiểm được trên máy bật cài đặt này thật.
-- Màn ngang chưa dựng.
+- Màn ngang của điện thoại chưa dựng. Máy tính bảng cầm ngang mới xem trên máy tính, chưa trên máy thật; iPad không bảo
+  đảm khoá xoay (TN3192 của Apple), nên bản ngang là cách giữ màn đẹp khi máy xoay.
 - Chữ phóng to 200% và TalkBack chưa xét.
 - Tương phản chỉ tính theo cặp màu ở vòng 1 (chữ chính 13,7:1, chữ phụ 9,1:1, chữ kem trên gỗ
   8,1:1; nền tối 13,6 / 8,9 / 11,3). Chưa tính lại cho khung, bảng gỗ và vùng tối của đèn sân
   khấu ở vòng 3 và 4, chưa đo trên ảnh thật của máy.
 - Mỗi lần mở tải thêm ảnh của một bức (khoảng 0,2 đến 1 MB); chưa đo trên mạng di động. Trong
   game thật ảnh nằm sẵn trong máy nên điểm này chỉ là của bản dựng thử.
+- Hiệu ứng logo khi mở app: video H.264 không phát được trên WebKit máy tính của bên dựng, nên mới thử bằng bản thay
+  hiện đúng khung hình của tệp (mục 18). Chưa nghe tiếng, chưa xem độ mượt, chưa thử trình duyệt chặn tiếng thật trên
+  iPhone hay A23.
+- Máy tính bảng mới xem trên máy tính, bằng cửa sổ cỡ máy tính bảng; chưa thử trên iPad hay máy tính bảng Android
+  thật, chưa thử chia đôi màn hình. Cỡ là CSS px của cửa sổ, tính cả thanh công cụ cao 38 của bản nháp.
 - Bản nháp chưa chạy qua Flutter: đây là HTML, CSS và canvas. Chưa có ước lượng công dựng lại
   bằng Flutter, và chưa biết hiệu ứng lật cùng đèn sân khấu tốn bao nhiêu trên máy yếu.
 - CI của PR này chỉ cho biết PR không làm hỏng gì trong game; CI không kiểm bản dựng thử.
@@ -875,19 +1108,41 @@ và thứ tư):
 Trong PR (tất cả dưới `docs/proposals/`):
 
 - `ALBUM-UI.md`: tài liệu này.
-- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười ba. Gồm
+- `ALBUM-UI/prototype/`: bản dựng thử vòng 4 cùng các sửa đổi của commit thứ ba đến thứ mười bốn. Gồm
   `index.html`, `css/`, `js/`, `fonts/` (năm tệp phông giống hệt `assets/fonts/` của game, kèm hai
-  tệp giấy phép OFL) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
-  và 10 ảnh bìa màn chính, hình cáo, hạt giấy). Mọi ảnh tranh đều cắt và thu nhỏ từ
+  tệp giấy phép OFL; từ commit thứ mười bốn thêm Berkshire Swash cho chữ PaperFox, lấy từ `google/fonts` kèm tệp OFL
+  của nó, chưa có trong game) và `img/` (125 ảnh treo tường, 19 ảnh lớn cho màn xem tranh và cho cả bức tranh lúc 100%, 10 ảnh bàn ghép
+  và 10 ảnh bìa màn chính, từ commit thứ mười bốn thêm ảnh bìa của Jalais Hill cho khách chưa mua gói, hình cáo, hạt
+  giấy), và `intro/` (từ commit thứ mười bốn: tệp video hiệu ứng logo đã chốt, giống từng byte với tệp của phòng dựng,
+  1,18 MB, và khung hình cuối của nó làm logo đứng yên, 135 KB). Trang nháp riêng có thêm bản lớn của 106 tranh còn lại
+  (`tools/prep_large.py`); PR không thêm chúng. Mọi ảnh tranh đều cắt và thu nhỏ từ
   `content/packs/` của game. Khoảng 11 MB.
 - `ALBUM-UI/anh/`: 19 tấm ảnh kiểm.
 - `ALBUM-UI/tools/`:
   - `prep1.py`, `prep2.py`, `prep4.py`: cắt ảnh và sinh dữ liệu từ repo (cần Pillow). Chạy theo
     thứ tự đó vào một thư mục trống thì ra đủ mọi tệp sinh ra của `prototype/`; mỗi script cũng
     chạy riêng được.
+  - `prep_large.py`: bản lớn (1100 px cạnh dài) của cả 125 tranh cho trang nháp riêng, làm như bản lớn của
+    `prep2.py`, từ `play.webp` của game. Các ảnh này không nằm trong PR (khoảng 15 MB).
+  - `boot/`: các trang thử màn khởi động (khung ẩn, cỡ 0, hẹp, lớn dần, giữ hẹp không báo đổi cỡ), máy chủ thử
+    cho ảnh và phông đến chậm hoặc hỏng, và `shot2.py` chụp theo mốc giờ (`boot/README.md`).
+  - `inkcheck.py`: đo khoảng hở hai bên và trên dưới của chữ trên bảng gỗ, từ chính ảnh chụp.
+  - `run27_intro.sh`, `scn.sh`, `shot3.py`, `splsrv.py`, `vshim.js`: thử hiệu ứng logo (mục 18). `shot3.py` chụp theo mốc
+    giờ, giả lập trình duyệt chặn tiếng và giảm chuyển động; `splsrv.py` là máy chủ thử cho tệp hỏng hay chậm;
+    `vshim.js` chỉ để thử, thay phần phát video bằng khung hình của chính tệp (máy không có bộ giải mã H.264).
+  - `tab.sh`, `taudit.js`, `tabsheet.py`, `rot.sh`, `tabdone.sh`: thử ở cỡ máy tính bảng (mục 19). `tab.sh` chụp mười
+    hai màn ở một cỡ và chạy `taudit.js` (chữ hay nút ra ngoài khung, bị cắt, đè nhau); `rot.sh` xoay máy bằng một khung
+    cỡ máy tính bảng (`splsrv.py` phục vụ `zz-rot.html`); `tabdone.sh` đo màn hoàn thành; `shot3.py` có thêm `INJ`, một
+    đoạn chạy trước trang, chỉ để thử khung game rộng cả bề ngang (trước khi trang tự rộng hết màn).
+  - `run29_tablet.sh`: các lượt kiểm của `run7.sh` cho tên dài, màn chính, chữ PaperFox, màn hoàn thành và cuộn truyện,
+    chạy ở 600×960, 800×1280 và 1024×1366 (51 lượt, mục 19). `run30_land.sh`: cũng các lượt đó ở 960×600, 1280×800
+    và 1366×1024. `rotgame.sh`: xoay máy giữa ván và sau Skip, ghi số mảnh còn trong khay, bộ đếm, lượt gợi ý, đoạn cuối
+    truyện và giờ chơi trước và sau khi xoay. `tab.sh` nay chụp thêm màn hoàn thành lúc mở, sau Skip và lúc màn chính
+    đang mở đèn (15 màn mỗi cỡ).
   - `shot.py`, `rot.py`: chụp và mở lại trang bằng WebKitGTK.
   - `flow7.js` (thay `flow4.js`), `t7_lock.js`, `t7_next.js`, `t7_skip.js`, `t7_full.js`,
-    `t7_again.js`, `t8_label.js`, `t8_home.js`, `t8_long.js`, `t9_settings.js`, `t10_knob.js`, `seam5.js`,
+    `t7_again.js`, `t8_label.js`, `t8_home.js`, `t8_long.js`, `t9_settings.js`, `t10_knob.js`,
+    `t14_floor.js`, `t15_done.js`, `t15_names.js`, `t19_scroll.js`, `t19_short.js`, `t21_mark.js`, `t24_turns.js`, `seam5.js`,
     `t6_seam.js`, `t6_swipe.js`, `t6_hint.js`, `t6_restart.js`, `t6_reduce.js`, `t6_measure.js`:
     các kịch bản kiểm ở mục 7. Chạy bằng `shot.py`, đưa nội dung tệp vào tham số script (các tệp
     `t6_seam`, `t6_hint`, `t6_reduce` cần `seam5.js` đứng trước). `run7.sh` chạy cả loạt với đúng
@@ -968,14 +1223,14 @@ Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyế
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
 cần Paul ghi trên PR.
 
-| Câu | Trả lời trong chat | Bản dựng thử (commit thứ năm đến thứ mười ba) | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
+| Câu | Trả lời trong chat | Bản dựng thử (commit thứ năm đến thứ mười bốn) | Còn mở | Contract cần Paul sửa (điểm ở mục 5) |
 |---|---|---|---|---|
 | 1. Màn hoàn thành | Câu chuyện trước, nút sau khi đọc xong; nút Skip hiện sẵn từ đầu cho ai không muốn đọc; bấm Skip thì ba nút và "Time played" hiện ngay | Đã dựng: Skip có khung, hiện cùng câu chuyện; bấm là hiện ngay | | S4-05 C1, UI-3 §2.2 (1) |
 | 2. Next painting | Có nút; bức kế chưa mua thì bấm vào mở Store mua gói Level | Đã dựng; Masterpiece hoặc hết chủ đề thì về phòng tranh | Bức kế là Masterpiece hoặc đã giải | UI-3, INSET-1 (10) |
 | 3. Hình học màn chơi | Theo PR #205 | Giữ như đang dựng (69, 356, 64) | | PLAY-1 §2.17, §2.20(C)(D) (3) |
 | 4. 54 tranh tỉ lệ gốc | Theo khuôn ô đang có; sau đó: màn hoàn thành hiện cả bức tranh, và bàn nhóm tỉ lệ gốc là chữ nhật theo tỉ lệ tranh, cạnh dài tối đa 1,5 lần cạnh ngắn; riêng tranh dọc, trần đo theo chiều nào thì để sau (mục 13, câu 4) | Đã dựng: bàn chữ nhật cho bốn bức tỉ lệ gốc; nhóm `focal_crop` giữ bàn vuông; cả mười bức hiện cả bản in lúc 100% | | CROP-1 §2.4 chưa ghi trần 1,5; nay khớp PLAY-1 §2.8 (2) |
 | 5. Panorama | Bỏ bắt buộc xoay ngang, bỏ hẳn bốn bức, thay bằng bốn bức khác; Masterpiece thay bằng Masterpiece | Chưa đổi tranh nào, chờ danh sách thay được duyệt | Bốn bức thay, Paul duyệt | PLAY-1 §2.11, CROP-1 §2.4 (9) |
-| 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá | Đã dựng màn chính có ổ khoá | | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
+| 6. Màn chính | Bỏ màn Bàn đọc và năm folio; tranh chưa mua hiện mờ, có ổ khoá; ngày 24/12 đổi: chưa mua thì chỉ hai bức free, mua rồi mới đủ mười bức | Đã dựng; từ commit thứ mười bốn chưa mua là hai bức free, không ổ khoá | Bức free thứ hai (`landscapes_1_02`) do người dựng chọn | UI-5 §0.1, §2.1–2.3; SHELF-VIS-1 §2.3 (5, 6) |
 | 7. Masterpiece đang dở | Vẫn có thể hiện ở màn chính để hỏi chơi tiếp | Chưa dựng (không có bản lưu thật) | | Khớp SHELF-VIS-1 §2.3; thu hẹp luật ở mục 3 điểm 7 (7) |
 | 8. Khay | Đổi sang thanh treo | Giữ thanh treo | | PLAY-1 §2.19 (8) |
 | 9. Thanh trên màn chơi | Chỉ nút lùi và Restart; Sound để trong cài đặt. Sau đó (22:44 đến 22:46): giữ hộp hỏi lại, chỉ thêm nút Settings, thứ tự Keep playing, Restart, Settings. Lúc 23:11: hộp cần có bản dọc, ngang, sáng và tối. Lúc 7:34 sáng 24/12: giữ ba dòng, có hỏi lại. Lúc 8:11: Settings trong ván có Sound, Theme và Keep screen on | Đã dựng; Settings mở phần cài đặt (Sound, Theme, Keep screen on) trong hộp Restart; từ commit thứ chín hộp đổi màu theo nền tối | Bản ngang ở PR #205 (bản dựng thử không có màn ngang) | MENU-1 §2.5.1, PLAY-1 §2.20(A) (4) |
@@ -1115,5 +1370,500 @@ Bản soát kết luận CHỈNH với 7 mục, ở head trước commit thứ m
 |---|---|
 | PR208-01, sàn chữ 17 | Dựng ở commit thứ mười ba (mục 16); bàn nhỏ quá 10% theo câu trả lời 9:50 |
 | PR208-06, tài liệu tả sai mã | Đã sửa: điểm 27 ở mục 5 và mục 16 tả cỡ chữ mới; các dòng báo trích ở mục 1 nay là chữ tiếng Anh thật; khối commit thứ bảy ở mục 7 ghi rõ là cách cũ |
-| PR208-04, báo cáo nhận diện dẫn thư mục `nhan-dien-paperfox-2026-12-23/` và kế hoạch thay tranh v2 | Đúng: dòng 2 của `NHAN-DIEN-PAPERFOX/BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dẫn tên thư mục khác thư mục trong PR, dòng 6 dẫn kế hoạch v2. Tệp của Paul nên để nguyên văn; sửa thẳng hay thêm đính chính chờ câu trả lời D7 (như F10 đến F12, mục 12) |
-| PR208-02, 03, 05, 07 | Chờ người dùng trả lời D1, D6, D7; để nguyên |
+| PR208-04, báo cáo nhận diện dẫn thư mục `nhan-dien-paperfox-2026-12-23/` và kế hoạch thay tranh v2 | Đúng: dòng 2 của `NHAN-DIEN-PAPERFOX/BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dẫn tên thư mục khác thư mục trong PR, dòng 6 dẫn kế hoạch v2. Tệp của Paul để nguyên văn. D7 đã có câu trả lời trong chat ngày 24/12 (chưa phải §0): giữ nguyên văn, thêm đính chính. Đính chính, ghi ở đây: thư mục trong PR là `docs/proposals/NHAN-DIEN-PAPERFOX/`; kế hoạch thay tranh đã có bản mới hơn bản v2 (v5, issue #2 comment 7993774362) |
+| PR208-02, 03, 05, 07 | Đã trả lời trong chat ngày 24/12 ("No. N", khung bàn nền tối, bốn tranh thay, tài liệu nhận diện), chưa phải §0; các điểm đổi hợp đồng đã khoá vẫn chờ Paul (mục 5). Phần Settings của 07 không chờ ai: tới vòng 16 chưa làm; vòng 17 đã làm, mục 2 nay dẫn 8009163431 và ghi quy tắc dùng chung khóa với menu chính |
+
+## 18. Màn hoàn thành mới, nút menu ba gạch và ảnh tranh nét (commit thứ mười bốn)
+
+Nguồn, đều là lời trong chat ngày 24/12, chưa phải §0:
+
+- 10:28: hỏi một bản nháp gộp nút lùi và nút Restart thành một nút menu có Back to Home, Keep Playing, Restart,
+  Settings; phần Settings bên trong giữ nguyên.
+- 10:43, sau khi thử trên iPhone: tên ở trên "bỏ đi luôn", tranh to ra, phần đọc truyện rộng ra, áp cho mọi tranh;
+  tên chỉ ở phần truyện, tên ngắn "cỡ chữ bình thường", tên dài "thu nhỏ lại 10%-15%".
+- 11:27: "Cỡ 17 3 gạch", kèm câu hỏi vì sao tranh vuông không to thêm khi đã bỏ tên và hai nút ở trên.
+- 12:02: tên nhỏ hơn chữ đọc truyện có mất cân đối không; 12:26: "Ok nhé" cho cỡ 18, và huy hiệu ("logo icon 100%")
+  chạm đường viền ở cạnh trên mà bên phải còn hở.
+- 12:29: hỏi vì sao độ nét của các tranh trên trang nháp không đều.
+
+Nút menu đổi PLAY-1 §2.20, nên Paul cần ghi lại.
+
+**Màn chơi.** Một nút menu ba gạch bên trái thanh trên, 48×48, thay cho nút lùi và nút Restart. Menu mở ngay dưới
+nút: Back to Home, Keep Playing, Restart, Settings. Restart hỏi "Start this puzzle again?" với Restart và Keep Playing
+(từ 24/12 tối đổi thành Keep Playing rồi Restart, mục 19).
+Settings mở phần cài đặt như trước (Sound, Theme, Keep screen on, Done). Tên tranh vẫn nhỏ nhất 17 px; dòng "No. N ·
+chủ đề · số mảnh" luôn nằm trên khung bàn, kể cả với tên dài nhất, ở cả bốn cỡ máy (40 trên 40 lượt `t14_floor.js`).
+
+**Màn hoàn thành, mọi tranh.**
+
+- Không còn khối tên ở trên và không còn nút nào ở trên. Lối ra là các nút trong khung truyện (Next painting, Back to
+  themes, Play again, Skip). Số "No. N" vẫn ở dòng trên tên trong khung truyện.
+- Cả bản in, đúng tỉ lệ, lên sát đỉnh khung game (cách 8 px) và dùng hết bề rộng khi đủ cao; tranh dọc thì theo chiều
+  cao. Khung truyện lấy phần còn lại và không bao giờ thấp hơn ở `45a3165` (52% khung game, ít nhất 300) trên điện thoại
+  và máy tính bảng nhỏ; máy tính bảng lớn cầm dọc dùng 40% (mục 19, luật máy lớn ở mục 20).
+- Tên chỉ ở đầu khung truyện, cùng luật với PR #205: cỡ thường 21 px, thu từng điểm tới 18 px cho tới khi vừa hai
+  dòng; tên cần quá hai dòng ngay ở 18 px giữ 18 px và xuống dòng. Luôn đủ, không "…", luôn to hơn chữ truyện (17 px),
+  không đi dưới sàn 17 của 8009455554 mục 3. Bản đầu của vòng này cho tên dài 15 px; câu hỏi lúc 12:02 về cân đối
+  dẫn tới cỡ 18.
+- Huy hiệu 16/16 (64 px) cách đường viền trong của khung truyện đều 10 px ở trên và bên phải (trước: 0 ở trên, 6 bên
+  phải). Lúc đếm, huy hiệu phồng tới 1,06 lần nên khoảng hở nhỏ nhất là khoảng 8 px, vẫn không chạm đường viền.
+
+Cả 125 tên (`tools/t15_names.js`; không tên nào lệch luật, không tên nào bị cắt):
+
+| Khung game | 21 px | 19 đến 20 px | 18 px | Trong số 18 px, quá hai dòng |
+|---|---|---|---|---|
+| 384×783 (440×821), 384×729 (A23), 384×894 (430×932) | 90 | 8 | 27 | 25 |
+| 375×629 (375×667) | 86 | 9 | 30 | 26 |
+| 360×702 (360×740) | 81 | 11 | 33 | 31 |
+
+So với `45a3165` (cỡ theo độ dài: trên 40 ký tự 18 px, trên 80 ký tự 17 px), tên dài không nhỏ hơn trước: ba tên dài
+nhất từ 17 lên 18, các tên khác giữ 18 hoặc lên 19 đến 21 khi vừa hai dòng.
+
+Bề rộng bản in, trước (`45a3165`) và sau (`tools/t15_done.js`):
+
+| Cửa sổ | Gần vuông, Africa (1,16) | Ngang, tờ sóng (1,46) | Dọc, Zodiac (0,77) |
+|---|---|---|---|
+| 440×821 | 282 thành 354 | 281 thành 355 | 218 thành 257 |
+| 440×767 (A23) | 256 thành 354 | 255 thành 354 | 198 thành 237 |
+| 375×667 | 207 thành 301 | 205 thành 339 | 160 thành 198 |
+| 360×740 | 243 thành 330 | 241 thành 329 | 188 thành 227 |
+
+Không bức nào trong mười bức là vuông hẳn; Africa gần vuông nhất.
+
+Chỗ đọc truyện nhìn thấy (phần cuộn của khung truyện, trước khi đầu khung cuộn theo truyện) với tên dài nhất (145 ký tự), trước và sau: 440×821 216 thành 305,
+A23 188 thành 251, 375×667 136 thành 157, 360×740 174 thành 240. Tranh dọc giữ đúng như trước (270, 242, 190, 228),
+vì khung truyện không bao giờ thấp hơn trước.
+
+**Ảnh tranh nét.** Trước vòng này, trang nháp chỉ có bản lớn (1100 px cạnh dài) của 19 tranh; 106 tranh khác ở màn xem
+tranh phóng ảnh tường cao 264 lên, nên trên iPhone (3x) chỉ nét khoảng 44%. Trang nháp riêng nay có bản lớn của cả 125
+tranh, cắt từ `content/packs/<chủ đề>/1/<id>/play.webp` của game như `prep2.py` (`tools/prep_large.py`); đo ở cả năm cỡ
+máy, bản lớn nét ít nhất 1,13 lần mức cần ở 3x. PR không thêm 106 ảnh này (khoảng 15 MB) để repo công khai không nặng
+thêm; bản sao ở `prototype/` giữ 19 bản lớn và các tranh khác dùng ảnh tường. Bản lớn chỉ tải khi màn xem tranh cần: bấm
+vào ô tranh là bắt đầu tải, và khung tranh chỉ mở khi bản lớn đã sẵn (ảnh đang bay đợi tại chỗ, nhiều nhất 1,5 giây),
+nên chuyến bay không dừng ở ảnh mờ. Ảnh tường cao 264 đủ nét ở 3x (ô to nhất trên tường cao 72 px, cần 216). Ảnh màn
+chính cắt theo khung đã chọn từ `play.webp` của game (cạnh dài 1600), nên ở 3x nét khoảng 62 đến 84%; muốn nét hơn
+cần ảnh gốc lớn hơn ảnh game đang có cho mười tranh màn chính (a1p5, a1p18, landmarks_1_02, landmarks_1_11,
+landscapes_1_13, landscapes_1_21, maps_1_16, maps_1_21, space_1_11, space_1_25); việc này chờ Paul và phòng dựng quyết. Màn hoàn thành dùng bản lớn: nét đủ ở 440×821; ở 430×932 tranh dọc cần 1149 px,
+bản lớn có 1100.
+
+**Đầu khung truyện cuộn theo truyện.** Theo lời trong chat lúc 13:32 ngày 24/12 ("cuộn lên hết luôn cả ngang dọc",
+"Cả tên ngắn tên dài luôn cho gọn"), dòng No., tên, tác giả và huy hiệu 16/16 là phần đầu của chữ cuộn. Phần cuộn nằm
+ngay trong đường viền trong của khung (cách mép 6), nên chữ, tên và huy hiệu bị cắt ở đường viền đó; các khoảng đệm
+giữ mọi chữ đúng chỗ cũ. Huy hiệu bay từ màn chơi trên lớp riêng; lúc bay và đếm nó đi theo độ cuộn và bị cắt ở cùng
+đường viền, rồi khi đếm xong được vẽ vào chính đầu khung, nên từ đó cuộn liền với chữ như một phần của trang.
+`t19_scroll.js` đo ở năm cỡ máy (440×821, A23, 375×667, 360×740, 430×932), năm tranh có tên từ 6 đến 139 ký tự và tên
+dài nhất, sáng và tối:
+
+- Lúc mở: đầu khung đủ ở trên, huy hiệu cách đường viền trong 10 và 10.
+- Đang cuộn: tên, tác giả và huy hiệu lên đúng bằng độ cuộn, bị cắt ở đường viền trong, không lần nào đè lên tranh
+  hay lên chữ.
+- Skip: Time played và ba nút hiện đủ ngay. Kéo ngược về đầu: như lúc mở.
+- Cuộn trong lúc huy hiệu đang bay (cuộn 40 rồi 90 trong nửa giây đầu): huy hiệu vẫn về đúng chỗ, bị cắt ở đường viền
+  khi đã cuộn qua; kéo về đầu thì lại cách 10 và 10.
+
+Đầu khung cao 84 với tên một dòng, 180 với tên dài nhất. Chỗ đọc khi cuộn nay là cả khung trừ 12 (440×821 479, A23 425,
+375×667 331, 360×740 414, 430×932 590); lúc mở, chữ truyện vẫn bắt đầu ngay dưới đầu khung như trước. Truyện vừa khung
+(cả đầu khung) không còn đoạn cuộn thừa 60 để làm hiện nút, vì đoạn đó chỉ đẩy tên lên vô ích: phần cuối (Time played
+và ba nút) tự hiện ngay dưới truyện khi khung truyện đã yên, không cuộn gì; nếu nút nằm dưới mép khung thì mũi tên nhắc
+cuộn vẫn hiện. Truyện dài hơn khung giữ đoạn cuối ít nhất 60 như trước, và Skip như trước. Trong mười tranh của bản nháp,
+chỉ ở 430×932 mới có truyện vừa khung (9 trong 10); ở bốn cỡ còn lại, truyện nào cũng dài hơn khung (`t19_short.js`).
+Cỡ tranh và khung truyện không đổi.
+
+**Màn khởi động.** Đã thử trên WebKit máy tính, bản trước và sau khi sửa (`tools/boot/`):
+
+| Tình huống | Trước | Sau |
+|---|---|---|
+| Ảnh bìa màn chính 404 | lỗi "broken", màn chính dừng giữa chừng, bảng tên và nút menu chồng nhau ở góc | ảnh vuông của tranh thay vào, màn chính đủ |
+| Khung hẹp 300 lúc mở, rồi rộng ra không có sự kiện đổi cỡ | xếp theo khung hẹp mãi | tự đo lại và xếp lại |
+| Khung hẹp hoặc bằng 0, rồi rộng ra có sự kiện đổi cỡ | tự xếp lại (cỡ 0: trình duyệt treo) | màn chờ rồi màn chính đủ |
+| Khung ẩn lúc mở rồi hiện | trình duyệt treo | màn chính đủ, màn mở đầu chạy |
+| Phông và ảnh bìa đến chậm 7 giây | chờ | màn chờ tới 5 giây, dựng màn chính, ảnh đến thì vẽ lại |
+
+Lúc mở bình thường (440×821 và A23, sáng và tối): màn chờ tới khoảng 1 giây, rồi phòng tối, đèn rọi, mảnh lật như
+trước; màn chính đủ khoảng 6 giây. Lúc mở trang tải 19 tệp, khoảng 1,15 MB, không tệp ảnh lớn nào. Chưa thử trong app
+Claude Duet trên iPhone thật sau khi sửa.
+
+**Chữ PaperFox kiểu 3 và dòng Jigsaw Puzzles.** Berkshire Swash cỡ 32 rộng hơn 76% bề rộng bảng, nên cỡ lùi cho mỗi bên
+hở ít nhất 12% bảng. Dòng nhỏ bằng khoảng một phần ba, không dưới 8,5 px. Số đo của trang (`t21_mark.js`), rồi đo lại
+trên ảnh chụp 3 lần (`inkcheck.py`, hai bên lệch nhau dưới 1 px ở mọi cỡ):
+
+| Khung game | Bảng | PaperFox, hở mỗi bên | Jigsaw Puzzles, hở mỗi bên | Hở trên và dưới cặp chữ |
+|---|---|---|---|---|
+| 384×783 (440×821) | 146×73 | 26,0 px, 17,6 (12%) | 9,4 px, 25,0 | 18,6 |
+| 384×729 (A23) | 146×73 | 26,0 px, 17,6 (12%) | 9,4 px, 25,0 | 18,6 |
+| 375×629 | 142×71 | 25,4 px, 17,3 (12%) | 9,1 px, 24,4 | 17,7 |
+| 360×702 | 138×69 | 24,4 px, 17,2 (13%) | 8,8 px, 24,3 | 17,7 |
+
+Dòng nhỏ 9,4 px là chữ cao khoảng 7 px trên màn hình, khoảng 20 điểm ảnh thật trên iPhone (3 lần) và khoảng 17 trên A23;
+ảnh phóng to đọc rõ, nhưng chưa xem trên máy thật.
+
+**Màn chính theo gói đã mua** (`t24_turns.js`, mở ở Jalais Hill, chưa mua):
+
+| Bước | Bức đang hiện | Danh sách đổi | Nút |
+|---|---|---|---|
+| Mở, chưa mua | Jalais Hill | 2 bức free | Continue, không ổ khoá |
+| Swap painting hai lần | Saint Mark, rồi Jalais Hill | 2 bức free | Continue |
+| Bật Bought ở màn chính | Great Wave (bức đầu của 10) | 10 bức | Continue |
+| Tắt Bought ở màn chính | Saint Mark | 2 bức free | Continue |
+| Bật Bought, Saint Mark ở lại (có trong 10) rồi Swap | bức kế trong 10 | 10 bức | Continue |
+| Tắt Bought ở phòng tranh, về màn chính | Saint Mark | 2 bức free | Continue |
+
+Lần mở sau nhớ bức lần trước (mở hai lần liền trên cùng một máy thử): chưa mua sau Jalais Hill thì ra Saint Mark và ngược
+lại; mở có gói sau một bức free nằm trong 10 thì ra bức kế trong 10; nhớ một bức không thuộc danh sách thì ra một bức bất kỳ
+của danh sách đúng.
+
+**Hiệu ứng logo khi mở app** (`js/splash.js`, `tools/run27_intro.sh`). WebKit trên máy của bên dựng không có bộ giải mã
+H.264, và cũng không phát được bản VP9 thử, nên phần phát video được thử bằng một bản thay chỉ để thử (`tools/vshim.js`):
+nó hiện đúng các khung hình của tệp đã chốt (15 hình mỗi giây) và gửi các sự kiện playing, ended, error như trình duyệt
+điện thoại. Mọi luật đều chạy qua đúng mã của trang; riêng phát video thật, tiếng và độ mượt trên iPhone hay A23 thì
+chưa thử.
+
+| Tình huống | Kết quả |
+|---|---|
+| Lần mở đầu, máy chưa mở trang | trọn 7,9 giây, mờ 0,4 giây vào phòng tối, đèn rọi; ghi "đã xem" |
+| Chạm ở giây thứ 2 của lần đầu | không bỏ qua |
+| Lần mở sau | logo đứng yên 1,2 giây, mờ vào màn chính, cảnh mở chạy |
+| Chạm ở lần sau | bỏ qua ngay, mờ 0,4 giây |
+| Trình duyệt chặn tiếng chưa chạm | chạy không tiếng, trọn, ghi "đã xem" |
+| Trình duyệt chặn tự phát hẳn | logo đứng yên 1,2 giây, không ghi |
+| Video báo lỗi (như máy chủ không gửi từng đoạn tệp) | tải cả tệp một lần rồi phát từ bộ nhớ, trọn, ghi "đã xem" |
+| Video vẫn lỗi khi phát từ bộ nhớ, hoặc tệp 404 | vào thẳng, không ghi |
+| Trình duyệt không phát được mp4 | vào thẳng ngay, không ghi |
+| Video không bắt đầu | vào thẳng sau 4 giây, không ghi |
+| Video dừng ở giây thứ 3 | vào thẳng sau 3 giây nữa, không ghi |
+| Logo đứng yên 404, hoặc đến chậm 6 giây | vào thẳng ngay, hoặc sau 4 giây |
+| Giảm chuyển động bật, máy chưa mở trang | logo đứng yên, không ghi; tắt đi rồi mở lại thì chạy bản dài |
+| Nền tối | hiệu ứng trên nền giấy, mờ vào phòng tối, đèn rọi |
+| First open trong Options, đang ở phòng tranh | về màn chính dưới hiệu ứng, chạy trọn, rồi cảnh mở màn chính |
+| Later open trong Options, đang ở màn hoàn thành | logo đứng yên 1,2 giây, rồi cảnh mở màn chính |
+| Đổi màn hoặc bấm Swap painting lúc hiệu ứng đang chạy | hiệu ứng tắt ngay, không ghi |
+
+Logo vừa trọn và canh giữa ở 440×821, A23 (440×767), 375×667, 360×740 và 430×932, sáng và tối; nền giấy liền với nền
+của video (lệch dưới 2 mức màu). Không có lúc nào trang trắng hay tối chớp giữa hiệu ứng, màn chờ và cảnh mở.
+Lúc mở lần đầu trang tải khoảng 2,35 MB (trước đây 1,15 MB; thêm video 1,18 MB và `js/splash.js` 7 KB), rồi logo đứng yên
+135 KB khi hiệu ứng xong; các lần sau khoảng 1,3 MB, không tải video.
+
+Chưa làm (lúc đó): màn hoàn thành và nút menu ở màn ngang thuộc PR #205, vì bản dựng thử chỉ có màn dọc (máy tính bảng
+cầm ngang có từ mục 19, điện thoại cầm ngang vẫn chưa); chưa xem trên iPhone hay
+A23 thật sau khi sửa. Phần dựng vào game thuộc PR #205.
+
+## 19. Máy tính bảng (24/12/2026)
+
+Lúc 19:12 tối 24/12, chủ dự án viết: "Em test thử giao diện màn hình tablet xem". Kiểm trên bản sao trong PR, bằng cửa
+sổ WebKit cỡ máy tính bảng (CSS px, tính cả thanh công cụ 38 của bản nháp), sáng và tối, mười hai màn mỗi cỡ: hiệu ứng
+logo lần đầu và lần sau, màn chờ, màn chính chưa mua và đã mua, menu màn chính, phòng tranh, xem tranh, màn chơi, menu
+ba gạch, Settings trong ván, màn hoàn thành. Tổng 144 ảnh, mỗi ảnh có `tools/taudit.js` dò chữ hay nút ra ngoài khung mà
+không cuộn tới được, chữ bị hộp cắt, nút đè nhau.
+
+| Cỡ cửa sổ | Khung game | Kết quả |
+|---|---|---|
+| 600×960 dọc | 384×922 | không lỗi |
+| 800×1280 dọc | 384×1242 | không lỗi |
+| 1024×1366 dọc | 384×1328 | không lỗi |
+| 960×600 ngang | 384×562 | không lỗi; thẻ Xem tranh và khung truyện phải cuộn (nút Jigsaw thấp hơn đáy 67, ở 375×667 là 24) |
+| 1280×800 ngang | 384×762 | không lỗi |
+| 1366×1024 ngang | 384×986 | không lỗi |
+
+Ba điểm `taudit.js` báo là theo thiết kế hoặc do lúc chụp: nút con cáo ở màn chính lấn ra phải 8 như trên điện thoại;
+bảng Settings trong ván che nút Preview vì là bảng nổi; màn hoàn thành 1280×800 nền tối báo đè một lần, chụp lại thì không.
+Một ảnh màn hoàn thành 1024×1366 sáng chụp lúc tranh chưa tải xong (máy đang chạy ba lượt cùng lúc), chụp lại thì có
+tranh. Xoay 800×1280 sang 1280×800 rồi về, ở bảy màn: xếp lại đúng cỡ, không lỗi.
+
+Không có lỗi rõ ràng để sửa. Điểm cần chọn: khung game là một cột rộng tối đa 384 (`#stage`), nên trên máy tính bảng hai
+bên là nền tối, và cầm dọc thì màn chính, màn xem tranh và màn chơi để trống nhiều. Thử cho khung rộng cả bề ngang (chỉ để
+thử, `INJ` trong `shot3.py`): cầm dọc ở 600×960, 800×1280 và 1024×1366 thì tranh màn chính, bàn chơi và màn hoàn thành to
+ra theo màn, phòng tranh xếp bốn đến năm tranh mỗi hàng, không lỗi; chữ màn chính và thẻ Xem tranh vẫn cỡ điện thoại. Cầm ngang 1280×800 thì màn
+chính cắt tranh và đẩy tên cùng Continue ra ngoài đáy, nên cầm ngang giữ cột. Đề xuất (chưa đưa lên trang): rộng cả bề
+ngang khi cầm dọc, giữ cột khi cầm ngang.
+
+**Màn hoàn thành ở máy tính bảng lớn cầm dọc.** Lúc 19:28, câu trả lời trong chat là "Làm cả hai", cho cả hai PR: chữ
+truyện 17 lên 21 (chữ hoa đầu 55 lên 68) và khung truyện cao ít nhất 40% chiều cao thay cho 52%, theo đề xuất của PR #205.
+(Vòng 17 thay luật này, mục 20: máy lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài từ 1000; chữ truyện cầm dọc theo công
+thức của game, 17 lên 21 theo bề ngang; 40% chỉ ở máy lớn.)
+Tên tranh trong khung truyện theo chữ truyện: 26, nhỏ dần tới 22 khi dài quá hai dòng (trên điện thoại là 21 và 18). Luật
+chạy khi khung game rộng từ 600 và cao hơn rộng (`geom()` và `fitStoryTitle()` trong `js/app.js`, lớp `tab-up` trong
+`css/app.css`), nên điện thoại và máy tính bảng cầm ngang không đổi, và với cột 384 hiện tại thì luật chưa hiện ra. Đo ở
+800×1280 khung rộng cả bề ngang (`tools/tabdone.sh`):
+
+| Tranh | Trước | Sau |
+|---|---|---|
+| `space_1_11` (dọc) | chữ 17, tên 21; tranh 430×556; khung truyện 635 | chữ 21, tên 26; tranh 541×700; khung truyện 488 |
+| `landscapes_1_13` (ngang, tên 139 ký tự) | chữ 17, tên 18; tranh 772×528; khung truyện 665 | chữ 21, tên 22; tranh giữ 772×528 |
+| `landmarks_1_02` (ngang) | chữ 17, tên 21; tranh 754×558 | chữ 21, tên 26; tranh 772×571 |
+
+Lời trong chat, chưa phải §0: điểm này đổi PLAY-1 §2.20, nên vẫn chờ Paul ghi. Tên 26 và 22 là người dựng chọn; PR #205
+được đề nghị dùng cùng hai con số.
+
+**Rộng hết màn khi cầm dọc.** Lúc 19:52, câu trả lời trong chat là "Rộng hết màn". Cửa sổ rộng từ 600 mà khung game cao hơn
+rộng thì khung rộng hết bề ngang (`sizeFrame()` trong `js/app.js`, lớp `wide`); cầm ngang, cửa sổ gần vuông và điện thoại
+vẫn là cột 384. Khi đó những gì vẽ cho điện thoại phóng theo một hệ số, khung game cao hơn khung điện thoại 384×783 bao
+nhiêu lần, từ 1 tới 1,7 (biến `--tk`): 1,18 ở 600×960, 1,59 ở 800×1280, 1,70 ở 1024×1366. Phóng theo hệ số đó:
+
+- Màn chính: dòng chủ đề, tên tranh, tác giả, thanh mảnh, nút Continue, dòng Collection Archive, viền khung gỗ, chỗ dành cho
+  nhãn dưới tranh (nên tranh có thể bớt một hàng mảnh), con cáo (tới 232 lần hệ số), menu màn chính. Chữ PaperFox và dòng
+  Jigsaw Puzzles theo cỡ bảng gỗ: 41 và 15 px ở 600×960, 55 và 20 ở 800×1280, 71 và 26 ở 1024×1366 (điện thoại 32 và 11),
+  vẫn hở đều 12 đến 13% mỗi bên; ba gạch của bảng menu cũng vậy.
+- Phòng tranh: thanh trên, bảng tên phòng, thanh năm phòng, dòng Level 1 Pack, dấu đã xong; mỗi hàng tranh cao tới 150 lần
+  hệ số, khoảng cách 8 lần hệ số.
+- Xem tranh: tranh cao tới 300 lần hệ số, thẻ nhãn rộng tới 440 lần hệ số, chữ, ô lưới và hai nút; tranh và thẻ đứng giữa
+  chiều cao khi còn chỗ, nên phần tối dưới thẻ chia đều trên dưới.
+- Màn chờ: chữ PaperFox và con cáo.
+
+Màn chơi giữ công thức của PR #205: bàn chơi to ra theo bề ngang, nút Preview, Hint, huy hiệu và khay giữ cỡ điện thoại.
+Màn hoàn thành giữ luật 21 và 40% ở trên. Một lỗi tìm thấy và đã sửa: ở 600×960 tên dài nhất trên màn chính xuống 16,8 px,
+vì cỡ bắt đầu (27 lần hệ số) không phải số tròn; nay bước xuống không bao giờ dưới 17. Hàng cuối phòng tranh trong ảnh đề
+xuất có ô trắng cạnh ô "?" chỉ vì ảnh chưa vẽ xong lúc chụp (3 giây, đèn phòng còn đang bật dần); chụp ở 5 đến 6 giây thì đủ 24
+tranh và ô "?", không phải lỗi bố cục.
+
+Kiểm (khung tự rộng, không dùng `INJ`):
+
+| Lượt | Kết quả |
+|---|---|
+| `tools/tab.sh`, 600×960, 800×1280, 1024×1366, sáng và tối, 12 màn mỗi cỡ (72 ảnh) | không chữ hay nút ra ngoài, bị cắt hay đè; con cáo lấn phải 8 lần hệ số như điện thoại; bảng Settings che nút Preview vì là bảng nổi |
+| `tools/run29_tablet.sh`, 51 lượt | 0 lỗi script; tên dài nhất đủ ở màn chính (17 đến 24 px) và màn chơi (17); tên trong khung truyện 26 hoặc 22 (nhỏ nhất 22 ở 600 và 800, 25 ở 1024); màn hoàn thành không còn tên và nút ở trên; đầu khung truyện cuộn theo truyện; chữ PaperFox hở đều |
+| Xoay 800×1280 sang 1280×800 rồi về (`tools/rot.sh`), 7 màn | cầm ngang là cột 384 (trước bản ngang ở dưới), cầm dọc rộng hết màn, không lỗi (màn chơi cần thêm khoảng 2 giây trong lượt thử) |
+| Hiệu ứng logo lần đầu ở 800×1280 | video, mờ vào phòng tối, đèn rọi, nhãn hiện dần tới giây 14, không lỗi |
+| Chưa mua và đã mua | màn chính chưa mua hiện bức free, đã mua hiện bức trong 10; phòng tranh chưa mua có tranh khoá mờ và dòng Level 1 Pack |
+| Cầm ngang 960×600, 1280×800, 1366×1024 (36 màn) | khung vẫn 384 (trước bản ngang ở dưới) |
+
+**Cầm ngang: bản vẽ riêng cho mọi màn.** Lúc 21:06, sau khi được khuyên vẽ bản ngang thay vì khoá dọc, câu trả lời trong
+chat là "Vẽ bản ngang". Cửa sổ có cạnh ngắn từ 600 và khung game rộng hơn cao thì khung rộng hết màn và mỗi màn có bố cục
+riêng (`sizeFrame()` và biến `LAND` trong `js/app.js`, lớp `tab-land` trong `css/app.css`). Hệ số phóng tính theo chiều
+cao khung, từ 1 khi cao tới 620, nhiều nhất 1,6: 1,00 ở 960×600, 1,23 ở 1280×800, 1,59 ở 1366×1024. Điện thoại cầm ngang
+(cạnh ngắn dưới 600) và máy tính bảng cầm dọc không đổi. Cỡ chữ, nút, con cáo, chữ PaperFox của bản cầm dọc dùng chung
+hệ số này.
+
+- Màn chính: tranh trong khung gỗ cao hết màn bên trái, rộng hết phần cột bên phải chừa lại (cột ít nhất 320 lần hệ số).
+  Mảnh vẫn vuông, mỗi mảnh ít nhất 96 lần hệ số; trong các số hàng giữ được cỡ đó, lấy số cho tranh rộng nhất, hoà thì
+  năm hoặc sáu hàng: 5×5 mảnh cạnh 108 ở 960×600, 7×6 mảnh cạnh 123 ở 1280×800, 5×6 mảnh cạnh 159 ở 1366×1024. Bảng gỗ
+  PaperFox (hai ô) và bảng menu (một ô) vẫn ở hàng trên; ô trống ở hàng dưới, cạnh cột cuối, như cầm dọc. Cột phải: nhãn
+  tranh ở trên (dòng chủ đề, tên, tác giả, thanh mảnh, Continue), con cáo giữ mảnh cuối dưới nhãn, to theo chỗ còn lại
+  (tới 300 lần hệ số), dòng Collection Archive ở chân cột thành hai dòng. Tên dài được bốn dòng ở cỡ đầy đủ trước khi
+  nhỏ dần, không bao giờ dưới 17; cột không đủ thì con cáo nhỏ lại chứ tranh không bớt hàng. Menu mở ngay dưới nút đã bấm.
+  Mảnh cuối vẫn bay từ con cáo vào ô trống; đèn rọi và mảnh lật như cầm dọc.
+- Phòng tranh: cột trái rộng 26% (270 đến 340 lần hệ số) có nút về nhà và nút menu, dòng Collection Archive, bảng tên
+  phòng, dòng Level 1 Pack và năm phòng xếp dọc ở chân cột (phòng đang xem có vạch đồng bên trái); tường 25 tranh lấy
+  phần còn lại, theo cùng cách treo, mỗi hàng cao tới 150 lần hệ số.
+- Xem tranh: tranh bên trái, to theo chiều cao; thẻ nhãn bên phải rộng 40% (340 đến 470 lần hệ số), đứng giữa chiều cao,
+  tự cuộn khi chữ dài; dòng phòng ở trên đứng giữa phần tranh.
+- Màn chơi: đúng số của PR #205 (`_landscape` trong `vintage_layout.dart`, không tính phần lề máy): lề 14 hai bên, 8 trên,
+  10 dưới; nút menu ba gạch ở góc trên trái, tên tranh giữa cột dưới nút; bàn giữa; Preview, huy hiệu và Hint trên khay
+  rộng một phần tư bề ngang (211 đến 340). Khay hai cột, cuộn lên xuống, mũi tên ở trên và dưới, không có thanh cuộn. Kiểu
+  thanh treo: mỗi hàng hai mảnh treo trên một đoạn thanh đồng riêng. Tên bắt đầu 25, xuống dòng, chỉ nhỏ dần (không dưới
+  17) khi có chữ quá rộng, quá ba dòng hay khối tên không vừa cột; không vừa ở 17 thì bàn nhường, nhiều nhất sáu phần
+  mười. Tên dài nhất (145 ký tự) vừa cột ở 17 px trên 10 đến 12 dòng ở cả ba cỡ, bàn không phải nhường. Hộp menu đứng bên
+  phải nút menu, từ trên xuống, như PR #205.
+- Màn hoàn thành: tranh bên trái trong ô vuông cạnh `p`, truyện bên phải cùng rộng, cách 13; ô vuông 429 ở
+  960×600, 589 ở 1280×800, 632 ở 1366×1024. (Vòng 17 sửa, mục 20: PR #205 từ vòng 13 cho tranh cả phần bên trái
+  truyện, từ mép vùng an toàn tới cách truyện 13, nên tranh to hơn ô vuông này.) Chữ truyện 16 trên dòng 1,5 như PR #205; tên trong khung truyện 21, dài thì
+  18; huy hiệu 16/16 cách viền trong 10 và 10. Khay trượt sang phải khi xong.
+- Xoay máy giữa ván giữ ván: mảnh đã đặt, lượt gợi ý còn lại, đồng hồ, và nếu đã xong thì đoạn cuối truyện và giờ chơi.
+  Trước đây xoay máy trả lượt gợi ý về 3 và tính lại giờ từ đầu, và bộ đếm đọc cho máy đọc màn hình báo 0 mảnh; nay đã sửa.
+- Hiệu ứng logo và màn chờ không đổi: video và logo đứng yên vẫn đặt trọn giữa nền giấy như trong game.
+
+Kiểm:
+
+| Lượt | Kết quả |
+|---|---|
+| `tools/tab.sh`, 960×600, 1280×800, 1366×1024, sáng và tối, 15 màn mỗi cỡ (90 ảnh) | không chữ hay nút ra ngoài khung, bị cắt hay đè; con cáo lấn phải 4 lần hệ số như thiết kế; một lỗi tìm thấy và đã sửa: dòng số tranh dưới tên ở màn chơi tràn cột tên vì không được xuống dòng |
+| `tools/run30_land.sh`, 51 lượt | 0 lỗi script; tên dài nhất đủ ở màn chính (21, 22 và 29 px) và màn chơi (17); tên ở màn chính 27 đến 33 px; tên trong khung truyện 21 hoặc 18, không cái nào dưới 18; chữ PaperFox hở đều 12% mỗi bên (39, 44 và 57 px); ba lượt báo "dưới khung", "trên bàn" và "đè tranh" chỉ vì các phép đo đó viết cho màn dọc, nơi tên ở dưới tranh |
+| Xoay giữa ván (`tools/rotgame.sh`), từ 800×1280 và từ 1280×800 | khay giữ 5 mảnh, bộ đếm 11 trên 16, gợi ý còn 2; sau Skip vẫn hiện đoạn cuối và giờ chơi |
+| Hiệu ứng logo lần sau ở 1280×800 | logo đứng yên giữa nền giấy, rồi phòng tối, đèn rọi, mảnh lật đủ, nhãn hiện dần |
+| `tools/run7.sh`, cả 193 lượt điện thoại, chạy lại sau khi vẽ ngang | 0 lỗi script; 175 lượt y hệt lượt trước; 18 lượt khác chỉ ở thời điểm chụp (huy hiệu đang bay hay đã đậu, gợi ý ở 0,6 giây, đường nét đang tan, khay đang đung đưa nên ô mảnh đo 97,4 đến 98,2); chạy riêng từng lượt lúc máy rảnh thì 7 trong 18 ra y hệt, 11 lượt còn lại vẫn chỉ khác số đo giữa hiệu ứng, trạng thái cuối y hệt |
+| `tools/run29_tablet.sh`, 51 lượt máy tính bảng cầm dọc, chạy lại | 0 lỗi script; 44 lượt y hệt; 4 lượt tên dài ra 17 px như lần chạy lại sau khi sửa cỡ 16,8 ở vòng trước; 3 lượt cuộn truyện chỉ khác vị trí cuộn giữa chừng (bản trước khi vẽ ngang chạy cùng lúc cũng dao động 206 đến 249 như vậy) |
+| Màn hoàn thành ở 960×600, chụp lại lúc máy rảnh | chữ truyện vừa khung nên đoạn cuối tự hiện ngay dưới chữ và Skip ẩn, như luật trên điện thoại; giờ chơi và ba nút nằm dưới, người chơi kéo xuống một chút (có mũi tên báo còn tiếp); ở 1280×800 và 1366×1024 đoạn cuối hiện trọn trong khung |
+
+Còn chờ: tranh vẽ mới cho màn chính, phòng tranh và xem tranh khi cầm ngang là lời trong chat, chưa phải §0; LAND-1 có
+màn ngang cho máy tính bảng nên Paul cần ghi lại các bố cục này.
+
+**Cầm ngang: chữ truyện 21 ở máy tính bảng lớn, và bốn chỗ sửa.** Lúc 22:40 câu trả lời trong chat là "21 cho tablet lớn"
+(ảnh so sánh `vong16-ngang-de-xuat-chu-truyen.png`, ngoài PR). Ngưỡng lúc đó: cạnh ngắn của màn từ 600 và chiều
+cao vùng an toàn từ 600 (lớp `big-land`, biến `BIGL` trong `sizeFrame()`); vòng 17 thay bằng một luật cho cả hai PR (mục 20). Khung game của trang nháp đứng cho vùng an toàn
+khi không có thanh hệ thống: 1280×800 có khung 1280×762, 960×600 có khung 960×562. Vì vậy 960×600 là máy nhỏ ở cả hai bên
+(trong game, máy này có thanh trên 24 và dưới 48, vùng an toàn 528). Khi lớn: chữ truyện 21 trên dòng 1,5 như game, chữ
+đầu đoạn 68, tên trong khung truyện 26, tên dài bước xuống tới 22 như khi cầm dọc (đọc theo lời trong chat 12:02: tên nhỏ
+hơn chữ truyện nhìn mất cân đối). Khung truyện cao hết vùng an toàn theo cùng luật của game: cách trên max(8, thanh trên),
+cách dưới max(10, thanh dưới). Game cho 590×782 ở 1280×800 không thanh và 590×728 với thanh 24 và 48; trang nháp không có
+thanh nên khung truyện là khung game trừ 18: 590×744 ở 1280×800, 633×968 ở 1366×1024. Bề rộng và chỗ tranh (cách trái 60,
+ô vuông p = min(cao, (rộng − 73) / 2), cách truyện 13) không đổi, nên tranh vẫn to như trước. `tools/t32_fit.js` đặt từng
+truyện vào khung: ở 1366×1024 cả 11 truyện có trong bản nháp (508 đến 610 chữ) không phải cuộn; ở 1280×800 mười truyện
+không phải cuộn, còn Under the Wave và cặp tên dài nhất (145 chữ) với truyện dài nhất thừa 3 px, giờ chơi và ba nút vẫn
+hiện trọn. Khung thấp hơn 600 giữ đúng PR #205: chữ 16 trên 1,5, khung truyện cao bằng ô tranh (ở 960×600 phải cuộn 141
+đến 265 px). Điện thoại và máy tính bảng cầm dọc không đổi.
+
+Khác với game, để Paul quyết: trang nháp có chữ đầu đoạn to (drop cap: 55 ở điện thoại, 68 ở máy tính bảng lớn dọc và
+ngang); game ở PR #205 không có. Nếu Paul không nhận, bỏ các dòng `.s-text::first-letter` trong `css/app.css` là bằng game.
+
+Bốn chỗ tìm thêm trong ảnh, đã xem và sửa:
+
+- Phòng tranh cầm ngang: số phòng lớn (III, IV, có lúc II) đè lên tên phòng và dòng số tranh đã xong, vì số là một mục
+  flex co lại dưới chữ của nó. Nay số có cột cố định bằng số rộng nhất (III, 1,36 lần cỡ chữ), cỡ 48 lần hệ số thay 56,
+  cách chữ 12 lần hệ số; tên phòng bước xuống từng px khi một chữ không vừa cột, không dưới 22 lần hệ số (`fitSign()`).
+  Phép đo mới `tools/t31_sign.js` đo khoảng hở giữa nét chữ của số và của tên cho cả năm phòng: 0 lỗi ở 11 cỡ (điện thoại
+  440×821, 440×767, 375×667, 360×740, 430×932, máy tính bảng dọc 600×960, 800×1280, 1024×1366, ngang 960×600,
+  1280×800, 1366×1024), sáng và tối. Điện thoại và máy tính bảng dọc vốn không bị.
+- Menu màn chính ở nền tối: là lỗi của trang, không phải cách chụp, ở mọi cỡ: bảng vẫn trắng và dòng Settings luôn ghi
+  "Theme: Light". Nay bảng tối như hộp Restart (nền paper-hi, chữ ink, đường kẻ cùng màu) và dòng ghi đúng giao diện
+  đang dùng.
+- Phòng tranh tối có ô trống: ảnh chưa tải xong lúc chụp. `tools/taudit.js` nay tính ảnh trên màn chưa tải là lỗi
+  ("unloaded") và cả chữ tràn khỏi hộp của nó theo chiều ngang ("spill", lỗi số phòng ở trên lẽ ra đã bị bắt), ảnh phòng
+  tranh chụp ở 6,5 giây.
+- Vệt tối ở mép phải bức Saint Mark's: có sẵn trong ảnh của game (`content/packs/landmarks/1/landmarks_1_02/play.webp`,
+  30 cột cuối là khối đá tối của toà nhà ở mép tranh), không do cắt hay khung; giữ nguyên.
+
+Ảnh mới (`tools/tab.sh`, 17 màn mỗi cỡ, thêm tên dài nhất ở màn chơi và màn hoàn thành): 102 ảnh ở 960×600, 1280×800 và
+1366×1024, sáng và tối, chụp khi máy rảnh. `tools/taudit.js` nay coi là chụp sớm khi còn mảnh đang bay, ảnh còn mờ dưới
+0,85 (bóng lá của màn chính 0,9 là thiết kế), khung truyện dưới 0,99, màn còn đang chuyển sang màn sau, hay màn hoàn thành
+chưa xong; `tab.sh` khi đó chụp lại tối đa hai lần, mỗi lần muộn 2,5 giây, và báo nếu vẫn sớm. Ảnh mở app lần đầu giữ
+video ở 7,6 giây (`tools/vshim.js`, cờ `__HOLD`), lúc chữ PaperFoxtail đã hiện (chữ vào từ 6,6 giây). Bộ cuối: không ảnh
+nào còn sớm, không chữ hay nút ra ngoài khung trừ con cáo lấn phải như thiết kế, không ảnh trống, không chữ tràn. Ở khay
+của màn chơi, phép đo báo vài mảnh nằm dưới dải phím cuộn "More pieces" khi khay đầy: đó là mảnh còn cuộn tiếp dưới dải,
+như PR #205.
+
+Mảnh lệch chỗ trong ảnh màn chơi lần trước là ảnh chụp lúc mảnh còn bay (đồng hồ của trang chậm lại khi máy bận). Khi tìm,
+có thêm một lỗi thật, ở mọi cỡ: xoay máy lúc một mảnh đang bay thì `relayout()` bỏ mảnh bay mà không trả bộ đếm `P.busy`,
+lần đáp muộn đẩy bộ đếm xuống âm, và nếu đó là mảnh cuối thì ván dừng ở 16/16, không sang màn hoàn thành. Nay `relayout()`
+dừng hiệu ứng và cho mảnh đáp ngay, mỗi mảnh chỉ đáp một lần (`place()`, `land()`). `tools/midmove.sh` (mở menu 80 ms sau
+khi chạm, xoay giữa lúc mảnh bay, xoay lúc mảnh cuối bay) qua ở 1280×800 sáng và tối; xoay 1280↔800, 800↔1280 và 440↔821
+mỗi chiều hai lần đều sang màn hoàn thành. Bản Flutter ở PR #205 là code khác, nên thử cùng cách: xoay máy lúc mảnh cuối
+đang bay.
+
+Chữ "Menu" đầu bảng menu màn chính nay phóng theo hệ số trên máy tính bảng dọc và ngang (22 lần hệ số); điện thoại giữ
+nguyên.
+
+Kiểm lại trên bản cuối: `tools/run30_land.sh` 51 lượt, 0 lỗi script. Chỗ khác lần trước là khung truyện cao hết vùng an
+toàn và tên 26 hoặc 22; ba lượt khác vì máy bận thì chạy riêng lại y như cũ. `tools/t15_names.js` nay biết luật 26 xuống
+22 của máy lớn: 125 tên, 0 tên sai luật (22 đến 26 ở máy lớn, 18 đến 21 ở 960×600 và điện thoại 440×821); nhật ký trong gói
+vòng 16 chỉ có cho 960×600, nhật ký ở 1280×800 và 1366×1024 là kịch bản cũ (bản soát 25/12 chỉ ra; vòng 17 chạy lại đủ, mục
+20). `tools/run7.sh` chạy lại đủ 193 lượt điện thoại vì màu menu màn chính đổi ở mọi cỡ: lượt đầu 122 lượt y như vòng trước,
+71 lượt khác; chạy riêng 71 lượt đó thì 60 khớp, 11 chỉ khác số đo đọc giữa hiệu ứng. "0 lỗi script" ở đây chỉ nghĩa là
+không có dòng báo lỗi; lượt không in kết quả lúc đó chưa tính là hỏng (từ vòng 17 thì tính).
+
+**Hộp menu màn chơi: chạm hai lần không mất ván (24/12, theo bản soát PR #205, mục A.1, A.2, A.4).** Bản soát của
+PR #205 tìm thấy trong hộp menu của game: bấm Restart xong thì nút xác nhận "Restart" nằm đúng chỗ "Keep Playing" vừa
+nằm, nên chạm vào chỗ cũ là mất ván. Trang nháp có cùng lỗi: ở 440×821 và 1280×800 nút "Restart" của câu hỏi che 100%
+chỗ cũ của "Keep Playing". Sửa như PR #205, cả hai việc: câu hỏi nay là "Start this puzzle again?", "Keep Playing",
+"Restart", nên "Keep Playing" nằm đúng chỗ của nó trong menu (che 100% chỗ cũ, "Restart" che 0%); và mọi chạm trong màn
+chơi bị bỏ qua trong 300 ms sau khi hộp mở, đổi danh sách hay đóng (`boxHold()` trong `playBox()` và `closeMenus()`,
+một bộ nghe ở pha capture của `#play`). Chỉ đổi thứ tự thì chạm đúp Restart sẽ trúng "Restart" của câu hỏi; bộ chặn 300 ms
+giữ ván. Settings của trang nháp chỉ có dòng chữ, không có nút bật tắt, nên chạm đúp Settings vốn không đổi được Theme
+(mục A.2 không xảy ra ở đây); bộ chặn vẫn áp dụng. Mục A.3 (menu mở được trên màn hoàn thành) không xét lại ở vòng này.
+Phép đo mới `tools/t33_box.js`: chạm Keep Playing ngay khi menu mở, chạm nhanh vào chỗ cũ của Keep Playing sau Restart,
+chạm đúp Restart, chạm đúp Settings, chạm khay ngay sau khi hộp đóng, mỗi lần chạm là bấm vào phần tử dưới giữa chỗ đó:
+0 lỗi ở 440×821, 440×767, 800×1280, 1280×800, 960×600 và 1366×1024, sáng và tối (cầm ngang tối cần chờ 14 giây vì đồng hồ
+của trang chạy chậm trên máy thử). Trên bản trước khi sửa, 7 trong 9 phép thử trượt. `t6_restart.js`, `t9_settings.js` và
+`t14_floor.js` nay chờ 360 ms giữa hai lần bấm trong hộp; chạy lại ở 440×821, 800×1280 và 1280×800, kết quả như trước trừ
+thứ tự hai nút của câu hỏi; nhưng hai lượt Settings ở 1280×800 không in kết quả và Restart chỉ chạy nền sáng (bản soát
+25/12 chỉ ra; vòng 17 chạy lại, mục 20). Ảnh chụp lại: `vong16-hop-menu-hoi-restart.png` (iPhone và
+1280×800, sáng và tối) và hai tấm `vong15-man-choi-menu-*.png` (cột "bấm Restart, hỏi lại"); ảnh máy tính bảng của
+`tab.sh` không có câu hỏi Restart nên giữ nguyên.
+
+Điện thoại cầm ngang chưa được yêu cầu. Phần dùng lại được: màn chơi và màn hoàn thành đã có ở PR #205 cho điện thoại
+(cột tên co về 96 rồi 62, khay 211); thẻ Xem tranh dùng được, thẻ nhãn tự cuộn; màn chính dùng được với con cáo nhỏ hơn
+(khung cao khoảng 390, tranh 4 hàng); cột trái của phòng tranh cần bản gọn hơn, vì năm phòng xếp dọc cao hơn khung.
+
+
+## 20. Bản soát độc lập PR #208 và vòng sửa thứ mười bảy (25/12/2026)
+
+Bản vá vòng 16 (`pr208-tren-45a3165.patch`) được hai người soát độc lập đọc và chạy ở máy ngày 25/12, với mô hình James chọn trong chat lúc 0:05,
+kết luận "sửa trước rồi mới đẩy". Bên dựng chạy lại từng lỗi họ nêu trên bản chưa sửa trước khi sửa; tất cả đều đúng, không
+điểm nào sai. Những gì đổi ở vòng này:
+
+**Màn hoàn thành (mục 1.1 đến 1.3 của bản soát).**
+- Truyện chỉ tính là vừa khung khi chữ, giờ chơi và ba nút cùng vừa (`storyOpen()`: đo một lần với đoạn cuối đặt vào nhưng
+  ẩn). Trước đây chỉ đo chữ, nên ở 430×932 và 960×600, 9 trên 10 tranh mất Skip trong khi ba nút còn dưới mép 125 đến 189 px (800×1280: 3 tranh, 22 đến 132 px).
+  Nay chưa vừa thì Skip ở lại cho tới khi người chơi đọc tới đoạn cuối hoặc bấm Skip. Dấu "còn tiếp" và lớp mờ ở chân khung
+  được tính lại sau khi đoạn cuối hiện xong (800 ms), nên không nút nào nằm dưới lớp mờ.
+- Cầm ngang, tranh lấy cả phần bên trái khung truyện, từ mép vùng an toàn tới cách truyện 13, như PR #205 (vòng 13 của nó):
+  chỗ cho tranh ở 960×600 là 489×544 (trước là ô vuông 429), ở 1280×800 là 649×744 (trước 589), ở
+  1366×1024 là 692×968 (trước 632); tranh vừa trọn trong chỗ đó, đúng tỉ lệ. Khung truyện giữ chỗ và cỡ như trước.
+- Bấm Skip: ba nút nhận chạm ngay; chỉ chạm rơi đúng chỗ Skip vừa nằm trong 300 ms là bị bỏ qua (lời chọn trong chat ngày
+  23/12). Trước đây cả ba nút không nhận chạm trong 0,8 giây.
+
+**Luật máy tính bảng lớn, một luật cho cả hai PR.** Máy lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài từ 1000, cầm dọc hay
+ngang như nhau, đo trên cửa sổ (bề ngang `document.documentElement.clientWidth`, bề cao `innerHeight`), không đo khung game của bản nháp. Đây là quyết định của bên
+điều phối sau bản soát; PR #205 nhận cùng ghi chú. Thay luật cũ "cạnh ngắn từ 600 và khung cao từ 600" (ngang) và "khung rộng
+từ 600 và cao hơn rộng" (dọc).
+
+| Cửa sổ | Lớn? | Chữ truyện | Tên trong khung truyện | Khung truyện |
+|---|---|---|---|---|
+| 440×821 (iPhone), 375×667 | không | 17 | 21, dài thì tới 18 | ít nhất 52% |
+| 600×960 dọc | không | 17 | 21, tới 18 | ít nhất 52% |
+| 768×1024 dọc | có | 20 | 25, tới 21 | ít nhất 40% |
+| 800×1280, 1024×1366 dọc | có | 21 | 26, tới 22 | ít nhất 40% |
+| 960×600 ngang | không | 16 | 21, tới 18 | cao bằng ô tranh |
+| 1024×768, 1280×800, 1366×1024 ngang | có | 21 | 26, tới 22 | cao hết vùng an toàn |
+
+Cầm dọc, chữ truyện theo công thức của game (`storySizeFor` của PR #205): (bề ngang khung truyện bên trong − 28) / 36, làm
+tròn, từ 17 tới 21; bề ngang bên trong là bề ngang cửa sổ trừ 3. Tên trong khung truyện theo `titleSizeFor`: 21 và 18 nhân
+cỡ chữ truyện / 17 (26 và 22 khi chữ 21). Chữ đầu đoạn to cũng theo tỉ lệ đó (55 nhân cỡ / 17, làm tròn). Khung truyện cao
+ít nhất 40% ở máy lớn cầm dọc, 52% ở máy nhỏ. Cầm ngang: chữ 21 trên dòng 1,5 và khung truyện cao hết vùng an toàn ở máy lớn,
+chữ 16 ở máy nhỏ, như vòng 16.
+
+**Chạm nhanh và các lỗi nhỏ (mục 1.4 đến 1.9 và ba dòng cuối mục 1).**
+- Chạm đúp Back to Home: chạm thứ hai rơi vào nút Continue của màn chính và vào lại màn chơi. Bộ chặn 300 ms nay nghe trên cả
+  khung game, không chỉ màn chơi.
+- Điện thoại cầm ngang lúc mở trang: màn chờ (z 60) che lời nhắc xoay máy (z 40). Lời nhắc nay ở trên (z 70), và màn chờ chỉ
+  thuộc màn chính: sang màn khác thì bỏ. Lời nhắc nay ghi đúng: điện thoại cầm ngang chưa dựng.
+- Logo mở đầu, video lỗi: trình duyệt báo lỗi rồi từ chối `play()` bằng `NotSupportedError`; trang coi lời từ chối là hỏng và
+  bỏ qua đường dự phòng tải cả tệp. Nay bỏ qua lời từ chối đó, để `onerror` quyết. Phép thử giả lập (`vshim.js`) nay cũng
+  từ chối như trình duyệt, cả hai thứ tự.
+- Logo mở đầu, trình duyệt cứ báo trang đang ẩn: giấy che đứng mãi. Nay quá 15 giây thì đi tiếp (không ghi là đã xem), và một
+  chạm lúc trang báo ẩn cũng đi tiếp.
+- Chơi lại khi huy hiệu còn đang đếm: ván mới hiện 16/16. Nay `resetPlay()` dừng hiệu ứng đếm.
+- Giữ Preview khi mảnh cuối vào chỗ: bản xem trước nằm lại trên màn hoàn thành. Nay nhả là ẩn, và ván mới ẩn nó.
+- Nút menu bấm được trên màn hoàn thành. Nay không mở.
+- Menu màn chính ghi "Level 1 not purchased" cả khi đã mua; nay theo tuỳ chọn Bought. Dòng giới thiệu trên trang nháp nay ghi
+  hai bức free, hoặc mười bức khi đã mua.
+
+Video logo của trang nháp riêng có trả lời theo từng phần (mã 206) hay không: bên dựng không kiểm được từ máy thử, vì trang
+nháp là trang riêng, chỉ mở được khi đăng nhập. Safari trên iPhone cần trả lời theo từng phần để phát video từ địa chỉ; nếu
+không có, video lỗi và trang đi đường dự phòng tải cả tệp. Sửa ở trên làm đường đó chạy được, nên cả hai trường hợp đều vào
+được màn chính; chỉ thử trên iPhone thật mới biết lần mở đầu đi đường nào.
+
+**Lời trong tài liệu (mục 4 của bản soát).** Bỏ hai câu trích chưa đối chiếu được với chat, ghi lại quyết định bằng lời của
+bên dựng; sửa các đoạn còn tả màn chính mười bức có ổ khoá và các câu "chỉ có màn dọc"; sửa các số kiểm của vòng 16 cho
+đúng với nhật ký (mục 19); thêm mục 5H.
+
+**Lần soát lại trước khi đẩy (25/12, `ket-qua/pr208-ket-qua-soat-vong-2.md`).** Bản soát lại đọc bản vá vòng 17 và tìm ra
+lỗi thật đứng sau lượt trượt 1 trên 98: nút đổi tranh của trang nháp (`turnTo()`, chọn tranh hoặc "Swap painting") chờ ảnh
+màn chính của tranh mới về rồi gọi màn chính lên, kể cả khi người xem đã sang màn khác. Ảnh về trễ hơn ảnh bàn chơi thì
+màn chính đè lên màn chơi hay màn hoàn thành vừa mở. Lỗi có từ trước vòng 17; game không có công cụ này. Bên dựng dựng lại
+được bằng cách cho máy chủ thử giữ ảnh màn chính 4 giây (`tools/t36run.sh`): trang trước khi sửa trượt 6 trên 8 ca. Đã sửa:
+- `turnTo()` không gọi màn chính lên khi con cáo đang đưa mảnh, hoặc khi người xem đã sang màn khác trong lúc chờ ảnh; màn
+  chính được dựng lại cho tranh mới ở lần sau nó hiện. Bấm Continue khi ảnh tranh mới chưa về thì vào chơi luôn, không bay
+  mảnh của tranh trước.
+- `loadHero()`: ảnh về khi không ở màn chính (hoặc khi con cáo đang đưa mảnh) thì đánh dấu dựng lại, không giữ bố cục của
+  tranh trước.
+- `go('wall')` từ màn chính không đọc số đo màn chính khi số đo đó đang trống (bản soát gặp lỗi script ở đây khi thử ngẫu
+  nhiên).
+- Xoay máy: hướng máy đổi thì xếp lại ngay, không chờ 120 ms (mục B1 của bản soát lại). Ở màn hoàn thành đã hiện ba nút thì
+  không cộng thêm chỗ 46 px cho Skip khi xếp lại (B2).
+- Phép thử chờ trang thay vì chờ giờ cố định, vì trên máy thử một lần bay 340 ms có lúc kéo tới 3 giây và hiệu ứng mở màn
+  hoàn thành có lúc đứng ở 0 ms nhiều giây: `t34_end.js` chờ màn hoàn thành mở xong (khung truyện sẵn, phần cuối đã hiện nếu
+  truyện vừa khung), quá 12 giây thì tính trượt; `t15_done.js` chờ màn hoàn thành mở xong rồi mới đo, tối đa 12 giây; cả hai
+  ghi thời gian chờ. `t8_long.js` chờ màn chơi tới 8 giây và in màn đang đứng cùng chữ thật trên nút, không còn câu ghi cứng
+  "not bought"; cầm ngang thì đo cột tên bên trái bàn. `midmove.sh` thêm ca `menuwait` (mở menu giữa lúc mảnh bay rồi đặt
+  nốt, mỗi bước chờ trang). `t7_wait.js` mới đo lại Hint và Skip theo cách đó. `t36_late.js` mới cho ca ảnh về trễ.
+- Mục 17: sửa hai dòng còn ghi chờ trả lời D1, D6, D7 (đã trả lời trong chat ngày 24/12, chưa phải §0); mục 2 thêm quy tắc
+  Settings trong ván theo 8009163431.
+
+**Kiểm trên bản cuối.** Lượt nào không in kết quả tính là hỏng. Nhật ký đủ trong gói `vong-17b` (lần chạy sau lần soát lại); gói `vong-17` giữ nhật ký lần chạy đầu.
+
+| Lượt | Kết quả |
+|---|---|
+| Phép thử của bản soát (`t34_d1`, `t34_end`) | d1: 4 cỡ × 2 nền, 0 lỗi (trên bản chưa sửa: 1.5, 1.6, S1 và S4 trượt). end: 9 cỡ × 5 tranh × 2 nền = 90 lượt, 90 đạt (trên bản chưa sửa: 430×932 và 960×600 trượt 9 trên 10, 800×1280 trượt 3). Lượt trượt ở lần chạy đầu (1280×800 nền tối, `landmarks_1_11`) là lỗi thật của nút đổi tranh trên trang nháp: ảnh màn chính về trễ thì màn chính đè lên màn đang mở. Đã sửa ở `turnTo` (đoạn trên). Phép thử nay chờ màn mở xong rồi mới đo: màn hoàn thành mở sau 102 đến 1272 ms, sau Skip phần cuối vào khung sau tới 1448 ms. Ở lần chạy đầu, 6 trong 89 lượt đạt đã đo khi màn chưa mở xong. |
+| Ảnh màn chính về trễ (`t36_late`, mới) | 440×821 và 1280×800, 4 ca mỗi cỡ (chọn Play, chọn Finished, bấm Continue, đứng yên), máy chủ thử giữ ảnh màn chính 4 giây. Trang đầu vòng 17: 6 trên 8 ca bị kéo về màn chính. Bản cuối: 8 trên 8 đạt, và màn chính được dựng lại cho tranh mới khi quay về. |
+| Hộp menu, Restart, Settings, bộ chặn chạm (`t6`, `t9`, `t33`) | 6 cỡ × 2 nền, 0 lỗi hộp. Ba lượt ở 800×1280 (hộp nền sáng và tối, Settings nền tối) lần đầu không in kết quả: trang khởi động chậm, phép thử bắt đầu ở giây thứ 5 trong khung 6 và 4,4 giây; chạy lại với khung 13 và 11 giây: in đủ, 0 lỗi. |
+| Bàn nhường chỗ (`t14`) | 3 cỡ: tên nguyên vẹn; bàn nhường 7,3% ở 440×821, 0% ở máy tính bảng. |
+| Tên tranh (`t15_names`) | 11 cỡ, 125 tên, 0 tên lệch luật mới (cỡ tính từ cửa sổ). |
+| Logo chữ (`t31`) | 22 lượt, 0 lỗi. |
+| Truyện vừa khung khi cầm ngang (`t32`) | 5 cỡ: 1180×820, 1280×800, 1366×1024 hầu hết truyện không phải cuộn; 1024×768 cuộn 24 đến 184 px; 960×600 cuộn 141 đến 265 px; số cuộn y hệt lần chạy đầu. Lần nhìn đầu ở 960×600 có lúc thấy khung truyện thấp 40 px và tranh còn ô vuông (hiệu ứng mở đứng ở 0 ms), ở cả bản cuối (3 trên 3 lần chạy lại) và trang đầu vòng 17 (2 trên 3); số cuộn không đổi. |
+| Mảnh đang bay khi mở menu hay xoay máy (`midmove`), chơi dở rồi xoay (`rotgame`) | 3 cỡ × 2 nền: đều xong ván, giữ ván khi xoay. Lần đầu một lượt dừng ở 15/16 (mở menu giữa lúc mảnh bay, rồi đặt nốt theo giờ cố định, 1280×800 nền tối): trên máy thử một lần bay 340 ms có lúc kéo tới 3 giây và các bước theo giờ dồn lại, nên lần bấm đóng menu rơi vào 300 ms chặn sau khi menu mở (chặn có chủ ý, mục 1.5), rồi các chạm sau rơi vào 300 ms chặn sau khi menu đóng. Chạy riêng ca đó 3 lần mỗi bản: bản cuối dừng ở 14 hay 15 trên 16 cả 3 lần, trang đầu vòng 17 dừng ở 13 hay 14 trên 16 2 lần. Thêm ca `menuwait`, cùng các bước nhưng mỗi bước chờ trang: lúc thử 5 trên 5 lần xong ván (3 lần bản cuối, 2 lần trang đầu vòng 17), và ở lần chạy cuối cả `menuend` lẫn `menuwait` đều xong ván ở 6 cỡ và nền. Chạm ra ngoài menu vừa đóng hộp vừa đặt mảnh: có từ trước, bản soát để sau (mục G). |
+| Logo mở đầu (`run27_intro`) | 25 trường hợp, đều in kết quả, giống lần chạy đầu: video lỗi một lần (cả hai thứ tự báo lỗi) phát được; trang cứ báo ẩn thì đi tiếp ở khoảng 15 giây, ghi "slow"; video hỏng hẳn thì ghi "failed" rồi đi tiếp. |
+| Điện thoại (`run7`) | 193 trên 193 lượt in kết quả, 0 lỗi script. Một tệp thiếu: ảnh lớn của `landmarks_1_03` khi Next painting mở tranh đó; bản trong PR chỉ giữ ảnh lớn của 19 tranh và trang dùng ảnh tường thay, như đã định (ảnh chụp đúng). Bàn nhường quá 10% (được phép từ 24/12): 20,8% ở 360×740, 19,8% ở 375×667, 14,3% ở cỡ A23. So với lần chạy đầu (174 lượt có ở cả hai lần): 153 giống, 21 khác. Phần lớn chỗ khác là tên dài nay ghi thời gian vào màn chơi (1,3 đến 1,5 giây) và vài số đo thời gian. Ba dòng đo theo giờ cố định ra khác: Hint ở 0,6 giây chưa xong tranh, Skip +250 ms chưa hiện phần cuối, 360×740 một tranh chưa vào màn chơi sau 1,8 giây. Chạy lại trên trang đầu vòng 17 ra như thế: Hint 3 trên 3, Skip 2 trên 3; 360×740 chạy lại 3 lần mỗi bản: 6 trên 6 đủ số. Đo lại bằng `t7_wait`, mỗi bước chờ trang: Hint: tranh hoàn thành sau 479 đến 1116 ms (nên lần nhìn ở 0,6 giây có lúc thấy chưa xong), 2,5 giây sau không còn viền Hint. Skip: màn hoàn thành mở sau 1,3 đến 2,2 giây; sau Skip, giờ chơi và các nút vào khung sau 262 đến 265 ms ở 440×821 (lần nhìn ở +250 ms rơi đúng mép đó), ngay lập tức ở 800×1280 và 1280×800. 18 trên 18 lượt Hint và 18 trên 18 lượt Skip đạt, trên bản cuối và trang đầu vòng 17 như nhau. |
+| Màn hoàn thành, chờ màn mở (`t15_done`) | Chạy lại mọi lượt màn hoàn thành của danh sách điện thoại và máy tính bảng với phép thử chờ màn mở: 86 trên 86 (56 điện thoại, 30 máy tính bảng), tên và nút trên cùng đều đã ẩn, tên trong khung truyện nguyên vẹn, 0 lỗi. 82 lượt đo ngay ở lần nhìn đầu; 4 lượt phải chờ, lâu nhất 669 ms. |
+| Máy tính bảng dọc (`run29`) và ngang (`run30`) | 51 trên 51 và 51 trên 51 in kết quả, 0 lỗi script. Tên dài: 12 trên 12 vào màn chơi, sau 1,4 đến 3,3 giây. Lần chạy đầu bản soát đếm 26 dòng lệch (bên dựng đếm thiếu 6): 22 do máy thử, 4 do lỗi nút đổi tranh (`tscrolllong1024x1366`, và 3 lượt tên dài mà ảnh cho thấy màn chính đã quay lại, ở 1024×1366 sáng và tối và 1366×1024 tối; 4 lượt tên dài còn lại, ở 600×960 và 1280×800, ảnh cho thấy ô chọn màn của trang nháp đã ghi Play mà màn chính còn hiện, tức máy thử chuyển màn chậm); lần này 12, đếm theo ba dấu hiệu (tên và nút trên cùng còn hiện, phần cuối chưa vào khung sau Skip, huy hiệu chưa vào chỗ ở đầu khung), cùng ba loại máy thử: (1) 8 lượt màn hoàn thành còn tên và nút trên cùng: khung truyện thấp đúng 40 px, tức hiệu ứng mở đứng ở 0 ms; chạy riêng lại 8 lượt đó thì ảnh cả 8 đúng, và phép thử chờ màn mở ở dòng trên đạt cả 30 lượt máy tính bảng. (2) 2 lượt sau Skip phần cuối chưa vào khung lúc đo (`tscroll600x960-1`, `tscroll1024x1366-5`); phép thử chờ trang `t34_end` đạt 90 trên 90, phần cuối vào khung sau tới 1448 ms. (3) 2 lượt huy hiệu chưa vào chỗ (`tscroll1366x1024-1`, `-5`): đo khi khung hình đang đứng. Không còn dòng tên dài chưa vào màn chơi, và không còn dòng màn chính đè màn hoàn thành (`tscrolllong1024x1366`). |
+| Xoay máy (`rot.sh`) | Bản cuối xếp lại ngay khi hướng máy đổi (B1). Trên máy thử, đo 1,6 giây sau khi xoay, bố cục cũ vẫn còn ở 6 trên 28 lần đo của bản cuối và 5 trên 28 của trang đầu vòng 17 (màn chính, màn chơi, hộp menu đang mở), vì máy thử báo đổi cỡ muộn. Màn hoàn thành xoay rồi quay lại cầm ngang: lúc 1,6 giây còn đang dựng lại ở bản cuối 4 trên 6 lần, ở trang đầu vòng 17 1 trên 6; cầm dọc thì 0 trên 4 ở cả hai. Nhìn lại ở 3 và 5 giây (2 lần mỗi bản): cả hai đã xong, ảnh đúng. Nút con cáo lệch mép phải 5 đến 13 px ở mọi lần đo màn chính, cả hai bản: đó là góc trống của ảnh nghiêng (bản soát để sau, mục G). |
+| Đo 11 cửa sổ | Đúng bảng luật máy lớn ở trên: 768×1024 chữ 20, tên 25; 600×960 chữ 17, khung truyện theo luật máy nhỏ; 800×1280, 820×1180, 1024×1366 chữ 21, tên 26; 1024×768, 1180×820, 1280×800, 1366×1024 máy lớn ngang, chữ 21; 960×600 chữ 16; 440×821 chữ 17. |
+| Ảnh | 272 ảnh (8 cỡ × 2 nền × 17 màn), từ lần chạy đầu. Bên dựng xem từng tờ ảnh. Chín ảnh màn hoàn thành ở lần đó chụp giữa lúc màn còn đang mở (`done0` ở 600×960, 960×600, 768×1024, 1024×768, 1024×1366, 1366×1024 nền tối, 800×1280 sáng và tối; `dlong` 1024×1366 nền tối): đã chụp lại muộn hơn trên bản cuối, cả chín đúng (truyện vừa khung thì hiện giờ chơi và ba nút, chưa vừa thì còn Skip). Lần soát lại chỉ đổi bố cục khi xoay máy lúc ba nút đã hiện (B2), nên các ảnh khác giữ từ lần chạy đầu. |

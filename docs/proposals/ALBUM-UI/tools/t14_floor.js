@@ -27,8 +27,8 @@
             (br.bottom <= mr.top ? ' clear' : ' OVERLAP') + ' board ' + G.bw + 'x' + G.bh + ' of ' + G.board + ' gave way ' + (100 * G.shrink).toFixed(1) + '%' + (G.shrink > .1 ? ' (over 10%)' : '') + (parseFloat(getComputedStyle(nm).fontSize) < 17 ? ' UNDER 17' : '');
         } else s += '; play not opened';
         out.push(s); D[id].title = keep;
-        var back = document.querySelector('#p-back'); if (back && stg.dataset.screen === 'play') back.click();
-        setTimeout(one, 600);
+        if (stg.dataset.screen === 'play') { document.querySelector('#p-menu').click(); setTimeout(function () { document.querySelector('#mp-menu [data-act="home"]').click(); }, 360); }   /* Back to Home, 360 ms later: the box ignores taps for 300 ms after it opens */
+        setTimeout(one, 960);
       }, 1800);
     }, 3000);
   }
