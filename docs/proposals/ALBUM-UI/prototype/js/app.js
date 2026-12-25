@@ -482,7 +482,8 @@ function buildWall(enter, dir) {
    with its piece. In turn one painting, picked at random and never the same one twice running, lights up to its own
    true colours, as bright as a restored painting and no brighter: its shade goes over 1.8 s (a locked one's veil goes
    too, and a small lock, the draft's keyhole, shows on it, chat 23/12: not bought, dim and with a lock); it holds 2.6 s,
-   dims again over 1.1 s, and then the next one starts. Nothing is drawn outside a frame, no picture is filtered or laid
+   dims again over 1.1 s, and then the next one starts. The turn draws nothing outside a frame (the still warm pool behind
+   an open painting is older, kept in chat 26/12, and does not change), no picture is filtered or laid
    over another, and a tap does what it did. With Reduce Motion one painting stays lit, with no fades; with one painting
    left it stays lit; with none nothing is darker. Lighting starts 2.5 s after the wall comes in, at once with Reduce Motion
    (no entrance then). The Masterpiece, which shows only its ? until it is restored, has no
@@ -698,8 +699,8 @@ function geomL(need, bare) {
   /* with the board at that floor, a long name still short of room at 17 even with nothing under it gets the last of the room
      around it: the gaps on each side of the mat close from 13 to 6, and its column runs from 4 under the menu key to the
      foot of the safe area; the board does not get smaller for it (PR #205 at 2558366: review of 996fe3b, PR205F-04). PR #205
-     would then let the name go down to 14 as seen in an exempt window; the draft keeps 17 and cuts it by whole lines
-     (8065081303) */
+     would then let the name go on down to 14 as seen, in any window (accepted in chat 26/12 for windows over 35% too,
+     PR205G-01); the draft keeps 17 and cuts it by whole lines (8065081303) */
   let gapB = 13, gapA = 13, nTop = 12, nBot = 8;
   if (bare && matW > 2 * pad && bare > colL + .01) { gapB = gapA = 6; nTop = 4; nBot = 0; colL = w - trayW - gapB - gapA - matW; }
   const matX = sl + colL + gapB, matY = st + (h - matH) / 2, bw = matW - 2 * pad, bh = matH - 2 * pad;
@@ -733,7 +734,7 @@ function nameNeed(G, bare) {
    column, it takes more than three lines, or the block does not fit the column (PR 205's _LandscapeName, checked at
    4032c41 in round 18). It is set max(140, column - 40) wide, at most the column, when the name fits there at 17 with
    whole words, and the whole column otherwise. Still short at 17: the rule, the theme and the pieces go and the lines close
-   to 1.0 (bare). PR #205 would then go on down to 12; the draft stays at 17, the size as seen that the chat set as the least
+   to 1.0 (bare). PR #205 would then go on down to 14 as seen (12 until 996fe3b); the draft stays at 17, the size as seen that the chat set as the least
    (25/12, in 8052005632, item 2), and cuts the name after the lines that fit instead (an exempt window, section 21) */
 function fitNameL() {
   const b = $('#p-name'), box = $('#p-title'), col = box.clientWidth; b.classList.add('wrap'); b.style.width = ''; b.style.maxWidth = '';
@@ -930,7 +931,13 @@ const cubic = (x1, y1, x2, y2) => t => {
   return by(u);
 };
 const easeInOut = cubic(.42, 0, .58, 1);   /* Flutter's Curves.easeInOut */
-function doneMat(G) { const s = Math.min(G.dW / G.matW, G.dH / G.matH); return { s, x: G.dX + (G.dW - G.matW * s) / 2, y: G.dY + (G.dH - G.matH * s) / 2 }; }
+/* the mat of play grown to the finished painting's place; a board of 0 has no mat to grow (its paper is not drawn, section
+   21), so it opens from a point at the middle and the whole painting comes in from there, with no division by 0 (review
+   8070171911, PR208H-02; PR #205 guards the same at 2558366, vintage_layout.dart _wholeMat and the done scale) */
+function doneMat(G) {
+  const s = G.matW > 0 && G.matH > 0 ? Math.max(0, Math.min(G.dW / G.matW, G.dH / G.matH)) : 0;
+  return { s, x: G.dX + (G.dW - G.matW * s) / 2, y: G.dY + (G.dH - G.matH * s) / 2 };
+}
 function fullRects() {
   const G = P.G, pk = PK[NOW], dm = doneMat(G), s = dm.s, bo = 6 * s, bw = G.bw * s, bh = G.bh * s;
   const bx = dm.x + bo, by = dm.y + bo, c = pk.crop, ar = pk.ar, w0 = bw / (c[2] - c[0]), h0 = bh / (c[3] - c[1]);
