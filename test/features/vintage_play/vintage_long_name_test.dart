@@ -234,10 +234,10 @@ bool _storyWordsFitAt(WidgetTester tester, String name, double size) {
 /// under 21) to keep to two lines; one that needs more
 /// than two lines at 18 stays at 18. It is never drawn
 /// smaller than the story text under it. Round 15
-/// (review of 5262fa3, PR205C-03; chat, 25 Dec 2026,
-/// 12:19 PM: "Theo hết gợi ý", issue #2 8052005632,
-/// item 4; at every text size, 2:42 PM: "Ok e", issue
-/// #2 8055136060, answer 1): only where a word
+/// (review of 5262fa3, PR205C-03; issue #2 8052005632,
+/// item 4; at every text size, 8055136060, answer 1:
+/// the user's answers in the main chat, 25 Dec 2026,
+/// 12:19 and 2:42 PM): only where a word
 /// would be broken at 18 is it smaller, down to the
 /// story as drawn.
 void _expectStoryNameSize(WidgetTester tester, String name) {
@@ -1810,9 +1810,9 @@ void main() {
       return _fontSize(tester, _storyTitle);
     }
 
-    // Round 15 (review of 5262fa3, point F; chat, 25
-    // Dec 2026, 12:19 PM: "Theo hết gợi ý", issue #2
-    // 8052005632, item 5): a long name
+    // Round 15 (review of 5262fa3, point F; issue #2
+    // 8052005632, item 5, the user's answer in the main
+    // chat, 25 Dec 2026, 12:19 PM): a long name
     // is one that does not fit two lines at 21, on every
     // panel; until then a panel under 300 tall kept the
     // name to one line.
@@ -2175,8 +2175,11 @@ void main() {
 
     // The case the record names (issue #2, 8052178511;
     // review of 4032c41, D-03): on the A23 on its side,
-    // space_1_16 keeps the long size, 21, because the line
-    // may break after its dash.
+    // space_1_16 stays at 21. It is whole on three lines
+    // there at 21 with or without the break at its dash
+    // (review of 586b21e, PR205E-10), so this case holds
+    // the size, not the break; the break itself is held
+    // by the cases above.
     testWidgets('VLN-16 A23 on its side: "The Celestial Globe\u2014Southern '
         'Hemisphere" stays at 21, whole', (tester) async {
       const name = 'The Celestial Globe\u2014Southern Hemisphere';
@@ -2193,96 +2196,354 @@ void main() {
   // with "..." upright and under 17 on its side in a
   // few very small windows, with the board already as
   // small as it may be. There the theme line goes and
-  // the gaps close up (chat, 25 Dec 2026, 12:19 PM:
-  // "Theo hết gợi ý", issue #2 8052005632, item 2).
-  // The review of 4032c41 (D-01; chat, 25 Dec 2026,
-  // 2:42 PM: "Ok e" to "the name whole, unless the window
-  // is so small that the board cannot be played"; issue
-  // #2 8055136060, answer 3) found
-  // the A23's lower half cut two names; the labels under
-  // Preview and Hint now make way there. A window whose
-  // board, with no name at all, is under [unplayable] is
-  // spared, as measured (17.12): at three by three, each
-  // cell would be under half the smallest touch target.
-  // The number is the PR's own; the chat gave none.
+  // the gaps close up (issue #2 8052005632, item 2).
+  // The review of 4032c41 (D-01) found the A23's lower
+  // half cut two names; the labels under Preview and
+  // Hint make way there (issue #2 8055136060, answer 3:
+  // the name whole, unless the board cannot be played).
+  // The review of 586b21e (PR205E-01, 02) found it still
+  // cut a little lower and with bold text: there the
+  // name takes the place kept clear on its right, and an
+  // empty mat gives its room too.
+  //
+  // One constant decides which windows may show a name
+  // short (cut, or reading under 17): those whose board,
+  // with no name at all and at text size 1, is under
+  // [unplayable], 72 dp (at three by three each cell
+  // under half the smallest touch target). The user kept
+  // that line for every window in the main chat (25 Dec
+  // 2026, 5:40 PM; issue #2 8058922266, answer 1). The
+  // A23's upright lower half is never spared (the same,
+  // answer 3: every name whole there).
+  //
+  // [measured] holds, as measured at this head, for each
+  // window and each variant in [variants]: names cut,
+  // names reading under 17, names whose labels under
+  // Preview and Hint went, names whose theme line went.
+  // A window not listed: none of the four. No window may
+  // lose more than measured, and only a window under the
+  // line may show a name short; with another number
+  // here, a window the new line no longer spares fails
+  // until its names are given room.
   const unplayable = 1.5 * VintageLayout.touchFloor;
-  // The labels go only where they had to, as measured:
-  // two of Hokusai's names on these two windows, and on
-  // no other window that is not spared.
-  const labelsMayGo = <String, int>{
-    'A23 split 384x428 nav': 2,
-    'split 390x422 nav': 2,
+  const variants = <(double, bool)>[
+    (0.85, false),
+    (1, false),
+    (1.35, false),
+    (2, false),
+    (1, true),
+  ];
+  const measured = <String, List<(int, int, int, int)>>{
+    '533x320 bars': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+    ],
+    '568x320 bars': [
+      (0, 0, 0, 1),
+      (0, 0, 0, 1),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+    ],
+    'A23 split 384x428': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 2, 2),
+    ],
+    'A23 split 384x428 bar': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 2),
+    ],
+    'A23 split 384x428 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 16),
+      (0, 0, 2, 16),
+      (0, 0, 2, 3),
+    ],
+    'A23 split 384x423 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 3),
+    ],
+    'A23 split 384x411 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+    ],
+    'A23 split 384x402 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 3, 16),
+      (0, 0, 3, 16),
+      (0, 0, 2, 3),
+    ],
+    'A23 split 384x412': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 2),
+    ],
+    'A23 split 384x412 bar': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+    ],
+    'A23 split 424x384 bars': [
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 27),
+      (0, 0, 0, 31),
+    ],
+    'A23 split 400x384 bar': [
+      (0, 0, 0, 34),
+      (0, 0, 0, 34),
+      (0, 0, 0, 34),
+      (0, 0, 0, 34),
+      (0, 1, 0, 45),
+    ],
+    'A23 split 392x360': [
+      (0, 0, 0, 43),
+      (0, 0, 0, 43),
+      (0, 0, 0, 43),
+      (0, 0, 0, 43),
+      (0, 2, 0, 55),
+    ],
+    'split 390x422 bar': [
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 3),
+    ],
+    'split 390x422 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+    ],
+    'split 393x426 bar': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 1, 3),
+    ],
+    'split 393x426 nav': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 1, 3),
+    ],
+    'split 393x426 nav48': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 0, 3),
+      (0, 0, 0, 3),
+      (0, 0, 2, 3),
+    ],
+    'split 412x457 bar': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+    ],
+    'split 412x457 nav': [
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 2),
+      (0, 0, 0, 3),
+    ],
+    'split 457x412 bars': [
+      (0, 0, 0, 14),
+      (0, 0, 0, 14),
+      (0, 0, 0, 14),
+      (0, 0, 0, 14),
+      (0, 0, 0, 17),
+    ],
+    'split 433x412 bar': [
+      (0, 0, 0, 19),
+      (0, 0, 0, 19),
+      (0, 0, 0, 21),
+      (0, 0, 0, 21),
+      (0, 0, 0, 27),
+    ],
+    'split 426x393 bars': [
+      (0, 0, 0, 25),
+      (0, 0, 0, 25),
+      (0, 0, 0, 25),
+      (0, 0, 0, 25),
+      (0, 0, 0, 31),
+    ],
+    'split 360x400 bar': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 4),
+    ],
+    'split 360x400 nav': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 24),
+      (0, 0, 2, 24),
+      (0, 0, 2, 4),
+    ],
+    'split 360x390 bar': [
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 3),
+      (0, 0, 2, 4),
+    ],
+    'split 360x390 nav': [
+      (2, 0, 2, 24),
+      (2, 0, 2, 24),
+      (2, 0, 3, 24),
+      (2, 0, 3, 24),
+      (2, 0, 2, 27),
+    ],
+    '360x380 nav': [
+      (2, 0, 3, 24),
+      (2, 0, 3, 24),
+      (2, 0, 3, 66),
+      (2, 0, 3, 66),
+      (2, 0, 4, 27),
+    ],
+    '384x400 nav': [
+      (1, 0, 2, 3),
+      (1, 0, 2, 16),
+      (1, 0, 3, 16),
+      (1, 0, 3, 16),
+      (2, 0, 2, 21),
+    ],
+    'split 400x360 bars': [
+      (0, 1, 0, 34),
+      (0, 1, 0, 34),
+      (0, 1, 0, 34),
+      (0, 1, 0, 34),
+      (0, 2, 0, 45),
+    ],
+    'split 376x360 bar': [
+      (0, 2, 0, 64),
+      (0, 2, 0, 64),
+      (2, 2, 0, 64),
+      (2, 2, 0, 64),
+      (0, 2, 0, 77),
+    ],
+    '384x380 bar': [
+      (0, 2, 0, 50),
+      (0, 2, 0, 50),
+      (0, 2, 0, 51),
+      (0, 2, 0, 51),
+      (0, 2, 0, 66),
+    ],
   };
-  group('VLN-17 the smallest windows: no name cut, none reading under 17', () {
-    for (final (device, spared) in <(Device, bool)>[
-      (const Device('320x533', Size(320, 533)), false),
-      (
-        const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
-        false,
+  group('VLN-17 the smallest windows: every name whole and reading as 17 '
+      'or more, except where the board cannot be played', () {
+    for (final device in <Device>[
+      const Device('320x533', Size(320, 533)),
+      const Device('320x568 bars', Size(320, 568), top: 24, bottom: 48),
+      const Device('320x569 bars', Size(320, 569), top: 24, bottom: 48),
+      const Device('533x320 bars', Size(533, 320), top: 24, left: 48),
+      const Device('568x320 bars', Size(568, 320), top: 24, left: 48),
+      // The A23 itself, and split in two: upright (top
+      // half, with and without its status bar; the lower
+      // half over the navigation bar, at the heights its
+      // split may have, which no one has measured on the
+      // phone yet) and on its side.
+      a23Portrait,
+      _a23Bars,
+      a23Landscape,
+      const Device('A23 split 384x428', Size(384, 428)),
+      const Device('A23 split 384x428 bar', Size(384, 428), top: 27),
+      const Device('A23 split 384x428 nav', Size(384, 428), bottom: 48),
+      const Device('A23 split 384x423 nav', Size(384, 423), bottom: 48),
+      const Device('A23 split 384x411 nav', Size(384, 411), bottom: 48),
+      const Device('A23 split 384x402 nav', Size(384, 402), bottom: 48),
+      const Device('A23 split 384x412', Size(384, 412)),
+      const Device('A23 split 384x412 bar', Size(384, 412), top: 27),
+      const Device(
+        'A23 split 424x384 bars',
+        Size(424, 384),
+        top: 24,
+        bottom: 16,
       ),
-      (
-        const Device('320x569 bars', Size(320, 569), top: 24, bottom: 48),
-        false,
-      ),
-      (const Device('533x320 bars', Size(533, 320), top: 24, left: 48), false),
-      (const Device('568x320 bars', Size(568, 320), top: 24, left: 48), false),
-      // The A23 split in two, upright (top half, with
-      // and without its status bar; the lower half, over
-      // the navigation bar) and on its side.
-      (const Device('A23 split 384x428', Size(384, 428)), false),
-      (const Device('A23 split 384x428 bar', Size(384, 428), top: 27), false),
-      (
-        const Device('A23 split 384x428 nav', Size(384, 428), bottom: 48),
-        false,
-      ),
-      (
-        const Device(
-          'A23 split 424x384 bars',
-          Size(424, 384),
-          top: 24,
-          bottom: 16,
-        ),
-        false,
-      ),
-      (const Device('A23 split 400x384 bar', Size(400, 384), top: 24), false),
-      (const Device('A23 split 392x360', Size(392, 360)), false),
+      const Device('A23 split 400x384 bar', Size(400, 384), top: 24),
+      const Device('A23 split 392x360', Size(392, 360)),
       // Other phones split in two, upright and on their
       // side.
-      (const Device('split 390x422 bar', Size(390, 422), top: 24), false),
-      (const Device('split 390x422 nav', Size(390, 422), bottom: 34), false),
-      (const Device('split 393x426 bar', Size(393, 426), top: 24), false),
-      (const Device('split 393x426 nav', Size(393, 426), bottom: 24), false),
-      (const Device('split 412x457 bar', Size(412, 457), top: 24), false),
-      (const Device('split 412x457 nav', Size(412, 457), bottom: 48), false),
-      (
-        const Device('split 457x412 bars', Size(457, 412), top: 24, bottom: 16),
-        false,
-      ),
-      (const Device('split 433x412 bar', Size(433, 412), top: 24), false),
-      (
-        const Device('split 426x393 bars', Size(426, 393), top: 24, bottom: 16),
-        false,
-      ),
-      // 360 x 800 and 360 x 780 split in two, and one
-      // window of the PR's own: spared.
-      (const Device('split 360x400 bar', Size(360, 400), top: 24), true),
-      (const Device('split 360x400 nav', Size(360, 400), bottom: 48), true),
-      (const Device('split 360x390 bar', Size(360, 390), top: 24), true),
-      (const Device('split 360x390 nav', Size(360, 390), bottom: 48), true),
-      (
-        const Device('split 400x360 bars', Size(400, 360), top: 24, bottom: 16),
-        true,
-      ),
-      (const Device('split 376x360 bar', Size(376, 360), top: 24), true),
-      (const Device('384x380 bar', Size(384, 380), top: 27), true),
+      const Device('split 390x422 bar', Size(390, 422), top: 24),
+      const Device('split 390x422 nav', Size(390, 422), bottom: 34),
+      const Device('split 393x426 bar', Size(393, 426), top: 24),
+      const Device('split 393x426 nav', Size(393, 426), bottom: 24),
+      const Device('split 393x426 nav48', Size(393, 426), bottom: 48),
+      const Device('split 412x457 bar', Size(412, 457), top: 24),
+      const Device('split 412x457 nav', Size(412, 457), bottom: 48),
+      const Device('split 457x412 bars', Size(457, 412), top: 24, bottom: 16),
+      const Device('split 433x412 bar', Size(433, 412), top: 24),
+      const Device('split 426x393 bars', Size(426, 393), top: 24, bottom: 16),
+      // Windows whose board cannot be played: 360 x 800
+      // and 360 x 780 split in two, and smaller ones.
+      const Device('split 360x400 bar', Size(360, 400), top: 24),
+      const Device('split 360x400 nav', Size(360, 400), bottom: 48),
+      const Device('split 360x390 bar', Size(360, 390), top: 24),
+      const Device('split 360x390 nav', Size(360, 390), bottom: 48),
+      const Device('360x380 nav', Size(360, 380), bottom: 48),
+      const Device('384x400 nav', Size(384, 400), bottom: 48),
+      const Device('split 400x360 bars', Size(400, 360), top: 24, bottom: 16),
+      const Device('split 376x360 bar', Size(376, 360), top: 24),
+      const Device('384x380 bar', Size(384, 380), top: 27),
     ]) {
-      for (final scale in const <double>[1, 1.35, 2]) {
-        testWidgets('VLN-17 ${device.name} at text size $scale: every name '
-            'whole and reading as 17 or more${spared ? ', or the board '
-                      'cannot be played' : ''}; the board at four tenths at '
-            'least', (tester) async {
+      for (final (index, (scale, bold)) in variants.indexed) {
+        final (cutMost, underMost, labelsMost, themeMost) =
+            measured[device.name]?[index] ?? (0, 0, 0, 0);
+        final spared = cutMost + underMost > 0;
+        testWidgets('VLN-17 ${device.name} at text size $scale'
+            '${bold ? ', bold text' : ''}: '
+            '${spared ? 'the board cannot be played: at most $cutMost cut, '
+                      '$underMost under 17' : 'every name whole and reading '
+                      'as 17 or more'}; labels and theme lines no more than '
+            'measured; the board at four tenths at least', (tester) async {
           final full = _boardWithoutName(device, scale: scale);
+          if (spared) {
+            expect(
+              _boardWithoutName(device),
+              lessThan(unplayable),
+              reason: 'spared only under the line',
+            );
+            expect(
+              device.name.startsWith('A23') &&
+                  device.name.contains('nav') &&
+                  !device.landscape,
+              isFalse,
+              reason: 'the A23\'s lower half is never spared',
+            );
+          }
+          var cut = 0;
+          var under = 0;
           var labelsGone = 0;
+          var themeGone = 0;
           // As the layout chooses: by the window, not by
           // its safe area (review of 4032c41, D-01).
           final landscape = device.landscape;
@@ -2295,6 +2556,7 @@ void main() {
               device: device,
               asset: _named(name),
               textScale: scale,
+              boldText: bold,
             );
             expect(find.byKey(key), findsOneWidget, reason: '$name: shown');
             // Where the line under the name stays, it is the
@@ -2303,19 +2565,21 @@ void main() {
                 find.textContaining(' pieces').evaluate().isNotEmpty) {
               expect(find.text('9 pieces'), findsOneWidget, reason: name);
             }
+            if (find
+                .textContaining(landscape ? ' pieces' : 'PIECES')
+                .evaluate()
+                .isEmpty) {
+              themeGone++;
+            }
             final paragraph = _paragraph(tester, key);
             final drawn = paragraph.textScaler.scale(
               paragraph.text.style!.fontSize!,
             );
-            final whole = _whole(tester, key);
-            if (spared && (drawn < 17 - 0.05 || !whole)) {
-              expect(full, lessThan(unplayable), reason: '$name: spared');
-            } else {
-              expect(drawn, greaterThanOrEqualTo(17 - 0.05), reason: name);
-              expect(whole, isTrue, reason: '$name: whole');
-            }
+            if (drawn < 17 - 0.05) under++;
+            if (!_whole(tester, key)) cut++;
+            final layout = liveLayout(tester);
             expect(
-              liveLayout(tester).boardRect.width,
+              layout.boardRect.width,
               greaterThanOrEqualTo(full * _floor - 0.5),
               reason: '$name: board',
             );
@@ -2331,17 +2595,26 @@ void main() {
                 greaterThan(device.size.height / 2),
                 reason: '$name: the screen drawn',
               );
+              // Upright, the badge keeps clear of the tray
+              // (review of 586b21e, PR205E-11).
+              if (!landscape) {
+                expect(
+                  layout.trayRect.top -
+                      (layout.badgeCenter.dy + VintageLayout.badgeDiameter / 2),
+                  greaterThanOrEqualTo(
+                    VintageLayout.portraitBadgeTrayGap - 0.01,
+                  ),
+                  reason: '$name: badge and tray',
+                );
+              }
             }
             expect(tester.takeException(), isNull, reason: name);
             await leaveScreen(tester);
           }
-          if (!spared) {
-            expect(
-              labelsGone,
-              lessThanOrEqualTo(labelsMayGo[device.name] ?? 0),
-              reason: 'names whose labels went',
-            );
-          }
+          expect(cut, lessThanOrEqualTo(cutMost), reason: 'names cut');
+          expect(under, lessThanOrEqualTo(underMost), reason: 'under 17');
+          expect(labelsGone, lessThanOrEqualTo(labelsMost), reason: 'labels');
+          expect(themeGone, lessThanOrEqualTo(themeMost), reason: 'themes');
         });
       }
     }
@@ -2350,7 +2623,7 @@ void main() {
     // always stays: the last resort is for the smallest
     // windows only.
     for (final device in <Device>[a23Portrait, _a23Bars, a23Landscape]) {
-      for (final scale in const <double>[1, 1.35]) {
+      for (final scale in const <double>[0.85, 1, 1.35]) {
         testWidgets('VLN-17 ${device.name} at text size $scale: every name '
             'keeps its theme line and the labels under Preview and Hint', (
           tester,
@@ -2467,9 +2740,9 @@ void main() {
     }
   });
 
-  // The review of 5262fa3 (PR205C-03; chat, 25 Dec
-  // 2026, 12:19 PM: "Theo hết gợi ý", issue #2
-  // 8052005632, item 4): in the story
+  // The review of 5262fa3 (PR205C-03; issue #2
+  // 8052005632, item 4, the user's answer in the main
+  // chat, 25 Dec 2026, 12:19 PM): in the story
   // panel the name followed the system text size only
   // up to 1.35, the story all the way, so at 2.0 every
   // name was drawn at the story's size. Now it follows
@@ -2558,19 +2831,27 @@ void main() {
 
   // The review of 4032c41 (D-02) found the story panel's
   // name drawn at 16 to 17 on small screens on their
-  // side. The chat kept it (25 Dec 2026, 2:42 PM: "Ok e"
-  // to "the name goes under 18 only where a word would
-  // break, never under the story text, at every text
-  // size"; issue #2 8055136060, answer 1): here every
-  // name is held to that, one by one.
+  // side. The user kept it (issue #2 8055136060, answer
+  // 1: under 18 only where a word would break, never
+  // under the story text, at every text size; the
+  // user's answer in the main chat, 25 Dec 2026, 2:42
+  // PM): here every name is held to that, one by one.
   group('VLN-20 the story panel on small screens on their side, every text '
       'size: under 18 only for a word that would break', () {
+    // As measured at 586b21e, names under 18 at the
+    // three text sizes.
+    const underMost = <String, List<int>>{
+      '568x320': [15, 40, 97],
+      '533x320 bars': [40, 88, 120],
+      '640x360': [0, 19, 71],
+    };
     for (final device in <Device>[
       const Device('568x320', Size(568, 320)),
       const Device('533x320 bars', Size(533, 320), top: 24, left: 48),
       const Device('640x360', Size(640, 360)),
     ]) {
-      for (final scale in const <double>[1, 1.35, 2]) {
+      for (final (index, scale) in const <double>[1, 1.35, 2].indexed) {
+        final most = underMost[device.name]![index];
         testWidgets('VLN-20 ${device.name} at text size $scale: a name under '
             '18 only where a word of it is too wide at 18, then as large as '
             'its words allow, never under the story; every name whole', (
@@ -2604,10 +2885,51 @@ void main() {
             expect(tester.takeException(), isNull, reason: name);
             await leaveScreen(tester);
           }
-          // How many go under 18 (568 x 320: 15, 40, 97 at
-          // the three text sizes) is recorded in 17.12; the
-          // rule above, not the count, is what holds.
-          expect(under, lessThan(_allNames().length + 1));
+          // Not more than measured at 586b21e (doc 17.12):
+          // the rule above decides each name; this holds
+          // the count against a rule that quietly lets
+          // more go.
+          expect(under, lessThanOrEqualTo(most), reason: 'names under 18');
+        });
+      }
+    }
+  });
+
+  // A system text size below 1 still shows every name at
+  // 17 or more as seen (the user's answer in the main
+  // chat, 25 Dec 2026, 5:40 PM; issue #2 8058922266,
+  // answer 4; review of 586b21e, PR205E-05: at 0.85 a
+  // name read 14.45).
+  group('VLN-21 system text below 1: every name reads as 17 or more', () {
+    for (final device in <Device>[
+      mockPortrait,
+      mockLandscape,
+      barsPortrait,
+      barsLandscape,
+      tabletPortrait,
+      tabletLandscape,
+    ]) {
+      for (final scale in const <double>[0.85, 0.9]) {
+        testWidgets('VLN-21 ${device.name} at text size $scale: every name '
+            'whole, as 17 or more', (tester) async {
+          final key = device.landscape
+              ? _landscapeName
+              : const ValueKey<String>('vintage-portrait-name');
+          for (final name in _allNames()) {
+            await pumpVintage(
+              tester,
+              device: device,
+              asset: _named(name),
+              textScale: scale,
+            );
+            final paragraph = _paragraph(tester, key);
+            final drawn = paragraph.textScaler.scale(
+              paragraph.text.style!.fontSize!,
+            );
+            expect(drawn, greaterThanOrEqualTo(17 - 0.05), reason: name);
+            expect(_whole(tester, key), isTrue, reason: name);
+            await leaveScreen(tester);
+          }
         });
       }
     }

@@ -2398,10 +2398,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         : _menuConfirm
         ? 'Start this puzzle again?'
         : 'Menu';
-    // Upright the box hangs under Restart, against the
-    // right edge. On its side it stands to the right of
-    // the two buttons, from the top: under Restart it
-    // would run off a short screen.
+    // The box opens from the menu key, top left: upright
+    // it hangs under the key, against the left edge; on
+    // its side it stands to the right of the key, from
+    // the top, so that it does not run off a short
+    // screen.
     final key = layout.backRect;
     final top = layout.landscape ? layout.safeRect.top : key.bottom + 4;
     // The Settings are wider than the question, as in
@@ -2719,12 +2720,12 @@ class _BackgroundPainter extends CustomPainter {
 /// the number of pieces.
 ///
 /// The name starts at 25. A long name wraps; it only
-/// shrinks (not under 17) when a word is too wide or
-/// it needs more than three lines. When the column is
-/// too short for it at 17, it shrinks to its least
-/// size ([_nameLeast]: 17, or at a large text size
-/// what reads as 17, 12.6 at 1.35), the board having
-/// given way first. With the board as small as it may
+/// shrinks (not under what reads as 17) when a word is
+/// too wide or it needs more than three lines. When the
+/// column is too short for it at 17, it shrinks to its
+/// least size ([_nameLeast]: what reads as 17 at every
+/// text size, 12.6 at 1.35, 20 at 0.85), the board
+/// having given way first. With the board as small as it may
 /// be, the rule, theme and pieces under the name go
 /// and the name takes the whole column; a word too
 /// wide for it breaks inside itself rather than the
@@ -2740,10 +2741,14 @@ class _BackgroundPainter extends CustomPainter {
 /// So at a large text size such a name does not grow
 /// with the phone's text size, against the rule that
 /// text does; a short name with room to spare still
-/// does. The story panel keeps 17 times the text size.
+/// does. At a text size below 1 it is larger than 17,
+/// so that it still reads as 17 (20 at 0.85; review of
+/// 586b21e, PR205E-05; issue #2 8058922266, answer 4:
+/// the user's answer in the main chat, 25 Dec 2026,
+/// 5:40 PM). The story panel keeps its own rule.
 double _nameLeast(TextScaler scaler) {
   final drawn = scaler.scale(17);
-  return drawn > 17 ? 17 * 17 / drawn : 17;
+  return drawn <= 0 ? 17 : 17 * 17 / drawn;
 }
 
 class _LandscapeName extends StatelessWidget {
@@ -2908,7 +2913,9 @@ class _LandscapeName extends StatelessWidget {
         // column's room left unused (review of 5bc1fc4,
         // PR205B-05).
         final least = _nameLeast(scaler);
-        final atPreferred = measureAt(17, preferred, wholeWords: true);
+        // At a text size below 1 the least size is over 17.
+        final top = max(17.0, least);
+        final atPreferred = measureAt(top, preferred, wholeWords: true);
         final width = atPreferred.wordsFit && atPreferred.height <= room
             ? preferred
             : column;
@@ -2920,8 +2927,8 @@ class _LandscapeName extends StatelessWidget {
         ) {
           var size = 25.0;
           var m = measure(size);
-          while ((!m.wordsFit || m.lines > 3) && size > 17) {
-            size -= 1;
+          while ((!m.wordsFit || m.lines > 3) && size > top + 0.001) {
+            size = max(top, size - 1);
             m = measure(size);
           }
           // Smaller, to fit the room, down to its least
@@ -2938,15 +2945,16 @@ class _LandscapeName extends StatelessWidget {
         // name still short of room at its least size, the
         // rule, theme and pieces under it go, and the name
         // takes the whole column (review of 5262fa3,
-        // PR205C-01; chat, 25 Dec 2026, 12:19 PM: "Theo
-        // hết gợi ý", recorded on issue #2 in 8052005632,
-        // item 2, option (a)). A word still too wide for the
+        // PR205C-01; issue #2 8052005632, item 2, option
+        // (a): the user's answer in the main chat, 25 Dec
+        // 2026, 12:19 PM). A word still too wide for the
         // column at the least size then breaks inside
-        // itself: the name never reads under 17 and is
-        // never cut (in a split window the column can be
+        // itself: the name does not read under 17 and is
+        // not cut (in a split window the column can be
         // under 100 wide, the board being as small as it
         // may be). Only a name too tall even so gets
-        // smaller still.
+        // smaller still: that happens only where the
+        // board cannot be played (doc 17.13, VLN-17).
         if (m.height > room || !m.wordsFit) {
           bare = true;
           (:size, :m) = fitIn(constraints.maxHeight);
@@ -3073,11 +3081,10 @@ class _PortraitName extends StatelessWidget {
   static List<double> _sizesFor(TextScaler scaler) {
     final least = _nameLeast(scaler);
     return <double>[
-      21,
-      19,
-      17,
+      for (final size in const <double>[21, 19, 17])
+        if (size > least + 0.01) size,
       for (var size = 15.0; size > least + 0.01; size -= 2) size,
-      if (least < 17 - 0.01) least,
+      least,
     ];
   }
 
@@ -3279,9 +3286,9 @@ class _PortraitName extends StatelessWidget {
         // small as it may be: the theme line goes, and so
         // does the room kept above and below, so that the
         // whole name shows (review of 5262fa3, PR205C-01;
-        // chat, 25 Dec 2026, 12:19 PM: "Theo hết gợi ý",
-        // recorded on issue #2 in 8052005632, item 2,
-        // option (a)). Still short even so, the labels
+        // issue #2 8052005632, item 2, option (a): the
+        // user's answer in the main chat, 25 Dec 2026,
+        // 12:19 PM). Still short even so, the labels
         // under Preview and Hint go too (see
         // [vintageLayoutFor]'s portraitNameBareLeast).
         var bare = false;

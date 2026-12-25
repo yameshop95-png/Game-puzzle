@@ -404,6 +404,7 @@ Future<void> pumpVintage(
   ProgressDao? dao,
   SoundService? sound,
   double textScale = 1,
+  bool boldText = false,
   bool reduceMotion = false,
   bool accessibleNavigation = false,
   Duration Function()? clock,
@@ -437,6 +438,7 @@ Future<void> pumpVintage(
         dao: dao,
         sound: sound,
         textScale: textScale,
+        boldText: boldText,
         reduceMotion: reduceMotion,
         accessibleNavigation: accessibleNavigation,
         clock: clock,
@@ -467,6 +469,7 @@ Widget _vintageApp({
   required ProgressDao? dao,
   required SoundService? sound,
   required double textScale,
+  required bool boldText,
   required bool reduceMotion,
   required bool accessibleNavigation,
   required Duration Function()? clock,
@@ -493,6 +496,9 @@ Widget _vintageApp({
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(
           textScaler: TextScaler.linear(textScale),
+          // False leaves the phone's own setting, so that
+          // a test that sets bold text there still has it.
+          boldText: boldText || MediaQuery.of(context).boldText,
           disableAnimations: reduceMotion,
           accessibleNavigation: accessibleNavigation,
         ),

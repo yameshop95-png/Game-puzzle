@@ -63,6 +63,11 @@ class VintageLayout {
   /// The smallest touch target anywhere on the screen.
   static const double touchFloor = 48;
 
+  /// Upright, where the labels under Preview and Hint
+  /// make way for the name: the room between the count
+  /// badge and the tray (19 with the labels).
+  static const double portraitBadgeTrayGap = 6;
+
   /// Padding of the paper mat around the board.
   static const double matPadding = 6;
 
@@ -392,10 +397,11 @@ class VintageLayout {
 /// lines closed up. Upright, with the board as small as
 /// it may be and the theme line gone, a name still
 /// short of room takes the labels' room under Preview
-/// and Hint too (review of 4032c41, D-01; chat, 25 Dec
-/// 2026, 2:42 PM: "Ok e", issue #2 8055136060, answer
-/// 3: the name whole in a split window, unless the
-/// board cannot be played).
+/// and Hint too (review of 4032c41, D-01; issue #2
+/// 8055136060, answer 3: the name whole in a split
+/// window, unless the board cannot be played; the
+/// user's answer in the main chat, 25 Dec 2026, 2:42
+/// PM).
 VintageLayout vintageLayoutFor({
   required Size size,
   required int gridSize,
@@ -465,15 +471,18 @@ Size _wholeMat(double boardWidth, double boardHeight, double? wholeAspect) {
 /// The most the board may give way for the painting's
 /// name: six tenths of its width (landscape) or of its
 /// side (portrait), so that it keeps at least four
-/// tenths of its size and stays playable. The chat
-/// first set a tenth (answer 2 to the review of
-/// 435577e), then let the board give more ("Ok cho nhỏ
-/// hơn 10% đi", 24 Dec 2026); six tenths is the build's
-/// own floor, enough for every name on the A23 at every
-/// text size. A name that would need more (a small
-/// phone at a large text size) keeps the board at this
-/// and is set smaller than 17 on its side, or cut at
-/// its end upright.
+/// tenths of its size. The chat first set a tenth
+/// (answer 2 to the review of 435577e), then let the
+/// board give more ("Ok cho nhỏ hơn 10% đi", 24 Dec
+/// 2026); the floor of four tenths, by side, is
+/// recorded on issue #2 in 8050884949 and 8051139448. A
+/// name still short of room with the board at this
+/// floor first loses the lines under it and the room
+/// around it, then, upright, the labels under Preview
+/// and Hint, the place kept clear on its right and, with
+/// no board left, the empty mat (see [vintageLayoutFor]);
+/// only in a window whose board cannot be played is a
+/// name left cut or under 17 (tests VLN-17, doc 17.13).
 const double nameBoardGive = 0.60;
 
 /// The largest board of [aspect] (width over height)
@@ -815,7 +824,12 @@ VintageLayout _portrait(
     0,
   );
   const minGap = VintageLayout.portraitNameGap;
-  final nameWidth = _atLeast(w - 88, 0);
+  var nameWidth = _atLeast(w - 88, 0);
+  // The right side of the name, kept clear so that the
+  // name stays centred between the menu key and where
+  // Restart was: given to the name as the very last
+  // resort (see below).
+  var nameRightInset = 44.0;
   // A wide board of the painting's own shape is as wide
   // as the square may be and less tall: what it leaves
   // above and below is the name's room too, so the name
@@ -860,8 +874,12 @@ VintageLayout _portrait(
   // With the board at that floor and the name still
   // short of room, the gaps close up (see
   // [VintageLayout.portraitNameGapTight]).
+  // Run with the board already at nothing as well (a
+  // split window's lower half: review of 586b21e,
+  // PR205E-01), so that the gaps close up and the labels
+  // make way there too.
   var tight = false;
-  if (portraitNameLeast != null && boardSide > 0) {
+  if (portraitNameLeast != null) {
     final least = portraitNameLeast(nameWidth);
     final floor = (boardSide * (1 - nameBoardGive)).ceilToDouble();
     while (boardSide > floor && least > nameAreaFor(boardSide) + 0.01) {
@@ -875,27 +893,50 @@ VintageLayout _portrait(
   // D-01; the two keys keep their names for a screen
   // reader). The board keeps its size.
   if (tight && portraitNameBareLeast != null) {
+    // With no board left, its mat and the two gaps
+    // around it go too (see [matSide] below).
+    final matAndGaps = boardSide > 0
+        ? 2 * VintageLayout.matPadding + 2 * VintageLayout.portraitNameGapTight
+        : 0.0;
     double tightArea(double controls) =>
         topBar +
         _atLeast(
           h -
               topBar -
               boardSide -
-              2 * VintageLayout.matPadding -
               controls -
               8 -
               trayHeight +
               wideSlack(boardSide) -
-              2 * VintageLayout.portraitNameGapTight,
+              matAndGaps,
           0,
         );
     if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
       labelHeight = 0;
-      controlsHeight = 8 + 48;
+      // The count badge stands lower than the two keys:
+      // keep it clear of the tray (review of 586b21e,
+      // PR205E-11).
+      controlsHeight =
+          VintageLayout.badgeDiameter - 8 + VintageLayout.portraitBadgeTrayGap;
+      // Still short, the name takes the place on the
+      // right that is kept clear for it to stay centred
+      // (review of 586b21e, PR205E-01 and 02: the A23's
+      // lower half a little lower, or with bold text).
+      if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
+        nameRightInset = 4;
+        nameWidth = _atLeast(w - 44 - nameRightInset, 0);
+      }
     }
   }
-  final gap = tight ? VintageLayout.portraitNameGapTight : minGap;
-  final matSide = boardSide + 2 * VintageLayout.matPadding;
+  // Closed up with no board left at all (a split
+  // window's lower half: review of 586b21e, PR205E-01),
+  // the empty mat and the gaps around it give their
+  // room to the name as well: there is nothing to play.
+  final matGone = tight && boardSide <= 0;
+  final gap = matGone
+      ? 0.0
+      : (tight ? VintageLayout.portraitNameGapTight : minGap);
+  final matSide = matGone ? 0.0 : boardSide + 2 * VintageLayout.matPadding;
   // What is left over is shared by the two gaps above
   // and below the mat (a wide board's own height: see
   // [wideSlack]).
@@ -967,7 +1008,9 @@ VintageLayout _portrait(
     matWidth,
     matHeight,
   );
-  final boardRect = matRect.deflate(VintageLayout.matPadding);
+  final boardRect = matGone
+      ? Rect.fromLTWH(matRect.center.dx, matRect.center.dy, 0, 0)
+      : matRect.deflate(VintageLayout.matPadding);
 
   // The menu key top left. Top right, where Restart
   // was until round 13, nothing is drawn; that place
@@ -978,7 +1021,7 @@ VintageLayout _portrait(
   final titleRect = Rect.fromLTRB(
     safe.left + 44,
     nameTop,
-    safe.right - 44,
+    safe.right - nameRightInset,
     nameBottom,
   );
 
@@ -1035,8 +1078,8 @@ VintageLayout _portrait(
   );
   final doneTop = safe.top;
   final whole = _wholeMat(
-    matWidth - 2 * VintageLayout.matPadding,
-    matHeight - 2 * VintageLayout.matPadding,
+    _atLeast(matWidth - 2 * VintageLayout.matPadding, 0),
+    _atLeast(matHeight - 2 * VintageLayout.matPadding, 0),
     wholeAspect,
   );
   final scale = whole.width <= 0 || whole.height <= 0
