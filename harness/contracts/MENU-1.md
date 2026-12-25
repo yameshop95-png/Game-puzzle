@@ -14,6 +14,8 @@ Nguồn quyết định: tài liệu cổng MENU §0/§0A/§0B (bản trên nhá
 `queue-sound1-erratum-placement-feedback.md`, quét review đối thủ tại
 `competitor-settings-review-scan-2026-12-16.md`.
 
+> **ERRATUM §3 (VINTAGE) 25/12/2026 — MENU TRONG VÁN CỦA MÀN CHƠI VINTAGE KHÔNG CÒN "NGOÀI PHẠM VI" — chờ Opus soát + comment §0 của chính Paul trên head cuối.** §3 của contract này ghi "Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở bước này" — câu đó nay chỉ áp cho **màn chơi cũ** và phạm vi gốc của MENU-1. Màn chơi vintage (PR #205) có menu trong ván riêng, định nghĩa duy nhất ở **erratum PLAY-1 §2.20 (VINTAGE) cùng ngày** trong `harness/contracts/PLAY-1.md`: thanh trên một nút menu 3 gạch; menu 4 dòng "Back to Home · Keep Playing · Restart · Settings"; Restart hỏi lại trước khi xoá ván; Settings trong ván = Sound + Theme + Keep screen on; màn hoàn thành không có menu và không có lối mở Settings. Nguồn quyết: ghi nhận điều phối `8051988238`, `8052005632`, `8055136060` (chat của Paul, chưa phải §0). MENU-1 không định nghĩa lại menu đó; nhãn "Settings" có chữ s áp cả trong menu vintage. §3 sửa đúng dòng đầu như dưới đây; mọi phần khác của MENU-1 giữ nguyên.
+
 ## §0 — Quyết định trình Paul
 
 ### 0.1 Phạm vi đã chốt từ trước (không mở lại ở PR này)
@@ -645,7 +647,10 @@ cổng; Off không gì.
 ## §3 — Ngoài phạm vi
 
 - Menu Pause đầy đủ trong ván (Resume/Restart/Quit): không có ở
-  bước này; §2.5 chỉ là lối tắt âm thanh (§0.4(c)).
+  bước này; §2.5 chỉ là lối tắt âm thanh (§0.4(c)). **Ngoại lệ
+  vintage (erratum 25/12/2026 ở đầu file này):** màn chơi vintage
+  có menu trong ván theo erratum PLAY-1 §2.20 (VINTAGE); dòng này
+  chỉ còn áp cho màn chơi cũ.
 - Gói Level 2–5 thật (nội dung, RevenueCat, mua bán): không —
   chỉ thẻ "Coming Soon".
 - Xoá `PrivacyPolicyScreen` / cổng đồng bộ text của S4-02:
