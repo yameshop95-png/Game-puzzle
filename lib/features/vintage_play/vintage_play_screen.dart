@@ -300,8 +300,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// Until it comes (or fails) the game waits, as
   /// PLAY-1 §2.2 has it: no piece answers, on the tray
   /// or on the board, nor the arrows, Hint or Preview;
-  /// nothing is saved; the clock has not started. Back
-  /// and the Restart box still answer, so a slow
+  /// nothing is saved; the clock has not started. The
+  /// menu key and its box still answer, so a slow
   /// picture never holds the player, and a restored
   /// game keeps its save untouched. A picture that
   /// fails ends the wait: the board is the square, the
@@ -325,10 +325,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
 
-  /// True while the Restart box is open.
+  /// True while the menu box is open (until round 13
+  /// the Restart box).
   bool _menuOpen = false;
 
-  /// True while the Restart box shows its Settings in
+  /// True while the menu box shows its Settings in
   /// place of its question. The box opens on the
   /// question every time.
   bool _menuSettings = false;
@@ -1450,7 +1451,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   /// A new game on this screen: "Play again" of the
-  /// story panel and "Restart" in the Restart box.
+  /// story panel and "Restart" in the menu box.
   /// Fresh deal, three hints, the clock from zero, and
   /// the save of this board gone.
   void _restart() {
@@ -1496,9 +1497,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   }
 
   // ---------------------------------------------------
-  // The Restart box.
+  // The menu box (until round 13 the Restart box).
 
-  /// The clock is held while the Restart box, or the
+  /// The clock is held while the menu box, or the
   /// Sound sheet opened from it, is on screen.
   void _applyMenuHold() {
     final sheetOpen = widget.soundOverlayOpen?.value ?? false;
@@ -2664,9 +2665,12 @@ class _BackgroundPainter extends CustomPainter {
 ///
 /// The name starts at 25. A long name wraps; it only
 /// shrinks (not under 17) when a word is too wide or
-/// it needs more than three lines. A very long name
-/// may take more lines and shrink further (not under
-/// 12) so the whole block stays inside the column.
+/// it needs more than three lines. When the column is
+/// too short for it at 17, it shrinks to its least
+/// size ([_nameLeast]: 17, or at a large text size
+/// what reads as 17, 12.6 at 1.35), the board having
+/// given way first; only with the board as small as it
+/// may be does it go further (not under 12).
 /// The smallest size the painting's name takes on the
 /// play screen before the board gives way for it: 17
 /// as it reads at the usual text size. At a larger text
@@ -2820,8 +2824,14 @@ class _LandscapeName extends StatelessWidget {
           0.0,
           column,
         );
+        // Tried at 17 itself, not at the least size: at a
+        // large text size the least size is under 17
+        // ([_nameLeast]), and a name that fits the narrow
+        // width only there would be drawn under 17 with the
+        // column's room left unused (review of 5bc1fc4,
+        // PR205B-05).
         final least = _nameLeast(scaler);
-        final atPreferred = measureAt(least, preferred);
+        final atPreferred = measureAt(17, preferred);
         final width = atPreferred.wordsFit && atPreferred.height <= room
             ? preferred
             : column;

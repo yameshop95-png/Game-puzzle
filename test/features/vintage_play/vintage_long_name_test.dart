@@ -50,6 +50,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_buttons.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -1905,5 +1906,192 @@ void main() {
       expect(above, greaterThan(20));
       expect(tester.takeException(), isNull);
     });
+  });
+
+  // The review of 5bc1fc4 (PR205B-10): upright, the name's
+  // room was what a square board leaves, also for the 47
+  // `full` paintings whose board is wide, as wide as the
+  // square and less tall. The name was made smaller for
+  // room the board never took. Now a wide board's own
+  // height counts; the board itself does not change.
+  group('VLN-14 upright, a wide board of the painting\'s own shape leaves its '
+      'room to the name', () {
+    for (final (device, scale) in <(Device, double)>[
+      (a23Portrait, 1),
+      (a23Portrait, 1.35),
+      (_a23Bars, 1),
+      (_a23Bars, 1.35),
+    ]) {
+      testWidgets('VLN-14 ${device.name} at text size $scale: the board as it '
+          'is with a short name, and a name under its largest size only where '
+          'the board leaves no more room', (tester) async {
+        final entries =
+            (jsonDecode(File('content/manifest.json').readAsStringSync())
+                    as List<dynamic>)
+                .cast<Map<String, dynamic>>()
+                .where((entry) => entry['jigsaw_framing'] == null)
+                .toList();
+        var wide = 0;
+        var under = 0;
+        for (final entry in entries) {
+          final id = entry['image_id'] as String;
+          final title = entry['title'] as String;
+          final picture = (await tester.runAsync(() async {
+            final file = File(
+              'content/packs/${entry['theme']}/${entry['level']}/$id/'
+              'play.webp',
+            );
+            final codec = await ui.instantiateImageCodec(
+              file.readAsBytesSync(),
+              targetWidth: 96,
+            );
+            return (await codec.getNextFrame()).image;
+          }))!;
+          if (picture.width <= picture.height * 1.001) continue;
+          wide++;
+          PuzzleAsset asset(String name) => PuzzleAsset(
+            id: id,
+            theme: entry['theme'] as String,
+            level: 1,
+            title: name,
+            textEn: testAsset.textEn,
+            playPath: testAsset.playPath,
+            thumbPath: testAsset.thumbPath,
+            creator: testAsset.creator,
+            institution: testAsset.institution,
+            creationYearText: testAsset.creationYearText,
+            focalX: 0,
+            focalY: 0,
+            jigsawFraming: JigsawFraming.full,
+          );
+          Future<Rect> boardWith(String name) async {
+            await pumpVintage(
+              tester,
+              device: device,
+              asset: asset(name),
+              image: TestImage.ready(picture),
+              textScale: scale,
+            );
+            await frames(tester, 100);
+            return liveLayout(tester).boardRect;
+          }
+
+          final short = await boardWith('Niagara');
+          await leaveScreen(tester);
+          final long = await boardWith(title);
+          expect(long.size, short.size, reason: '$title: the board');
+          const key = ValueKey<String>('vintage-portrait-name');
+          expect(_whole(tester, key), isTrue, reason: title);
+          // Each gap keeps at least the least gap: the name
+          // never takes room the board needs.
+          final placed = liveLayout(tester);
+          expect(
+            placed.boardRect.inflate(VintageLayout.matPadding).top -
+                placed.titleRect.bottom,
+            greaterThanOrEqualTo(VintageLayout.portraitNameGap - 0.5),
+            reason: '$title: the least gap above the board',
+          );
+          if (_fontSize(tester, key) < 21 - 0.01) {
+            under++;
+            // Under its largest size, the name has all the
+            // room there is: from the name to the mat only
+            // the least gap is left.
+            final layout = liveLayout(tester);
+            final mat = layout.boardRect.inflate(VintageLayout.matPadding);
+            expect(
+              mat.top - layout.titleRect.bottom,
+              lessThanOrEqualTo(VintageLayout.portraitNameGap + 0.5),
+              reason: '$title: room left between the name and the board',
+            );
+          }
+          expect(tester.takeException(), isNull, reason: title);
+          await leaveScreen(tester);
+        }
+        expect(wide, 47);
+        if (device == a23Portrait && scale == 1.35) {
+          expect(under, greaterThan(5));
+        }
+      });
+    }
+  });
+
+  // The review of 5bc1fc4 (PR205B-05): on its side, at a
+  // large text size, a name that fits the column at 17 was
+  // drawn under 17, because the narrow width was tried at
+  // the least size (17 as it reads) rather than at 17.
+  group('VLN-15 on its side at a large text size, a name that fits the column '
+      'at 17 is drawn at 17 or more', () {
+    for (final device in <Device>[
+      a23Landscape,
+      const Device(
+        '856x384 with bars',
+        Size(856, 384),
+        left: 27,
+        right: 48,
+        dpr: 2.8125,
+      ),
+    ]) {
+      testWidgets('VLN-15 ${device.name} at text size 1.35: every name that '
+          'fits the column at 17 is at 17 or more', (tester) async {
+        var fit = 0;
+        for (final name in _allNames()) {
+          await pumpVintage(
+            tester,
+            device: device,
+            asset: _named(name),
+            textScale: 1.35,
+          );
+          await frames(tester, 100);
+          final element = tester.element(find.byKey(_landscapeName));
+          final scaler = MediaQuery.textScalerOf(element);
+          final style = VintageTextMeasure.drawn(
+            DefaultTextStyle.of(element).style,
+            const TextStyle(
+              fontFamily: 'Fraunces',
+              fontWeight: FontWeight.w600,
+              fontSize: 17,
+              height: 1.12,
+            ),
+            bold: false,
+          );
+          final column = liveLayout(tester).titleRect;
+          final room =
+              column.height -
+              (8 + 5 + 8 + scaler.scale(12) * 1.3 + 3 + scaler.scale(13) * 1.3);
+          final words = name
+              .split(RegExp(r'\s+'))
+              .where((word) => word.isNotEmpty)
+              .every(
+                (word) =>
+                    VintageTextMeasure.of(
+                      word,
+                      style,
+                      scaler: scaler,
+                      maxLines: 1,
+                    ).width <=
+                    column.width - 1,
+              );
+          final tall = VintageTextMeasure.of(
+            name,
+            style,
+            scaler: scaler,
+            maxWidth: column.width,
+            textAlign: TextAlign.center,
+          ).height;
+          if (words && tall <= room) {
+            fit++;
+            expect(
+              _fontSize(tester, _landscapeName),
+              greaterThanOrEqualTo(17 - 0.01),
+              reason: name,
+            );
+          }
+          expect(_whole(tester, _landscapeName), isTrue, reason: name);
+          expect(tester.takeException(), isNull, reason: name);
+          await leaveScreen(tester);
+        }
+        expect(fit, greaterThan(90));
+      });
+    }
   });
 }

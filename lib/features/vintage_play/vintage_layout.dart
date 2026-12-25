@@ -98,12 +98,13 @@ class VintageLayout {
   /// The whole screen the layout was computed for.
   final Size size;
 
-  /// True for the landscape arrangement (Back,
-  /// Restart and title on the left, board in the
-  /// middle, controls and a two-column tray on the
-  /// right); false for the portrait arrangement (top
-  /// bar with Back, title and Restart, board, controls
-  /// row, one-row tray).
+  /// True for the landscape arrangement (the menu key
+  /// and the title on the left, board in the middle,
+  /// controls and a two-column tray on the right);
+  /// false for the portrait arrangement (top bar with
+  /// the menu key and the title, board, controls row,
+  /// one-row tray). Until round 13 the menu key was a
+  /// Back button, with a Restart button beside it.
   final bool landscape;
 
   /// A large tablet, where the finished story takes more
@@ -517,10 +518,11 @@ VintageLayout _landscape(
   // narrow screen (16:9 phones and smaller, which the
   // mock does not draw), where that would leave a
   // small board, does the column give way: first to
-  // 96, and if the board is still under 240, to the
-  // Back and Restart buttons alone (62) — and then
-  // the name is
-  // left out (see titleRect below).
+  // 96, and if the board is still under 240, to 62
+  // (the menu key's width, as the Back and Restart
+  // buttons had until round 13). The name then still
+  // shows, whole, when [landscapeNameWidth] is given
+  // (see titleRect below).
   var column = 128.0;
   var tallest = h;
   var side = math.min(h, w - trayWidth - gaps - 128);
@@ -790,22 +792,42 @@ VintageLayout _portrait(
   );
   const minGap = VintageLayout.portraitNameGap;
   final nameWidth = _atLeast(w - 88, 0);
+  // A wide board of the painting's own shape is as wide
+  // as the square may be and less tall: what it leaves
+  // above and below is the name's room too, so the name
+  // is not made smaller for room the board never takes
+  // (review of 5bc1fc4, PR205B-10: 47 of the 54 `full`
+  // paintings are wide). Nothing for a square or a tall
+  // board, nor for a wide one held back by the height.
+  double wideSlack(double side) {
+    if (aspect <= 1 || side <= 0) return 0;
+    final natural = _fit(
+      aspect,
+      math.max(side, (w - 12).floorToDouble()),
+      side,
+    );
+    return _atLeast(side - natural.height, 0);
+  }
+
   // The name area a board of [side] leaves: the top
   // bar, and what is left over above and below the
   // mat beyond the two least gaps and the drop.
+  // The name comes down as far as it does over the
+  // square board, so it stands in the same place
+  // whatever the painting's shape; a wide board's room
+  // only lets it grow taller.
   double nameAreaFor(double side) {
-    final left = _atLeast(
-      h -
-          topBar -
-          side -
-          2 * VintageLayout.matPadding -
-          controlsHeight -
-          8 -
-          trayHeight,
-      0,
-    );
-    final room = _atLeast(left - 2 * minGap, 0);
-    return topBar + room - math.min(VintageLayout.portraitNameDrop, room);
+    final base =
+        h -
+        topBar -
+        side -
+        2 * VintageLayout.matPadding -
+        controlsHeight -
+        8 -
+        trayHeight;
+    final room = _atLeast(_atLeast(base + wideSlack(side), 0) - 2 * minGap, 0);
+    final squareRoom = _atLeast(_atLeast(base, 0) - 2 * minGap, 0);
+    return topBar + room - math.min(VintageLayout.portraitNameDrop, squareRoom);
   }
 
   // The painting's name is always whole: when even at
@@ -820,17 +842,21 @@ VintageLayout _portrait(
   }
   final matSide = boardSide + 2 * VintageLayout.matPadding;
   // What is left over is shared by the two gaps above
-  // and below the mat.
-  final spare = _atLeast(
-    h - topBar - matSide - controlsHeight - 8 - trayHeight,
-    0,
-  );
+  // and below the mat (a wide board's own height: see
+  // [wideSlack]).
+  final spareBase = h - topBar - matSide - controlsHeight - 8 - trayHeight;
+  final spare = _atLeast(spareBase + wideSlack(boardSide), 0);
   // The name area: the top bar, brought down a little
   // and made taller for a long name, out of the room
   // above and below the mat only. Each of those two
   // gaps keeps at least [VintageLayout.portraitNameGap].
+  // It comes down as over the square board (see
+  // [nameAreaFor]).
   final room = _atLeast(spare - 2 * minGap, 0);
-  final drop = math.min(VintageLayout.portraitNameDrop, room);
+  final drop = math.min(
+    VintageLayout.portraitNameDrop,
+    _atLeast(_atLeast(spareBase, 0) - 2 * minGap, 0),
+  );
   final wanted = portraitNameHeight == null
       ? topBar
       : portraitNameHeight(nameWidth);
@@ -886,8 +912,10 @@ VintageLayout _portrait(
   );
   final boardRect = matRect.deflate(VintageLayout.matPadding);
 
-  // Back top left, Restart top right, the name in
-  // between (44 kept clear on each side).
+  // The menu key top left. Top right, where Restart
+  // was until round 13, nothing is drawn; that place
+  // is kept clear so the name stays centred between
+  // the two (44 kept clear on each side).
   final backRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
   final restartRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
   final titleRect = Rect.fromLTRB(

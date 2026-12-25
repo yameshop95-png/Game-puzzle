@@ -662,7 +662,9 @@ tranh tối và ở chế độ tối; VTO-02 sẽ đỏ và phải sửa theo q
    nháp FEEL-1 (PR #198) đang ghi 160–260 ms. Các số của đợt 5 theo đoạn quay, chưa ai cầm.
 4. **Quầng sáng khi đặt đúng:** không làm (mục 9.2). Cần Paul quyết có đổi MENU-1 §0.1 mục 7 và
    SNAP-1 §0.1 hay không.
-5. **Tiếng lúc nhả hay lúc chạm ô** (mục 8.5 điểm 1): vẫn lúc nhả; nay chênh nhau 2 đến 5 khung hình.
+5. **Tiếng lúc nhả hay lúc chạm ô** (mục 8.5 điểm 1): vẫn lúc nhả; nay chênh nhau 2 đến 5 khung hình khi thả mảnh.
+   *Đợt 14 (bản soát `8009676665`, DLT-06): đặt mảnh bằng hai lần chạm thì theo bản soát mất khoảng 5–8 khung ở 60 Hz,
+   7–11 khung ở 90 Hz; em chưa đo lại.*
 
 ### 9.8 Test
 
@@ -956,8 +958,9 @@ Hai cách, cần Paul chọn:
 Ván lưu trước khi đổi: theo thiết kế của #196, cột mới mặc định 0, nên một ván đang dở từ trước đọc ra là chưa dùng
 gợi ý nào và có lại 3 gợi ý một lần; từ đó số đã dùng được giữ.
 
-Đi cùng việc này: hai ca VGR-07 và FS100-06 ghim "Play again" có lại 3 gợi ý. Bản soát hỏi Paul có sửa hai ca
-đó cùng lúc không (câu hỏi 3).
+Đi cùng việc này: hai ca VGR-07 và FS100-06 ghim rằng bấm Gợi ý không tạo bản lưu nào, ngược PLAY-1 §2.12. Bản soát
+hỏi Paul có sửa hai ca đó cùng lúc không (câu hỏi 3). *Sửa đợt 14 (bản soát `8009676665`, R9-DOC-02): bản trước ghi
+chỗ vướng là "Play again" có lại 3 gợi ý; chỗ vướng thật là hai ca đòi không có bản lưu nào sau khi bấm Gợi ý.*
 
 **Đã chọn (23/12, lời chat, chưa phải §0):** người dùng trả lời "Chờ PR 192 và 196", tức cách 2. Tài khoản dùng
 chung nên tin nhắn không cho biết ai gõ. Vì vậy PR #205 không đổi schema, không sửa test khoá có từ trước và không
@@ -1307,7 +1310,7 @@ ngang đang làm vậy); hoặc bên nội dung thêm một tên ngắn để hi
 | R9-TEN-05 tên ngang bị cắt ở chữ lớn | Đã làm theo mục 15.3; chỉ còn các ca cần hơn 10%. |
 | B-HINT-01, B-SCHEMA-03 (lưu số gợi ý) | Chờ #192 và #196 (đã chọn trong chat). |
 | R7-TRAN-150 trần 1,50 với tranh dọc | Để sau (đã chọn trong chat). |
-| BT-02, BT-04, BT-05, BT-06, BT-09, BT-11, BT-12, R9-DOC-02, DLT-03, DLT-06, MOTION-PIN-07, DND-05-08; một phần: C-TEST-06, BT-07, BT-08 | Bản soát chỉ ghi mã, em không tìm thấy chữ đầy đủ của các mục này trên GitHub, nên chưa sửa. MOTION-PIN-07 và các số chuyển động chờ Paul thử trên A23. |
+| BT-02, BT-04, BT-05, BT-06, BT-09, BT-11, BT-12, R9-DOC-02, DLT-03, DLT-06, MOTION-PIN-07, DND-05-08; một phần: C-TEST-06, BT-07, BT-08 | Chưa sửa. MOTION-PIN-07 và các số chuyển động chờ Paul thử trên A23. *Đính chính đợt 14: bản trước ghi "không tìm thấy chữ đầy đủ trên GitHub"; chữ đầy đủ có ở comment `8009676665`. Từng mục ở mục 17.10.* |
 
 ### 15.5 Chỗ lệch cho Paul
 
@@ -1369,12 +1372,16 @@ Nguồn, đều là lời chat, chưa phải §0:
 - **Chữ máy to, màn chơi:** cỡ nhỏ nhất của tên là 17 chia cho cỡ chữ máy, để hiện ra 17; ở 1,35 là 12,6. Tên chỉ nhỏ tới đó khi thiếu chỗ; tên ngắn còn chỗ vẫn lớn theo chữ máy. Sau đó bàn mới nhường.
 - **Bàn theo hình tranh, màn dọc (PR205-03):** bàn cao của tranh `full` dùng chỗ của nó trước; tên chỉ lấy trước phần
   cần cho cỡ nhỏ nhất. Trước đây tên ở cỡ 21 lấy chỗ đó trước, ba tranh dọc mất 10,9% chiều cao bàn ở chữ thường.
+  *Đợt 14 (PR205B-10): phần này chỉ sửa bàn cao; bàn ngang (47 trên 54 tranh `full`) vẫn tính chỗ cho tên theo bàn vuông
+  tới đợt 14 (mục 17.10).*
 - **Màn hoàn thành, mọi tranh:** tên tranh, tên chủ đề và số mảnh ở trên không còn hiện khi tranh xong, ở màn dọc (màn
   ngang vốn đã không có). Tên chỉ hiện trong khung truyện. Màn dọc: tranh lên sát dưới hàng nút (cách 6 dp), to tới cỡ
   bàn lúc chơi, khung truyện nhận phần còn lại; không nút nào đè lên tranh.
 - **Tên trong khung truyện:** tên vừa hai dòng thì như cũ (21, nhỏ dần tới 17 để giữ hai dòng). Tên cần hơn hai dòng ở
   17 là tên dài: cỡ 15 (nhỏ hơn 17 là 12%), bao nhiêu dòng cũng được, luôn đủ chữ, không dấu "…". Đây là chỗ duy nhất tên
-  dưới 17 (`longTitleSize`).
+  dưới 17 (`longTitleSize`). *Đợt 13: bỏ cỡ 15, nhỏ nhất 18 (mục 17). Đính chính đợt 14 (bản soát `8049280784`, PR205B-11):
+  câu "chỗ duy nhất" sai; ở màn chơi khi chữ máy to, cỡ chữ của tên xuống tới 17 chia cho cỡ chữ máy (12,6 sp ở 1,35),
+  như dòng "Chữ máy to, màn chơi" ở trên.*
 - **Khung truyện (PR205-01):** phần chân (thời gian và ba nút) được xếp trước, rồi phần đầu, rồi truyện; ba nút luôn đủ
   trong khung, kể cả chữ máy to. Phần đầu cuộn được khi cao hơn chỗ của nó. *Đợt 13: phần đầu nay là đoạn đầu của chữ
   cuộn, không còn chỗ riêng (mục 17).*
@@ -1388,7 +1395,8 @@ Nguồn, đều là lời chat, chưa phải §0:
 
 ### 16.2 Số đo
 
-Màn chơi, đo trên cả 125 tên (bàn vuông): số tên bàn phải nhường / hơn 10% / nhường nhiều nhất / số tên vẫn dưới 17:
+Màn chơi, đo trên cả 125 tên (bàn vuông): số tên bàn phải nhường / hơn 10% / nhường nhiều nhất / số tên vẫn dưới 17
+(17 như hiện ra; ở chữ máy 1,35 cỡ chữ tương ứng là 12,6 sp, số tên dưới 17 sp ở mục 17.10):
 
 | Màn | Chữ thường | Chữ máy 1,35 |
 |---|---|---|
@@ -1427,7 +1435,7 @@ Màn chơi, đo trên cả 125 tên (bàn vuông): số tên bàn phải nhườ
 
 ### 16.4 Bản soát `8012635615`
 
-- **Đã sửa:** 01 (ba nút), 03 (bàn theo hình tranh), 04 (Skip sớm), 05 (người dùng trả lời: không dừng ở 10%), 08
+- **Đã sửa:** 01 (ba nút), 03 (bàn theo hình tranh; *bàn ngang chỉ sửa ở đợt 14*), 04 (Skip sớm), 05 (người dùng trả lời: không dừng ở 10%), 08
   (gộp main), 09 (bộ nhớ đo chữ), 10 (dòng tài liệu).
 - **Chưa:** 02 (chờ chọn bản nháp menu), 06 (mục cũ của `8009676665`, BT-12 và DND-05-08 còn trong code), 07 (erratum
   PLAY-1 và MENU-1 là việc của phòng build).
@@ -1488,7 +1496,8 @@ Nguồn, đều là lời chat, chưa phải §0:
   Theme, Keep screen on và "Done", như đợt 11). Nút Restart riêng và nút lùi không còn. Hộp mở thì đồng hồ ngầm dừng.
   Phím Back của Android: hộp đang mở thì đóng hộp; không thì rời màn, ván được lưu, như trước. Chặn chạm lạc quanh hộp
   và thứ tự trong câu hỏi: mục 17.8.
-- **Tên ở màn chơi** giữ luật đợt 12 (tối thiểu 17). Màn dọc tên vẫn ở chỗ cũ, ô Restart cũ để trống. Màn ngang cột tên
+- **Tên ở màn chơi** giữ luật đợt 12 (tối thiểu 17 như hiện ra; ở chữ máy 1,35 cỡ chữ xuống tới 12,6 sp, mục 16.1 và
+  17.10). Màn dọc tên vẫn ở chỗ cũ, ô Restart cũ để trống. Màn ngang cột tên
   không còn chừa chỗ cho nút Restart đã bỏ (mục 17.8).
 - **Màn hoàn thành, không còn nút trên:** nút menu mờ đi cùng khay; không còn gì để bấm ở trên. Ba nút của khung truyện là
   đường đi tiếp; phím Back của Android vẫn rời màn, không mất gì (lần giải đã được báo). Mục PR205-02 đóng.
@@ -1606,7 +1615,8 @@ dp, trước (head `5bc1fc4`) → sau:
 - **Đóng thêm:** 02 (Restart ở màn hoàn thành: không còn nút trên; từ mục 17.8 menu cũng không mở được trên màn hoàn
   thành), 10 (các dòng tài liệu đã nêu, cùng các dòng hai bản soát ở máy nêu thêm, mục 17.8).
 - **05:** người dùng đã trả lời trong chat (bàn được nhỏ hơn 10%), chưa phải §0.
-- **Còn:** 06 (mục cũ của `8009676665`), 07 (erratum PLAY-1 và MENU-1 là việc của phòng build).
+- **Còn:** 06 (mục cũ của `8009676665`), 07 (erratum PLAY-1 và MENU-1 là việc của phòng build). Từng mục cũ của
+  `8009676665`: mục 17.10.
 
 ### 17.5 Test
 
@@ -1696,7 +1706,7 @@ này là việc em làm theo các phát hiện, mỗi điều đã kiểm lại 
   125 tên của game bằng phông thật, trước → sau: 568 × 320 bàn nhỏ nhất 40,4% → 51,8% (chữ 1,35: 40,4% → 48,2%), tên dưới 17
   2 → 0 (chữ 1,35: 3 → 0), tên bị cắt 2 → 0; 640 × 360 bàn nhỏ nhất 68,2% → 71,2% (chữ 1,35: 62,2% → 71,2%); A23 ngang bàn
   không còn phải nhường (trước nhỏ nhất 99,1%, chữ 1,35: 94,2%). Ở cả 384 × 729, A23 dọc, A23 ngang, 640 × 360 và 568 × 320,
-  chữ thường và chữ 1,35, cả 125 tên hiện đủ, không tên nào vẽ dưới 17. Ảnh `cot-ten-ngang-truoc-sau.jpg` (thư mục chung).
+  chữ thường và chữ 1,35, cả 125 tên hiện đủ, không tên nào vẽ dưới 17 (cỡ hiện ra; ở chữ 1,35 cỡ chữ từ 12,6 sp, mục 17.10). Ảnh `cot-ten-ngang-truoc-sau.jpg` (thư mục chung).
 - **Luật máy tính bảng lớn (soát B 2.2, rồi lần soát lại):** máy tính bảng lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài
   từ 1000, dọc và ngang như nhau, nên một máy không đổi loại khi xoay (`VintageLayout.isLargeTablet`). Một luật cho cả PR
   #205 và trang nháp PR #208, do phiên điều hành chốt theo lần soát lại. So với `fa2f1f2`: điện thoại gập mở ra 673 × 841
@@ -1780,3 +1790,72 @@ Biết mà để sau (nhỏ, chưa sửa):
   Restart hai lần cách nhau hơn 300 ms thì vẫn chơi lại từ đầu, vì đó là hai lần bấm có chủ ý vào cùng chữ "Restart".
 - Mã test VTS-01, VTS-02 trùng ở hai file; 5 MB ảnh trong nhánh, nhiều ảnh của các đợt cũ; `run_gates.sh` (ngoài kho)
   nay trả mã lỗi khi có cổng hỏng.
+
+### 17.10 Đợt 14 (25/12/2026): đối chiếu bản soát `8049280784` (head `5bc1fc4d`, 11 mục)
+
+Bản soát trên GitHub của phòng Game design (CHỈNH, 11 mục, soát viên tính bằng awk, không chạy test), cùng hai đính chính
+`8049705659` và `8049725120`. Đối chiếu với cây `b5fa95ef` (đợt 13, chưa đẩy lúc soát), đo bằng phông thật trong test.
+
+| Mục | Ở `b5fa95ef` | Đợt 14 |
+|---|---|---|
+| 01 tên dài trong khung truyện ở 15 | Đã sửa: nhỏ nhất 18 (`leastTitleSize`), theo lời chat 12:01 và "Ok nhé" 12:26 (24/12). VLN-01, VLN-09. | — |
+| 02 tên màn chơi 12,6 sp khi chữ máy to | Theo lời chat 10:23 "Nếu v thì cho cỡ chữ nhỏ đi nhé" (trả lời câu tên dài 7 dòng khi máy để chữ to); khác mốc `8009455554` mục 3 (8:26, 17 sp). | Không đổi; chờ chọn. Số đo ở dưới. |
+| 03 bàn nhường tới 60% | Theo lời chat 9:50 "Ok cho nhỏ hơn 10% đi"; sàn 40% và cách tính theo cạnh là em chọn. | Không đổi; chờ chọn. |
+| 04 Restart sau khi ghép xong | Đã sửa: không còn nút trên; menu không mở trên màn hoàn thành (`_openMenu`). VTB-08. | — |
+| 05 màn ngang chữ to: tên dưới 17 sp dù cột còn chỗ | Còn thật: bề rộng hẹp được thử ở cỡ nhỏ nhất (12,6 sp), không ở 17. | Đã sửa (`_LandscapeName`). VLN-15. |
+| 06 phần đầu khung truyện che dòng cuối của tên | Đã sửa: phần đầu cuộn theo truyện (lời 12:50 và 1:32). VLN-04, VLN-05 (A23 ngang chữ 1,35: ba nút đủ, mọi dòng của tên kéo tới được). Không còn phải chọn giữa cuộn và chữ dưới 17. | — |
+| 07 bỏ khối tên ở trên màn hoàn thành | Theo lời chat 10:43 (24/12); Paul chưa ghi nhận. | — |
+| 08 ghi nhận và tài liệu lệch code | Mục 17 viết lại ở đợt 13. | Sửa thêm các dòng còn lệch: 12.2, 13 (mục 8.5 điểm 5), 15.4, 16.1, 16.2, 16.4, 17.1, 17.8. |
+| 09 PR205-06 và PR205-07 | PR205-07 (erratum) là việc của phòng build (`8008869064` mục 4). PR205-06: bảng dưới. | R9-DOC-02 và DLT-06 sửa chữ. |
+| 10 màn dọc, tranh ngang tính chỗ tên theo bàn vuông | Còn thật. | Đã sửa (`wideSlack` trong bố cục dọc). VLN-14. |
+| 11 mục 16 và chú thích nói sai code | Còn: mục 16.1 ("chỗ duy nhất dưới 17", PR205-03), chú thích bố cục và màn chơi còn tả nút lùi, Restart, hộp Restart. | Đã sửa. |
+
+**Số đo mục 02** (bàn vuông, cả 125 tên, phông thật). Ở chữ máy 1,35 cỡ chữ nhỏ nhất của tên ở màn chơi là
+17 × 17 / 22,95 = **12,59 sp**, hiện ra 17 dp. Số tên dưới 17 sp / số tên ở đúng 12,59 / bàn nhường nhiều nhất:
+
+| Màn | Chữ thường | Chữ máy 1,35, `b5fa95ef` | Chữ máy 1,35, đợt 14 |
+|---|---|---|---|
+| A23 dọc 384 × 729 | 0 / 0 / 18,9% | 81 / 62 / 20,3% | 81 / 62 / 20,3% |
+| A23 dọc có thanh, 384 × 856 | 0 / 0 / 0% | 13 / 2 / 2,8% | 13 / 2 / 2,8% |
+| A23 ngang 784,7 × 359,8 | 0 / 0 / 0% | 37 / 6 / 0% | 18 / 0 / 0% (nhỏ nhất 13 sp) |
+| Ngang có thanh, 856 × 384 | 0 / 0 / 0% | 35 / 6 / 0% | 18 / 1 / 0% |
+
+Ở chữ thường không tên nào dưới 17 sp. Bàn nhường tính theo cạnh, so với tên ngắn; 18,9% theo cạnh là khoảng 34% theo
+diện tích. Hai tên Hokusai là hai ca bàn nhường nhiều nhất ở 384 × 729.
+
+**Số đo mục 10** (47 tranh ngang trong 54 tranh `full`, tên thật, hình thật). Bàn không đổi ở cả 54 tranh. Số tên dưới
+cỡ lớn nhất (21) ở chữ thường / số tên dưới 17 sp ở chữ 1,35, trước → sau: 384 × 729: 27 → 1 / 28 → 2; 384 × 856 có thanh:
+1 → 0 / 2 → 0. Bảy tranh dọc không đổi. Tên vẫn đứng đúng chỗ như trên bàn vuông (khoảng hạ xuống tính theo bàn vuông);
+chỗ của bàn ngang chỉ cho tên cao thêm.
+
+**PR205-06, các mục cũ của `8009676665` ở head này:**
+
+| Mục | Trạng thái |
+|---|---|
+| BT-02 VGR-07, FS100-06 ghim bấm Gợi ý không lưu | Còn; sửa cùng lúc nối lưu số gợi ý, sau #192 và #196 (lời 23/12 "Chờ PR 192 và 196"). |
+| BT-04 VTS, VMO đo số painter tự báo | Còn. |
+| BT-05 test viền chỉ đo độ sáng; nét đứt chỉ ở cạnh đáy trên tablet | Còn. |
+| BT-06 hai ca "không lộ đáp án" không so hình ô đúng với ô sai | Còn. |
+| BT-07 vùng mũi tên, thanh cuộn, nút Gợi ý hết lượt không có ca điểm ảnh | Còn một phần. |
+| BT-08 phần lớn ca chỉ chạy sáng, chữ 1,0 | Còn một phần (đợt 12, 13 thêm nhiều ca chữ 1,35 và tối cho tên và hộp menu). |
+| BT-09 VMO-19 thiếu phép đo mảnh cuối bám bàn đang dời | Còn. |
+| BT-11 A23 dọc của harness 384 × 729 | Còn một phần: VPN, VRB, VLN-04/05/06/13/14 chạy thêm 384 × 856 có thanh. |
+| BT-12 xoay máy trong 260 ms sau khi đặt mảnh | Còn (mục 17.9). |
+| DND-05-08 nhấc mảnh khi khay còn dồn chỗ | Còn (mục 17.9). |
+| R9-DOC-02 | Đã sửa chữ (mục 12.2). |
+| DLT-03 đoạn cũ ở mục 12 tả ngược quyết | Chưa tìm ra đoạn bản soát chỉ (dòng 226 ở head cũ); chưa sửa. |
+| DLT-06 2–5 khung hình | Đã ghi số của bản soát (mục 8.5 điểm 5); chưa đo lại. |
+| MOTION-PIN-07 test khoá số chuyển động | Chờ Paul thử trên A23. |
+| C-TEST-06 test do cùng phiên viết và khoá | Vẫn vậy; kết quả chạy ở mục 17.7 và dưới đây. Cần code owner duyệt. |
+
+**Test đợt 14** (do chính phiên viết code viết và khoá, không độc lập, cần code owner duyệt): VLN-14 (4 ca: 384 × 729 và
+384 × 856 có thanh, chữ 1 và 1,35; 47 tranh ngang: bàn như với tên ngắn, mỗi khe giữ ít nhất khe nhỏ nhất, tên dưới 21
+chỉ khi không còn chỗ) và VLN-15 (2 ca: A23 ngang và 856 × 384 có thanh ở chữ 1,35: tên vừa cột ở 17 thì không dưới 17).
+Cố ý làm hỏng code, mỗi lần một chỗ, cả 5 làm test đỏ: thử bề rộng hẹp ở cỡ nhỏ nhất như cũ; bỏ phần bàn ngang khỏi chỗ
+còn lại; không tính bàn ngang ở đâu cả; cho bàn ngang thêm 30 dp không có thật; cho tên hạ xuống theo chỗ của bàn ngang
+(tên đổi chỗ giữa các tranh, VRB-01 đỏ).
+
+**Cho phòng build khi chạy bản thật:** màn mới chỉ có khi dựng với `--dart-define=PAPERFOX_VINTAGE_PLAY=true` (mặc định
+tắt). Cần thử trên A23 thật: cảm giác hút và nhấc mảnh (các số đang khoá), tiếng lúc nhả, chặn chạm 300 ms quanh hộp menu,
+tên dài ở chữ máy to (1,35) dọc và ngang, bàn nhỏ lại với hai tên Hokusai, màn hoàn thành và phần đầu cuộn theo truyện,
+xoay máy lúc đang đọc truyện, nút Back của Android ở hộp menu.
