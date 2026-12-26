@@ -143,6 +143,9 @@ rà cả tệp chữ "đo", đổi thêm các chỗ còn dùng cho số tính, t
 test cho khớp thân ca; ba ca kết thúc ván kiểm thêm bản lưu đã mất thật; chú thích nơi số gợi ý kết thúc kê đủ. Không đổi hành
 vi mã. Chi tiết ở **mục 17.20**.
 
+**Đợt 25 (26/12/2026):** hai điểm chữ của bản soát `8092873231` trên `0a0a3cc`, theo ghi nhận `8093073662`. Không đổi mã, test hay
+`tests.lock`. Chi tiết ở **mục 17.21**.
+
 ## 1. Thử
 
 ```
@@ -806,8 +809,7 @@ Lời trong chat (lời chat, chưa phải câu §0; Paul ghi lên GitHub nếu 
   không phụ thuộc việc cuộn truyện. Đã kiểm lại ở cỡ A23 trong test, dọc và ngang: lúc Skip hiện, truyện vẫn ở đầu.
 - **Đổi:** bấm Skip thì ngay khung hình kế tiếp đã có dòng "Time played" và ba nút, nguyên vẹn, truyện
   nhảy tới cuối (trước: trượt lên trong 380 ms).
-- **Giữ một chỗ an toàn:** sau khi lộ ra, nút "Play again" nằm đúng chỗ Skip vừa bấm (đo trong test trên cả 6 cỡ máy
-  của harness), nên chạm hai lần nhanh sẽ chơi lại mất tranh vừa xong. Ba nút hiện ngay nhưng chỉ nhận
+- **Giữ một chỗ an toàn:** sau khi lộ ra, nút "Play again" nằm đúng chỗ Skip vừa bấm (FS100-02 kiểm ở màn ngang có thanh; các cỡ khác chưa có test, chưa chạy trên máy), nên chạm hai lần nhanh sẽ chơi lại mất tranh vừa xong. Ba nút hiện ngay nhưng chỉ nhận
   chạm 1,2 giây sau lúc bấm Skip, đúng bằng lúc chúng bắt đầu nhận chạm ở bản trước (380 ms trượt +
   800 ms). Máy xoá hiệu ứng động: 0,8 giây như trước. Số nằm ở `VintageStoryPanel.skipFootDelay`.
 - *Đợt 10:* bỏ 1,2 giây; ba nút nhận chạm ngay, trừ chỗ Skip vừa nằm (mục 14.3). *Đợt 11:* bỏ luôn 0,9 giây: Skip
@@ -1620,10 +1622,7 @@ Nguồn, đều là lời chat, chưa phải §0:
   dưới; huy hiệu ở đúng chỗ của nó (hở 10,5 trên và phải) khi chạy xong. Kéo xuống, tên, dòng số mảnh và huy hiệu lên cùng
   chữ; huy hiệu bị cắt ở viền khung như chữ, không vẽ lên tranh. Kéo lên lại, tất cả về chỗ cũ. Truyện ngắn vừa khung: vẫn
   chỉ cần kéo 60 như trước rồi mới hiện nút, mũi tên và Skip như cũ; sau Skip không còn gì để cuộn và tên vẫn ở trên.
-  Trên A23 không truyện nào của game vừa khung (tính bằng hàm bố cục, chữ cả 125 truyện đo bằng phông của game trong test, dọc và ngang;
-  chưa chạy trên máy): trường hợp này chỉ gặp ở
-  máy tính bảng và trong test. Skip với truyện dài tới cuối, ba nút đủ, thấy "Time played"; tên đã cuộn lên khỏi khung
-  (A23 dọc 120 trên 125 tranh, ngang cả 125), kéo lên là thấy lại tên. Khung truyện màn dọc và cỡ tranh
+  Skip với truyện dài tới cuối, ba nút đủ, thấy "Time played"; tên có thể đã cuộn lên khỏi khung, kéo lên là thấy lại tên. Khung truyện màn dọc và cỡ tranh
   không đổi, chỉ phần đọc rộng ra. Máy đọc màn hình đọc dòng số mảnh, tên, tác giả, truyện, Time played rồi ba nút. Xoay
   máy khi đang cuộn thì không mất chữ, không cắt tên.
 - **Máy tính bảng lớn cầm dọc:** chữ truyện to theo bề rộng khung, 17 lên tới 21, cho mỗi dòng gần 75 chữ cái (tính được
@@ -1721,7 +1720,7 @@ dp, trước (head `5bc1fc4`) → sau:
    em chọn (lời chat không nói); ở `5bc1fc4` "Keep playing" cũng đứng trước.
 9. **Sàn bàn 40% ở màn chơi** (tên dài nhường tới 60% của bàn) và **tên dài ở màn chơi không lớn theo chữ máy** (thu tới
    cỡ hiện ra 17 rồi bàn mới nhường, lời 10:23 sáng "Nếu v thì cho cỡ chữ nhỏ đi nhé"): Paul chưa ghi nhận.
-10. **Sau Skip trên điện thoại tên đã cuộn khuất** (A23 dọc 120 trên 125 tranh, ngang cả 125), kéo lên mới thấy: đúng lời
+10. **Sau Skip trên điện thoại tên có thể đã cuộn khuất**, kéo lên là thấy lại: đúng lời
     "cuộn lên hết luôn", ghi ra để Paul biết.
 11. **Tranh co lại rồi mới nở ra ở cảnh mở tranh** (mục 17.1): ảnh tĩnh không cho thấy; Paul cần xem dải khung hình hoặc
     trên máy.
@@ -1878,7 +1877,7 @@ này là việc em làm theo các phát hiện, mỗi điều đã kiểm lại 
 Để Paul hoặc James quyết, em không dựng:
 
 1. Menu trong ván trái MENU-1 §3 (17.3 điểm 8; erratum của phòng build thêm ở `fbabf61`, sửa tới `141a5a59`, chờ soát và §0).
-2. Sau Skip trên điện thoại tên đã cuộn khuất (17.3 điểm 10).
+2. Sau Skip trên điện thoại tên có thể đã cuộn khuất (17.3 điểm 10).
 3. Test, code và khoá test của đợt 13 do cùng một phiên viết và nằm trong cùng một commit, trái `harness/MUSE_STEPS.md`
    (test viết và khoá trước, bởi phiên khác). Cần code owner duyệt.
 4. Kho công khai nêu tên và số đo của game "puffies." ở mục 9. Không thấy hình, màu hay code nào bị chép; giữ hay bỏ tên là
@@ -2198,7 +2197,7 @@ build thêm D-07 và D-10 lên trên (H2). Mọi số dưới đây đo bằng p
 | PR205E-04 | VLN-17 giữ cho từng cửa sổ, từng cỡ chữ: số tên bị cắt, số tên hiện dưới 17, số tên mất hàng nhãn, số tên mất dòng chủ đề. Không cửa sổ nào được hơn số đo ở bảng dưới. |
 | PR205E-05 | Sửa dòng H2 ở bảng mục 3. Câu 4: cỡ nhỏ nhất của tên ở màn chơi nay là 17 nhìn thấy ở mọi cỡ chữ máy (20 ở chữ 0,85; trước là 17, hiện ra 14,45). Màn ngang cũng bắt đầu từ cỡ đó. Thêm VLN-21: điện thoại và máy tính bảng, hai chiều, chữ 0,85 và 0,9. *(Đợt 18: ở màn ngang, trong cửa sổ được miễn, tên nay xuống tới 14 nhìn thấy; mục 17.14.)* |
 | PR205E-06 | Sửa "5 tới 55 dp" thành 2 tới 55 ở mục 17.12. |
-| PR205E-07 | Mô tả PR nay có danh sách các cửa sổ đã đo còn có tên ngắn và một con số cửa sổ đem so (*đợt 19 sửa: trước ghi "danh sách đủ"; danh sách chỉ gồm các cửa sổ đã đo, bản soát `83ae8f4` tìm thêm cửa sổ chưa đo, PR205G-01*). Ba ví dụ của soát viên, đo trong test ở bản này: 393 × 426 thanh dưới 48 và 384 × 412 đủ tên; 360 × 380 thanh dưới 48 còn cắt 2 tên (bàn không tên 0 dp, được miễn); 360 × 380 không thanh đủ tên. |
+| PR205E-07 | Mô tả PR nay có danh sách các cửa sổ đã đo còn có tên ngắn và một con số cửa sổ đem so (*đợt 19 sửa: trước ghi "danh sách đủ"; danh sách chỉ gồm các cửa sổ đã đo, bản soát `83ae8f4` tìm thêm cửa sổ chưa đo, PR205G-01*). Ba ví dụ của soát viên đo bằng VLN-17 (bảng measured ở `8fb6793`): 393 × 426 thanh dưới 48 và 384 × 412 đủ tên; 360 × 380 thanh dưới 48 còn cắt 2 tên (bàn không tên dưới 72 dp, được miễn). *(Đợt 25: bỏ vế "360 × 380 không thanh đủ tên", vì không test nào có cửa sổ đó.)* |
 | PR205E-08 | Sửa chú thích của `nameBoardGive`, của hộp menu (treo dưới nút menu, không còn nút Restart), của khối tên ở màn ngang và của `_nameLeast`. |
 | PR205E-09 | Code, test và tài liệu dẫn ghi nhận làm nguồn, và ghi lời là câu trả lời trong chat chính, không trích như nguyên văn của ghi nhận. |
 | PR205E-10 | VLN-20 giữ số tên dưới 18 không quá số đo ở `586b21e7` (568 × 320: 15, 40, 97; 533 × 320 có thanh: 40, 88, 120; 640 × 360: 0, 19, 71). Sửa lý do ở ca space_1_16: ở 21 tên đủ ba dòng dù có xuống dòng ở dấu gạch dài hay không, nên ca này giữ cỡ; việc xuống dòng do các ca khác giữ. |
@@ -2814,7 +2813,7 @@ công thức N ở mục (e) bỏ theo panorama và các cổng còn mở ở m�
 | Về 3 | Ván mới, Restart và Play again về 3; kết thúc ván thì số về 0 cùng việc xoá bản lưu, trong một transaction (`endVintageGame`): Restart, Play again, bản lưu hỏng (màn chơi không dùng số được truyền vào), *đợt 23 thêm:* ghép xong (`app.dart`), "New game" ở câu hỏi của màn chọn chế độ, bản lưu không đọc được (cả hai đường). *Đợt 23 bỏ:* gỡ hết mảnh khỏi bàn không còn đưa số về 0. |
 | Ván cũ, số hỏng | Ván lưu trước đợt này (không có dòng) tính là chưa dùng. Giá trị không phải số nguyên tính là chưa dùng; số ngoài 0 tới 3 thì kẹp (9 thành 3, -1 thành 0). Không vứt ván vì số này. |
 | Khi PR #196 vào main | PR #196 (head `8a1ea17`) thêm cột `hints_used` (mặc định 0) vào bảng ván dở, schema 3. Đề xuất cho lần nối: migration lên schema 3 đọc các dòng `vintage_hints_used/...` vào cột của bản lưu cùng (image_id, grid_size) rồi xoá các dòng đó; màn vintage đọc và ghi cột thay vì dòng settings; transaction ở điểm lưu giữ nguyên. Ván không có dòng thì cột là 0, đúng mặc định. *Đợt 23 sửa (`8089185606` mục 3):* ván chưa đặt mảnh nào không có bản lưu, nên dòng settings của ván đó phải được giữ, không xoá, và màn vintage vẫn đọc dòng đó khi không có bản lưu (cột chỉ thay dòng ở ván có bản lưu). |
-| Giới hạn | Màn chơi cũ (công tắc tắt) không đọc và không ghi dòng này. **Ca đã biết, mức nhẹ** (*đợt 23 rộng thêm*): ở bản tắt, các đường kết thúc ván của shell (màn cũ ghép xong, "New game" ở câu hỏi của màn chọn chế độ) xoá bản lưu mà không đưa dòng số về 0, và màn cũ mở ván mới cùng tranh, cùng lưới mà không đụng dòng đó. Nên nếu một ván vintage đã dùng gợi ý (có hay chưa đặt mảnh nào), rồi ván cùng tranh, cùng lưới được chơi hay kết thúc ở bản tắt, thì bản bật mở lại tranh đó (ván mới tinh hoặc ván do màn cũ lưu) sẽ đọc số của ván vintage trước (vẫn kẹp 0 tới 3); số này được ghi lại cùng mỗi lần lưu, nên ở tới hết ván đó, cho tới Restart, Play again, ghép xong hoặc "New game". Từ đợt 23 ca này gặp cả khi ván vintage chưa đặt mảnh nào, vì dòng số nay sống cả khi không có bản lưu. Thiếu nhiều nhất 3 gợi ý trong một ván; không mất mảnh, không mất ván. Chỉ gặp khi trên cùng một máy chạy bản bật, rồi bản tắt, rồi lại bản bật (ví dụ tester nhận một bản tắt sau bản bật); người chỉ dùng một loại bản không gặp. Chiều ngược lại đúng: ván vintage chơi tiếp ở bản tắt rồi về bản bật giữ đúng số đã dùng. Bên soát đã chạy ca này bằng test trên máy tính của bên soát (app thật, cơ sở dữ liệu thật), không phải trên máy thật (*đợt 24 sửa chữ "trong máy thử"*). Để nguyên: sửa gọn phải ghi số về 0 ở các đường của bản tắt (`app.dart`, đường màn cũ), nghĩa là đụng đường của màn chơi cũ. |
+| Giới hạn | Màn chơi cũ (công tắc tắt) không đọc và không ghi dòng này. **Ca đã biết, mức nhẹ** (*đợt 23 rộng thêm*): ở bản tắt, các đường kết thúc ván của shell (màn cũ ghép xong, "New game" ở câu hỏi của màn chọn chế độ) xoá bản lưu mà không đưa dòng số về 0, và màn cũ mở ván mới cùng tranh, cùng lưới mà không đụng dòng đó. Nên nếu một ván vintage đã dùng gợi ý (có hay chưa đặt mảnh nào), rồi ván cùng tranh, cùng lưới được chơi hay kết thúc ở bản tắt, thì bản bật mở lại tranh đó (ván mới tinh hoặc ván do màn cũ lưu) sẽ đọc số của ván vintage trước (vẫn kẹp 0 tới 3); số này được ghi lại cùng mỗi lần lưu, nên ở tới hết ván đó, cho tới Restart, Play again, ghép xong hoặc "New game". Từ đợt 23 ca này gặp cả khi ván vintage chưa đặt mảnh nào, vì dòng số nay sống cả khi không có bản lưu. Thiếu nhiều nhất 3 gợi ý trong một ván; không mất mảnh, không mất ván. Chỉ gặp khi trên cùng một máy chạy bản bật, rồi bản tắt, rồi lại bản bật (ví dụ tester nhận một bản tắt sau bản bật); người chỉ dùng một loại bản không gặp. Chiều ngược lại đúng: ván vintage chơi tiếp ở bản tắt rồi về bản bật giữ đúng số đã dùng. Để nguyên: sửa gọn phải ghi số về 0 ở các đường của bản tắt (`app.dart`, đường màn cũ), nghĩa là đụng đường của màn chơi cũ. |
 
 **Test** (do chính phiên viết code viết và khoá, không độc lập, cần code owner duyệt; test có từ trước PR không đổi; VGR-07 và
 FS100-06 giữ nguyên vì chúng chỉ kiểm Restart và Play again cho ván mới có 3 gợi ý):
@@ -2859,7 +2858,7 @@ quyết chặn hồi gợi ý ở `8086914986`. Không đổi schema. Màn chơi
 "Next painting" cũng đi qua kệ và màn chọn chế độ. Hai đường trong `app.dart` đều đọc số khi không có bản lưu và không đọc khi vừa
 chọn "New game" hay vừa xoá bản lưu không đọc được. Mã: `endVintageGame` (xoá bản lưu và đưa số về 0, một transaction) ở
 `vintage_hint_count.dart`, dùng ở màn chơi (Restart, Play again, bản lưu hỏng) và ở `app.dart` (ghép xong, "New game", bản lưu
-không đọc được; chỉ khi bật công tắc). Restart khi bàn trống vẫn cho lại 3 gợi ý và khay chia y hệt (bên soát chạy thấy vậy); đó
+không đọc được; chỉ khi bật công tắc). Restart khi bàn trống vẫn cho lại 3 gợi ý và khay chia y hệt; đó
 là ván mới theo luật "ván mới có 3", hướng (a) không chặn đường này.
 
 **Ca bật, tắt, bật rộng thêm:** ghi ở dòng "Giới hạn" của mục 17.18. Dòng số nay sống cả khi không có bản lưu, nên ca này gặp cả
@@ -2903,13 +2902,29 @@ mã, không sửa contract. Lời chat, chưa phải §0, chưa phải lời cho
 
 | Điểm | Đã làm |
 |---|---|
-| 1 (phải sửa), chữ "đo" | Rà cả tệp: 158 chỗ "đo" ở `88e9a7f`, đổi 31 chỗ. Số do hàm bố cục tính nay ghi "tính", kèm căn cứ và "chưa chạy trên máy": vùng mũi tên trước khi sửa (7.2), bảng 125 tên ở 15.3 và câu về nó ở 15.7, bảng và tiêu đề 16.2 (tiêu đề 17.2 cũng vậy, nay là "Số tính bằng hàm bố cục"), truyện trên A23 và chữ một dòng ở máy tính bảng lớn (17.1), truyện hiện trọn (17.2), cột tên màn ngang (17.8), số mục 02 và 10 (17.10), "bàn không tên" (17.13), số truyện phải cuộn (17.17); hai chỗ nói bảng cầm dọc được đo lại bằng VLN-18 nay ghi "kiểm lại" (17.11). Chỗ đo trong test mà câu chưa nói thì thêm "trong test": nút Play again (10), chữ bị ngắt (17.8), ví dụ của soát viên (17.13), năm chỗ ở 17.14, một ở 17.15. Câu ở mục 17.19 viết lại. 127 chỗ giữ: phủ định hay việc chưa làm (28), đo trong test có nêu test (58), đo kích thước tệp ảnh (1), hành vi của mã lúc chạy như mã đo chữ hay đo màu (20), tên, định nghĩa hay chữ trích (20). Ngoài chữ "đo": "A23 dọc thật", "A23 thật" (15.3, 16.2, 17.2) và "màn thật" (17.16) nay ghi là cỡ A23 hay cửa sổ dựng trong test; mục 17.14 thêm câu mở nói số lấy trong test; đầu tệp có đoạn "Số trong tệp này lấy từ đâu". |
+| 1 (phải sửa), chữ "đo" | Rà cả tệp: 158 chỗ "đo" ở `88e9a7f`, đổi 31 chỗ. Số do hàm bố cục tính nay ghi "tính", kèm căn cứ và "chưa chạy trên máy": vùng mũi tên trước khi sửa (7.2), bảng 125 tên ở 15.3 và câu về nó ở 15.7, bảng và tiêu đề 16.2 (tiêu đề 17.2 cũng vậy, nay là "Số tính bằng hàm bố cục"), truyện trên A23 và chữ một dòng ở máy tính bảng lớn (17.1), truyện hiện trọn (17.2), cột tên màn ngang (17.8), số mục 02 và 10 (17.10), "bàn không tên" (17.13), số truyện phải cuộn (17.17); hai chỗ nói bảng cầm dọc được đo lại bằng VLN-18 nay ghi "kiểm lại" (17.11). Chỗ đo trong test mà câu chưa nói thì thêm "trong test": nút Play again (10), chữ bị ngắt (17.8), ví dụ của soát viên (17.13), năm chỗ ở 17.14, một ở 17.15. Câu ở mục 17.19 viết lại. *Đợt 25 (bản soát `8092873231` điểm 2): nút Play again (10) nay ghi FS100-02 kiểm ở màn ngang có thanh, các cỡ khác chưa có test; câu về truyện trên A23 và số "120 trên 125" ở 17.1 đã bỏ, vì không test nào chạy 125 truyện ở cỡ A23; ba ví dụ của soát viên (17.13) dẫn VLN-17 ở `8fb6793`, vế "360 × 380 không thanh" đã bỏ vì không có test.* 127 chỗ giữ: phủ định hay việc chưa làm (28), đo trong test có nêu test (58), đo kích thước tệp ảnh (1), hành vi của mã lúc chạy như mã đo chữ hay đo màu (20), tên, định nghĩa hay chữ trích (20). Ngoài chữ "đo": "A23 dọc thật", "A23 thật" (15.3, 16.2, 17.2) và "màn thật" (17.16) nay ghi là cỡ A23 hay cửa sổ dựng trong test; mục 17.14 thêm câu mở nói số lấy trong test; đầu tệp có đoạn "Số trong tệp này lấy từ đâu". |
 | 2, tên ca test | Ca WF-06 "app sent away" nay ghi hai gợi ý và còn một, đúng thân ca. Rà tên các ca VHS, WF-05, WF-06 có số gợi ý: thêm một ca lệch, VHS-06 "after a hint" mà thân ca dùng hai gợi ý, nay ghi "after two hints". |
 | 3, bản lưu đã mất | Hai ca bản lưu không đọc được (màn chọn chế độ, thẻ Continue) và ca "New game" (theo bản rà cùng loại) nay kiểm thêm dòng bản lưu: có một dòng trước, không còn dòng nào sau. Đọc bằng một select thẳng vào bảng, vì `_SaveUnreadableDao` làm `inProgressFor` báo lỗi và các hàm đọc danh sách bỏ qua dòng hỏng. Thử làm hỏng: ở mỗi đường, chỉ ghi số về 0 mà không xoá bản lưu: ca của đường đó đỏ ở phép kiểm mới. |
 | 4, chú thích | `vintage_hint_count.dart` kê đủ nơi số gợi ý kết thúc cùng ván: màn chơi (Restart, Play again, bản lưu hỏng) và shell, chỉ khi bật công tắc (ghép xong, "New game", bản lưu không đọc được ở cả hai đường). Chỉ chú thích. |
-| 5, "máy thử" | Dòng "Giới hạn" ở mục 17.18 nay ghi bên soát chạy ca đó bằng test trên máy tính của bên soát, không phải máy thật. |
+| 5, "máy thử" | *Đợt 25:* câu về lần chạy của bên soát ở dòng "Giới hạn" mục 17.18 đã bỏ (bản soát `8092873231` điểm 1). |
 | 6, khoá test | `harness/tests.lock`: băm mới cho `vintage_shell_test.dart` và `vintage_hint_save_test.dart`; số mục giữ 191. |
 
 **Chưa thuộc verdict, không làm ở PR này** (bản soát ghi): PR chưa có review và chưa có người được yêu cầu review; theo
 `MUSE_STEPS.md`, test và `tests.lock` cần James soát riêng, và commit này lại đổi test, `tests.lock` cùng chú thích mã một lần;
 `.github/CODEOWNERS` và số mục ở `VERIFY-LOCK-1.md` là lỗi có sẵn ngoài PR này; chưa có §0 trên head cuối.
+
+### 17.21 Đợt 25: hai điểm của bản soát `8092873231` (head `0a0a3cc`)
+
+Chỉ sửa chữ, theo ghi nhận `8093073662` (lời trong chat, chưa phải §0, chưa phải lời cho gộp):
+
+1. Bỏ câu về lần chạy của bên soát ở dòng "Giới hạn" mục 17.18; dòng điểm 5 của bảng 17.20 ghi việc bỏ đó. Cùng loại: bỏ
+   "(bên soát chạy thấy vậy)" ở mục 17.19.
+2. Ba chỗ "đo trong test" chưa có test đủ:
+   - Nút Play again (mục 10): FS100-02 chỉ kiểm ở màn ngang có thanh; nay ghi vậy, các cỡ khác chưa có test, chưa chạy trên máy.
+   - Truyện trên A23 (mục 17.1 và mục 17.3 điểm 10): bỏ câu "Trên A23 không truyện nào của game vừa khung …" và số "(A23 dọc
+     120 trên 125 tranh, ngang cả 125)", vì hàm bố cục không đo chữ truyện và không test nào chạy 125 truyện ở cỡ A23. Hai chỗ
+     đó, và điểm 2 của danh sách ở mục 17.9, nay ghi tên "có thể đã cuộn" lên khỏi khung hay cuộn khuất.
+   - Dòng PR205E-07 (mục 17.13): ba ví dụ dẫn VLN-17, bảng measured ở `8fb6793`; bỏ vế "360 × 380 không thanh đủ tên" vì không
+     test nào có cửa sổ đó.
+
+   Ba chỗ này không dùng chữ "tính bằng hàm bố cục" mà ghi nhận `8093073662` nêu, vì các số đó không ra riêng từ hàm bố cục.
