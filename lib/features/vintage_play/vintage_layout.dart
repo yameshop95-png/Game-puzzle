@@ -515,9 +515,12 @@ Size _wholeMat(double boardWidth, double boardHeight, double? wholeAspect) {
 /// cannot be played, or that is a third of the screen or
 /// less (the phone's bars left out), and, on its side,
 /// under 17 but whole in a larger window whose board is
-/// already at this floor with the gaps closed (issue #2
-/// 8075652330, answers 1 and 2; tests VLN-17 and VLN-25,
-/// doc 17.14 and 17.15).
+/// already at this floor with the gaps closed, and there
+/// only the names of the two keys `landscapes_1_10` and
+/// `landscapes_1_13` (issue #2 8075652330, answers 1 and
+/// 2; 8079404084, answers 1 and 2). The code does not
+/// tell names apart: tests VLN-17 and VLN-25 hold that
+/// rule name by name (doc 17.14 to 17.16).
 const double nameBoardGive = 0.60;
 
 /// The largest board of [aspect] (width over height)
@@ -582,8 +585,8 @@ VintageLayout _landscape(
   // mock does not draw tablets).
   final trayWidth = (w * 0.25).clamp(211.0, 340.0);
   const gaps = 26.0;
-  // The left column is 100 at least (chat, 26 Dec
-  // 2026; the mock drew 128). Only on a short, narrow
+  // The left column is 100 at least (issue #2
+  // 8080860426, point 7; the mock drew 128). Only on a short, narrow
   // screen (16:9 phones and smaller, which the mock
   // does not draw), where that would leave a small
   // board, does the column give way: first to 96, and
@@ -593,6 +596,16 @@ VintageLayout _landscape(
   // a jump across these steps. The name then still
   // shows, whole, when [landscapeNameWidth] is given
   // (see titleRect below).
+  // Round 21 (verdict 8084920012, point 1): the board's
+  // heights at the steps, 280 and 240, stay. Without them
+  // the board, never smaller as the window gets wider,
+  // could only take the width a column of 62 leaves:
+  // the board then grew by up to about 30 at 640 x 360,
+  // but 41 to 46 of the 125 names got smaller (some from
+  // 25 to 17) on 16:9 phones and folds on their side, and
+  // the theme line under a short name was cut. With them
+  // the board never gets smaller as the window gets
+  // wider; over a stretch of widths it stands still.
   var side = math.min(h, w - trayWidth - gaps - 100);
   if (side < math.min(h, 280.0)) {
     side = math.min(math.min(h, 280.0), w - trayWidth - gaps - 96);
@@ -689,8 +702,11 @@ VintageLayout _landscape(
   // answers 2 and 3, and 8065008296, Q2 and Q3), and in a
   // larger window on its side whose board is over the
   // line, once the board is at its floor and the gaps
-  // are closed (review of 83ae8f4, PR205G-01; issue #2
-  // 8075652330, answers 1 and 2). VLN-17 checks that
+  // are closed, and there only the names of the two
+  // keys `landscapes_1_10` and `landscapes_1_13` (review
+  // of 83ae8f4, PR205G-01; issue #2 8075652330, answers 1
+  // and 2; 8079404084, answers 1 and 2). The code does
+  // not tell names apart: VLN-17 checks name by name that
   // elsewhere every name reads as 17 or more. The board
   // does not get smaller for it.
   var gapBefore = 13.0;
@@ -792,16 +808,25 @@ VintageLayout _landscape(
   // side as large as the board was; the story takes the
   // rest). Phones keep the even split. On a large tablet
   // a long story then scrolls at 21, as on a phone (the
-  // user kept the painting large; chat, 26 Dec 2026).
+  // user kept the painting large; issue #2 8080860426,
+  // point 8).
+  // Round 21 (verdict 8084920012, point 2): the story
+  // keeps 360 first there, even where the even split
+  // would have left it less (a window 600 to about 820
+  // wide on its side); the painting takes the rest, up
+  // to the larger of the mat in play and the even split.
   final half = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
   final largeTablet = VintageLayout.isLargeTablet(size);
-  final p = size.shortestSide >= 600
-      ? math.max(half, math.min(matWidth, w - left - 13 - 360))
+  final wide = size.shortestSide >= 600;
+  final p = wide
+      ? _atLeast(math.min(math.max(half, matWidth), w - left - 13 - 360), 0)
       : half;
   final storyInset = largeTablet
       ? 0.0
       : _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
-  final extra = _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
+  final extra = wide
+      ? 0.0
+      : _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
   final storyRect = Rect.fromLTRB(
     safe.left + left + extra + p + 13,
     safe.top + storyInset,
@@ -911,14 +936,14 @@ VintageLayout _portrait(
   // growing at 120 so the tray does not eat the board
   // (the mock does not draw tablets).
   final inner = w - 14 - 3 - 16;
-  final slotWidth = _atLeast(((inner - 12) / 3).floorToDouble(), 1);
+  final thirds = _atLeast(((inner - 12) / 3).floorToDouble(), 1);
   // Where the height holds the board back, pieces give
   // way so the board grows, but only as far as lets the
   // board reach the width: on opened folds and tablets
   // down to 80 (from up to 120), on short phones by a
-  // quarter at most and never under 48 (chat, 26 Dec
-  // 2026). Where the board already takes the width, the
-  // pieces keep their size.
+  // quarter at most and never under 48 (issue #2
+  // 8081170422, A and C; 8081429069). Where the board
+  // already takes the width, the pieces keep their size.
   final trayRoom =
       h -
       topBar -
@@ -928,10 +953,27 @@ VintageLayout _portrait(
       12 -
       (14 + 3 + 12 + 52) -
       (w - 12) / aspect.clamp(1.0, 1.5);
-  final slotCore = (slotWidth / 1.54).floorToDouble().clamp(48.0, 120.0);
+  final slotCore = (thirds / 1.54).floorToDouble().clamp(48.0, 120.0);
   final leastCore = (slotCore * 0.75).ceilToDouble().clamp(48.0, 80.0);
   final fitCore = (trayRoom.floorToDouble() / 1.54).floorToDouble();
   final core = math.min(slotCore, math.max(leastCore, fitCore));
+  // Round 21 (review of 64563a8, F-1; the user's choice,
+  // issue #2 8084403456, widened in the chat to every
+  // tablet and opened fold, not yet recorded): where the
+  // piece is smaller than its third of the tray (it gave
+  // way to the board, or it stopped at 120 on a tablet or
+  // an opened fold), its slot closes up around it, no
+  // wider than the piece with its knobs, so the tray
+  // shows more pieces at once (the last one in part) and
+  // they no longer sit far apart. The board and the piece
+  // keep their size. Where the piece fills its third (the
+  // A23 and other phones), the tray keeps three slots
+  // across, as in the mock: closing up there would trim
+  // a slot by 1.5 at most and show a sliver of a fourth.
+  final thirdCore = (thirds / 1.54).floorToDouble();
+  final slotWidth = core < thirdCore
+      ? math.min(thirds, (core * 1.54).ceilToDouble())
+      : thirds;
   final wellHeight = (core * 1.54).ceilToDouble() + 12;
   const navHeight = 52.0;
   final trayHeight = 14 + 3 + wellHeight + navHeight;
@@ -1216,17 +1258,24 @@ VintageLayout _portrait(
   // (chat, 24 Dec 2026, 7:28 PM: "Làm cả hai"); phones
   // and the small tablet kept 52%.
   // Round 20: on an opened fold or a tablet (shortest
-  // side 600 or more) neither share holds any more: the
-  // painting is as large as the mat was in play, and the
-  // story takes the rest, never under 300, scrolling
-  // (issue #2 8080221222, change 4; 8081170422, B and D).
-  // Where 300 is not left, the story keeps 300 and the
-  // painting takes the rest. Phones keep 52%.
+  // side 600 or more) the painting is as large as the
+  // mat was in play, and the story takes the rest, never
+  // under 300, scrolling (issue #2 8080221222, change 4;
+  // 8081170422, B and D). Where 300 is not left, the
+  // story keeps 300 and the painting takes the rest.
+  // Round 21: the old share stays as the most the story
+  // may take there (52%, or 40% on a large tablet), so
+  // where the mat of play is small for the height (a
+  // near-square window held upright, or a tall painting
+  // in a tall one) the painting grows past the mat and is
+  // never smaller than it was at 4c83326 (review of
+  // 64563a8, F-2). Phones keep 52%.
   final largeTablet = VintageLayout.isLargeTablet(size);
   final share = (h * 0.52).roundToDouble();
+  final storyMost = (h * (largeTablet ? 0.40 : 0.52)).roundToDouble();
   final storyMin = math.max(
     300.0,
-    size.shortestSide >= 600 ? h - g - matHeight : share,
+    size.shortestSide >= 600 ? math.min(h - g - matHeight, storyMost) : share,
   );
   final doneTop = safe.top;
   final whole = _wholeMat(

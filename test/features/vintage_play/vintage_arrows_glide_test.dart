@@ -9,7 +9,7 @@
 //   lifts nothing; the same finger may scroll on. The
 //   arrows were at first the exception, so that
 //   pressing one again and again kept stepping; since
-//   the chat's "Theo hết gợi ý" of 23 Dec 2026 (review
+//   the answers recorded on issue #2 as 7992793330 (review
 //   of 47fc92f, question 3) the 260 ms the tray runs
 //   after a press count as gliding too, so a press in
 //   that time only stops it, as after a swipe.

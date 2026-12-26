@@ -403,8 +403,9 @@ void main() {
     // Changed in round 10 from "the buttons answer 1.2 s
     // after the press": the review of 47fc92f asked
     // whether that was "at once" (question 7), and the
-    // chat answered "Theo hết gợi ý": they answer as soon
-    // as they show. Chat words, for Paul to settle.
+    // answers recorded on issue #2 as 7992793330 say they
+    // answer as soon as they show. Chat words, for Paul to
+    // settle.
     for (final device in <Device>[barsLandscape, barsPortrait]) {
       testWidgets('FS100-02 ${device.name}: the buttons answer in the frame '
           'after the press, except on the spot where Skip was', (tester) async {

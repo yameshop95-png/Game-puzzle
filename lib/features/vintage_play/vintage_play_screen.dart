@@ -308,7 +308,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// pieces are flat colours, and the game and its
   /// clock run from then on. (Until round 10 only the
   /// board was hidden; review of 47fc92f, R7-CHO-02,
-  /// and the chat's "Theo hết gợi ý".)
+  /// and the answers recorded on issue #2 as
+  /// 7992793330.)
   bool get _awaitingPicture => _boardAspect == null;
 
   ImageStream? _imageStream;
@@ -799,7 +800,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // fling and also in the 260 ms it runs after an
     // arrow press, so a second press in that time only
     // stops it too (review of 47fc92f, question 3; the
-    // chat's "Theo hết gợi ý"). A tray at rest: the
+    // answers recorded on issue #2 as 7992793330). A tray at rest: the
     // arrow wins, as before.
     _caughtGlide =
         wasGliding &&

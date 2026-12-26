@@ -14,8 +14,8 @@
 // acting on a gliding tray. "Sửa cả hai", 23 Dec 2026.
 //
 // The short glide after an arrow press counts as
-// gliding too, since the chat's "Theo hết gợi ý" of 23
-// Dec 2026 (review of 47fc92f, question 3): a press in
+// gliding too, since the answers recorded on issue #2
+// as 7992793330 (review of 47fc92f, question 3): a press in
 // those 260 ms only stops the tray (VBUG-07).
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

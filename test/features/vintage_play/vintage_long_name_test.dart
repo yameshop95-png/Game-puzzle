@@ -2900,13 +2900,11 @@ void main() {
           final full = _boardWithoutName(device, scale: scale);
           final spared = _boardWithoutName(device) < unplayable || third;
           if (short) {
-            expect(
-              spared || (device.landscape && cutMost == 0 && underMost <= 2),
-              isTrue,
-              reason:
-                  'short only under the line or in a third, or the two '
-                  'Hokusai keys whole on its side',
-            );
+            // No way out by counts (verdict 8084920012, point
+            // 3): outside a spared window every name is checked
+            // below, one by one: whole, and under 17 only for
+            // the two Hokusai keys, on its side, with the board
+            // at four tenths and the gaps closed.
             expect(
               device.name.startsWith('A23') &&
                   device.name.contains('nav') &&

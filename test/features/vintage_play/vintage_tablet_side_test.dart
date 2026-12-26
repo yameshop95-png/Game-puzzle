@@ -15,9 +15,13 @@
 // tablet on its side the finished painting is as large
 // as the board was in play, and the story takes the
 // rest, still at 21. On a large tablet the story is then
-// 388 to 451 wide, so a long story scrolls (at 1280 x
-// 800, 54 of the 125 with the bars, 81 without), and a
-// line holds 29 to 48 letters (it was 45 to 70). After
+// 360 to 627 wide, by the shape of each painting's board
+// (360 to 451 for a square one), so a long story scrolls:
+// after Skip, at 1280 x 800, 73 of the 125 with the bars
+// and 90 without, and at 1024 x 768 all 125 (round 21;
+// round 20 counted 54 and 81, as if every board were
+// square). With a square board a line holds 29 to 48
+// letters (it was 45 to 70). After
 // Skip, as on a phone, the time line and the three
 // buttons are in view at once, the story at its end;
 // before it, the fade and the copper chevron say there
@@ -258,6 +262,13 @@ void main() {
             expect(button.bottom, lessThanOrEqualTo(layout.storyRect.bottom));
             expect(find.text(label).hitTestable(), findsOneWidget);
           }
+          // A line holds 28 letters at least (until round 20
+          // the floor was 45): since round 20 the painting
+          // keeps its size on a wide tablet on its side (the
+          // user's choice, issue #2 8080860426, point 8), so
+          // the story can be as narrow as 360, where a line at
+          // 21 holds 29 letters or more (verdict 8084920012,
+          // point 9). The widths are in the header.
           final letters = _firstLine(tester, story);
           expect(letters, inInclusiveRange(28, 70), reason: title);
           expect(tester.takeException(), isNull, reason: title);

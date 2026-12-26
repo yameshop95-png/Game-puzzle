@@ -13,7 +13,7 @@
 /// fits its neighbour's blank. Each knob stays centred
 /// on its own edge. (Until round 10 it took the short
 /// side; the review of 47fc92f, R7-TAI-01, and the
-/// chat's "Theo hết gợi ý" brought it back to the
+/// answers recorded on issue #2 as 7992793330 brought it back to the
 /// contract.) On the most stretched cell, 1.5 to 1, a
 /// knob is 0.245 of the short side deep and its head
 /// 0.39 of it wide: it stays well inside its edge, and
