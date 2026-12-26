@@ -686,18 +686,18 @@ function geom(nm) {
   const nameH = Math.max(0, Math.min(nameTop + 52 + grow, ctlTop) - nameTop);
   const matX = sl + (w - matW) / 2, matY = st + 52 + taken + (spareNow - taken) / 2;
   /* the finished screen has no name block and no buttons at the top (chat 24/12, 10:43 and 11:27). The whole print, in
-     its own shape, rises to the top of the safe area and takes the full width where the height allows; the story panel
-     takes about 52% of the height, rounded, never under 300. As PR #205: the print 12 above the story; until round 18 the
-     draft put the print 8 lower and floored the 52% (review of 4bea8e4, cross-check with PR #205). On an opened fold or a
-     tablet held upright (UP, short side 600 or more) neither share holds since round 23: the print is as tall as the mat
-     was in play and the story takes the rest, never under 300, and scrolls; where 300 is not left, the story keeps 300
-     and the print takes the rest (PR #205 at 64563a8; VINTAGE-PLAY.md 17.16, change 4; issue #2 8080221222,
-     8081170422 B and D). The old share stays as the most the story is held to there while the print can still grow,
-     52%, or 40% on a large tablet (BIGU), so the print never gets smaller than that share left it (once the print fills the
-     width, the story is taller than the share; 8087733528, item 1): the story's least height is
-     max(300, min(h - 12 - mat, the share of h rounded)), and the print is as large as the mat or as the share allows,
-     whichever is larger (PR #205 at c8eae75, its round 21: storyMost in _portrait, F-2 of the review of 64563a8; in low
-     windows from 600 wide the mat alone left the print smaller than before) */
+     its own shape, rises to the top of the safe area and takes the full width where the height allows. As PR #205: the
+     print 12 above the story; until round 18 the draft put the print 8 lower and floored the 52% (review of 4bea8e4,
+     cross-check with PR #205). The story's least height (story0) is max(300, ...):
+     - a phone: 52% of the height, rounded (share);
+     - an opened fold or a tablet held upright (UP, short side 600 or more): the rest under a print as tall as the mat
+       was in play (round 23, as PR #205's round 20 at 64563a8; VINTAGE-PLAY.md 17.16, change 4; issue #2 8080221222,
+       8081170422 B and D), but never more than 52%, or 40% on a large tablet (BIGU), of the height, rounded (most;
+       round 24, as PR #205's round 21 at 66b9e85: storyMost in _portrait, F-2 of the review of 64563a8). So the
+       print is as large as the mat or as that share leaves, whichever is larger.
+     That share is the level the story is held to while the print can still grow, not a cap on the story: once the
+     print fills the width, the story is taller (8087733528, item 1). Where 300 is not left, the story keeps 300 and
+     the print takes the rest; a long story scrolls */
   const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, share = Math.round(.52 * h), most = Math.round(h * (BIGU ? .40 : .52));
   const story0 = Math.max(300, UP ? Math.min(h - g - matH, most) : share);
   const dY = st, dW = Math.max(0, Math.min(w, (h - g - story0) * par)), dH = dW / par, dX = (W - dW) / 2;
@@ -753,7 +753,7 @@ function geomL(need, bare) {
      the rule holds for every window here. On a large tablet a long story at 21 then scrolls: the user chose the large
      painting for PR #205 (8080860426 point 8); taking that choice into the draft is a reading of it (section 27) */
   /* the story keeps at least 360 whatever the split: below about 821 wide the even split alone left it 300 to 359 (review of
-     PR #205 at 64563a8, 8084920012, item 2). As PR #205 at c8eae75 (its round 21): p = min(max(half, mat), room - 360),
+     PR #205 at 64563a8, 8084920012, item 2). As PR #205's round 21 (66b9e85): p = min(max(half, mat), room - 360),
      and the pair is never centred sideways (extra 0), so in a very wide window the story takes what is left */
   const left = 60, room = w - left - 13, half = Math.max(0, Math.min(h, Math.floor(room / 2))), most = Math.max(0, room - 360);
   const p = Math.min(Math.max(half, matW), most);
