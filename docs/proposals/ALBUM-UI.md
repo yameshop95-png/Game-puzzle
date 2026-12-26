@@ -861,8 +861,9 @@ Các điểm trả lời trong chat được ghi là câu trả lời trong chat
     dòng ở 21 trước. Saint Mark's ở 440×821: 17 px hai dòng ở trang nháp, 21 px hai dòng trong game.
 39. **Khác PR #205: Back to Home rồi Continue** luôn về ván mẫu (13 mảnh đã đặt thành 5, gợi ý về 3), vì trang nháp
     không có bản lưu thật (điểm 26); game mở ván đang dở cùng số gợi ý đã dùng: từ đợt 22 của PR #205 (`f47cdf6`), vào lại
-    hay app bị tắt không hồi lượt gợi ý (quyết mới ghi ở issue #2, 8086893429; lời trong chat, chưa phải §0); ván chưa đặt mảnh
-    nào vẫn hồi đủ 3 ở `aa7205a`, PR #205 đang sửa (bản soát 8089070763 mục 1).
+    hay app bị tắt không hồi lượt gợi ý (quyết mới ghi ở issue #2, 8086893429; lời trong chat, chưa phải §0). Ở `aa7205a`,
+    ván chưa đặt mảnh nào vẫn hồi đủ 3 (bản soát 8089070763 mục 1); PR #205 sửa ca này ở đợt 23, gồm cả ca đặt mảnh rồi gỡ
+    hết về khay (quyết ghi ở issue #2, 8089185606 và 8089495633; lời trong chat, chưa phải §0).
 40. **Khác PR #205: tên ở cửa sổ được miễn.** Cửa sổ chỉ được miễn hiện đủ tên khi bàn chưa nhường dưới 72 (lời trong chat
     25/12, ghi ở 8058922266). Từ vòng 19 (bản nháp theo PR #205 ở `996fe3b`) không cửa sổ nào trong bảng ở mục 21 còn được
     miễn; thấp hơn nữa thì có (360×380, 360×375, 360×360 và 320×400, với hai tên dài nhất). Ở đó bản nháp giữ cỡ 17 nhìn thấy và
@@ -2782,11 +2783,13 @@ tệp; cả bốn điểm đúng.
 | 412×953 | đúng là máy 412×915 của hợp đồng; trang nháp mở ở cửa sổ 412×953 vì trừ 38 cho thanh của nó, nên khung 384×915; dòng Khay xếp sát nay ghi rõ |
 | `t42_menuclock.js` không có trong runner | thêm `tools/run38_rig.sh`: chạy `t41_zero`, `t39_clock`, `t42_menuclock`, `t38_keys` và `t40_read` ở đúng các cỡ của vòng 22 và 23; lượt không in kết quả tính là FAILED |
 | `BIGU` và lớp `big-up` không còn dùng | lớp `big-up` bỏ (không có CSS nào đọc nó); `BIGU` dùng lại cho mức 40% của đợt 21 (dưới đây) |
-| Một từ trùng họ tên model ở dòng 144 và 1633 (nay 144 và 1644) | đó là tên ứng dụng Claude Duet, nơi người dùng mở trang nháp trên iPhone; không phải tên model; giữ nguyên |
+| Một từ trùng họ tên model (bản soát ghi dòng 144 và 1633 ở `a141e0e`) | đó là tên ứng dụng Claude Duet, nơi người dùng mở trang nháp trên iPhone, ở đoạn "Màn khởi động không còn vỡ" phần đầu tài liệu và đoạn "Màn khởi động" ở mục 18; không phải tên model; giữ nguyên |
 
 **Phần xếp màn theo PR #205 ở `aa7205a`.** `aa7205a` là `f47cdf6` (đợt 22: số gợi ý đi theo ván dở) cộng ba commit chỉ đổi chữ (hai commit sửa PLAY-1, rồi một commit sửa VINTAGE-PLAY.md, chú thích và `tests.lock`; mã chạy giống `f47cdf6`); phần xếp màn của nó giống `c8eae75` (diff của `lib/features/vintage_play/vintage_layout.dart` chỉ đổi chú thích), nên luật ô khay 1,54 và
-mức 52% của đợt 21 vẫn ở commit này. `aa7205a` chưa phải head cuối của PR #205: bản soát của nó là CHỈNH (8089070763), phần còn
-sửa là số gợi ý khi chưa đặt mảnh nào và chữ trong tài liệu, không đụng phần xếp màn. So với đợt 21, bản nháp ở `a141e0e` còn lệch hai chỗ, nay đã theo:
+mức 52% của đợt 21 vẫn ở commit này. `aa7205a` chưa phải head cuối của PR #205: bản soát của nó là CHỈNH (8089070763). Các mục phải
+sửa theo bản soát đó là chữ trong tài liệu và số gợi ý khi chưa đặt mảnh nào; PR #205 sửa ca này ở đợt 23, gồm cả ca đặt mảnh
+rồi gỡ hết về khay (quyết ghi ở issue #2, 8089185606 và 8089495633; lời trong chat, chưa phải §0). Không mục nào trong số đó
+thuộc phần xếp màn. So với đợt 21, bản nháp ở `a141e0e` còn lệch hai chỗ, nay đã theo:
 
 - Màn hoàn thành cầm dọc, máy tính bảng lớn (`BIGU`): khi tranh còn chỗ to thêm, khung truyện không giữ quá 40% chiều cao,
   phần dư trả cho tranh, như `storyMost` của đợt 21 (vòng 23 dùng 52% cho mọi máy). Đó không phải trần của khung truyện: tranh
@@ -2823,4 +2826,5 @@ Chạy trên bản sẽ đẩy, bằng WebKitGTK trên máy tính của bên d�
 | Mảnh đang bay (`midmove`), xoay máy (`rot`, `rotgame`, `rotdone`) | `midmove` 3 lượt chưa ghép đủ trong giờ chờ khi máy bận (800×1280 sáng và tối, 1280×800 tối), chạy lại một mình: ghép đủ 16 mảnh; `rot` và `rotgame`: vài lần nhìn ngay sau khi xoay còn thấy khung cũ, bản `a141e0e` chạy cùng cách cũng vậy, ở lần nhìn khác; ván, gợi ý và giờ chơi giữ qua mỗi lần xoay |
 | Hint và Skip chờ trang (`t7_wait`), ảnh màn chính về trễ (`t36_late`), logo mở đầu (`run27_intro`) | 18 trên 18, 8 trên 8, logo như vòng 23 |
 | Cây gộp với `main` (`082434b`) | không xung đột |
+| Commit sửa chữ sau `ec3d041` | chỉ đổi tệp này (dẫn chỗ "Claude Duet" bằng tên đoạn thay số dòng; câu về ca chưa đặt mảnh ở điểm 39 và mục này); mã trang nháp giống `ec3d041` từng byte, nên các phép thử trên không chạy lại; các cổng đọc tài liệu chạy lại |
 | CI | xem mô tả PR (chạy sau khi đẩy) |
