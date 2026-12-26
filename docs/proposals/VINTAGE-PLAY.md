@@ -273,7 +273,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 ### Trạng thái chờ §0 — cập nhật 26/12/2026 (phòng build ghi)
 
-Theo bản trả lời từng điểm của Paul (đăng ở issue #2 `8085868304`; lời trong chat, chưa phải §0), các chỗ lệch dưới đây Paul đã nhận; tất cả vẫn **chờ §0 của Paul trên head cuối**, ký một lần theo trình tự `8085530100`:
+Theo câu trả lời của Paul trong chat, người dùng chuyển lại (chưa phải §0), các chỗ lệch dưới đây Paul đã nhận; tất cả vẫn **chờ §0 của Paul trên head cuối**, ký một lần theo trình tự `8085530100`:
 
 - **Điểm 6 — khay cầm dọc:** xếp sát như quyết 5 của `8085413655` (dòng B3, mục 17.16) và **bước mũi tên 70% bề rộng khay mỗi lần bấm** (dòng B6: bản chốt cuộn 0,7 khung nhìn mỗi lần bấm; contract §2.12 ghi nút cuộn đúng một khung nhìn) — Paul nhận, **thay** "một khung nhìn" đã ký ở `7863373232`.
 - **Điểm 11 — nhận chung các chỗ lệch còn lại của mục 3 này:** không thanh tiêu đề (A1, A2), khay gỗ (B2), cầm ngang khay hai cột cuộn được (B1), màn hoàn thành ngay trên màn chơi với ba nút (D1, D3), bỏ con dấu và nghi thức Masterpiece (D5), đồng hồ đứng khi mở menu hoặc rời app (E3, E4), nút nhỏ nhất 48 (H1), và cỡ bàn cầm ngang (A6; riêng hai số 335/267 chờ phòng Duet ghi kích thước, thanh và tên dùng cho mỗi số trước khi Paul ký, theo `8085843173`).
