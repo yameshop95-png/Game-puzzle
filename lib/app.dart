@@ -853,21 +853,30 @@ class _MyAppState extends State<MyApp> {
     }
     final asset = found;
     InProgressSave? save;
+    var newGame = false;
     try {
       save = await _dao.inProgressFor(card.imageId, card.gridSize);
     } catch (e) {
       debugPrint('inProgressFor failed for ${card.imageId}: $e');
       try {
-        await _dao.deleteInProgress(card.imageId, card.gridSize);
+        // The vintage game's hints used end with it
+        // (round 23).
+        if (widget.vintagePlay) {
+          await endVintageGame(_dao, card.imageId, card.gridSize);
+        } else {
+          await _dao.deleteInProgress(card.imageId, card.gridSize);
+        }
       } catch (_) {
         // The fresh deal below stands either way.
       }
       save = null;
+      newGame = true;
     }
-    // The vintage screen's hints go with the save
-    // (PLAY-1 §2.12; round 22). The old screen
-    // keeps no count, so nothing is read for it.
-    final hintsUsed = save == null || !widget.vintagePlay
+    // The vintage screen's hints go with the game
+    // (PLAY-1 §2.12; round 22), saved or with nothing
+    // placed yet (round 23). The old screen keeps no
+    // count, so nothing is read for it.
+    final hintsUsed = newGame || !widget.vintagePlay
         ? 0
         : await readVintageHintsUsed(
             _dao,
@@ -1398,16 +1407,23 @@ Future<void> _startJigsaw(
   _jigsawStartInFlight = true;
   try {
     InProgressSave? save;
+    // A new game: the vintage game's hints used end
+    // with its save (round 23).
+    var newGame = false;
+    Future<void> endGame() => vintage == null
+        ? dao.deleteInProgress(asset.id, gridSize)
+        : endVintageGame(dao, asset.id, gridSize);
     try {
       save = await dao.inProgressFor(asset.id, gridSize);
     } catch (e) {
       debugPrint('inProgressFor failed for ${asset.id}: $e');
       try {
-        await dao.deleteInProgress(asset.id, gridSize);
+        await endGame();
       } catch (_) {
         // The fresh deal below stands either way.
       }
       save = null;
+      newGame = true;
     }
     if (save != null) {
       if (!context.mounted) return;
@@ -1424,17 +1440,20 @@ Future<void> _startJigsaw(
       if (restore == null) return;
       if (!restore) {
         try {
-          await dao.deleteInProgress(asset.id, gridSize);
+          await endGame();
         } catch (e) {
           debugPrint('deleteInProgress failed for ${asset.id}: $e');
         }
         save = null;
+        newGame = true;
       }
     }
-    // The vintage screen's hints go with the save
-    // (PLAY-1 §2.12; round 22). The old screen
-    // keeps no count, so nothing is read for it.
-    final hintsUsed = save == null || vintage == null
+    // The vintage screen's hints go with the game
+    // (PLAY-1 §2.12; round 22), saved or with nothing
+    // placed yet (round 23): with no save and no "New
+    // game", the count read is the game's. The old
+    // screen keeps no count, so nothing is read for it.
+    final hintsUsed = newGame || vintage == null
         ? 0
         : await readVintageHintsUsed(
             dao,
@@ -1685,7 +1704,10 @@ Widget _vintagePlayScreen(
 /// [_onPuzzleCompleted] — record the solve, then end
 /// the in-progress save, each in its own try, a
 /// failure only debug-logged — and no navigation: the
-/// vintage screen is already showing the story.
+/// vintage screen is already showing the story. The
+/// save ends with its hints used, in one transaction,
+/// so the next game of this painting and grid has
+/// three, saved or not (round 23).
 Future<void> _onVintageSolved(
   ProgressDao dao,
   PuzzleAsset asset,
@@ -1703,7 +1725,7 @@ Future<void> _onVintageSolved(
     debugPrint('markSolved failed for ${asset.id}: $e');
   }
   try {
-    await dao.deleteInProgress(asset.id, gridSize);
+    await endVintageGame(dao, asset.id, gridSize);
   } catch (e) {
     debugPrint('deleteInProgress failed for ${asset.id}: $e');
   }

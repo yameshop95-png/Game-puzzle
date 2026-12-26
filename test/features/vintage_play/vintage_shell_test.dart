@@ -131,6 +131,35 @@ class _ShellDao extends ProgressDao {
   }
 }
 
+/// A shell database whose writes of a hints count fail
+/// (round 23: the save and its count are one
+/// transaction).
+class _CountFailsDao extends _ShellDao {
+  _CountFailsDao(super.db);
+
+  int countWrites = 0;
+
+  @override
+  Future<void> setSetting(String key, String value) {
+    if (key.startsWith('vintage_hints_used/')) {
+      countWrites++;
+      throw StateError('the disk is full');
+    }
+    return super.setSetting(key, value);
+  }
+}
+
+/// A shell database whose save of one painting cannot
+/// be read (round 23: the shell deletes it, and ends its
+/// hints used with it).
+class _SaveUnreadableDao extends _ShellDao {
+  _SaveUnreadableDao(super.db);
+
+  @override
+  Future<InProgressSave?> inProgressFor(String imageId, int gridSize) =>
+      Future<InProgressSave?>.error(StateError('the row is unreadable'));
+}
+
 class _Wakelock implements WakelockService {
   final List<bool> calls = <bool>[];
 
@@ -795,6 +824,255 @@ void main() {
       await useHint(tester);
       await _real(tester);
       expect(await tester.runAsync(() => dao.getSetting(key)), '1');
+    });
+  });
+
+  // Round 23 (review 8089070763, point 1; the user's
+  // choice in the chat, recorded as 8086893429): a game
+  // with nothing placed has no save, and its hints used
+  // stay with it all the same. The mode select is the
+  // way back to such a game (the shelf's Continue card
+  // shows only a save).
+  group('WF-06 switch on: the hints used stay with a game that has nothing '
+      'placed', () {
+    final key = vintageHintsKey('a1p1', 3);
+
+    Future<void> useHint(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
+      await tester.pump();
+      await _run(tester, 1800);
+    }
+
+    // The game is up, its tray dealt and its picture in
+    // (until then a hint is held).
+    Future<void> intoGame(WidgetTester tester) async {
+      await _untilDealt(tester);
+      await _run(tester, 600);
+      expect(find.byType(VintagePlayScreen), findsOneWidget);
+    }
+
+    Future<void> backToHome(WidgetTester tester) async {
+      await openMenu(tester);
+      await tester.tap(find.text('Back to Home'));
+      await _settle(tester);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+    }
+
+    // From Home: the painting (its theme's drawer opened
+    // first if it is shut), its mode select, Jigsaw.
+    Future<void> openAgain(WidgetTester tester) async {
+      final card = find.byKey(const ValueKey('puzzle-card-a1p1'));
+      if (card.evaluate().isEmpty) {
+        await tester.tap(find.text('Animals'));
+        await _settle(tester);
+      }
+      await tester.tap(card);
+      await _settle(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      await startJigsaw(tester);
+    }
+
+    Future<String?> stored(WidgetTester tester, ProgressDao dao) =>
+        tester.runAsync(() => dao.getSetting(key)).then((value) => value);
+
+    testWidgets('WF-06 a hint used, nothing placed, Back to Home and the '
+        'painting opened again: two left, not three', (tester) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      await useHint(tester);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      await backToHome(tester);
+      expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
+      expect(await stored(tester, dao), '1');
+      await openAgain(tester);
+      // No save: no question, the board straight away.
+      expect(find.text('New game'), findsNothing);
+      await intoGame(tester);
+      expect(boardOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 a hint used, a piece placed and taken back off the '
+        'board, the game left and opened again: two left', (tester) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      await useHint(tester);
+      final piece = await placeFirstHome(tester);
+      await _run(tester, 300);
+      expect(
+        await tester.runAsync(() => dao.inProgressFor('a1p1', 3)),
+        isNotNull,
+      );
+      await dragFromBoard(
+        tester,
+        boardOf(tester).positionOf(piece)!,
+        slotNow(tester, 0).center,
+      );
+      await _run(tester, 600);
+      expect(boardOf(tester).placedCount, 0);
+      expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
+      expect(await stored(tester, dao), '1');
+      await backToHome(tester);
+      await openAgain(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 a hint used, nothing placed, the app sent away and '
+        'closed: a new app opening the painting has two left', (tester) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      await useHint(tester);
+      await useHint(tester);
+      expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await _real(tester);
+      expect(await stored(tester, dao), '2');
+      // The app is gone; a new one opens the same file.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpWidget(const SizedBox());
+      await _real(tester);
+      expect(await stored(tester, dao), '2');
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 Restart with nothing placed: three hints, the count '
+        'back to none, and three again when the painting is opened again', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      await useHint(tester);
+      await restartFromMenu(tester);
+      await _real(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await stored(tester, dao), '0');
+      await backToHome(tester);
+      await openAgain(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 solved after a hint: the count back to none; Play '
+        'again has three, and so has the painting opened again', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      await useHint(tester);
+      await solveByTaps(tester);
+      await _run(tester);
+      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(await stored(tester, dao), '0');
+      expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
+      await tester.tap(find.text('Skip \u203A'));
+      await _run(tester, 2000);
+      await tester.tap(find.text('Play again'));
+      await _run(tester, 600);
+      expect(boardOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      await backToHome(tester);
+      await openAgain(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 "New game" from the mode select ends the old game\'s '
+        'count with its save: left at once and opened again, three', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() async {
+        await dao.saveInProgress(save8(30000));
+        await dao.setSetting(key, '3');
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await _settle(tester);
+      await tester.tap(find.text('New game'));
+      await _real(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await stored(tester, dao), '0');
+      await backToHome(tester);
+      await openAgain(tester);
+      await intoGame(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-06 a save the shell cannot read, from the mode select: '
+        'deleted with its count, and the new game has three', (tester) async {
+      final dao = _SaveUnreadableDao(openDb());
+      await tester.runAsync(() async {
+        await dao.saveInProgress(save8(30000));
+        await dao.setSetting(key, '2');
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      expect(find.text('New game'), findsNothing);
+      expect(boardOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await stored(tester, dao), '0');
+    });
+
+    testWidgets('WF-06 a save the shell cannot read, from the shelf\'s '
+        'Continue card: deleted with its count, and the new game has three', (
+      tester,
+    ) async {
+      final dao = _SaveUnreadableDao(openDb());
+      await tester.runAsync(() async {
+        await dao.saveInProgress(save8(30000));
+        await dao.setSetting(key, '2');
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      await tester.tap(find.text('Continue'));
+      for (var i = 0; i < 200; i++) {
+        if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
+        await _real(tester, 25);
+      }
+      await intoGame(tester);
+      expect(boardOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await stored(tester, dao), '0');
+    });
+
+    testWidgets('WF-06 the save and its count are one transaction: when the '
+        'count cannot be written, the save is not kept either', (tester) async {
+      final dao = _CountFailsDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await intoGame(tester);
+      await placeFirstHome(tester);
+      await _run(tester, 300);
+      // The save went in first, then the count failed:
+      // the save was rolled back with it.
+      expect(dao.countWrites, greaterThan(0));
+      expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
+      expect(boardOf(tester).placedCount, 1, reason: 'the game goes on');
     });
   });
 

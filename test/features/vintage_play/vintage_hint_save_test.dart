@@ -13,6 +13,15 @@
 // (not independent; needs a code owner's review). The
 // app-level cases (leaving a game and coming back, a
 // closed app) are in vintage_shell_test.dart, WF-05.
+//
+// Round 23 (review 8089070763, point 1; the same choice
+// in the chat): the hints used stay with a game that has
+// nothing placed too. Such a game has no save, so the
+// count alone carries it: leaving, the app sent away or
+// every piece taken back keep it; Restart and Play again
+// end it here, and the shell ends it with the save (the
+// last piece, "New game", a save it cannot read). The
+// app-level cases are in vintage_shell_test.dart, WF-06.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -155,15 +164,16 @@ void main() {
       expect(dao.settingWrites, isEmpty);
     });
 
-    testWidgets('VHS-03 a fresh deal has three, whatever is passed in: the '
-        'count belongs to a save only', (tester) async {
+    testWidgets('VHS-03 a game with nothing placed has no save, and keeps '
+        'the hints passed in (round 23: the shell passes none for a new '
+        'game)', (tester) async {
       await pumpVintage(
         tester,
         device: barsPortrait,
         dao: FakeDao(),
         hintsUsed: 2,
       );
-      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
     });
   });
 
@@ -230,7 +240,7 @@ void main() {
     });
 
     testWidgets('VHS-05 every piece taken back off the board: the save goes, '
-        'and the count with it', (tester) async {
+        'and the count stays (round 23)', (tester) async {
       final dao = FakeDao();
       await pumpVintage(tester, device: barsPortrait, dao: dao);
       await _useHint(tester);
@@ -247,7 +257,41 @@ void main() {
       await flushSaves(tester);
       expect(boardOf(tester).placedCount, 0);
       expect(dao.deletes, <(String, int)>[(testAsset.id, 3)]);
-      expect(dao.settingValues[_key(3)], '0');
+      expect(dao.settingValues[_key(3)], '1');
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    });
+  });
+
+  group('VHS-06 a game with nothing placed keeps its count (round 23)', () {
+    testWidgets('VHS-06 left after a hint, nothing placed: no save, and the '
+        'count written at leaving is the count used', (tester) async {
+      final dao = FakeDao();
+      await pumpVintage(tester, device: barsPortrait, dao: dao);
+      await _useHint(tester);
+      await flushSaves(tester);
+      expect(dao.settingValues[_key(3)], '1');
+      dao.settingWrites.clear();
+      await leaveScreen(tester);
+      await flushSaves(tester);
+      expect(dao.saves, isEmpty);
+      expect(dao.settingWrites, <String>['${_key(3)}=1']);
+      expect(dao.settingValues[_key(3)], '1');
+    });
+
+    testWidgets('VHS-06 the app sent away after a hint, nothing placed: the '
+        'pause point keeps the count', (tester) async {
+      final dao = FakeDao();
+      await pumpVintage(tester, device: barsPortrait, dao: dao);
+      await _useHint(tester);
+      await _useHint(tester);
+      await flushSaves(tester);
+      dao.settingWrites.clear();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await flushSaves(tester);
+      expect(dao.saves, isEmpty);
+      expect(dao.settingWrites, <String>['${_key(3)}=2']);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
     });
   });
 }

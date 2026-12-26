@@ -512,8 +512,9 @@ Size _wholeMat(double boardWidth, double boardHeight, double? wholeAspect) {
 /// no board left, the empty mat (see [vintageLayoutFor]);
 /// on its side, the gaps around the mat close up. A name
 /// is left cut or under 17 only in a window whose board
-/// cannot be played, or that is a third of the screen or
-/// less (the phone's bars left out), and, on its side,
+/// cannot be played, or that is 35% of the screen or
+/// less by area (the phone's bars left out), and, on its
+/// side,
 /// under 17 but whole in a larger window whose board is
 /// already at this floor with the gaps closed, and there
 /// only the names of the two keys `landscapes_1_10` and
@@ -697,7 +698,7 @@ VintageLayout _landscape(
   // column runs from 4 under the menu key to the bottom
   // of the safe area. Only then may a name read under 17
   // (down to 14): in a window whose board cannot be
-  // played or that is a third of the screen or less
+  // played or that is 35% of the screen or less by area
   // (review of 996fe3b, PR205F-04; issue #2 8064528592,
   // answers 2 and 3, and 8065008296, Q2 and Q3), and in a
   // larger window on its side whose board is over the

@@ -183,11 +183,14 @@ class VintagePlayScreen extends StatefulWidget {
   /// is deleted and a fresh board is dealt.
   final InProgressSave? initialSave;
 
-  /// The hints the saved game had used, read with the
-  /// save (`readVintageHintsUsed`); clamped to 0 to
-  /// [hintsPerGame]. Counted only when [initialSave]
-  /// restores: a fresh deal has all three (PLAY-1 §2.12;
-  /// round 22, "block the hints now", 26 Dec 2026).
+  /// The hints the game had used, read by the shell
+  /// (`readVintageHintsUsed`); clamped to 0 to
+  /// [hintsPerGame]. It counts for a restored save and
+  /// for a game with nothing placed yet, which has no
+  /// save (round 23); the shell passes none for a new
+  /// game, and a save that fails its checks starts with
+  /// all three (PLAY-1 §2.12; round 22, issue #2
+  /// 8086893429).
   final int initialHintsUsed;
 
   /// Where the save points are written; null writes
@@ -457,18 +460,24 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final restored = save == null
         ? null
         : tryDecodeInProgressSave(save, gridSize: widget.gridSize);
-    if (save != null && restored == null) _enqueueDelete();
+    final brokenSave = save != null && restored == null;
+    if (brokenSave) _enqueueDelete();
     var carried = Duration.zero;
+    // The hints go with the game: coming back to it gives
+    // none back (PLAY-1 §2.12; round 22), and that holds
+    // for a game with nothing placed yet, which has no
+    // save (round 23). The shell passes none for a new
+    // game; a save that fails its checks is a new game.
+    if (!brokenSave) {
+      _hintsLeft =
+          VintagePlayScreen.hintsPerGame -
+          widget.initialHintsUsed.clamp(0, VintagePlayScreen.hintsPerGame);
+    }
     if (restored != null) {
       _board = restored.board;
       _trayOrder = restored.trayOrder;
       _dealt = true;
       carried = Duration(milliseconds: save!.elapsedMs);
-      // The hints go with the saved game: coming back to
-      // it gives none back (PLAY-1 §2.12; round 22).
-      _hintsLeft =
-          VintagePlayScreen.hintsPerGame -
-          widget.initialHintsUsed.clamp(0, VintagePlayScreen.hintsPerGame);
     } else {
       _board = Board.square(widget.gridSize);
       // A placeholder until the deal below answers; it
@@ -590,11 +599,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
     final delete = _board.placedCount == 0;
     // The hints used are written with the save, in one
-    // transaction, so the two never disagree; a game
-    // with nothing placed has no save, and its count is
-    // written with the first save (round 22).
+    // transaction, so the two never disagree (round 22).
+    // A game with nothing placed has no save, and keeps
+    // its count all the same (round 23): only the end of
+    // the game sets it back.
     final key = vintageHintsKey(snapshot.imageId, snapshot.gridSize);
-    final used = delete ? 0 : _hintsUsed;
+    final used = _hintsUsed;
     _saveChain = _saveChain.then((_) async {
       try {
         await dao.transaction(() async {
@@ -640,10 +650,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       try {
         // With the save, its hints count goes back to
         // none (round 22).
-        await dao.transaction(() async {
-          await dao.deleteInProgress(imageId, gridSize);
-          await dao.setSetting(vintageHintsKey(imageId, gridSize), '0');
-        });
+        await endVintageGame(dao, imageId, gridSize);
       } catch (e) {
         debugPrint('in-progress delete failed for $imageId: $e');
       }
@@ -2849,9 +2856,9 @@ double _readingAs(double seen, TextScaler scaler) {
 /// itself, which read as 16.2 at 1.35, so that a name
 /// was cut there rather than drawn smaller. The user
 /// keeps names under 17 to the windows spared by VLN-17
-/// (those whose board cannot be played, or that take a
-/// third of the screen or less, the phone's bars left
-/// out), where any name may read as 14, and to larger
+/// (those whose board cannot be played, or that take
+/// 35% of the screen or less by area, the phone's bars
+/// left out), where any name may read as 14, and to larger
 /// windows on their side where the board is already at
 /// four tenths and the gaps closed, for the names of
 /// landscapes_1_10 and landscapes_1_13 only (review of
@@ -3083,8 +3090,9 @@ class _LandscapeName extends StatelessWidget {
         // may be). Only a name too tall even so gets
         // smaller still, down to what reads as 14
         // ([_nameLast]): that happens only where the board
-        // cannot be played, the window is a third of the
-        // screen or less, or, in a larger window, for the
+        // cannot be played, the window is 35% of the
+        // screen or less by area, or, in a larger window,
+        // for the
         // two names of landscapes_1_10 and landscapes_1_13
         // with the board already at its floor and the gaps
         // closed (issue #2 8075652330, answers 1 and 2;
