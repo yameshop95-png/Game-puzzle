@@ -42,7 +42,7 @@ function sizeFrame() {
      Sideways 16, or 21 on a large tablet (8052178511, item 2). Until round 18 the draft used (width - 31) / 36, copied
      from PR #205's panel formula (review of 4bea8e4, C-01) */
   SFS = up ? clamp(Math.floor((vw - 47) / 36 + .5), 17, 21) : LAND ? (BIGL ? 21 : 16) : 17;
-  stage.classList.toggle('tab-up', up); stage.classList.toggle('tab-land', LAND); stage.classList.toggle('big-land', BIGL); stage.classList.toggle('big-up', BIGU);
+  stage.classList.toggle('tab-up', up); stage.classList.toggle('tab-land', LAND); stage.classList.toggle('big-land', BIGL);
   stage.style.setProperty('--tk', TK); stage.style.setProperty('--sfs', SFS + 'px'); stage.style.setProperty('--sfd', Math.round(55 * SFS / 17) + 'px');
 }
 sizeFrame();
@@ -692,12 +692,14 @@ function geom(nm) {
      tablet held upright (UP, short side 600 or more) neither share holds since round 23: the print is as tall as the mat
      was in play and the story takes the rest, never under 300, and scrolls; where 300 is not left, the story keeps 300
      and the print takes the rest (PR #205 at 64563a8; VINTAGE-PLAY.md 17.16, change 4; issue #2 8080221222,
-     8081170422 B and D). Until round 23 a large tablet upright (BIGU) gave the story 40% and other folds and tablets 52%.
-     The print never gets smaller than the 52% share left it either: the story's least height there is
-     max(300, min(h - 12 - mat, 0.52 of h rounded)), so the print is as large as the mat or as the old share allowed,
-     whichever is larger (PR #205's storyMin in _portrait, F-2 of the review of its size choices; in low windows from
-     600 wide the mat alone left the print smaller than before) */
-  const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, share = Math.round(.52 * h), story0 = Math.max(300, UP ? Math.min(h - g - matH, share) : share);
+     8081170422 B and D). The old share stays as the most the story is held to there while the print can still grow,
+     52%, or 40% on a large tablet (BIGU), so the print never gets smaller than that share left it (once the print fills the
+     width, the story is taller than the share; 8087733528, item 1): the story's least height is
+     max(300, min(h - 12 - mat, the share of h rounded)), and the print is as large as the mat or as the share allows,
+     whichever is larger (PR #205 at c8eae75, its round 21: storyMost in _portrait, F-2 of the review of 64563a8; in low
+     windows from 600 wide the mat alone left the print smaller than before) */
+  const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, share = Math.round(.52 * h), most = Math.round(h * (BIGU ? .40 : .52));
+  const story0 = Math.max(300, UP ? Math.min(h - g - matH, most) : share);
   const dY = st, dW = Math.max(0, Math.min(w, (h - g - story0) * par)), dH = dW / par, dX = (W - dW) / 2;
   const storyY = Math.min(dY + dH + g, st + h), storyH = st + h - storyY;
   const bw = Math.max(0, matW - 12), bh = Math.max(0, matH - 12), cw = bw / P.N, ch = bh / P.N, shrink = board > 0 ? 1 - side / board : 0;
@@ -751,10 +753,11 @@ function geomL(need, bare) {
      the rule holds for every window here. On a large tablet a long story at 21 then scrolls: the user chose the large
      painting for PR #205 (8080860426 point 8); taking that choice into the draft is a reading of it (section 27) */
   /* the story keeps at least 360 whatever the split: below about 821 wide the even split alone left it 300 to 359 (review of
-     PR #205 at 64563a8, 8084920012, item 2). The print's room then gives way and the pair is not centred (extra 0) */
+     PR #205 at 64563a8, 8084920012, item 2). As PR #205 at c8eae75 (its round 21): p = min(max(half, mat), room - 360),
+     and the pair is never centred sideways (extra 0), so in a very wide window the story takes what is left */
   const left = 60, room = w - left - 13, half = Math.max(0, Math.min(h, Math.floor(room / 2))), most = Math.max(0, room - 360);
-  let p = Math.max(half, Math.min(matW, most)); if (room - p < 360) p = most;
-  const sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = p < half ? 0 : Math.max(0, Math.floor((room - 2 * p) / 2));
+  const p = Math.min(Math.max(half, matW), most);
+  const sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = 0;
   const storyX = sl + left + extra + p + 13, storyY = BIGL ? st : st + sIn;   /* large tablet: the panel takes the full height; the painting fills the room at its left either way (dW, dH) */
   const cw = bw / P.N, ch = bh / P.N, tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);
   return { land: true, W, H, sl, st, w, h, colL, titleR, gapB, gapA, trayX: rightL, trayY, trayW, trayH, wellW, wellH, slotW, slotH, core,
