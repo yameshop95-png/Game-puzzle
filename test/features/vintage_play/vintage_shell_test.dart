@@ -875,6 +875,15 @@ void main() {
     Future<String?> stored(WidgetTester tester, ProgressDao dao) =>
         tester.runAsync(() => dao.getSetting(key)).then((value) => value);
 
+    // The rows of the in-progress table for this game, read
+    // with a plain select: a test dao may make its own
+    // inProgressFor fail, and the list readers skip a row
+    // they cannot decode (review 8090996908, nit 3).
+    Future<int> rows(WidgetTester tester, ProgressDao dao) async {
+      final all = await tester.runAsync(() => dao.select(dao.inProgress).get());
+      return all!.where((r) => r.imageId == 'a1p1' && r.gridSize == 3).length;
+    }
+
     testWidgets('WF-06 a hint used, nothing placed, Back to Home and the '
         'painting opened again: two left, not three', (tester) async {
       final dao = _ShellDao(openDb());
@@ -925,8 +934,10 @@ void main() {
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
     });
 
-    testWidgets('WF-06 a hint used, nothing placed, the app sent away and '
-        'closed: a new app opening the painting has two left', (tester) async {
+    testWidgets('WF-06 two hints used, nothing placed, the app sent away '
+        'and closed: a new app opening the painting has one left', (
+      tester,
+    ) async {
       final dao = _ShellDao(openDb());
       await startApp(tester, dao, vintagePlay: true);
       await openModeSelect(tester, 'a1p1');
@@ -1006,6 +1017,7 @@ void main() {
         await dao.saveInProgress(save8(30000));
         await dao.setSetting(key, '3');
       });
+      expect(await rows(tester, dao), 1);
       await startApp(tester, dao, vintagePlay: true);
       await openModeSelect(tester, 'a1p1');
       await startJigsaw(tester);
@@ -1015,6 +1027,7 @@ void main() {
       await intoGame(tester);
       expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
       expect(await stored(tester, dao), '0');
+      expect(await rows(tester, dao), 0, reason: 'the old save is deleted');
       await backToHome(tester);
       await openAgain(tester);
       await intoGame(tester);
@@ -1028,6 +1041,7 @@ void main() {
         await dao.saveInProgress(save8(30000));
         await dao.setSetting(key, '2');
       });
+      expect(await rows(tester, dao), 1);
       await startApp(tester, dao, vintagePlay: true);
       await openModeSelect(tester, 'a1p1');
       await startJigsaw(tester);
@@ -1036,6 +1050,7 @@ void main() {
       expect(boardOf(tester).placedCount, 0);
       expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
       expect(await stored(tester, dao), '0');
+      expect(await rows(tester, dao), 0, reason: 'the save is deleted');
     });
 
     testWidgets('WF-06 a save the shell cannot read, from the shelf\'s '
@@ -1047,6 +1062,7 @@ void main() {
         await dao.saveInProgress(save8(30000));
         await dao.setSetting(key, '2');
       });
+      expect(await rows(tester, dao), 1);
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
       for (var i = 0; i < 200; i++) {
@@ -1057,6 +1073,7 @@ void main() {
       expect(boardOf(tester).placedCount, 0);
       expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
       expect(await stored(tester, dao), '0');
+      expect(await rows(tester, dao), 0, reason: 'the save is deleted');
     });
 
     testWidgets('WF-06 the save and its count are one transaction: when the '

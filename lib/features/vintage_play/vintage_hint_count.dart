@@ -10,8 +10,10 @@ import '../../data/progress_dao.dart';
 /// section 0). Round 23 (review 8089070763, point 1):
 /// a game with nothing placed yet has no save, and its
 /// count stays all the same; the count is ended only
-/// with the game (Restart, Play again, the last piece,
-/// "New game").
+/// with the game, by [endVintageGame]: Restart, Play
+/// again and a save that fails its checks (the screen),
+/// the last piece placed, "New game" and a save that
+/// cannot be read (the shell).
 ///
 /// No schema change: the count is one row of the
 /// settings table (key, value) per game, under the same
@@ -59,8 +61,10 @@ Future<int> readVintageHintsUsed(
 /// its save and its hints used go together, in one
 /// transaction, so the next game starts from three
 /// (round 23). Used by the screen (Restart, Play again,
-/// a save that fails its checks) and by the shell ("New
-/// game", a save that cannot be read).
+/// a save that fails its checks: `_enqueueDelete`) and
+/// by the shell, switch on only (the last piece placed:
+/// `_onVintageSolved`; "New game" and a save that cannot
+/// be read, on both ways into a game).
 Future<void> endVintageGame(ProgressDao dao, String imageId, int gridSize) =>
     dao.transaction(() async {
       await dao.deleteInProgress(imageId, gridSize);

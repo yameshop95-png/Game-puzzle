@@ -18,9 +18,10 @@
 // in the chat): the hints used stay with a game that has
 // nothing placed too. Such a game has no save, so the
 // count alone carries it: leaving, the app sent away or
-// every piece taken back keep it; Restart and Play again
-// end it here, and the shell ends it with the save (the
-// last piece, "New game", a save it cannot read). The
+// every piece taken back keep it; Restart, Play again
+// and a save that fails its checks end it here, and the
+// shell ends it with the save (the last piece, "New
+// game", a save it cannot read). The
 // app-level cases are in vintage_shell_test.dart, WF-06.
 
 import 'package:flutter/material.dart';
@@ -278,8 +279,8 @@ void main() {
       expect(dao.settingValues[_key(3)], '1');
     });
 
-    testWidgets('VHS-06 the app sent away after a hint, nothing placed: the '
-        'pause point keeps the count', (tester) async {
+    testWidgets('VHS-06 the app sent away after two hints, nothing placed: '
+        'the pause point keeps the count', (tester) async {
       final dao = FakeDao();
       await pumpVintage(tester, device: barsPortrait, dao: dao);
       await _useHint(tester);
