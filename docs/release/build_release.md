@@ -89,6 +89,21 @@ flutter build appbundle --release --obfuscate --split-debug-info=build/symbols
 
 Kết quả: `build/app/outputs/bundle/release/app-release.aab`.
 
+**Bản closed track có màn chơi vintage (PR #205):** khi bản tải
+lên closed track cần bật màn chơi vintage cho tester, build bằng
+lệnh có cờ:
+
+```
+flutter build appbundle --release --obfuscate --split-debug-info=build/symbols --dart-define=PAPERFOX_VINTAGE_PLAY=true
+```
+
+Cờ mặc định **tắt**: lệnh build thường ở trên (không cờ) cho bản
+màn chơi cũ. Chỉ bản closed track được giao đích danh mới dùng
+lệnh có cờ; bản production dùng lệnh thường cho tới khi có quyết
+riêng. Trước khi upload bản có cờ, mở thử **một ván vintage trên
+máy thật** và xác nhận màn chơi vintage hiện đúng (cổng tay, làm
+trước và ngoài kiểm chứng ở mục 5).
+
 **Cất symbols:** sao chép cả thư mục
 `build/symbols` vào một thư mục **ngoài
 repo** đặt tên theo versionCode của bản

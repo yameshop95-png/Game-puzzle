@@ -21,6 +21,10 @@ import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
+import 'features/vintage_play/vintage_colour_order.dart';
+import 'features/vintage_play/vintage_flag.dart';
+import 'features/vintage_play/vintage_hint_count.dart';
+import 'features/vintage_play/vintage_play_screen.dart';
 import 'services/accessible_puzzles.dart';
 import 'services/app_info_service.dart';
 import 'services/asset_loader.dart';
@@ -222,6 +226,15 @@ class MyApp extends StatefulWidget {
   /// provider.
   final ContinueProgressProvider? continueProvider;
 
+  /// The vintage play screen switch (design draft
+  /// "Ban chot v 22/12 e"): when true, a jigsaw game
+  /// opens the vintage play screen, which also shows
+  /// the finish itself, in place of the current play
+  /// screen and completion screen. Off by default —
+  /// see `vintage_flag.dart` — so the app, the locked
+  /// tests and the CI build behave exactly as before.
+  final bool vintagePlay;
+
   const MyApp({
     super.key,
     this.themeProvider,
@@ -247,6 +260,7 @@ class MyApp extends StatefulWidget {
     this.splashSound,
     this.splashSeenBefore = false,
     this.splashBundle,
+    this.vintagePlay = kVintagePlayDefault,
   });
 
   @override
@@ -839,17 +853,37 @@ class _MyAppState extends State<MyApp> {
     }
     final asset = found;
     InProgressSave? save;
+    var newGame = false;
     try {
       save = await _dao.inProgressFor(card.imageId, card.gridSize);
     } catch (e) {
       debugPrint('inProgressFor failed for ${card.imageId}: $e');
       try {
-        await _dao.deleteInProgress(card.imageId, card.gridSize);
+        // The vintage game's hints used end with it
+        // (round 23).
+        if (widget.vintagePlay) {
+          await endVintageGame(_dao, card.imageId, card.gridSize);
+        } else {
+          await _dao.deleteInProgress(card.imageId, card.gridSize);
+        }
       } catch (_) {
         // The fresh deal below stands either way.
       }
       save = null;
+      newGame = true;
     }
+    // The vintage screen's hints go with the game
+    // (PLAY-1 §2.12; round 22), saved or with nothing
+    // placed yet (round 23). The old screen keeps no
+    // count, so nothing is read for it.
+    final hintsUsed = newGame || !widget.vintagePlay
+        ? 0
+        : await readVintageHintsUsed(
+            _dao,
+            card.imageId,
+            card.gridSize,
+            perGame: VintagePlayScreen.hintsPerGame,
+          );
     final tolerance = await _snapToleranceRatio();
     if (!context.mounted) {
       _navInFlight = false;
@@ -864,10 +898,12 @@ class _MyAppState extends State<MyApp> {
           tolerance,
           gridSize: card.gridSize,
           initialSave: save,
+          initialHintsUsed: hintsUsed,
           soundService: _soundService,
           soundOverlayBuilder: _soundOverlaySurface,
           wakelockService: _wakelockService,
           keepScreenOn: _keepScreenOn,
+          vintage: _vintageShell(context, loader),
         ),
       ),
     );
@@ -1192,6 +1228,7 @@ class _MyAppState extends State<MyApp> {
             soundOverlayBuilder: _soundOverlaySurface,
             wakelockService: _wakelockService,
             keepScreenOn: _keepScreenOn,
+            vintage: _vintageShell(context, loader),
           ),
           onWordsSelected: () {
             Navigator.of(context).push(
@@ -1218,6 +1255,65 @@ class _MyAppState extends State<MyApp> {
     // drawer open and its counts fresh.
     _openThemeId = asset.theme;
     _reloadThemes();
+  }
+
+  /// What the shell hands a vintage play screen, or
+  /// null when the vintage switch is off — and with
+  /// null every caller below builds the current play
+  /// screen exactly as before.
+  _VintageShell? _vintageShell(BuildContext context, AssetLoader loader) {
+    if (!widget.vintagePlay) return null;
+    return _VintageShell(
+      onNextPainting: (current) => _openNextPainting(context, loader, current),
+      // The Restart box's Settings show and change the
+      // shell's own values, read when the screen is
+      // built (each change rebuilds the routes).
+      themeMode: () => _themeMode,
+      onThemeModeChanged: _onThemeModeChanged,
+      keepScreenOn: () => _keepScreenOn,
+      onKeepScreenOnChanged: _onKeepScreenOnChanged,
+    );
+  }
+
+  /// Vintage play, "Next painting": back to the Shelf,
+  /// then the next painting of the same theme (in
+  /// manifest order) opens the way a tap on its tile
+  /// would — through [_openPuzzleFromShelf], so the
+  /// entitlement guard and the mode select screen are
+  /// the usual ones. After the last painting of a
+  /// theme it is simply "back to the Shelf".
+  Future<void> _openNextPainting(
+    BuildContext context,
+    AssetLoader loader,
+    PuzzleAsset current,
+  ) async {
+    PuzzleAsset? next;
+    try {
+      final assets = await loader.load();
+      var seen = false;
+      for (final candidate in assets) {
+        if (candidate.theme != current.theme) continue;
+        if (seen) {
+          next = candidate;
+          break;
+        }
+        if (candidate.id == current.id) seen = true;
+      }
+    } catch (_) {
+      next = null;
+    }
+    if (!context.mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    final target = next;
+    if (target == null) return;
+    // The entry that opened this game is still waiting
+    // on its route. The pop above completes it, and it
+    // reloads the Shelf with a new session. Let that
+    // happen first, then open the next painting on the
+    // fresh Shelf.
+    await Future<void>.delayed(Duration.zero);
+    if (!context.mounted) return;
+    await _openPuzzleFromShelf(context, loader, target, _shelfSession);
   }
 
   /// Opens the settings screen (contract UI-2 §2
@@ -1305,21 +1401,29 @@ Future<void> _startJigsaw(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  _VintageShell? vintage,
 }) async {
   if (_jigsawStartInFlight) return;
   _jigsawStartInFlight = true;
   try {
     InProgressSave? save;
+    // A new game: the vintage game's hints used end
+    // with its save (round 23).
+    var newGame = false;
+    Future<void> endGame() => vintage == null
+        ? dao.deleteInProgress(asset.id, gridSize)
+        : endVintageGame(dao, asset.id, gridSize);
     try {
       save = await dao.inProgressFor(asset.id, gridSize);
     } catch (e) {
       debugPrint('inProgressFor failed for ${asset.id}: $e');
       try {
-        await dao.deleteInProgress(asset.id, gridSize);
+        await endGame();
       } catch (_) {
         // The fresh deal below stands either way.
       }
       save = null;
+      newGame = true;
     }
     if (save != null) {
       if (!context.mounted) return;
@@ -1336,13 +1440,27 @@ Future<void> _startJigsaw(
       if (restore == null) return;
       if (!restore) {
         try {
-          await dao.deleteInProgress(asset.id, gridSize);
+          await endGame();
         } catch (e) {
           debugPrint('deleteInProgress failed for ${asset.id}: $e');
         }
         save = null;
+        newGame = true;
       }
     }
+    // The vintage screen's hints go with the game
+    // (PLAY-1 §2.12; round 22), saved or with nothing
+    // placed yet (round 23): with no save and no "New
+    // game", the count read is the game's. The old
+    // screen keeps no count, so nothing is read for it.
+    final hintsUsed = newGame || vintage == null
+        ? 0
+        : await readVintageHintsUsed(
+            dao,
+            asset.id,
+            gridSize,
+            perGame: VintagePlayScreen.hintsPerGame,
+          );
     if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1353,10 +1471,12 @@ Future<void> _startJigsaw(
           tolerance,
           gridSize: gridSize,
           initialSave: save,
+          initialHintsUsed: hintsUsed,
           soundService: soundService,
           soundOverlayBuilder: soundOverlayBuilder,
           wakelockService: wakelockService,
           keepScreenOn: keepScreenOn,
+          vintage: vintage,
         ),
       ),
     );
@@ -1398,11 +1518,27 @@ Widget _playScreen(
   double tolerance, {
   int gridSize = 3,
   InProgressSave? initialSave,
+  int initialHintsUsed = 0,
   SoundService? soundService,
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  _VintageShell? vintage,
 }) {
+  if (vintage != null) {
+    return _vintagePlayScreen(
+      dao,
+      asset,
+      vintage,
+      gridSize: gridSize,
+      initialSave: initialSave,
+      initialHintsUsed: initialHintsUsed,
+      soundService: soundService,
+      soundOverlayBuilder: soundOverlayBuilder,
+      wakelockService: wakelockService,
+      keepScreenOn: keepScreenOn,
+    );
+  }
   JigsawPlayScreen screen(ValueNotifier<bool>? overlayOpen) => JigsawPlayScreen(
     asset: asset,
     image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
@@ -1446,6 +1582,153 @@ Widget _playScreen(
     enabled: keepScreenOn,
     child: result,
   );
+}
+
+/// What the shell hands a vintage play screen (design
+/// draft "Ban chot v 22/12 e"). Its presence is the
+/// switch: [_playScreen] builds the vintage screen
+/// when it is given one, and the current screen when
+/// it is not.
+class _VintageShell {
+  const _VintageShell({
+    required this.onNextPainting,
+    required this.themeMode,
+    required this.onThemeModeChanged,
+    required this.keepScreenOn,
+    required this.onKeepScreenOnChanged,
+  });
+
+  /// "Next painting", with the painting just solved.
+  final void Function(PuzzleAsset current) onNextPainting;
+
+  /// The shell's theme choice and Keep screen on, as
+  /// they stand now, and how to change them: the
+  /// Settings of the vintage screen's Restart box
+  /// (chat, 24 Dec 2026, "Dựng cả ba mục"). Read as
+  /// functions, because a game's route keeps the
+  /// shell it was opened with while these change.
+  final ThemeMode Function() themeMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final bool Function() keepScreenOn;
+  final ValueChanged<bool> onKeepScreenOnChanged;
+}
+
+/// The display name of a theme ("Landmarks"), from
+/// the theme catalogue; the id itself when the
+/// catalogue does not know it.
+String _themeDisplayName(String themeId) {
+  for (final info in themeCatalog) {
+    if (info.id == themeId) return info.displayName;
+  }
+  return themeId;
+}
+
+/// Builds the vintage play screen for [asset] with
+/// the same shell wiring as the current play screen:
+/// the DAO and the save to continue, the sound
+/// service, the in-game Sound sheet and the
+/// keep-screen-on hold. The vintage screen shows the
+/// finish itself, so there is no completion route:
+/// [_onVintageSolved] records the solve and the
+/// screen stays. "Play again" is a new game on the
+/// same screen.
+Widget _vintagePlayScreen(
+  ProgressDao dao,
+  PuzzleAsset asset,
+  _VintageShell vintage, {
+  int gridSize = 3,
+  InProgressSave? initialSave,
+  int initialHintsUsed = 0,
+  SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+  bool keepScreenOn = false,
+}) {
+  VintagePlayScreen screen(
+    ValueNotifier<bool>? overlayOpen,
+  ) => VintagePlayScreen(
+    asset: asset,
+    image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
+    themeName: _themeDisplayName(asset.theme),
+    rng: _seededRng(),
+    // A new game deals the tray grouped by colour
+    // (PLAY-1 §2.13(A)), measured on the painting's
+    // own file at its own size.
+    trayOrderSource: () => loadVintageColourOrder(
+      loadBytes: () => rootBundle.load('content/${asset.playPath}'),
+      gridSize: gridSize,
+      focalX: asset.focalX,
+      focalY: asset.focalY,
+      framing: asset.jigsawFraming,
+    ),
+    gridSize: gridSize,
+    progressDao: dao,
+    initialSave: initialSave,
+    initialHintsUsed: initialHintsUsed,
+    soundService: soundService,
+    onSoundAction: overlayOpen == null ? null : () => overlayOpen.value = true,
+    soundOverlayOpen: overlayOpen,
+    onSolved: (elapsed) =>
+        _onVintageSolved(dao, asset, elapsed, gridSize: gridSize),
+    // The display is kept awake for a game, not for
+    // the story after it: the hold is given back when
+    // the last piece lands and taken again by "Play
+    // again". Keep screen on is read as it stands
+    // now: the box's Settings can change it mid-game.
+    onPlayingChanged: wakelockService == null
+        ? null
+        : (playing) => wakelockService.setKeepScreenOn(
+            playing && vintage.keepScreenOn(),
+          ),
+    onNextPainting: () => vintage.onNextPainting(asset),
+    themeMode: vintage.themeMode(),
+    onThemeModeChanged: vintage.onThemeModeChanged,
+    keepScreenOn: vintage.keepScreenOn(),
+    onKeepScreenOnChanged: vintage.onKeepScreenOnChanged,
+  );
+  Widget result = soundOverlayBuilder == null
+      ? screen(null)
+      : _InGameSoundScope(
+          childBuilder: screen,
+          overlayBuilder: soundOverlayBuilder,
+        );
+  if (wakelockService == null) return result;
+  return _KeepScreenOnScope(
+    service: wakelockService,
+    enabled: keepScreenOn,
+    child: result,
+  );
+}
+
+/// Vintage completion wiring: the same two writes as
+/// [_onPuzzleCompleted] — record the solve, then end
+/// the in-progress save, each in its own try, a
+/// failure only debug-logged — and no navigation: the
+/// vintage screen is already showing the story. The
+/// save ends with its hints used, in one transaction,
+/// so the next game of this painting and grid has
+/// three, saved or not (round 23).
+Future<void> _onVintageSolved(
+  ProgressDao dao,
+  PuzzleAsset asset,
+  Duration elapsed, {
+  int gridSize = 3,
+}) async {
+  try {
+    await dao.markSolved(
+      asset.id,
+      ProgressModes.jigsaw,
+      solvedAt: DateTime.now(),
+      timeSeconds: elapsed.inSeconds,
+    );
+  } catch (e) {
+    debugPrint('markSolved failed for ${asset.id}: $e');
+  }
+  try {
+    await endVintageGame(dao, asset.id, gridSize);
+  } catch (e) {
+    debugPrint('deleteInProgress failed for ${asset.id}: $e');
+  }
 }
 
 /// The in-game Sound overlay's layer (contract
