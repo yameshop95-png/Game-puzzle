@@ -1,0 +1,2 @@
+(function(){var e=document.getElementById('spl'),v=document.getElementById('spl-v'),st=document.getElementById('stage'),s='';try{s=localStorage.getItem('pf.splash_seen')}catch(x){}
+console.log('SPL '+JSON.stringify({t:Math.round(performance.now()),mode:e.dataset.mode,result:e.dataset.result,sound:e.dataset.sound,log:e.dataset.log,hidden:e.hidden,out:e.classList.contains('out'),ct:+v.currentTime.toFixed(2),paused:v.paused,muted:v.muted,vh:v.hidden,seen:s,stage:st.className}))})()
