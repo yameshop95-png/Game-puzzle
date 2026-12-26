@@ -1,0 +1,699 @@
+/* PaperFox draft, round 3: "the last piece", framed and lit.
+   Home is the painting itself, cut as a jigsaw and filling most of the screen; pieces turn over on opening;
+   the game's own sleeping fox keeps the last piece. The shelf is a gallery wall where lit means unlocked.
+   The play screen keeps PR 205's geometry; the tray is a brass rail the pieces hang from. */
+@font-face{font-family:"Fraunces";src:url("../fonts/Fraunces-400.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("../fonts/Fraunces-600.ttf") format("truetype");font-weight:600;font-display:swap}
+@font-face{font-family:"Fraunces";src:url("../fonts/Fraunces-900.ttf") format("truetype");font-weight:900;font-display:swap}
+@font-face{font-family:"Atkinson";src:url("../fonts/AtkinsonHyperlegible-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url("../fonts/AtkinsonHyperlegible-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+/* the PaperFox wordmark only (chat 24/12, 14:34, "Kiểu 3"); OFL 1.1, fonts/OFL-BerkshireSwash.txt */
+@font-face{font-family:"Berkshire Swash";src:url("../fonts/BerkshireSwash-Regular.ttf") format("truetype");font-weight:400;font-display:block}
+
+:root{
+  color-scheme:light;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Atkinson","Helvetica Neue",Arial,sans-serif;
+  --bar-h:38px;
+  --settle:cubic-bezier(.3,.7,.3,1);
+}
+/* colours are the game's own tokens (paper_fox_tokens.dart) plus the brass of PR 205 */
+#stage[data-skin="light"]{
+  --paper:#FAF5EA; --paper-hi:#FFFDF8; --card:#EFE3CB; --bed:#F1E6D2;
+  --ink:#2E2620; --ink2:#51402F; --edge:#D8C7A8; --slot:#7A6A55;
+  --fox:#C05F1E; --copper:#9E4E19;
+  --brass:#A97A0F; --gold:#A97A0F;--frame-wood:#5A3F2A;
+  --wall:#2B2018; --wall-hi:#3A2B20; --w-ink:#F3EADB; --w-ink2:#D9CBB3; --w-brass:#D2A544;
+  --on-ink:#FAF5EA; --shade:46,38,32; --grain:.5; --grain-hi:0;
+}
+#stage[data-skin="dark"]{
+  --paper:#241C14; --paper-hi:#33291F; --card:#3A2F27; --bed:#322820;
+  --ink:#F1E6CF; --ink2:#C9BBA3; --edge:#57493A; --slot:#8A7860;
+  --fox:#D97C33; --copper:#D97C33;
+  --brass:#A97A0F; --gold:#E3B341;   /* brass as PR #205 in both themes (#C9982B until round 18) */--frame-wood:#4A3222;
+  --wall:#120D09; --wall-hi:#1F1711; --w-ink:#F3EADB; --w-ink2:#D9CBB3; --w-brass:#D2A544;
+  --on-ink:#241C14; --shade:0,0,0; --grain:0; --grain-hi:.05;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#0F0B08;color:#F1E6CF;font-family:var(--body);overflow:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit}
+/* the wait screen: the dark room, the wordmark and the fox, until the home screen is built at its real size */
+.boot{position:absolute;inset:0;z-index:60;display:none;align-content:center;justify-items:center;gap:22px;background:#1A130E}
+#stage.booting .boot{display:grid}
+/* the game's opening logo (js/splash.js): on the paper of the game's light surface token in both backgrounds, as in
+   the game, whose dark mode is still open there; the video and the still fitted whole and centred, as the game's
+   painter fits its 1024x1216 design; 400 ms out, as the game's switch to the app */
+.spl{position:absolute;inset:0;z-index:70;background:#FAF5EA;transition:opacity 400ms ease;touch-action:none;-webkit-tap-highlight-color:transparent}
+.spl[hidden]{display:none}
+.spl.out{opacity:0;pointer-events:none}
+.spl video,.spl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+.spl video[hidden]{display:none}
+.spl img{opacity:0}
+.spl img.on{opacity:1}
+.boot-wm small{display:block;margin-top:9px;font:700 11px/1 var(--body);letter-spacing:.16em;text-indent:.16em;text-transform:uppercase;text-align:center;color:#E7D5B4;text-shadow:none}
+.boot-wm{display:block;text-align:center;font:400 34px/1 "Berkshire Swash",Georgia,serif;letter-spacing:.005em;color:#F3E6CC;text-shadow:0 1px 1px rgba(30,13,2,.6),0 0 9px rgba(30,13,2,.3)}
+.boot .boot-seal{width:84px;height:84px;animation:bootfox 1600ms ease-in-out infinite}
+@keyframes bootfox{0%,100%{opacity:.5;transform:scale(.97)}50%{opacity:.88;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.boot .boot-seal{animation:none;opacity:.8}}
+button{-webkit-appearance:none;appearance:none;border-radius:0;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:inherit}
+img{display:block;max-width:100%}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid #1565C0;outline-offset:2px}
+.onwall :focus-visible{outline-color:#9CC8FF}
+
+/* ---------- prototype bar (not part of the game) ---------- */
+#bar{position:fixed;inset:0 0 auto 0;height:var(--bar-h);display:flex;align-items:center;gap:6px;padding:0 8px;background:#17120D;color:#E9DDC6;font-size:13px;z-index:50}
+.bar-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.86}
+#bar select,#bar button{height:28px;border:1px solid #5B4C3B;border-radius:4px;background:#241C14;color:#F1E6CF;padding:0 9px;font-size:13px}
+#bar select{-webkit-appearance:none;appearance:none;padding-right:24px;max-width:136px;background:#241C14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23F1E6CF' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center/10px 6px no-repeat}
+#sheet{position:fixed;inset:var(--bar-h) 0 auto 0;z-index:49;display:flex;justify-content:center;pointer-events:none}
+#sheet[hidden]{display:none}
+.sheet-in{pointer-events:auto;width:min(100%,384px);background:#241C14;color:#F1E6CF;padding:12px 14px 14px;border-bottom:1px solid #5B4C3B;display:flex;flex-direction:column;gap:10px;font-size:14px;box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.sheet-h{margin:0;font-weight:700}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.seg{display:inline-flex;border:1px solid #5B4C3B;border-radius:4px;overflow:hidden}
+.seg button{padding:7px 11px;font-size:13px}
+.seg button.on{background:#F1E6CF;color:#241C14;font-weight:700}
+.sheet-row label{white-space:nowrap}
+#pick{flex:0 1 236px;min-width:0;height:32px;-webkit-appearance:none;appearance:none;border:1px solid #5B4C3B;border-radius:4px;color:#F1E6CF;padding:0 26px 0 9px;font-size:13px;text-overflow:ellipsis;background:#241C14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23F1E6CF' stroke-width='1.5'/%3E%3C/svg%3E") right 8px center/10px 6px no-repeat}
+.sheet-note{margin:0;color:#C9BBA3;line-height:1.45;font-size:13px}
+#sheet-x{align-self:flex-end;border:1px solid #5B4C3B;border-radius:4px;padding:7px 14px}
+
+/* ---------- the stage: one phone screen ---------- */
+#stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;top:var(--bar-h);bottom:0;left:50%;width:min(100%,384px);box-shadow:0 0 0 1px #3a2f25;transform:translateX(-50%);overflow:hidden;background:var(--paper);color:var(--ink)}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;background-color:var(--paper);isolation:isolate}
+.screen[hidden]{display:none}
+#turn{position:absolute;inset:0;z-index:70;margin:0;padding:24px;display:grid;place-items:center;text-align:center;background:#17120D;color:#F1E6CF;font-size:15px;line-height:1.5}
+#turn[hidden]{display:none}
+/* the table is paper: a fine grain, no stains, no burnt edges */
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:url("../img/paper.png") 0 0/256px 256px;opacity:var(--grain)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:url("../img/paper-light.png") 0 0/256px 256px;opacity:var(--grain-hi)}
+.screen>*{position:relative;z-index:1}
+/* the wall is matt paint in the gallery's low light */
+.screen.onwall{background-color:var(--wall);color:var(--w-ink);
+  background-image:radial-gradient(130% 62% at 50% 30%,rgba(255,214,160,.085),rgba(255,214,160,0) 70%)}
+.screen.onwall::before{opacity:0}
+.screen.onwall::after{opacity:.045}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* ---------- shared pieces of the system ---------- */
+.eyebrow,.story-h,.field-h{font:700 11.5px/1.2 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2);margin:0}
+.rule-copper{display:block;width:54px;height:0;border-top:1.5px solid var(--copper)}
+.disc{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none;position:relative}
+.disc::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--paper-hi);border:1.5px solid var(--ink)}
+.disc svg{position:relative;width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.disc svg .fill{fill:var(--ink);stroke:none}
+.disc svg .flame{fill:var(--fox);stroke:var(--ink);stroke-width:1.5}
+.disc:active::before{background:var(--ink)} .disc:active svg{stroke:var(--paper-hi)}
+.onwall .disc::before{background:rgba(243,234,219,.06);border-color:var(--w-ink)}
+.onwall .disc svg{stroke:var(--w-ink)}
+.onwall .disc:active::before{background:var(--w-ink)} .onwall .disc:active svg{stroke:var(--wall)}
+.btn-ink,.btn-line{display:flex;align-items:center;justify-content:center;font:600 16px/1 var(--display);border-radius:2px;position:relative}
+.btn-ink{background:var(--ink);color:var(--on-ink)}
+.btn-ink::after{content:"";position:absolute;inset:3px;border:1px solid var(--on-ink);opacity:.32;border-radius:1px;pointer-events:none}
+.btn-line{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn-ink:active{opacity:.82} .btn-line:active{background:var(--card)}
+.big{min-height:54px;width:100%;font-size:19px}
+
+/* the fox seal: the game's own fox art in a round window. It marks a print that is restored, and it is the way home. */
+.seal{display:block;width:36px;height:36px;border-radius:50%;overflow:hidden;position:relative;background:#FFFDF8;
+  box-shadow:0 0 0 1.5px #9E4E19, 0 0 0 3px #FFFDF8, 0 0 0 3.5px rgba(46,38,32,.35), 0 2px 3px 2px rgba(0,0,0,.22)}
+.seal img{width:118%;height:118%;max-width:none;margin:-9% 0 0 -9%;object-fit:cover}
+
+/* engraved scale: one tick per piece or print, inked when done */
+.scale{height:11px;position:relative;display:block}
+.scale svg{display:block;width:100%;height:11px;overflow:visible}
+
+/* locked: the game's own rule (veil #140F0A at 40%, cream disc with a dark edge) */
+.lockdisc{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:#FAF5EA;border:1.5px solid #2E2620;z-index:1;display:grid;place-items:center}
+.lockdisc svg{width:20px;height:20px;fill:#2E2620}
+.lockdisc.mini{position:relative;left:auto;top:auto;margin:0;width:28px;height:28px;flex:none}
+.lockdisc.mini svg{width:16px;height:16px}
+/* a painting that is not bought keeps the game's lock look on the home screen too: the same veil and disc as on the wall */
+.home-veil{position:absolute;z-index:3;display:none;pointer-events:none;background:#140F0A;opacity:.4}
+.lockdisc.home-lock{display:none;z-index:4;width:48px;height:48px;margin:-24px 0 0 -24px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+.lockdisc.home-lock svg{width:26px;height:26px}
+#home.locked .home-veil{display:block}
+#home.locked .lockdisc.home-lock{display:grid}
+#home.locked .prog{display:none}
+.lockline{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;font-weight:700;color:var(--ink)}
+.lockline[hidden]{display:none}
+
+/* ---------- HOME ---------- */
+#home{display:block}
+#home[hidden]{display:none}
+/* the frame: a walnut moulding with mitred corners and a gilt lip; inside it, the dark backing board */
+.frame{position:absolute;left:0;top:0;z-index:1;pointer-events:none;background:#1A110A;
+  border-style:solid;border-width:var(--F,10px);border-color:#6B4628 #4B2F19 #2C1A0D #593A21;
+  box-shadow:0 16px 22px -12px rgba(46,30,14,.6)}
+.frame::before{content:"";position:absolute;inset:-3.5px;border:2px solid #C9982B;border-color:#E2BC62 #B88A22 #A0761A #CFA741;
+  box-shadow:0 0 0 .75px rgba(20,10,3,.7),inset 0 0 0 .75px rgba(20,10,3,.6)}
+.frame::after{content:"";position:absolute;inset:calc(-1*var(--F,10px));
+  box-shadow:inset 0 0 0 1px rgba(20,10,4,.9),inset 0 2px 0 0 rgba(255,222,176,.2),inset 0 -2px 0 0 rgba(0,0,0,.25)}
+#puz-sh{position:absolute;z-index:1;pointer-events:none}
+.puz{position:absolute;z-index:2}
+.hp{position:absolute;pointer-events:none;z-index:1}
+.hp .fl{position:absolute;inset:0}
+.hp canvas{position:absolute;left:0;top:0;display:block}
+.hp .bk{opacity:0}
+/* the soft shadow a piece drops while it is lifted */
+.hp .shd{position:absolute;left:14%;top:18%;width:72%;height:72%;border-radius:50%;opacity:0;
+  background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(0,0,0,.3) 55%,rgba(0,0,0,0))}
+/* the shade the frame drops on the picture */
+.frame-sh{position:absolute;z-index:3;pointer-events:none;display:block;
+  box-shadow:inset 0 9px 11px -7px rgba(0,0,0,.62),inset 8px 0 10px -8px rgba(0,0,0,.42),inset -8px 0 10px -8px rgba(0,0,0,.34),inset 0 -6px 9px -7px rgba(0,0,0,.3)}
+.puz-glint{position:absolute;z-index:3;pointer-events:none;overflow:hidden;display:block}
+.puz-glint::after{content:"";position:absolute;inset:-10% -70%;background:linear-gradient(108deg,transparent 43%,rgba(255,248,230,.34) 50%,transparent 57%);transform:translateX(-72%);opacity:0}
+.puz-hit{position:absolute;z-index:3;display:block}
+
+/* two stage lights from above the frame: they cross on the picture, the corners fall away */
+.light{position:absolute;z-index:4;overflow:hidden;pointer-events:none}
+.light i{position:absolute;display:block}
+.light .vig{inset:0;background:radial-gradient(ellipse 80% 60% at 50% 41%,rgba(14,8,3,0) 34%,rgba(14,8,3,.32) 64%,rgba(14,8,3,.7) 100%)}
+.light .pool{inset:0;background:radial-gradient(ellipse 50% 32% at 50% 40%,rgba(255,238,200,.17),rgba(255,238,200,.07) 55%,rgba(255,238,200,0) 100%)}
+.beam{top:-14%;width:120%;height:150%;transform-origin:50% 0;
+  background:conic-gradient(from 167deg at 50% 0,rgba(255,240,208,0) 0deg,rgba(255,240,208,0) 2deg,rgba(255,240,208,.40) 8deg,rgba(255,240,208,.52) 13deg,rgba(255,240,208,.40) 18deg,rgba(255,240,208,0) 24deg,rgba(255,240,208,0) 360deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 30%,rgba(0,0,0,.3) 50%,rgba(0,0,0,0) 74%);mask-image:linear-gradient(180deg,#000 0,rgba(0,0,0,.6) 30%,rgba(0,0,0,.3) 50%,rgba(0,0,0,0) 74%)}
+.beam.b1{left:-42%;transform:rotate(-25deg);animation:sway1 9s ease-in-out infinite alternate}
+.beam.b2{left:22%;transform:rotate(25deg);animation:sway2 11.5s ease-in-out infinite alternate}
+@keyframes sway1{from{transform:rotate(-25deg)}to{transform:rotate(-19.5deg)}}
+@keyframes sway2{from{transform:rotate(25deg)}to{transform:rotate(20deg)}}
+/* dust in the light */
+.light b{position:absolute;display:block;width:2.5px;height:2.5px;border-radius:50%;background:#FFF4D6;opacity:0;animation:mote 13s linear infinite}
+.light b:nth-of-type(1){left:28%;top:34%;animation-duration:12s;animation-delay:-2s}
+.light b:nth-of-type(2){left:46%;top:52%;animation-duration:15s;animation-delay:-9s;width:2px;height:2px}
+.light b:nth-of-type(3){left:61%;top:30%;animation-duration:11s;animation-delay:-5s}
+.light b:nth-of-type(4){left:38%;top:68%;animation-duration:16s;animation-delay:-12s;width:3px;height:3px}
+.light b:nth-of-type(5){left:70%;top:58%;animation-duration:13s;animation-delay:-7s;width:2px;height:2px}
+.light b:nth-of-type(6){left:53%;top:22%;animation-duration:14s;animation-delay:-1s}
+.light b:nth-of-type(7){left:22%;top:56%;animation-duration:17s;animation-delay:-14s;width:2px;height:2px}
+.light b:nth-of-type(8){left:57%;top:76%;animation-duration:12.5s;animation-delay:-6s}
+.light b:nth-of-type(9){left:78%;top:40%;animation-duration:15.5s;animation-delay:-10s;width:2px;height:2px}
+@keyframes mote{0%{transform:translate(0,0);opacity:0}14%{opacity:.8}78%{opacity:.55}100%{transform:translate(16px,-84px);opacity:0}}
+/* house lights down, for the opening only */
+.dark{position:absolute;inset:0;z-index:5;display:block;background:#0A0603;opacity:0;pointer-events:none}
+
+/* the name and the menu sit on two plain plates set into the puzzle: straight edges, nothing cuts into the letters */
+.plate{position:absolute;z-index:6;margin:0;background:#74431F url("../img/back.webp") 0 0/256px 256px;
+  box-shadow:inset 0 0 0 1px rgba(26,12,3,.9),inset 0 2px 0 1px rgba(255,226,180,.2),inset 0 -2px 0 1px rgba(26,12,3,.3),0 2px 4px rgba(0,0,0,.4)}
+.plate::before{content:"";position:absolute;inset:1px;background:linear-gradient(165deg,rgba(38,17,3,.22),rgba(38,17,3,.46))}
+.plate>*{position:relative;z-index:1}
+.wm{display:block;font:400 32px/1 "Berkshire Swash",Georgia,serif;letter-spacing:.005em;color:#FFF8E8;white-space:nowrap;
+  text-shadow:0 1px 1px rgba(30,13,2,.6),0 0 9px rgba(30,13,2,.3);pointer-events:none}
+.wm span{position:absolute;left:0;top:0;display:block;line-height:1;white-space:nowrap}
+.wm .wm-b{font:700 9px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#F4E3C2;text-shadow:0 1px 1px rgba(30,13,2,.7)}   /* size and place set by fitMark */
+.hm-menu{display:grid;place-items:center}
+.hm-menu svg{width:36px;height:36px;fill:none;stroke:#FFF8E8;stroke-width:2.7;stroke-linecap:round;filter:drop-shadow(0 1.5px 0 rgba(30,13,2,.85))}
+.hm-menu:active svg{opacity:.6}
+
+.table{position:absolute;left:0;right:0;bottom:0;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto}
+.lab{grid-column:1;align-self:center;padding:18px 0 8px 18px;min-width:0}
+/* names and labels wrap; nothing is cut with an ellipsis */
+.lab .eyebrow,.lab .by{text-wrap:balance}
+.lab .title{margin:6px 0 0;font:900 27px/1.06 var(--display);letter-spacing:-.012em;text-wrap:balance}
+.lab .by{margin:6px 0 0;font-size:15px;line-height:1.3;color:var(--ink)}
+/* a very long whole name: the label's gaps close up so it stays between the frame and the archive strip */
+.lab.tight{padding-top:10px;padding-bottom:4px}.lab.tight .title{margin-top:4px}.lab.tight .by{margin-top:4px}.lab.tight .prog,.lab.tight .lockline{margin-top:6px}.lab.tight .cta{margin-top:8px}
+.prog{display:flex;align-items:center;gap:9px;margin-top:9px}
+.prog .scale{width:80px;flex:none}
+.pc{font-size:13px;color:var(--ink);white-space:nowrap} .pc b{font-weight:700}
+.cta{display:inline-flex;align-items:center;gap:12px;margin-top:11px;min-height:46px;padding:0 18px;background:var(--ink);color:var(--on-ink);font:600 17px/1 var(--display);border-radius:2px;position:relative}
+.cta::after{content:"";position:absolute;inset:3px;border:1px solid var(--on-ink);opacity:.32;border-radius:1px}
+.cta svg{width:22px;height:12px;fill:none;stroke:var(--on-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cta:active{opacity:.82}
+.cta::before{content:"";position:absolute;inset:-1px 0}
+.foxbtn{grid-column:2;align-self:center;width:var(--foxw,176px);height:var(--foxw,176px);margin:12px -8px 0 0;position:relative}
+.fox{display:block;position:absolute;inset:0}
+.fox-body{position:absolute;inset:0;width:100%;height:100%;transform-origin:46% 86%;animation:breathe 4400ms ease-in-out infinite alternate}
+.leaf{position:absolute;left:64.875%;top:47.625%;width:29%;height:33%;animation:breathe-leaf 4400ms ease-in-out infinite alternate}
+.leaf-sh{position:absolute;left:66%;top:48.75%;width:27.125%;height:30.875%;opacity:.9}
+@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.016,1.022)}}
+@keyframes breathe-leaf{from{transform:translate(0,0)}to{transform:translate(.4px,-.9px)}}
+.archive{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 18px;border-top:1px solid var(--edge);font-size:13.5px;color:var(--ink);text-align:left}
+.archive b{font-weight:700}
+.archive svg{width:20px;height:12px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.archive:active{background:var(--card)}
+
+/* opening: the room is dark and every piece lies face down. Two lights swing in and cross on the picture,
+   and from that point the pieces lift, turn over and drop back, ring after ring. */
+#stage.intro-0 .hp .fl,#stage.intro-1 .hp .fl{will-change:transform}
+#stage.intro-0 .hp .bk{opacity:1}
+#stage.intro-0 .hp .ft{opacity:0}
+#stage.intro-0 .ink-in{opacity:0} #stage.intro-0 #home.locked .home-veil,#stage.intro-0 #home.locked .lockdisc.home-lock{opacity:0}
+#stage.intro-0 .dark{opacity:.9}
+#stage.intro-0 .beam,#stage.intro-0 .light .pool,#stage.intro-0 .light .vig{opacity:0;animation:none}
+#stage.intro-0 .light b{animation:none}
+#stage.intro-1 .dark{animation:lights 1150ms both linear}
+#stage.intro-1 .light .pool,#stage.intro-1 .light .vig{animation:fadein 1000ms 150ms both ease-out}
+#stage.intro-1 .beam.b1{animation:beam-in1 1150ms 60ms both cubic-bezier(.2,.8,.25,1)}
+#stage.intro-1 .beam.b2{animation:beam-in2 1150ms 200ms both cubic-bezier(.2,.8,.25,1)}
+#stage.intro-1 .hp{animation:lift-z 780ms var(--d) both step-end}
+#stage.intro-1 .hp .fl{animation:flip-a 780ms var(--d) both linear}
+#stage.intro-1 .hp.alt .fl{animation-name:flip-b}
+#stage.intro-1 .hp .ft{animation:face-f 780ms var(--d) both linear}
+#stage.intro-1 .hp .bk{animation:face-b 780ms var(--d) both linear}
+#stage.intro-1 .hp .shd{animation:shd 780ms var(--d) both ease-in-out}
+#stage.intro-1 .puz-glint::after{animation:glint 1150ms 2150ms ease-in-out both}
+#stage.intro-1 .ink-in{animation:inkin 520ms var(--settle) both}
+#stage.intro-1 .eyebrow.ink-in{animation-delay:1900ms} #stage.intro-1 .title.ink-in{animation-delay:1980ms}
+#stage.intro-1 .by.ink-in{animation-delay:2070ms} #stage.intro-1 .prog.ink-in{animation-delay:2150ms} #stage.intro-1 .lockline.ink-in{animation-delay:2150ms}
+#stage.intro-1 .cta.ink-in{animation-delay:2230ms} #stage.intro-1 .archive.ink-in{animation-delay:2360ms}
+#stage.intro-1 .leaf{animation:hop 620ms 2750ms cubic-bezier(.3,.7,.3,1) both}
+@keyframes lights{0%{opacity:.9}10%{opacity:.5}17%{opacity:.84}30%{opacity:.42}38%{opacity:.6}100%{opacity:0}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes beam-in1{0%{transform:rotate(-68deg);opacity:0}25%{opacity:1}100%{transform:rotate(-25deg);opacity:1}}
+@keyframes beam-in2{0%{transform:rotate(68deg);opacity:0}25%{opacity:1}100%{transform:rotate(25deg);opacity:1}}
+@keyframes lift-z{0%{z-index:1}2%{z-index:6}93%{z-index:6}100%{z-index:1}}
+@keyframes flip-a{
+  0%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  24%{transform:perspective(700px) translateY(-7px) rotateY(0deg) rotate(-5deg) scale(1.22);animation-timing-function:ease-in}
+  50%{transform:perspective(700px) translateY(-9px) rotateY(90deg) rotate(-5deg) scale(1.26);animation-timing-function:linear}
+  50.01%{transform:perspective(700px) translateY(-9px) rotateY(-90deg) rotate(4deg) scale(1.26);animation-timing-function:ease-out}
+  76%{transform:perspective(700px) translateY(-5px) rotateY(0deg) rotate(2deg) scale(1.16);animation-timing-function:cubic-bezier(.5,0,.7,1)}
+  90%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(.972);animation-timing-function:ease-out}
+  100%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(1)}}
+@keyframes flip-b{
+  0%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(1);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  24%{transform:perspective(700px) translateY(-7px) rotateY(0deg) rotate(5deg) scale(1.22);animation-timing-function:ease-in}
+  50%{transform:perspective(700px) translateY(-9px) rotateY(-90deg) rotate(5deg) scale(1.26);animation-timing-function:linear}
+  50.01%{transform:perspective(700px) translateY(-9px) rotateY(90deg) rotate(-4deg) scale(1.26);animation-timing-function:ease-out}
+  76%{transform:perspective(700px) translateY(-5px) rotateY(0deg) rotate(-2deg) scale(1.16);animation-timing-function:cubic-bezier(.5,0,.7,1)}
+  90%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(.972);animation-timing-function:ease-out}
+  100%{transform:perspective(700px) translateY(0) rotateY(0deg) rotate(0deg) scale(1)}}
+@keyframes face-f{0%,50%{opacity:0}50.01%,100%{opacity:1}}
+@keyframes face-b{0%,50%{opacity:1}50.01%,100%{opacity:0}}
+@keyframes shd{0%{opacity:0;transform:translate(0,0) scale(.8)}24%{opacity:.55;transform:translate(3px,12px) scale(1.16)}76%{opacity:.5;transform:translate(3px,11px) scale(1.12)}92%,100%{opacity:0;transform:translate(0,0) scale(.85)}}
+@keyframes glint{0%{transform:translateX(-72%);opacity:0}25%{opacity:1}100%{transform:translateX(72%);opacity:0}}
+#stage.intro-1 #home.locked .lockdisc.home-lock{animation:fadein 420ms 1900ms both} #stage.intro-1 #home.locked .home-veil{animation:veilin 520ms 1800ms both}
+@keyframes veilin{from{opacity:0}to{opacity:.4}}
+@keyframes inkin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes hop{0%{transform:translate(0,0) rotate(0)}40%{transform:translate(-2px,-9px) rotate(-7deg)}100%{transform:translate(0,0) rotate(0)}}
+/* the last piece on its way from the fox to the gap */
+.lastfly{position:absolute;z-index:3;pointer-events:none;will-change:transform}
+.lastfly canvas,.lastfly img{position:absolute;display:block}
+#home.giving .leaf,#home.giving .leaf-sh{visibility:hidden}
+#home.given .leaf,#home.given .leaf-sh{visibility:hidden}
+
+/* ---------- THE ROOM ---------- */
+.w-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px 0;min-height:56px;flex:none}
+.sealbtn{width:48px;height:48px;display:grid;place-items:center;flex:none}
+.sealbtn .seal{width:34px;height:34px}
+.sealbtn:active .seal{transform:scale(.94)}
+.w-gap{width:48px;flex:none}
+.w-arch{margin:0;text-align:center;font:700 10.5px/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--w-ink2);min-width:0}
+.w-arch b{display:block;margin-top:2px;font:400 13.5px/1.3 var(--body);letter-spacing:0;text-transform:none;color:var(--w-ink)}
+.w-sign{display:flex;align-items:center;gap:14px;padding:10px 18px 14px;flex:none}
+.w-num{font:900 56px/.84 var(--display);color:var(--w-brass);min-width:40px;letter-spacing:-.02em}
+.w-sign h2{margin:0;font:600 30px/1.05 var(--display);color:var(--w-ink)}
+.w-sign p{margin:6px 0 0;font-size:13.5px;line-height:1.3;color:var(--w-ink)}
+.w-hang{flex:1;min-height:0;position:relative;margin:0 12px;touch-action:pan-y}
+.wt{position:absolute;display:block;padding:3px;background:#F6EEDD;
+  box-shadow:0 0 0 1px rgba(0,0,0,.6), 0 8px 12px -7px rgba(0,0,0,.9)}
+.wt img.art{width:100%;height:100%;object-fit:cover;box-shadow:0 0 0 .5px rgba(46,38,32,.6)}
+.wt .veil{position:absolute;inset:0;background:#140F0A;opacity:0;pointer-events:none}
+/* a lit painting has a pool of warm light on the wall around it; an unlit one is locked */
+.pool{position:absolute;pointer-events:none;background:radial-gradient(ellipse 50% 50% at 50% 46%,rgba(255,208,140,.36),rgba(255,208,140,.13) 55%,rgba(255,208,140,0) 100%)}
+.wt.dim .veil{opacity:.4}
+/* the wall of the room, one painting at a time (25/12, js: glowStart): paintings not played yet rest darker under a
+   shade over frame and picture; the one in its turn takes the shade off over 1.8 s and shows its true colours, as a
+   restored one does, holds, and the shade comes back over 1.1 s. A locked one's veil goes too and its lock shows */
+.wt.dim.glowing .veil{opacity:0}
+.lockdisc.wlock{width:var(--lk);height:var(--lk);margin:calc(var(--lk) / -2) 0 0 calc(var(--lk) / -2);border-width:1px;opacity:0;pointer-events:none;
+  box-shadow:0 1px 4px rgba(0,0,0,.45);transition:opacity 600ms ease}
+.lockdisc.wlock svg{width:56%;height:56%}
+.wt.glowing .lockdisc.wlock{opacity:1}
+.wt .shade{position:absolute;inset:0;background:#0C0804;opacity:0;pointer-events:none}
+#hang .wt.fresh .shade{opacity:.42}
+#hang .wt.fresh.dim .shade{opacity:.22}
+#hang .wt.glowing .shade,#hang .wt.fresh.dim.glowing .shade{opacity:0}
+#hang .wt .shade,#hang .wt .veil,#hang .wt .lockdisc.wlock{transition:opacity 1100ms cubic-bezier(.4,0,.2,1)}
+#hang .wt.glowing .shade,#hang .wt.glowing .veil,#hang .wt.glowing .lockdisc.wlock{transition-duration:1800ms}
+#hang.still .wt .veil,#hang.still .wt .lockdisc.wlock,#hang.still .wt .shade{transition:none}
+.wt.mp{background:#050505;padding:0;box-shadow:0 0 0 2px #E3B341, 0 8px 12px -7px rgba(0,0,0,.9);display:grid;place-items:center}
+.wt.mp b{font:600 30px/1 var(--display);color:#FAF5EA}
+.wt .seal{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;z-index:2;box-shadow:0 0 0 1.5px #9E4E19, 0 0 0 2.5px #FFFDF8, 0 1px 3px 2px rgba(0,0,0,.5)}
+.wt .nowleaf{position:absolute;right:-11px;bottom:-12px;width:27px;height:auto;z-index:2;max-width:none;transform:rotate(9deg)}
+.wt:active{transform:scale(.97)}
+#wall.enter .wt .veil{animation:lightup 640ms calc(160ms + var(--i)*26ms) both ease-out}
+#wall.enter .wt.dim .veil{animation-name:lightdim}
+#wall.enter .pool{animation:poolup 900ms calc(260ms + var(--i)*26ms) both ease-out}
+@keyframes lightup{from{opacity:.9}to{opacity:0}}
+@keyframes lightdim{from{opacity:.9}to{opacity:.4}}
+@keyframes poolup{from{opacity:0}to{opacity:1}}
+#wall.slide-l .w-hang,#wall.slide-l .w-sign{animation:slide-l 300ms var(--settle) both}
+#wall.slide-r .w-hang,#wall.slide-r .w-sign{animation:slide-r 300ms var(--settle) both}
+@keyframes slide-l{from{transform:translateX(46px);opacity:0}}
+@keyframes slide-r{from{transform:translateX(-46px);opacity:0}}
+.w-pack{margin:12px 18px 0;display:flex;gap:10px;align-items:center;font-size:13.5px;line-height:1.3;color:var(--w-ink);flex:none}
+.w-pack[hidden]{display:none}
+/* the rooms: one large numeral and the theme's name for each, the whole cell is the button */
+.w-rooms{display:flex;padding:0 3px 8px;margin-top:12px;flex:none;border-top:1px solid rgba(243,234,219,.3)}
+.w-rooms button{flex:1 1 auto;min-height:78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:3px 3px 0;color:var(--w-ink);position:relative;min-width:0}
+.w-rooms b{font:600 31px/1 var(--display)}
+.w-rooms span{font:700 12.5px/1 var(--body);font-size:min(12.5px,3.3vw);color:var(--w-ink);white-space:nowrap}
+.w-rooms [aria-current="true"]{background:linear-gradient(180deg,rgba(210,165,68,.2),rgba(210,165,68,0) 78%)}
+.w-rooms [aria-current="true"] b{color:var(--w-brass)}
+.w-rooms [aria-current="true"]::before{content:"";position:absolute;top:-1px;left:10%;right:10%;border-top:3px solid var(--w-brass)}
+.w-rooms button:active{background:rgba(243,234,219,.1)}
+
+/* ---------- ONE PAINTING ---------- */
+#view .scroll{padding:0 0 22px}
+.v-hang{display:grid;place-items:center;padding:12px 0 24px}
+.v-frame{padding:8px;background:#F6EEDD;position:relative;
+  box-shadow:0 0 0 1px rgba(0,0,0,.65), 0 22px 30px -18px #000, 0 -10px 70px 8px rgba(255,206,140,.17)}
+.v-frame img{display:block;width:100%;height:100%;object-fit:cover;box-shadow:0 0 0 1px rgba(46,38,32,.6), -1px -1px 0 1.5px rgba(46,38,32,.16), 1px 1px 0 1.5px rgba(255,255,255,.7)}
+/* the wall label: a cream card, as beside a painting in a museum */
+.v-card{--ink:#2E2620;--ink2:#51402F;--on-ink:#FAF5EA;--copper:#9E4E19;--card:#EFE3CB;--edge:#D8C7A8;
+  margin:0 16px;padding:16px 16px 16px;background:#F8F1E2;color:var(--ink);position:relative;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55), 0 12px 18px -12px #000}
+.v-card::before{content:"";position:absolute;inset:0;background:url("../img/paper.png") 0 0/256px 256px;opacity:.45;pointer-events:none}
+.v-card>*{position:relative}
+.m-title{margin:0;font:900 25px/1.1 var(--display);letter-spacing:-.01em;text-wrap:balance}
+.m-by{margin:6px 0 12px;font-size:15px;color:var(--ink)}
+#v-story .story-h{margin-top:14px}
+#v-story[hidden]{display:none}
+.hook{margin:6px 0 0;font-size:16.5px;line-height:1.48;color:var(--ink)}
+.field-h{margin:18px 0 8px}
+.grid-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:0;box-shadow:inset 0 0 0 1.5px var(--ink);border-radius:2px;margin-bottom:14px}
+.grid-pick button{min-height:54px;display:flex;align-items:center;justify-content:center;gap:9px;font:600 18px/1 var(--display);border-left:1.5px solid var(--ink);position:relative;color:var(--ink)}
+.grid-pick button:first-child{border-left:0}
+.grid-pick button[aria-checked="true"]{background:var(--ink);color:var(--on-ink)}
+/* a little die-cut diagram of the grid */
+.die{width:22px;height:22px;flex:none;box-shadow:inset 0 0 0 1.5px currentColor;--n:3;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(100%/var(--n) - 1px),currentColor calc(100%/var(--n) - 1px) calc(100%/var(--n))),
+             repeating-linear-gradient(0deg,transparent 0 calc(100%/var(--n) - 1px),currentColor calc(100%/var(--n) - 1px) calc(100%/var(--n)))}
+.die.d4{--n:4}.die.d6{--n:6}
+.v-btns{display:grid;grid-template-columns:1.25fr 1fr;gap:10px}
+
+/* the travelling picture between the table, the wall and the label view */
+.trav{position:absolute;z-index:20;object-fit:cover;pointer-events:none;max-width:none;box-shadow:0 0 0 3px #F6EEDD, 0 0 0 4px rgba(0,0,0,.6), 0 14px 24px -10px rgba(0,0,0,.8)}
+.trav[hidden]{display:none}
+
+/* menu sheets */
+.menu-sheet{position:absolute;z-index:12;background:#FFFDF8;color:#2E2620;box-shadow:0 0 0 1px #7A6A55, 0 14px 30px -10px rgba(0,0,0,.6)}
+.menu-sheet[hidden]{display:none}
+#menu-main{top:62px;right:12px;width:min(300px,calc(100% - 24px));padding:6px 14px 8px}
+.ms-title{margin:8px 0 6px;font:600 22px/1 var(--display)}
+.menu-sheet ul{list-style:none;margin:0;padding:0}
+#menu-main li{padding:11px 0;border-top:1px solid #D8C7A8;display:flex;flex-direction:column;gap:3px}
+#menu-main li b{font:700 16px/1.2 var(--body)} #menu-main li span{font-size:12.5px;color:#51402F;line-height:1.3}
+.menu-sheet.small{width:210px;padding:6px}
+.menu-sheet.small .row{min-height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font:700 15px/1 var(--body);border-top:1px solid #D8C7A8}
+.menu-sheet.small .row:first-child{border-top:0}
+.menu-sheet.small .row button{width:100%;min-height:48px;font:700 15px/1 var(--body)}
+.menu-sheet.small em{font-style:normal;color:#51402F;font-weight:400}
+.menu-sheet ul[hidden]{display:none}
+.menu-sheet.small .row.note{font-weight:400;color:#51402F;justify-content:flex-start}
+/* Restart box: Settings is the last row, set apart by a darker rule; it shows the play settings in the same box */
+.menu-sheet.small .row.set-row{border-top:1.5px solid #7A6A55}
+.menu-sheet.small .row.set-row button{display:flex;align-items:center;justify-content:flex-start;gap:8px}
+.menu-sheet.small .row.set-row svg{width:20px;height:20px;fill:none;stroke:#2E2620;stroke-width:1.6;stroke-linejoin:round}
+#menu-play.set{width:260px}
+.menu-sheet.small .row.set-title{font:700 15px/1 var(--body);color:#2E2620;justify-content:center}
+.menu-sheet.small .row.info{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 10px}
+.menu-sheet.small .row.info b{font:700 15px/1.2 var(--body)}
+.menu-sheet.small .row.info span{font:400 12.5px/1.3 var(--body);color:#51402F}
+/* dark skin: the Restart box and its Settings view turn dark too (paper-hi ground, ink text, lines the game's own edge and slot colours) */
+#stage[data-skin="dark"] #menu-play{background:var(--paper-hi);color:var(--ink);box-shadow:0 0 0 1px var(--slot), 0 14px 30px -10px rgba(0,0,0,.85)}
+#stage[data-skin="dark"] #menu-play .row{border-top-color:#6A5A48}
+#stage[data-skin="dark"] #menu-play .row:first-child{border-top:0}
+#stage[data-skin="dark"] #menu-play .row.note,#stage[data-skin="dark"] #menu-play em,#stage[data-skin="dark"] #menu-play .row.info span{color:var(--ink2)}
+#stage[data-skin="dark"] #menu-play .row.set-row{border-top-color:var(--slot)}
+#stage[data-skin="dark"] #menu-play .row.set-row svg{stroke:var(--ink)}
+#stage[data-skin="dark"] #menu-play .row.set-title{color:var(--ink)}
+#stage[data-skin="dark"] #menu-play :focus-visible{outline-color:#9CC8FF}
+/* the home menu goes dark with the skin too (chat 23/12 "nhớ là cả 2 bản dọc ngang sáng tối", the same colours as the Restart box) */
+#stage[data-skin="dark"] #menu-main{background:var(--paper-hi);color:var(--ink);box-shadow:0 0 0 1px var(--slot), 0 14px 30px -10px rgba(0,0,0,.85)}
+#stage[data-skin="dark"] #menu-main li{border-top-color:#6A5A48}
+#stage[data-skin="dark"] #menu-main li span{color:var(--ink2)}
+
+/* ---------- PLAY ---------- (positions are set in app.js from PR 205's layout maths) */
+#play{display:block}
+#play[hidden]{display:none}
+#play>*{position:absolute}
+.p-title{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center;box-sizing:border-box}   /* upright: the block at the top of the area geom() gives it, padded as PR #205 (placeName) */
+.p-title b{font:600 21px/1.1 var(--display);white-space:nowrap;max-width:100%}   /* 1.1 as PR #205 (1.15 until round 18) */
+.p-title b.wrap{white-space:normal;line-height:1.1;text-wrap:balance}
+.p-title.bare b{line-height:1}   /* the theme line gone and the gaps closed (placeName): PR #205's bare name */
+.p-title span{font:700 11px/1.1 var(--body);letter-spacing:.16em;color:var(--ink2);white-space:nowrap}
+.p-title.cut b,#stage.tab-land .p-title.cut b{overflow:hidden;line-height:1.25}   /* an exempt window only: whole lines, no "…" (section 21) */
+/* finished screen: the name shows only in the story panel, so the block at the top goes */
+#play .p-title{transition:opacity .3s ease}
+#play.is-done .p-title{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
+#p-menu{width:48px;height:48px}
+#p-menu svg{width:26px;height:26px;stroke-width:2.1}
+#play #p-menu{transition:opacity .3s ease}
+#play.is-done #p-menu{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}   /* the finished screen has no buttons at the top */
+.mat{background:var(--paper-hi);transform-origin:0 0;
+  box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55), 0 2px 6px rgba(var(--shade),.1)}
+#stage[data-skin="dark"] .mat{box-shadow:inset 0 0 0 2px var(--frame-wood), inset 0 0 0 3px var(--gold), 0 0 0 1px rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
+.mat canvas,.mat #peek{position:absolute;left:6px;top:6px}
+/* 100%: the whole painting in the same framed mat; --bo is the mat's whole edge at the finished scale (paper, brass line, walnut) */
+.full{position:absolute;overflow:hidden;--bo:5px;background:var(--paper-hi);box-shadow:0 0 0 calc(var(--bo) * .5) var(--paper-hi), 0 0 0 calc(var(--bo) * .6667) var(--gold), 0 0 0 var(--bo) var(--frame-wood), 0 0 0 calc(var(--bo) + 1px) rgba(var(--shade),.34), 0 14px 26px -14px rgba(var(--shade),.55)}
+#stage[data-skin="dark"] .full{box-shadow:0 0 0 calc(var(--bo) * .5) var(--paper-hi), 0 0 0 calc(var(--bo) * .6667) var(--gold), 0 0 0 var(--bo) var(--frame-wood), 0 0 0 calc(var(--bo) + 1px) rgba(241,230,207,.25), 0 14px 26px -14px rgba(0,0,0,.9)}
+.full img{position:absolute;max-width:none;display:block}
+.full::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(var(--shade),.4);pointer-events:none}
+.mat #board{box-shadow:0 0 0 1px rgba(var(--shade),.55), -1px -1px 0 1.5px rgba(var(--shade),.16), 1px 1px 0 1.5px rgba(255,255,255,.7)}
+#stage[data-skin="dark"] .mat #board{box-shadow:0 0 0 1px rgba(0,0,0,.7)}
+#peek{opacity:.7;pointer-events:none;object-fit:cover}
+#peek[hidden]{display:none}
+#hintc{pointer-events:none}
+.ctl{display:flex;flex-direction:column;align-items:center;gap:3px;width:66px}
+.ctl>span{font:700 14px/16px var(--body);color:var(--ink)}
+#play.nolabels .ctl>span{display:none}   /* the smallest windows: the name takes the labels' room (geom(), round 18) */
+#b-hint i{position:absolute;top:-5px;right:-5px;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--on-ink);font:700 13px/22px var(--body);text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--paper)}
+#b-hint.spent{opacity:.45}
+#badge{pointer-events:none}
+
+/* the tray. Default: a brass picture rail; each piece hangs from it on a wire and swings when the rail moves. */
+.well{position:absolute;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.well::-webkit-scrollbar{display:none}
+.slot{flex:none;display:block;position:relative}
+.hang{display:block;position:relative;transform-origin:50% 0;rotate:calc(var(--t0,0deg) + var(--sw,0deg));transition:rotate 620ms cubic-bezier(.25,2.1,.45,1)}
+.hang canvas{display:block}
+.wire{position:absolute;left:50%;top:-6px;width:1.5px;margin-left:-.75px;height:calc(var(--wl) + 2px);background:linear-gradient(90deg,#7c5c1c,#c9a24a)}
+.clipb{position:absolute;left:50%;top:calc(var(--wl) - 9px);width:10px;height:13px;margin-left:-5px;border-radius:1.5px 1.5px 2.5px 2.5px;z-index:1;
+  background:linear-gradient(90deg,#9C7119,#EBCB7B 45%,#B8891F);box-shadow:0 1px 1.5px rgba(0,0,0,.5), inset 0 -3px 0 rgba(90,60,8,.35)}
+.rail{position:absolute;height:7px;border-radius:3.5px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,#F0D58E 0,#C2932B 42%,#8C6414 100%);box-shadow:0 2px 3px rgba(var(--shade),.45), inset 0 1px 0 rgba(255,255,255,.55)}
+.rail::before,.rail::after{content:"";position:absolute;top:-4px;width:9px;height:15px;border-radius:2px;background:linear-gradient(180deg,#E9CB7E,#96701A);box-shadow:0 1px 2px rgba(var(--shade),.5)}
+.rail::before{left:-3px}.rail::after{right:-3px}
+#stage[data-tray="paper"] .rail,#stage[data-tray="paper"] .wire,#stage[data-tray="paper"] .clipb{display:none}
+#stage[data-tray="paper"] .hang{rotate:none}
+#stage[data-tray="paper"] .well{background:var(--bed);border-radius:3px;
+  box-shadow:inset 0 3px 6px rgba(var(--shade),.32), inset 0 0 0 1px rgba(var(--shade),.3), 0 1px 0 rgba(255,255,255,.75)}
+#stage[data-skin="dark"][data-tray="paper"] .well{box-shadow:inset 0 3px 6px rgba(0,0,0,.6), inset 0 0 0 1px rgba(241,230,207,.2)}
+.key{position:absolute;width:52px;height:38px;border-radius:2px;box-shadow:inset 0 0 0 1.5px var(--ink);display:grid;place-items:center}
+.key svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.key::before{content:"";position:absolute;inset:-5px 0}
+.key:active{background:var(--card)}
+.key.end{opacity:.35}
+.sbar{position:absolute;height:6px;border-radius:1px;background:rgba(var(--shade),.2)}
+#stage[data-skin="dark"] .sbar{background:rgba(241,230,207,.22)}
+.sbar i{position:absolute;top:0;bottom:0;left:0;width:30%;background:var(--brass);border-radius:1px}
+.fly{position:absolute;z-index:6;pointer-events:none;transform-origin:0 0;will-change:transform}
+
+/* finish: the story page */
+.story{background:var(--paper-hi);display:flex;flex-direction:column;opacity:0;visibility:hidden;border-radius:2px;
+  box-shadow:0 0 0 1px rgba(var(--shade),.38), 0 16px 30px -16px rgba(var(--shade),.6)}
+.story::before{content:"";position:absolute;inset:5px;border:1px solid var(--edge);pointer-events:none}
+/* the head is the start of the scrolling story (chat 24/12, 13:32): the scroller sits just inside the panel's inner line
+   (inset 5, 1 px wide), so the head, the badge and the words are cut there and never cross the line; the paddings
+   keep every word where it was (16/90/18 from the panel's edge = 10/84/12 from the scroller's) */
+.s-head{padding:10px 84px 10px 12px;position:relative}
+.s-head::after{content:"";position:absolute;left:12px;bottom:0;width:54px;border-top:1.5px solid var(--copper)}
+.s-eyebrow{margin:0 0 6px;font:700 11.5px/1.2 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
+.s-title{margin:0;font:600 21px/1.12 var(--display);text-wrap:balance;overflow-wrap:break-word}   /* a word wider than the line breaks inside, as in the game, once the name is down to the story's size (round 18) */
+.s-by{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.s-body{flex:1;min-height:0;margin:6px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0;outline-offset:-4px}
+.s-main{padding:14px 12px 0}
+/* the badge once it has landed: 92 square with the 64 seal in the middle, 10 from the inner line at the top and right */
+.s-badge{position:absolute;top:-4px;right:-4px;width:92px;height:92px;pointer-events:none}
+.s-body .story-h{margin:0 0 8px}
+.s-text{-webkit-user-select:text;user-select:text;margin:0;font-size:17px;line-height:1.55;color:var(--ink)}
+#stage.tab-up .s-text{font-size:var(--sfs,17px)}   /* upright tablets: PR #205's storySizeFor, set in sizeFrame() */
+#stage.tab-up .s-text::first-letter{font-size:var(--sfd,55px)}   /* 55 times size / 17, rounded: 68 over 21 */
+.s-text::first-letter{font:900 55px/.86 var(--display);float:left;padding:5px 5px 0 0;margin-left:-2px;color:var(--copper)}
+.s-end{padding:22px 0 10px;display:flex;flex-direction:column;align-items:stretch;gap:12px;visibility:hidden}
+.tailpiece{align-self:center;width:44px;height:44px;opacity:0}
+.time{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--ink2);opacity:0}
+.time i{width:26px;border-top:1.5px solid var(--copper)} .time b{font:600 15px/1 var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
+.s-end .btn-ink{height:40px;font-size:15px;opacity:0;transform:translateY(16px)}
+.s-end .btn-ink::before,.s-pair .btn-line::before{content:"";position:absolute;inset:-4px 0}
+.s-pair{display:flex;gap:8px;opacity:0}
+.s-pair .btn-line{flex:1;height:30px;font:700 13px/1 var(--body)}
+.s-pair .btn-line::before{inset:-9px 0}
+.s-fade{position:absolute;left:1px;right:1px;bottom:1px;height:58px;background:linear-gradient(180deg,transparent,var(--paper-hi) 62%);pointer-events:none;display:grid;place-items:end center;padding-bottom:5px;opacity:0;transition:opacity .35s}
+.s-fade svg{width:20px;height:12px;fill:none;stroke:var(--copper);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;animation:nod 1600ms ease-in-out infinite}
+@keyframes nod{50%{transform:translateY(4px)}}
+.skip{position:absolute;right:14px;bottom:9px;height:34px;padding:0 12px;font:700 14px/31px var(--body);color:var(--ink);background:var(--paper-hi);border:1.5px solid var(--ink);border-radius:2px;opacity:1;transition:opacity .35s}
+.skip::before{content:"";position:absolute;inset:-9px -8px}
+.story.ready .s-fade{opacity:1}
+.story.rev .s-fade,.story.rev .skip{opacity:0;pointer-events:none}
+.story.rev.more .s-fade{opacity:1}
+.story.rev .s-end{visibility:visible}
+.story.rev .tailpiece{animation:stamp 520ms 40ms cubic-bezier(.2,1.3,.4,1) both}
+.story.rev .time{animation:inkin 500ms 96ms both}
+.story.rev .s-end .btn-ink{animation:rise 460ms 176ms var(--settle) both}
+.story.rev .s-pair{animation:rise 480ms 320ms var(--settle) both}   /* 320 to 800 ms, 16 px, settle, as PR #205 (6 px and ease until round 18) */
+.story.quick.rev .tailpiece,.story.quick.rev .time,.story.quick.rev .s-end .btn-ink,.story.quick.rev .s-pair{animation-duration:200ms;animation-delay:0ms}
+@keyframes stamp{0%{opacity:0;transform:scale(1.35)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* a tablet held upright (chat 24/12, 19:51): the frame fills the width and the phone's sizes scale by --tk (js sizeFrame) */
+#stage.wide{width:100%}
+#stage:is(.tab-up,.tab-land){--k:var(--tk,1)}
+#stage.tab-up .lab{padding:calc(18px*var(--k)) 0 calc(8px*var(--k)) calc(18px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .eyebrow{font-size:calc(11.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .title{margin-top:calc(6px*var(--k));font-size:calc(27px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lab .by{margin-top:calc(6px*var(--k));font-size:calc(15px*var(--k))}
+#stage:is(.tab-up,.tab-land) .prog{gap:calc(9px*var(--k));margin-top:calc(9px*var(--k))}
+#stage:is(.tab-up,.tab-land) .prog .scale{width:calc(80px*var(--k))}
+#stage:is(.tab-up,.tab-land) .scale,#stage:is(.tab-up,.tab-land) .scale svg{height:calc(11px*var(--k))}
+#stage:is(.tab-up,.tab-land) .pc{font-size:calc(13px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockline{gap:calc(8px*var(--k));margin-top:calc(9px*var(--k));font-size:calc(13px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockdisc.mini{width:calc(28px*var(--k));height:calc(28px*var(--k))}
+#stage:is(.tab-up,.tab-land) .lockdisc.mini svg{width:calc(16px*var(--k));height:calc(16px*var(--k))}
+#stage:is(.tab-up,.tab-land) .cta{gap:calc(12px*var(--k));margin-top:calc(11px*var(--k));min-height:calc(46px*var(--k));padding:0 calc(18px*var(--k));font-size:calc(17px*var(--k))}
+#stage:is(.tab-up,.tab-land) .cta svg{width:calc(22px*var(--k));height:calc(12px*var(--k))}
+#stage.tab-up .foxbtn{margin:calc(12px*var(--k)) calc(-8px*var(--k)) 0 0}
+#stage:is(.tab-up,.tab-land) .archive{min-height:calc(46px*var(--k));padding:0 calc(18px*var(--k));font-size:calc(13.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .archive svg{width:calc(20px*var(--k));height:calc(12px*var(--k))}
+#stage:is(.tab-up,.tab-land) #menu-main{right:calc(12px*var(--k));width:min(calc(300px*var(--k)),calc(100% - 24px));padding:calc(6px*var(--k)) calc(14px*var(--k)) calc(8px*var(--k))}
+#stage:is(.tab-up,.tab-land) #menu-main li{padding:calc(11px*var(--k)) 0}
+#stage:is(.tab-up,.tab-land) #menu-main .ms-title{margin:calc(8px*var(--k)) 0 calc(6px*var(--k));font-size:calc(22px*var(--k))}   /* the heading grows with the rows */
+#stage:is(.tab-up,.tab-land) #menu-main li b{font-size:calc(16px*var(--k))} #stage:is(.tab-up,.tab-land) #menu-main li span{font-size:calc(12.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top{gap:calc(8px*var(--k));padding:calc(6px*var(--k)) calc(8px*var(--k)) 0;min-height:calc(56px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top .disc,#stage:is(.tab-up,.tab-land) .sealbtn,#stage:is(.tab-up,.tab-land) .w-gap{width:calc(48px*var(--k));height:calc(48px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-top .disc svg{width:calc(24px*var(--k));height:calc(24px*var(--k))}
+#stage:is(.tab-up,.tab-land) .sealbtn .seal{width:calc(34px*var(--k));height:calc(34px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-arch{font-size:calc(10.5px*var(--k))} #stage:is(.tab-up,.tab-land) .w-arch b{font-size:calc(13.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-sign{gap:calc(14px*var(--k));padding:calc(10px*var(--k)) calc(18px*var(--k)) calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-num{font-size:calc(56px*var(--k));min-width:calc(40px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-sign h2{font-size:calc(30px*var(--k))} #stage:is(.tab-up,.tab-land) .w-sign p{margin-top:calc(6px*var(--k));font-size:calc(13.5px*var(--k))}
+#stage.tab-up .w-hang{margin:0 calc(12px*var(--k))}
+#stage:is(.tab-up,.tab-land) .w-pack{gap:calc(10px*var(--k));margin:calc(12px*var(--k)) calc(18px*var(--k)) 0;font-size:calc(13.5px*var(--k))}
+#stage.tab-up .w-rooms{margin-top:calc(12px*var(--k))}
+#stage.tab-up .w-rooms button{min-height:calc(78px*var(--k));gap:calc(8px*var(--k))}
+#stage.tab-up .w-rooms b{font-size:calc(31px*var(--k))} #stage.tab-up .w-rooms span{font-size:calc(12.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .wt .seal{right:calc(-6px*var(--k));bottom:calc(-6px*var(--k));width:calc(20px*var(--k));height:calc(20px*var(--k))}
+#stage:is(.tab-up,.tab-land) .wt .nowleaf{right:calc(-11px*var(--k));bottom:calc(-12px*var(--k));width:calc(27px*var(--k))}
+/* the painting view: the frame and the wall label grow, and stand in the middle of the height when they leave room */
+#stage.tab-up #v-scroll{display:flex;flex-direction:column;padding-bottom:calc(22px*var(--k))}
+#stage.tab-up .v-hang{margin-top:auto;padding:calc(12px*var(--k)) 0 calc(24px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-frame{padding:calc(8px*var(--k))}
+#stage.tab-up .v-card{flex:none;width:calc(100% - 32px*var(--k));max-width:calc(440px*var(--k));margin:0 auto auto;padding:calc(16px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .m-title{font-size:calc(25px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .m-by{margin:calc(6px*var(--k)) 0 calc(12px*var(--k));font-size:calc(15px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .rule-copper{width:calc(54px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .story-h,#stage:is(.tab-up,.tab-land) .v-card .field-h{font-size:calc(11.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) #v-story .story-h{margin-top:calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .hook{margin-top:calc(6px*var(--k));font-size:calc(16.5px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-card .field-h{margin:calc(18px*var(--k)) 0 calc(8px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick{margin-bottom:calc(14px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick button{min-height:calc(54px*var(--k));gap:calc(9px*var(--k));font-size:calc(18px*var(--k))}
+#stage:is(.tab-up,.tab-land) .grid-pick .die{width:calc(22px*var(--k));height:calc(22px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-btns{gap:calc(10px*var(--k))}
+#stage:is(.tab-up,.tab-land) .v-btns .big{min-height:calc(54px*var(--k));font-size:calc(19px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot{gap:calc(22px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot-wm{font-size:calc(34px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot-wm small{margin-top:calc(9px*var(--k));font-size:calc(11px*var(--k))}
+#stage:is(.tab-up,.tab-land) .boot .boot-seal{width:calc(84px*var(--k));height:calc(84px*var(--k))}
+
+/* a tablet held sideways (chat 24/12, 21:06, "Vẽ bản ngang"): every screen has its own layout (js LAND) */
+/* home: the framed painting fills the height at the left; at the right, its wall label at the top, the fox with the
+   last piece under it, as large as the room leaves, and the archive strip at the foot */
+#stage.tab-land .table{right:0;top:0;bottom:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#stage.tab-land .lab{grid-column:1;grid-row:1;align-self:start;padding:calc(34px*var(--k)) calc(22px*var(--k)) 0 calc(28px*var(--k))}
+#stage.tab-land .foxbtn{grid-column:1;grid-row:2;align-self:end;justify-self:end;width:auto;height:min(var(--foxw),100%);aspect-ratio:1;margin:0 calc(-4px*var(--k)) calc(2px*var(--k)) 0}
+#stage.tab-land .archive{grid-column:1;grid-row:3;padding:calc(10px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k)) calc(28px*var(--k))}
+#stage.tab-land .archive .ar-a{display:block;font:700 calc(11px*var(--k))/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+#stage.tab-land .archive .ar-sep{display:none}
+#stage.tab-land .archive .ar-b{display:block;margin-top:calc(2px*var(--k))}
+/* the gallery wall: the room's sign, the pack line and the five rooms stand in a column at the left; the wall of 25
+   paintings takes the rest of the width */
+#stage.tab-land #wall:not([hidden]){display:grid;--side:clamp(calc(270px*var(--k)),26%,calc(340px*var(--k)));grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+#stage.tab-land #wall>*{min-width:0}
+#stage.tab-land #wall .w-top{grid-column:1;grid-row:1;flex-wrap:wrap;row-gap:calc(6px*var(--k))}
+#stage.tab-land #wall .w-arch{order:3;flex-basis:100%;text-align:left;padding:0 calc(10px*var(--k))}   /* under the two buttons, in line with the sign */
+#stage.tab-land #view .w-top{padding-right:calc(var(--vc,400px) + 26px*var(--k))}   /* the room line stands over the painting */
+#stage.tab-land .w-sign{grid-column:1;grid-row:2;padding:calc(18px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k))}
+#stage.tab-land .w-sign{gap:calc(12px*var(--k))}   /* the numeral keeps a column as wide as III, so every room's name starts at the same place */
+#stage.tab-land .w-num{flex:none;font-size:calc(48px*var(--k));width:1.36em;min-width:0}
+#stage.tab-land .w-sign>div{flex:1 1 auto;min-width:0}
+#stage.tab-land .w-pack{grid-column:1;grid-row:3;margin:calc(8px*var(--k)) calc(18px*var(--k)) 0}
+#stage.tab-land .w-hang{grid-column:2;grid-row:1/5;margin:calc(22px*var(--k)) calc(22px*var(--k)) calc(18px*var(--k)) calc(10px*var(--k))}
+#stage.tab-land .w-rooms{grid-column:1;grid-row:4;align-self:end;flex-direction:column;margin:0;padding:0 0 calc(14px*var(--k));border-top:0}
+#stage.tab-land .w-rooms button{flex:none;flex-direction:row;justify-content:flex-start;gap:calc(14px*var(--k));min-height:calc(54px*var(--k));padding:0 calc(18px*var(--k));border-top:1px solid rgba(243,234,219,.16)}
+#stage.tab-land .w-rooms button:first-child{border-top-color:rgba(243,234,219,.3)}
+#stage.tab-land .w-rooms b{font-size:calc(27px*var(--k));min-width:calc(44px*var(--k));text-align:center}
+#stage.tab-land .w-rooms span{font-size:calc(15px*var(--k))}
+#stage.tab-land .w-rooms [aria-current="true"]{background:linear-gradient(90deg,rgba(210,165,68,.2),rgba(210,165,68,0) 78%)}
+#stage.tab-land .w-rooms [aria-current="true"]::before{top:18%;bottom:18%;left:0;right:auto;border-top:0;border-left:3px solid var(--w-brass)}
+/* one painting: the painting at the left, as large as the height allows; the wall label at the right, which scrolls
+   by itself when its words run long */
+#stage.tab-land #v-scroll{display:grid;grid-template-columns:minmax(0,1fr) var(--vc,400px);grid-template-rows:minmax(0,1fr);align-items:center;overflow:hidden;padding:0 calc(26px*var(--k)) calc(20px*var(--k)) 0}
+#stage.tab-land .v-hang{padding:0}
+#stage.tab-land .v-card{margin:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:calc(18px*var(--k))}
+/* play: PR 205's landscape layout (js geomL); the name stands in the column under the menu button */
+#stage.tab-land .p-title{justify-content:center;gap:0;padding:0;min-height:0}   /* no side padding, as PR #205 (4 until round 18) */
+#stage.tab-land .ctl{width:62px}   /* PR #205's controlWidth sideways */
+#stage.tab-land .p-title.bare b{line-height:1}
+#stage.tab-land .p-title[hidden]{display:none}
+#stage.tab-land .p-title b{white-space:normal;line-height:1.12;text-wrap:balance;overflow-wrap:normal}
+#stage.tab-land #p-sub{white-space:normal;text-wrap:balance;margin-top:8px;line-height:1.35}
+#stage.tab-land #p-sub::before{content:"";display:block;width:52px;height:7px;margin:0 auto 8px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 7'%3E%3Cpath d='M0 3.5h21M31 3.5h21' stroke='%23A97A0F' stroke-width='1.2'/%3E%3Cpath d='M26 0.6l2.9 2.9-2.9 2.9-2.9-2.9z' fill='%23A97A0F'/%3E%3C/svg%3E") center/52px 7px no-repeat}
+#stage.tab-land #p-sub span{white-space:normal}
+#stage.tab-land #p-sub .ps-sep{display:none}
+#stage.tab-land #p-sub .ps-b{display:block;margin-top:4px;letter-spacing:.08em}
+.land-measure{position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none}
+.land-measure b{font-size:17px;white-space:normal;line-height:1.12;text-wrap:balance}
+/* the tray: two columns that scroll up and down, arrows at its top and foot (PR 205); on the rail each row of two
+   pieces hangs from its own length of rail */
+#stage.tab-land .rail,#stage.tab-land .sbar{display:none}
+#stage.tab-land .well{display:grid;grid-template-columns:repeat(2,var(--slw,96px));gap:8px;align-content:start;overflow-x:hidden;overflow-y:auto;--keybg:var(--paper)}
+#stage.tab-land[data-tray="paper"] .well{--keybg:var(--bed)}
+#stage.tab-land .slot{width:auto !important}
+#stage.tab-land[data-tray="rail"] .slot::before{content:"";position:absolute;left:-4px;right:-4px;top:-3px;height:6px;border-radius:3px;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,#F0D58E 0,#C2932B 42%,#8C6414 100%);box-shadow:0 2px 3px rgba(var(--shade),.4), inset 0 1px 0 rgba(255,255,255,.55)}
+#stage.tab-land[data-tray="rail"] .slot:nth-child(odd)::before{left:-6px;right:-4px;border-radius:3px 0 0 3px}
+#stage.tab-land[data-tray="rail"] .slot:nth-child(even)::before{left:-4px;right:-6px;border-radius:0 3px 3px 0}
+#stage.tab-land[data-tray="rail"] .slot:last-child:nth-child(odd)::before{right:-6px;border-radius:3px}
+#stage.tab-land[data-tray="rail"] .hang{margin-top:6px !important}
+#stage.tab-land .key{z-index:3;border-radius:0;box-shadow:none}
+#stage.tab-land #k-l{background:linear-gradient(180deg,var(--keybg) 55%,transparent)}
+#stage.tab-land #k-r{background:linear-gradient(0deg,var(--keybg) 55%,transparent)}
+#stage.tab-land .key svg{rotate:90deg}
+#stage.tab-land .key::before{inset:0}
+#stage.tab-land .key.end svg{opacity:.35} #stage.tab-land .key.end{opacity:1}
+/* the finished screen: PR 205 sets the story at 16 on 1.5 sideways */
+#stage.tab-land .s-text{font-size:16px;line-height:1.5}
+/* a large tablet sideways (window's short side 700 or more and long side 1000 or more, chat 24/12 22:40 "21 cho tablet lớn", rule of 25/12 in 8052005632, item 3): 21 */
+#stage.tab-land.big-land .s-text{font-size:21px;line-height:1.5}   /* 1.5 as PR #205 sideways (its thread, 24/12 23:20) */
+#stage.tab-land.big-land .s-text::first-letter{font-size:68px}
+
+/* low screens (the user's test rig, 26/12: iPhone SE, Galaxy Z Fold8 and iPhone Duo closed, a phone in the browser): the
+   grid size and the two keys, Jigsaw and Words, stay in view at the foot of the screen, and the story scrolls under them.
+   Where they already show, sticky does nothing; the strip wears the card's own ground and paper, laid to match the card
+   (js goPaper), so nothing changes there either. The painting keeps its size everywhere. --gob is the scroller's own
+   foot padding: the strip goes down to the screen's edge, so no words show under the keys. The fade at its top ends 8 in,
+   so the 10 above GRID SIZE are always clear paper and a faded line of the story never touches the label (round 23: on
+   the test rig's web build a faded line sat against the label on iPhone SE, closed folds and low windows; until then the
+   fade ran over all 18). */
+.v-card{--vp:16px;--gob:22px}
+#stage.tab-up .v-card{--vp:calc(16px*var(--k));--gob:calc(22px*var(--k))}
+#stage.tab-land .v-card{--vp:calc(18px*var(--k));--gob:var(--vp)}
+.v-card>.v-go{position:sticky;bottom:calc(-1*var(--gob));z-index:1;margin:0 calc(-1*var(--vp)) calc(-1*var(--vp));padding:calc(18px*var(--k,1)) var(--vp) var(--vp);
+  background:linear-gradient(rgba(248,241,226,0),#F8F1E2 calc(8px*var(--k,1)))}
+.v-go::before{content:"";position:absolute;inset:0;background:url("../img/paper.png") 0 calc(-1*var(--go-y,0px))/256px 256px;opacity:.45;pointer-events:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 calc(8px*var(--k,1)));mask-image:linear-gradient(transparent,#000 calc(8px*var(--k,1)))}
+#stage .v-card .v-go .field-h{margin-top:0}
+.v-go>*{position:relative}
+
+@media (prefers-reduced-motion: reduce){
+  #stage:not(.force) *{animation-duration:1ms !important;animation-delay:0ms !important;transition-duration:1ms !important}
+  #stage:not(.force) .fox-body,#stage:not(.force) .leaf,#stage:not(.force) .beam,#stage:not(.force) .light b{animation:none !important}
+}
