@@ -1263,13 +1263,17 @@ VintageLayout _portrait(
   // under 300, scrolling (issue #2 8080221222, change 4;
   // 8081170422, B and D). Where 300 is not left, the
   // story keeps 300 and the painting takes the rest.
-  // Round 21: the old share stays as the most the story
-  // may take there (52%, or 40% on a large tablet), so
-  // where the mat of play is small for the height (a
-  // near-square window held upright, or a tall painting
-  // in a tall one) the painting grows past the mat and is
-  // never smaller than it was at 4c83326 (review of
-  // 64563a8, F-2). Phones keep 52%.
+  // Round 21: while the painting can still grow, the
+  // story holds back no more than the old share (52%, or
+  // 40% on a large tablet) and the rest goes to the
+  // painting, so where the mat of play is small for the
+  // height (a near-square window held upright, or a tall
+  // painting in a tall one) the painting grows past the
+  // mat and is never smaller than it was at 4c83326
+  // (review of 64563a8, F-2). The share is not a cap on
+  // the story: once the painting fills the width the
+  // story still takes the rest and may be taller. Phones
+  // keep 52% the same way.
   final largeTablet = VintageLayout.isLargeTablet(size);
   final share = (h * 0.52).roundToDouble();
   final storyMost = (h * (largeTablet ? 0.40 : 0.52)).roundToDouble();

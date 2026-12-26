@@ -1313,8 +1313,9 @@ void main() {
     });
 
     // Round 21 (review of 64563a8, F-2): upright on folds
-    // and tablets the story takes at most the share it had
-    // at 4c83326 (52%, or 40% on a large tablet), so where
+    // and tablets, while the painting can still grow, the
+    // story holds back no more than the share it had at
+    // 4c83326 (52%, or 40% on a large tablet), so where
     // the mat of play is small for the height (a window
     // near a square, or a tall painting in a tall window)
     // the painting grows past the mat and is never smaller
@@ -1324,7 +1325,8 @@ void main() {
     // of short side 600 or more (near-square, tall, and the
     // pinned tablets), with no bars and with bars of 24 and
     // 48, for eight pictures: a `full` painting of shape
-    // 0.601, 0.8 or 1.33 (its board takes its shape), a
+    // 0.601, 0.8 or 1.33 (its board takes its shape, no
+    // longer than 1.5 to 1, so 0.601 plays on 0.667), a
     // `focal_crop` one of 0.601, 0.75, 1.33 or 2.42 (its
     // board is square), and no picture yet (0). At 64563a8,
     // 78 of these 272 are smaller.
