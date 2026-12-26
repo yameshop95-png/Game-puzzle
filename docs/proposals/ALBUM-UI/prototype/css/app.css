@@ -679,14 +679,17 @@ img{display:block;max-width:100%}
    grid size and the two keys, Jigsaw and Words, stay in view at the foot of the screen, and the story scrolls under them.
    Where they already show, sticky does nothing; the strip wears the card's own ground and paper, laid to match the card
    (js goPaper), so nothing changes there either. The painting keeps its size everywhere. --gob is the scroller's own
-   foot padding: the strip goes down to the screen's edge, so no words show under the keys. */
+   foot padding: the strip goes down to the screen's edge, so no words show under the keys. The fade at its top ends 8 in,
+   so the 10 above GRID SIZE are always clear paper and a faded line of the story never touches the label (round 23: on
+   the test rig's web build a faded line sat against the label on iPhone SE, closed folds and low windows; until then the
+   fade ran over all 18). */
 .v-card{--vp:16px;--gob:22px}
 #stage.tab-up .v-card{--vp:calc(16px*var(--k));--gob:calc(22px*var(--k))}
 #stage.tab-land .v-card{--vp:calc(18px*var(--k));--gob:var(--vp)}
 .v-card>.v-go{position:sticky;bottom:calc(-1*var(--gob));z-index:1;margin:0 calc(-1*var(--vp)) calc(-1*var(--vp));padding:calc(18px*var(--k,1)) var(--vp) var(--vp);
-  background:linear-gradient(rgba(248,241,226,0),#F8F1E2 calc(18px*var(--k,1)))}
+  background:linear-gradient(rgba(248,241,226,0),#F8F1E2 calc(8px*var(--k,1)))}
 .v-go::before{content:"";position:absolute;inset:0;background:url("../img/paper.png") 0 calc(-1*var(--go-y,0px))/256px 256px;opacity:.45;pointer-events:none;
-  -webkit-mask-image:linear-gradient(transparent,#000 calc(18px*var(--k,1)));mask-image:linear-gradient(transparent,#000 calc(18px*var(--k,1)))}
+  -webkit-mask-image:linear-gradient(transparent,#000 calc(8px*var(--k,1)));mask-image:linear-gradient(transparent,#000 calc(8px*var(--k,1)))}
 #stage .v-card .v-go .field-h{margin-top:0}
 .v-go>*{position:relative}
 

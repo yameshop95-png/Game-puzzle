@@ -2,7 +2,9 @@
    ?s=play, sends the page to the background for 5 s (the page is told it is hidden, as a phone does when the app goes to
    the background), brings it back, then places every piece and reads Time played. It should be about the time the page
    was in view, not the whole time (the game starts a little before this script, so up to 2 s more is allowed); FAULT when
-   the background time is still in it. */
+   the background time is still in it. The script itself stores nothing, but the page it runs on keeps its usual
+   localStorage key pf-home-turn (the next home painting, js/app.js setNow), so a run changes which painting the next
+   open of the draft shows in that browser profile; the runners give each run a fresh profile. */
 (function () {
   var $ = function (id) { return document.getElementById(id); }, vis = 'visible', t0 = Date.now(), away = 5000, hidAt = 0, back = 0;
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return vis; } });

@@ -61,8 +61,8 @@ nằm trong tệp của Paul để nguyên, và năm câu hỏi chờ Paul. Cả
 quyết định của Paul.
 
 **Năm câu hỏi của bản soát `54646e9` (commit thứ mười).** Lúc 23:32 ngày 23/12, năm câu được đưa ra
-trong chat, mỗi câu kèm một gợi ý, và câu trả lời là "Theo hết gợi ý". Tài khoản dùng chung nên bên
-dựng nháp không biết ai bấm; đây là lời trong chat, chưa phải §0 của Paul. Commit thứ mười dựng ba câu:
+trong chat, mỗi câu kèm một gợi ý, và câu trả lời trong chat chọn cả năm gợi ý (ghi nhận ở issue #2, 7992814437). Tài
+khoản dùng chung nên bên dựng nháp không biết ai bấm; đây là lời trong chat, chưa phải §0 của Paul. Commit thứ mười dựng ba câu:
 tên tranh luôn hiện đủ ở mọi màn, tên dài xuống dòng và nhỏ lại, không rút gọn (câu 1); số "No. N"
 giữ cố định theo chỗ treo (câu 2); tai mảnh trên ô chữ nhật theo công thức của PLAY-1 §2.5 (câu 5).
 Câu 3 (khung bàn trên nền tối) và câu 4 (trần 1,50 với tranh dọc) giữ như cũ. Mục 13 ghi từng câu.
@@ -227,7 +227,8 @@ khung truyện cao ít nhất 40% thay cho 52%, để tranh to hơn. Luật đó
 lớn là cửa sổ có cạnh ngắn từ 700 và cạnh dài từ 1000 (mục 20); từ vòng 18, cầm dọc với cửa sổ rộng từ 600 thì chữ truyện to
 dần theo bề ngang cửa sổ, 18 từ 677, 19 từ 713, 20 từ 749, 21 từ 785, và tên trong khung truyện nhân cùng hệ số, 26 và 22 khi
 chữ 21 (lời trong chat 25/12, 8052005632 mục 3, 8052178511 mục 2, 8052304288; mục 21). Điện thoại không đổi. Lời trong
-chat, chưa phải §0: điểm này đổi PLAY-1 §2.20 nên vẫn chờ Paul ghi.
+chat, chưa phải §0: điểm này đổi PLAY-1 §2.20 nên vẫn chờ Paul ghi. Vòng 23 bỏ hẳn 40% và 52% cho máy gập và máy tính bảng
+cầm dọc: khung truyện là phần còn lại dưới tranh, ít nhất 300 (mục 27).
 
 **Hai bản soát ngày 25/12 (vòng 17 và vòng 18).** Hai người soát độc lập đọc và chạy bản vá vòng 16; vòng 17 sửa mọi lỗi họ
 nêu (mục 20). Phòng Game design soát head `4bea8e4`: CHỈNH, 13 điểm (8055265801); vòng 18 sửa đủ 13 điểm, đo cửa sổ chia
@@ -263,9 +264,26 @@ erratum và tài liệu (mục 21).
 (8078602530); vòng này sửa đủ 8 điểm (mục 26). Danh sách lệch SHELF-VIS-1 cho Paul nay ghi cả năm chỗ trái §0.1 (điểm 41);
 màn hoàn thành khi bàn bằng 0 không vẽ tranh nào, như PR #205, theo câu trả lời trong chat điều phối (ghi ở issue #2, 8079232870); một ván ở
 cửa sổ có bàn bằng 0 nay tới được màn hoàn thành (J-07). Lời trong chat, chưa phải §0 và chưa phải lời cho gộp. Bản nháp
-đọc lại theo PR #205 ở head `d86548f`, chỉ thêm erratum so với `4c83326` (mục 21). Vòng này cũng sửa ba lỗi người dùng thấy
-khi chạy `957dd0a` trên máy thử game của mình (26/12): Time played và ba nút nay hiện khi đọc hết truyện ở mọi cỡ; ở màn
-thấp, ô cỡ lưới, Jigsaw và Words đứng ở đáy màn xem tranh; Time played không đếm lúc trang chạy nền (mục 26).
+đọc lại theo PR #205 ở head `d86548f`, chỉ thêm erratum so với `4c83326` (mục 21). Vòng này cũng sửa ba lỗi mà bên thử
+của dự án thấy khi chạy `957dd0a` trên bản web của máy thử game người dùng dựng (26/12; người dùng không tự chạy): Time played
+và ba nút nay hiện khi đọc hết truyện ở mọi cỡ; ở màn thấp, ô cỡ lưới, Jigsaw và Words đứng ở đáy màn xem tranh; Time played
+không đếm lúc trang chạy nền (mục 26).
+
+**Vòng 23 (26/12/2026): năm chỗ đổi cỡ của PR #205.** Bản nháp theo PR #205 ở head `64563a8` cho năm chỗ đổi cỡ và các quyết
+sau đó (ghi ở issue #2: 8080221222, 8080860426, 8081170422, 8081429069; VINTAGE-PLAY.md mục 17.16): cột tên cầm ngang 100;
+mảnh khay cầm dọc nhỏ lại khi chiều cao ghìm bàn; tranh ghép xong ở máy gập và máy tính bảng không nhỏ hơn khung giấy lúc
+chơi; khung truyện cầm dọc ở máy gập và máy tính bảng là phần còn lại, ít nhất 300. Ở 1280×800 hai nửa của màn hoàn thành
+không còn đều: người dùng chọn giữ tranh to cho PR #205 (8080860426 điểm 8); đưa lựa chọn đó vào bản nháp là cách đọc của bên
+điều phối, chưa phải lời người dùng cho #208. Đồng hồ giờ chơi nay dừng cả khi hộp menu mở, như PR #205; ở màn xem tranh của
+máy thấp, chữ GRID SIZE luôn có 10 px giấy trống phía trên, nên dòng truyện mờ không chạm nhãn. Khi mảnh khay cầm dọc đã nhỏ
+lại, các ô xếp sát theo mảnh (máy gập mở thấy gần 5 mảnh; câu trả lời trong chat 26/12, cho cả PR #205, ghi ở issue #2, 8084403456),
+và theo câu trả lời thứ hai cùng ngày (ghi ở 8085413655, mục 4 và 5) ô cũng xếp sát ở máy tính bảng cầm dọc mà mảnh dừng ở 120; cũng
+theo câu đó, các trần của bàn cầm ngang giữ như PR #205 ở `64563a8`; khung truyện cầm ngang ở máy gập và máy tính bảng không
+hẹp dưới 360 (bản soát PR #205 ở `64563a8`, 8084920012, mục 2), và ở màn hoàn thành
+cầm dọc của máy gập và máy tính bảng tranh không nhỏ hơn trước vòng này (theo luật `storyMin` của PR #205). Vòng này cũng sửa
+ba điểm tài liệu của bản soát `274129b` (8084332988); hai tệp nhận diện giữ nguyên văn theo câu trả lời trong chat, ghi chú
+ở mục 21 nói rõ chúng chưa phải §0. Lời trong chat, chưa phải
+§0 và chưa phải lời cho gộp (mục 27; điểm 42 cho Paul).
 
 Người soát không cần đọc gì ngoài PR này. Trang James đã xem là một trang riêng tư; nội dung của nó
 chính là thư mục `ALBUM-UI/prototype/` ở đây.
@@ -879,6 +897,22 @@ trên tường phòng tranh).
     Không dùng filter, blur hay shader (§2.1 vẫn giữ). Masterpiece không bao giờ được chọn: bên dựng chọn vậy vì §2.2 không cho
     lộ tranh trước khi giải, và ghi chú của điều phối ở 8066432367 đọc "Bức còn khoá cũng được chọn" là tranh khoá thường.
 
+### J. Thêm ở vòng 23 (26/12)
+
+42. **Năm chỗ đổi cỡ theo PR #205 ở `64563a8`** (mục 27). Cùng các chỗ lệch PLAY-1 mà PR #205 kê cho Paul ở VINTAGE-PLAY.md
+    17.16 (theo 8080221430, 8080860666, 8081170422): (1) cột tên cầm ngang 100: PLAY-1 chưa quy định cột tên, mock vẽ 140,
+    bản nháp và PR #205 trước đây dùng 128; (2) mảnh khay cầm dọc nhỏ lại tới `min(80, max(48, làm tròn lên 0,75 × cỡ
+    thường))` khi chiều cao ghìm bàn: lệch PLAY-1 §2.17 (B) (thân mảnh không nhỏ hơn nền) và quyết (a) ngày 21/12
+    (`7907453012`: thiếu chỗ thì thân giữ nền, bàn nhận phần thiếu); 80 thấp hơn nền 92 của §2.12; (3) màn hoàn thành cầm
+    ngang ở máy gập và máy tính bảng: bỏ kiểu chia đôi chọn ngày 22/12, khung truyện rộng ít nhất 360 và giữ trước tranh;
+    (4) khung truyện cầm dọc ở máy gập và máy tính bảng là phần còn lại, ít nhất 300, thay 40% của máy tính bảng lớn
+    (8055136060 mục 2) và 52% của máy gập, nhưng tranh không nhỏ hơn phần 52% để lại; (5) khi mảnh khay đã nhỏ lại, ô
+    xếp sát theo mảnh, khay thấy hơn ba mảnh một lúc, lệch bản vẽ gốc ba mảnh một hàng (câu trả lời trong chat 26/12, cho
+    cả PR #205; ghi ở issue #2, 8084403456), và từ câu trả lời thứ hai cùng ngày (ghi ở 8085413655 mục 5; Paul nhận trong chat, 8086189333 điểm 6) cả ở máy tính bảng
+    cầm dọc mà mảnh dừng ở trần 120. Thêm cho bản nháp: chia hai nửa không đều ở 1280×800, với truyện chữ 21 phải
+    cuộn, là cách đọc của bên điều phối từ lựa chọn người dùng làm cho PR #205 (8080860426 điểm 8), chưa phải lời người dùng
+    cho #208. Lời trong chat, chưa phải §0.
+
 ## 6. Mười bức tranh ở màn chính
 
 Tên, tác giả, năm chép từ `content/manifest.json` (`main` `01ab0ad`). "Vị trí" là thứ tự của bức
@@ -1324,7 +1358,7 @@ trả lời trong chat cho 13 câu hỏi và phần commit thứ năm dựng the
 
 ## 11. Câu trả lời trong chat cho 13 câu hỏi (23/12/2026)
 
-Chủ dự án trả lời theo số câu của bản soát lúc 14:35 ngày 23/12 (giờ Melbourne), nói rõ thêm câu 6
+Chủ dự án trả lời theo số câu của bản soát lúc 14:35 ngày 23/12, nói rõ thêm câu 6
 lúc 14:49, câu 1 lúc 17:36 và 17:39, câu 4 lúc 17:52 và 17:55, câu 9 lúc 22:44 đến 22:46 và 23:11. Bên dựng nháp không tự xác minh được tin là của James hay của
 Paul, nên mỗi dòng dưới đây là **lời trong chat, chưa phải quyết định của Paul**. Câu trả lời được
 tóm lại, không chép nguyên văn. Cột cuối là điều khoản đã khoá mà câu trả lời đổi; các điểm đó vẫn
@@ -1389,7 +1423,8 @@ trong `NHAN-DIEN-PAPERFOX/` là của Paul, nên các mục chỉ ra lỗi trong
 | F12 | Bản báo cáo dẫn một thư mục không có trong repo, và dẫn kế hoạch v2 như đã chốt (nay đã có v3, v4) | Tệp của Paul, để nguyên; ghi chú đính chính ở mục 21 (D7: giữ nguyên văn, thêm đính chính; người dùng xác nhận trong chat điều phối 25/12, 8058699930) |
 
 Năm câu hỏi của bản soát. Lúc 23:32 ngày 23/12 cả năm câu được đưa ra trong chat, mỗi câu kèm một gợi
-ý, và câu trả lời là "Theo hết gợi ý". Tài khoản dùng chung nên bên dựng nháp không biết ai bấm; đây là
+ý, và câu trả lời trong chat chọn cả năm gợi ý (ghi nhận ở issue #2, 7992814437). Tài khoản dùng chung nên bên dựng nháp
+không biết ai bấm; đây là
 lời trong chat, chưa phải §0 của Paul, và các điểm đổi contract vẫn cần Paul ghi trên PR.
 
 | Câu của bản soát | Gợi ý đã được chọn | Bản dựng thử ở commit thứ mười |
@@ -1512,7 +1547,8 @@ chủ đề · số mảnh" luôn nằm trên khung bàn, kể cả với tên d
   themes, Play again, Skip). Số "No. N" vẫn ở dòng trên tên trong khung truyện.
 - Cả bản in, đúng tỉ lệ, lên sát đỉnh khung game (cách 8 px) và dùng hết bề rộng khi đủ cao; tranh dọc thì theo chiều
   cao. Khung truyện lấy phần còn lại và không bao giờ thấp hơn ở `45a3165` (52% khung game, ít nhất 300) trên điện thoại
-  và máy tính bảng nhỏ; máy tính bảng lớn cầm dọc dùng 40% (mục 19, luật máy lớn ở mục 20).
+  và máy tính bảng nhỏ; máy tính bảng lớn cầm dọc dùng 40% (mục 19, luật máy lớn ở mục 20). Từ vòng 23, máy gập và máy
+  tính bảng cầm dọc: tranh cao bằng khung giấy lúc chơi, khung truyện là phần còn lại, ít nhất 300 (mục 27).
 - Tên chỉ ở đầu khung truyện, cùng luật với PR #205: cỡ thường 21 px, thu từng điểm tới 18 px cho tới khi vừa hai
   dòng; tên cần quá hai dòng ngay ở 18 px giữ 18 px và xuống dòng. Luôn đủ, không "…", luôn to hơn chữ truyện (17 px),
   không đi dưới sàn 17 của 8009455554 mục 3. Bản đầu của vòng này cho tên dài 15 px; câu hỏi lúc 12:02 về cân đối
@@ -1908,6 +1944,9 @@ từ 600 và cao hơn rộng" (dọc).
 | 960×600 ngang | không | 16 | 21, tới 18 | cao bằng ô tranh |
 | 1024×768, 1280×800, 1366×1024 ngang | có | 21 | 26, tới 22 | cao hết vùng an toàn |
 
+Vòng 23: cột Khung truyện của các cửa sổ cầm dọc rộng từ 600 không còn đúng (nay là phần còn lại dưới tranh, ít nhất 300), và
+cầm ngang tranh ghép xong không nhỏ hơn khung giấy lúc chơi khi khung truyện còn 360 (mục 27).
+
 Cầm dọc, vòng 17 tính chữ truyện từ `storySizeFor` của PR #205, (bề ngang khung truyện bên trong − 28) / 36, làm tròn, từ 17
 tới 21, nhưng lấy sai bề ngang bên trong là bề ngang cửa sổ trừ 3, nên ra (bề ngang − 31) / 36. Trong PR #205 khung truyện
 cách mép 8 mỗi bên và có viền 1,5, nên bề ngang bên trong là bề ngang cửa sổ trừ 19 và công thức của nó là (bề ngang cửa sổ
@@ -2158,7 +2197,7 @@ Hai chỗ PR #205 đổi mà bản nháp không theo:
 
 Bảng 11 chỗ khác ở trên đọc lại ở `2558366`: không dòng nào đổi.
 
-Sau đó PR #205 lên head `0757e7e` (1:42 sáng 26/12, giờ Melbourne): năm commit, chỉ đổi erratum trong
+Sau đó PR #205 lên head `0757e7e` (sáng 26/12): năm commit, chỉ đổi erratum trong
 `harness/contracts/PLAY-1.md` và `MENU-1.md` (hộp hai dòng; thêm hai luật tên ở cửa sổ nhỏ: miễn cho cửa sổ tối đa 35% diện
 tích màn hình và cho bàn không tên dưới 72 dp, và sàn 14 nhìn thấy cho tên cầm ngang ở cửa sổ được miễn; cách ghi nguồn).
 `lib/` và `test/` y như `2558366`, nên bản nháp không phải đổi gì thêm. Hai luật tên đó là hai chỗ bản nháp không theo, đã kê
@@ -2180,7 +2219,7 @@ miễn tên có thể bị cắt nhưng không hiện dưới 17; ngưỡng máy
 cầm dọc của máy tính bảng lớn vẫn dùng ngưỡng đó để chọn 40% chiều cao (8055136060 mục 2); tên ở khung truyện của máy tính bảng
 lớn đi từ 26 xuống 22, từng nấc 1, mỗi cỡ phải vừa đúng số dòng và không chữ nào bị gãy. `lib/` và `test/` vẫn y như `2558366`.
 Bản nháp đã làm đúng các chỗ đó (`sizeFrame()`: chữ cầm dọc theo bề ngang, khung truyện 40% khi `BIGU`; `fitStoryTitle()`: 26
-xuống 22 ở chữ 21), trừ luật diện tích, nên không phải đổi gì.
+xuống 22 ở chữ 21), trừ luật diện tích, nên không phải đổi gì. (Vòng 23 bỏ 40% khi `BIGU`, theo PR #205 ở `64563a8`, mục 27.)
 
 Rồi PR #205 lên head `1aba519`: `lib/` chỉ đổi chú thích; VLN-17 thêm 11 cửa sổ và tính mức 35% không gồm thanh của máy
 (8075652330 câu 1); chú thích nay ghi tên cầm ngang được dưới 17, tới 14, cả ở phần màn lớn hơn một phần ba khi bàn đã ở sàn
@@ -2280,6 +2319,12 @@ diện trong `NHAN-DIEN-PAPERFOX/` giữ nguyên văn, và ghi chú đính chín
 | `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 2 | thư mục `nhan-dien-paperfox-2026-12-23/` | Trong PR là `docs/proposals/NHAN-DIEN-PAPERFOX/`. |
 | `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 6 | kế hoạch thay tranh v2 (7984154184) | Kế hoạch mới nhất là v8 (8011886251), còn nháp. |
 
+Hai tệp trong `NHAN-DIEN-PAPERFOX/` là bản ghi có ngày và được giữ nguyên văn. Mọi chữ trong đó ghi một bản là đã duyệt hay
+đã chốt (`RA-KHAC-BIET-2026-12-23.md` dòng 17, 75, 140; `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` mục 1) là lời trong chat, chưa phải
+§0; trên head của PR này chưa có §0 nào. Sau bản soát `274129b` (8084332988), câu trả lời trong chat ngày 26/12 (ghi ở issue #2, 8084566678)
+là giữ nguyên văn cả hai tệp, kể cả dòng 147 của `RA-KHAC-BIET-2026-12-23.md` và dòng 2 cùng mục 1 của bản báo cáo; tên máy ở mục 26 cũng
+giữ (vòng 23, mục 27).
+
 ### Phép thử đổi ở vòng này
 
 - `t15_names.js`: so cỡ chữ truyện và cỡ tên với bảng viết sẵn (mốc 677, 713, 749, 785 và cỡ tên 21/18 tới 26/22), không
@@ -2338,7 +2383,7 @@ nguyên tới khi dựng #208 vào game); lời trong chat, chưa phải §0.
 | PR208D-02 | Đúng: dòng 639 ghi "chờ Paul"; dòng 5 bảng mục 11 ghi "Paul duyệt" ở cột còn mở | Dòng 639 theo D7 (8058699930, ghi chú ở mục 21); dòng bảng theo D6 (7978237662, 7980100775, 8058699930), chưa phải §0, chưa vào game |
 | PR208D-03 | Đúng: bảng mục 16 và dòng 1104 là số của commit thứ mười ba; dòng `landscapes_1_01` cũng cũ | Ghi dưới bảng mục 16 rằng số hiện hành ở mục 21 (3,7 / 17,4 / 24,1 / 23,9%); dòng 1104 thành 24,1%; thêm số mới của tên 83 ký tự (12,3% ở A23, 17% ở 375×667, 13% ở 360×740) |
 | PR208D-04 | Đúng: bản nháp erratum §2.11 mới nhất là v7 (8009719750, soát CHỈNH 8010993747); không có bản mới hơn trên issue #2 tới lúc sửa | Hai chỗ ở mục 21 (dòng C-07 và bảng đính chính) ghi v7, chưa phải §0 |
-| PR208D-05 | Đúng: chú thích dẫn câu "Theo hết gợi ý" làm nguồn cho ba luật | Dẫn 8058922266: mục 3 (nhãn Preview và Hint), mục 1 (mốc 72), mục 4 (cỡ 17 nhìn thấy), trong tài liệu, `js/app.js` và `tools/t18_split.js` |
+| PR208D-05 | Đúng: chú thích dẫn một câu trả lời ngắn trong chat làm nguồn cho ba luật | Từ vòng này câu đó không còn được dùng làm nguồn ở đâu trong PR (vòng 23 bỏ hai chỗ còn sót ở mục 2 và mục 15, bản soát 8084332988); dẫn 8058922266: mục 3 (nhãn Preview và Hint), mục 1 (mốc 72), mục 4 (cỡ 17 nhìn thấy), trong tài liệu, `js/app.js` và `tools/t18_split.js` |
 | PR208D-06 | Đúng: không có nhánh lỗi cho ảnh lớn của màn hoàn thành | Nếu ảnh lớn không tải được, bàn vuông ở lại nhưng đường cắt vẫn mất (`P.seam = 0`, vẽ lại bàn) |
 | PR208D-07 | Đúng: đầu `js/app.js` còn tả hướng theo khung game; chú thích Hint ghi 1,2 s (mã 1600 ms); "listener below" (bộ nghe ở trên) | Sửa ba chú thích theo mã; mục 19 thêm "(vòng 18: hướng xét theo cửa sổ, mục 21)" ở hai đoạn |
 | PR208D-08 | Đúng: bàn bằng 0 (cửa sổ 360×400) bản nháp vẫn nhường chỗ, PR #205 ở `586b21e` thì không | Thêm một câu ở mục 21. Sau đó PR #205 lên `996fe3b` và chạy bước này cả khi bàn bằng 0; bản nháp theo ba luật mới của nó, nên chỗ khác không còn (mục 21, phần theo `996fe3b`) |
@@ -2348,7 +2393,7 @@ nguyên tới khi dựng #208 vào game); lời trong chat, chưa phải §0.
 
 ### Lời trong chat
 
-Các câu dưới đây là câu trả lời trong chat ngày 25/12 (giờ Melbourne), chưa phải §0. Ghi nhận ở issue #2: 8066432367 câu 2
+Các câu dưới đây là câu trả lời trong chat ngày 25/12, chưa phải §0. Ghi nhận ở issue #2: 8066432367 câu 2
 (cùng nội dung 8066400643), sau bản soát 8066124983: tranh chưa chơi giữ đủ màu, chỉ tối đi lúc nằm yên; từng bức sáng lên
 ngẫu nhiên, giữ 2,6 giây rồi tối lại, bức còn khoá cũng được chọn; lúc sáng tranh hiện đúng màu thật như tranh free; bỏ kiểu
 đèn sân khấu tròn. Tường phòng tranh mới lệch SHELF-VIS-1 §0.1, §2.1 và §3, nên chờ §0 của Paul (mục 5, điểm 41).
@@ -2555,8 +2600,9 @@ Bản nháp không dựng điện thoại cầm ngang (màn chơi cầm ngang ch
 
 ### Ba lỗi trên máy thử game (26/12)
 
-Người dùng chạy `957dd0a` trên máy thử game web của mình (41 cỡ màn, điện thoại, máy gập và máy tính bảng, sáng và tối;
-bảng kết quả nằm ngoài repo) và thấy ba lỗi của bản nháp. Người dùng bảo sửa cả hai lỗi đầu trong lượt đẩy này (lời trong
+Bên thử của dự án chạy `957dd0a` trên bản web của máy thử game người dùng dựng (41 cỡ màn, điện thoại, máy gập và máy tính
+bảng, sáng và tối; bảng kết quả nằm ngoài repo) và thấy ba lỗi của bản nháp. Người dùng không tự chạy; vòng 22 ghi sai là người
+dùng chạy, vòng 23 sửa. Người dùng bảo sửa cả hai lỗi đầu trong lượt đẩy này (lời trong
 chat điều phối 26/12, chưa ghi trên issue #2, chưa phải §0); lỗi thứ ba vài dòng nên sửa cùng. Theo bảng kết quả, PR #205
 không có lỗi 1 và lỗi 3 (khung truyện luôn chừa chỗ cuộn, đồng hồ dừng khi app chạy nền) và không dựng màn xem tranh.
 
@@ -2564,7 +2610,7 @@ không có lỗi 1 và lỗi 3 (khung truyện luôn chừa chỗ cuộn, đồn
 |---|---|---|---|
 | 1. Màn hoàn thành: ở 11 trên 41 cỡ (62 trên 451 lượt dò), kéo truyện tới cuối mà Time played và ba nút không hiện; chỉ Skip mở được | `storyOpen()` chừa khoảng cuộn theo `scrollHeight`, mà truyện ngắn hơn khung thì `scrollHeight` vẫn bằng khung: phép đo ra 0, phần chừa thiếu, không còn gì để cuộn nên không có lúc "đọc hết". Đo một lần lúc mở nên phông và cỡ tên về sau cũng làm lệch | Đo chân của chính chữ thay cho `scrollHeight`, nên truyện ngắn cũng được chừa đủ 60 để cuộn, như PR #205 luôn chừa chỗ cuộn; đo lại khi chữ, khung hay phông đổi (`ResizeObserver`, `document.fonts.ready`); lúc khung truyện sẵn sàng mà đã ở cuối thì hiện luôn. Skip vẫn hiện từ đầu | `t40_read.js` |
 | 2. Màn xem tranh: ở màn thấp (iPhone SE, Galaxy Z Fold8 và iPhone Duo lúc gập, Galaxy S26 và máy gập mở trong trình duyệt), Jigsaw và Words nằm dưới mép màn, không dấu nào báo phải kéo | tranh cộng thẻ ghi chú (tên, tác giả, truyện, cỡ lưới, hai nút) cao hơn màn | Cỡ lưới, Jigsaw và Words vào chung một dải (`.v-go`). Khi thẻ dài quá màn, dải đứng ở đáy màn (`position: sticky`), sát mép nên không chữ nào lộ dưới hai nút; truyện cuộn dưới dải, mép trên của dải mờ dần để báo chữ còn tiếp. Tranh giữ nguyên cỡ ở mọi màn. Ở màn đủ cao dải đứng đúng chỗ cũ, cùng nền và giấy của thẻ (giấy đặt khớp với giấy của thẻ), nên không gì đổi: 440×821 đo y như `957dd0a` | `t38_keys.js` |
-| 3. Time played vẫn đếm khi rời game về Home: chơi chừng 4 giây, để ở Home 20 giây, hiện 0:26 | đồng hồ chỉ lấy giờ xong trừ giờ bắt đầu | Đồng hồ dừng khi trang chạy nền và khi một màn khác của bản nháp đứng trước, chạy lại sau đó; phần dừng được trừ ra (`visibilitychange`, `clockRun()`). PR #205 dừng đồng hồ cả khi menu mở (`AssemblyClock`, giữ `menu`); bản nháp chưa dừng khi menu mở, vì người dùng chỉ hỏi lúc chạy nền | `t39_clock.js` |
+| 3. Time played vẫn đếm khi rời game về Home: chơi chừng 4 giây, để ở Home 20 giây, hiện 0:26 | đồng hồ chỉ lấy giờ xong trừ giờ bắt đầu | Đồng hồ dừng khi trang chạy nền và khi một màn khác của bản nháp đứng trước, chạy lại sau đó; phần dừng được trừ ra (`visibilitychange`, `clockRun()`). PR #205 dừng đồng hồ cả khi menu mở (`AssemblyClock`, giữ `menu`); bản nháp chưa dừng khi menu mở, vì người dùng chỉ hỏi lúc chạy nền (vòng 23 dừng cả khi menu mở, mục 27) | `t39_clock.js` |
 
 Ba phép thử mới bắt được cả ba lỗi trên `957dd0a` (lỗi 1: 11 trên 11 bức ở iPad mini ngang trong trình duyệt; lỗi 2: dải
 không có, hai nút ngoài màn; lỗi 3: 0:09 cho chừng 4 giây trong màn và 5 giây ở nền) và đạt trên bản này. Thêm
@@ -2590,4 +2636,103 @@ máy bận làm hỏng được chạy lại một mình, ghi ở cột kết qu
 | Mảnh đang bay khi mở menu hoặc xoay máy (`midmove`), xoay máy (`rot`, `rotgame`, `rotdone`) | 24 lượt; 2 lượt cầm ngang 1280×800 chưa ghép đủ trong giờ chờ khi máy bận, chạy lại một mình 6 trên 6 lượt cầm ngang ghép đủ 16 mảnh; `rot` và `rotgame` chạy lại một mình: sạch, y như vòng 21; `rotdone` 12 trên 12 sạch |
 | Hint và Skip chờ trang (`t7_wait`), ảnh màn chính về trễ (`t36_late`), logo mở đầu (`run27_intro`) | 18 trên 18, 8 trên 8, logo: mọi trường hợp như vòng 21 (chỉ tên lớp của màn lúc nhìn khác) |
 | Cây gộp với `main` (`082434b3`) | không xung đột; trên cây gộp, `docs/proposals/` giống từng byte với commit, và ngoài `docs/proposals/` không tệp nào khác `main` |
+| CI | xem mô tả PR (chạy sau khi đẩy) |
+
+## 27. Năm chỗ đổi cỡ theo PR #205 ở head `64563a8` (vòng 23, 26/12/2026)
+
+PR #205 lên head `64563a8`: đợt 20 của nó sửa theo bản soát 8078602274 và làm năm chỗ đổi cỡ người dùng chọn, cùng các quyết
+sau đó (ghi ở issue #2: 8080221222; sáu trả lời ở 8080860426; A tới E ở 8081170422; mảnh hai bên mốc 600 ở 8081429069;
+VINTAGE-PLAY.md mục 17.16). Bên điều phối nhờ bản nháp theo các chỗ đó. Lời trong chat, chưa phải §0 và chưa phải lời cho gộp;
+các chỗ lệch PLAY-1 ở điểm 42.
+
+"Máy gập và máy tính bảng" là cửa sổ có cạnh ngắn từ 600 (8081170422 D), cùng lớp bản nháp đã dùng: cầm dọc là `UP` (khung
+của bản nháp rộng từ 600), cầm ngang là `LAND` (`sizeFrame()`). Bản nháp chỉ xếp cầm ngang ở lớp này; điện thoại cầm ngang
+vẫn dùng bản dọc.
+
+| Chỗ | PR #205 ở `64563a8` | Bản nháp |
+|---|---|---|
+| 1. Cột tên cầm ngang | 100 thay 128; hai bậc 96 và 62 cho cửa sổ hẹp giữ nguyên (8080860426 điểm 7) | `geomL()`: cột 100, hai bậc và các trần 280, 240, 311, 273 như PR #205 ở `64563a8`. Bản nháp chỉ xếp cầm ngang khi cạnh ngắn từ 600, nên bậc 62 không bao giờ tới; bậc 96 tới ở cửa sổ ngang rộng 601 tới 644, và trần 280 giữ bàn vuông ở 280 từ 641 tới 645 rộng. Bản soát PR #205 ở `64563a8` (8084920012, mục 1) đề nghị bỏ các trần; người dùng chọn giữ trần như ở `64563a8` (câu trả lời trong chat 26/12, ghi ở 8085413655 mục 4), vì cho bàn lấy hết bề ngang thì nhiều tên tranh nhỏ đi và dòng chủ đề bị cắt ở điện thoại 16:9 và máy gập cầm ngang (số của PR #205). Chỗ cần đo cho cả hai PR: nếu chỉ bỏ con số trần mà giữ bậc, bàn vuông của bản nháp là 281, 282, 283 ở cửa sổ rộng 642, 643, 644 rồi 280 ở 645 (cao 600 tới 643), tức nhỏ đi khi cửa sổ rộng ra; giữ trần thì bàn đứng ở 280 và không nhỏ đi ở cỡ nào (quét bằng công thức của `geomL()`, không tên dài: mọi cửa sổ ngang rộng tới 1799, cao 600 tới 1399, bốn tỉ lệ bàn) |
+| 2 và 5. Mảnh khay cầm dọc khi chiều cao ghìm bàn | mảnh nhỏ lại vừa đủ cho bàn lấy hết bề ngang (tranh dọc tính như tranh vuông), không dưới `min(80, max(48, làm tròn lên 0,75 × cỡ thường))`; bàn đã rộng hết màn thì mảnh giữ cỡ (8081170422 C, E; 8081429069) | `geom()`: cùng công thức với `_portrait` (`trayRoom`, `slotCore`, `leastCore`, `fitCore`). Áp cho cả điện thoại thấp |
+| 3. Cầm ngang, cạnh ngắn từ 600, ghép xong | ô tranh `p` = max(nửa bề ngang trừ 60 và 13, min(khung giấy lúc chơi, bề ngang − 60 − 13 − 360)): tranh không nhỏ hơn khung giấy lúc chơi khi khung truyện còn 360 (8080860426 điểm 4 và 8; 8081170422 D) | `geomL()`: cùng công thức, và khung truyện không bao giờ hẹp dưới 360: ở cửa sổ ngang hẹp hơn chừng 821, kiểu chia đôi cũ để khung truyện 300 tới 359 (bản soát PR #205 ở `64563a8`, 8084920012, mục 2); nay ô tranh nhường và cặp không căn giữa. 700×640: khung truyện 300 → 360; 800×640: 350 → 360; 841×673 và rộng hơn không đổi |
+| 4. Cầm dọc, cạnh ngắn từ 600, ghép xong | khung truyện = max(300, chiều cao − 12 − khung giấy lúc chơi); bỏ 40% của máy tính bảng lớn và 52% cho lớp này; điện thoại giữ 52%, sàn 300 (8081170422 B; 8080860426 điểm 5) | `geom()`: cùng công thức; bỏ 40% khi `BIGU` |
+| Tranh không nhỏ hơn trước (F-2) | ở cửa sổ dọc thấp từ 600, riêng luật khung giấy làm tranh ghép xong nhỏ hơn trước; khung truyện ít nhất max(300, min(chiều cao − 12 − khung giấy lúc chơi, 52% chiều cao làm tròn)): tranh to bằng khung giấy, hoặc bằng phần 52% để lại, lấy cái to hơn (`storyMin` của `_portrait`, bản sửa đang chờ trên nhánh của PR #205) | `geom()`: cùng công thức. Ở 640×700, tranh Great Wave: trước vòng này khung truyện 334 (52%); riêng luật khung giấy thì tranh chỉ cao bằng khung giấy 253 và khung truyện 377; nay khung truyện giữ 334, tranh như trước |
+| Khay xếp sát (câu trả lời trong chat 26/12, ghi ở 8084403456; câu trả lời thứ hai cùng ngày, ghi ở 8085413655 mục 5; Paul nhận trong chat, 8086189333 điểm 6) | ô xếp sát ở mọi chỗ mảnh nhỏ hơn một phần ba khay: `thirds = floor((inner − 12) / 3)`, `thirdCore = floor(thirds / 1,54)` không trần, ô = `core < thirdCore ? min(thirds, ceil(core × 1,54)) : thirds`. Vậy ô xếp sát cả khi mảnh nhỏ lại vì chiều cao ghìm bàn lẫn khi mảnh dừng ở trần 120 trên máy tính bảng cầm dọc; bàn và cỡ mảnh không đổi; chỗ mảnh lấp đủ một phần ba thì giữ ba ô (luật PR #205 gửi qua bên điều phối) | `geom()`: cùng luật (`thirdCore`). Máy gập 673×841: ô 204 xuống 124, khay thấy gần 5 mảnh; 768×1024: 235 xuống 124; 800×1280: 246 xuống 185 (mảnh 120, khay thấy hơn bốn mảnh); 1200×1958 (khung 1200×1920): 379 xuống 185; giữ ba ô ở 440×821 (107), 360×838 (99) và 600×1438 (khung 600×1400, 179). Lệch số với PR #205 ở 412×953: PR #205 ghi 117, bản nháp 107, vì khung điện thoại của bản nháp rộng tối đa 384; luật giống nhau |
+| Bàn không vuông cầm ngang (H-01) | lấy hết chiều cao, bề ngang không nhỏ lại khi cửa sổ rộng ra: `max(room − 100, max(min(room − 96, 311), min(room − 62, 273)))` | `geomL()`: cùng công thức |
+| Tên ở sàn cầm ngang (H-02) | khe quanh khung giấy đã khép thì tên giữ cỡ nhỏ nhất, không vẽ to hơn vào chỗ khe để lại (`atFloor`) | `fitNameL()`: khe đã khép thì tên bắt đầu ở 17 thay 25 |
+| Bàn bằng 0 cầm ngang (8079404084 câu 4) | không vẽ khung giấy | không áp: bản nháp không xếp cầm ngang ở cửa sổ đủ nhỏ để bàn bằng 0 |
+
+**1280×800 và các máy tính bảng lớn cầm ngang.** Khung truyện hẹp lại, nên truyện chữ 21 phải cuộn ở nhiều tranh ngang; Skip
+có từ đầu, mũi tên báo còn chữ, đọc hết thì giờ chơi và ba nút hiện (lỗi 1 của mục 26 đã sửa cách đo). Người dùng chọn giữ
+tranh to cho PR #205 (8080860426 điểm 8: giữ tranh to hay hiện hết truyện, người dùng chọn tranh to, truyện dài thì cuộn).
+Đưa lựa chọn đó vào bản nháp là cách đọc của bên điều phối, chưa phải lời người dùng cho #208; bên điều phối báo người dùng
+trước khi đẩy.
+
+**Đồng hồ giờ chơi.** Như `AssemblyClock` của PR #205 (`ClockHold.menu`), đồng hồ nay dừng khi hộp menu của màn chơi mở, ở cả
+ba danh sách của hộp (menu, câu hỏi Restart, Settings), và chạy lại khi hộp đóng; phần dừng được trừ ra (`clockRun()`, gọi
+từ `playBox()` và `closeMenus()`). Phép thử mới `t42_menuclock.js`: mở hộp, sang Settings, đóng bằng Done sau chừng 4 giây,
+rồi đặt hết mảnh; giờ chơi phải bằng thời gian hộp đóng. Trên `274129b` phép thử báo lỗi (0:08 và 0:09 cho chừng 4 giây hộp
+đóng), trên bản này đạt (0:04 và 0:05).
+
+**Số trước và sau** (khung game của bản nháp: cửa sổ trừ 38 px thanh của trang nháp, không thanh của máy; trước là
+`274129b`, sau là vòng 23; Great Wave là `landscapes_1_13`, bàn vuông, cả bức rộng 1,46; Zodiac là bản đồ chiêm tinh của
+Hans Baldung, bàn dọc 0,77; "tranh ghép xong" đo theo cả bức trong khung giấy):
+
+| Cửa sổ | Tranh | Bàn | Mảnh khay | Tranh ghép xong | Khung truyện |
+|---|---|---|---|---|---|
+| 673×841 (máy gập mở, dọc) | Great Wave | 321 → 382 | 120 → 80 | 513×351 → 559×382 | 657×407 → 657×377 |
+| 673×841 | Zodiac | 267×346 → 314×407 | 120 → 80 | 269×348 → 312×404 | 657×407 → 657×352 |
+| 841×673 (máy gập mở, ngang) | Great Wave | 436 → 460 | 56 | 418×286 → 429×293 | 370×370 → 360×380 |
+| 841×673 | Zodiac | 436×563 → 464×600 | 56 | 418×541 → 429×555 | 370×370 → 360×380 |
+| 768×1024 (dọc) | Great Wave | 529 → 590 | 120 → 80 | 735×503 → 737×504 | 752×440 |
+| 768×1024 | Zodiac | 408×529 → 456×590 | 120 → 80 | 427×552 → 453×587 | 752×386 → 752×352 |
+| 800×1280 (dọc) | Great Wave | 772 | 120 | 772×528 | 784×674 |
+| 800×1280 | Zodiac | 600×777 | 120 | 546×707 → 598×774 | 784×489 → 784×421 |
+| 1024×768 (ngang) | Great Wave | 581 → 605 | 69 | 510×349 → 611×418 | 462×712 → 360×712 |
+| 1024×768 | Zodiac | 541×700 | 69 | 510×659 → 541×700 | 462×712 → 370×712 |
+| 1280×800 (ngang) | Great Wave | 732 | 90 | 639×437 → 792×542 | 590×744 → 435×744 |
+| 1280×800 | Zodiac | 565×732 | 90 | 566×732 | 590×744 |
+
+Ở 800×1280 bàn đã rộng hết màn nên mảnh giữ 120, còn ô khay xếp sát 246 → 185 theo câu trả lời thứ hai (ảnh 10); tranh ngang
+bị bề ngang giữ nên ghép xong không to hơn, chỉ tranh dọc to lên. Ở 1280×800 tranh dọc hẹp hơn nửa màn nên không đổi. Điện thoại (màn chơi, Great Wave): 440×821 (iPhone của người dùng, khung
+384×783) không đổi; 360×838 không đổi; 375×667 bàn 192 → 217, mảnh 67 → 51; 360×678 bàn 190 → 215, mảnh 64 → 48; 440×767
+(khung 384×729 của A23) bàn 289 → 295, mảnh 69 → 65; 320×606 bàn 132 → 143, mảnh 55 → 48.
+
+**Bản soát `274129b` (issue #2, 8084332988): CHỈNH, chỉ phần tài liệu.** J-01, J-02, J-03, J-05, J-06 và J-07 đạt. Vòng này
+sửa ba điểm trong tệp của bản nháp: hai chỗ ở mục 2 và mục 15 còn dẫn một câu trả lời ngắn trong chat làm nguồn, nay dẫn bản
+ghi 7992814437, và dòng PR208D-05 ở mục 21 ghi rõ câu đó không còn được dùng làm nguồn (J-04); bỏ múi giờ của người dùng ở ba
+chỗ (mục 11, mục 21, mục 23); chú thích của `t39_clock.js` (và `t42_menuclock.js`) nay ghi rõ phép thử không lưu gì, còn trang
+vẫn ghi khoá `pf-home-turn` như mọi lần mở. Hai điểm trong hai tệp nhận diện (`RA-KHAC-BIET-2026-12-23.md` dòng 17, 75, 140 và
+147; `BAO-CAO-GIAO-DIEN-MOI-CHO-DUET.md` dòng 2 và mục 1) không sửa: câu trả lời trong chat ngày 26/12 (ghi ở 8084566678) là giữ
+nguyên văn cả hai tệp, như từ trước (8058699930), và giữ cả tên máy ở mục 26. Ghi chú ở mục 21 (bộ tài liệu nhận diện) nay ghi rõ: hai tệp là
+bản ghi có ngày, các chữ đã duyệt hay đã chốt trong đó là lời trong chat, chưa phải §0, và trên head của PR này chưa có §0 nào.
+
+**Màn xem tranh ở máy thấp.** Bên thử của dự án chạy lại `274129b` trên bản web của máy thử game người dùng dựng: cả ba lỗi
+của mục 26 đã hết ở 41 cỡ. Còn một chỗ nhỏ: ở iPhone SE, máy gập lúc gập và cửa sổ thấp, màn xem tranh mở ra với một dòng
+truyện mờ nằm sát chữ GRID SIZE. Lớp mờ ở đỉnh dải nay hết sau 8 px thay vì 18 (nền và giấy của dải), nên 10 px trên chữ GRID
+SIZE luôn là giấy trống và chữ mờ không bao giờ chạm nhãn (`css/app.css`, `.v-go`). Cỡ dải, chỗ của hai nút và cỡ tranh không
+đổi; ở 440×821 màn xem tranh giống `274129b` từng điểm ảnh (Jalais Hill và một tranh dọc). Đã chụp lại ở 375×650 (dòng mờ chạm
+nhãn trên `274129b`, nay nằm dưới phần giấy trống), 375×630 (tiêu đề THE STORY), 375×647, 360×676 và 412×640.
+
+Ảnh trước và sau (máy gập dọc và ngang, máy tính bảng dọc và ngang; màn chơi và màn hoàn thành; màn xem tranh ở 375×650) nằm
+trong thư mục dự án, không trong repo.
+
+### Kiểm trên bản cuối (vòng 23)
+
+Chạy trên bản sẽ đẩy, bằng WebKitGTK trên máy tính của bên dựng (không phải iPhone hay máy Android thật), ba luồng song song. Mã đổi hai lần trong lúc chạy (khay xếp sát theo câu trả lời thứ hai, và một bản thử bỏ trần bàn cầm ngang trong chừng 4 phút rồi trả lại); mọi lượt chạm phần đổi đã chạy lại trên mã cuối, và trong 4 phút đó không lượt cầm ngang nào chạy. Mỗi lượt máy bận làm hỏng được chạy lại một mình, ghi ở cột kết quả. Nhật ký nằm ngoài repo.
+
+| Phép thử | Kết quả |
+|---|---|
+| Phép thử mới và của vòng trước: `t42_menuclock` (6 cỡ), `t39_clock` (4 cỡ), `t41_zero` (4 cỡ), `t38_keys` (13 cỡ × 4 bức), `t40_read` (14 cỡ × 11 bức) | 0 lỗi script; `t42_menuclock`: giờ chơi không tính lúc hộp menu mở, cả 6 cỡ (và 673×841, 800×1280 chạy lại trên khay mới); `t39_clock` 4 trên 4; `t41_zero` 4 trên 4 tới màn hoàn thành, không lỗi; `t38_keys` không lỗi nào; `t40_read` 154 trên 154 hiện giờ chơi và ba nút khi đọc xong |
+| Tranh tự sáng (`t37_glow`), 17 cỡ và trường hợp | 16 đạt ngay; 800×1280 nền tối báo lỗi khi máy bận, chạy lại một mình: đạt |
+| Cửa sổ chia đôi và thấp (`t18_split`), 15 cửa sổ × 2 nền | khác vòng 22 đúng chỗ đã đổi: điện thoại thấp bàn to hơn (440×538: 121 → 147), 1024×700 cột tên 100 (bàn 581 → 609); tên vẫn nguyên, không chạm |
+| Phép thử của bản soát độc lập (`t34_end`, `t34_d1`), sáng và tối | 98 lượt, 0 lỗi script; 2 lượt lỡ khi máy bận (1280×800 chạm đúp Back to Home, 430×932 nền tối lớp mờ sau Skip), giống vòng 22, chạy lại một mình: đạt; `t34_d1` ở 800×1280 chạy lại trên khay mới: đạt |
+| `run7` (điện thoại) | 194 lượt, 0 lỗi script; 3 lượt không in gì khi máy bận (Skip, tên trên màn chơi nền tối, Settings nền tối), chạy lại một mình: đạt |
+| `run29`, `run30` (máy tính bảng dọc, ngang) | 102 lượt, 0 lỗi script; khác vòng 22 đúng chỗ màn hoàn thành đổi theo PR #205 và huy hiệu đang bay lúc nhìn |
+| Màn hoàn thành (`t15_done`) | điện thoại 56, chỉ khác 1 đến 2 px tranh đang lớn lúc nhìn; máy tính bảng 30, khác đúng chỗ đã đổi (khung truyện, tranh không nhỏ hơn khung giấy) |
+| Menu, Restart, Settings, hộp hỏi (`t6_restart`, `t9_settings`, `t33_box`) | 36 lượt; 7 lượt không in gì khi máy bận, chạy lại một mình: đạt |
+| Sàn của bàn (`t14_floor`), cỡ chữ (`t15_names`), biển tên phòng (`t31_sign`), khung truyện cầm ngang (`t32_fit`) | 15, 20, 22 và 5 lượt, 0 lỗi script; mọi lượt `t14_floor` mở được màn chơi; `t15_names` và `t32_fit` khác đúng chỗ khung truyện cầm ngang hẹp lại (960×600 khung 360); `t31_sign` chỉ khác vị trí ngang của chữ khi phòng đang cuộn |
+| Mảnh đang bay (`midmove`), xoay máy (`rot`, `rotgame`, `rotdone`) | 1 lượt cầm ngang 1280×800 chưa ghép đủ trong giờ chờ khi máy bận, chạy lại một mình sáng và tối: ghép đủ 16 mảnh; `rot` và `rotgame` chạy lại một mình: y như vòng 22; `rotdone` 11 trên 12 sạch, lượt còn lại nhìn lúc màn chưa xếp xong, chạy lại một mình hai lần: sạch |
+| Hint và Skip chờ trang (`t7_wait`), ảnh màn chính về trễ (`t36_late`), logo mở đầu (`run27_intro`) | 18 trên 18, 8 trên 8, logo như vòng 22 |
+| Cỡ bàn cầm ngang có trần (quét bằng công thức của `geomL()`) | không cỡ nào bàn nhỏ đi khi cửa sổ rộng ra |
+| Cây gộp với `main` (`082434b3`) | không xung đột |
 | CI | xem mô tả PR (chạy sau khi đẩy) |

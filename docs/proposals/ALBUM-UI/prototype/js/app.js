@@ -18,7 +18,7 @@ const stage = $('#stage'), D = window.PF_DATA;
    (#stage.tab-land, LAND): home, the gallery wall and the painting view are drawn for the width; play and the finished
    screen follow PR #205's landscape maths (vintage_layout.dart). Its sizes scale by tk from the frame's height: 1 up to
    620 high, at most 1.6. A phone held sideways (short side under 600) is not part of it. */
-let TK = 1, LAND = false, BIGL = false, BIGU = false, SFS = 17;
+let TK = 1, LAND = false, UP = false, BIGL = false, BIGU = false, SFS = 17;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function sizeFrame() {
   const bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 38;
@@ -28,7 +28,7 @@ function sizeFrame() {
   const upright = innerHeight >= vw, side = !upright && Math.min(vw, innerHeight) >= 600, wide = (upright && vw >= 600) || side;
   stage.classList.toggle('wide', wide);
   const W = stage.clientWidth, H = stage.clientHeight, up = upright && W >= 600;
-  LAND = side && W >= 600;
+  LAND = side && W >= 600; UP = up;   /* LAND or UP: PR #205's shortest side of 600 or more, sideways or upright */
   TK = up ? Math.round(Math.min(1.7, Math.max(1, Math.min(W / 384, H / 783))) * 1000) / 1000
     : LAND ? Math.round(Math.min(1.6, Math.max(1, H / 620)) * 1000) / 1000 : 1;
   /* a large tablet, one rule for both PRs (coordinator's decision after the review of 24/12): the window's short side is 700
@@ -611,9 +611,25 @@ function pieceCanvas(i, s, mode, sy = s) {
    fitName(); none for the first pass. */
 function geom(nm) {
   const W = stage.clientWidth, H = stage.clientHeight, sl = 8, st = 10, w = Math.max(0, W - 16), h = Math.max(0, H - 20);
-  const slotW = Math.max(1, Math.floor((w - 33 - 12) / 3)), core = clamp(Math.floor(slotW / 1.54), 48, 120), slotH = Math.ceil(core * 1.54);
-  const wellH = slotH + 12, trayH = 14 + 3 + wellH + 52, g = 12; let ctlH = 75, labels = true;   /* Preview and Hint: 8 + 48 + 3 + their label of 16 */
   const ar = (PK[NOW] && PK[NOW].bar) || 1;   /* the full group: the board of the print's shape; the focal_crop group: the square */
+  /* the tray's pieces: where the height holds the board back, they give way so the board grows, only as far as lets the
+     board reach the width (a tall print counted as the square), never under min(80, max(48, 0.75 of their usual size
+     rounded up)): 80 on opened folds and tablets (from up to 120), a quarter less at most and never under 48 on short
+     phones; where the board already takes the width they keep their size (PR #205 at 64563a8, _portrait;
+     VINTAGE-PLAY.md 17.16, changes 2 and 5; issue #2 8080221222, 8081170422 C and E, 8081429069). Until round 23 the
+     pieces always took their usual size */
+  const slotW0 = Math.max(1, Math.floor((w - 33 - 12) / 3)), slotCore = clamp(Math.floor(slotW0 / 1.54), 48, 120);
+  const trayRoom = h - 52 - 75 - 8 - 2 * 12 - 12 - (14 + 3 + 12 + 52) - (w - 12) / clamp(ar, 1, 1.5);
+  const leastCore = clamp(Math.ceil(slotCore * .75), 48, 80), fitCore = Math.floor(Math.floor(trayRoom) / 1.54);
+  const core = Math.min(slotCore, Math.max(leastCore, fitCore)), slotH = Math.ceil(core * 1.54);
+  /* where the pieces have given way, their slots close up with them: a slot no wider than the piece's own slot,
+     ceil(piece x 1.54), so the tray shows more than three at a time (an opened fold nearly five); the board and the
+     pieces keep their sizes (the user's choice in chat, 26/12, for PR #205 and the draft; issue #2 8084403456). Since the
+     user's second choice (chat, 26/12; issue #2 8085413655, item 5) the slots close up wherever the piece is smaller than
+     its third of the tray, so also on a tablet held upright where the piece stops at its cap of 120; where it fills its
+     third, three slots stay (A23 107). PR #205's rule: thirdCore = floor(thirds / 1.54), uncapped */
+  const thirdCore = Math.floor(slotW0 / 1.54), slotW = core < thirdCore ? Math.min(slotW0, slotH) : slotW0;
+  const wellH = slotH + 12, trayH = 14 + 3 + wellH + 52, g = 12; let ctlH = 75, labels = true;   /* Preview and Hint: 8 + 48 + 3 + their label of 16 */
   const fit = (a, mw, mh) => { mw = Math.max(0, mw); mh = Math.max(0, mh); if (mw <= 0 || mh <= 0) return [0, 0]; return mw / mh > a ? [Math.floor(mh * a), Math.floor(mh)] : [Math.floor(mw), Math.floor(mw / a)]; };
   /* the square the board may take, never under 0: a short window (half of a split screen) leaves no room (C-04) */
   const board = Math.max(0, Math.floor(Math.min(w - 12, h - 52 - ctlH - 8 - trayH - 2 * g - 12)));
@@ -671,10 +687,17 @@ function geom(nm) {
   const matX = sl + (w - matW) / 2, matY = st + 52 + taken + (spareNow - taken) / 2;
   /* the finished screen has no name block and no buttons at the top (chat 24/12, 10:43 and 11:27). The whole print, in
      its own shape, rises to the top of the safe area and takes the full width where the height allows; the story panel
-     takes about 52% of the height, rounded, never under 300; on a large tablet held upright (BIGU, sizeFrame()) 40% (chat
-     24/12, 19:28, "Làm cả hai"). As PR #205: the print 12 above the story; until round 18 the draft put the print 8 lower
-     and floored the 52% (review of 4bea8e4, cross-check with PR #205) */
-  const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, story0 = Math.max(300, Math.round((BIGU ? .40 : .52) * h));
+     takes about 52% of the height, rounded, never under 300. As PR #205: the print 12 above the story; until round 18 the
+     draft put the print 8 lower and floored the 52% (review of 4bea8e4, cross-check with PR #205). On an opened fold or a
+     tablet held upright (UP, short side 600 or more) neither share holds since round 23: the print is as tall as the mat
+     was in play and the story takes the rest, never under 300, and scrolls; where 300 is not left, the story keeps 300
+     and the print takes the rest (PR #205 at 64563a8; VINTAGE-PLAY.md 17.16, change 4; issue #2 8080221222,
+     8081170422 B and D). Until round 23 a large tablet upright (BIGU) gave the story 40% and other folds and tablets 52%.
+     The print never gets smaller than the 52% share left it either: the story's least height there is
+     max(300, min(h - 12 - mat, 0.52 of h rounded)), so the print is as large as the mat or as the old share allowed,
+     whichever is larger (PR #205's storyMin in _portrait, F-2 of the review of its size choices; in low windows from
+     600 wide the mat alone left the print smaller than before) */
+  const par = (PK[NOW] && (PK[NOW].ar || PK[NOW].bar)) || 1, share = Math.round(.52 * h), story0 = Math.max(300, UP ? Math.min(h - g - matH, share) : share);
   const dY = st, dW = Math.max(0, Math.min(w, (h - g - story0) * par)), dH = dW / par, dX = (W - dW) / 2;
   const storyY = Math.min(dY + dH + g, st + h), storyH = st + h - storyY;
   const bw = Math.max(0, matW - 12), bh = Math.max(0, matH - 12), cw = bw / P.N, ch = bh / P.N, shrink = board > 0 ? 1 - side / board : 0;
@@ -692,12 +715,17 @@ function geomL(need, bare) {
   const W = stage.clientWidth, H = stage.clientHeight, sl = 14, st = 8, w = W - 28, h = H - 18;
   const trayW = clamp(w * .25, 211, 340), gaps = 26, pad = 6, ar = (PK[NOW] && PK[NOW].bar) || 1;
   const fit = (a, mw, mh) => { mw = Math.max(0, mw); mh = Math.max(0, mh); if (mw <= 0 || mh <= 0) return [0, 0]; return mw / mh > a ? [Math.floor(mh * a), Math.floor(mh)] : [Math.floor(mw), Math.floor(mw / a)]; };
-  let column = 128, tallest = h, side = Math.min(h, w - trayW - gaps - 128);
-  if (side < Math.min(h, 280)) { column = 96; tallest = Math.min(h, 280); side = Math.min(tallest, w - trayW - gaps - 96); }
-  if (side < Math.min(h, 240)) { column = 62; tallest = Math.min(h, 240); side = Math.min(tallest, w - trayW - gaps - 62); }
+  /* the name column 100 at least (128 until round 23; PR #205 at 64563a8, VINTAGE-PLAY.md 17.16, change 1; issue #2
+     8080221222, 8080860426 point 7); on a short, narrow window it gives way to 96, then 62. A board of another shape takes
+     all the height and a width that never gets smaller as the window gets wider: the column's steps and the height caps
+     are the square's (H-01 of the size measurements on 4c83326, in VINTAGE-PLAY.md 17.16). The draft lays out sideways only
+     from a short side of 600, where the column's steps and a board of 0 do not come up */
+  let side = Math.min(h, w - trayW - gaps - 100);
+  if (side < Math.min(h, 280)) side = Math.min(Math.min(h, 280), w - trayW - gaps - 96);
+  if (side < Math.min(h, 240)) side = Math.min(Math.min(h, 240), w - trayW - gaps - 62);
   side = Math.max(0, Math.floor(side));
   let matW = side, matH = side;
-  if (ar !== 1 && side > 2 * pad) { const b = fit(ar, w - trayW - gaps - column - 2 * pad, tallest - 2 * pad); matW = b[0] + 2 * pad; matH = b[1] + 2 * pad; }
+  if (ar !== 1 && side > 2 * pad) { const room = w - trayW - gaps, b = fit(ar, Math.max(room - 100, Math.max(Math.min(room - 96, 311), Math.min(room - 62, 273))) - 2 * pad, h - 2 * pad); matW = b[0] + 2 * pad; matH = b[1] + 2 * pad; }
   let colL = w - trayW - gaps - matW; const board0 = matW;
   if (need && matW > 2 * pad && need > colL) {   /* the name, whole at 17: the board gives way, at most six tenths of its width */
     const bw0 = matW - 2 * pad, cut = Math.min(Math.ceil(need - colL), Math.floor(bw0 * .6));
@@ -717,7 +745,16 @@ function geomL(need, bare) {
   const titleR = colL <= 0 ? null : { x: sl, y: st + 48 + nTop, w: colL, h: (st + h - nBot) - (st + 48 + nTop) };
   const rightL = sl + colL + gapB + matW + gapA, trayY = st + 8 + 48 + 3 + 16 + 8, trayH = st + h - trayY;
   const wellW = trayW - 17, wellH = trayH - 17, slotW = Math.max(1, (wellW - 16 - 8) / 2), core = Math.max(56, Math.floor(slotW / 1.5)), slotH = Math.ceil(core * 1.5);
-  const left = 60, p = Math.max(0, Math.min(h, Math.floor((w - left - 13) / 2))), sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = Math.max(0, Math.floor((w - left - 13 - 2 * p) / 2));
+  /* the print's room p: half the width less the 60 at the left and the 13 between, and since round 23 never smaller than
+     the mat was in play as long as the story keeps 360 (PR #205 at 64563a8, VINTAGE-PLAY.md 17.16, change 3; issue #2
+     8080221222, 8080860426 points 4 and 8, 8081170422 D). The draft lays out sideways only from a short side of 600, so
+     the rule holds for every window here. On a large tablet a long story at 21 then scrolls: the user chose the large
+     painting for PR #205 (8080860426 point 8); taking that choice into the draft is a reading of it (section 27) */
+  /* the story keeps at least 360 whatever the split: below about 821 wide the even split alone left it 300 to 359 (review of
+     PR #205 at 64563a8, 8084920012, item 2). The print's room then gives way and the pair is not centred (extra 0) */
+  const left = 60, room = w - left - 13, half = Math.max(0, Math.min(h, Math.floor(room / 2))), most = Math.max(0, room - 360);
+  let p = Math.max(half, Math.min(matW, most)); if (room - p < 360) p = most;
+  const sIn = Math.max(0, (h - Math.max(p, Math.min(h, 320))) / 2), extra = p < half ? 0 : Math.max(0, Math.floor((room - 2 * p) / 2));
   const storyX = sl + left + extra + p + 13, storyY = BIGL ? st : st + sIn;   /* large tablet: the panel takes the full height; the painting fills the room at its left either way (dW, dH) */
   const cw = bw / P.N, ch = bh / P.N, tx = core * (cw >= ch ? 1 : cw / ch), ty = core * (ch >= cw ? 1 : ch / cw);
   return { land: true, W, H, sl, st, w, h, colL, titleR, gapB, gapA, trayX: rightL, trayY, trayW, trayH, wellW, wellH, slotW, slotH, core,
@@ -750,7 +787,10 @@ function fitNameL() {
   const wordsBad = () => b.scrollWidth > b.clientWidth + 1, over = () => box.scrollHeight > box.clientHeight + 1;
   const pref = clamp(Math.max(140, col - 40), 0, col); b.style.fontSize = '17px'; b.style.width = pref + 'px';
   if (wordsBad() || over()) b.style.width = '';
-  let fs = 25; b.style.fontSize = fs + 'px';
+  /* with the gaps around the mat closed up, the board is at its floor for this name: the name keeps its least size, 17,
+     and does not draw larger into the room the closed gaps leave (PR #205 at 64563a8, _LandscapeName atFloor; H-02 of
+     the size measurements on 4c83326, in VINTAGE-PLAY.md 17.16) */
+  let fs = P.G && P.G.gapB < 13 ? 17 : 25; b.style.fontSize = fs + 'px';
   while (fs > 17 && (wordsBad() || Math.round(b.offsetHeight / lh()) > 3)) { fs -= 1; b.style.fontSize = fs + 'px'; }
   while (fs > 17 && (over() || wordsBad())) { fs -= 1; b.style.fontSize = fs + 'px'; }
   if (over() || wordsBad()) { box.classList.add('bare'); $('#p-sub').hidden = true; }
@@ -1156,9 +1196,9 @@ function toast(msg) { let t = $('#toast'); if (!t) { t = el('p'); t.id = 'toast'
    (PR #205 review, A.1, A.2, A.4); the Restart question also puts Keep Playing where it was in the menu */
 let boxT = 0;
 const boxHold = () => { boxT = performance.now() + 300; };
-function closeMenus() { const mp = $('#menu-play'); if (mp && !mp.hidden) boxHold(); $$('.menu-sheet').forEach(m => m.hidden = true); const b = $('#p-menu'); if (b) b.setAttribute('aria-expanded', 'false'); }
+function closeMenus() { const mp = $('#menu-play'); if (mp && !mp.hidden) boxHold(); $$('.menu-sheet').forEach(m => m.hidden = true); const b = $('#p-menu'); if (b) b.setAttribute('aria-expanded', 'false'); clockRun(); }
 /* the play box shows one of its three lists: the menu, the Restart question or the play settings */
-function playBox(list) { boxHold(); const m = $('#menu-play'); ['mp-menu', 'mp-ask', 'mp-set'].forEach(i => { $('#' + i).hidden = i !== list; }); m.classList.toggle('set', list === 'mp-set'); m.hidden = false; $('#p-menu').setAttribute('aria-expanded', 'true'); }
+function playBox(list) { boxHold(); const m = $('#menu-play'); ['mp-menu', 'mp-ask', 'mp-set'].forEach(i => { $('#' + i).hidden = i !== list; }); m.classList.toggle('set', list === 'mp-set'); m.hidden = false; $('#p-menu').setAttribute('aria-expanded', 'true'); clockRun(); }
 /* "Next painting": the next print of the same theme in manifest order, through the same door as a tap on the wall.
    Not bought: the Store. After the last print of a theme, or when the next one is a Masterpiece, there is no rule yet: back to the room. */
 function nextPainting() {
@@ -1296,13 +1336,14 @@ addEventListener('resize', () => { if (booted && seen.w && ((document.documentEl
 if (window.visualViewport) visualViewport.addEventListener('resize', () => soon());
 if ('ResizeObserver' in window) new ResizeObserver(() => soon()).observe(stage);
 addEventListener('pageshow', e => soon(e.persisted));
-/* Time played is held while the page is in the background (the phone's Home, another app, the screen locked) and while
-   another screen of the draft is in front, and runs again afterwards; the time held is taken off. PR #205's AssemblyClock
-   holds it in the background too (lib/features/vintage_play/vintage_play_clock.dart). The user's test rig (26/12,
-   fault 3) showed 0:26 for about 4 s of play and 20 s at Home */
+/* Time played is held while the page is in the background (the phone's Home, another app, the screen locked), while
+   another screen of the draft is in front and, since round 23, while the play screen's menu box is open (its menu, the
+   Restart question or its Settings), and runs again afterwards; the time held is taken off. PR #205's AssemblyClock holds
+   it the same ways (lib/features/vintage_play/vintage_play_clock.dart, ClockHold.menu and lifecycle). On the user's test
+   rig's web build (26/12, fault 3) the draft showed 0:26 for about 4 s of play and 20 s at Home */
 function clockRun() {
   if (P.done) return;
-  const run = cur === 'play' && document.visibilityState !== 'hidden', now = performance.now();
+  const mp = $('#menu-play'), run = cur === 'play' && document.visibilityState !== 'hidden' && !(mp && !mp.hidden), now = performance.now();
   if (!run && !P.hid) P.hid = now; else if (run && P.hid) { P.t0 += now - P.hid; P.hid = 0; }
 }
 document.addEventListener('visibilitychange', () => { clockRun(); if (document.visibilityState === 'visible') soon(); });
