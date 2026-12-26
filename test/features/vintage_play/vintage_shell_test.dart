@@ -31,6 +31,7 @@ import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_flag.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_hint_count.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/menu_settings_store.dart';
@@ -651,6 +652,149 @@ void main() {
         trayOf(tester),
         written.trayOrder.where((id) => id != placed.keys.single).toList(),
       );
+    });
+  });
+
+  // Round 22 (the user's choice in the chat, 26 Dec 2026,
+  // "block the hints now"; not section 0): the hints used
+  // go with the saved game (PLAY-1 §2.12), kept in one
+  // settings row beside the save until PR #196's column.
+  group('WF-05 switch on: the hints used go with the saved game', () {
+    final key = vintageHintsKey('a1p1', 3);
+
+    Future<void> useHint(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
+      await tester.pump();
+      await _run(tester, 1800);
+    }
+
+    // "Continue" (the shelf's card, or the question of
+    // the mode select) looks the save up (real work):
+    // wait until the screen is there, its picture in.
+    Future<void> continueFromShelf(WidgetTester tester) async {
+      await tester.tap(find.text('Continue'));
+      for (var i = 0; i < 200; i++) {
+        if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
+        await _real(tester, 25);
+      }
+      await _run(tester, 600);
+      expect(find.byType(VintagePlayScreen), findsOneWidget);
+    }
+
+    testWidgets('WF-05 a hint used, the game left by Back to Home and '
+        'continued: two left, not three', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(save8(30000)));
+      await startApp(tester, dao, vintagePlay: true);
+      await continueFromShelf(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      await useHint(tester);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      await openMenu(tester);
+      await tester.tap(find.text('Back to Home'));
+      await _settle(tester);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+      // Home again, with the theme's drawer open: the
+      // painting, its mode select, and the usual question.
+      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      await _settle(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      await startJigsaw(tester);
+      await _settle(tester);
+      await continueFromShelf(tester);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      expect(boardOf(tester).correctlyPlacedCount, 8);
+      expect(await tester.runAsync(() => dao.getSetting(key)), '1');
+    });
+
+    testWidgets('WF-05 the app closed right after a hint: the count is '
+        'already written, and the game continued in a new app has two left', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(save8(30000)));
+      await startApp(tester, dao, vintagePlay: true);
+      await continueFromShelf(tester);
+      await useHint(tester);
+      await _real(tester);
+      // Written as it was counted, before any leaving.
+      expect(await tester.runAsync(() => dao.getSetting(key)), '1');
+      // The app is gone; a new one opens the same file.
+      await tester.pumpWidget(const SizedBox());
+      await _real(tester);
+      await startApp(tester, dao, vintagePlay: true);
+      await continueFromShelf(tester);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+    });
+
+    testWidgets('WF-05 a game saved before the count was kept has used '
+        'none: three left', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(save8(30000)));
+      expect(await tester.runAsync(() => dao.getSetting(key)), isNull);
+      await startApp(tester, dao, vintagePlay: true);
+      await continueFromShelf(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+    });
+
+    for (final (stored, left) in const <(String, int)>[
+      ('9', 0),
+      ('-1', 3),
+      ('two', 3),
+    ]) {
+      testWidgets('WF-05 a stored count of "$stored": $left left, and the '
+          'game is continued as saved', (tester) async {
+        final dao = _ShellDao(openDb());
+        await tester.runAsync(() async {
+          await dao.saveInProgress(save8(30000));
+          await dao.setSetting(key, stored);
+        });
+        dao.log.clear();
+        await startApp(tester, dao, vintagePlay: true);
+        await continueFromShelf(tester);
+        expect(find.bySemanticsLabel('Hint, $left left'), findsOneWidget);
+        expect(boardOf(tester).correctlyPlacedCount, 8);
+        expect(dao.log.where((entry) => entry.startsWith('delete')), isEmpty);
+      });
+    }
+
+    testWidgets('WF-05 Restart in the menu: three hints, the save gone and '
+        'its count back to none', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() async {
+        await dao.saveInProgress(save8(30000));
+        await dao.setSetting(key, '2');
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      await continueFromShelf(tester);
+      expect(find.bySemanticsLabel('Hint, 1 left'), findsOneWidget);
+      await restartFromMenu(tester);
+      await _real(tester);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
+      expect(await tester.runAsync(() => dao.getSetting(key)), '0');
+    });
+
+    testWidgets('WF-05 "New game" from the mode select: three hints, '
+        'whatever the old game had used', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() async {
+        await dao.saveInProgress(save8(30000));
+        await dao.setSetting(key, '3');
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await _settle(tester);
+      await tester.tap(find.text('New game'));
+      await _real(tester);
+      await _untilDealt(tester);
+      // The picture in: until then a hint is held.
+      await _run(tester, 600);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      await useHint(tester);
+      await _real(tester);
+      expect(await tester.runAsync(() => dao.getSetting(key)), '1');
     });
   });
 

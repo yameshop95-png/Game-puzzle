@@ -288,6 +288,35 @@ class FakeDao implements ProgressDao {
   /// Every call, in order: 'save', 'delete', 'solved'.
   final List<String> log = <String>[];
 
+  /// The settings rows written (key to value), kept
+  /// apart from [log] (round 22: the hints used of a
+  /// saved game are one of them).
+  final Map<String, String> settingValues = <String, String>{};
+
+  /// Every settings write, in order, as 'key=value'.
+  final List<String> settingWrites = <String>[];
+
+  /// Transactions run, counted.
+  int transactions = 0;
+
+  @override
+  Future<String?> getSetting(String key) async => settingValues[key];
+
+  @override
+  Future<void> setSetting(String key, String value) async {
+    settingValues[key] = value;
+    settingWrites.add('$key=$value');
+  }
+
+  @override
+  Future<T> transaction<T>(
+    Future<T> Function() action, {
+    bool requireNew = false,
+  }) {
+    transactions++;
+    return action();
+  }
+
   @override
   Future<void> saveInProgress(InProgressSave save) async {
     log.add('save');
@@ -401,6 +430,7 @@ Future<void> pumpVintage(
   int grid = 3,
   bool dark = false,
   InProgressSave? save,
+  int hintsUsed = 0,
   ProgressDao? dao,
   SoundService? sound,
   double textScale = 1,
@@ -435,6 +465,7 @@ Future<void> pumpVintage(
         grid: grid,
         dark: dark,
         save: save,
+        hintsUsed: hintsUsed,
         dao: dao,
         sound: sound,
         textScale: textScale,
@@ -466,6 +497,7 @@ Widget _vintageApp({
   required int grid,
   required bool dark,
   required InProgressSave? save,
+  int hintsUsed = 0,
   required ProgressDao? dao,
   required SoundService? sound,
   required double textScale,
@@ -512,6 +544,7 @@ Widget _vintageApp({
         rng: seed == null ? null : Random(seed),
         trayOrderSource: trayOrderSource,
         initialSave: save,
+        initialHintsUsed: hintsUsed,
         progressDao: dao,
         soundService: sound,
         onSolved: onSolved,

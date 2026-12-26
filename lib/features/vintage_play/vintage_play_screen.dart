@@ -94,6 +94,7 @@ import 'vintage_badge.dart';
 import 'vintage_board_painter.dart';
 import 'vintage_buttons.dart';
 import 'vintage_geometry.dart';
+import 'vintage_hint_count.dart';
 import 'vintage_motion.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
@@ -112,6 +113,7 @@ class VintagePlayScreen extends StatefulWidget {
     this.trayOrderSource,
     this.gridSize = 3,
     this.initialSave,
+    this.initialHintsUsed = 0,
     this.progressDao,
     this.soundService,
     this.onSoundAction,
@@ -180,6 +182,13 @@ class VintagePlayScreen extends StatefulWidget {
   /// deal. A save that does not pass the usual checks
   /// is deleted and a fresh board is dealt.
   final InProgressSave? initialSave;
+
+  /// The hints the saved game had used, read with the
+  /// save (`readVintageHintsUsed`); clamped to 0 to
+  /// [hintsPerGame]. Counted only when [initialSave]
+  /// restores: a fresh deal has all three (PLAY-1 §2.12;
+  /// round 22, "block the hints now", 26 Dec 2026).
+  final int initialHintsUsed;
 
   /// Where the save points are written; null writes
   /// nothing.
@@ -455,6 +464,11 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _trayOrder = restored.trayOrder;
       _dealt = true;
       carried = Duration(milliseconds: save!.elapsedMs);
+      // The hints go with the saved game: coming back to
+      // it gives none back (PLAY-1 §2.12; round 22).
+      _hintsLeft =
+          VintagePlayScreen.hintsPerGame -
+          widget.initialHintsUsed.clamp(0, VintagePlayScreen.hintsPerGame);
     } else {
       _board = Board.square(widget.gridSize);
       // A placeholder until the deal below answers; it
@@ -575,15 +589,44 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       updatedAt: DateTime.now(),
     );
     final delete = _board.placedCount == 0;
+    // The hints used are written with the save, in one
+    // transaction, so the two never disagree; a game
+    // with nothing placed has no save, and its count is
+    // written with the first save (round 22).
+    final key = vintageHintsKey(snapshot.imageId, snapshot.gridSize);
+    final used = delete ? 0 : _hintsUsed;
     _saveChain = _saveChain.then((_) async {
       try {
-        if (delete) {
-          await dao.deleteInProgress(snapshot.imageId, snapshot.gridSize);
-        } else {
-          await dao.saveInProgress(snapshot);
-        }
+        await dao.transaction(() async {
+          if (delete) {
+            await dao.deleteInProgress(snapshot.imageId, snapshot.gridSize);
+          } else {
+            await dao.saveInProgress(snapshot);
+          }
+          await dao.setSetting(key, '$used');
+        });
       } catch (e) {
         debugPrint('in-progress save failed for ${snapshot.imageId}: $e');
+      }
+    });
+  }
+
+  /// Hints used in this game so far.
+  int get _hintsUsed => VintagePlayScreen.hintsPerGame - _hintsLeft;
+
+  /// A hint is written down as it is counted (PLAY-1
+  /// §2.12), on the same chain as the saves, so a game
+  /// left or a closed app gives none back (round 22).
+  void _enqueueHintCount() {
+    final dao = widget.progressDao;
+    if (dao == null) return;
+    final key = vintageHintsKey(widget.asset.id, widget.gridSize);
+    final used = _hintsUsed;
+    _saveChain = _saveChain.then((_) async {
+      try {
+        await dao.setSetting(key, '$used');
+      } catch (e) {
+        debugPrint('hints used write failed for ${widget.asset.id}: $e');
       }
     });
   }
@@ -595,7 +638,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final gridSize = widget.gridSize;
     _saveChain = _saveChain.then((_) async {
       try {
-        await dao.deleteInProgress(imageId, gridSize);
+        // With the save, its hints count goes back to
+        // none (round 22).
+        await dao.transaction(() async {
+          await dao.deleteInProgress(imageId, gridSize);
+          await dao.setSetting(vintageHintsKey(imageId, gridSize), '0');
+        });
       } catch (e) {
         debugPrint('in-progress delete failed for $imageId: $e');
       }
@@ -1409,6 +1457,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _hintPieceId = piece;
       _hintCell = _board.homeOf(piece);
     });
+    _enqueueHintCount();
     // The tray brings that piece to the middle of what
     // is in view, as far as it can scroll: for the first
     // piece that is the start of the tray.

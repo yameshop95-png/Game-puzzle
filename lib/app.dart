@@ -23,6 +23,7 @@ import 'features/theme_select/theme_progress.dart';
 import 'features/theme_select/theme_select_screen.dart';
 import 'features/vintage_play/vintage_colour_order.dart';
 import 'features/vintage_play/vintage_flag.dart';
+import 'features/vintage_play/vintage_hint_count.dart';
 import 'features/vintage_play/vintage_play_screen.dart';
 import 'services/accessible_puzzles.dart';
 import 'services/app_info_service.dart';
@@ -863,6 +864,17 @@ class _MyAppState extends State<MyApp> {
       }
       save = null;
     }
+    // The vintage screen's hints go with the save
+    // (PLAY-1 §2.12; round 22). The old screen
+    // keeps no count, so nothing is read for it.
+    final hintsUsed = save == null || !widget.vintagePlay
+        ? 0
+        : await readVintageHintsUsed(
+            _dao,
+            card.imageId,
+            card.gridSize,
+            perGame: VintagePlayScreen.hintsPerGame,
+          );
     final tolerance = await _snapToleranceRatio();
     if (!context.mounted) {
       _navInFlight = false;
@@ -877,6 +889,7 @@ class _MyAppState extends State<MyApp> {
           tolerance,
           gridSize: card.gridSize,
           initialSave: save,
+          initialHintsUsed: hintsUsed,
           soundService: _soundService,
           soundOverlayBuilder: _soundOverlaySurface,
           wakelockService: _wakelockService,
@@ -1418,6 +1431,17 @@ Future<void> _startJigsaw(
         save = null;
       }
     }
+    // The vintage screen's hints go with the save
+    // (PLAY-1 §2.12; round 22). The old screen
+    // keeps no count, so nothing is read for it.
+    final hintsUsed = save == null || vintage == null
+        ? 0
+        : await readVintageHintsUsed(
+            dao,
+            asset.id,
+            gridSize,
+            perGame: VintagePlayScreen.hintsPerGame,
+          );
     if (!context.mounted) return;
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -1428,6 +1452,7 @@ Future<void> _startJigsaw(
           tolerance,
           gridSize: gridSize,
           initialSave: save,
+          initialHintsUsed: hintsUsed,
           soundService: soundService,
           soundOverlayBuilder: soundOverlayBuilder,
           wakelockService: wakelockService,
@@ -1474,6 +1499,7 @@ Widget _playScreen(
   double tolerance, {
   int gridSize = 3,
   InProgressSave? initialSave,
+  int initialHintsUsed = 0,
   SoundService? soundService,
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
@@ -1487,6 +1513,7 @@ Widget _playScreen(
       vintage,
       gridSize: gridSize,
       initialSave: initialSave,
+      initialHintsUsed: initialHintsUsed,
       soundService: soundService,
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
@@ -1592,6 +1619,7 @@ Widget _vintagePlayScreen(
   _VintageShell vintage, {
   int gridSize = 3,
   InProgressSave? initialSave,
+  int initialHintsUsed = 0,
   SoundService? soundService,
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
@@ -1617,6 +1645,7 @@ Widget _vintagePlayScreen(
     gridSize: gridSize,
     progressDao: dao,
     initialSave: initialSave,
+    initialHintsUsed: initialHintsUsed,
     soundService: soundService,
     onSoundAction: overlayOpen == null ? null : () => overlayOpen.value = true,
     soundOverlayOpen: overlayOpen,
