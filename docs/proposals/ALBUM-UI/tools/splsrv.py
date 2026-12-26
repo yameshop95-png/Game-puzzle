@@ -1,5 +1,5 @@
 # Test server for the opening logo. This machine's browser has no H.264 decoder, so a request for the intro's .mp4
-# gets a VP9/Opus copy made from it (test only, never published), with byte ranges as a phone's browser asks for them.
+# gets a WebM copy made from it (test only, never published), with byte ranges as a phone's browser asks for them.
 # With REWRITE=1 the page's splash.js asks for intro/zz-test.webm instead, since this browser decides by the name.
 # Usage: splsrv.py DIR PORT WEBM FAIL_RE SLOW_RE DELAY   (FAIL_RE paths get 404; SLOW_RE paths wait DELAY s first)
 import sys, re, os, time, http.server, socketserver

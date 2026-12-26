@@ -675,6 +675,21 @@ img{display:block;max-width:100%}
 #stage.tab-land.big-land .s-text{font-size:21px;line-height:1.5}   /* 1.5 as PR #205 sideways (its thread, 24/12 23:20) */
 #stage.tab-land.big-land .s-text::first-letter{font-size:68px}
 
+/* low screens (the user's test rig, 26/12: iPhone SE, Galaxy Z Fold8 and iPhone Duo closed, a phone in the browser): the
+   grid size and the two keys, Jigsaw and Words, stay in view at the foot of the screen, and the story scrolls under them.
+   Where they already show, sticky does nothing; the strip wears the card's own ground and paper, laid to match the card
+   (js goPaper), so nothing changes there either. The painting keeps its size everywhere. --gob is the scroller's own
+   foot padding: the strip goes down to the screen's edge, so no words show under the keys. */
+.v-card{--vp:16px;--gob:22px}
+#stage.tab-up .v-card{--vp:calc(16px*var(--k));--gob:calc(22px*var(--k))}
+#stage.tab-land .v-card{--vp:calc(18px*var(--k));--gob:var(--vp)}
+.v-card>.v-go{position:sticky;bottom:calc(-1*var(--gob));z-index:1;margin:0 calc(-1*var(--vp)) calc(-1*var(--vp));padding:calc(18px*var(--k,1)) var(--vp) var(--vp);
+  background:linear-gradient(rgba(248,241,226,0),#F8F1E2 calc(18px*var(--k,1)))}
+.v-go::before{content:"";position:absolute;inset:0;background:url("../img/paper.png") 0 calc(-1*var(--go-y,0px))/256px 256px;opacity:.45;pointer-events:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 calc(18px*var(--k,1)));mask-image:linear-gradient(transparent,#000 calc(18px*var(--k,1)))}
+#stage .v-card .v-go .field-h{margin-top:0}
+.v-go>*{position:relative}
+
 @media (prefers-reduced-motion: reduce){
   #stage:not(.force) *{animation-duration:1ms !important;animation-delay:0ms !important;transition-duration:1ms !important}
   #stage:not(.force) .fox-body,#stage:not(.force) .leaf,#stage:not(.force) .beam,#stage:not(.force) .light b{animation:none !important}

@@ -483,7 +483,7 @@ function buildWall(enter, dir) {
    true colours, as bright as a restored painting and no brighter: its shade goes over 1.8 s (a locked one's veil goes
    too, and a small lock, the draft's keyhole, shows on it, chat 23/12: not bought, dim and with a lock); it holds 2.6 s,
    dims again over 1.1 s, and then the next one starts. The turn draws nothing outside a frame (the still warm pool behind
-   an open painting is older, kept in chat 26/12, and does not change), no picture is filtered or laid
+   an open painting is older, kept per issue #2 8075652330 answer 6, and does not change), no picture is filtered or laid
    over another, and a tap does what it did. With Reduce Motion one painting stays lit, with no fades; with one painting
    left it stays lit; with none nothing is darker. Lighting starts 2.5 s after the wall comes in, at once with Reduce Motion
    (no entrance then). The Masterpiece, which shows only its ? until it is restored, has no
@@ -553,8 +553,16 @@ function fillView(id) {
   /* sideways: the painting at the left, as large as the height allows; the wall label at the right (css) */
   const vc = Math.round(clamp(W * .4, 340 * TK, 470 * TK)); $('#view').style.setProperty('--vc', vc + 'px');
   const maxW = LAND ? W - vc - 2 * 44 * TK - pad : W - 44 * TK - 16, maxH = LAND ? H - 56 * TK - 46 * TK - pad : clamp(H * .36, 150, 300 * TK), w = Math.min(maxW, maxH * p.ar), h = w / p.ar;
-  fr.style.width = (w + pad) + 'px'; fr.style.height = (h + pad) + 'px'; $('#v-scroll').scrollTop = 0;
+  fr.style.width = (w + pad) + 'px'; fr.style.height = (h + pad) + 'px'; $('#v-scroll').scrollTop = 0; goPaper();
 }
+/* the strip with the grid size and the two keys is held at the foot of the screen while the card runs past it (css .v-go,
+   the user's test rig 26/12). Its paper is laid where the card's own paper is under its place in the card, so where it
+   stands in place it cannot be told from the card */
+function goPaper() {
+  const go = $('.v-go'), card = go.parentNode, own = /auto|scroll/.test(getComputedStyle(card).overflowY);
+  go.style.setProperty('--go-y', ((own ? card.scrollHeight : card.clientHeight) - go.offsetHeight) + 'px');
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(goPaper); ro.observe($('.v-card')); }   /* shown after it was hidden, fonts come in, the window changes */
 
 /* a picture travels between two places, so the screens feel like one room */
 /* the frame opens on the large copy only: if it is still loading when the travel lands, the travelling picture waits
@@ -576,7 +584,7 @@ function travel(src, from, to, ms, done) {
 }
 
 /* ---------- PLAY ---------- */
-const P = { N: 4, placed: new Set(), order: [], hints: 3, done: false, t0: 0, shown: 0, fin: 0, G: null, busy: 0, seam: 1 };
+const P = { N: 4, placed: new Set(), order: [], hints: 3, done: false, t0: 0, hid: 0, shown: 0, fin: 0, G: null, busy: 0, seam: 1 };
 const START = { 4: [5, 6, 9, 10, 13] };
 function tabsFor(n) {
   const r = rng(7 + n * 31), H = [], V = [];
@@ -699,8 +707,8 @@ function geomL(need, bare) {
   /* with the board at that floor, a long name still short of room at 17 even with nothing under it gets the last of the room
      around it: the gaps on each side of the mat close from 13 to 6, and its column runs from 4 under the menu key to the
      foot of the safe area; the board does not get smaller for it (PR #205 at 2558366: review of 996fe3b, PR205F-04). PR #205
-     would then let the name go on down to 14 as seen, in any window (accepted in chat 26/12 for windows over 35% too,
-     PR205G-01); the draft keeps 17 and cuts it by whole lines (8065081303) */
+     would then let the name go on down to 14 as seen, in any window (allowed for landscape windows over 35% too,
+     issue #2 8075652330 answers 1 and 2, PR205G-01); the draft keeps 17 and cuts it by whole lines (8065081303) */
   let gapB = 13, gapA = 13, nTop = 12, nBot = 8;
   if (bare && matW > 2 * pad && bare > colL + .01) { gapB = gapA = 6; nTop = 4; nBot = 0; colL = w - trayW - gapB - gapA - matW; }
   const matX = sl + colL + gapB, matY = st + (h - matH) / 2, bw = matW - 2 * pad, bh = matH - 2 * pad;
@@ -892,7 +900,9 @@ function place(i, slot) {
   const land = () => { if (landed) return; landed = true; fly.remove(); P.busy = Math.max(0, P.busy - 1); drawBoard(); if (P.placed.size === n * n && !P.busy) finish(); };
   fly._land = land;
   animTo(P.placed.size, false);
-  if (reduce() || !fly.animate) { land(); return; }
+  /* a board of 0 (cells of 0) has no way to fly: the scale and the time would not be numbers and the motion would throw,
+     so the piece lands at once and the game still reaches the finished screen (review 8078602530, J-07) */
+  if (reduce() || !fly.animate || !(s > 0 && s2 > 0)) { land(); return; }
   /* PR #205's tap placement (VintageFeel.pullTime, pullCurve, checked at 4032c41 in round 18): 33 ms and 0.3 ms a pixel of the
      way, at most 120 ms, fast at first and landing softly; until round 18 the draft flew 340 ms */
   const way = Math.hypot(sx - hx, sy - hy);
@@ -900,7 +910,7 @@ function place(i, slot) {
 }
 function resetPlay(n, fresh) {
   cancelAnimationFrame(anim); $('#peek').hidden = true;   /* the last game's count and Preview end here (review 24/12) */
-  P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.seam = 1; cancelAnimationFrame(fullRaf);
+  P.N = n; P.T = tabsFor(n); P.done = false; P.hints = 3; P.fin = 0; P.busy = 0; P.t0 = performance.now(); P.hid = 0; clockRun(); P.seam = 1; cancelAnimationFrame(fullRaf);
   P.placed = new Set(fresh ? [] : (START[n] || [])); P.shown = P.placed.size; $('#badge-say').textContent = `${P.shown} of ${n * n} pieces placed`;
   P.order = trayOrder();
   $('#p-sub').innerHTML = `<span class="ps-a">NO. ${catNo(NOW)} · ${esc(ROOMS[roomOf(NOW)].name.toUpperCase())}</span><span class="ps-sep"> · </span><span class="ps-b">${n * n} PIECES</span>`; $('#s-eyebrow').textContent = `No. ${catNo(NOW)} · ${n * n} pieces · finished`;
@@ -932,8 +942,9 @@ const cubic = (x1, y1, x2, y2) => t => {
 };
 const easeInOut = cubic(.42, 0, .58, 1);   /* Flutter's Curves.easeInOut */
 /* the mat of play grown to the finished painting's place; a board of 0 has no mat to grow (its paper is not drawn, section
-   21), so it opens from a point at the middle and the whole painting comes in from there, with no division by 0 (review
-   8070171911, PR208H-02; PR #205 guards the same at 2558366, vintage_layout.dart _wholeMat and the done scale) */
+   21), so the scale is 0, with no division by 0 (review 8070171911, PR208H-02), and finish() draws no painting at all, as
+   PR #205 at 4c83326, whose VintageBoardPainter.paint returns when the mat is 0 wide (review 8078602530, J-05; the
+   answer in chat, issue #2 8079232870, Q4) */
 function doneMat(G) {
   const s = G.matW > 0 && G.matH > 0 ? Math.max(0, Math.min(G.dW / G.matW, G.dH / G.matH)) : 0;
   return { s, x: G.dX + (G.dW - G.matW * s) / 2, y: G.dY + (G.dH - G.matH * s) / 2 };
@@ -975,7 +986,7 @@ function finish(instant) {
   if (P.done) return; P.done = true;
   const G = P.G, ms = instant || reduce() ? 1 : 0, E = 'cubic-bezier(.3,.7,.3,1)';
   /* PR #205's formatPlayTime (round 18): whole seconds, never under 0, m:ss, h:mm:ss from an hour */
-  const sec = Math.max(0, Math.floor((performance.now() - P.t0) / 1000)), hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = String(sec % 60).padStart(2, '0');
+  const sec = Math.max(0, Math.floor(((P.hid || performance.now()) - P.t0) / 1000)), hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = String(sec % 60).padStart(2, '0');
   $('#s-time').textContent = instant ? '12:34' : hh ? hh + ':' + String(mm).padStart(2, '0') + ':' + ss : mm + ':' + ss;
   $('#play').classList.add('is-done'); clearHint(); closeMenus();
   const T = (q, tr, css2) => { const e = $(q); e.style.transition = ms ? 'none' : tr; Object.assign(e.style, css2); };
@@ -990,11 +1001,13 @@ function finish(instant) {
   const at = (t, fn) => finT.push(setTimeout(fn, ms ? 0 : t));
   at(300, () => { st.style.transition = ms ? 'none' : `opacity 450ms ease, transform 550ms ${E}`; st.style.opacity = 1; st.style.transform = 'none'; storyOpen(); });
   at(650, () => animTo(P.N * P.N, true));
-  at(900, () => { st.classList.add('ready'); if (st._fits) reveal(false, true); });
+  at(900, () => { st.classList.add('ready'); const sb = $('#s-body'); if (st._fits) reveal(false, true); else if (sb.scrollTop > 0 && sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 6) reveal(); });
   /* the seams have melted and the mat has settled: open the square out to the whole painting. If the whole print cannot
      load, the square board stays, but its cut lines still go (review of 8ea470e, PR208D-06) */
   const fi = $('#full-img'), open = () => { if (P.done) showFull(!ms); }, bare = () => { if (P.done && P.seam) { P.seam = 0; drawBoard(); } };
+  const noMat = !(G.matW > 0 && G.matH > 0);   /* a board of 0: no painting on the finished screen, only the story (J-05, see doneMat) */
   at(550, () => {
+    if (noMat) return;
     if (fi.complete && fi.naturalWidth) open();
     else if (fi.complete) bare();   /* complete with no size: the load has already failed */
     else { fi.addEventListener('load', open, { once: true }); fi.addEventListener('error', bare, { once: true }); }
@@ -1067,14 +1080,20 @@ function moreHint() {
    end (Time played and the three buttons) shows there; a story whose words fit whole, head included, gets no run-out, since a
    scroll would only push the name and the badge up for nothing: its end shows by itself, in place, once the panel has
    settled (finish(), 900 ms) */
-function storyOpen() {
+function storyOpen() { storyRoom(); }
+function storyRoom() {
   const st = $('#story'), sb = $('#s-body'), tx = $('#s-text'), end = $('#s-end');
   /* it fits only when the words and the end (Time played and the three buttons) fit the panel together: then the end
      shows by itself, in place, and Skip goes; otherwise Skip stays until the reader reaches the end or presses it
      (review 24/12, 1.1) */
   tx.style.paddingBottom = '0px'; const ed = end.style.display; end.style.visibility = 'hidden'; end.style.display = 'flex';
   st._fits = sb.scrollHeight - sb.clientHeight <= 1; end.style.display = ed; end.style.visibility = '';
-  tx.style.paddingBottom = '46px'; const over = sb.scrollHeight - sb.clientHeight;
+  /* the room left to scroll with 46 kept under the words for Skip. scrollHeight never reads less than the panel, so a story
+     shorter than the panel read 0 here and got too little room, nothing to scroll and no end without Skip (the user's test
+     rig, 26/12): the words' own foot is measured instead, so a short story is given its full 60 */
+  tx.style.paddingBottom = '46px';
+  const main = tx.parentNode, foot = main.getBoundingClientRect().bottom - sb.getBoundingClientRect().top + sb.scrollTop + parseFloat(getComputedStyle(sb).paddingBottom || 0);
+  const over = Math.ceil(foot) - sb.clientHeight;   /* below 0 when the words are shorter than the panel */
   if (st._fits || st.classList.contains('rev')) tx.style.paddingBottom = '0px'; else if (over < 60) tx.style.paddingBottom = (46 + 60 - over) + 'px';   /* the end shown: no room kept for Skip (review 25/12, B2) */
 }
 function reveal(now, inPlace, restore) {   /* now: Skip shows Time played and the three buttons at once; inPlace: a story that fits, no scroll */
@@ -1088,6 +1107,17 @@ function reveal(now, inPlace, restore) {   /* now: Skip shows Time played and th
   setTimeout(moreHint, 800);   /* again once the end has risen into place (review 24/12, 1.2) */
   if (!inPlace) requestAnimationFrame(() => { sb.scrollTo({ top: sb.scrollHeight, behavior: now || reduce() ? 'auto' : 'smooth' }); badgeScroll(); }); else requestAnimationFrame(moreHint);
 }
+/* the panel's words can change height after it opens: the web fonts come in, the name is fitted to its lines, the window
+   turns. Measured once, at the opening, the room kept to scroll down to the end could be gone, and with nothing to scroll
+   Time played and the three buttons never came without Skip (the user's test rig, 26/12: 11 of 41 sizes). So the room is
+   measured again each time the head, the words or the panel change size, and a story that now fits with its end shows the
+   end in place; PR #205 always keeps room to scroll */
+function storyAgain() {
+  const st = $('#story'); if (!P.done || st.classList.contains('rev') || st.style.visibility !== 'visible') return;
+  storyRoom(); if (st._fits && st.classList.contains('ready')) reveal(false, true);
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(storyAgain); ro.observe($('#s-body')); ro.observe($('#s-text')); ro.observe(document.querySelector('#story .s-head')); }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(storyAgain);
 $('#s-body').addEventListener('scroll', e => { const sb = e.currentTarget; if ($('#story').classList.contains('ready') && sb.scrollTop + sb.clientHeight >= sb.scrollHeight - 6) reveal(); });
 $('#skip').addEventListener('click', () => reveal(true));
 /* where Skip was, while its 300 ms run: true, and the 300 ms start again (PR #205's _SpotShield) */
@@ -1138,13 +1168,13 @@ function nextPainting() {
   else go('view', { id: nx.id });
 }
 let cur = 'home', navTok = 0;
-function show(id) { if (id !== 'home') stage.classList.remove('booting'); navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; }
+function show(id) { if (id !== 'home') stage.classList.remove('booting'); navTok++; $$('.screen').forEach(s => { s.hidden = s.id !== id; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; }); closeMenus(); cur = id; clockRun(); }
 function swap(id, ms) {
   ms = ms || 280; const a = $('#' + cur), b = $('#' + id); if (id !== 'home') stage.classList.remove('booting');
   if (cur === id || reduce()) { show(id); return; }
   const tok = ++navTok; closeMenus();
   $$('.screen').forEach(s => { if (s !== a && s !== b) { s.hidden = true; s.style.opacity = ''; s.style.transition = ''; s.style.zIndex = ''; } });
-  b.hidden = false; b.style.zIndex = 3; b.style.transition = 'none'; b.style.opacity = 0; void b.offsetWidth; b.style.transition = `opacity ${ms}ms ease`; b.style.opacity = 1; cur = id;
+  b.hidden = false; b.style.zIndex = 3; b.style.transition = 'none'; b.style.opacity = 0; void b.offsetWidth; b.style.transition = `opacity ${ms}ms ease`; b.style.opacity = 1; cur = id; clockRun();
   setTimeout(() => { if (tok !== navTok) return; a.hidden = true; b.style.transition = ''; b.style.opacity = ''; b.style.zIndex = ''; }, ms + 40);
 }
 const SEL = { home: 'home', wall: 'wall', view: 'view', play: 'play', done: 'done' };
@@ -1255,8 +1285,8 @@ function relayout(force) {
   if (cur === 'view') fillView(S.view);
   if (cur === 'play') {   /* turning the tablet keeps the game: the pieces placed, the hints left, the clock and, when done, the end of the story */
     $$('#play .fly').forEach(f => { (f.getAnimations ? f.getAnimations() : []).forEach(an => { an.onfinish = null; an.cancel(); }); if (f._land) f._land(); else f.remove(); });   /* a piece in flight lands now, at its place, before the rebuild */
-    const done = P.done, keep = new Set(P.placed), n = P.N, hints = P.hints, t0 = P.t0, time = $('#s-time').textContent, rev = $('#story').classList.contains('rev');
-    resetPlay(n, true); P.placed = keep; P.shown = keep.size; P.hints = hints; P.t0 = t0; $('#badge-say').textContent = `${keep.size} of ${n * n} pieces placed`;
+    const done = P.done, keep = new Set(P.placed), n = P.N, hints = P.hints, t0 = P.t0, hid = P.hid, time = $('#s-time').textContent, rev = $('#story').classList.contains('rev');
+    resetPlay(n, true); P.placed = keep; P.shown = keep.size; P.hints = hints; P.t0 = t0; P.hid = hid; clockRun(); $('#badge-say').textContent = `${keep.size} of ${n * n} pieces placed`;
     $('#hint-n').textContent = hints; $('#b-hint').setAttribute('aria-label', `Hint, ${hints} left`); $('#b-hint').classList.toggle('spent', hints < 1);
     drawBoard(); buildTray(); drawBadge(); if (done) { finish(true); $('#s-time').textContent = time; if (rev) reveal(true, false, true); }
   }
@@ -1266,7 +1296,16 @@ addEventListener('resize', () => { if (booted && seen.w && ((document.documentEl
 if (window.visualViewport) visualViewport.addEventListener('resize', () => soon());
 if ('ResizeObserver' in window) new ResizeObserver(() => soon()).observe(stage);
 addEventListener('pageshow', e => soon(e.persisted));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') soon(); });
+/* Time played is held while the page is in the background (the phone's Home, another app, the screen locked) and while
+   another screen of the draft is in front, and runs again afterwards; the time held is taken off. PR #205's AssemblyClock
+   holds it in the background too (lib/features/vintage_play/vintage_play_clock.dart). The user's test rig (26/12,
+   fault 3) showed 0:26 for about 4 s of play and 20 s at Home */
+function clockRun() {
+  if (P.done) return;
+  const run = cur === 'play' && document.visibilityState !== 'hidden', now = performance.now();
+  if (!run && !P.hid) P.hid = now; else if (run && P.hid) { P.t0 += now - P.hid; P.hid = 0; }
+}
+document.addEventListener('visibilitychange', () => { clockRun(); if (document.visibilityState === 'visible') soon(); });
 { let n = 0; const look = setInterval(() => { relayout(); if (++n >= 24) clearInterval(look); }, 250); }
 
 /* ---------- boot ---------- */
