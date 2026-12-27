@@ -1,0 +1,965 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../data/progress_dao.dart';
+import '../../services/asset_loader.dart';
+import '../../services/entitlement_service.dart';
+import '../../theme/paper_fox_tokens.dart';
+import '../menu/menu_disc_button.dart';
+import '../puzzle_select/puzzle_progress.dart';
+import '../puzzle_select/puzzle_tile.dart';
+import '../theme_select/theme_progress.dart';
+import 'wall_glow.dart';
+import 'wall_layout.dart';
+
+/// One theme's slice of the Gallery wall
+/// (contract ALBUM-1 §1): its Level-1 cards in
+/// position order and whether a later level of
+/// the theme stays locked behind the 19/25 gate.
+class GalleryThemeData {
+  final ThemeInfo info;
+  final List<PuzzleCardViewModel> cards;
+  final bool nextLevelLocked;
+
+  const GalleryThemeData({
+    required this.info,
+    required this.cards,
+    required this.nextLevelLocked,
+  });
+
+  int get solvedCount => cards.where((card) => card.solved).length;
+
+  int get totalCount => cards.length;
+
+  bool get hasMasterpiece => cards.any((card) => card.asset.masterpiece);
+
+  bool get hasLocked => cards.any((card) => card.locked);
+}
+
+/// Everything the wall draws, computed once per
+/// entry: the five themes in catalog order and
+/// the collection totals for the header line.
+class GalleryWallData {
+  final List<GalleryThemeData> themes;
+  final int restoredCount;
+  final int totalCount;
+
+  const GalleryWallData({
+    required this.themes,
+    required this.restoredCount,
+    required this.totalCount,
+  });
+
+  GalleryThemeData themeById(String themeId) {
+    for (final theme in themes) {
+      if (theme.info.id == themeId) return theme;
+    }
+    return themes.first;
+  }
+}
+
+abstract class GalleryWallProvider {
+  Future<GalleryWallData> loadWall();
+}
+
+/// The production provider: per theme, the same
+/// card computation the Shelf's drawers used
+/// (positions, solved, locked, in-progress — the
+/// one predicate, X4 of SHELF-VIS-1), plus the
+/// theme view models for the 19/25 gate badge.
+/// Solved and total counts come from the Level-1
+/// cards themselves, so the wall's numbers are
+/// Level-1 numbers by construction. The
+/// entitlement is asked on every load (the
+/// SA-ENT-5 no-cache rule).
+class AssetGalleryWallProvider implements GalleryWallProvider {
+  final AssetLoader assetLoader;
+  final ProgressDao progressDao;
+  final EntitlementService entitlementService;
+  final String entitlementId;
+  final int freeCount;
+  final double threshold;
+
+  const AssetGalleryWallProvider({
+    required this.assetLoader,
+    required this.progressDao,
+    required this.entitlementService,
+    required this.entitlementId,
+    required this.freeCount,
+    required this.threshold,
+  });
+
+  @override
+  Future<GalleryWallData> loadWall() async {
+    final owns = await entitlementService.hasEntitlement(entitlementId);
+    final saves = await progressDao.allInProgress();
+    final ats = await progressDao.solvedAts();
+    final themes = <GalleryThemeData>[];
+    var restored = 0;
+    var total = 0;
+    for (final info in themeCatalog) {
+      final cards = await computePuzzleCards(
+        info.id,
+        assetLoader: assetLoader,
+        progressDao: progressDao,
+        ownsBasePack: owns,
+        freeCount: freeCount,
+        saves: saves,
+        solvedAts: ats,
+      );
+      final model = await computeThemeViewModel(
+        info.id,
+        assetLoader: assetLoader,
+        progressDao: progressDao,
+        ownsBasePack: owns,
+        threshold: threshold,
+        freeCount: freeCount,
+      );
+      restored += cards.where((card) => card.solved).length;
+      total += cards.length;
+      themes.add(
+        GalleryThemeData(
+          info: info,
+          cards: cards,
+          nextLevelLocked: model.nextLevelLocked,
+        ),
+      );
+    }
+    return GalleryWallData(
+      themes: themes,
+      restoredCount: restored,
+      totalCount: total,
+    );
+  }
+}
+
+/// Roman numerals for the five catalog themes,
+/// in catalog order (contract ALBUM-1 §1: the
+/// theme heading and the theme bar both speak
+/// in numerals).
+const List<String> wallThemeNumerals = ['I', 'II', 'III', 'IV', 'V'];
+
+/// The Gallery wall (contract ALBUM-1 §1–§2):
+/// a full-screen room per theme — the collection
+/// header (fox mark, "COLLECTION ARCHIVE", the
+/// Prints Restored line, the Menu disc), the
+/// theme heading (numeral, name, the solved
+/// line), the theme's 25 Level-1 paintings in
+/// true-aspect justified rows on ONE screen (no
+/// scrolling at the §4 surfaces), the lock
+/// banner while the theme still holds locked
+/// paintings, and the I–V theme bar at the foot.
+///
+/// A tap on any painting goes to the shell
+/// ([onPuzzleSelected]); the shell's guard
+/// decides Store vs mode select, exactly as the
+/// Shelf's tiles did. [onBack] returns to Home
+/// (the shell wires the system back to it);
+/// [onThemeChanged] reports the room the player
+/// is standing in so the shell can remember it;
+/// [onLockedBannerSelected] opens the Store
+/// through the shell.
+class GalleryWallScreen extends StatefulWidget {
+  final GalleryWallProvider provider;
+  final String initialThemeId;
+  final ValueChanged<PuzzleAsset> onPuzzleSelected;
+  final VoidCallback onBack;
+  final VoidCallback? onMenuSelected;
+  final ValueChanged<String>? onThemeChanged;
+  final VoidCallback? onLockedBannerSelected;
+
+  const GalleryWallScreen({
+    super.key,
+    required this.provider,
+    required this.initialThemeId,
+    required this.onPuzzleSelected,
+    required this.onBack,
+    this.onMenuSelected,
+    this.onThemeChanged,
+    this.onLockedBannerSelected,
+  });
+
+  @override
+  State<GalleryWallScreen> createState() => _GalleryWallScreenState();
+}
+
+class _GalleryWallScreenState extends State<GalleryWallScreen>
+    with WidgetsBindingObserver {
+  late Future<GalleryWallData> _future;
+  late String _themeId;
+  final Map<String, double> _aspects = {};
+  final Set<String> _aspectPending = {};
+  WallGlowController? _glow;
+  String? _glowThemeId;
+
+  @override
+  void initState() {
+    super.initState();
+    _themeId = widget.initialThemeId;
+    _future = widget.provider.loadWall();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _glow?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The light turn waits while the app is
+    // hidden (contract §2.2).
+    if (state == AppLifecycleState.resumed) {
+      _glow?.start();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _glow?.pause();
+    }
+  }
+
+  void _selectTheme(String themeId) {
+    if (themeId == _themeId) return;
+    setState(() {
+      _themeId = themeId;
+    });
+    widget.onThemeChanged?.call(themeId);
+  }
+
+  /// Resolves the true aspect of every painting
+  /// on the current wall through the image stream
+  /// (the §0.5.8 rule — the manifest carries no
+  /// dimensions). Cached per painting id; a
+  /// painting whose stream errors hangs square
+  /// until a later entry retries it.
+  void _resolveAspects(GalleryThemeData theme) {
+    for (final card in theme.cards) {
+      final id = card.asset.id;
+      if (_aspects.containsKey(id) || _aspectPending.contains(id)) {
+        continue;
+      }
+      _aspectPending.add(id);
+      final stream = AssetImage(
+        'content/${card.asset.thumbPath}',
+      ).resolve(ImageConfiguration.empty);
+      late ImageStreamListener listener;
+      listener = ImageStreamListener(
+        (info, _) {
+          stream.removeListener(listener);
+          _aspectPending.remove(id);
+          if (!mounted) return;
+          final width = info.image.width.toDouble();
+          final height = info.image.height.toDouble();
+          if (width > 0 && height > 0) {
+            // The stream can complete SYNCHRONOUSLY
+            // inside addListener below (a cached
+            // image), which lands inside the build
+            // that called _resolveAspects — a plain
+            // setState there throws "setState called
+            // during build" (caught live by
+            // SOUND-T1-11/12). Defer the write to
+            // after the frame.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                setState(() => _aspects[id] = width / height);
+              }
+            });
+          }
+        },
+        onError: (_, _) {
+          stream.removeListener(listener);
+          _aspectPending.remove(id);
+        },
+      );
+      stream.addListener(listener);
+    }
+  }
+
+  /// (Re)builds the light-turn controller for the
+  /// theme on screen. Its candidates are the
+  /// UNPLAYED paintings (contract §2.2: "chưa
+  /// chơi" — never solved, never in progress,
+  /// never an unsolved Masterpiece): the open
+  /// unplayed (T1) and the locked unplayed (T4).
+  /// A fresh controller per room entry, so the
+  /// 2.5s first wait restarts on every theme
+  /// change, as §2.2 settles.
+  WallGlowController _glowFor(BuildContext context, GalleryThemeData theme) {
+    if (_glow != null && _glowThemeId == theme.info.id) {
+      return _glow!;
+    }
+    _glow?.dispose();
+    final candidates = <int>[];
+    for (var i = 0; i < theme.cards.length; i++) {
+      final card = theme.cards[i];
+      if (card.solved) continue;
+      if (card.inProgressPercent != null) continue;
+      if (card.asset.masterpiece) continue;
+      candidates.add(i);
+    }
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final controller = WallGlowController(
+      candidates: candidates,
+      reduceMotion: reduceMotion,
+    );
+    _glow = controller;
+    _glowThemeId = theme.info.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(_glow, controller)) controller.start();
+    });
+    return controller;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onBack();
+      },
+      child: FutureBuilder<GalleryWallData>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return Scaffold(
+              body: SafeArea(
+                child: Center(
+                  child: Semantics(
+                    container: true,
+                    label: 'Loading',
+                    child: const ExcludeSemantics(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+          if (snapshot.hasError || !snapshot.hasData) {
+            return Scaffold(
+              body: SafeArea(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Something went wrong loading the wall.'),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            _future = widget.provider.loadWall();
+                          });
+                        },
+                        child: const Text('Try again'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+          final data = snapshot.data!;
+          final theme = data.themeById(_themeId);
+          _resolveAspects(theme);
+          final glow = _glowFor(context, theme);
+          return Scaffold(
+            body: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _header(context, data),
+                  _themeHeading(context, data, theme),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: _wallArea(context, theme, glow),
+                    ),
+                  ),
+                  if (theme.hasLocked) _lockBanner(context),
+                  _themeBar(context, data),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _header(BuildContext context, GalleryWallData data) {
+    final tokens = PaperFoxTokens.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // The PaperFox fox mark (contract §1:
+          // the header's left corner) — the game's
+          // official fox picture in a round frame,
+          // never redrawn.
+          ExcludeSemantics(
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tokens.disc,
+                border: Border.all(color: tokens.edge),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Image.asset(
+                'assets/splash/card_fox.png',
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'COLLECTION ARCHIVE',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: tokens.foxTextBody,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+                Text(
+                  '${data.restoredCount} of ${data.totalCount} '
+                  'Prints Restored',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: tokens.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (widget.onMenuSelected != null)
+            MenuDiscButton(
+              icon: Icons.menu,
+              semanticsLabel: 'Menu',
+              discKey: const ValueKey('wall-menu-disc'),
+              onPressed: widget.onMenuSelected,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _themeHeading(
+    BuildContext context,
+    GalleryWallData data,
+    GalleryThemeData theme,
+  ) {
+    final tokens = PaperFoxTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final index = data.themes.indexOf(theme);
+    final numeral = index >= 0 && index < wallThemeNumerals.length
+        ? wallThemeNumerals[index]
+        : '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            numeral,
+            style: textTheme.displaySmall?.copyWith(
+              color: tokens.foxTextLarge,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  theme.info.displayName,
+                  style: textTheme.headlineSmall?.copyWith(
+                    color: tokens.ink,
+                  ),
+                ),
+                Text(
+                  '${theme.solvedCount} of ${theme.totalCount} solved'
+                  '${theme.hasMasterpiece ? ' · Includes 1 Masterpiece' : ''}',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tokens.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wallArea(
+    BuildContext context,
+    GalleryThemeData theme,
+    WallGlowController glow,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final aspects = [
+          for (final card in theme.cards)
+            _aspects[card.asset.id] ?? 1.0,
+        ];
+        final tiles = layoutWallTiles(
+          aspects: aspects,
+          area: Size(constraints.maxWidth, constraints.maxHeight),
+        );
+        return AnimatedBuilder(
+          animation: glow,
+          builder: (context, _) {
+            return Stack(
+              key: const ValueKey('gallery-wall-grid'),
+              children: [
+                for (final tile in tiles)
+                  Positioned(
+                    left: tile.rect.left,
+                    top: tile.rect.top,
+                    width: tile.rect.width,
+                    height: tile.rect.height,
+                    child: _WallTile(
+                      key: ValueKey(
+                        'wall-tile-${theme.cards[tile.index].asset.id}',
+                      ),
+                      card: theme.cards[tile.index],
+                      lit: glow.litFor(tile.index),
+                      discVisible:
+                          glow.discVisibleFor(tile.index) &&
+                          theme.cards[tile.index].locked,
+                      onTap: () => widget.onPuzzleSelected(
+                        theme.cards[tile.index].asset,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _lockBanner(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Semantics(
+        container: true,
+        button: true,
+        label: 'The Level 1 Pack unlocks all remaining prints',
+        onTap: widget.onLockedBannerSelected,
+        child: ExcludeSemantics(
+          child: InkWell(
+            onTap: widget.onLockedBannerSelected,
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: tokens.card,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: tokens.edge),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.lock, size: 18, color: tokens.ink),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'The Level 1 Pack unlocks all remaining prints',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+
+  Widget _themeBar(BuildContext context, GalleryWallData data) {
+    final tokens = PaperFoxTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: tokens.edge)),
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < data.themes.length; i++)
+            Expanded(
+              child: Semantics(
+                container: true,
+                button: true,
+                label: data.themes[i].info.displayName,
+                selected: data.themes[i].info.id == _themeId,
+                onTap: () => _selectTheme(data.themes[i].info.id),
+                child: ExcludeSemantics(
+                  child: InkWell(
+                    onTap: () => _selectTheme(data.themes[i].info.id),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        top: BorderSide(
+                          color: data.themes[i].info.id == _themeId
+                              ? tokens.masterpieceGold
+                              : tokens.masterpieceGold.withValues(alpha: 0),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // The numeral scales down to
+                            // fit its cell rather than
+                            // overflowing it (narrow
+                            // windows, large text).
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  i < wallThemeNumerals.length
+                                      ? wallThemeNumerals[i]
+                                      : '',
+                                  style: textTheme.titleLarge?.copyWith(
+                                    color:
+                                        data.themes[i].info.id == _themeId
+                                        ? tokens.foxTextLarge
+                                        : tokens.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            // ALBUM-1 §7 X10 (PROPOSAL, awaiting
+                            // Paul at step 1b): the 19/25 gate
+                            // badge rides the theme's own tab.
+                            if (data.themes[i].nextLevelLocked)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4),
+                                child: Icon(
+                                  Icons.lock,
+                                  size: 11,
+                                  color: tokens.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                        Text(
+                          data.themes[i].info.displayName,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: data.themes[i].info.id == _themeId
+                                ? tokens.ink
+                                : tokens.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One painting on the wall (contract ALBUM-1
+/// §2/§3): the frame, the warm glow behind the
+/// paintings the player may open, the per-state
+/// resting dim of the §3 matrix, the lock disc
+/// inside the light turn only, the wooden piece
+/// for a game in progress, the fox seal for a
+/// restored-but-locked print, and the
+/// Masterpiece's black "?" cell with its gold
+/// frame. No name, date, percent or the word
+/// "Masterpiece" is ever written on a cell.
+class _WallTile extends StatelessWidget {
+  final PuzzleCardViewModel card;
+  final bool lit;
+  final bool discVisible;
+  final VoidCallback onTap;
+
+  const _WallTile({
+    super.key,
+    required this.card,
+    required this.lit,
+    required this.discVisible,
+    required this.onTap,
+  });
+
+  bool get _masterpiece => card.asset.masterpiece;
+  bool get _unsolvedMasterpiece => _masterpiece && !card.solved;
+
+  /// The resting dim layers, as (colour, alpha)
+  /// pairs, in the §3 matrix's priority order:
+  /// Masterpiece unsolved first (its black cell
+  /// carries no layer), then the locked rows
+  /// (locked beats in-progress), then the open
+  /// unplayed row.
+  List<(Color, double)> get _dimLayers {
+    if (_unsolvedMasterpiece) return const [];
+    if (card.locked) {
+      if (card.solved) {
+        // T5/T9: locked, solved — 40%, no extra.
+        return const [
+          (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
+        ];
+      }
+      if (card.inProgressPercent != null) {
+        // T10: locked, in progress — 40%, no
+        // extra (Paul, chat 27/12/2026).
+        return const [
+          (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
+        ];
+      }
+      // T4: locked, unplayed — 40% + .22 ≈ 53%.
+      return const [
+        (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
+        (PaperFoxTokens.wallUnsolvedDimColor, PaperFoxTokens.wallLockedExtraDimAlpha),
+      ];
+    }
+    if (!card.solved && card.inProgressPercent == null) {
+      // T1: open, unplayed — #0C0804 at 40%.
+      return const [
+        (PaperFoxTokens.wallUnsolvedDimColor, PaperFoxTokens.wallUnsolvedDimAlpha),
+      ];
+    }
+    // T2/T3/T8: no resting layer.
+    return const [];
+  }
+
+  /// The tile's TalkBack label: the Shelf tile's
+  /// own language (contract ALBUM-1 §3, ALB-T1-13)
+  /// minus the percent — the wall never speaks a
+  /// percent. An unsolved Masterpiece hides its
+  /// real name here too (SHELF-VIS-1 §2.2).
+  String get _semanticsLabel {
+    final base = 'Puzzle ${card.position}, ${card.asset.title}';
+    final named = _unsolvedMasterpiece
+        ? 'Puzzle ${card.position}, masterpiece'
+        : card.asset.masterpiece
+        ? '$base, masterpiece'
+        : base;
+    if (card.locked) return '$named, locked';
+    if (card.solved) return '$named, solved';
+    if (card.inProgressPercent != null) return '$named, in progress';
+    return named;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = PaperFoxTokens.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final shortSide = size.shortestSide;
+        // The warm glow stands behind every
+        // painting the player may open (§2.4) —
+        // never behind a locked one, never behind
+        // an unsolved Masterpiece.
+        final showGlow = !card.locked && !_unsolvedMasterpiece;
+        return Semantics(
+          container: true,
+          button: true,
+          label: _semanticsLabel,
+          onTap: onTap,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            excludeFromSemantics: true,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                if (showGlow)
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: tokens.tertiaryFox.withValues(alpha: 0.35),
+                            blurRadius: 12,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: tokens.surface,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: _masterpiece
+                            ? tokens.masterpieceGold
+                            : tokens.slotBorder,
+                        width: _masterpiece ? 2 : 1,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(5),
+                      child: _unsolvedMasterpiece
+                          ? _masterpieceCell(context, size)
+                          : _painting(context),
+                    ),
+                  ),
+                ),
+                // The fox seal (§2.4): a solved
+                // print the player can no longer
+                // open, and a solved Masterpiece —
+                // never an ordinary open solved
+                // print (T3 carries no mark; the
+                // T3 question is open point X8(iii)).
+                if (card.solved && (card.locked || _masterpiece))
+                  Positioned(
+                    top: 4,
+                    right: 4,
+                    child: _foxSeal(tokens, shortSide),
+                  ),
+                if (!card.locked &&
+                    !card.solved &&
+                    card.inProgressPercent != null)
+                  Positioned(
+                    right: -6,
+                    bottom: -6,
+                    child: _pieceMarker(tokens, shortSide),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _painting(BuildContext context) {
+    final layers = _dimLayers;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AdaptiveThumbImage(
+          thumbPath: card.asset.thumbPath,
+          focalX: card.asset.focalX,
+          focalY: card.asset.focalY,
+        ),
+        if (layers.isNotEmpty)
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: lit ? 1 : 0),
+            duration: lit
+                ? WallGlowController.fadeIn
+                : WallGlowController.fadeOut,
+            curve: Curves.linear,
+            builder: (context, removal, _) {
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  for (final (color, alpha) in layers)
+                    ExcludeSemantics(
+                      child: ColoredBox(
+                        color: color.withValues(alpha: alpha * (1 - removal)),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        if (discVisible)
+          Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final side = wallLockDiscSide(
+                  constraints.biggest.shortestSide,
+                );
+                return ExcludeSemantics(
+                  child: ShelfLockDisc(
+                    diameter: side,
+                    borderWidth: 1,
+                    iconSize: side * 0.56,
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _masterpieceCell(BuildContext context, Size size) {
+    return ColoredBox(
+      color: PaperFoxTokens.masterpieceVeilColor,
+      child: Center(
+        child: ExcludeSemantics(
+          child: Text(
+            '?',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(
+              color: PaperFoxTokens.masterpieceQuestionColor,
+              fontSize: PaperFoxTokens.masterpieceQuestionScale * size.height,
+              fontWeight: FontWeight.w600,
+              fontFamily: Theme.of(context).textTheme.titleLarge?.fontFamily,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _foxSeal(PaperFoxTokens tokens, double shortSide) {
+    final side = wallFoxSealSide(shortSide);
+    return ExcludeSemantics(
+      child: Container(
+        width: side,
+        height: side,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.disc,
+          border: Border.all(color: tokens.edge),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset('assets/splash/card_fox.png', fit: BoxFit.cover),
+      ),
+    );
+  }
+
+  Widget _pieceMarker(PaperFoxTokens tokens, double shortSide) {
+    final side = wallPieceMarkerSide(shortSide);
+    return ExcludeSemantics(
+      child: Container(
+        width: side,
+        height: side,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: tokens.disc,
+          border: Border.all(color: tokens.edge),
+        ),
+        child: Icon(
+          Icons.extension,
+          size: side * 0.62,
+          color: tokens.tertiaryFox,
+        ),
+      ),
+    );
+  }
+}

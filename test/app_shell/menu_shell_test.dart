@@ -106,9 +106,11 @@ Future<void> _backViaDisc(WidgetTester tester) async {
 }
 
 Future<void> _startJigsaw(WidgetTester tester) async {
-  await tester.tap(find.text('Animals'));
+  // ALBUM-1 port: Home -> the Collection Archive
+  // line -> the Gallery wall -> the tile.
+  await tester.tap(find.text('COLLECTION ARCHIVE'));
   await _pumpReal(tester);
-  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+  await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
   await tester.tap(find.text('Jigsaw'));
@@ -449,9 +451,9 @@ void main() {
         ),
       );
       await _pumpReal(tester);
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
       await _pumpReal(tester);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _pumpReal(tester);
       await tester.tap(find.text('Words'));
       await _pumpReal(tester);
@@ -573,11 +575,11 @@ void main() {
       await _pumpReal(tester);
       await _backViaDisc(tester);
       await _backViaDisc(tester);
-      // Home again with the Animals drawer still open
-      // (UI-5 E5 + MENU-1 §2.2.4): start the game from
-      // the open drawer — a tap on its open folio head
-      // would close it (UI-5 §2.4.1).
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      // ALBUM-1: the Menu round trip from the wall
+      // lands back on the wall (the E5 rule in its
+      // new form — _reloadRoot keeps the standing
+      // surface): start the game from the wall.
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _pumpReal(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.tap(find.text('Jigsaw'));
@@ -703,7 +705,7 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-52 buying from the Menu store unlocks the locked print on Home and the open theme drawer survives the round trip',
+    'MENU-T1-52 buying from the Menu store unlocks the locked print on Home and the open theme drawer survives the round trip (ALBUM-1: the wall survives the round trip)',
     (tester) async {
       final dao = ProgressDao(openDb());
       final fake = DebugFakeStore(
@@ -721,10 +723,10 @@ void main() {
       );
       await _pumpReal(tester);
 
-      // Open the Animals drawer; a1p3 (past the free
+      // Open the Animals wall; a1p3 (past the free
       // band) is locked. The label sits on the tile's
-      // Semantics wrapper, not on the keyed Card.
-      await tester.tap(find.text('Animals'));
+      // Semantics wrapper, not on the keyed tile.
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Puzzle 3, Title a1p3, locked'),
@@ -741,9 +743,9 @@ void main() {
 
       await _backViaDisc(tester);
       await _backViaDisc(tester);
-      // Home again: the drawer is still open and
-      // the print is unlocked (SA-PS-5 via
-      // §2.6.4).
+      // Back on the wall (the round trip keeps the
+      // standing surface) and the print is unlocked
+      // (SA-PS-5 via §2.6.4).
       expect(
         find.bySemanticsLabel('Puzzle 3, Title a1p3'),
         findsOneWidget,

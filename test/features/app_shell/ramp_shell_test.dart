@@ -110,9 +110,10 @@ void main() {
     );
     await _pumpReal(tester);
     await dao.setSetting(DebugFakeStore.ownedKey, 'true');
-    await tester.tap(find.text('Animals'));
+    // ALBUM-1 port: Home → the Collection Archive
+    // line → the Gallery wall (first room: Animals).
+    await tester.tap(find.text('COLLECTION ARCHIVE'));
     await _pumpReal(tester);
-    // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
     expect(
       find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),
       findsOneWidget,
@@ -121,9 +122,7 @@ void main() {
   }
 
   Future<void> openPuzzle(WidgetTester tester, String id) async {
-    final tile = find.byKey(ValueKey('puzzle-card-$id'));
-    await tester.scrollUntilVisible(tile, 200);
-    await tester.pumpAndSettle();
+    final tile = find.byKey(ValueKey('wall-tile-$id'));
     await tester.tap(tile);
     await _pumpReal(tester);
     expect(find.byType(ModeSelectScreen), findsOneWidget);
@@ -194,9 +193,10 @@ void main() {
       );
       await _pumpReal(tester);
       await dao.setSetting(DebugFakeStore.ownedKey, 'true');
-      await tester.tap(find.text('Animals'));
+      // ALBUM-1 port: Home → the Collection Archive
+      // line → the Gallery wall (first room: Animals).
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
       await _pumpReal(tester);
-      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
       expect(
         find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),
         findsOneWidget,

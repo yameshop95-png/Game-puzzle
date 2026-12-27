@@ -1,8 +1,29 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/paper_fox_tokens.dart';
-import '../theme_select/shelf_layout.dart';
 import 'puzzle_progress.dart';
+
+/// Contract UI-5 §2.6: the single decode dimension
+/// for a cover-fit cell — `ceil(max(cellWidth,
+/// cellHeight × imageAspect) × devicePixelRatio)`,
+/// clamped to the 600px thumbnail source width and
+/// floored at 1. (Moved here from the Shelf's
+/// layout file by ALBUM-1: the Shelf is gone, the
+/// decode rule stays with its last user.)
+int shelfDecodeWidth({
+  required double cellWidth,
+  required double cellHeight,
+  required double imageAspect,
+  required double devicePixelRatio,
+}) {
+  final needed = cellWidth > cellHeight * imageAspect
+      ? cellWidth
+      : cellHeight * imageAspect;
+  final width = (needed * devicePixelRatio).ceil();
+  if (width < 1) return 1;
+  if (width > 600) return 600;
+  return width;
+}
 
 /// A cover-cropped thumbnail under the Shelf's
 /// one-dimension decode rule (contract UI-5 §2.6):
@@ -557,24 +578,41 @@ class _TileSealMasterpiece extends StatelessWidget {
 /// không nút, không semantics riêng (nơi gọi bọc
 /// ExcludeSemantics).
 class ShelfLockDisc extends StatelessWidget {
-  const ShelfLockDisc({super.key});
+  /// Contract ALBUM-1 §2.3: the wall hangs the SAME
+  /// disc widget with its own parameters (side
+  /// .36 × the painting's short side clamped to
+  /// 18–34dp, border 1dp, glyph 56% of the side —
+  /// Mẫu A). Every parameter defaults to the
+  /// SHELF-VIS-1 value, so the surfaces that
+  /// already used the disc render exactly as
+  /// before.
+  final double? diameter;
+  final double? borderWidth;
+  final double? iconSize;
+
+  const ShelfLockDisc({
+    super.key,
+    this.diameter,
+    this.borderWidth,
+    this.iconSize,
+  });
 
   @override
   Widget build(BuildContext context) => Container(
-    width: PaperFoxTokens.shelfLockDiscDiameter,
-    height: PaperFoxTokens.shelfLockDiscDiameter,
+    width: diameter ?? PaperFoxTokens.shelfLockDiscDiameter,
+    height: diameter ?? PaperFoxTokens.shelfLockDiscDiameter,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       color: PaperFoxTokens.shelfLockDiscFace,
       border: Border.all(
         color: PaperFoxTokens.shelfLockDiscInk,
-        width: PaperFoxTokens.shelfLockDiscBorderWidth,
+        width: borderWidth ?? PaperFoxTokens.shelfLockDiscBorderWidth,
       ),
     ),
-    child: const Icon(
+    child: Icon(
       Icons.lock,
       color: PaperFoxTokens.shelfLockDiscInk,
-      size: PaperFoxTokens.shelfLockDiscIconSize,
+      size: iconSize ?? PaperFoxTokens.shelfLockDiscIconSize,
     ),
   );
 }

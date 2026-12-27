@@ -207,6 +207,19 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const Color masterpieceQuestionColor = Color(0xFFFAF5EA);
   static const double masterpieceQuestionScale = 0.52;
 
+  // Contract ALBUM-1 §2.1 (erratum of SHELF-VIS-1,
+  // wall only): the unplayed paintings' resting
+  // dim on the Gallery wall. Mode-invariant by
+  // construction, like the SHELF-VIS-1 constants
+  // above: an open unplayed painting rests under
+  // this colour at [wallUnsolvedDimAlpha]; a
+  // locked unplayed painting adds it at
+  // [wallLockedExtraDimAlpha] over the locked
+  // layer (~53% in total).
+  static const Color wallUnsolvedDimColor = Color(0xFF0C0804);
+  static const double wallUnsolvedDimAlpha = 0.40;
+  static const double wallLockedExtraDimAlpha = 0.22;
+
   /// The tokens for [context]. Falls back to
   /// [light] when the tree carries no extension
   /// (contract D1b) — bare `MaterialApp(home:)`

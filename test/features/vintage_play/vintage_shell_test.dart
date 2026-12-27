@@ -260,11 +260,13 @@ void main() {
     await _settle(tester);
   }
 
-  /// Shelf, Animals, the painting, its mode select.
+  /// Home, the Collection Archive line, the
+  /// Gallery wall (Animals first), the painting,
+  /// its mode select. (ALBUM-1 port.)
   Future<void> openModeSelect(WidgetTester tester, String id) async {
-    await tester.tap(find.text('Animals'));
+    await tester.tap(find.text('COLLECTION ARCHIVE'));
     await _settle(tester);
-    await tester.tap(find.byKey(ValueKey('puzzle-card-$id')));
+    await tester.tap(find.byKey(ValueKey('wall-tile-$id')));
     await _settle(tester);
     expect(find.byType(ModeSelectScreen), findsOneWidget);
   }
@@ -723,9 +725,12 @@ void main() {
       await tester.tap(find.text('Back to Home'));
       await _settle(tester);
       expect(find.byType(VintagePlayScreen), findsNothing);
-      // Home again, with the theme's drawer open: the
-      // painting, its mode select, and the usual question.
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      // Home again: the wall, the painting, its mode
+      // select, and the usual question. (ALBUM-1: a
+      // game left by Back to Home ends on Home.)
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startJigsaw(tester);
@@ -858,15 +863,14 @@ void main() {
       expect(find.byType(VintagePlayScreen), findsNothing);
     }
 
-    // From Home: the painting (its theme's drawer opened
-    // first if it is shut), its mode select, Jigsaw.
+    // From Home: the wall, the painting, its mode
+    // select, Jigsaw. (ALBUM-1 port: Back to Home
+    // always lands on Home, so the wall is entered
+    // afresh each time.)
     Future<void> openAgain(WidgetTester tester) async {
-      final card = find.byKey(const ValueKey('puzzle-card-a1p1'));
-      if (card.evaluate().isEmpty) {
-        await tester.tap(find.text('Animals'));
-        await _settle(tester);
-      }
-      await tester.tap(card);
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startJigsaw(tester);

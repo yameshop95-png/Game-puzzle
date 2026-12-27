@@ -1129,24 +1129,21 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Animals'));
+        // ALBUM-1 port: Home -> the Collection Archive
+        // line -> the Gallery wall -> the tile -> the
+        // mode select -> 'Jigsaw'; the final assertion
+        // is unchanged. (The themeProvider seam the
+        // old road in used is inert under ALBUM-1 —
+        // the wall reads the real catalog and the
+        // injected manifest.)
+        await tester.tap(find.text('COLLECTION ARCHIVE'));
         await tester.pumpAndSettle();
-
-        // S2-01 (SA-WP-1) mechanical update, contract
-        // S2-01 §14: the theme tap now lands on the mode
-        // select screen first — one extra tap on
-        // 'Jigsaw'; the final assertion is unchanged.
-        // S3-04 (SA-PS-9) mechanical update: the theme
-        // tap now lands on the puzzle select screen
-        // before that — one extra tap on the puzzle
-        // card; the final assertion is unchanged.
-        // UI-5 §4.3: assert điều hướng → bề mặt ngăn
         expect(
-          find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+          find.byKey(const ValueKey('wall-tile-animals_1_01')),
           findsOneWidget,
         );
         await tester.tap(
-          find.byKey(const ValueKey('puzzle-card-animals_1_01')),
+          find.byKey(const ValueKey('wall-tile-animals_1_01')),
         );
         await tester.pumpAndSettle();
         expect(find.byType(ModeSelectScreen), findsOneWidget);
@@ -1158,43 +1155,61 @@ void main() {
     );
 
     testWidgets(
-      'WID-JP-12 tapping a theme without an asset pushes the empty screen',
+      'WID-JP-12 tapping a theme without an asset pushes the empty screen (ALBUM-1: the empty wall room)',
       (tester) async {
         _useEmulatorSurface(tester);
+        // ALBUM-1 port: the old road in answered from
+        // the fake theme provider alone; Home's
+        // archive line reads the real DAO, so the
+        // case injects a file-DB DAO like WID-JP-11
+        // (without it the production DB opening can
+        // never answer inside the fake zone and the
+        // line never stands).
+        final dir = Directory.systemTemp.createTempSync('jp12');
+        final db = AppDatabase(NativeDatabase(File('${dir.path}/test.sqlite')));
+        addTearDown(() async {
+          await db.close();
+          try {
+            dir.deleteSync(recursive: true);
+          } catch (_) {}
+        });
         await tester.pumpWidget(
           MyApp(
+            dao: ProgressDao(db),
             themeProvider: _FakeThemeProvider(),
             assetLoader: AssetLoader(
               loadString: (_) async => _manifestJson('space', 'space_1_01'),
             ),
+            entitlementService: FakeEntitlementService(const {}),
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Animals'));
+        // ALBUM-1 port: entering the wall on a
+        // manifest whose first room (Animals) holds
+        // no painting lands on the empty room — the
+        // wall's form of the old empty drawer. The
+        // heading counts 0 of 0, no tile stands, and
+        // no empty-play screen is pushed.
+        await tester.tap(find.text('COLLECTION ARCHIVE'));
         await tester.pumpAndSettle();
 
-        // UI-5 §4.3: assert điều hướng → bề mặt ngăn (ngăn mở, không tile).
-        // Không ghim sự vắng mặt của nhãn 'Chưa có câu đố': trạng thái
-        // rỗng của ngăn là hành vi feat, không phải đích điều hướng
-        // (§4.3(1) chỉ cho đổi đích, không cho khóa hành vi mới).
         expect(find.byType(JigsawEmptyScreen), findsNothing);
-        // SỬA-KHÓA UI-5 E1 (§4.3, luật B2-thay): ca này không có
-        // assert bề mặt ngăn dương (theme rỗng, không tile) nên
-        // assert bị thay bằng dòng đầu ngăn rỗng đã ghim ở
-        // WID-PS-06 — xóa trắng sẽ xanh rỗng.
         expect(find.text('0 of 0 solved'), findsOneWidget);
         expect(
           find.byWidgetPredicate(
             (widget) =>
                 widget.key is ValueKey<String> &&
                 (widget.key as ValueKey<String>).value.startsWith(
-                  'puzzle-card-',
+                  'wall-tile-',
                 ),
           ),
           findsNothing,
         );
-        expect(find.text('Animals'), findsOneWidget);
+        // The room's name stands twice on the wall:
+        // the heading and the theme bar's label for
+        // the current room.
+        expect(find.text('Animals'), findsNWidgets(2));
       },
     );
   });

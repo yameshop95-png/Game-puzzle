@@ -1,17 +1,18 @@
 // Contract MENU-1 §4.2 — Home + hamburger
 // (MENU-T1-01..06). The standalone cases pump the
-// Shelf with the new onMenuSelected surface; the
-// shell cases drive the real MyApp. Written and
-// hash-locked BEFORE the feat exists (stacked-PR
-// process): on the test branch the stub Shelf
-// draws the hamburger beside the three old
-// buttons and the shell wires nothing, so the
-// cases pinning the old buttons' absence, the
-// missing back button and the shell navigation
-// are RED by design; the surface cases (T1-01,
-// T1-06) already hold and guard the feat. The
-// Generator must not edit, skip, or loosen these
-// tests.
+// home surface with the Menu entry; the shell
+// cases drive the real MyApp.
+//
+// ALBUM-1 port (sửa-khoá kê khai): the home
+// surface is Home now, not the removed Shelf —
+// the masthead, the wordmark and the hamburger
+// disc moved over unchanged, so T1-01/02/03/05/06
+// keep their assertions on the new surface.
+// T1-04's drawer-kept clause died with the
+// drawer: the case now pins the Menu round trip
+// back to Home itself. The wall-side return
+// (Menu over the wall keeps the room) is covered
+// by the ALBUM-1 cases.
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,26 +23,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/menu/menu_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => const [
-    ThemeViewModel(
-      themeId: 'animals',
-      displayName: 'Animals',
-      puzzleCount: 1,
-      solvedCount: 0,
-      nextLevelLocked: true,
-    ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
+}
+
+Widget _fakeHome({VoidCallback? onMenuSelected}) {
+  return HomeScreen(
+    continueProvider: null,
+    homeProvider: _FakeHomeProvider(),
+    onMenuSelected: onMenuSelected,
+    onContinueSelected: (_) {},
+    onOpenWall: () {},
+  );
 }
 
 String _manifestA1p1() => jsonEncode([
@@ -159,15 +162,7 @@ void main() {
   testWidgets(
     'MENU-T1-01 portrait home carries exactly one hamburger disc at position A',
     (tester) async {
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
 
       expect(find.bySemanticsLabel('Menu'), findsOneWidget);
@@ -191,25 +186,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome()));
       await tester.pumpAndSettle();
       final alone = tester.getSize(find.text('PaperFox')).height;
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.text('PaperFox')).height, alone);
     },
@@ -235,18 +215,9 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-03 home has no back button in any form, even with a drawer open',
+    'MENU-T1-03 home has no back button in any form',
     (tester) async {
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-            openThemeId: 'animals',
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
 
       expect(find.byType(BackButton), findsNothing);
@@ -256,15 +227,10 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-04 the hamburger opens the Menu page once; its back disc returns home with the drawer kept',
+    'MENU-T1-04 the hamburger opens the Menu page once; its back disc returns home',
     (tester) async {
       await pumpShell(tester);
-      await tester.tap(find.text('Animals'));
-      await _pumpReal(tester);
-      expect(
-        find.byKey(const ValueKey('puzzle-card-a1p1')),
-        findsOneWidget,
-      );
+      expect(find.byType(HomeScreen), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Menu'));
       await _pumpReal(tester);
@@ -273,13 +239,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Back'));
       await _pumpReal(tester);
       expect(find.byType(MenuScreen), findsNothing);
-      expect(find.byType(ThemeSelectScreen), findsOneWidget);
-      // The drawer the player left open is still
-      // open (§2.2.4).
-      expect(
-        find.byKey(const ValueKey('puzzle-card-a1p1')),
-        findsOneWidget,
-      );
+      expect(find.byType(HomeScreen), findsOneWidget);
     },
   );
 
@@ -320,11 +280,7 @@ void main() {
               data: MediaQuery.of(
                 context,
               ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: ThemeSelectScreen(
-                provider: _FakeThemeProvider(),
-                onThemeSelected: (_) {},
-                onMenuSelected: () {},
-              ),
+              child: _fakeHome(onMenuSelected: () {}),
             ),
           ),
         ),

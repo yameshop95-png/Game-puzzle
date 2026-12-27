@@ -309,6 +309,7 @@ class ContinueCardViewModel {
     required this.gridSize,
     required this.percent,
     required this.thumbPath,
+    this.placedCount = 0,
     this.creatorName = '',
     this.creationYearText = '',
     this.masterpiece = false,
@@ -357,6 +358,14 @@ class ContinueCardViewModel {
 
   /// The manifest thumbnail path of the puzzle.
   final String thumbPath;
+
+  /// Pieces home on the winning save (contract
+  /// ALBUM-1 §1: the Home Continue card prints
+  /// "N of M pieces"). Optional with a 0 default
+  /// (UI-5 §0.5.9) so locked fixtures keep
+  /// compiling; [computeContinueCard] always
+  /// fills it from the save itself.
+  final int placedCount;
 }
 
 /// Data source for the Shelf's Continue card
@@ -422,6 +431,7 @@ ContinueCardViewModel? computeContinueCard({
     themeName: themeName,
     gridSize: winner.gridSize,
     percent: inProgressPercent(winner.placed),
+    placedCount: inProgressPlacedCount(winner.placed),
     thumbPath: asset.thumbPath,
     // Contract UI-5 §2.2: the plate line and the
     // masterpiece dress read the target record

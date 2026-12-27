@@ -3,45 +3,16 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 
-/// Fake provider for the theme select pumps below,
-/// copied from theme_select_test.dart (contract
-/// S1-03, SA-UI-3): the handler decides what each
-/// call does.
-class FakeThemeProgressProvider implements ThemeProgressProvider {
-  FakeThemeProgressProvider(this._handler);
-
-  final Future<List<ThemeViewModel>> Function() _handler;
-
-  int calls = 0;
-
+// ALBUM-1 port: the home surface under these
+// cases is Home now, not the removed Shelf.
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() {
-    calls++;
-    return _handler();
-  }
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
 }
-
-ThemeViewModel vm(String id, String name, {bool locked = false}) {
-  return ThemeViewModel(
-    themeId: id,
-    displayName: name,
-    puzzleCount: 10,
-    solvedCount: 0,
-    nextLevelLocked: locked,
-  );
-}
-
-List<ThemeViewModel> catalogModels() => [
-  vm('animals', 'Animals'),
-  vm('landscapes', 'Landscapes', locked: true),
-  vm('space', 'Space'),
-  vm('maps', 'Maps', locked: true),
-  vm('landmarks', 'Landmarks'),
-];
 
 Future<void> pumpThemeSelect(
   WidgetTester tester, {
@@ -49,10 +20,12 @@ Future<void> pumpThemeSelect(
 }) async {
   await tester.pumpWidget(
     MaterialApp(
-      home: ThemeSelectScreen(
-        provider: FakeThemeProgressProvider(() async => catalogModels()),
-        onThemeSelected: (_) {},
+      home: HomeScreen(
+        continueProvider: null,
+        homeProvider: _FakeHomeProvider(),
         onMenuSelected: onMenu,
+        onContinueSelected: (_) {},
+        onOpenWall: () {},
       ),
     ),
   );
@@ -221,10 +194,12 @@ void main() {
 
       await tester.pumpWidget(
         scaledApp(
-          ThemeSelectScreen(
-            provider: FakeThemeProgressProvider(() async => catalogModels()),
-            onThemeSelected: (_) {},
+          HomeScreen(
+            continueProvider: null,
+            homeProvider: _FakeHomeProvider(),
             onMenuSelected: () {},
+            onContinueSelected: (_) {},
+            onOpenWall: () {},
           ),
         ),
       );

@@ -398,9 +398,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Animals'));
+        await tester.tap(find.text('COLLECTION ARCHIVE'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+        await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Words'));
         await tester.pumpAndSettle();

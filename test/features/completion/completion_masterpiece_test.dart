@@ -41,17 +41,12 @@
 //   "PR test pins the count" clause.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
-import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
@@ -243,123 +238,12 @@ List<String> _semanticsLabels(WidgetTester tester) {
   return labels;
 }
 
-// --- Puzzle-select fixtures (for the two cases
-// that span both screens; the tile file carries
-// its own fuller set). ---
-
-PuzzleAsset _tileAsset(String id, String title, {bool masterpiece = false}) =>
-    PuzzleAsset(
-      id: id,
-      theme: 'animals',
-      level: 1,
-      title: title,
-      textEn: 'A sentence for $id.',
-      textEnWord: 'A sentence for $id.',
-      masterpiece: masterpiece,
-      playPath: 'packs/animals/1/$id/play.webp',
-      thumbPath: 'packs/animals/1/$id/thumb.webp',
-      creator: 'A Creator',
-      institution: 'A Museum',
-    );
-
-class _FakeProvider implements PuzzleProgressProvider {
-  _FakeProvider(this.cards);
-
-  final List<PuzzleCardViewModel> cards;
-
-  @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => cards;
-}
-
-Future<MemoryImage> _tileImage() async {
-  final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder);
-  canvas.drawRect(
-    const Rect.fromLTWH(0, 0, 300, 300),
-    Paint()..color = const Color(0xFF5F7355),
-  );
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(300, 300);
-  final data = await image.toByteData(format: ui.ImageByteFormat.png);
-  return MemoryImage(data!.buffer.asUint8List());
-}
-
-/// UI-5 §1.5 group B: the tile surface inside
-/// this completion harness is now the Shelf with
-/// the Animals drawer open over the same tile
-/// grid. The theme fake mirrors the card fixture's
-/// counts and leaves the folio's optional
-/// masterpiece fields at their defaults, so the
-/// only "Masterpiece" pill on the surface is the
-/// tile's own.
-class _FakeThemeProvider implements ThemeProgressProvider {
-  _FakeThemeProvider(this.themes);
-
-  final List<ThemeViewModel> themes;
-
-  @override
-  Future<List<ThemeViewModel>> loadThemes() async => themes;
-}
-
-Future<void> _pumpTiles(
-  WidgetTester tester,
-  List<PuzzleCardViewModel> cards, {
-  bool dark = false,
-  bool textScale200 = false,
-  void Function(PuzzleAsset)? onSelected,
-}) async {
-  final testImage = (await tester.runAsync(_tileImage))!;
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: buildPaperFoxTheme(
-        dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
-      ),
-      home: Builder(
-        builder: (context) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: textScale200
-                ? const TextScaler.linear(2.0)
-                : MediaQuery.of(context).textScaler,
-          ),
-          child: ThemeSelectScreen(
-            provider: _FakeThemeProvider([
-              ThemeViewModel(
-                themeId: 'animals',
-                displayName: 'Animals',
-                puzzleCount: cards.length,
-                solvedCount: cards.where((c) => c.solved).length,
-                nextLevelLocked: false,
-              ),
-            ]),
-            onThemeSelected: (_) {},
-            puzzleProvider: _FakeProvider(cards),
-            onPuzzleSelected: onSelected ?? (_) {},
-            openThemeId: 'animals',
-          ),
-        ),
-      ),
-    ),
-  );
-  // The Shelf has no imageFor: tile images arrive
-  // through the production path. The generated
-  // image is still precached against the Shelf
-  // element so the fixture's decode step stays
-  // exercised, as on the old surface.
-  await tester.runAsync(
-    () => precacheImage(
-      testImage,
-      tester.element(find.byType(ThemeSelectScreen)),
-    ),
-  );
-  await tester.pumpAndSettle();
-}
-
-PuzzleCardViewModel _masterpieceTile() => PuzzleCardViewModel(
-  asset: _tileAsset('animals_1_24', 'Omega', masterpiece: true),
-  position: 24,
-  solved: false,
-  locked: false,
-);
+// ALBUM-1: the Shelf-tile harness that stood here
+// (_pumpTiles over ThemeSelectScreen, its fakes and
+// the masterpiece tile fixture) is removed with
+// the Shelf; the completion-ritual cases below
+// never depended on it, and the wall tile's own
+// cases live in ALB-T1-*.
 
 void main() {
   setUpAll(() async {
@@ -582,52 +466,9 @@ void main() {
     }
     expect(calls, 2);
 
-    // The masterpiece pill at 200%: its text stays
-    // inside the pill box (a fixed-height pill —
-    // the feat mutant — clips it out).
-    await _pumpTiles(tester, [_masterpieceTile()], textScale200: true);
-    expect(tester.takeException(), isNull);
-    final pillText = find.text('Masterpiece');
-    expect(pillText, findsOneWidget);
-    final pillBox = find.ancestor(
-      of: pillText,
-      matching: find.byType(Container),
-    );
-    final textRect = tester.getRect(pillText);
-    final boxRect = tester.getRect(pillBox).inflate(1);
-    expect(
-      boxRect.contains(textRect.topLeft) &&
-          boxRect.contains(textRect.bottomRight),
-      isTrue,
-      reason: 'the pill text must lie inside the pill at 200%',
-    );
-    // RenderParagraph is sized by its constraints, so the
-    // containment above holds even when a fixed-height pill
-    // clips the glyphs; the text must also get its full
-    // laid-out height at its own width.
-    final paragraph = tester.renderObject<RenderBox>(pillText);
-    expect(
-      paragraph.size.height,
-      greaterThanOrEqualTo(
-        paragraph.getMinIntrinsicHeight(paragraph.size.width) - 0.5,
-      ),
-      reason: 'a fixed-height pill must not squeeze the 200% text',
-    );
-    // The tile itself is still tappable.
-    var selected = 0;
-    await _pumpTiles(
-      tester,
-      [_masterpieceTile()],
-      textScale200: true,
-      onSelected: (_) => selected++,
-    );
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('puzzle-card-animals_1_24')),
-      100,
-    );
-    await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_24')));
-    await tester.pump();
-    expect(selected, 1);
+    // ALBUM-1: the Shelf-tile pill tail of this case is
+    // removed — the pill died with the Shelf (erratum
+    // E5); the wall tile's own cases live in ALB-T1-*.
   });
 
   testWidgets('UI31-T1-13 two themes, one geometry', (tester) async {
@@ -653,19 +494,9 @@ void main() {
     expect(geometry[true]!.$2, geometry[false]!.$2);
     expect(geometry[true]!.$3, geometry[false]!.$3);
 
-    final tileGeometry = <bool, (Rect, Rect)>{};
-    for (final dark in [false, true]) {
-      _useSurface(tester, 800, 1000);
-      await _pumpTiles(tester, [_masterpieceTile()], dark: dark);
-      final card = find.byKey(const ValueKey('puzzle-card-animals_1_24'));
-      final pillBox = find.ancestor(
-        of: find.text('Masterpiece'),
-        matching: find.byType(Container),
-      );
-      tileGeometry[dark] = (tester.getRect(card), tester.getRect(pillBox));
-    }
-    expect(tileGeometry[true]!.$1, tileGeometry[false]!.$1);
-    expect(tileGeometry[true]!.$2, tileGeometry[false]!.$2);
+    // ALBUM-1: the Shelf-tile geometry half of this case
+    // is removed with the Shelf; the completion half
+    // above stands.
   });
 
   testWidgets('UI31-T1-14 the words path runs the same masterpiece ritual', (

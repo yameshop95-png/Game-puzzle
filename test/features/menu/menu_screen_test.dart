@@ -27,8 +27,7 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/menu/menu_screen.dart';
 import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/menu_settings_store.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
@@ -37,17 +36,24 @@ import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 import '../../helpers/fake_entitlement.dart';
 import '../../helpers/fake_menu_services.dart';
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+// ALBUM-1 port: the home surface these cases
+// stand on is Home now, not the removed Shelf —
+// the Menu entry lives on Home's masthead with
+// the same disc, wordmark and semantics.
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => const [
-    ThemeViewModel(
-      themeId: 'animals',
-      displayName: 'Animals',
-      puzzleCount: 1,
-      solvedCount: 0,
-      nextLevelLocked: true,
-    ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
+}
+
+Widget _fakeHome({VoidCallback? onMenuSelected}) {
+  return HomeScreen(
+    continueProvider: null,
+    homeProvider: _FakeHomeProvider(),
+    onMenuSelected: onMenuSelected,
+    onContinueSelected: (_) {},
+    onOpenWall: () {},
+  );
 }
 
 String _manifestA1p1() => jsonEncode([
@@ -492,11 +498,7 @@ void main() {
           _themed(
             RepaintBoundary(
               key: _capKey,
-              child: ThemeSelectScreen(
-                provider: _FakeThemeProvider(),
-                onThemeSelected: (_) {},
-                onMenuSelected: () {},
-              ),
+              child: _fakeHome(onMenuSelected: () {}),
             ),
             mode: mode,
           ),
@@ -683,11 +685,7 @@ void main() {
         tester.view.physicalSize = size;
         await tester.pumpWidget(
           _themed(
-            ThemeSelectScreen(
-              provider: _FakeThemeProvider(),
-              onThemeSelected: (_) {},
-              onMenuSelected: () {},
-            ),
+            _fakeHome(onMenuSelected: () {}),
           ),
         );
         await tester.pumpAndSettle();
@@ -728,11 +726,7 @@ void main() {
       );
       await tester.pumpWidget(
         _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
+          _fakeHome(onMenuSelected: () {}),
         ),
       );
       await tester.pumpAndSettle();

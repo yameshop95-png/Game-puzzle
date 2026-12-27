@@ -212,19 +212,20 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
   await _pumpReal(tester);
 }
 
-/// Opens the Animals puzzle from the theme screen and solves
-/// all nine pieces. Since S2-01 (SA-WP-1) the theme tap lands
-/// on the mode select screen first — one extra mechanical
-/// tap on 'Jigsaw' (contract S2-01 §14); since S3-04
-/// (SA-PS-9) it lands on the puzzle select screen before
-/// that — one extra mechanical tap on the puzzle card;
+/// Opens the Animals puzzle and solves all nine
+/// pieces. Since S2-01 (SA-WP-1) the tile tap lands
+/// on the mode select screen first — one extra
+/// mechanical tap on 'Jigsaw' (contract S2-01 §14);
 /// the rest of the flow is unchanged.
+///
+/// ALBUM-1 port: the road in is Home → the
+/// Collection Archive line → the Gallery wall
+/// (first room: Animals) → the painting's tile.
 Future<void> _solveAnimalsPuzzle(WidgetTester tester) async {
-  await tester.tap(find.text('Animals'));
+  await tester.tap(find.text('COLLECTION ARCHIVE'));
   await _pumpReal(tester);
-  // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-  expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+  expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
   await tester.tap(find.text('Jigsaw'));
@@ -321,19 +322,14 @@ void main() {
     final dao2 = ProgressDao(openDb());
     await _pumpApp(tester, dao2);
 
-    // UI-4 §1.4 (mở rộng, PR #131): D4 thay chữ
-    // "N solved" bằng "N of M"; nhãn semantics của
-    // thẻ theme giữ "N solved" — assert cả hai.
+    // ALBUM-1 port: the folio card's solved count
+    // is now the wall heading's solved line, and
+    // the solved state reads on the tile itself.
+    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await _pumpReal(tester);
+    expect(find.text('1 of 1 solved'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp(r' theme, 1 solved(, locked)?$')),
-      findsOneWidget,
-    );
-    expect(find.textContaining(RegExp(r'^1 of \d+$')), findsOneWidget);
-    // S3-04 (SA-PS-9, the stack's one semantic change,
-    // verdict 7336324883): unowned, the gate runs on
-    // (0, 0), so the card now also carries the lock.
-    expect(
-      find.bySemanticsLabel('Animals theme, 1 solved, locked'),
+      find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
       findsOneWidget,
     );
   });
