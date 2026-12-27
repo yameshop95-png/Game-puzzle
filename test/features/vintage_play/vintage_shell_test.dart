@@ -26,6 +26,8 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
+import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
@@ -264,6 +266,11 @@ void main() {
   /// Gallery wall (Animals first), the painting,
   /// its mode select. (ALBUM-1 port.)
   Future<void> openModeSelect(WidgetTester tester, String id) async {
+    // Home grew a painting card (Paul's rotation
+    // decision): the Archive line can sit below
+    // the fold now, so scroll it into view first.
+    await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+    await _settle(tester);
     await tester.tap(find.text('COLLECTION ARCHIVE'));
     await _settle(tester);
     await tester.tap(find.byKey(ValueKey('wall-tile-$id')));
@@ -500,6 +507,55 @@ void main() {
       expect(find.byType(ModeSelectScreen), findsNothing);
     });
 
+    testWidgets('ALB-T1-18 a game opened from Continue, finished: '
+        '"Back to themes" lands on the WALL of its theme, not Home '
+        '(review item 5)', (tester) async {
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(save8(0)));
+      await startApp(tester, dao, vintagePlay: true);
+      await tester.tap(find.text('Continue'));
+      await _run(tester, 600);
+      await solveByTaps(tester);
+      await _run(tester);
+      // The vintage screen runs its own ritual —
+      // no CompletionScreen (WF-02 pins that);
+      // Skip brings the story panel with its
+      // buttons, "Back to themes" among them.
+      await skipToButtons(tester);
+      expect(find.byType(VintagePlayScreen), findsOneWidget);
+      await tester.tap(find.text('Back to themes'));
+      await _settle(tester);
+      // The button names the wall: the wall stands,
+      // in the solved painting's theme — Home does
+      // not. (Before the fix the entry's default
+      // decided, and a Continue entry landed Home.)
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(GalleryWallScreen),
+          matching: find.text('Animals'),
+        ),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('ALB-T1-18 a game opened from the wall: "Back to '
+        'Home" in its menu lands on HOME, not back on the wall '
+        '(review item 5)', (tester) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      await openModeSelect(tester, 'a1p1');
+      await startJigsaw(tester);
+      await _untilDealt(tester);
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
+      await _settle(tester);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(GalleryWallScreen), findsNothing);
+    });
+
     testWidgets('VBUG-02 the display is kept awake for the game, let go at '
         'the last piece, held again by Play again, and let go on leaving', (
       tester,
@@ -728,6 +784,8 @@ void main() {
       // Home again: the wall, the painting, its mode
       // select, and the usual question. (ALBUM-1: a
       // game left by Back to Home ends on Home.)
+      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+      await _settle(tester);
       await tester.tap(find.text('COLLECTION ARCHIVE'));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
@@ -868,6 +926,8 @@ void main() {
     // always lands on Home, so the wall is entered
     // afresh each time.)
     Future<void> openAgain(WidgetTester tester) async {
+      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+      await _settle(tester);
       await tester.tap(find.text('COLLECTION ARCHIVE'));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));

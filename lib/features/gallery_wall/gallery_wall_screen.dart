@@ -140,6 +140,14 @@ class AssetGalleryWallProvider implements GalleryWallProvider {
 /// in numerals).
 const List<String> wallThemeNumerals = ['I', 'II', 'III', 'IV', 'V'];
 
+/// The route observer the wall's RouteAware
+/// subscription runs on: the shell registers it
+/// on the app's Navigator (and tests on theirs),
+/// so a route pushed over the wall can pause the
+/// light turn (contract §2.2).
+final RouteObserver<PageRoute<dynamic>> galleryWallRouteObserver =
+    RouteObserver<PageRoute<dynamic>>();
+
 /// The Gallery wall (contract ALBUM-1 §1–§2):
 /// a full-screen room per theme — the collection
 /// header (fox mark, "COLLECTION ARCHIVE", the
@@ -185,13 +193,29 @@ class GalleryWallScreen extends StatefulWidget {
 }
 
 class _GalleryWallScreenState extends State<GalleryWallScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, RouteAware {
   late Future<GalleryWallData> _future;
   late String _themeId;
   final Map<String, double> _aspects = {};
   final Set<String> _aspectPending = {};
   WallGlowController? _glow;
   String? _glowThemeId;
+
+  /// The room last reported to the shell through
+  /// onThemeChanged. A room is reported when it
+  /// actually STANDS on screen (contract ALBUM-1
+  /// §1's "last room seen"), not only when the
+  /// player taps the I–V bar: a room entered by
+  /// the in-progress rule or by a deep return
+  /// (E5/E7) counts as seen too (review fix).
+  String? _reportedThemeId;
+
+  /// True while [build] runs, so an image stream
+  /// completing synchronously inside it defers
+  /// its setState; a stream completing at any
+  /// other time setStates at once and so never
+  /// waits for an unrelated frame (review fix).
+  bool _building = false;
 
   @override
   void initState() {
@@ -202,10 +226,36 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) {
+      galleryWallRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
   void dispose() {
+    galleryWallRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _glow?.dispose();
     super.dispose();
+  }
+
+  /// A route pushed over the wall (Menu, Store,
+  /// mode select, a game) hides it: the light
+  /// turn waits while the wall is covered, per
+  /// contract §2.2 ("trang bị ẩn thì lượt chờ") —
+  /// the app-lifecycle pause alone missed this
+  /// (review fix).
+  @override
+  void didPushNext() {
+    _glow?.pause();
+  }
+
+  @override
+  void didPopNext() {
+    _glow?.start();
   }
 
   @override
@@ -226,7 +276,24 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
     setState(() {
       _themeId = themeId;
     });
+    _reportedThemeId = themeId;
     widget.onThemeChanged?.call(themeId);
+  }
+
+  /// Reports the room now standing to the shell,
+  /// once per room per screen life, after the
+  /// frame that shows it: entering the wall IS
+  /// seeing the room, whichever road led here
+  /// (the first-room rule, a theme-bar tap, a
+  /// deep return). The shell remembers it as the
+  /// last room seen (contract §1; review fix —
+  /// before, only a bar tap was remembered).
+  void _reportStandingTheme(String themeId) {
+    if (_reportedThemeId == themeId) return;
+    _reportedThemeId = themeId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onThemeChanged?.call(themeId);
+    });
   }
 
   /// Resolves the true aspect of every painting
@@ -253,7 +320,9 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
           if (!mounted) return;
           final width = info.image.width.toDouble();
           final height = info.image.height.toDouble();
-          if (width > 0 && height > 0) {
+          if (width <= 0 || height <= 0) return;
+          final aspect = width / height;
+          if (_building) {
             // The stream can complete SYNCHRONOUSLY
             // inside addListener below (a cached
             // image), which lands inside the build
@@ -261,12 +330,22 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
             // setState there throws "setState called
             // during build" (caught live by
             // SOUND-T1-11/12). Defer the write to
-            // after the frame.
+            // after the frame AND ask for that
+            // frame: a post-frame callback alone
+            // waits for a frame nobody scheduled
+            // (review fix).
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {
-                setState(() => _aspects[id] = width / height);
+                setState(() => _aspects[id] = aspect);
               }
             });
+            WidgetsBinding.instance.scheduleFrame();
+          } else {
+            // Completed outside any build: apply at
+            // once — the tile takes its true shape
+            // on the next frame, which setState
+            // itself schedules.
+            setState(() => _aspects[id] = aspect);
           }
         },
         onError: (_, _) {
@@ -316,6 +395,10 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
 
   @override
   Widget build(BuildContext context) {
+    _building = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _building = false;
+    });
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -364,6 +447,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
           }
           final data = snapshot.data!;
           final theme = data.themeById(_themeId);
+          _reportStandingTheme(theme.info.id);
           _resolveAspects(theme);
           final glow = _glowFor(context, theme);
           return Scaffold(
@@ -423,18 +507,33 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'COLLECTION ARCHIVE',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: tokens.foxTextBody,
-                    letterSpacing: 1.6,
+                // Each line scales down to fit its
+                // column rather than wrapping: at the
+                // system's large text sizes the
+                // wrapped lines would grow the header
+                // until the wall overflowed its
+                // screen (contract ALB-T1-19 — the
+                // theme bar numeral's own precedent).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'COLLECTION ARCHIVE',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: tokens.foxTextBody,
+                      letterSpacing: 1.6,
+                    ),
                   ),
                 ),
-                Text(
-                  '${data.restoredCount} of ${data.totalCount} '
-                  'Prints Restored',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: tokens.ink,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${data.restoredCount} of ${data.totalCount} '
+                    'Prints Restored',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: tokens.ink,
+                    ),
                   ),
                 ),
               ],
@@ -468,10 +567,13 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            numeral,
-            style: textTheme.displaySmall?.copyWith(
-              color: tokens.foxTextLarge,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              numeral,
+              style: textTheme.displaySmall?.copyWith(
+                color: tokens.foxTextLarge,
+              ),
             ),
           ),
           const SizedBox(width: 14),
@@ -479,17 +581,27 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  theme.info.displayName,
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: tokens.ink,
+                // Scale-down instead of wrapping, as
+                // in the header (ALB-T1-19).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    theme.info.displayName,
+                    style: textTheme.headlineSmall?.copyWith(
+                      color: tokens.ink,
+                    ),
                   ),
                 ),
-                Text(
-                  '${theme.solvedCount} of ${theme.totalCount} solved'
-                  '${theme.hasMasterpiece ? ' · Includes 1 Masterpiece' : ''}',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: tokens.onSurfaceVariant,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${theme.solvedCount} of ${theme.totalCount} solved'
+                    '${theme.hasMasterpiece ? ' · Includes 1 Masterpiece' : ''}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: tokens.onSurfaceVariant,
+                    ),
                   ),
                 ),
               ],
@@ -520,7 +632,37 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
           builder: (context, _) {
             return Stack(
               key: const ValueKey('gallery-wall-grid'),
+              clipBehavior: Clip.none,
               children: [
+                // The warm glow (§2.4) is ONE layer
+                // under every painting: a tile's own
+                // shadow painted inside the tile
+                // stack spilled over its neighbours
+                // (the stack paints in order), which
+                // changed the next painting's pixels
+                // — the contract forbids the glow
+                // touching any painting (review fix).
+                for (final tile in tiles)
+                  if (_glowForCard(theme.cards[tile.index]))
+                    Positioned(
+                      left: tile.rect.left,
+                      top: tile.rect.top,
+                      width: tile.rect.width,
+                      height: tile.rect.height,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          boxShadow: [
+                            BoxShadow(
+                              color: PaperFoxTokens.of(
+                                context,
+                              ).tertiaryFox.withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              spreadRadius: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 for (final tile in tiles)
                   Positioned(
                     left: tile.rect.left,
@@ -549,6 +691,14 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
     );
   }
 
+  /// Whether [card]'s painting carries the warm
+  /// glow (§2.4): every painting the player may
+  /// open — never a locked one, never an unsolved
+  /// Masterpiece.
+  bool _glowForCard(PuzzleCardViewModel card) {
+    return !card.locked && !(card.asset.masterpiece && !card.solved);
+  }
+
   Widget _lockBanner(BuildContext context) {
     final tokens = PaperFoxTokens.of(context);
     final theme = Theme.of(context);
@@ -575,10 +725,14 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                 Icon(Icons.lock, size: 18, color: tokens.ink),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    'The Level 1 Pack unlocks all remaining prints',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: tokens.ink,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'The Level 1 Pack unlocks all remaining prints',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: tokens.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -664,12 +818,15 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                               ),
                           ],
                         ),
-                        Text(
-                          data.themes[i].info.displayName,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: data.themes[i].info.id == _themeId
-                                ? tokens.ink
-                                : tokens.onSurfaceVariant,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            data.themes[i].info.displayName,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: data.themes[i].info.id == _themeId
+                                  ? tokens.ink
+                                  : tokens.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ],
@@ -775,11 +932,6 @@ class _WallTile extends StatelessWidget {
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         final shortSide = size.shortestSide;
-        // The warm glow stands behind every
-        // painting the player may open (§2.4) —
-        // never behind a locked one, never behind
-        // an unsolved Masterpiece.
-        final showGlow = !card.locked && !_unsolvedMasterpiece;
         return Semantics(
           container: true,
           button: true,
@@ -792,37 +944,40 @@ class _WallTile extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                if (showGlow)
-                  Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        boxShadow: [
-                          BoxShadow(
-                            color: tokens.tertiaryFox.withValues(alpha: 0.35),
-                            blurRadius: 12,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: tokens.surface,
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: _masterpiece
-                            ? tokens.masterpieceGold
-                            : tokens.slotBorder,
-                        width: _masterpiece ? 2 : 1,
-                      ),
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(6),
                       child: _unsolvedMasterpiece
                           ? _masterpieceCell(context, size)
                           : _painting(context),
+                    ),
+                  ),
+                ),
+                // The frame — gold for a Masterpiece,
+                // the slot border for the rest — is
+                // drawn in the FOREGROUND, over the
+                // clipped painting: as a background
+                // border the opaque painting covered
+                // it whole, and neither the gold nor
+                // the slot line could be seen (review
+                // fix, §2.4 / T6–T9).
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: _masterpiece
+                              ? tokens.masterpieceGold
+                              : tokens.slotBorder,
+                          width: _masterpiece ? 2 : 1,
+                        ),
+                      ),
                     ),
                   ),
                 ),

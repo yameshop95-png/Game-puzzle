@@ -968,7 +968,14 @@ fi
 #     (the threshold comes from config);
 #   - no hardcoded price in lib (S3 done criteria).
 if [ "$STEP" = "S3-04" ]; then
-  ps_files="lib/services/game_config.dart lib/features/puzzle_select/puzzle_progress.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart test/services/game_config_test.dart test/features/puzzle_select/puzzle_view_model_test.dart test/features/puzzle_select/puzzle_select_test.dart test/features/app_shell/unlock_flow_test.dart test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_owned.png"
+  # ALBUM-1 (PR #212) replaced PuzzleSelectScreen
+  # with the gallery wall: puzzle_select_test.dart
+  # and its two goldens are gone (case
+  # classification in harness/ALBUM-1-test-case-
+  # classification.md); the wall cases the verdict
+  # of review round 1 (issue #2, 8120412121) pins
+  # here are ALB-T1-10/13/17.
+  ps_files="lib/services/game_config.dart lib/features/puzzle_select/puzzle_progress.dart lib/features/theme_select/theme_progress.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart test/services/game_config_test.dart test/features/puzzle_select/puzzle_view_model_test.dart test/features/app_shell/unlock_flow_test.dart test/features/gallery_wall/gallery_wall_test.dart"
   for ps_f in $ps_files; do
     if [ ! -f "$ps_f" ]; then
       echo "FAIL: $ps_f does not exist"
@@ -1009,8 +1016,24 @@ if [ "$STEP" = "S3-04" ]; then
   }
   check_ids_in "UNIT-CFG" "test/services/game_config_test.dart"
   check_ids_in "UNIT-PS" "test/features/puzzle_select/puzzle_view_model_test.dart"
-  check_ids_in "WID-PS" "test/features/puzzle_select/puzzle_select_test.dart"
-  check_ids_in "GLD-PS" "test/features/puzzle_select/puzzle_select_test.dart"
+  ps_joined=$(mktemp)
+  for ps_jf in test/features/gallery_wall/gallery_wall_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$ps_jf" >> "$ps_joined"
+  done
+  ps_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$ps_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
+  rm -f "$ps_joined"
+  for ps_alb in ALB-T1-10 ALB-T1-13 ALB-T1-17; do
+    if ! printf '%s\n' "$ps_declared" | grep -qx "$ps_alb"; then
+      echo "FAIL: $ps_alb (the ALBUM-1 replacement for the WID-PS/GLD-PS wall cases) has no test() declaration in gallery_wall_test.dart"
+      exit 1
+    fi
+  done
   check_ids_in "INT-UL" "test/features/app_shell/unlock_flow_test.dart"
   ps_modes=$(grep -rln "ModeSelectScreen(" lib/ | grep -v "lib/features/mode_select/mode_select_screen.dart" || true)
   if [ "$ps_modes" != "lib/app.dart" ]; then
@@ -1044,7 +1067,13 @@ fi
 #     masterpiece rule;
 #   - no hardcoded price in lib (S3 done criteria).
 if [ "$STEP" = "S3-04a" ]; then
-  mp_files="lib/services/asset_loader.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart content_pipeline/validate_manifest.py content_pipeline/manifest.schema.json content_pipeline/tests/test_validate_manifest.py test/services/masterpiece_asset_test.dart test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart test/features/app_shell/masterpiece_flow_test.dart test/goldens/puzzle_select_masterpiece.png"
+  # ALBUM-1 (PR #212): masterpiece_card_test.dart
+  # and the puzzle_select_masterpiece golden are
+  # gone with the card they pinned; the wall's
+  # masterpiece treatment is ALB-T1-05/06 (verdict
+  # 8120412121 item 20). WID-MP-03/04/05 (the
+  # mode-select half) stay pinned below.
+  mp_files="lib/services/asset_loader.dart lib/features/mode_select/mode_select_screen.dart lib/app.dart content_pipeline/validate_manifest.py content_pipeline/manifest.schema.json content_pipeline/tests/test_validate_manifest.py test/services/masterpiece_asset_test.dart test/features/mode_select/masterpiece_mode_select_test.dart test/features/app_shell/masterpiece_flow_test.dart test/features/gallery_wall/gallery_wall_test.dart"
   for mp_f in $mp_files; do
     if [ ! -f "$mp_f" ]; then
       echo "FAIL: $mp_f does not exist"
@@ -1084,19 +1113,33 @@ if [ "$STEP" = "S3-04a" ]; then
     rm -f "$mp_joined"
   }
   check_ids_in "UNIT-MP" "test/services/masterpiece_asset_test.dart"
-  check_ids_in "GLD-MP" "test/features/puzzle_select/masterpiece_card_test.dart"
   check_ids_in "INT-MP" "test/features/app_shell/masterpiece_flow_test.dart"
-  # WID-MP spans two files: every WID-MP ID in the
-  # contract must be declared in one of them. The
-  # declarations split across lines, so join them
-  # with the same awk pass check_ids_in uses.
-  mp_wid_ids=$(grep -oE "WID-MP-[0-9]+" "$contract" | sort -u)
-  if [ -z "$mp_wid_ids" ]; then
-    echo "FAIL: no WID-MP test IDs found in $contract"
-    exit 1
-  fi
+  # WID-MP-01/02 pinned the deleted card; their
+  # subject (the masterpiece treatment on the
+  # picking surface) is now ALB-T1-05/06 on the
+  # wall. WID-MP-03/04/05 are the mode-select
+  # half and stay pinned to their file.
+  mp_joined=$(mktemp)
+  for mp_jf in test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$mp_jf" >> "$mp_joined"
+  done
+  mp_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$mp_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
+  rm -f "$mp_joined"
+  for mp_alb in ALB-T1-05 ALB-T1-06; do
+    if ! printf '%s\n' "$mp_declared" | grep -qx "$mp_alb"; then
+      echo "FAIL: $mp_alb (the ALBUM-1 replacement for WID-MP-01/02) has no test() declaration in the gallery wall test files"
+      exit 1
+    fi
+  done
+  mp_wid_ids="WID-MP-03 WID-MP-04 WID-MP-05"
   mp_wid_joined=$(mktemp)
-  for mp_wid_file in test/features/puzzle_select/masterpiece_card_test.dart test/features/mode_select/masterpiece_mode_select_test.dart; do
+  for mp_wid_file in test/features/mode_select/masterpiece_mode_select_test.dart; do
     awk '
       {
         if (hold != "") { $0 = hold $0; hold = "" }
@@ -1107,7 +1150,7 @@ if [ "$STEP" = "S3-04a" ]; then
   done
   for mp_id in $mp_wid_ids; do
     if ! grep -qE "^[[:space:]]*(test|testWidgets)\([[:space:]]*['\"]${mp_id}([^0-9]|$)" "$mp_wid_joined"; then
-      echo "FAIL: contract test ID $mp_id has no test() declaration in the masterpiece card/mode-select test files"
+      echo "FAIL: contract test ID $mp_id has no test() declaration in the masterpiece mode-select test file"
       rm -f "$mp_wid_joined"
       exit 1
     fi
@@ -1661,7 +1704,7 @@ fi
 #   - no hardcoded price in lib (S3 done criteria, kept
 #     for S4).
 if [ "$STEP" = "S4-02" ]; then
-  pp_files="docs/privacy/privacy_policy.md docs/privacy/data_safety.md docs/privacy/ios_privacy_manifest.md lib/features/privacy/privacy_policy_screen.dart lib/features/theme_select/theme_select_screen.dart lib/app.dart assets/privacy/privacy_policy.md test/features/privacy/privacy_policy_test.dart"
+  pp_files="docs/privacy/privacy_policy.md docs/privacy/data_safety.md docs/privacy/ios_privacy_manifest.md lib/features/privacy/privacy_policy_screen.dart lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/app.dart assets/privacy/privacy_policy.md test/features/privacy/privacy_policy_test.dart"
   for pp_f in $pp_files; do
     if [ ! -f "$pp_f" ]; then
       echo "FAIL: $pp_f does not exist"
@@ -1724,10 +1767,12 @@ if [ "$STEP" = "S4-02" ]; then
     echo "FAIL: the Privacy Policy URL stands $pp_url_n times in lib/, expected exactly 1 (MENU-1 erratum to SA-PP-2/SA-PP-4)"
     exit 1
   fi
-  if grep -q "onPrivacySelected" lib/features/theme_select/theme_select_screen.dart; then
-    echo "FAIL: onPrivacySelected still stands in ThemeSelectScreen (MENU-1 erratum to SA-PP-2: the home Privacy entry point is gone)"
-    exit 1
-  fi
+  for pp_home in lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart; do
+    if grep -q "onPrivacySelected" "$pp_home"; then
+      echo "FAIL: onPrivacySelected still stands in $pp_home (MENU-1 erratum to SA-PP-2: the home Privacy entry point is gone; ALBUM-1 replaced ThemeSelectScreen with Home + the wall)"
+      exit 1
+    fi
+  done
   pp_ds="docs/privacy/data_safety.md"
   if grep -qF "MEASURED_SET_PENDING_CI" "$pp_ds"; then
     echo "FAIL: data_safety.md permission table is still unmeasured (MEASURED_SET_PENDING_CI; NO-ANALYTICS-1 section 0.4)"
@@ -2536,14 +2581,26 @@ fi
 #     files and each §5.1 golden;
 #   - no hardcoded price in lib (standing gate).
 if [ "$STEP" = "UI-4" ]; then
-  u4_files="lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/features/puzzle_select/puzzle_progress.dart test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png"
+  # ALBUM-1 (PR #212) verdict 8120412121 item 20:
+  # the Shelf is gone; Continue lives on Home.
+  # The shelf golden set and the Shelf-surface
+  # cases (UI4-T1-05/07/08/09/11/12) are retired
+  # with it (classification in
+  # harness/ALBUM-1-test-case-classification.md).
+  # What stays pinned: the Continue UNIT cases
+  # (01/02/06/10, restored in home_continue_test
+  # .dart), the adapted Home cases (03/04),
+  # UI4-T1-13 in the DAO file, the raw-colour
+  # gate, and the filter/shader ban — the ban
+  # now also covers home/ and gallery_wall/.
+  u4_files="lib/features/home/home_screen.dart lib/features/theme_select/theme_progress.dart lib/features/puzzle_select/puzzle_progress.dart test/features/home/home_continue_test.dart test/data/solved_at_dao_test.dart"
   for u4_f in $u4_files; do
     if [ ! -f "$u4_f" ]; then
       echo "FAIL: $u4_f does not exist"
       exit 1
     fi
   done
-  u4_tests="test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart"
+  u4_tests="test/features/home/home_continue_test.dart test/data/solved_at_dao_test.dart"
   skip_hits=$( { grep -nE "skip[[:space:]]*:" $u4_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
                  grep -nE "@Skip\(|markTestSkipped\(" $u4_tests || true; } )
   if [ -n "$skip_hits" ]; then
@@ -2551,17 +2608,10 @@ if [ "$STEP" = "UI-4" ]; then
     echo "$skip_hits"
     exit 1
   fi
-  for u4_id in 01 02 03 04 05 07 09 11 12; do
-    u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-$u4_id" test/features/theme_select/shelf_continue_test.dart || true)
+  for u4_id in 01 02 03 04 06 10; do
+    u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-$u4_id" test/features/home/home_continue_test.dart || true)
     if [ "$u4_n" != "1" ]; then
-      echo "FAIL: UI4-T1-$u4_id declared $u4_n times in shelf_continue_test.dart (contract UI-4 §8: exactly once, in this file)"
-      exit 1
-    fi
-  done
-  for u4_id in 06 08 10; do
-    u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-$u4_id" test/features/theme_select/shelf_continue_test.dart || true)
-    if [ "$u4_n" != "2" ]; then
-      echo "FAIL: UI4-T1-$u4_id declared $u4_n times in shelf_continue_test.dart (contract UI-4 §4: the case's two halves, in this file)"
+      echo "FAIL: UI4-T1-$u4_id declared $u4_n times in home_continue_test.dart (ALBUM-1 classification: exactly once, in this file)"
       exit 1
     fi
   done
@@ -2570,12 +2620,12 @@ if [ "$STEP" = "UI-4" ]; then
     echo "FAIL: UI4-T1-13 declared $u4_n times in solved_at_dao_test.dart (contract UI-4 §8: exactly once, in this file)"
     exit 1
   fi
-  u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-13" test/features/theme_select/shelf_continue_test.dart || true)
+  u4_n=$(grep -cE "(test|testWidgets)\('UI4-T1-13" test/features/home/home_continue_test.dart || true)
   if [ "$u4_n" != "0" ]; then
-    echo "FAIL: UI4-T1-13 also declared in shelf_continue_test.dart (contract UI-4 §4 pins it to the DAO file)"
+    echo "FAIL: UI4-T1-13 also declared in home_continue_test.dart (contract UI-4 §4 pins it to the DAO file)"
     exit 1
   fi
-  u4_others=$(grep -rlE "(test|testWidgets)\('UI4-T1-" test/ | grep -v "test/features/theme_select/shelf_continue_test.dart" | grep -v "test/data/solved_at_dao_test.dart" || true)
+  u4_others=$(grep -rlE "(test|testWidgets)\('UI4-T1-" test/ | grep -v "test/features/home/home_continue_test.dart" | grep -v "test/data/solved_at_dao_test.dart" || true)
   if [ -n "$u4_others" ]; then
     echo "FAIL: UI4-T1-* declared outside the two pinned files:"
     echo "$u4_others"
@@ -2585,11 +2635,11 @@ if [ "$STEP" = "UI-4" ]; then
     echo "FAIL: raw colour literal under lib/features/ (contract UI-1 §2 D2: tokens only)"
     exit 1
   fi
-  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/ lib/features/puzzle_select/; then
-    echo "FAIL: forbidden filter/shader under lib/features/theme_select/ or lib/features/puzzle_select/ (contract UI-4 §8, UI-3 C4 rule)"
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/ lib/features/puzzle_select/ lib/features/home/ lib/features/gallery_wall/; then
+    echo "FAIL: forbidden filter/shader under theme_select/, puzzle_select/, home/ or gallery_wall/ (contract UI-4 §8, UI-3 C4 rule, extended by ALBUM-1)"
     exit 1
   fi
-  for u4_f in test/features/theme_select/shelf_continue_test.dart test/data/solved_at_dao_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png; do
+  for u4_f in test/features/home/home_continue_test.dart test/data/solved_at_dao_test.dart; do
     if ! grep -q "$u4_f" harness/tests.lock; then
       echo "FAIL: $u4_f missing from harness/tests.lock"
       exit 1
@@ -2602,6 +2652,7 @@ if [ "$STEP" = "UI-4" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+
 # WORDS-2 branch (contract WORDS-2 §7): the final
 # Level 1 word sentences locked into the pipeline
 # (45 replaced sentences + the a1p10 Met fix + Q3
@@ -2711,14 +2762,20 @@ fi
 # call shape in completion_screen.dart). No
 # earlier check is loosened or changed.
 if [ "$STEP" = "UI-3.1" ]; then
-  u31_files="harness/contracts/UI-3.1.md lib/features/completion/completion_screen.dart lib/features/puzzle_select/puzzle_select_screen.dart lib/theme/paper_fox_tokens.dart test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart"
+  # ALBUM-1 (PR #212): masterpiece_gold_test.dart
+  # (UI31-T1-05/06/07, the gold treatment on the
+  # deleted puzzle-select card) and the two
+  # puzzle_select_masterpiece goldens are gone;
+  # the gold treatment on the wall is ALB-T1-05/06
+  # (verdict 8120412121 item 20).
+  u31_files="harness/contracts/UI-3.1.md lib/features/completion/completion_screen.dart lib/theme/paper_fox_tokens.dart test/features/completion/completion_layout_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart test/features/gallery_wall/gallery_wall_test.dart"
   for u31_f in $u31_files; do
     if [ ! -f "$u31_f" ]; then
       echo "FAIL: $u31_f does not exist"
       exit 1
     fi
   done
-  u31_tests="test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart"
+  u31_tests="test/features/completion/completion_layout_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart"
   skip_hits=$( { grep -nE "skip[[:space:]]*:" $u31_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
                  grep -nE "@Skip\(|markTestSkipped\(|skipTest\(" $u31_tests || true; } )
   if [ -n "$skip_hits" ]; then
@@ -2733,10 +2790,21 @@ if [ "$STEP" = "UI-3.1" ]; then
       exit 1
     fi
   done
-  for u31_id in 05 06 07; do
-    u31_n=$(grep -cE "(test|testWidgets)\('UI31-T1-$u31_id" test/features/puzzle_select/masterpiece_gold_test.dart || true)
-    if [ "$u31_n" != "1" ]; then
-      echo "FAIL: UI31-T1-$u31_id declared $u31_n times in masterpiece_gold_test.dart (contract UI-3.1 §4.3: exactly once, in this file)"
+  u31_joined=$(mktemp)
+  for u31_jf in test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$u31_jf" >> "$u31_joined"
+  done
+  u31_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$u31_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
+  rm -f "$u31_joined"
+  for u31_alb in ALB-T1-05 ALB-T1-06; do
+    if ! printf '%s\n' "$u31_declared" | grep -qx "$u31_alb"; then
+      echo "FAIL: $u31_alb (the ALBUM-1 replacement for UI31-T1-05/06/07) has no test() declaration in the gallery wall test files"
       exit 1
     fi
   done
@@ -2776,7 +2844,7 @@ if [ "$STEP" = "UI-3.1" ]; then
     echo "FAIL: UI31-T1-24 declared $u31_n times in completion_landscape_box_size_test.dart (contract UI-3.1 erratum-2 §4.5: exactly once, in this file)"
     exit 1
   fi
-  u31_others=$(grep -rlE "(test|testWidgets)\('UI31-T1-" test/ | grep -v "test/features/completion/completion_layout_test.dart" | grep -v "test/features/puzzle_select/masterpiece_gold_test.dart" | grep -v "test/features/completion/completion_masterpiece_test.dart" | grep -v "test/theme/paper_fox_tokens_test.dart" | grep -v "test/theme/paper_fox_tokens_dark_test.dart" | grep -v "test/features/completion/completion_landscape_test.dart" | grep -v "test/ui/completion_landscape_box_size_test.dart" || true)
+  u31_others=$(grep -rlE "(test|testWidgets)\('UI31-T1-" test/ | grep -v "test/features/completion/completion_layout_test.dart" | grep -v "test/features/completion/completion_masterpiece_test.dart" | grep -v "test/theme/paper_fox_tokens_test.dart" | grep -v "test/theme/paper_fox_tokens_dark_test.dart" | grep -v "test/features/completion/completion_landscape_test.dart" | grep -v "test/ui/completion_landscape_box_size_test.dart" || true)
   if [ -n "$u31_others" ]; then
     echo "FAIL: UI31-T1-* declared outside the seven pinned files:"
     echo "$u31_others"
@@ -2820,7 +2888,7 @@ if [ "$STEP" = "UI-3.1" ]; then
     echo "FAIL: ritual_masterpiece_max_ms missing from harness/thresholds.yaml (contract UI-3.1 §0.5)"
     exit 1
   fi
-  for u31_f in test/features/completion/completion_layout_test.dart test/features/puzzle_select/masterpiece_gold_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/theme/paper_fox_tokens_test.dart test/theme/paper_fox_tokens_dark_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart; do
+  for u31_f in test/features/completion/completion_layout_test.dart test/features/completion/completion_masterpiece_test.dart integration_test/perf_masterpiece_test.dart test/theme/paper_fox_tokens_test.dart test/theme/paper_fox_tokens_dark_test.dart test/goldens/completion_light.png test/goldens/completion_dark.png test/goldens/completion_masterpiece.png test/goldens/completion_masterpiece_dark.png test/features/completion/completion_landscape_test.dart test/goldens/completion_landscape.png test/goldens/completion_masterpiece_landscape.png test/ui/completion_landscape_box_size_test.dart; do
     if ! grep -q "$u31_f" harness/tests.lock; then
       echo "FAIL: $u31_f missing from harness/tests.lock"
       exit 1
@@ -3127,7 +3195,7 @@ fi
 #   - harness/tests.lock carries all five files;
 #   - no hardcoded price in lib (standing gate).
 if [ "$STEP" = "UI-2" ]; then
-  ui2_files="lib/theme/paper_fox_tokens.dart lib/theme/paper_fox_theme.dart lib/theme/theme_mode_store.dart lib/features/settings/settings_screen.dart lib/features/theme_select/theme_select_screen.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/app.dart lib/main.dart lib/main_fake_store.dart test/theme/paper_fox_tokens_dark_test.dart test/theme/theme_invariance_test.dart test/features/settings/settings_screen_test.dart test/app_shell/theme_mode_startup_test.dart test/theme/ui2_dark_goldens_test.dart"
+  ui2_files="lib/theme/paper_fox_tokens.dart lib/theme/paper_fox_theme.dart lib/theme/theme_mode_store.dart lib/features/settings/settings_screen.dart lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/jigsaw_play/jigsaw_board_painter.dart lib/app.dart lib/main.dart lib/main_fake_store.dart test/theme/paper_fox_tokens_dark_test.dart test/theme/theme_invariance_test.dart test/features/settings/settings_screen_test.dart test/app_shell/theme_mode_startup_test.dart test/theme/ui2_dark_goldens_test.dart"
   for ui2_f in $ui2_files; do
     if [ ! -f "$ui2_f" ]; then
       echo "FAIL: $ui2_f does not exist"
@@ -3442,7 +3510,11 @@ if [ "$STEP" = "MENU-1" ]; then
     echo "FAIL: pubspec.yaml does not carry the exact line 'url_launcher: 6.3.3' (contract MENU-1 §7.3 item 2)"
     exit 1
   fi
-  mn_ts="lib/features/theme_select/theme_select_screen.dart"
+  # ALBUM-1 (PR #212): the home surface is
+  # HomeScreen now, and the wall carries a Menu
+  # of its own; both are checked for item 3.
+  mn_ts="lib/features/home/home_screen.dart"
+  mn_wall="lib/features/gallery_wall/gallery_wall_screen.dart"
   for mn_gone in onStoreSelected onPrivacySelected onSettingsSelected Icons.settings; do
     if grep -q "$mn_gone" "$mn_ts"; then
       echo "FAIL: $mn_gone still stands in $mn_ts (contract MENU-1 §7.3 item 3)"
@@ -3455,6 +3527,14 @@ if [ "$STEP" = "MENU-1" ]; then
   fi
   if ! grep -q "'Menu'" "$mn_ts"; then
     echo "FAIL: the 'Menu' semantics label is missing from $mn_ts (contract MENU-1 §7.3 item 3)"
+    exit 1
+  fi
+  if ! grep -q "onMenuSelected" "$mn_wall"; then
+    echo "FAIL: onMenuSelected missing from $mn_wall (ALBUM-1: the wall header carries the Menu)"
+    exit 1
+  fi
+  if ! grep -q "'Menu'" "$mn_wall"; then
+    echo "FAIL: the 'Menu' semantics label is missing from $mn_wall (ALBUM-1: the wall header carries the Menu)"
     exit 1
   fi
   mn_ss="lib/features/settings/settings_screen.dart"
@@ -3583,25 +3663,56 @@ fi
 # files, both locked, stub constants present. Pixel
 # behaviour is the tests' job, not this gate's.
 if [ "$STEP" = "SHELF-VIS-1" ]; then
-  shv_fail() { echo "FAIL: $1 (contract SHELF-VIS-1)"; exit 1; }
-  shv_joined=$(mktemp)
-  cat test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart | awk '
-    { if (hold != "") { $0 = hold $0; hold = "" }
-      if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
-      print }
-    END { if (hold != "") print hold }' > "$shv_joined"
-  for shv_id in 01 02 03 04 05 06 07 08 09 10 11 12 13; do
-    shv_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SHV-T1-$shv_id" "$shv_joined" || true)
-    [ "$shv_c" = "1" ] || { rm -f "$shv_joined"; shv_fail "SHV-T1-$shv_id declared $shv_c times, expected exactly 1"; }
+  # ALBUM-1 (PR #212) verdict 8120412121 item 20:
+  # the Shelf surface is gone, so the SHV cases
+  # map onto the wall (contract ALBUM-1 §3):
+  # SHV-T1-01..07/09..12 are superseded by
+  # ALB-T1-01..07/14 on the wall; SHV-T1-08
+  # (navigation) still stands in its file;
+  # SHV-T1-13 (platform hygiene) is restored in
+  # gallery_wall_test.dart. The dim constants,
+  # the no-skip rule and the test lock stay.
+  shv_fail() { echo "FAIL: $1 (contract SHELF-VIS-1, ALBUM-1 mapping)"; exit 1; }
+  shv_nav="test/features/app_shell/shelf_vis_navigation_test.dart"
+  shv_wall="test/features/gallery_wall/gallery_wall_test.dart"
+  shv_pixel="test/features/gallery_wall/gallery_wall_pixel_test.dart"
+  for shv_f in "$shv_nav" "$shv_wall" "$shv_pixel"; do
+    [ -f "$shv_f" ] || shv_fail "$shv_f does not exist"
   done
+  shv_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SHV-T1-08" "$shv_nav" || true)
+  [ "$shv_c" = "1" ] || shv_fail "SHV-T1-08 declared $shv_c times in $shv_nav, expected exactly 1"
+  shv_c=$(grep -cE "(test|testWidgets)\([[:space:]]*'SHV-T1-13" "$shv_wall" || true)
+  [ "$shv_c" = "1" ] || shv_fail "SHV-T1-13 declared $shv_c times in $shv_wall, expected exactly 1 (restored by ALBUM-1)"
+  shv_dead=$(grep -rlE "(test|testWidgets)\([[:space:]]*'SHV-T1-(01|02|03|04|05|06|07|09|10|11|12)" test/ || true)
+  [ -z "$shv_dead" ] || shv_fail "retired SHV cases still declared: $shv_dead"
+  shv_joined=$(mktemp)
+  for shv_jf in "$shv_wall" "$shv_pixel"; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$shv_jf" >> "$shv_joined"
+  done
+  shv_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$shv_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
   rm -f "$shv_joined"
-  if grep -nE "skip:[[:space:]]*[^f[:space:]]" test/features/theme_select/shelf_vis_test.dart test/features/app_shell/shelf_vis_navigation_test.dart; then shv_fail "skip in SHV tests"; fi
-  grep -q "shelf_vis_test.dart" harness/tests.lock || shv_fail "shelf_vis_test.dart not locked"
+  for shv_alb in ALB-T1-01 ALB-T1-02 ALB-T1-03 ALB-T1-04 ALB-T1-05 ALB-T1-06 ALB-T1-07 ALB-T1-14; do
+    if ! printf '%s\n' "$shv_declared" | grep -qx "$shv_alb"; then
+      shv_fail "$shv_alb (the wall replacement for the SHV dim cases) has no test() declaration in the gallery wall test files"
+    fi
+  done
+  if grep -nE "skip:[[:space:]]*[^f[:space:]]" "$shv_nav" "$shv_wall" "$shv_pixel"; then shv_fail "skip in the SHV/wall tests"; fi
+  grep -q "gallery_wall_test.dart" harness/tests.lock || shv_fail "gallery_wall_test.dart not locked"
+  grep -q "gallery_wall_pixel_test.dart" harness/tests.lock || shv_fail "gallery_wall_pixel_test.dart not locked"
   grep -q "shelf_vis_navigation_test.dart" harness/tests.lock || shv_fail "shelf_vis_navigation_test.dart not locked"
   grep -q "shelfLockedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "dim constant missing"
+  grep -q "wallUnsolvedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "wall dim constant missing"
+  grep -q "wallLockedExtraDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "wall locked-extra dim constant missing"
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
+
 # INSET-1 branch (contract INSET-1 §7): one SafeArea
 # wrapping each body, Completion + ModeSelect. This
 # text gate only keeps the mechanism from drifting;
@@ -3653,6 +3764,84 @@ if [ "$STEP" = "INSET-1" ]; then
   for in_f in $in_tests; do
     grep -q "$in_f" harness/tests.lock || in_fail "$in_f missing from harness/tests.lock"
   done
+  echo "check_e_step: OK for $STEP"
+  exit 0
+fi
+# ALBUM-1 branch (contract ALBUM-1, PR #212):
+# Home + the gallery wall replace ThemeSelect and
+# PuzzleSelect. Checks:
+#   - the step's lib files exist;
+#   - every ALB-T1-01..19 ID is declared in one of
+#     the three pinned test files (declarations
+#     joined across wrapped lines, as elsewhere);
+#   - no skipped tests in those files;
+#   - harness/tests.lock carries all three;
+#   - no filter/shader under home/ or
+#     gallery_wall/ (the UI-3 C4 rule);
+#   - no raw colour literals under lib/features/
+#     (the UI-1 gate);
+#   - ThemeSelectScreen is referenced nowhere in
+#     lib/ (the replacement is total);
+#   - no hardcoded price in lib (standing gate).
+if [ "$STEP" = "ALBUM-1" ]; then
+  alb_files="lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/gallery_wall/wall_layout.dart"
+  for alb_f in $alb_files; do
+    if [ ! -f "$alb_f" ]; then
+      echo "FAIL: $alb_f does not exist"
+      exit 1
+    fi
+  done
+  alb_tests="test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart test/features/vintage_play/vintage_shell_test.dart"
+  skip_hits=$( { grep -nE "skip[[:space:]]*:" $alb_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
+                 grep -nE "@Skip\(|markTestSkipped\(" $alb_tests || true; } )
+  if [ -n "$skip_hits" ]; then
+    echo "FAIL: skipped tests found in the ALBUM-1 test files:"
+    echo "$skip_hits"
+    exit 1
+  fi
+  alb_joined=$(mktemp)
+  for alb_f in $alb_tests; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$alb_f" >> "$alb_joined"
+  done
+  # A declaration may carry a cluster of IDs
+  # ('ALB-T1-01/05/07 ...'): the cluster counts
+  # for each of its IDs.
+  alb_declared=$(grep -oE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$alb_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
+  for alb_n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19; do
+    if ! printf '%s\n' "$alb_declared" | grep -qx "ALB-T1-$alb_n"; then
+      echo "FAIL: ALB-T1-$alb_n has no test() declaration in the ALBUM-1 test files"
+      rm -f "$alb_joined"
+      exit 1
+    fi
+  done
+  rm -f "$alb_joined"
+  for alb_f in $alb_tests; do
+    if ! grep -q "$alb_f" harness/tests.lock; then
+      echo "FAIL: $alb_f missing from harness/tests.lock"
+      exit 1
+    fi
+  done
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/home/ lib/features/gallery_wall/; then
+    echo "FAIL: forbidden filter/shader under lib/features/home/ or lib/features/gallery_wall/ (UI-3 C4 rule)"
+    exit 1
+  fi
+  if ! features_raw_colour_gate; then
+    exit 1
+  fi
+  if grep -rn "ThemeSelectScreen" lib/; then
+    echo "FAIL: ThemeSelectScreen still referenced under lib/ (ALBUM-1: the replacement is total)"
+    exit 1
+  fi
+  if grep -rn '\$[0-9]' lib/; then
+    echo "FAIL: hardcoded price pattern found in lib/"
+    exit 1
+  fi
   echo "check_e_step: OK for $STEP"
   exit 0
 fi

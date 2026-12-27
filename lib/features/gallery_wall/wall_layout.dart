@@ -26,15 +26,20 @@ class WallTileRect {
 /// display order) into the [area] size and returns
 /// one rect per painting, in input order.
 ///
-/// Rows are formed in order; the row count is the
-/// smallest whose justified total height fits the
-/// area, so the paintings hang as large as the
-/// screen allows. When even one painting per row
-/// overflows the height (a very short window), the
-/// whole layout is scaled down uniformly and each
-/// row is centred — the paintings still all fit,
-/// never scroll (contract §4's rule for surfaces
-/// outside the named set).
+/// Rows are formed in order. Among the row counts
+/// whose justified total height fits the area, the
+/// winner is the one whose SMALLEST painting is
+/// largest — the paintings hang as large as the
+/// screen allows (review fix: the first draft took
+/// the first count that fit, which is the count
+/// with the MOST paintings per row and so the
+/// smallest paintings of all). When no count fits
+/// (a very short window), the tightest layout is
+/// scaled down uniformly — gaps scale with it, so
+/// the placed total is exactly the scaled total —
+/// and each row is centred: the paintings still
+/// all fit, never scroll (contract §4's rule for
+/// surfaces outside the named set).
 List<WallTileRect> layoutWallTiles({
   required List<double> aspects,
   required Size area,
@@ -50,27 +55,29 @@ List<WallTileRect> layoutWallTiles({
   ];
   final count = safe.length;
 
-  // Candidate row counts, fewest first: fewer rows
-  // hang the paintings larger. The first count
-  // whose justified total height fits wins; if no
-  // count fits, the tightest one is scaled down.
   List<List<int>>? bestRows;
-  var bestTotal = double.infinity;
+  var bestMinShortSide = -1.0;
+  List<List<int>>? tightestRows;
+  var tightestTotal = double.infinity;
   for (var rows = 1; rows <= count; rows++) {
     final grouped = _chunk(count, rows);
     final total = _totalHeight(grouped, safe, area.width, gapX, gapY);
-    if (total <= area.height) {
-      bestRows = grouped;
-      bestTotal = total;
-      break;
+    if (total < tightestTotal) {
+      tightestTotal = total;
+      tightestRows = grouped;
     }
-    if (total < bestTotal) {
-      bestTotal = total;
+    if (total > area.height) continue;
+    final minShort = _minShortSide(grouped, safe, area.width, gapX);
+    if (minShort > bestMinShortSide) {
+      bestMinShortSide = minShort;
       bestRows = grouped;
     }
   }
-  final grouped = bestRows!;
-  final scale = bestTotal > area.height ? area.height / bestTotal : 1.0;
+  final fitted = bestRows != null;
+  final grouped = fitted ? bestRows : tightestRows!;
+  final scale = fitted ? 1.0 : area.height / tightestTotal;
+  final effGapX = gapX * scale;
+  final effGapY = gapY * scale;
 
   final rects = <WallTileRect>[];
   var y = 0.0;
@@ -78,17 +85,39 @@ List<WallTileRect> layoutWallTiles({
     final sumAspect = row.fold<double>(0, (sum, i) => sum + safe[i]);
     final fullWidth = area.width - (row.length - 1) * gapX;
     final height = (fullWidth / sumAspect) * scale;
-    final rowWidth = fullWidth * scale + (row.length - 1) * gapX;
+    final rowWidth = fullWidth * scale + (row.length - 1) * effGapX;
     var x = scale == 1.0 ? 0.0 : (area.width - rowWidth) / 2;
     for (final i in row) {
       final width = height * safe[i];
       rects.add(WallTileRect(i, Rect.fromLTWH(x, y, width, height)));
-      x += width + gapX;
+      x += width + effGapX;
     }
-    y += height + gapY;
+    y += height + effGapY;
   }
   rects.sort((a, b) => a.index.compareTo(b.index));
   return rects;
+}
+
+/// The smallest short side any painting gets under
+/// [grouped] at [width]: a painting in a row of
+/// height h with aspect a measures h × (h·a), so
+/// its short side is h × min(1, a).
+double _minShortSide(
+  List<List<int>> grouped,
+  List<double> aspects,
+  double width,
+  double gapX,
+) {
+  var minShort = double.infinity;
+  for (final row in grouped) {
+    final sumAspect = row.fold<double>(0, (sum, i) => sum + aspects[i]);
+    final height = (width - (row.length - 1) * gapX) / sumAspect;
+    for (final i in row) {
+      final short = height * (aspects[i] < 1 ? aspects[i] : 1.0);
+      if (short < minShort) minShort = short;
+    }
+  }
+  return minShort;
 }
 
 /// Splits [count] indices into [rows] sequential

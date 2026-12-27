@@ -605,6 +605,36 @@ class _MyAppState extends State<MyApp> {
   /// onThemeChanged as the player moves rooms.
   String _wallThemeId = 'animals';
 
+  /// Whether the game now standing named its own
+  /// exit (contract ALBUM-1 §1, review fix): "Back
+  /// to themes" and "Back to Home" are different
+  /// destinations, and which one applies depends
+  /// on the button, not on the road that opened
+  /// the game — a game opened from Continue still
+  /// owes "Back to themes" the wall of its theme,
+  /// and a game opened from the wall still owes
+  /// "Back to Home" Home. The play and completion
+  /// screens report the named exit through
+  /// [_noteExitIntent] before their routes fold;
+  /// the entry's own post-route code then stands
+  /// down. An exit nobody named (a system back)
+  /// keeps the entry's default.
+  bool _exitHandled = false;
+
+  /// Applies a named exit at once (the root
+  /// surface swaps under the folding routes) and
+  /// marks it handled, so the awaiting entry does
+  /// not overwrite it with its own default.
+  void _noteExitIntent({required bool toWall, String? themeId}) {
+    _exitHandled = true;
+    if (!mounted) return;
+    setState(() {
+      _showingWall = toWall;
+      if (toWall && themeId != null) _wallThemeId = themeId;
+    });
+    _reloadRoot();
+  }
+
   /// The live root session (see [_PuzzleSelectSession]):
   /// rotated at every reload and every
   /// player-driven room change, so a guard that
@@ -761,6 +791,10 @@ class _MyAppState extends State<MyApp> {
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
       darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
       themeMode: _themeMode,
+      // The Gallery wall's RouteAware observer
+      // (contract ALBUM-1 §2.2: the light turn
+      // waits while a route covers the wall).
+      navigatorObservers: [galleryWallRouteObserver],
       // Contract UI-2 §2 D4: ONE AnnotatedRegion
       // around the whole app (an ancestor of the
       // Navigator), carrying the effective
@@ -842,6 +876,9 @@ class _MyAppState extends State<MyApp> {
                   AssetHomeProgressProvider(
                     assetLoader: loader,
                     progressDao: _dao,
+                    entitlementService: _entitlementService,
+                    entitlementId: _storeConfig.basePackEntitlementId,
+                    freeCount: _gameConfig.freePuzzlesPerTheme,
                   ),
               // MENU-1 (§2.2): the shell always wires
               // the one home entry — the hamburger at
@@ -854,6 +891,16 @@ class _MyAppState extends State<MyApp> {
               // ALBUM-1 (§1): the Collection Archive
               // line opens the Gallery wall.
               onOpenWall: () => _openWall(context, loader),
+              // The rotating painting opens through
+              // the one guard, like a wall tap, but
+              // its return lands back on Home.
+              onPaintingSelected: (asset) => _openPuzzleFromWall(
+                context,
+                loader,
+                asset,
+                _wallSession,
+                fromHomePainting: true,
+              ),
             );
           },
         ),
@@ -896,6 +943,7 @@ class _MyAppState extends State<MyApp> {
     // route is awaited.
     if (_navInFlight) return;
     _navInFlight = true;
+    _exitHandled = false;
     PuzzleAsset? found;
     try {
       final assets = await loader.load();
@@ -965,6 +1013,7 @@ class _MyAppState extends State<MyApp> {
           wakelockService: _wakelockService,
           keepScreenOn: _keepScreenOn,
           vintage: _vintageShell(context, loader),
+          onExitIntent: _noteExitIntent,
         ),
       ),
     );
@@ -973,10 +1022,16 @@ class _MyAppState extends State<MyApp> {
     // Contract ALBUM-1 §1: a game opened from
     // Home's Continue card returns to Home (its
     // "Back to Home"), reloaded so the card comes
-    // back with the fresh percent. (The Shelf-era
-    // E6 drawer return died with the Desk.)
-    _showingWall = false;
-    _reloadRoot();
+    // back with the fresh percent — UNLESS the
+    // game named its own exit ("Back to themes"
+    // on the completion surface owes the wall of
+    // the puzzle's theme), which _noteExitIntent
+    // has already applied. (The Shelf-era E6
+    // drawer return died with the Desk.)
+    if (!_exitHandled) {
+      _showingWall = false;
+      _reloadRoot();
+    }
   }
 
   /// Opens the Menu page (contract MENU-1 §2.2.3):
@@ -1211,10 +1266,12 @@ class _MyAppState extends State<MyApp> {
     BuildContext context,
     AssetLoader loader,
     PuzzleAsset asset,
-    _PuzzleSelectSession session,
-  ) async {
+    _PuzzleSelectSession session, {
+    bool fromHomePainting = false,
+  }) async {
     if (_navInFlight) return;
     _navInFlight = true;
+    _exitHandled = false;
     var accessible = false;
     var themeAssets = <PuzzleAsset>[];
     try {
@@ -1250,9 +1307,15 @@ class _MyAppState extends State<MyApp> {
       await _openStore(context);
       if (!context.mounted) return;
       // E7: back from the store, the wall still
-      // stands in the locked painting's room.
-      _showingWall = true;
-      _wallThemeId = asset.theme;
+      // stands in the locked painting's room —
+      // unless the tap came from Home's rotating
+      // painting, whose return is Home itself.
+      if (fromHomePainting) {
+        _showingWall = false;
+      } else {
+        _showingWall = true;
+        _wallThemeId = asset.theme;
+      }
       _reloadRoot();
       return;
     }
@@ -1298,6 +1361,7 @@ class _MyAppState extends State<MyApp> {
             wakelockService: _wakelockService,
             keepScreenOn: _keepScreenOn,
             vintage: _vintageShell(context, loader),
+            onExitIntent: _noteExitIntent,
           ),
           onWordsSelected: () {
             Navigator.of(context).push(
@@ -1310,6 +1374,7 @@ class _MyAppState extends State<MyApp> {
                   soundOverlayBuilder: _soundOverlaySurface,
                   wakelockService: _wakelockService,
                   keepScreenOn: _keepScreenOn,
+                  onExitIntent: _noteExitIntent,
                 ),
               ),
             );
@@ -1320,6 +1385,19 @@ class _MyAppState extends State<MyApp> {
     _navInFlight = false;
     await route;
     if (!context.mounted) return;
+    // A named exit ("Back to Home" in the game's
+    // menu, "Back to themes" on its completion
+    // surface) has already landed where it named;
+    // the entry's default below must not
+    // overwrite it (review fix).
+    if (_exitHandled) return;
+    if (fromHomePainting) {
+      // Opened from Home's rotating painting: the
+      // unnamed return is Home.
+      _showingWall = false;
+      _reloadRoot();
+      return;
+    }
     // E5: back on the wall, in this painting's
     // room, with its counts fresh.
     _showingWall = true;
@@ -1335,6 +1413,15 @@ class _MyAppState extends State<MyApp> {
     if (!widget.vintagePlay) return null;
     return _VintageShell(
       onNextPainting: (current) => _openNextPainting(context, loader, current),
+      // The vintage screen's two named exits
+      // (contract ALBUM-1 §1, review fix): each
+      // reports its destination, then the game's
+      // routes fold to the root, which already
+      // stands where the exit named.
+      onExit: (current, {required toWall}) {
+        _noteExitIntent(toWall: toWall, themeId: current.theme);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
       // The Restart box's Settings show and change the
       // shell's own values, read when the screen is
       // built (each change rebuilds the routes).
@@ -1473,6 +1560,7 @@ Future<void> _startJigsaw(
   WakelockService? wakelockService,
   bool keepScreenOn = false,
   _VintageShell? vintage,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   if (_jigsawStartInFlight) return;
   _jigsawStartInFlight = true;
@@ -1548,6 +1636,7 @@ Future<void> _startJigsaw(
           wakelockService: wakelockService,
           keepScreenOn: keepScreenOn,
           vintage: vintage,
+          onExitIntent: onExitIntent,
         ),
       ),
     );
@@ -1595,6 +1684,7 @@ Widget _playScreen(
   WakelockService? wakelockService,
   bool keepScreenOn = false,
   _VintageShell? vintage,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) {
   if (vintage != null) {
     return _vintagePlayScreen(
@@ -1639,6 +1729,7 @@ Widget _playScreen(
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
       keepScreenOn: keepScreenOn,
+      onExitIntent: onExitIntent,
     ),
   );
   Widget result = soundOverlayBuilder == null
@@ -1663,6 +1754,7 @@ Widget _playScreen(
 class _VintageShell {
   const _VintageShell({
     required this.onNextPainting,
+    required this.onExit,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.keepScreenOn,
@@ -1671,6 +1763,13 @@ class _VintageShell {
 
   /// "Next painting", with the painting just solved.
   final void Function(PuzzleAsset current) onNextPainting;
+
+  /// A named exit from the game, with the painting
+  /// being left: [toWall] is "Back to themes" (the
+  /// wall of the painting's theme), false is "Back
+  /// to Home". The shell applies the destination
+  /// and folds the routes.
+  final void Function(PuzzleAsset current, {required bool toWall}) onExit;
 
   /// The shell's theme choice and Keep screen on, as
   /// they stand now, and how to change them: the
@@ -1752,6 +1851,8 @@ Widget _vintagePlayScreen(
             playing && vintage.keepScreenOn(),
           ),
     onNextPainting: () => vintage.onNextPainting(asset),
+    onBackToThemes: () => vintage.onExit(asset, toWall: true),
+    onBackToHome: () => vintage.onExit(asset, toWall: false),
     themeMode: vintage.themeMode(),
     onThemeModeChanged: vintage.onThemeModeChanged,
     keepScreenOn: vintage.keepScreenOn(),
@@ -1934,6 +2035,7 @@ Future<void> _onPuzzleCompleted(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   try {
     await dao.markSolved(
@@ -1978,6 +2080,17 @@ Future<void> _onPuzzleCompleted(
         // sound service rides down so the chime
         // sounds at the ritual's first frame.
         soundService: soundService,
+        // Contract ALBUM-1 §1: "Back to themes"
+        // names the wall of this puzzle's theme —
+        // report it, then fold the routes (review
+        // fix: the entry's default no longer
+        // decides this exit).
+        onBackToThemes: onExitIntent == null
+            ? null
+            : () {
+                onExitIntent(toWall: true, themeId: asset.theme);
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
         onPlayAgain: () {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
@@ -1991,6 +2104,7 @@ Future<void> _onPuzzleCompleted(
                 soundOverlayBuilder: soundOverlayBuilder,
                 wakelockService: wakelockService,
                 keepScreenOn: keepScreenOn,
+                onExitIntent: onExitIntent,
               ),
             ),
           );
@@ -2013,6 +2127,7 @@ Widget _wordScreen(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) {
   WordPlayScreen screen(ValueNotifier<bool>? overlayOpen) => WordPlayScreen(
     asset: asset,
@@ -2033,6 +2148,7 @@ Widget _wordScreen(
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
       keepScreenOn: keepScreenOn,
+      onExitIntent: onExitIntent,
     ),
   );
   Widget result = soundOverlayBuilder == null
@@ -2065,6 +2181,7 @@ Future<void> _onWordCompleted(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   try {
     await dao.markSolved(
@@ -2097,6 +2214,12 @@ Future<void> _onWordCompleted(
         // sounds on the word path too, through
         // this same completion screen.
         soundService: soundService,
+        onBackToThemes: onExitIntent == null
+            ? null
+            : () {
+                onExitIntent(toWall: true, themeId: asset.theme);
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
         onPlayAgain: () {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
@@ -2108,6 +2231,7 @@ Future<void> _onWordCompleted(
                 soundOverlayBuilder: soundOverlayBuilder,
                 wakelockService: wakelockService,
                 keepScreenOn: keepScreenOn,
+                onExitIntent: onExitIntent,
               ),
             ),
           );

@@ -121,6 +121,7 @@ class VintagePlayScreen extends StatefulWidget {
     this.onSolved,
     this.onNextPainting,
     this.onBackToThemes,
+    this.onBackToHome,
     this.onPlayingChanged,
     this.themeMode,
     this.onThemeModeChanged,
@@ -221,6 +222,15 @@ class VintagePlayScreen extends StatefulWidget {
   /// "Back to themes" of the story panel, and the top
   /// bar's Back. Null pops back to the first route.
   final VoidCallback? onBackToThemes;
+
+  /// "Back to Home" of the menu box: a DIFFERENT
+  /// destination from [onBackToThemes] — the shell
+  /// lands the player on Home, not on the wall
+  /// (contract ALBUM-1 §1; the two exits were one
+  /// road in the first draft, which landed both on
+  /// whichever root surface the entry had set —
+  /// review fix). Null pops back to the first route.
+  final VoidCallback? onBackToHome;
 
   /// Tells the shell whether a game is being played:
   /// false when the last piece lands (the screen then
@@ -1670,6 +1680,20 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     }
   }
 
+  void _backToHome() {
+    // The shell wires onBackToHome when it needs
+    // the two exits told apart (ALBUM-1 item 5);
+    // a shell that wires only onBackToThemes (the
+    // #205 harness shape) keeps the old road: the
+    // one handler hears every leave.
+    final handler = widget.onBackToHome ?? widget.onBackToThemes;
+    if (handler != null) {
+      handler();
+    } else {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
   /// The width the landscape name needs at 17, kept
   /// for the last name, column height and text scale:
   /// the layout asks on every frame.
@@ -2653,7 +2677,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         label: 'Back to Home',
         onPressed: () {
           _closeMenu();
-          _backToThemes();
+          _backToHome();
         },
       ),
       _MenuRow(
