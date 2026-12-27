@@ -189,9 +189,22 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
+    // The fox mark (assets/splash/card_fox.png) decodes
+    // asynchronously; without precaching, whether it has
+    // rendered by capture time is a race and the Home /
+    // gallery-wall goldens flip between the fox and the
+    // empty disc (measured on the Linux VM: UI2-T5-04
+    // failed 2/2 verify runs against a golden captured
+    // with the fox missing, diff confined to the fox
+    // disc at (20,20)-(56,56)). Precache inside runAsync
+    // so every capture shows the real, decoded mark.
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/splash/card_fox.png'),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
     await tester.pump();
   }
 
