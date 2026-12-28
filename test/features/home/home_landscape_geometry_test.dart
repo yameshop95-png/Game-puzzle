@@ -325,4 +325,101 @@ void main() {
       expectOverlaysWholeAndSeparate(tester, '740x360 text x2.0 Continue');
     },
   );
+
+  // The geometry above runs with no system insets;
+  // a real low landscape phone hands Home a
+  // SafeArea (notch / gesture bar). With those
+  // insets simulated the side layout must still
+  // stand: nothing clipped, nothing overflowing,
+  // hero / disc / plaque / Swap whole and separate.
+  testWidgets(
+    'Home geometry on low landscape, 740x360 text x2.0, system insets '
+    'simulated: the side layout stands inside the SafeArea',
+    (tester) async {
+      final menuCalls = <int>[0];
+      tester.view.physicalSize = const Size(740, 360);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPaperFoxTheme(PaperFoxTokens.light),
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2.0),
+                padding: const EdgeInsets.only(left: 24, right: 24, bottom: 12),
+                viewPadding: const EdgeInsets.only(
+                  left: 24,
+                  right: 24,
+                  bottom: 12,
+                ),
+              ),
+              child: HomeScreen(
+                continueProvider: _FakeContinueProvider(null),
+                homeProvider: _FakeHomeProvider(_rotation),
+                onMenuSelected: () => menuCalls[0]++,
+                onContinueSelected: (_) {},
+                onOpenWall: () {},
+                onPaintingSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Weaning the Calves'), findsOneWidget);
+      expectOverlaysWholeAndSeparate(
+        tester,
+        '740x360 text x2.0 with system insets',
+      );
+      // The whole Home stands inside the safe area:
+      // the hero never reaches under the notch.
+      final hero = _heroRect(tester);
+      expect(
+        hero.left,
+        greaterThanOrEqualTo(24),
+        reason: 'the hero starts clear of the left system inset',
+      );
+      expect(
+        hero.right,
+        lessThanOrEqualTo(740 - 24),
+        reason: 'the hero ends clear of the right system inset',
+      );
+      // And the disc tap still lands on the Menu.
+      final target = tester.getRect(find.bySemanticsLabel('Menu'));
+      await tester.tapAt(target.center);
+      await tester.pumpAndSettle();
+      expect(menuCalls[0], 1);
+    },
+  );
+
+  // The Continue path on the side layout at text
+  // x1.0 (the x2.0 case above covers 200%): the
+  // hero IS the game in progress, there is no Swap,
+  // and the panel carries the true placed count.
+  testWidgets(
+    'Home on low landscape, 740x360 text x1.0, a game in progress: '
+    'the hero is that game, no Swap, the true piece count stands',
+    (tester) async {
+      const card = ContinueCardViewModel(
+        imageId: 'landmarks_1_07',
+        title: 'Niagara',
+        themeId: 'landmarks',
+        themeName: 'Landmarks',
+        gridSize: 6,
+        percent: 14,
+        placedCount: 5,
+        thumbPath: 'packs/landmarks_1_07/thumb.webp',
+        creatorName: 'Frederic Edwin Church',
+        creationYearText: '1857',
+      );
+      await pumpHome(tester, const Size(740, 360), 1.0, card: card);
+      expect(find.text('Niagara'), findsOneWidget);
+      expect(find.text('Swap painting'), findsNothing);
+      expect(find.text('5 of 36 pieces'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      expectOverlaysWholeAndSeparate(tester, '740x360 text x1.0 Continue');
+    },
+  );
 }
