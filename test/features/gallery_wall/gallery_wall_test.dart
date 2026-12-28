@@ -2460,7 +2460,8 @@ void main() {
     });
 
     test('each open stands a DIFFERENT painting first: the pool '
-        'remembers the last one (review round 2, item 19)', () async {
+        'remembers the last one SHOWN (review round 2, item 19; '
+        'the write path corrected by verdict 8151160070)', () async {
       // A fixed-sequence Random makes both loads
       // shuffle identically — without the memory
       // the second open would repeat the first
@@ -2479,6 +2480,25 @@ void main() {
       final first = await provider.loadHome();
       expect(first.paintings.length, greaterThan(1));
       final firstId = first.paintings.first.asset.id;
+      // The load ALONE remembers nothing: loadHome
+      // also runs on opens where a game in
+      // progress stands and the rotation is never
+      // seen, and the pool builder used to write
+      // the memory on every load — an unseen
+      // painting could then push the last SEEN one
+      // back to the front (verdict 8151160070).
+      expect(
+        await dao.getSetting(
+          AssetHomeProgressProvider.lastRotationPaintingSettingKey,
+        ),
+        isNull,
+        reason: 'a load that shows nothing remembers nothing',
+      );
+      // The shell notes the painting that actually
+      // STANDS (HomeScreen reports it through
+      // onRotationPaintingShown) — that note is
+      // the write.
+      await provider.noteRotationPaintingShown(firstId);
       expect(
         await dao.getSetting(
           AssetHomeProgressProvider.lastRotationPaintingSettingKey,
@@ -2530,6 +2550,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Title a1p1'), findsOneWidget);
+      // The painting standing at the open is noted
+      // as seen in its own right (verdict
+      // 8151160070: the memory is written for a
+      // painting that STANDS, reported by the
+      // screen — the pool builder no longer writes
+      // it unseen).
+      expect(notedShown, ['a1p1']);
       await tester.tap(find.text('Swap painting'));
       await tester.pumpAndSettle();
       expect(find.text('Title a1p2'), findsOneWidget);
@@ -2537,7 +2564,7 @@ void main() {
       // The painting Swapped TO is noted as the
       // last one seen (review round 3, item 5):
       // the next open must not stand it first.
-      expect(notedShown, ['a1p2']);
+      expect(notedShown, ['a1p1', 'a1p2']);
       await tester.tap(find.text('Title a1p2'));
       await tester.pump();
       expect(opened?.id, 'a1p2');

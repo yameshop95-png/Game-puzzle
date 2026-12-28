@@ -305,6 +305,52 @@ void main() {
     expect(none, isNull);
   });
 
+  test('a Masterpiece save CAN be the Continue card, with its '
+      'real placed count (verdict 8151160070, record corrected)',
+      () {
+    // The classification table once said "Continue
+    // never picks a masterpiece" stands in
+    // computeContinueCard. It does not: the
+    // masterpiece exclusion lives in
+    // computeSuggestedPrint (the removed Desk's
+    // suggestion), and UI-4 §2.1 filters the card
+    // by validity, access and recency only — the
+    // solved state never filters it. A Masterpiece
+    // with the newest save IS the card, and the
+    // card carries the save's own placed count.
+    // (No secrecy is lost: the wall opens only a
+    // SOLVED Masterpiece — an unsolved one cannot
+    // be played, so it can never hold a save; a
+    // Masterpiece on the card is a solved one
+    // being played again, already revealed.)
+    final masterpiece = PuzzleAsset(
+      id: 'animals_1_24',
+      theme: 'animals',
+      level: 1,
+      title: 'The Masterpiece',
+      textEn: 'A sentence.',
+      masterpiece: true,
+      playPath: 'packs/x/play.webp',
+      thumbPath: 'packs/animals_1_24/thumb.webp',
+      creator: 'A Painter',
+      institution: 'the_met',
+    );
+    final plain = _asset('animals_1_01', 'animals', 'Alpha');
+    final card = computeContinueCard(
+      assets: [plain, masterpiece],
+      saves: [
+        _save('animals_1_01', 3, {0: [0, 0]}, _t1),
+        _save('animals_1_24', 6, {0: [0, 0], 1: [0, 1], 2: [0, 2]}, _t3),
+      ],
+      accessibleIds: const {'animals_1_01', 'animals_1_24'},
+    );
+    expect(card, isNotNull);
+    expect(card!.imageId, 'animals_1_24');
+    expect(card.masterpiece, isTrue);
+    expect(card.placedCount, 3);
+    expect(card.gridSize, 6);
+  });
+
   testWidgets('UI4-T1-03 (adapted to Home) both edges: no valid save '
       '→ no card; one valid save → the card shows on Home', (
     tester,

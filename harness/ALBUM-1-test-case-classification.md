@@ -115,7 +115,7 @@ as ALB-T1-02/03 on the wall.
 | SHV-T1-06 constants both directions | SUPERSEDED-BY-ALB | ALB-T1-01 + ALB-T1-04 (the dim and disc constants, both directions). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-07 matrix T1–T9 × light/dark | SUPERSEDED-BY-ALB | ALB-T1-01/05/07 (pixel matrix). |
 | SHV-T1-09 semantics T1–T9 | SUPERSEDED-BY-ALB | ALB-T1-13. |
-| SHV-T1-10 Desk rules | REMOVED-WITH-SURFACE | The Desk; "Continue never picks a masterpiece" logic stands in computeContinueCard, unit-covered by UI4-T1-01/02. |
+| SHV-T1-10 Desk rules | REMOVED-WITH-SURFACE | The Desk; "Continue never picks a masterpiece" stands in computeSuggestedPrint (the Desk's suggestion), NOT in computeContinueCard — this row said the wrong function until verdict 8151160070 checked: computeContinueCard filters by validity, access and recency only (UI-4 §2.1), so a Masterpiece with the newest save IS the card, with its real placed count — pinned by the Masterpiece case in home_continue_test.dart. No secrecy is lost: the wall opens only a SOLVED Masterpiece, so an unsolved one can never hold a save. |
 | SHV-T1-11 text scale 2.0 + surfaces | SUPERSEDED-BY-ALB | ALB-T1-19. |
 | SHV-T1-12 re-lock inventory | SUPERSEDED-BY-ALB | ALB-T1-06/13 (the tile marks and semantics inventory). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-13 platform hygiene | RESTORED-AS-IS | Same ID, in gallery_wall_test.dart (verdict item 3). |
@@ -205,3 +205,34 @@ unchanged (UI2-T3-09 and MENU-T1-06 re-verified).
 | MENU-T1-05 (menu_home_test.dart) | RULE-CHANGED | Was: landscape two-column — the disc ends the left masthead column (centre in the left half). The two-column masthead died with the old Home; now: landscape 856×384 — the disc stands at the hero's top right (centre in the right half, target right inset 32), and the tap still opens the Menu page. |
 | UI2-T5-01 (ui2_dark_goldens_test.dart) | UNCHANGED | The `home_dark` shot pumps HomeScreen with no menu callback, so no disc stands in the golden; the golden file is byte-identical and was NOT regenerated. |
 | lib/features/home/home_screen.dart + lib/app.dart | CODE | The disc is a separate `Positioned(right: 20, top: 20)`; the plaque stands alone at the top-left. Doc comments in both files record the ruling and its scope. |
+
+## Home fix round — verdict 8151160070 (API Opus review of the Home rework)
+
+The review of the Duet Home rework (head `cb171b9`)
+returned CHỈNH with two CHẶN, both on the low
+landscape surfaces, plus two KHÔNG CHẶN taken in
+the same round. Measured with the real fonts
+before the fix: at 740×360 the hero stood 98dp at
+100% text (the Swap chip covered the Menu disc's
+touch target, centre included) and 30dp at 200%
+(the disc clipped to a sliver, the Swap chip off
+the hero entirely); at 856×384, 122dp and 54dp.
+The fix is a SIDE LAYOUT on low landscape (height
+under 500, wider than tall): the panel stands as
+a column beside the hero, the Archive line still
+closes the screen; portrait is untouched. After:
+hero 287/273dp at 740×360 and 311/297dp at
+856×384 (100%/200%), every overlay whole inside
+the hero, none touching another, the disc's
+right inset still 32 (MENU-T1-05 unchanged).
+
+| Case / site | Class | Note |
+| --- | --- | --- |
+| test/features/home/home_landscape_geometry_test.dart | NEW | The two CHẶN pinned as outcomes, red-first: on 740×360 and 856×384 at 100% and 200% text (real fonts loaded), with the rotation standing (Swap present) and the Menu wired — hero at least 180dp tall; the disc target, the plaque and the Swap chip each whole inside the hero; no two overlays overlapping; a tap on the disc's centre opens the Menu and does not swap; a tap on the Swap chip's centre swaps and opens no Menu. Plus the Continue variant at 740×360/200%: no Swap, disc and plaque whole and separate. All red on the pre-fix layout (hero 98/30/122/54), green after. |
+| test/features/home/home_progress_honesty_test.dart | NEW | KHÔNG CHẶN (a): the standing rotation painting is reported through onRotationPaintingShown; with a game in progress nothing is reported. KHÔNG CHẶN (b): when the Continue load throws, the rotation panel prints no piece count and no bar; when it answers empty, "0 of 9 pieces" prints. Both red before, green after. |
+| gallery_wall_test.dart — rotation-memory case (item 19) | RESTORED-ADAPTED | The write path changed, the intent did not: loadHome alone now writes NO memory (asserted null — the pool builder used to write it on every load, seen or not); the case then notes the standing painting through noteRotationPaintingShown, exactly as the shell does, and the second load still stands a different painting first with the first still in the pool. |
+| gallery_wall_test.dart — Swap case (item 21) | RESTORED-ADAPTED | notedShown now starts with the standing painting ('a1p1', reported when it stands) before the Swap's note: ['a1p1', 'a1p2']. Every other assert unchanged. |
+| home_continue_test.dart — Masterpiece card case | NEW | Pins the corrected record of SHV-T1-10 above: computeContinueCard CAN pick a Masterpiece (the newest save wins), and the card carries the save's real placedCount and the masterpiece flag. |
+| gallery_wall_real_render_test.dart — Home section 4 matrix | EXTENDED | The Home matrix now asserts GEOMETRY, not only "no exception": on all 11 surfaces at 100% and on the two low landscapes at 200% — hero at least 180dp, disc target / plaque / Swap chip whole inside the hero, no overlaps. (Before this round the matrix could not see a collapsed hero: the two 200% landscape captures were byte-identical across the disc move because the disc was clipped out of both.) |
+| lib/features/home/home_screen.dart | CODE | Side layout + `_sidePanel`; `_HomeModel.cardFailed` threaded from `_loadCard` so a failed Continue load prints no count; HomeScreen reports the standing rotation painting after the loads land; the provider's `_rotationPool` no longer writes the rotation memory. Doc corrections: the bought pool is drawn from each theme's OPENABLE paintings (Level 1 only at S3-01 — "across every level" was the draft's plan, never the fact); the Swap stands as a chip on the hero (the class doc said "in the panel"); the plaque doc no longer claims a gold hairline the code does not draw. |
+| Panel title on portrait | NOTED, NOT CHANGED | The wide panel still wraps the title to two lines with an ellipsis (the review's KHÔNG CHẶN 3): §2.5 names the mode-select screen for the always-full rule, so this is Paul's call, not a defect fixed here. In the SIDE panel the title follows the one-line fit rule like its neighbours (the column is narrow) — no ellipsis there. Kê for Paul at 1b/§0. |

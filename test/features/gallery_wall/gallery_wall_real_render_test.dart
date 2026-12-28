@@ -52,6 +52,7 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
@@ -565,6 +566,75 @@ void main() {
         Size(1280, 800),
       ];
 
+      // Geometry, not only "no exception" (verdict
+      // 8151160070): a hero collapsed to nothing
+      // overflows nothing, and the round's two
+      // 200% landscape captures were byte-identical
+      // across a disc move because the disc was
+      // clipped out of both. The hero must stand
+      // tall enough to hold its overlays, and the
+      // disc target, the plaque and the Swap chip
+      // must each stand whole inside it, none
+      // touching another — on every surface here.
+      void checkHomeGeometry(Size surface, double textScale) {
+        final where =
+            'Home at ${surface.width.toInt()}x'
+            '${surface.height.toInt()}, text x$textScale';
+        final board = tester.getRect(
+          find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is HeroBoardPainter,
+          ),
+        );
+        // The board sits 12dp inside the hero
+        // Stack on every side (10 wood + 2 gold).
+        final hero = board.inflate(12);
+        expect(
+          hero.height,
+          greaterThanOrEqualTo(180),
+          reason: '$where: the hero stands tall enough for its overlays',
+        );
+        final target = tester.getRect(find.bySemanticsLabel('Menu'));
+        final wordmark = tester.getRect(find.text('PaperFox'));
+        final sub = tester.getRect(find.text('JIGSAW PUZZLES'));
+        final plaque = Rect.fromLTRB(
+          wordmark.left - 14,
+          wordmark.top - 8,
+          wordmark.right + 14,
+          sub.bottom + 8,
+        );
+        bool inside(Rect r) =>
+            hero.contains(r.topLeft) && hero.contains(r.bottomRight);
+        expect(inside(target), isTrue, reason: '$where: disc whole');
+        expect(inside(plaque), isTrue, reason: '$where: plaque whole');
+        expect(
+          plaque.overlaps(target),
+          isFalse,
+          reason: '$where: plaque and disc do not touch',
+        );
+        // The rotation stands in this case (the
+        // unowned pool, no saves), so the Swap
+        // chip stands too.
+        final swap = tester.getRect(
+          find
+              .ancestor(
+                of: find.text('Swap painting'),
+                matching: find.byType(InkWell),
+              )
+              .first,
+        );
+        expect(inside(swap), isTrue, reason: '$where: Swap whole');
+        expect(
+          swap.overlaps(target),
+          isFalse,
+          reason: '$where: the Swap chip does not cover the Menu disc',
+        );
+        expect(
+          swap.overlaps(plaque),
+          isFalse,
+          reason: '$where: the Swap chip does not cover the plaque',
+        );
+      }
+
       Future<void> pumpHome(
         Size surface, {
         double textScale = 1,
@@ -607,6 +677,7 @@ void main() {
           find.bySemanticsLabel(RegExp(r', No\. \d+, ')),
           findsOneWidget,
         );
+        checkHomeGeometry(surface, textScale);
       }
 
       for (final surface in surfaces) {

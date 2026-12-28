@@ -28,12 +28,18 @@ class HomeData {
   /// [GameConfig.freePuzzlesPerTheme] Level-1
   /// paintings of each theme — two per theme
   /// today); once bought, the pool is TEN
-  /// paintings, two from each theme, drawn from
-  /// the theme's paintings across every level the
-  /// manifest carries. Either way the pool holds
-  /// only paintings the player can open, and never
-  /// an unsolved Masterpiece (Paul's ruling, chat
-  /// 28/12/2026 — see
+  /// paintings, two sampled from each theme —
+  /// drawn only from the paintings the player can
+  /// OPEN, which under the game's own accessibility
+  /// rule (S3-01) is Level 1 only today: later
+  /// levels are never in the accessible set yet,
+  /// so the bought pool stands Level-1 paintings
+  /// until later levels open (the round-1 draft's
+  /// "drawn from all five levels" was the plan,
+  /// never the fact — verdict 8151160070). Either
+  /// way the pool holds only paintings the player
+  /// can open, and never an unsolved Masterpiece
+  /// (Paul's ruling, chat 28/12/2026 — see
   /// [AssetHomeProgressProvider._rotationPool]).
   /// Home shows one at a time, a different one
   /// first on each open; "Swap painting" moves to
@@ -148,13 +154,15 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// 28/12/2026): unowned, the free paintings — the
   /// first [freeCount] Level-1 paintings of each
   /// theme, in catalog order; owned, two paintings
-  /// sampled from EACH theme across every level the
-  /// manifest carries (ten with five themes). BOTH
-  /// pools hold only paintings the player can
-  /// actually open (Paul, chat 28/12/2026: "Chỉ lấy
-  /// tranh đã mở được vào Home"): a painting counts
-  /// as openable under the game's own accessibility
-  /// rule (S3-01 — Level 1 free window or the owned
+  /// sampled from EACH theme's OPENABLE paintings
+  /// (ten with five themes; openable is Level 1
+  /// only at S3-01, so the sample is Level-1
+  /// paintings today). BOTH pools hold only
+  /// paintings the player can actually open (Paul,
+  /// chat 28/12/2026: "Chỉ lấy tranh đã mở được
+  /// vào Home"): a painting counts as openable
+  /// under the game's own accessibility rule
+  /// (S3-01 — Level 1 free window or the owned
   /// pack; later levels are never in the accessible
   /// set at S3-01, so a still-locked later-level
   /// painting never reaches Home), and an UNSOLVED
@@ -163,9 +171,17 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// solved (a solved Masterpiece may stand: it is
   /// already revealed). The pool is shuffled; the
   /// painting the last open stood first is then
-  /// moved off the front and remembered, so each
-  /// open really does stand a different painting
-  /// first while the pool holds more than one.
+  /// moved off the front, so each open really does
+  /// stand a different painting first while the
+  /// pool holds more than one. The pool does NOT
+  /// write the memory itself: loadHome also runs
+  /// on opens where a game in progress stands and
+  /// the rotation is never seen, and remembering
+  /// an unseen painting would let the last SEEN
+  /// one stand first again (verdict 8151160070).
+  /// The memory is written only for a painting
+  /// that actually stands, reported by HomeScreen
+  /// through [noteRotationPaintingShown].
   /// A theme short of paintings gives what it has.
   Future<List<HomePaintingView>> _rotationPool(
     List<PuzzleAsset> assets,
@@ -232,16 +248,6 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
         picked.add(picked.removeAt(0));
       }
     }
-    if (picked.isNotEmpty) {
-      try {
-        await progressDao.setSetting(
-          lastRotationPaintingSettingKey,
-          picked.first.id,
-        );
-      } catch (_) {
-        // The next open just falls back to chance.
-      }
-    }
     return [
       for (final asset in picked)
         HomePaintingView(
@@ -278,7 +284,20 @@ class _HomeModel {
   final HomeData? data;
   final bool homeFailed;
 
-  const _HomeModel({this.card, this.data, this.homeFailed = false});
+  /// The Continue load FAILED (as against: it
+  /// answered, and there is no game). The two are
+  /// not the same to the panel: with no answer,
+  /// the rotation's "0 pieces" would be a guess —
+  /// a save may exist — so the panel prints no
+  /// count at all (verdict 8151160070).
+  final bool cardFailed;
+
+  const _HomeModel({
+    this.card,
+    this.data,
+    this.homeFailed = false,
+    this.cardFailed = false,
+  });
 }
 
 /// What the hero and its panel describe: ONE
@@ -303,6 +322,20 @@ class _HeroSubject {
   final bool isContinue;
   final VoidCallback onAct;
 
+  /// Whether the piece count may be printed at
+  /// all: a rotation subject's 0 is honest only
+  /// when the Continue load ANSWERED empty. When
+  /// that load failed, the count is unknown and
+  /// the panel prints none (verdict 8151160070).
+  final bool showProgress;
+
+  /// The standing painting's asset id when the
+  /// subject is the rotation (null for a game in
+  /// progress): how Home reports the painting
+  /// that actually STANDS, so the rotation's
+  /// memory names a seen painting only.
+  final String? rotationId;
+
   const _HeroSubject({
     required this.themeName,
     required this.number,
@@ -316,6 +349,8 @@ class _HeroSubject {
     required this.totalPieces,
     required this.isContinue,
     required this.onAct,
+    this.showProgress = true,
+    this.rotationId,
   });
 }
 
@@ -356,7 +391,27 @@ String _creatorLine(String creator, String year) {
 /// with no game in progress does the rotating
 /// painting stand on the hero (the pool of
 /// [HomeData.paintings]), and only then does
-/// "Swap painting" stand in the panel.
+/// "Swap painting" stand — as a chip over the
+/// hero's own bottom-right corner, not in the
+/// panel: the panel's column beside the fox
+/// measured too narrow for the button and the
+/// Swap side by side (~380dp wanted of ~238dp
+/// at 390dp wide), so the chip moved onto the
+/// painting it changes.
+///
+/// On a LOW LANDSCAPE surface (under 500dp of
+/// height, wider than tall — the two low §4
+/// surfaces) the column cannot fund the hero:
+/// measured with the real fonts, the panel and
+/// the Archive line left the hero 98dp at
+/// 740x360 and 30dp at 200% text there, the
+/// Swap chip over the Menu disc and the disc
+/// itself clipped away (verdict 8151160070).
+/// There the panel stands as a column BESIDE
+/// the hero instead of under it, the hero takes
+/// the full remaining height, and the Archive
+/// line still closes the screen. Portrait and
+/// tall surfaces keep the draft's column.
 ///
 /// The disc's place is Paul's ruling of
 /// 28/12/2026 ("Menu sang góc phải như Duet"):
@@ -431,6 +486,26 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _modelFuture = _load();
+    // The rotation's memory names the painting
+    // last SEEN (review round 3, item 5) — and a
+    // painting is only seen when it STANDS. The
+    // pool builder used to write the memory on
+    // every load, including opens where a game in
+    // progress stood and the rotation never
+    // appeared (verdict 8151160070): now the
+    // standing painting is reported from here,
+    // once the loads land, and only when the
+    // rotation is the subject. A Swap and a tap
+    // into the painting report themselves, as
+    // they always did.
+    _modelFuture.then((model) {
+      if (!mounted) return;
+      final subject = _subject(model);
+      final id = subject?.rotationId;
+      if (subject != null && !subject.isContinue && id != null) {
+        widget.onRotationPaintingShown?.call(id);
+      }
+    });
   }
 
   Future<_HomeModel> _load() async {
@@ -443,19 +518,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final homeFuture = _loadHome();
     final card = await cardFuture;
     final home = await homeFuture;
-    return _HomeModel(card: card, data: home.data, homeFailed: home.failed);
+    return _HomeModel(
+      card: card.card,
+      data: home.data,
+      homeFailed: home.failed,
+      cardFailed: card.failed,
+    );
   }
 
-  Future<ContinueCardViewModel?> _loadCard() async {
+  /// The card and its failure flag, as named
+  /// fields (a failed load is not an empty one —
+  /// see [_HomeModel.cardFailed]).
+  Future<({ContinueCardViewModel? card, bool failed})> _loadCard() async {
     final provider = widget.continueProvider;
-    if (provider == null) return null;
+    if (provider == null) return (card: null, failed: false);
     try {
-      return await provider.loadContinueCard();
+      return (card: await provider.loadContinueCard(), failed: false);
     } catch (_) {
       // A card that cannot be read is no card:
       // Home falls back to the rotation, and the
-      // play surfaces own the save's errors.
-      return null;
+      // play surfaces own the save's errors. The
+      // failure is REMEMBERED, though: the
+      // rotation's panel must not print a piece
+      // count it cannot know (verdict 8151160070).
+      return (card: null, failed: true);
     }
   }
 
@@ -483,7 +569,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return LayoutBuilder(
               builder: (context, constraints) {
                 // Compact spacing is the short-
-                // landscape guard: under 500dp of
+                // surface guard: under 500dp of
                 // height with enlarged text the
                 // panel's full gaps overflow the
                 // screen (measured +27dp at 740x360,
@@ -499,6 +585,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 ).scale(10);
                 final compact =
                     constraints.maxHeight < 500 && textScale > 13;
+                // Low LANDSCAPE gets the side layout
+                // (the class doc tells why, verdict
+                // 8151160070): the panel as a column
+                // beside the hero, so the hero keeps
+                // the screen's full height instead of
+                // what the panel leaves behind.
+                final side =
+                    constraints.maxHeight < 500 &&
+                    constraints.maxWidth > constraints.maxHeight;
+                if (side) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (subject != null)
+                              SizedBox(
+                                width: math.min(
+                                  320,
+                                  constraints.maxWidth * 0.44,
+                                ),
+                                child: _sidePanel(context, subject),
+                              ),
+                            Expanded(
+                              child: _hero(
+                                context,
+                                model,
+                                subject,
+                                compact,
+                                side: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _archiveLine(context, model?.data, compact),
+                    ],
+                  );
+                }
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -569,11 +696,16 @@ class _HomeScreenState extends State<HomeScreen> {
       // can open (the Continue flow just said
       // so), so the standing painting's board
       // truly stands unstarted: 0 placed, honestly
-      // printed (guardrail 1).
+      // printed (guardrail 1). The one exception:
+      // when the Continue load FAILED it said
+      // nothing at all — a save may exist — so
+      // the count is not printed (showProgress).
       placedCount: 0,
       totalPieces: grid * grid,
       isContinue: false,
       onAct: () => _openPainting(view.asset),
+      showProgress: !model.cardFailed,
+      rotationId: view.asset.id,
     );
   }
 
@@ -610,8 +742,9 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     _HomeModel? model,
     _HeroSubject? subject,
-    bool compact,
-  ) {
+    bool compact, {
+    bool side = false,
+  }) {
     final tokens = PaperFoxTokens.of(context);
     final palette = VintagePalette.of(isDark: tokens.isDark);
     final data = model?.data;
@@ -621,7 +754,15 @@ class _HomeScreenState extends State<HomeScreen> {
         data != null &&
         data.paintings.length > 1;
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, compact ? 6 : 10, 12, 0),
+      // In the side layout the panel column stands
+      // to the hero's left, so the hero's own left
+      // inset shrinks to the gap between them, and
+      // the hero gains a bottom inset of its own
+      // (in the column layout the panel follows
+      // directly under it).
+      padding: side
+          ? const EdgeInsets.fromLTRB(4, 10, 12, 10)
+          : EdgeInsets.fromLTRB(12, compact ? 6 : 10, 12, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
           // The plaque may use the hero's width
@@ -798,8 +939,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// The "PaperFox / JIGSAW PUZZLES" plaque over
   /// the hero's top-left (the Duet draft's sign):
-  /// the wordmark on the vintage wood, its gold
-  /// hairline under it. The wordmark scales down
+  /// the wordmark on the vintage wood, two lines
+  /// and nothing else. The wordmark scales down
   /// to fit rather than wrapping (the WID-FS rule
   /// the old masthead lived by).
   Widget _plaque(
@@ -946,30 +1087,38 @@ class _HomeScreenState extends State<HomeScreen> {
                 // one line at every scale (the
                 // WID-FS fit rule), never a wrapped
                 // ribbon beside the fox.
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${subject.placedCount} of '
-                    '${subject.totalPieces} pieces',
-                    softWrap: false,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: tokens.onSurfaceVariant,
+                // Both stand only when the count is
+                // KNOWN (subject.showProgress): a
+                // failed Continue load leaves the
+                // rotation's number unknowable, and
+                // Home prints no number rather than
+                // a guessed 0 (verdict 8151160070).
+                if (subject.showProgress) ...[
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      '${subject.placedCount} of '
+                      '${subject.totalPieces} pieces',
+                      softWrap: false,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: tokens.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                LinearProgressIndicator(
-                  value: subject.totalPieces == 0
-                      ? 0
-                      : subject.placedCount / subject.totalPieces,
-                  minHeight: 5,
-                  backgroundColor: tokens.progressTrack,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    tokens.progressFill,
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: subject.totalPieces == 0
+                        ? 0
+                        : subject.placedCount / subject.totalPieces,
+                    minHeight: 5,
+                    backgroundColor: tokens.progressTrack,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      tokens.progressFill,
+                    ),
                   ),
-                ),
-                SizedBox(height: compact ? 4 : 12),
+                  SizedBox(height: compact ? 4 : 12),
+                ],
                 // The action button spans the info
                 // column (capped at 300dp) — the
                 // Duet draft's wide dark button.
@@ -985,30 +1134,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: SizedBox(
                       height: 52,
                       width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: tokens.snackbarSurface,
-                          foregroundColor: tokens.onSnackbar,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                        onPressed: subject.onAct,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                subject.isContinue ? 'Continue' : 'Play',
-                                softWrap: false,
-                              ),
-                              const SizedBox(width: 8),
-                              const Icon(Icons.arrow_forward, size: 18),
-                            ],
-                          ),
-                        ),
-                      ),
+                      child: _actionButton(context, subject),
                     ),
                   ),
                 ),
@@ -1025,6 +1151,166 @@ class _HomeScreenState extends State<HomeScreen> {
                 fit: BoxFit.cover,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The panel's action button (the Duet draft's
+  /// wide dark button), shared by the column panel
+  /// and the side panel: "Continue" for the game
+  /// in progress, "Play" for the rotation. Its
+  /// label scales down to fit as the last resort:
+  /// measured at 320dp, 200% text, "Continue"
+  /// alone wants ~275dp of a ~168dp column and
+  /// overflowed it.
+  Widget _actionButton(BuildContext context, _HeroSubject subject) {
+    final tokens = PaperFoxTokens.of(context);
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: tokens.snackbarSurface,
+        foregroundColor: tokens.onSnackbar,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+      onPressed: subject.onAct,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              subject.isContinue ? 'Continue' : 'Play',
+              softWrap: false,
+            ),
+            const SizedBox(width: 8),
+            const Icon(Icons.arrow_forward, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The panel on a low landscape surface (the
+  /// side layout of the class doc, verdict
+  /// 8151160070): the same facts as the column
+  /// panel — theme and "No. N", title, creator
+  /// and year, the real progress, the action
+  /// button, the sleeping fox — stood as a column
+  /// BESIDE the hero, because under the hero they
+  /// left it 98dp at 740x360 (30dp at 200% text).
+  /// The column is narrow, so every line follows
+  /// the one-line fit rule (WID-FS): the title
+  /// too shrinks to fit whole on one line here,
+  /// where the wide column panel lets it wrap to
+  /// two. The fox stands smaller, beside the
+  /// button, at the column's foot.
+  Widget _sidePanel(BuildContext context, _HeroSubject subject) {
+    final tokens = PaperFoxTokens.of(context);
+    final theme = Theme.of(context);
+    final themeLine = subject.number > 0
+        ? '${subject.themeName.toUpperCase()} · NO. ${subject.number}'
+        : subject.themeName.toUpperCase();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 8, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: subject.onAct,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    themeLine,
+                    softWrap: false,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: tokens.onSurfaceVariant,
+                      letterSpacing: 1.6,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    subject.title,
+                    softWrap: false,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: tokens.ink,
+                    ),
+                  ),
+                ),
+                if (subject.creatorLine.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      subject.creatorLine,
+                      softWrap: false,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: tokens.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (subject.showProgress) ...[
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${subject.placedCount} of '
+                '${subject.totalPieces} pieces',
+                softWrap: false,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: tokens.onSurfaceVariant,
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
+            LinearProgressIndicator(
+              value: subject.totalPieces == 0
+                  ? 0
+                  : subject.placedCount / subject.totalPieces,
+              minHeight: 5,
+              backgroundColor: tokens.progressTrack,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                tokens.progressFill,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 52,
+                  child: _actionButton(context, subject),
+                ),
+              ),
+              const SizedBox(width: 10),
+              ExcludeSemantics(
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/splash/card_fox.png',
+                    width: 56,
+                    height: 56,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
