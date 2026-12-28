@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/progress_dao.dart';
-import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
 import '../../theme/paper_fox_tokens.dart';
@@ -13,6 +12,7 @@ import '../puzzle_select/puzzle_progress.dart';
 import '../puzzle_select/puzzle_tile.dart';
 import '../theme_select/theme_progress.dart';
 import 'hero_board_painter.dart';
+import 'hero_painting_image.dart';
 
 /// The Home totals (contract ALBUM-1 §1): how
 /// many of the collection's Level-1 prints stand
@@ -21,29 +21,21 @@ class HomeData {
   final int restoredCount;
   final int totalCount;
 
-  /// The rotating painting's pool (Paul's ruling,
-  /// chat 27/12/2026, as settled with the Duet
-  /// draft): before the Level 1 Pack is bought,
-  /// the pool is the FREE paintings (the first
-  /// [GameConfig.freePuzzlesPerTheme] Level-1
-  /// paintings of each theme — two per theme
-  /// today); once bought, the pool is TEN
-  /// paintings, two sampled from each theme —
-  /// drawn only from the paintings the player can
-  /// OPEN, which under the game's own accessibility
-  /// rule (S3-01) is Level 1 only today: later
-  /// levels are never in the accessible set yet,
-  /// so the bought pool stands Level-1 paintings
-  /// until later levels open (the round-1 draft's
-  /// "drawn from all five levels" was the plan,
-  /// never the fact — verdict 8151160070). Either
-  /// way the pool holds only paintings the player
-  /// can open, and never an unsolved Masterpiece
-  /// (Paul's ruling, chat 28/12/2026 — see
+  /// The rotating paintings (Paul's ruling, chat
+  /// 29/12/2026, issue #2 comment 8166379728 item
+  /// 1 — a RULE CHANGE replacing the random pools
+  /// of 27/12/2026): two FIXED lists, dealt in
+  /// order — before the Level 1 Pack is bought,
+  /// the two trial paintings
+  /// ([homeFeaturedUnownedIds]); once bought,
+  /// exactly ten ([homeFeaturedOwnedIds]). Each
+  /// open stands the painting AFTER the one the
+  /// last open stood; "Swap painting" moves to
+  /// the next; the first open ever deals a random
+  /// start. No Masterpiece ever stands: neither
+  /// list holds one (see
   /// [AssetHomeProgressProvider._rotationPool]).
-  /// Home shows one at a time, a different one
-  /// first on each open; "Swap painting" moves to
-  /// the next.
+  /// Home shows one at a time.
   final List<HomePaintingView> paintings;
 
   const HomeData({
@@ -136,7 +128,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
     return HomeData(
       restoredCount: restored,
       totalCount: total,
-      paintings: await _rotationPool(assets, solvedIds),
+      paintings: await _rotationPool(assets),
     );
   }
 
@@ -149,43 +141,34 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   static const String lastRotationPaintingSettingKey =
       'home_rotation_last_id';
 
-  /// Builds the rotation pool of [HomeData.paintings]
-  /// (Paul's rulings, chat 27/12/2026 and
-  /// 28/12/2026): unowned, the free paintings — the
-  /// first [freeCount] Level-1 paintings of each
-  /// theme, in catalog order; owned, two paintings
-  /// sampled from EACH theme's OPENABLE paintings
-  /// (ten with five themes; openable is Level 1
-  /// only at S3-01, so the sample is Level-1
-  /// paintings today). BOTH pools hold only
-  /// paintings the player can actually open (Paul,
-  /// chat 28/12/2026: "Chỉ lấy tranh đã mở được
-  /// vào Home"): a painting counts as openable
-  /// under the game's own accessibility rule
-  /// (S3-01 — Level 1 free window or the owned
-  /// pack; later levels are never in the accessible
-  /// set at S3-01, so a still-locked later-level
-  /// painting never reaches Home), and an UNSOLVED
-  /// Masterpiece never stands on Home at all — its
-  /// picture and real name stay hidden until it is
-  /// solved (a solved Masterpiece may stand: it is
-  /// already revealed). The pool is shuffled; the
-  /// painting the last open stood first is then
-  /// moved off the front, so each open really does
-  /// stand a different painting first while the
-  /// pool holds more than one. The pool does NOT
-  /// write the memory itself: loadHome also runs
-  /// on opens where a game in progress stands and
-  /// the rotation is never seen, and remembering
-  /// an unseen painting would let the last SEEN
-  /// one stand first again (verdict 8151160070).
-  /// The memory is written only for a painting
-  /// that actually stands, reported by HomeScreen
+  /// Builds the rotation of [HomeData.paintings]
+  /// under the FIXED-LIST law (Paul's ruling, chat
+  /// 29/12/2026, issue #2 comment 8166379728 item
+  /// 1 — replacing the sampled pools of
+  /// 27/12/2026): the list is chosen by the pack
+  /// alone — [homeFeaturedUnownedIds] before the
+  /// Level 1 Pack is bought, [homeFeaturedOwnedIds]
+  /// once bought — and dealt IN THE LIST'S ORDER,
+  /// rotated so the painting AFTER the remembered
+  /// one stands first. The first open ever (no
+  /// memory, or a memory the list no longer holds)
+  /// deals a random start. Neither list holds a
+  /// Masterpiece, so none can stand — the old
+  /// pool's solved-Masterpiece branch is gone with
+  /// the pool. A listed painting missing from the
+  /// manifest is skipped (the content pipeline
+  /// owns the lists' truth; Home deals what
+  /// stands). The rotation does NOT write the
+  /// memory itself: loadHome also runs on opens
+  /// where a game in progress stands and the
+  /// rotation is never seen, and remembering an
+  /// unseen painting would let the last SEEN one
+  /// stand first again (verdict 8151160070). The
+  /// memory is written only for a painting that
+  /// actually stands, reported by HomeScreen
   /// through [noteRotationPaintingShown].
-  /// A theme short of paintings gives what it has.
   Future<List<HomePaintingView>> _rotationPool(
     List<PuzzleAsset> assets,
-    Set<String> solvedIds,
   ) async {
     final rng = random ?? math.Random();
     var owns = false;
@@ -197,40 +180,12 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
         owns = false;
       }
     }
-    bool showable(PuzzleAsset asset, Set<String> accessible) {
-      if (!accessible.contains(asset.id)) return false;
-      if (asset.masterpiece && !solvedIds.contains(asset.id)) {
-        return false;
-      }
-      return true;
-    }
-
-    final picked = <PuzzleAsset>[];
-    for (final info in themeCatalog) {
-      final themeAssets = [
-        for (final asset in assets)
-          if (asset.theme == info.id) asset,
-      ];
-      if (themeAssets.isEmpty) continue;
-      final accessible = accessiblePuzzleIds(
-        themeAssets: themeAssets,
-        ownsBasePack: owns,
-        freeCount: freeCount,
-      );
-      if (!owns) {
-        picked.addAll([
-          for (final asset in themeAssets)
-            if (showable(asset, accessible)) asset,
-        ].take(freeCount));
-      } else {
-        final eligible = [
-          for (final asset in themeAssets)
-            if (showable(asset, accessible)) asset,
-        ]..shuffle(rng);
-        picked.addAll(eligible.take(2));
-      }
-    }
-    picked.shuffle(rng);
+    final ids = owns ? homeFeaturedOwnedIds : homeFeaturedUnownedIds;
+    final byId = {for (final asset in assets) asset.id: asset};
+    final picked = [
+      for (final id in ids)
+        if (byId[id] != null) byId[id]!,
+    ];
     if (picked.length > 1) {
       String? lastId;
       try {
@@ -240,12 +195,18 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
       } catch (_) {
         lastId = null;
       }
-      if (lastId != null && picked.first.id == lastId) {
-        // The shuffle dealt the last open's painting
-        // first again: walk it to the back of the
-        // rotation — it can still be Swapped to,
-        // it just does not OPEN twice in a row.
-        picked.add(picked.removeAt(0));
+      final lastIndex = lastId == null
+          ? -1
+          : picked.indexWhere((asset) => asset.id == lastId);
+      // The next painting stands first; with no
+      // memory to follow, the first open ever
+      // deals a random start.
+      final start = lastIndex >= 0
+          ? (lastIndex + 1) % picked.length
+          : rng.nextInt(picked.length);
+      if (start > 0) {
+        picked.addAll(picked.sublist(0, start));
+        picked.removeRange(0, start);
       }
     }
     return [
@@ -316,6 +277,17 @@ class _HeroSubject {
   final String thumbPath;
   final double focalX;
   final double focalY;
+
+  /// The featured framing (item 1 of the
+  /// 29/12/2026 ruling): a rotation subject whose
+  /// painting stands in [homeFeaturedCrops] is
+  /// painted from its play.webp through that crop
+  /// box, not from the thumb at its manifest
+  /// focal. A game in progress (and any unlisted
+  /// painting) keeps the framing it has today —
+  /// [featuredCrop] is null and [playPath] unused.
+  final HomeFeaturedCrop? featuredCrop;
+  final String? playPath;
   final int gridSize;
   final int placedCount;
   final int totalPieces;
@@ -344,6 +316,8 @@ class _HeroSubject {
     required this.thumbPath,
     required this.focalX,
     required this.focalY,
+    this.featuredCrop,
+    this.playPath,
     required this.gridSize,
     required this.placedCount,
     required this.totalPieces,
@@ -691,6 +665,8 @@ class _HomeScreenState extends State<HomeScreen> {
       thumbPath: view.asset.thumbPath,
       focalX: view.asset.focalX,
       focalY: view.asset.focalY,
+      featuredCrop: homeFeaturedCrops[view.asset.id],
+      playPath: view.asset.playPath,
       gridSize: grid,
       // No game in progress anywhere the player
       // can open (the Continue flow just said
@@ -909,11 +885,17 @@ class _HomeScreenState extends State<HomeScreen> {
       fit: StackFit.expand,
       children: [
         Positioned.fill(
-          child: AdaptiveThumbImage(
-            thumbPath: subject.thumbPath,
-            focalX: subject.focalX,
-            focalY: subject.focalY,
-          ),
+          child: subject.featuredCrop != null
+              ? HeroPaintingImage(
+                  playPath: subject.playPath!,
+                  crop: subject.featuredCrop!,
+                  placeholderColor: tokens.disc,
+                )
+              : AdaptiveThumbImage(
+                  thumbPath: subject.thumbPath,
+                  focalX: subject.focalX,
+                  focalY: subject.focalY,
+                ),
         ),
         Positioned.fill(
           child: CustomPaint(

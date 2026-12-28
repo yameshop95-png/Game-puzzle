@@ -2352,36 +2352,53 @@ void main() {
       );
     }
 
-    test('the un-bought pool is the FREE paintings only: the first '
-        'freeCount Level 1 paintings of each theme', () async {
+    // The rotation's law CHANGED on 29/12/2026
+    // (issue #2 comment 8166379728, item 1): the
+    // pools are two FIXED lists now — no sampling,
+    // no free window, no solved-Masterpiece branch.
+    // The three cases below pin the new law where
+    // the old ones pinned the pools of 27/12/2026;
+    // the classification doc carries the change.
+    test('the un-bought rotation is the fixed list of two, in '
+        'the list\'s order: landmarks_1_02, landscapes_1_02', () async {
       final assets = [
-        for (final theme in ['animals', 'maps'])
-          for (var level = 1; level <= 2; level++)
-            for (var position = 1; position <= 3; position++)
-              homeAsset('${theme}_l${level}_$position', theme, level),
+        homeAsset('landmarks_1_01', 'landmarks', 1),
+        homeAsset('landmarks_1_02', 'landmarks', 1),
+        homeAsset('landscapes_1_01', 'landscapes', 1),
+        homeAsset('landscapes_1_02', 'landscapes', 1),
+        // Decoys the old law would have dealt:
+        // free paintings of other themes, a later
+        // level, a Masterpiece. None may stand.
+        homeAsset('a1p1', 'animals', 1),
+        homeAsset('a1p2', 'animals', 1),
+        homeAsset('landmarks_2_01', 'landmarks', 2),
       ];
       final (:provider, dao: _) = await homeProviderFor(
         assets,
         granted: const {},
+        random: _FixedRandom(),
+        masterpieceIds: const {'landmarks_2_01'},
       );
       final data = await provider.loadHome();
-      // Two themes x the 2 free paintings each.
-      expect(data.paintings, hasLength(4));
-      for (final view in data.paintings) {
-        expect(view.asset.level, 1);
-        // Numbered WITHIN the theme (Paul,
-        // 27/12/2026): the painting's own position
-        // in its theme and level — here 1 or 2, the
-        // free window.
-        expect(view.number, int.parse(view.asset.id.split('_').last));
-        expect(view.number, lessThanOrEqualTo(2));
-      }
+      expect(
+        data.paintings.map((view) => view.asset.id).toList(),
+        ['landmarks_1_02', 'landscapes_1_02'],
+      );
+      // Numbered WITHIN the theme (Paul,
+      // 27/12/2026): each is its theme's No. 2.
+      expect(data.paintings.map((view) => view.number).toList(), [2, 2]);
     });
 
-    test('the bought pool is ten paintings, two from each theme, '
-        'drawn only from paintings the player can OPEN '
-        "(Paul's ruling, chat 28/12/2026)", () async {
-      final many = <PuzzleAsset>[
+    test('the bought rotation is the fixed list of ten, in the '
+        'list\'s order, numbered within their themes', () async {
+      // The catalog the lists name: every theme's
+      // Level 1 filled to position 23, animals
+      // under their a1p ids.
+      String idFor(String theme, int position) =>
+          theme == 'animals'
+          ? 'a1p$position'
+          : '${theme}_1_${position.toString().padLeft(2, '0')}';
+      final assets = [
         for (final theme in [
           'animals',
           'landscapes',
@@ -2389,88 +2406,104 @@ void main() {
           'maps',
           'landmarks',
         ])
-          for (var level = 1; level <= 5; level++)
-            for (var position = 1; position <= 4; position++)
-              homeAsset('${theme}_l${level}_$position', theme, level),
+          for (var position = 1; position <= 23; position++)
+            homeAsset(idFor(theme, position), theme, 1),
       ];
       final (:provider, dao: _) = await homeProviderFor(
-        many,
+        assets,
         granted: const {'level1_pack'},
+        random: _FixedRandom(),
       );
       final data = await provider.loadHome();
-      expect(data.paintings, hasLength(10));
-      final perTheme = <String, int>{};
-      for (final view in data.paintings) {
-        perTheme[view.asset.theme] = (perTheme[view.asset.theme] ?? 0) + 1;
-        expect(view.number, int.parse(view.asset.id.split('_').last));
-        // Paul's words settle the round-1 draft's
-        // "drawn from all five levels": only
-        // paintings the player can open stand on
-        // Home. Under the game's own accessibility
-        // rule (S3-01) a later level is never in
-        // the accessible set, so every painting
-        // here is Level 1 — a still-locked
-        // later-level painting never reaches Home
-        // (review round 2, item 18).
-        expect(view.asset.level, 1,
-            reason: '${view.asset.id} is not openable');
-      }
-      expect(perTheme.values, everyElement(2));
+      expect(
+        data.paintings.map((view) => view.asset.id).toList(),
+        [
+          'landscapes_1_19',
+          'a1p5',
+          'landmarks_1_19',
+          'maps_1_21',
+          'space_1_12',
+          'landscapes_1_21',
+          'a1p13',
+          'landmarks_1_02',
+          'maps_1_16',
+          'space_1_23',
+        ],
+      );
+      expect(
+        data.paintings.map((view) => view.number).toList(),
+        [19, 5, 19, 21, 12, 21, 13, 2, 16, 23],
+      );
     });
 
-    test('an UNSOLVED Masterpiece never stands on Home; once '
-        'solved it may (review round 2, item 18)', () async {
-      // One theme whose Level 1 holds three
-      // paintings, the third its Masterpiece; the
-      // bought pool takes two per theme, so without
-      // the filter the Masterpiece would stand
-      // about two times in three.
+    test('no Masterpiece ever stands on Home — solved or not, '
+        'the fixed lists hold none (item 1: the old '
+        'solved-Masterpiece branch is gone)', () async {
+      String idFor(String theme, int position) =>
+          theme == 'animals'
+          ? 'a1p$position'
+          : '${theme}_1_${position.toString().padLeft(2, '0')}';
       final assets = [
-        for (var position = 1; position <= 3; position++)
-          homeAsset('animals_l1_$position', 'animals', 1),
+        for (final theme in [
+          'animals',
+          'landscapes',
+          'space',
+          'maps',
+          'landmarks',
+        ])
+          for (var position = 1; position <= 24; position++)
+            homeAsset(idFor(theme, position), theme, 1),
       ];
       final (:provider, :dao) = await homeProviderFor(
         assets,
         granted: const {'level1_pack'},
-        masterpieceIds: const {'animals_l1_3'},
+        random: _FixedRandom(),
+        masterpieceIds: const {
+          'a1p24',
+          'landscapes_1_24',
+          'space_1_24',
+          'maps_1_24',
+          'landmarks_1_24',
+        },
       );
-      final before = await provider.loadHome();
-      expect(
-        before.paintings.map((view) => view.asset.id),
-        isNot(contains('animals_l1_3')),
-        reason: 'the unsolved Masterpiece stays hidden',
-      );
-      expect(before.paintings, hasLength(2));
-      // Solve it: the painting is revealed, and
-      // Home may stand it like any other.
-      await dao.markSolved(
-        'animals_l1_3',
-        ProgressModes.jigsaw,
-        solvedAt: DateTime(2026, 12, 28, 9),
-      );
-      var solvedSeen = false;
-      for (var attempt = 0; attempt < 12 && !solvedSeen; attempt++) {
-        final data = await provider.loadHome();
-        solvedSeen = data.paintings.any(
-          (view) => view.asset.id == 'animals_l1_3',
+      // Solve every Masterpiece: under the old law
+      // a solved one could be dealt onto Home; the
+      // fixed lists cannot deal one at all.
+      for (final id in [
+        'a1p24',
+        'landscapes_1_24',
+        'space_1_24',
+        'maps_1_24',
+        'landmarks_1_24',
+      ]) {
+        await dao.markSolved(
+          id,
+          ProgressModes.jigsaw,
+          solvedAt: DateTime(2026, 12, 29, 9),
         );
       }
-      expect(solvedSeen, isTrue,
-          reason: 'a solved Masterpiece is an ordinary open painting');
+      final data = await provider.loadHome();
+      expect(data.paintings, hasLength(10));
+      for (final view in data.paintings) {
+        expect(view.asset.masterpiece, isFalse, reason: view.asset.id);
+      }
     });
 
-    test('each open stands a DIFFERENT painting first: the pool '
-        'remembers the last one SHOWN (review round 2, item 19; '
-        'the write path corrected by verdict 8151160070)', () async {
-      // A fixed-sequence Random makes both loads
-      // shuffle identically — without the memory
-      // the second open would repeat the first
-      // painting exactly (this case is red on the
-      // round-2 code by construction).
+    test('each open stands the NEXT painting of the fixed list: '
+        'the rotation remembers the last one SHOWN (review round '
+        '2, item 19; the write path corrected by verdict '
+        '8151160070; the list itself fixed by 8166379728 item 1)',
+        () async {
+      // The un-bought list has two paintings; with
+      // the fixed Random the first open ever deals
+      // the list's head, and every later open must
+      // stand the painting AFTER the remembered
+      // one, wrapping at the list's end.
       final assets = [
-        for (final theme in ['animals', 'maps'])
-          for (var position = 1; position <= 3; position++)
-            homeAsset('${theme}_l1_$position', theme, 1),
+        homeAsset('landmarks_1_01', 'landmarks', 1),
+        homeAsset('landmarks_1_02', 'landmarks', 1),
+        homeAsset('landscapes_1_01', 'landscapes', 1),
+        homeAsset('landscapes_1_02', 'landscapes', 1),
       ];
       final (:provider, :dao) = await homeProviderFor(
         assets,
@@ -2478,7 +2511,10 @@ void main() {
         random: _FixedRandom(),
       );
       final first = await provider.loadHome();
-      expect(first.paintings.length, greaterThan(1));
+      expect(
+        first.paintings.map((view) => view.asset.id).toList(),
+        ['landmarks_1_02', 'landscapes_1_02'],
+      );
       final firstId = first.paintings.first.asset.id;
       // The load ALONE remembers nothing: loadHome
       // also runs on opens where a game in
@@ -2508,16 +2544,16 @@ void main() {
       );
       final second = await provider.loadHome();
       expect(
-        second.paintings.first.asset.id,
-        isNot(firstId),
-        reason: 'the next open stands a different painting first',
+        second.paintings.map((view) => view.asset.id).toList(),
+        ['landscapes_1_02', 'landmarks_1_02'],
+        reason: 'the next open stands the NEXT painting first, '
+            'and the remembered one stays in the rotation behind it',
       );
-      // The repeated painting is not dropped from
-      // the rotation — it stands later in it.
-      expect(
-        second.paintings.map((view) => view.asset.id),
-        contains(firstId),
-      );
+      // And the cycle wraps: after the list's last
+      // painting, the head stands again.
+      await provider.noteRotationPaintingShown('landscapes_1_02');
+      final third = await provider.loadHome();
+      expect(third.paintings.first.asset.id, 'landmarks_1_02');
     });
 
     testWidgets('Swap painting walks the rotation, wraps back to '
