@@ -181,3 +181,27 @@ Prints Restored". Cases changed by the rework:
 | gallery_wall_test.dart — Home navigation taps (4 sites) + gallery_wall_real_render_test.dart (2 sites) | RESTORED-ADAPTED | The foot line's finder: exact "COLLECTION ARCHIVE" → the Duet line (`find.textContaining('Collection Archive')` / `' · NO. '` for the panel's upper-case theme line). The wall's own header sites keep the exact text — the wall did not change. |
 | 15 shell/flow files (menu_shell, completion_flow, masterpiece_flow, nav_guard, ramp_shell, shelf_vis_navigation, unlock_flow, word_completion_flow, sound_chime, jigsaw_play, jigsaw_restore, snap_feedback, vintage_shell, sound_hook, word_play_artwork) | RESTORED-ADAPTED | The same finder swap at every Home site (31 taps/asserts); the `scrollUntilVisible` wrappers at Home sites (5) are deleted — Home no longer scrolls. unlock_flow's solved-count pair of asserts became the one combined line "Collection Archive · 1 of 1 Prints Restored". No assertion intent changed anywhere: every site still opens the wall from Home or asserts the foot line stands. |
 | gallery_wall_real_render_test.dart — Home section 4 matrix | NEW | Home rendered from the real manifest and thumbs on all 11 section 4 surfaces plus 200% text on the two low landscape surfaces: no exception, Home stands, the foot line and the hero's semantics label stand. Light throughout (dark at 390x844 stands in the Home case above it). |
+
+## Menu disc erratum — the hero's top right (Paul's ruling, 2026-12-28)
+
+Paul ruled in chat on 28/12/2026: "Menu sang góc phải
+như Duet" — Home's hamburger disc moves from MENU-1
+§2.2's position A (beside the wordmark, at the
+masthead's end) to the hero's top RIGHT corner,
+mirroring the plaque at the top-left, as the Duet
+draft draws it. This is a RULE CHANGE for the Home
+surface only, recorded here as the erratum to
+MENU-1's Home part: the wall's header disc, the
+play shells' discs and the Menu pages' back discs
+keep the places their own contracts give them.
+The plaque's width cap keeps its exact value — the
+disc's reserved place is the same size, mirrored —
+so the 320dp/200% fit the cap was tuned for is
+unchanged (UI2-T3-09 and MENU-T1-06 re-verified).
+
+| Case / site | Class | Note |
+| --- | --- | --- |
+| MENU-T1-01 (menu_home_test.dart) | RULE-CHANGED | Was: exactly one disc at position A, right of the wordmark. Now: exactly one disc at the hero's top right — centre right of the wordmark and in the surface's right half, same band as the wordmark, 40×40; the touch target's right inset mirrors the plaque's left inset (both 32 = 12 page + 20 hero; the painted disc sits centred in its 48dp target, 4dp in from its edge). The wordmark-height part (disc must not squeeze "PaperFox" taller at 390×844) is unchanged. Red-first verified: the new geometry asserts failed on the old layout (disc centre at the left), passed after the move. |
+| MENU-T1-05 (menu_home_test.dart) | RULE-CHANGED | Was: landscape two-column — the disc ends the left masthead column (centre in the left half). The two-column masthead died with the old Home; now: landscape 856×384 — the disc stands at the hero's top right (centre in the right half, target right inset 32), and the tap still opens the Menu page. |
+| UI2-T5-01 (ui2_dark_goldens_test.dart) | UNCHANGED | The `home_dark` shot pumps HomeScreen with no menu callback, so no disc stands in the golden; the golden file is byte-identical and was NOT regenerated. |
+| lib/features/home/home_screen.dart + lib/app.dart | CODE | The disc is a separate `Positioned(right: 20, top: 20)`; the plaque stands alone at the top-left. Doc comments in both files record the ruling and its scope. |

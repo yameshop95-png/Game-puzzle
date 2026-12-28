@@ -916,9 +916,11 @@ class _MyAppState extends State<MyApp> {
                   homeProvider is AssetHomeProgressProvider
                   ? homeProvider.noteRotationPaintingShown
                   : null,
-              // MENU-1 (§2.2): the shell always wires
-              // the one home entry — the hamburger at
-              // position A opens the Menu page.
+              // MENU-1 (§2.2, as errata'd for Home by
+              // Paul's ruling of 28/12/2026): the shell
+              // always wires the one home entry — the
+              // hamburger at the hero's top-right
+              // opens the Menu page.
               onMenuSelected: () => _openMenu(context),
               // UI-4 (§2.1): one tap on the card goes
               // straight into the restored board.

@@ -339,7 +339,8 @@ String _creatorLine(String creator, String year) {
 /// [HeroBoardPainter]). The "PaperFox / JIGSAW
 /// PUZZLES" plaque overlays the hero's top-left,
 /// and the one hamburger disc of MENU-1 stands
-/// beside it. Under the hero, a panel describes
+/// at the hero's top-right, mirroring it. Under
+/// the hero, a panel describes
 /// the hero painting — theme and "No. N" (counted
 /// inside the theme, Paul's ruling of 27/12/2026),
 /// the title, the creator and year, the REAL
@@ -357,16 +358,15 @@ String _creatorLine(String creator, String year) {
 /// [HomeData.paintings]), and only then does
 /// "Swap painting" stand in the panel.
 ///
-/// ONE point of the Duet draft was NOT taken: the
-/// draft puts the menu button at the hero's top
-/// RIGHT corner, but MENU-1 §2.2 pins the
-/// hamburger disc at position A — the end of the
-/// wordmark row — and MENU-T1-01/05 hold that
-/// place on this surface. The disc therefore
-/// stands beside the plaque, at the end of the
-/// wordmark's band, until Paul rules otherwise;
-/// the point is flagged in the round's summary,
-/// not silently settled here.
+/// The disc's place is Paul's ruling of
+/// 28/12/2026 ("Menu sang góc phải như Duet"):
+/// the hero's top RIGHT corner, as the Duet
+/// draft draws it — an erratum to MENU-1
+/// §2.2's position A (the end of the wordmark
+/// row) for THIS surface only. MENU-T1-01/05
+/// were re-pinned to the new place under the
+/// same ruling; every other surface keeps the
+/// disc where its own contract puts it.
 ///
 /// The opening logo of Draft 4 stays the shell's
 /// splash gate, untouched.
@@ -602,10 +602,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// The hero: the gold-framed board taking most
-  /// of the screen, the plaque and the MENU-1
-  /// disc over its top-left, and — only while
-  /// the rotation stands — the Swap chip over
-  /// its bottom-right.
+  /// of the screen, the plaque over its top-left
+  /// and the MENU-1 disc over its top-right, and
+  /// — only while the rotation stands — the Swap
+  /// chip over its bottom-right.
   Widget _hero(
     BuildContext context,
     _HomeModel? model,
@@ -626,17 +626,20 @@ class _HomeScreenState extends State<HomeScreen> {
         builder: (context, constraints) {
           // The plaque may use the hero's width
           // minus its own insets, its own padding
-          // (28) and the disc's place beside it —
-          // never more: at 200% text on a narrow
-          // screen its FittedBox shrinks the sign,
-          // so the disc always stays on the hero
-          // (the WID-FS fit rule). The padding
-          // counts: an earlier cap without it let
-          // the plaque run 28 too wide and pushed
-          // the disc 8dp past the hero's edge at
+          // (28) and the disc's place at the
+          // top-right — never more: at 200% text
+          // on a narrow screen its FittedBox
+          // shrinks the sign, so the plaque never
+          // runs under the disc's corner (the
+          // WID-FS fit rule). The padding counts:
+          // an earlier cap without it let the
+          // plaque run 28 too wide — when the disc
+          // still stood beside the plaque that
+          // pushed it 8dp past the hero's edge at
           // 320dp, where the semantics clip cut
           // the disc's tap node to 40 wide
-          // (UI2-T3-09 caught it).
+          // (UI2-T3-09 caught it); the same cap
+          // now keeps the two corners apart.
           final plaqueMaxWidth =
               constraints.maxWidth -
               68 -
@@ -666,23 +669,19 @@ class _HomeScreenState extends State<HomeScreen> {
               Positioned(
                 left: 20,
                 top: 20,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    _plaque(context, palette, plaqueMaxWidth),
-                    if (widget.onMenuSelected != null) ...[
-                      const SizedBox(width: 10),
-                      MenuDiscButton(
-                        icon: Icons.menu,
-                        semanticsLabel: 'Menu',
-                        discKey: const ValueKey('menu-hamburger-disc'),
-                        onPressed: widget.onMenuSelected,
-                      ),
-                    ],
-                  ],
-                ),
+                child: _plaque(context, palette, plaqueMaxWidth),
               ),
+              if (widget.onMenuSelected != null)
+                Positioned(
+                  right: 20,
+                  top: 20,
+                  child: MenuDiscButton(
+                    icon: Icons.menu,
+                    semanticsLabel: 'Menu',
+                    discKey: const ValueKey('menu-hamburger-disc'),
+                    onPressed: widget.onMenuSelected,
+                  ),
+                ),
               if (showSwap)
                 Positioned(
                   right: 20,

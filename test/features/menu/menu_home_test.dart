@@ -13,6 +13,17 @@
 // back to Home itself. The wall-side return
 // (Menu over the wall keeps the room) is covered
 // by the ALBUM-1 cases.
+//
+// ERRATUM (Paul's ruling, chat 28/12/2026 —
+// "Menu sang góc phải như Duet"): the disc no
+// longer stands at MENU-1 §2.2's position A
+// (beside the wordmark, at the masthead's end).
+// On Home it stands at the hero's top RIGHT
+// corner, mirroring the plaque at the top-left,
+// as the Duet draft draws it. T1-01 and T1-05
+// are re-pinned to the new place under that
+// ruling; every other surface keeps its disc
+// where its own contract puts it.
 import 'dart:convert';
 import 'dart:io';
 
@@ -160,20 +171,31 @@ void main() {
   }
 
   testWidgets(
-    'MENU-T1-01 portrait home carries exactly one hamburger disc at position A',
+    'MENU-T1-01 portrait home carries exactly one hamburger disc at the hero top right',
     (tester) async {
       await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
 
       expect(find.bySemanticsLabel('Menu'), findsOneWidget);
       expect(find.byIcon(Icons.menu), findsOneWidget);
-      // Position A: the disc stands right of the
-      // "PaperFox" wordmark, in the masthead band.
+      // Paul's ruling of 28/12/2026 (erratum to
+      // MENU-1 §2.2 for Home): the disc stands at
+      // the hero's top RIGHT corner — right of the
+      // "PaperFox" wordmark, in its band, with its
+      // touch target's right inset mirroring the
+      // plaque's left inset (both 32 from the
+      // screen edge: 12 of page padding + 20 of
+      // hero inset, on the default 800dp surface;
+      // the painted disc itself sits centred in
+      // its 48dp target, 4dp in from its edge).
       final disc = tester.getRect(
         find.byKey(const ValueKey('menu-hamburger-disc')),
       );
+      final target = tester.getRect(find.bySemanticsLabel('Menu'));
       final wordmark = tester.getRect(find.text('PaperFox'));
       expect(disc.center.dx, greaterThan(wordmark.center.dx));
+      expect(disc.center.dx, greaterThan(800 / 2));
+      expect(800 - target.right, closeTo(wordmark.left - 14, 1.0));
       // Same masthead row as the wordmark (§2.2.2).
       expect(disc.top, lessThan(wordmark.bottom));
       expect(disc.bottom, greaterThan(wordmark.top));
@@ -244,7 +266,7 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-05 landscape two-column: the hamburger ends the left masthead column and opens the Menu',
+    'MENU-T1-05 landscape: the hamburger stands at the hero top right and opens the Menu',
     (tester) async {
       tester.view.physicalSize = const Size(856, 384);
       tester.view.devicePixelRatio = 1.0;
@@ -254,10 +276,17 @@ void main() {
 
       final hamburger = find.bySemanticsLabel('Menu');
       expect(hamburger, findsOneWidget);
-      // The masthead lives in the left column
-      // (~38% of 856 dp): the disc's centre stays
-      // in the left half of the screen.
-      expect(tester.getCenter(hamburger).dx, lessThan(856 * 0.5));
+      // Paul's ruling of 28/12/2026: at landscape
+      // the disc still stands at the hero's top
+      // right — its centre in the screen's right
+      // half, its touch target's right inset the
+      // same 32 (12 page + 20 hero) as portrait.
+      final disc = tester.getRect(
+        find.byKey(const ValueKey('menu-hamburger-disc')),
+      );
+      final target = tester.getRect(find.bySemanticsLabel('Menu'));
+      expect(disc.center.dx, greaterThan(856 * 0.5));
+      expect(856 - target.right, closeTo(32, 1.0));
 
       await tester.tap(hamburger);
       await _pumpReal(tester);
