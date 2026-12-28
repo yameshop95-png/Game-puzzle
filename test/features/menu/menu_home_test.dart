@@ -193,9 +193,17 @@ void main() {
       );
       final target = tester.getRect(find.bySemanticsLabel('Menu'));
       final wordmark = tester.getRect(find.text('PaperFox'));
+      // The plaque's own box (its key since item 6
+      // of 8166379728 centred the wordmark on its
+      // ink — the wordmark's left edge no longer
+      // marks the sign's edge; the invariant is
+      // the SIGN's inset, measured on the sign).
+      final plaque = tester.getRect(
+        find.byKey(const ValueKey('home-plaque')),
+      );
       expect(disc.center.dx, greaterThan(wordmark.center.dx));
       expect(disc.center.dx, greaterThan(800 / 2));
-      expect(800 - target.right, closeTo(wordmark.left - 14, 1.0));
+      expect(800 - target.right, closeTo(plaque.left, 1.0));
       // Same masthead row as the wordmark (§2.2.2).
       expect(disc.top, lessThan(wordmark.bottom));
       expect(disc.bottom, greaterThan(wordmark.top));
@@ -277,16 +285,35 @@ void main() {
       final hamburger = find.bySemanticsLabel('Menu');
       expect(hamburger, findsOneWidget);
       // Paul's ruling of 28/12/2026: at landscape
-      // the disc still stands at the hero's top
-      // right — its centre in the screen's right
-      // half, its touch target's right inset the
-      // same 32 (12 page + 20 hero) as portrait.
+      // the disc stands at the hero's top right.
+      // RE-PINNED by item 3 of 8166379728 (chat
+      // 29/12/2026): the side layout turned
+      // around — the painting stands on the LEFT
+      // and the panel on the right — so the hero
+      // no longer reaches the screen's right
+      // edge, and the disc's place is measured
+      // against the HERO: its centre in the
+      // hero's right half, its touch target 20dp
+      // inside the hero's right edge, as it
+      // stands in portrait.
+      // The hero's frame (its key): the board
+      // painter only stands when a painting does,
+      // and the shell may stand the empty mat.
+      final hero = tester.getRect(
+        find.byKey(const ValueKey('home-hero-frame')),
+      );
       final disc = tester.getRect(
         find.byKey(const ValueKey('menu-hamburger-disc')),
       );
       final target = tester.getRect(find.bySemanticsLabel('Menu'));
-      expect(disc.center.dx, greaterThan(856 * 0.5));
-      expect(856 - target.right, closeTo(32, 1.0));
+      expect(disc.center.dx, greaterThan(hero.center.dx));
+      expect(hero.right - target.right, closeTo(20, 1.0));
+      // And the painting really stands on the
+      // left: the hero's left edge is the page's
+      // left inset, the panel's column right of
+      // it (the button's right edge past the
+      // hero's right edge).
+      expect(hero.left, closeTo(12, 1.0));
 
       await tester.tap(hamburger);
       await _pumpReal(tester);

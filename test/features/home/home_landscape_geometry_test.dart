@@ -138,6 +138,13 @@ void main() {
       'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
       'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
     ]);
+    // The plaque's wordmark is Berkshire Swash
+    // since item 6 of 8166379728; without the real
+    // face loaded, the fallback font's ascent
+    // moves the measured wordmark off the sign.
+    await _loadFamily('Berkshire Swash', const [
+      'assets/fonts/BerkshireSwash-Regular.ttf',
+    ]);
   });
 
   /// Pumps Home and returns the Menu-call counter

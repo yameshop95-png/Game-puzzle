@@ -102,10 +102,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// onRotationPaintingShown callback to this.
   Future<void> noteRotationPaintingShown(String paintingId) async {
     try {
-      await progressDao.setSetting(
-        lastRotationPaintingSettingKey,
-        paintingId,
-      );
+      await progressDao.setSetting(lastRotationPaintingSettingKey, paintingId);
     } catch (_) {
       // The next open just falls back to chance.
     }
@@ -138,8 +135,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// (Paul's "another on each open"; review round
   /// 2, item 19 — a bare shuffle repeats the last
   /// painting about one time in ten).
-  static const String lastRotationPaintingSettingKey =
-      'home_rotation_last_id';
+  static const String lastRotationPaintingSettingKey = 'home_rotation_last_id';
 
   /// Builds the rotation of [HomeData.paintings]
   /// under the FIXED-LIST law (Paul's ruling, chat
@@ -167,9 +163,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// memory is written only for a painting that
   /// actually stands, reported by HomeScreen
   /// through [noteRotationPaintingShown].
-  Future<List<HomePaintingView>> _rotationPool(
-    List<PuzzleAsset> assets,
-  ) async {
+  Future<List<HomePaintingView>> _rotationPool(List<PuzzleAsset> assets) async {
     final rng = random ?? math.Random();
     var owns = false;
     final service = entitlementService;
@@ -189,9 +183,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
     if (picked.length > 1) {
       String? lastId;
       try {
-        lastId = await progressDao.getSetting(
-          lastRotationPaintingSettingKey,
-        );
+        lastId = await progressDao.getSetting(lastRotationPaintingSettingKey);
       } catch (_) {
         lastId = null;
       }
@@ -447,6 +439,89 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// The panel's painting title, which ALWAYS
+/// stands whole (Paul's ruling, chat 29/12/2026,
+/// item 2 of 8166379728): no ellipsis, no cut
+/// line. It wraps, and its size steps DOWN until
+/// the whole title fits the line budget — never
+/// below 17dp AS SEEN (the floor counts the
+/// rendered size, text scaling included). When
+/// even the floor cannot fit the budget, the
+/// title takes the lines it needs and the panel
+/// grows to hold them (the hero above gives up
+/// the height). This closes the 1b point "the
+/// portrait panel's title is cut with …".
+class _FittingTitle extends StatelessWidget {
+  const _FittingTitle({
+    required this.text,
+    required this.style,
+    required this.maxLines,
+    this.maxHeight,
+  });
+
+  final String text;
+  final TextStyle style;
+
+  /// The lines the title may use before the
+  /// panel must grow: two in the wide column
+  /// panel. Null when [maxHeight] governs.
+  final int? maxLines;
+
+  /// The height the title may use, when the
+  /// panel CANNOT grow (the side column stands
+  /// in a fixed-height row): the largest size
+  /// whose wrapped height fits the budget wins —
+  /// a long title at a big size on three lines
+  /// is taller than the same title stepped down,
+  /// and the column has no height to give.
+  final double? maxHeight;
+
+  /// The smallest size the title may stand at,
+  /// as seen on the glass.
+  static const double minVisibleSize = 17;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final scale = scaler.scale(1);
+    final base = style.fontSize ?? 22;
+    final floor = minVisibleSize / scale;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var size = base;
+        var fits = false;
+        while (true) {
+          final painter = TextPainter(
+            text: TextSpan(
+              text: text,
+              style: style.copyWith(fontSize: size),
+            ),
+            textScaler: scaler,
+            textDirection: Directionality.of(context),
+            maxLines: maxLines,
+          )..layout(maxWidth: constraints.maxWidth);
+          final exceeded = maxHeight != null
+              ? painter.height > maxHeight! + 0.5
+              : painter.didExceedMaxLines;
+          painter.dispose();
+          if (!exceeded) {
+            fits = true;
+            break;
+          }
+          if (size <= floor) break;
+          size = math.max(floor, size - 0.5);
+        }
+        return Text(
+          text,
+          style: style.copyWith(fontSize: size),
+          softWrap: true,
+          maxLines: fits ? maxLines : null,
+        );
+      },
+    );
+  }
+}
+
 class _HomeScreenState extends State<HomeScreen> {
   late Future<_HomeModel> _modelFuture;
 
@@ -554,11 +629,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 // there — and only there; every
                 // portrait surface keeps the draft's
                 // spacing.
-                final textScale = MediaQuery.textScalerOf(
-                  context,
-                ).scale(10);
-                final compact =
-                    constraints.maxHeight < 500 && textScale > 13;
+                final textScale = MediaQuery.textScalerOf(context).scale(10);
+                final compact = constraints.maxHeight < 500 && textScale > 13;
                 // Low LANDSCAPE gets the side layout
                 // (the class doc tells why, verdict
                 // 8151160070): the panel as a column
@@ -576,14 +648,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (subject != null)
-                              SizedBox(
-                                width: math.min(
-                                  320,
-                                  constraints.maxWidth * 0.44,
-                                ),
-                                child: _sidePanel(context, subject),
-                              ),
+                            // The painting stands on
+                            // the LEFT, the words and
+                            // the fox on the RIGHT
+                            // (Paul's ruling, chat
+                            // 29/12/2026, item 3 of
+                            // 8166379728 — the draft's
+                            // landscape-tablet sketch;
+                            // the first side layout
+                            // stood them the other way
+                            // and is turned around).
                             Expanded(
                               child: _hero(
                                 context,
@@ -593,6 +667,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                 side: true,
                               ),
                             ),
+                            if (subject != null)
+                              SizedBox(
+                                width: math.min(
+                                  320,
+                                  constraints.maxWidth * 0.44,
+                                ),
+                                child: _sidePanel(context, subject),
+                              ),
                           ],
                         ),
                       ),
@@ -603,9 +685,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: _hero(context, model, subject, compact),
-                    ),
+                    Expanded(child: _hero(context, model, subject, compact)),
                     if (subject != null)
                       _panel(context, model!, subject, compact),
                     _archiveLine(context, model?.data, compact),
@@ -731,13 +811,14 @@ class _HomeScreenState extends State<HomeScreen> {
         data.paintings.length > 1;
     return Padding(
       // In the side layout the panel column stands
-      // to the hero's left, so the hero's own left
-      // inset shrinks to the gap between them, and
-      // the hero gains a bottom inset of its own
-      // (in the column layout the panel follows
-      // directly under it).
+      // to the hero's RIGHT (item 3 of 8166379728),
+      // so the hero's own right inset shrinks to
+      // the gap between them, and the hero gains a
+      // bottom inset of its own (in the column
+      // layout the panel follows directly under
+      // it).
       padding: side
-          ? const EdgeInsets.fromLTRB(4, 10, 12, 10)
+          ? const EdgeInsets.fromLTRB(12, 10, 4, 10)
           : EdgeInsets.fromLTRB(12, compact ? 6 : 10, 12, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -765,6 +846,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Positioned.fill(
                 child: Container(
+                  key: const ValueKey('home-hero-frame'),
                   decoration: BoxDecoration(
                     color: palette.wood,
                     borderRadius: BorderRadius.circular(10),
@@ -816,12 +898,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           borderRadius: BorderRadius.circular(18),
                           onTap: () => _swap(data),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              12,
-                              14,
-                              14,
-                              14,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -834,12 +911,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 Text(
                                   'Swap painting',
                                   softWrap: false,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelLarge
-                                      ?.copyWith(
-                                        color: tokens.onSnackbar,
-                                      ),
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(color: tokens.onSnackbar),
                                 ),
                               ],
                             ),
@@ -911,9 +984,7 @@ class _HomeScreenState extends State<HomeScreen> {
           button: true,
           label: label,
           onTap: subject.onAct,
-          child: ExcludeSemantics(
-            child: InkWell(onTap: subject.onAct),
-          ),
+          child: ExcludeSemantics(child: InkWell(onTap: subject.onAct)),
         ),
       ],
     );
@@ -974,68 +1045,81 @@ class _HomeScreenState extends State<HomeScreen> {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.topLeft,
-        child: Container(
-          width: plaqueWidth,
-          height: plaqueHeight,
-          color: palette.wood,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: Baseline(
-                  baseline: 31.9,
-                  baselineType: TextBaseline.alphabetic,
-                  // The Baseline shrink-wraps its
-                  // child's width, so the line is
-                  // given the plaque's full width
-                  // explicitly — only then does the
-                  // centred text centre on the sign.
-                  child: SizedBox(
-                    width: plaqueWidth,
-                    child: Text(
-                      'PaperFox',
-                      textAlign: TextAlign.center,
-                      softWrap: false,
-                      style: TextStyle(
-                        fontFamily: 'Berkshire Swash',
-                        fontWeight: FontWeight.w400,
-                        fontSize: plaqueWordmarkSize,
-                        color: tokens.onSnackbar,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: Baseline(
-                  baseline: 48.6,
-                  baselineType: TextBaseline.alphabetic,
-                  child: SizedBox(
-                    width: plaqueWidth,
-                    child: Transform.translate(
-                      offset: const Offset(-subSpacing / 2, 0),
+        // The sign is a fixed graphic, not reading
+        // text: its lettering stands at the
+        // comment's absolute dp sizes at every
+        // system text scale (at 200% text the
+        // unshielded letters doubled and burst
+        // out of the 156x60 sign — the landscape
+        // geometry cases caught it).
+        child: MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.noScaling),
+          child: Container(
+            key: const ValueKey('home-plaque'),
+            width: plaqueWidth,
+            height: plaqueHeight,
+            color: palette.wood,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Baseline(
+                    baseline: 31.9,
+                    baselineType: TextBaseline.alphabetic,
+                    // The Baseline shrink-wraps its
+                    // child's width, so the line is
+                    // given the plaque's full width
+                    // explicitly — only then does the
+                    // centred text centre on the sign.
+                    child: SizedBox(
+                      width: plaqueWidth,
                       child: Text(
-                        'JIGSAW PUZZLES',
+                        'PaperFox',
                         textAlign: TextAlign.center,
                         softWrap: false,
                         style: TextStyle(
-                          fontFamily: 'Atkinson Hyperlegible',
-                          fontWeight: FontWeight.w700,
-                          fontSize: plaqueSubSize,
-                          letterSpacing: subSpacing,
+                          fontFamily: 'Berkshire Swash',
+                          fontWeight: FontWeight.w400,
+                          fontSize: plaqueWordmarkSize,
                           color: tokens.onSnackbar,
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: Baseline(
+                    baseline: 48.6,
+                    baselineType: TextBaseline.alphabetic,
+                    child: SizedBox(
+                      width: plaqueWidth,
+                      child: Transform.translate(
+                        offset: const Offset(-subSpacing / 2, 0),
+                        child: Text(
+                          'JIGSAW PUZZLES',
+                          textAlign: TextAlign.center,
+                          softWrap: false,
+                          style: TextStyle(
+                            fontFamily: 'Atkinson Hyperlegible',
+                            fontWeight: FontWeight.w700,
+                            fontSize: plaqueSubSize,
+                            letterSpacing: subSpacing,
+                            color: tokens.onSnackbar,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1098,13 +1182,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       SizedBox(height: compact ? 0 : 4),
-                      Text(
-                        subject.title,
-                        style: theme.textTheme.titleLarge?.copyWith(
+                      // The title always stands
+                      // whole (item 2 of
+                      // 8166379728): it wraps and
+                      // steps down to 17 as seen
+                      // before the panel grows —
+                      // never an ellipsis.
+                      _FittingTitle(
+                        text: subject.title,
+                        style: theme.textTheme.titleLarge!.copyWith(
                           color: tokens.ink,
                         ),
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       if (subject.creatorLine.isNotEmpty) ...[
                         const SizedBox(height: 2),
@@ -1231,9 +1320,7 @@ class _HomeScreenState extends State<HomeScreen> {
       style: ElevatedButton.styleFrom(
         backgroundColor: tokens.snackbarSurface,
         foregroundColor: tokens.onSnackbar,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
       onPressed: subject.onAct,
       child: FittedBox(
@@ -1241,10 +1328,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              subject.isContinue ? 'Continue' : 'Play',
-              softWrap: false,
-            ),
+            Text(subject.isContinue ? 'Continue' : 'Play', softWrap: false),
             const SizedBox(width: 8),
             const Icon(Icons.arrow_forward, size: 18),
           ],
@@ -1259,121 +1343,182 @@ class _HomeScreenState extends State<HomeScreen> {
   /// panel — theme and "No. N", title, creator
   /// and year, the real progress, the action
   /// button, the sleeping fox — stood as a column
-  /// BESIDE the hero, because under the hero they
+  /// BESIDE the hero — on its RIGHT since item 3
+  /// of 8166379728 — because under the hero they
   /// left it 98dp at 740x360 (30dp at 200% text).
-  /// The column is narrow, so every line follows
-  /// the one-line fit rule (WID-FS): the title
-  /// too shrinks to fit whole on one line here,
-  /// where the wide column panel lets it wrap to
-  /// two. The fox stands smaller, beside the
-  /// button, at the column's foot.
+  /// The column is narrow, so the short lines
+  /// follow the one-line fit rule (WID-FS); the
+  /// title instead wraps and steps down to 17 as
+  /// seen (item 2 of 8166379728 — _FittingTitle).
+  /// The fox stands smaller, beside the button,
+  /// at the column's foot.
   Widget _sidePanel(BuildContext context, _HeroSubject subject) {
     final tokens = PaperFoxTokens.of(context);
     final theme = Theme.of(context);
     final themeLine = subject.number > 0
         ? '${subject.themeName.toUpperCase()} · NO. ${subject.number}'
         : subject.themeName.toUpperCase();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 8, 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: subject.onAct,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The title's height budget (item 2 of
+        // 8166379728 in a column that cannot
+        // grow): the column's height minus
+        // everything else that must stand in it,
+        // the short lines measured at their
+        // natural height (their FittedBox only
+        // ever shrinks them, so the natural
+        // height is the safe bound).
+        final scaler = MediaQuery.textScalerOf(context);
+        final innerWidth = constraints.maxWidth - 28;
+        double lineHeight(String text, TextStyle? style) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: style),
+            textScaler: scaler,
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )..layout(maxWidth: innerWidth);
+          final height = painter.height;
+          painter.dispose();
+          return height;
+        }
+
+        var reserved =
+            20.0 + // the column's vertical padding
+            lineHeight(
+              themeLine,
+              theme.textTheme.labelLarge?.copyWith(letterSpacing: 1.6),
+            ) +
+            2 + // theme-to-title gap
+            8 + // title-to-progress gap
+            56; // the button row (the fox beside it)
+        if (subject.creatorLine.isNotEmpty) {
+          reserved +=
+              2 + lineHeight(subject.creatorLine, theme.textTheme.bodyMedium);
+        }
+        if (subject.showProgress) {
+          reserved +=
+              lineHeight(
+                '${subject.placedCount} of ${subject.totalPieces} pieces',
+                theme.textTheme.bodyMedium,
+              ) +
+              5 + // count-to-bar gap
+              5 + // the bar
+              10; // bar-to-button gap
+        }
+        final titleBudget = math.max(24.0, constraints.maxHeight - reserved);
+        return Padding(
+          // The column stands on the RIGHT now
+          // (item 3 of 8166379728): its wide inset
+          // faces the screen's right edge, the
+          // narrow one the hero.
+          padding: const EdgeInsets.fromLTRB(8, 14, 20, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: subject.onAct,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        themeLine,
+                        softWrap: false,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: tokens.onSurfaceVariant,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    // The title always stands whole
+                    // here too (item 2 of 8166379728):
+                    // the one-line shrink-to-fit this
+                    // column used before took a long
+                    // Continue title to some 9dp at
+                    // 821x440; now it wraps and steps
+                    // down only to 17 as seen, inside
+                    // the height budget measured
+                    // above.
+                    _FittingTitle(
+                      text: subject.title,
+                      style: theme.textTheme.titleLarge!.copyWith(
+                        color: tokens.ink,
+                      ),
+                      maxLines: null,
+                      maxHeight: titleBudget,
+                    ),
+                    if (subject.creatorLine.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          subject.creatorLine,
+                          softWrap: false,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: tokens.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (subject.showProgress) ...[
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    themeLine,
+                    '${subject.placedCount} of '
+                    '${subject.totalPieces} pieces',
                     softWrap: false,
-                    style: theme.textTheme.labelLarge?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: tokens.onSurfaceVariant,
-                      letterSpacing: 1.6,
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    subject.title,
-                    softWrap: false,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: tokens.ink,
-                    ),
+                const SizedBox(height: 5),
+                LinearProgressIndicator(
+                  value: subject.totalPieces == 0
+                      ? 0
+                      : subject.placedCount / subject.totalPieces,
+                  minHeight: 5,
+                  backgroundColor: tokens.progressTrack,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    tokens.progressFill,
                   ),
                 ),
-                if (subject.creatorLine.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      subject.creatorLine,
-                      softWrap: false,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: tokens.onSurfaceVariant,
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: _actionButton(context, subject),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  ExcludeSemantics(
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/splash/card_fox.png',
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
                       ),
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (subject.showProgress) ...[
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '${subject.placedCount} of '
-                '${subject.totalPieces} pieces',
-                softWrap: false,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: tokens.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(height: 5),
-            LinearProgressIndicator(
-              value: subject.totalPieces == 0
-                  ? 0
-                  : subject.placedCount / subject.totalPieces,
-              minHeight: 5,
-              backgroundColor: tokens.progressTrack,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                tokens.progressFill,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 52,
-                  child: _actionButton(context, subject),
-                ),
-              ),
-              const SizedBox(width: 10),
-              ExcludeSemantics(
-                child: ClipOval(
-                  child: Image.asset(
-                    'assets/splash/card_fox.png',
-                    width: 56,
-                    height: 56,
-                    fit: BoxFit.cover,
-                  ),
-                ),
               ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -1404,7 +1549,12 @@ class _HomeScreenState extends State<HomeScreen> {
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: tokens.edge)),
           ),
-          padding: EdgeInsets.fromLTRB(20, compact ? 9 : 14, 20, compact ? 9 : 14),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            compact ? 9 : 14,
+            20,
+            compact ? 9 : 14,
+          ),
           child: Row(
             children: [
               // The Duet line is ONE line: it
