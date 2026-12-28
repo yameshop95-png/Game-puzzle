@@ -87,26 +87,27 @@ GalleryWallData _fullWall({
   var restored = 0;
   final themes = <GalleryThemeData>[];
   for (final info in themeCatalog) {
-    final cards =
-        (info.id == 'animals' && animals != null)
-            ? animals
-            : [
-                for (var pos = 1; pos <= 25; pos++)
-                  _card(
-                    info.id,
-                    pos,
-                    masterpiece: pos == 24,
-                    solved: (solvedByTheme[info.id] ?? const {}).contains(
-                      pos,
-                    ),
-                  ),
-              ];
+    final cards = (info.id == 'animals' && animals != null)
+        ? animals
+        : [
+            for (var pos = 1; pos <= 25; pos++)
+              _card(
+                info.id,
+                pos,
+                masterpiece: pos == 24,
+                solved: (solvedByTheme[info.id] ?? const {}).contains(pos),
+              ),
+          ];
     restored += cards.where((c) => c.solved).length;
     themes.add(
       GalleryThemeData(info: info, cards: cards, nextLevelLocked: false),
     );
   }
-  return GalleryWallData(themes: themes, restoredCount: restored, totalCount: 125);
+  return GalleryWallData(
+    themes: themes,
+    restoredCount: restored,
+    totalCount: 125,
+  );
 }
 
 class _FakeWallProvider implements GalleryWallProvider {
@@ -347,10 +348,31 @@ void main() {
       // over all breaks gives 53.8dp. The layout
       // must reach the optimum.
       const space = [
-        1.1742, 0.6017, 1.1765, 1.1834, 1.1905, 1.1742, 1.1788,
-        1.1811, 1.1881, 1.1742, 0.7733, 1.1788, 1.1765, 1.1905,
-        1.1742, 0.7533, 1.1765, 1.165, 1.1881, 1.1858, 1.1905,
-        1.1881, 1.1719, 1.1834, 1.1788,
+        1.1742,
+        0.6017,
+        1.1765,
+        1.1834,
+        1.1905,
+        1.1742,
+        1.1788,
+        1.1811,
+        1.1881,
+        1.1742,
+        0.7733,
+        1.1788,
+        1.1765,
+        1.1905,
+        1.1742,
+        0.7533,
+        1.1765,
+        1.165,
+        1.1881,
+        1.1858,
+        1.1905,
+        1.1881,
+        1.1719,
+        1.1834,
+        1.1788,
       ];
       for (final (area, pinned) in const [
         (Size(358, 590), 53.83),
@@ -361,14 +383,20 @@ void main() {
         expect(tiles, hasLength(25), reason: '$area');
         var minShort = double.infinity;
         for (final tile in tiles) {
-          expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
-              reason: '$area');
+          expect(
+            tile.rect.bottom,
+            lessThanOrEqualTo(area.height + 0.001),
+            reason: '$area',
+          );
           if (tile.rect.shortestSide < minShort) {
             minShort = tile.rect.shortestSide;
           }
         }
-        expect(minShort, closeTo(pinned, 0.75),
-            reason: '$area: the layout reaches the measured optimum');
+        expect(
+          minShort,
+          closeTo(pinned, 0.75),
+          reason: '$area: the layout reaches the measured optimum',
+        );
         expect(
           minShort,
           closeTo(paretoOptimumMinShort(space, area), 0.75),
@@ -391,10 +419,16 @@ void main() {
         final tiles = layoutWallTiles(aspects: aspects, area: area);
         expect(tiles, hasLength(n), reason: '$aspects at $area');
         for (final tile in tiles) {
-          expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
-              reason: '$aspects at $area');
-          expect(tile.rect.right, lessThanOrEqualTo(area.width + 0.001),
-              reason: '$aspects at $area');
+          expect(
+            tile.rect.bottom,
+            lessThanOrEqualTo(area.height + 0.001),
+            reason: '$aspects at $area',
+          );
+          expect(
+            tile.rect.right,
+            lessThanOrEqualTo(area.width + 0.001),
+            reason: '$aspects at $area',
+          );
         }
         if (optimum > 0) {
           var minShort = double.infinity;
@@ -403,9 +437,13 @@ void main() {
               minShort = tile.rect.shortestSide;
             }
           }
-          expect(minShort, closeTo(optimum, 0.75),
-              reason: '$aspects at $area: layout $minShort, '
-                  'exhaustive optimum $optimum');
+          expect(
+            minShort,
+            closeTo(optimum, 0.75),
+            reason:
+                '$aspects at $area: layout $minShort, '
+                'exhaustive optimum $optimum',
+          );
         }
       }
     });
@@ -417,34 +455,139 @@ void main() {
       // <id>/thumb.webp, Level 1, manifest order).
       const realAspects = <String, List<double>>{
         'animals': [
-          1.2346, 2.0761, 1.2448, 1.3216, 1.4218, 1.2146, 1.2793,
-          1.1494, 1.1788, 1.4925, 1.3245, 1.3363, 1.4815, 1.2552,
-          1.4963, 1.3453, 0.7833, 1.2876, 0.7683, 1.4888, 1.083,
-          1.2422, 1.5831, 1.3304, 1.4634,
+          1.2346,
+          2.0761,
+          1.2448,
+          1.3216,
+          1.4218,
+          1.2146,
+          1.2793,
+          1.1494,
+          1.1788,
+          1.4925,
+          1.3245,
+          1.3363,
+          1.4815,
+          1.2552,
+          1.4963,
+          1.3453,
+          0.7833,
+          1.2876,
+          0.7683,
+          1.4888,
+          1.083,
+          1.2422,
+          1.5831,
+          1.3304,
+          1.4634,
         ],
         'landscapes': [
-          1.4742, 1.3158, 1.3889, 1.5, 1.6129, 1.2987, 1.3953,
-          1.8182, 1.4286, 1.4742, 1.227, 1.4218, 1.4634, 1.6667,
-          1.6484, 0.8, 1.217, 0.74, 0.835, 1.217, 1.2712, 1.2121,
-          1.2931, 1.6713, 1.5831,
+          1.4742,
+          1.3158,
+          1.3889,
+          1.5,
+          1.6129,
+          1.2987,
+          1.3953,
+          1.8182,
+          1.4286,
+          1.4742,
+          1.227,
+          1.4218,
+          1.4634,
+          1.6667,
+          1.6484,
+          0.8,
+          1.217,
+          0.74,
+          0.835,
+          1.217,
+          1.2712,
+          1.2121,
+          1.2931,
+          1.6713,
+          1.5831,
         ],
         'space': [
-          1.1742, 0.6017, 1.1765, 1.1834, 1.1905, 1.1742, 1.1788,
-          1.1811, 1.1881, 1.1742, 0.7733, 1.1788, 1.1765, 1.1905,
-          1.1742, 0.7533, 1.1765, 1.165, 1.1881, 1.1858, 1.1905,
-          1.1881, 1.1719, 1.1834, 1.1788,
+          1.1742,
+          0.6017,
+          1.1765,
+          1.1834,
+          1.1905,
+          1.1742,
+          1.1788,
+          1.1811,
+          1.1881,
+          1.1742,
+          0.7733,
+          1.1788,
+          1.1765,
+          1.1905,
+          1.1742,
+          0.7533,
+          1.1765,
+          1.165,
+          1.1881,
+          1.1858,
+          1.1905,
+          1.1881,
+          1.1719,
+          1.1834,
+          1.1788,
         ],
         'maps': [
-          1.1811, 1.3761, 1.2146, 1.1029, 1.373, 1.0309, 1.1788,
-          1.4052, 1.1673, 1.2121, 1.0471, 1.3483, 1.0435, 1.2048,
-          1.3043, 1.1628, 1.1788, 1.3986, 1.2931, 1.2072, 1.3043,
-          1.2422, 1.217, 1.1858, 1.2987,
+          1.1811,
+          1.3761,
+          1.2146,
+          1.1029,
+          1.373,
+          1.0309,
+          1.1788,
+          1.4052,
+          1.1673,
+          1.2121,
+          1.0471,
+          1.3483,
+          1.0435,
+          1.2048,
+          1.3043,
+          1.1628,
+          1.1788,
+          1.3986,
+          1.2931,
+          1.2072,
+          1.3043,
+          1.2422,
+          1.217,
+          1.1858,
+          1.2987,
         ],
         'landmarks': [
-          1.4118, 1.3514, 1.4388, 1.3333, 1.3986, 1.5464, 1.3889,
-          2.4194, 1.3699, 1.3699, 1.4599, 1.2, 0.7817, 1.2605,
-          1.4815, 1.4706, 1.4085, 1.4925, 1.4218, 1.9169, 0.8283,
-          0.7617, 1.5666, 2.1583, 1.3953,
+          1.4118,
+          1.3514,
+          1.4388,
+          1.3333,
+          1.3986,
+          1.5464,
+          1.3889,
+          2.4194,
+          1.3699,
+          1.3699,
+          1.4599,
+          1.2,
+          0.7817,
+          1.2605,
+          1.4815,
+          1.4706,
+          1.4085,
+          1.4925,
+          1.4218,
+          1.9169,
+          0.8283,
+          0.7617,
+          1.5666,
+          2.1583,
+          1.3953,
         ],
       };
       // Three wall areas: of a 390x844 phone once
@@ -463,15 +606,27 @@ void main() {
           expect(tiles, hasLength(25), reason: entry.key);
           var minShort = double.infinity;
           for (final tile in tiles) {
-            expect(tile.rect.left, greaterThanOrEqualTo(-0.001),
-                reason: entry.key);
-            expect(tile.rect.right, lessThanOrEqualTo(area.width + 0.001),
-                reason: entry.key);
-            expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
-                reason: '${entry.key} at $area');
+            expect(
+              tile.rect.left,
+              greaterThanOrEqualTo(-0.001),
+              reason: entry.key,
+            );
+            expect(
+              tile.rect.right,
+              lessThanOrEqualTo(area.width + 0.001),
+              reason: entry.key,
+            );
+            expect(
+              tile.rect.bottom,
+              lessThanOrEqualTo(area.height + 0.001),
+              reason: '${entry.key} at $area',
+            );
             final aspect = tile.rect.width / tile.rect.height;
-            expect(aspect, closeTo(entry.value[tile.index], 0.02),
-                reason: entry.key);
+            expect(
+              aspect,
+              closeTo(entry.value[tile.index], 0.02),
+              reason: entry.key,
+            );
             if (tile.rect.shortestSide < minShort) {
               minShort = tile.rect.shortestSide;
             }
@@ -496,11 +651,18 @@ void main() {
           // instead of asserting the unsettled
           // floor.
           final optimum = paretoOptimumMinShort(entry.value, area);
-          expect(minShort, closeTo(optimum, 0.75),
-              reason: '${entry.key} at $area: layout $minShort, '
-                  'optimum $optimum');
-          expect(minShort, greaterThan(25),
-              reason: '${entry.key} at $area: smallest $minShort');
+          expect(
+            minShort,
+            closeTo(optimum, 0.75),
+            reason:
+                '${entry.key} at $area: layout $minShort, '
+                'optimum $optimum',
+          );
+          expect(
+            minShort,
+            greaterThan(25),
+            reason: '${entry.key} at $area: smallest $minShort',
+          );
         }
       }
     });
@@ -535,7 +697,9 @@ void main() {
       // A sweep of squat areas and mixed aspects:
       // nothing ever leaves the area.
       final sets = <List<double>>[
-        [for (var i = 0; i < 25; i++) [1.5, 0.75, 1.0, 1.33, 0.8][i % 5]],
+        [
+          for (var i = 0; i < 25; i++) [1.5, 0.75, 1.0, 1.33, 0.8][i % 5],
+        ],
         [for (var i = 0; i < 25; i++) 0.62],
         [for (var i = 0; i < 25; i++) 1.9],
       ];
@@ -548,10 +712,16 @@ void main() {
         ]) {
           final laid = layoutWallTiles(aspects: aspects, area: area);
           for (final tile in laid) {
-            expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
-                reason: '$area ${tile.index}');
-            expect(tile.rect.right, lessThanOrEqualTo(area.width + 0.001),
-                reason: '$area ${tile.index}');
+            expect(
+              tile.rect.bottom,
+              lessThanOrEqualTo(area.height + 0.001),
+              reason: '$area ${tile.index}',
+            );
+            expect(
+              tile.rect.right,
+              lessThanOrEqualTo(area.width + 0.001),
+              reason: '$area ${tile.index}',
+            );
             expect(tile.rect.left, greaterThanOrEqualTo(-0.001));
             expect(tile.rect.top, greaterThanOrEqualTo(-0.001));
           }
@@ -568,45 +738,48 @@ void main() {
   });
 
   group('light turn (controller level)', () {
-    testWidgets('ALB-T1-02/11 the cycle runs 2.5 / 1.8 / 2.6 / 1.1 / 1.3 and never repeats', (
+    testWidgets(
+      'ALB-T1-02/11 the cycle runs 2.5 / 1.8 / 2.6 / 1.1 / 1.3 and never repeats',
+      (tester) async {
+        final picks = <int>[];
+        final controller = WallGlowController(
+          candidates: const [0, 1, 2],
+          chooser: (candidates, last) {
+            final next = candidates.firstWhere(
+              (c) => c != last,
+              orElse: () => candidates.first,
+            );
+            picks.add(next);
+            return next;
+          },
+        );
+        addTearDown(controller.dispose);
+        controller.start();
+        expect(controller.phase, WallGlowPhase.waiting);
+        await tester.pump(const Duration(milliseconds: 2499));
+        expect(controller.phase, WallGlowPhase.waiting);
+        await tester.pump(const Duration(milliseconds: 1));
+        expect(controller.phase, WallGlowPhase.fadingIn);
+        expect(controller.currentIndex, 0);
+        await tester.pump(const Duration(milliseconds: 1800));
+        expect(controller.phase, WallGlowPhase.holding);
+        await tester.pump(const Duration(milliseconds: 2600));
+        expect(controller.phase, WallGlowPhase.fadingOut);
+        // The next pick starts 1.3s after the fade-out
+        // STARTS; the disc clears at its end (1.1s).
+        await tester.pump(const Duration(milliseconds: 1100));
+        expect(controller.phase, WallGlowPhase.idle);
+        expect(controller.currentIndex, isNull);
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(controller.phase, WallGlowPhase.fadingIn);
+        expect(controller.currentIndex, 1);
+        expect(picks, [0, 1]);
+      },
+    );
+
+    testWidgets('ALB-T1-09 one candidate lights once and stays lit', (
       tester,
     ) async {
-      final picks = <int>[];
-      final controller = WallGlowController(
-        candidates: const [0, 1, 2],
-        chooser: (candidates, last) {
-          final next = candidates.firstWhere(
-            (c) => c != last,
-            orElse: () => candidates.first,
-          );
-          picks.add(next);
-          return next;
-        },
-      );
-      addTearDown(controller.dispose);
-      controller.start();
-      expect(controller.phase, WallGlowPhase.waiting);
-      await tester.pump(const Duration(milliseconds: 2499));
-      expect(controller.phase, WallGlowPhase.waiting);
-      await tester.pump(const Duration(milliseconds: 1));
-      expect(controller.phase, WallGlowPhase.fadingIn);
-      expect(controller.currentIndex, 0);
-      await tester.pump(const Duration(milliseconds: 1800));
-      expect(controller.phase, WallGlowPhase.holding);
-      await tester.pump(const Duration(milliseconds: 2600));
-      expect(controller.phase, WallGlowPhase.fadingOut);
-      // The next pick starts 1.3s after the fade-out
-      // STARTS; the disc clears at its end (1.1s).
-      await tester.pump(const Duration(milliseconds: 1100));
-      expect(controller.phase, WallGlowPhase.idle);
-      expect(controller.currentIndex, isNull);
-      await tester.pump(const Duration(milliseconds: 200));
-      expect(controller.phase, WallGlowPhase.fadingIn);
-      expect(controller.currentIndex, 1);
-      expect(picks, [0, 1]);
-    });
-
-    testWidgets('ALB-T1-09 one candidate lights once and stays lit', (tester) async {
       final controller = WallGlowController(candidates: const [3]);
       addTearDown(controller.dispose);
       controller.start();
@@ -628,7 +801,9 @@ void main() {
       expect(controller.currentIndex, isNull);
     });
 
-    testWidgets('ALB-T1-09 Reduce Motion: one pick at once, settled', (tester) async {
+    testWidgets('ALB-T1-09 Reduce Motion: one pick at once, settled', (
+      tester,
+    ) async {
       final controller = WallGlowController(
         candidates: const [1, 2],
         reduceMotion: true,
@@ -671,8 +846,11 @@ void main() {
       controller.pause();
       controller.start();
       expect(controller.phase, WallGlowPhase.settled);
-      expect(controller.currentIndex, 1,
-          reason: 'a resume under Reduce Motion never re-picks');
+      expect(
+        controller.currentIndex,
+        1,
+        reason: 'a resume under Reduce Motion never re-picks',
+      );
       expect(picks, 1);
     });
 
@@ -692,20 +870,27 @@ void main() {
       addTearDown(settled.dispose);
       settled.start();
       expect(settled.phase, WallGlowPhase.settled);
-      expect(settled.currentIndex, 2,
-          reason: 'the carried pick settles, the chooser never runs');
+      expect(
+        settled.currentIndex,
+        2,
+        reason: 'the carried pick settles, the chooser never runs',
+      );
 
       final carried = WallGlowController(
         candidates: const [0, 1, 2],
         initialPick: 1,
-        chooser: (candidates, last) =>
-            candidates.firstWhere((c) => c != last,
-                orElse: () => candidates.first),
+        chooser: (candidates, last) => candidates.firstWhere(
+          (c) => c != last,
+          orElse: () => candidates.first,
+        ),
       );
       addTearDown(carried.dispose);
       carried.start();
-      expect(carried.currentIndex, 1,
-          reason: 'the carried pick stands lit from the first frame');
+      expect(
+        carried.currentIndex,
+        1,
+        reason: 'the carried pick stands lit from the first frame',
+      );
       expect(carried.phase, WallGlowPhase.holding);
       // The cycle then moves on as ever: hold,
       // fade out, and the next pick is a different
@@ -717,8 +902,7 @@ void main() {
       expect(carried.phase, WallGlowPhase.fadingIn);
     });
 
-    testWidgets('ALB-T1-09 a stale carried pick is ignored',
-        (tester) async {
+    testWidgets('ALB-T1-09 a stale carried pick is ignored', (tester) async {
       final controller = WallGlowController(
         candidates: const [0, 1],
         reduceMotion: true,
@@ -728,15 +912,22 @@ void main() {
       addTearDown(controller.dispose);
       controller.start();
       expect(controller.phase, WallGlowPhase.settled);
-      expect(controller.currentIndex, 1,
-          reason: 'a pick outside the candidates deals fresh');
+      expect(
+        controller.currentIndex,
+        1,
+        reason: 'a pick outside the candidates deals fresh',
+      );
     });
 
-    testWidgets('ALB-T1-11 pause makes no new pick; resume continues', (tester) async {
+    testWidgets('ALB-T1-11 pause makes no new pick; resume continues', (
+      tester,
+    ) async {
       final controller = WallGlowController(
         candidates: const [0, 1],
-        chooser: (candidates, last) =>
-            candidates.firstWhere((c) => c != last, orElse: () => candidates.first),
+        chooser: (candidates, last) => candidates.firstWhere(
+          (c) => c != last,
+          orElse: () => candidates.first,
+        ),
       );
       addTearDown(controller.dispose);
       controller.start();
@@ -769,9 +960,7 @@ void main() {
             builder: (context) {
               final media = MediaQuery.of(context);
               return MediaQuery(
-                data: media.copyWith(
-                  disableAnimations: reduceMotion,
-                ),
+                data: media.copyWith(disableAnimations: reduceMotion),
                 child: GalleryWallScreen(
                   key: key,
                   provider: _FakeWallProvider(data),
@@ -793,14 +982,12 @@ void main() {
     }
 
     bool tileLit(WidgetTester tester, int cardIndex) {
-      final id =
-          'animals_1_${(cardIndex + 1).toString().padLeft(2, '0')}';
+      final id = 'animals_1_${(cardIndex + 1).toString().padLeft(2, '0')}';
       final widget = tester.widget(find.byKey(ValueKey('wall-tile-$id')));
       return (widget as dynamic).lit as bool;
     }
 
-    testWidgets(
-        'ALB-T1-09 the pick survives a shell reload: the wall the '
+    testWidgets('ALB-T1-09 the pick survives a shell reload: the wall the '
         'shell rebuilds stands the SAME painting lit (Menu/Store '
         'return)', (tester) async {
       final data = _fullWall();
@@ -815,8 +1002,7 @@ void main() {
       // Under Reduce Motion the first wall settles
       // on one pick and reports it to the shell.
       final dealt = reports.whereType<int>().toList();
-      expect(dealt, hasLength(1),
-          reason: 'one settled pick is reported');
+      expect(dealt, hasLength(1), reason: 'one settled pick is reported');
       final pick = dealt.single;
       expect(tileLit(tester, pick), isTrue);
 
@@ -839,10 +1025,16 @@ void main() {
         initialGlowPick: pick,
         onGlowPickChanged: (_, pick2) => reports2.add(pick2),
       );
-      expect(tileLit(tester, pick), isTrue,
-          reason: 'the reloaded wall stands the same painting lit');
-      expect(reports2.whereType<int>(), isNot(contains(other)),
-          reason: 'no new pick was dealt on the reload');
+      expect(
+        tileLit(tester, pick),
+        isTrue,
+        reason: 'the reloaded wall stands the same painting lit',
+      );
+      expect(
+        reports2.whereType<int>(),
+        isNot(contains(other)),
+        reason: 'no new pick was dealt on the reload',
+      );
       // And the seed is what decides, not chance:
       // a wall seeded with the NEXT candidate
       // stands that one instead.
@@ -858,8 +1050,7 @@ void main() {
       expect(tileLit(tester, pick), isFalse);
     });
 
-    testWidgets(
-        'ALB-T1-09 Reduce Motion switched ON while the wall stands '
+    testWidgets('ALB-T1-09 Reduce Motion switched ON while the wall stands '
         'takes effect at once: the lit painting settles and the '
         'turn stops', (tester) async {
       // Two candidates only (positions 1 and 2);
@@ -877,16 +1068,22 @@ void main() {
       // The first pick lands after the 2.5s wait.
       await tester.pump(const Duration(milliseconds: 2600));
       final firstLit = tileLit(tester, 0) ? 0 : 1;
-      expect(tileLit(tester, firstLit), isTrue,
-          reason: 'a first pick is lighting');
+      expect(
+        tileLit(tester, firstLit),
+        isTrue,
+        reason: 'a first pick is lighting',
+      );
       expect(tileLit(tester, 1 - firstLit), isFalse);
 
       // The player flips Reduce Motion on in the
       // system settings while the wall stands:
       // the SAME tree rebuilds with the flag set.
       await pumpMotion(tester, data, reduceMotion: true);
-      expect(tileLit(tester, firstLit), isTrue,
-          reason: 'the lit painting stays lit across the flip');
+      expect(
+        tileLit(tester, firstLit),
+        isTrue,
+        reason: 'the lit painting stays lit across the flip',
+      );
       // The turn must now be stopped: half a
       // minute on, the other candidate has never
       // lit and the first still stands. (The old
@@ -895,8 +1092,11 @@ void main() {
       // seconds.)
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(seconds: 1));
-        expect(tileLit(tester, 1 - firstLit), isFalse,
-            reason: 'the turn moved on after the flip');
+        expect(
+          tileLit(tester, 1 - firstLit),
+          isFalse,
+          reason: 'the turn moved on after the flip',
+        );
         expect(tileLit(tester, firstLit), isTrue);
       }
     });
@@ -922,10 +1122,7 @@ void main() {
       );
       // 25 tiles on the wall (sanity against an
       // empty-wall green, ALB-T1-06's rule).
-      expect(
-        find.byKey(const ValueKey('gallery-wall-grid')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('gallery-wall-grid')), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp(r'^Puzzle \d+, ')),
         findsNWidgets(25),
@@ -959,37 +1156,38 @@ void main() {
       );
     });
 
-    testWidgets('ALB-T1-17 the lock banner shows only with locked paintings and opens the Store road', (
-      tester,
-    ) async {
-      var bannerTaps = 0;
-      final locked = _fullWall(
-        animals: [
-          for (var pos = 1; pos <= 25; pos++)
-            _card('animals', pos, masterpiece: pos == 24, locked: pos > 2),
-        ],
-      );
-      await _pumpWall(
-        tester,
-        _wall(locked, onLockedBannerSelected: () => bannerTaps++),
-      );
-      expect(
-        find.text('The Level 1 Pack unlocks all remaining prints'),
-        findsOneWidget,
-      );
-      await tester.tap(
-        find.text('The Level 1 Pack unlocks all remaining prints'),
-      );
-      await tester.pump();
-      expect(bannerTaps, 1);
+    testWidgets(
+      'ALB-T1-17 the lock banner shows only with locked paintings and opens the Store road',
+      (tester) async {
+        var bannerTaps = 0;
+        final locked = _fullWall(
+          animals: [
+            for (var pos = 1; pos <= 25; pos++)
+              _card('animals', pos, masterpiece: pos == 24, locked: pos > 2),
+          ],
+        );
+        await _pumpWall(
+          tester,
+          _wall(locked, onLockedBannerSelected: () => bannerTaps++),
+        );
+        expect(
+          find.text('The Level 1 Pack unlocks all remaining prints'),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.text('The Level 1 Pack unlocks all remaining prints'),
+        );
+        await tester.pump();
+        expect(bannerTaps, 1);
 
-      final open = _fullWall();
-      await _pumpWall(tester, _wall(open, key: UniqueKey()));
-      expect(
-        find.text('The Level 1 Pack unlocks all remaining prints'),
-        findsNothing,
-      );
-    });
+        final open = _fullWall();
+        await _pumpWall(tester, _wall(open, key: UniqueKey()));
+        expect(
+          find.text('The Level 1 Pack unlocks all remaining prints'),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('ALB-T1-06/13 tile marks and semantics per state', (
       tester,
@@ -999,7 +1197,13 @@ void main() {
         _card('animals', 2, title: 'Busy Two', inProgressPercent: 40), // T2
         _card('animals', 3, title: 'Done Three', solved: true), // T3
         _card('animals', 4, title: 'Shut Four', locked: true), // T4
-        _card('animals', 5, title: 'Shut Five', solved: true, locked: true), // T5
+        _card(
+          'animals',
+          5,
+          title: 'Shut Five',
+          solved: true,
+          locked: true,
+        ), // T5
         _card(
           'animals',
           10,
@@ -1040,10 +1244,7 @@ void main() {
         find.bySemanticsLabel('Puzzle 10, Shut Ten, locked'),
         findsOneWidget,
       );
-      expect(
-        find.bySemanticsLabel('Puzzle 24, masterpiece'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Puzzle 24, masterpiece'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('Hidden Gem')), findsNothing);
 
       // No text on any tile: no title, no percent,
@@ -1087,8 +1288,11 @@ void main() {
             '%',
             'Masterpiece',
           ]) {
-            expect(plain, isNot(contains(banned)),
-                reason: 'tile $id RichText carries "$banned"');
+            expect(
+              plain,
+              isNot(contains(banned)),
+              reason: 'tile $id RichText carries "$banned"',
+            );
           }
         }
       }
@@ -1233,7 +1437,9 @@ void main() {
         tester,
         _wall(data, onPuzzleSelected: (asset) => tapped = asset),
       );
-      await tester.tap(find.bySemanticsLabel('Puzzle 1, Painting 1 of animals'));
+      await tester.tap(
+        find.bySemanticsLabel('Puzzle 1, Painting 1 of animals'),
+      );
       await tester.pump();
       expect(tapped?.id, 'animals_1_01');
     });
@@ -1253,7 +1459,12 @@ void main() {
       await tester.pumpWidget(
         _themed(
           ModeSelectScreen(
-            asset: _asset('landscapes_1_10', 'landscapes', 10, title: longTitle),
+            asset: _asset(
+              'landscapes_1_10',
+              'landscapes',
+              10,
+              title: longTitle,
+            ),
             image: MemoryImage(onePixel),
             gridSizes: const [3, 4, 6],
             catalogueNumber: 10,
@@ -1315,12 +1526,13 @@ void main() {
       // text scaler renders it.
       final scaler = tester.view.devicePixelRatio == 0
           ? const TextScaler.linear(1)
-          : MediaQuery.of(
-              tester.element(find.text(realTitle)),
-            ).textScaler;
+          : MediaQuery.of(tester.element(find.text(realTitle))).textScaler;
       final visible = scaler.scale(titleWidget.style?.fontSize ?? 0);
-      expect(visible, greaterThanOrEqualTo(17),
-          reason: 'the shrunken title still reads at 17 or more');
+      expect(
+        visible,
+        greaterThanOrEqualTo(17),
+        reason: 'the shrunken title still reads at 17 or more',
+      );
       // Nothing is clipped: the paragraph's height
       // is the full text's height at the same
       // width — a truncated or ellipsised render
@@ -1332,10 +1544,16 @@ void main() {
         textDirection: TextDirection.ltr,
       )..layout(maxWidth: box.width);
       addTearDown(painter.dispose);
-      expect(box.height, closeTo(painter.height, 1.5),
-          reason: 'the whole title is painted, line for line');
-      expect(painter.computeLineMetrics().length, greaterThan(1),
-          reason: 'the long title wraps rather than shrinking away');
+      expect(
+        box.height,
+        closeTo(painter.height, 1.5),
+        reason: 'the whole title is painted, line for line',
+      );
+      expect(
+        painter.computeLineMetrics().length,
+        greaterThan(1),
+        reason: 'the long title wraps rather than shrinking away',
+      );
     });
 
     testWidgets('ALB-T1-08 a solved Masterpiece shows its real name '
@@ -1366,9 +1584,7 @@ void main() {
     });
 
     testWidgets('ALB-T1-08 an unsolved Masterpiece, wired as the '
-        'shell wires it, shows name, thumb and No. 24', (
-      tester,
-    ) async {
+        'shell wires it, shows name, thumb and No. 24', (tester) async {
       // Wired the way the SHELL wires it (review
       // round 2, item 10: the first draft passed
       // no number by hand and asserted the screen
@@ -1466,7 +1682,8 @@ void main() {
         'creation_year': 1879,
         'source': {
           'institution': 'the_met',
-          'object_url': 'https://www.metmuseum.org/art/collection/search/435703',
+          'object_url':
+              'https://www.metmuseum.org/art/collection/search/435703',
           'record_id': '435703',
           'license_text': 'CC0 1.0 (The Met Open Access policy)',
           'license_evidence_url':
@@ -1492,6 +1709,55 @@ void main() {
         'reviewed_by': 'James',
         'reviewed_on': '2026-11-28',
       },
+      {
+        // Item 1 of 8166379728: Home's unowned
+        // rotation is the FIXED pair
+        // (landmarks_1_02, landscapes_1_02) — a
+        // fixture without one of them stands no
+        // rotation painting at all, so this entry
+        // gives the shell cases a painting Home
+        // may stand. It carries the same title on
+        // purpose: the cases below name the
+        // standing painting by it.
+        'image_id': 'landmarks_1_02',
+        'theme': 'landmarks',
+        'level': 1,
+        'title': 'Weaning the Calves',
+        'creator': {
+          'name': 'Rosa Bonheur',
+          'anonymous': false,
+          'death_year': 1899,
+        },
+        'creation_year': 1879,
+        'source': {
+          'institution': 'the_met',
+          'object_url':
+              'https://www.metmuseum.org/art/collection/search/435703',
+          'record_id': '435703',
+          'license_text': 'CC0 1.0 (The Met Open Access policy)',
+          'license_evidence_url':
+              'https://www.metmuseum.org/about-the-met/policies-and-documents/open-access',
+          'retrieved_on': '2026-11-28',
+        },
+        'rights': {
+          'status': 'cc0',
+          'contains_identifiable_person': false,
+          'trademark_or_logo': false,
+        },
+        'image': {
+          'file': 'images/landmarks_1_02.jpg',
+          'sha256':
+              'f45fb06387a48b316df517924f0da26754a26565f7b172c0773cca89945e954a',
+          'short_side_px': 3085,
+          'phash': '4d1d169899908684',
+        },
+        'text': {
+          'en': 'A sample picture.',
+          'en_word': 'Every calf in the picture has its own pose and mood.',
+        },
+        'reviewed_by': 'James',
+        'reviewed_on': '2026-11-28',
+      },
     ]);
 
     Future<void> pumpReal(WidgetTester tester) async {
@@ -1501,42 +1767,43 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('the app opens on Home; the Archive line opens the wall; Back returns', (
-      tester,
-    ) async {
-      final dao = ProgressDao(openDb());
-      await tester.pumpWidget(
-        MyApp(
-          dao: dao,
-          assetLoader: AssetLoader(loadString: (_) async => manifest()),
-          entitlementService: FakeEntitlementService(const {}),
-        ),
-      );
-      await pumpReal(tester);
-      expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.byType(GalleryWallScreen), findsNothing);
-      // The Duet foot line (Paul's Home rework,
-      // 2026-12-28): name and count on ONE line.
-      expect(
-        find.text('Collection Archive · 0 of 1 Prints Restored'),
-        findsOneWidget,
-      );
-      expect(find.text('Continue'), findsNothing);
+    testWidgets(
+      'the app opens on Home; the Archive line opens the wall; Back returns',
+      (tester) async {
+        final dao = ProgressDao(openDb());
+        await tester.pumpWidget(
+          MyApp(
+            dao: dao,
+            assetLoader: AssetLoader(loadString: (_) async => manifest()),
+            entitlementService: FakeEntitlementService(const {}),
+          ),
+        );
+        await pumpReal(tester);
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(find.byType(GalleryWallScreen), findsNothing);
+        // The Duet foot line (Paul's Home rework,
+        // 2026-12-28): name and count on ONE line.
+        expect(
+          find.text('Collection Archive · 0 of 2 Prints Restored'),
+          findsOneWidget,
+        );
+        expect(find.text('Continue'), findsNothing);
 
-      await tester.tap(find.textContaining('Collection Archive'));
-      await pumpReal(tester);
-      expect(find.byType(GalleryWallScreen), findsOneWidget);
-      expect(
-        find.bySemanticsLabel('Puzzle 1, Weaning the Calves'),
-        findsOneWidget,
-      );
+        await tester.tap(find.textContaining('Collection Archive'));
+        await pumpReal(tester);
+        expect(find.byType(GalleryWallScreen), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Puzzle 1, Weaning the Calves'),
+          findsOneWidget,
+        );
 
-      // System back from the wall lands on Home.
-      await tester.binding.handlePopRoute();
-      await pumpReal(tester);
-      expect(find.byType(GalleryWallScreen), findsNothing);
-      expect(find.byType(HomeScreen), findsOneWidget);
-    });
+        // System back from the wall lands on Home.
+        await tester.binding.handlePopRoute();
+        await pumpReal(tester);
+        expect(find.byType(GalleryWallScreen), findsNothing);
+        expect(find.byType(HomeScreen), findsOneWidget);
+      },
+    );
 
     testWidgets('a game in progress puts its Continue card on Home', (
       tester,
@@ -1611,9 +1878,7 @@ void main() {
 
     testWidgets('ALB-T1-08 through the shell: an unsolved '
         'Masterpiece opened from the wall shows its real name and '
-        'No. 1 on the mode select (review round 2, item 10)', (
-      tester,
-    ) async {
+        'No. 1 on the mode select (review round 2, item 10)', (tester) async {
       final dao = ProgressDao(openDb());
       final masterpieceManifest = jsonEncode([
         {
@@ -1630,7 +1895,8 @@ void main() {
           'creation_year': 1879,
           'source': {
             'institution': 'the_met',
-            'object_url': 'https://www.metmuseum.org/art/collection/search/435703',
+            'object_url':
+                'https://www.metmuseum.org/art/collection/search/435703',
             'record_id': '435703',
             'license_text': 'CC0 1.0 (The Met Open Access policy)',
             'license_evidence_url':
@@ -1673,10 +1939,7 @@ void main() {
       // On the wall the unsolved Masterpiece hides
       // its name (the T6 cell); the tap goes
       // through the shell's guard to mode select.
-      expect(
-        find.bySemanticsLabel('Puzzle 1, masterpiece'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Puzzle 1, masterpiece'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Puzzle 1, masterpiece'));
       await pumpReal(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
@@ -1686,15 +1949,9 @@ void main() {
 
     testWidgets('the wall remembers a room it entered by the '
         'in-progress rule — gallery_last_theme is written when the '
-        'room is SEEN, not only on a tab tap (review item 6)', (
-      tester,
-    ) async {
+        'room is SEEN, not only on a tab tap (review item 6)', (tester) async {
       final dao = ProgressDao(openDb());
-      Map<String, dynamic> record(
-        String id,
-        String theme,
-        String title,
-      ) => {
+      Map<String, dynamic> record(String id, String theme, String title) => {
         'image_id': id,
         'theme': theme,
         'level': 1,
@@ -1769,10 +2026,7 @@ void main() {
         find.byKey(const ValueKey('wall-tile-landscapes_1_01')),
         findsOneWidget,
       );
-      expect(
-        find.byKey(const ValueKey('wall-tile-a1p1')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsNothing);
       // The seen room is now the recorded one.
       final seen = await tester.runAsync(
         () => dao.getSetting('gallery_last_theme'),
@@ -1795,10 +2049,7 @@ void main() {
         findsOneWidget,
         reason: 'the wall reopens in the room last SEEN',
       );
-      expect(
-        find.byKey(const ValueKey('wall-tile-a1p1')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsNothing);
     });
 
     test('SHV-T1-13 app label PaperFox in exactly the three '
@@ -1961,8 +2212,11 @@ void main() {
       );
       for (var position = 1; position <= 25; position++) {
         final rect = tester.getRect(tileAt(position));
-        expect(grid.contains(rect.center), isTrue,
-            reason: '$size tile $position $rect outside $grid');
+        expect(
+          grid.contains(rect.center),
+          isTrue,
+          reason: '$size tile $position $rect outside $grid',
+        );
       }
       // Header, heading block and theme bar never
       // overlap the grid.
@@ -1983,10 +2237,16 @@ void main() {
       );
       if (bannerFinder.evaluate().isNotEmpty) {
         final banner = tester.getRect(bannerFinder);
-        expect(banner.top >= grid.bottom - 0.5, isTrue,
-            reason: '$size: the banner starts below the grid');
-        expect(banner.bottom <= bar.top + 0.5, isTrue,
-            reason: '$size: the banner ends above the theme bar');
+        expect(
+          banner.top >= grid.bottom - 0.5,
+          isTrue,
+          reason: '$size: the banner starts below the grid',
+        );
+        expect(
+          banner.bottom <= bar.top + 0.5,
+          isTrue,
+          reason: '$size: the banner ends above the theme bar',
+        );
         expect(banner.overlaps(grid), isFalse, reason: '$size');
         expect(banner.overlaps(bar), isFalse, reason: '$size');
       }
@@ -2039,10 +2299,16 @@ void main() {
           find.byKey(const ValueKey('gallery-wall-grid')),
         );
         final bar = tester.getRect(find.bySemanticsLabel('Landmarks'));
-        expect(banner.top, greaterThanOrEqualTo(grid.bottom - 0.5),
-            reason: '$size: the banner starts below the grid');
-        expect(banner.bottom, lessThanOrEqualTo(bar.top + 0.5),
-            reason: '$size: the banner ends above the theme bar');
+        expect(
+          banner.top,
+          greaterThanOrEqualTo(grid.bottom - 0.5),
+          reason: '$size: the banner starts below the grid',
+        );
+        expect(
+          banner.bottom,
+          lessThanOrEqualTo(bar.top + 0.5),
+          reason: '$size: the banner ends above the theme bar',
+        );
         expect(banner.overlaps(grid), isFalse, reason: '$size');
         expect(banner.overlaps(bar), isFalse, reason: '$size');
       }
@@ -2087,10 +2353,9 @@ void main() {
           final rect = tester.getRect(tileAt(position));
           if (rect.shortestSide < minShort) minShort = rect.shortestSide;
         }
-        final optimum = paretoOptimumMinShort(
-          [for (var i = 0; i < 25; i++) 1.0],
-          grid.size,
-        );
+        final optimum = paretoOptimumMinShort([
+          for (var i = 0; i < 25; i++) 1.0,
+        ], grid.size);
         expect(
           minShort,
           closeTo(optimum, 0.75),
@@ -2100,9 +2365,7 @@ void main() {
     });
 
     testWidgets('ALB-T1-19 large text (200%) lays out clean on '
-        'every §4 surface, WITH the lock banner standing', (
-      tester,
-    ) async {
+        'every §4 surface, WITH the lock banner standing', (tester) async {
       // All eleven §4 surfaces (review round 2,
       // item 10: the first draft ran four), and
       // WITH the banner (review round 3, item 9:
@@ -2337,8 +2600,7 @@ void main() {
               for (final asset in assets)
                 {
                   ...record(asset),
-                  if (masterpieceIds.contains(asset.id))
-                    'masterpiece': true,
+                  if (masterpieceIds.contains(asset.id)) 'masterpiece': true,
                 },
             ]),
           ),
@@ -2380,10 +2642,10 @@ void main() {
         masterpieceIds: const {'landmarks_2_01'},
       );
       final data = await provider.loadHome();
-      expect(
-        data.paintings.map((view) => view.asset.id).toList(),
-        ['landmarks_1_02', 'landscapes_1_02'],
-      );
+      expect(data.paintings.map((view) => view.asset.id).toList(), [
+        'landmarks_1_02',
+        'landscapes_1_02',
+      ]);
       // Numbered WITHIN the theme (Paul,
       // 27/12/2026): each is its theme's No. 2.
       expect(data.paintings.map((view) => view.number).toList(), [2, 2]);
@@ -2394,8 +2656,7 @@ void main() {
       // The catalog the lists name: every theme's
       // Level 1 filled to position 23, animals
       // under their a1p ids.
-      String idFor(String theme, int position) =>
-          theme == 'animals'
+      String idFor(String theme, int position) => theme == 'animals'
           ? 'a1p$position'
           : '${theme}_1_${position.toString().padLeft(2, '0')}';
       final assets = [
@@ -2415,32 +2676,36 @@ void main() {
         random: _FixedRandom(),
       );
       final data = await provider.loadHome();
-      expect(
-        data.paintings.map((view) => view.asset.id).toList(),
-        [
-          'landscapes_1_19',
-          'a1p5',
-          'landmarks_1_19',
-          'maps_1_21',
-          'space_1_12',
-          'landscapes_1_21',
-          'a1p13',
-          'landmarks_1_02',
-          'maps_1_16',
-          'space_1_23',
-        ],
-      );
-      expect(
-        data.paintings.map((view) => view.number).toList(),
-        [19, 5, 19, 21, 12, 21, 13, 2, 16, 23],
-      );
+      expect(data.paintings.map((view) => view.asset.id).toList(), [
+        'landscapes_1_19',
+        'a1p5',
+        'landmarks_1_19',
+        'maps_1_21',
+        'space_1_12',
+        'landscapes_1_21',
+        'a1p13',
+        'landmarks_1_02',
+        'maps_1_16',
+        'space_1_23',
+      ]);
+      expect(data.paintings.map((view) => view.number).toList(), [
+        19,
+        5,
+        19,
+        21,
+        12,
+        21,
+        13,
+        2,
+        16,
+        23,
+      ]);
     });
 
     test('no Masterpiece ever stands on Home — solved or not, '
         'the fixed lists hold none (item 1: the old '
         'solved-Masterpiece branch is gone)', () async {
-      String idFor(String theme, int position) =>
-          theme == 'animals'
+      String idFor(String theme, int position) => theme == 'animals'
           ? 'a1p$position'
           : '${theme}_1_${position.toString().padLeft(2, '0')}';
       final assets = [
@@ -2492,8 +2757,7 @@ void main() {
     test('each open stands the NEXT painting of the fixed list: '
         'the rotation remembers the last one SHOWN (review round '
         '2, item 19; the write path corrected by verdict '
-        '8151160070; the list itself fixed by 8166379728 item 1)',
-        () async {
+        '8151160070; the list itself fixed by 8166379728 item 1)', () async {
       // The un-bought list has two paintings; with
       // the fixed Random the first open ever deals
       // the list's head, and every later open must
@@ -2511,10 +2775,10 @@ void main() {
         random: _FixedRandom(),
       );
       final first = await provider.loadHome();
-      expect(
-        first.paintings.map((view) => view.asset.id).toList(),
-        ['landmarks_1_02', 'landscapes_1_02'],
-      );
+      expect(first.paintings.map((view) => view.asset.id).toList(), [
+        'landmarks_1_02',
+        'landscapes_1_02',
+      ]);
       final firstId = first.paintings.first.asset.id;
       // The load ALONE remembers nothing: loadHome
       // also runs on opens where a game in
@@ -2546,7 +2810,8 @@ void main() {
       expect(
         second.paintings.map((view) => view.asset.id).toList(),
         ['landscapes_1_02', 'landmarks_1_02'],
-        reason: 'the next open stands the NEXT painting first, '
+        reason:
+            'the next open stands the NEXT painting first, '
             'and the remembered one stays in the rotation behind it',
       );
       // And the cycle wraps: after the list's last
@@ -2602,6 +2867,13 @@ void main() {
       // the next open must not stand it first.
       expect(notedShown, ['a1p1', 'a1p2']);
       await tester.tap(find.text('Title a1p2'));
+      // Item 5 of 8166379728: the tap flies the
+      // last piece home first (0.94s of travel,
+      // the game opens 0.3s after the fit) — the
+      // open lands after the flight's 1.24s, not
+      // on the tap itself.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1300));
       await tester.pump();
       expect(opened?.id, 'a1p2');
       expect(notedShown.last, 'a1p2');

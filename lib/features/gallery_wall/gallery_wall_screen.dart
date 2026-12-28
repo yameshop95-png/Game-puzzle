@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -727,9 +728,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                   alignment: Alignment.centerLeft,
                   child: Text(
                     theme.info.displayName,
-                    style: textTheme.headlineSmall?.copyWith(
-                      color: tokens.ink,
-                    ),
+                    style: textTheme.headlineSmall?.copyWith(color: tokens.ink),
                   ),
                 ),
                 FittedBox(
@@ -759,8 +758,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
     return LayoutBuilder(
       builder: (context, constraints) {
         final aspects = [
-          for (final card in theme.cards)
-            _aspects[card.asset.id] ?? 1.0,
+          for (final card in theme.cards) _aspects[card.asset.id] ?? 1.0,
         ];
         final tiles = layoutWallTiles(
           aspects: aspects,
@@ -790,6 +788,10 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                       height: tile.rect.height,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
+                          // The glow hugs the frame's
+                          // own rounding (item 9 of
+                          // 8166379728).
+                          borderRadius: BorderRadius.circular(7),
                           boxShadow: [
                             BoxShadow(
                               color: PaperFoxTokens.of(
@@ -852,132 +854,260 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
         child: ExcludeSemantics(
           child: InkWell(
             onTap: widget.onLockedBannerSelected,
-          borderRadius: BorderRadius.circular(10),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: tokens.card,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: tokens.edge),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.lock, size: 18, color: tokens.ink),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'The Level 1 Pack unlocks all remaining prints',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: tokens.ink,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: tokens.card,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: tokens.edge),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.lock, size: 18, color: tokens.ink),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'The Level 1 Pack unlocks all remaining prints',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: tokens.ink,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
         ),
       ),
     );
   }
 
+  /// The five rooms' bar, at the draft's own
+  /// size (item 7 of 8166379728, Paul's ruling,
+  /// chat 29/12/2026 — the bar #212 drew was
+  /// smaller than the draft's): on a portrait
+  /// phone it stands 87 tall — 12 of air above
+  /// its 1dp rule, a cell of at least 78, 8 of
+  /// padding under — with the numeral in Fraunces
+  /// 600 at 31 and the name in Atkinson Bold at
+  /// 12.5, capped at 3.3% of the screen's width.
+  /// A cell is as wide as its name (no more
+  /// equal shares, no shrink-to-fit), and the
+  /// selected room's rule is 3 thick, spanning
+  /// the middle 80% of its cell. Tablets scale
+  /// the portrait set by the draft's k (portrait:
+  /// min(1.7, max(1, min(W/384, H/783)));
+  /// landscape: min(1.6, max(1, H/620)), the name
+  /// cap lifted); a landscape phone keeps a 62
+  /// bar (a 53 cell + 8 under + its rule). The
+  /// bar is a fixed layout, like the draft's CSS:
+  /// the system text scale does not reach inside
+  /// it. A tablet is a surface whose shortest
+  /// side is 600 or more.
   Widget _themeBar(BuildContext context, GalleryWallData data) {
     final tokens = PaperFoxTokens.of(context);
-    final textTheme = Theme.of(context).textTheme;
-    return Container(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: tokens.edge)),
-      ),
-      child: Row(
+    final size = MediaQuery.sizeOf(context);
+    final tablet = size.shortestSide >= 600;
+    final landscape = size.width > size.height;
+    final double k;
+    final double spacing;
+    final double cellHeight;
+    final double numeralSize;
+    final double nameSize;
+    if (tablet && !landscape) {
+      k = math.min(
+        1.7,
+        math.max(1.0, math.min(size.width / 384, size.height / 783)),
+      );
+      spacing = 12 * k;
+      cellHeight = 78 * k;
+      numeralSize = 31 * k;
+      nameSize = 12.5 * k;
+    } else if (tablet && landscape) {
+      k = math.min(1.6, math.max(1.0, size.height / 620));
+      spacing = 12 * k;
+      cellHeight = 78 * k;
+      numeralSize = 31 * k;
+      nameSize = 12.5 * k;
+    } else if (landscape) {
+      k = 1;
+      spacing = 0;
+      cellHeight = 53;
+      numeralSize = 27;
+      nameSize = math.min(12.5, size.width * 0.033);
+    } else {
+      k = 1;
+      spacing = 12;
+      cellHeight = 78;
+      numeralSize = 31;
+      nameSize = math.min(12.5, size.width * 0.033);
+    }
+    final bottomPad = 8.0 * k;
+    final numeralStyle = TextStyle(
+      fontFamily: 'Fraunces',
+      fontWeight: FontWeight.w600,
+      fontSize: numeralSize,
+    );
+    final nameStyle = TextStyle(
+      fontFamily: 'Atkinson Hyperlegible',
+      fontWeight: FontWeight.w700,
+      fontSize: nameSize,
+    );
+
+    // A cell is as wide as what stands in it:
+    // the wider of its name and its numeral,
+    // plus the cell's air at each side.
+    double cellWidth(int i) {
+      final name = data.themes[i].info.displayName;
+      final numeral = i < wallThemeNumerals.length ? wallThemeNumerals[i] : '';
+      double widthOf(String text, TextStyle style) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+        )..layout();
+        final w = painter.width;
+        painter.dispose();
+        return w;
+      }
+
+      return math.max(
+            widthOf(name, nameStyle),
+            widthOf(numeral, numeralStyle),
+          ) +
+          16 * k;
+    }
+
+    final bar = MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var i = 0; i < data.themes.length; i++)
-            Expanded(
-              child: Semantics(
-                container: true,
-                button: true,
-                label: data.themes[i].info.displayName,
-                selected: data.themes[i].info.id == _themeId,
-                onTap: () => _selectTheme(data.themes[i].info.id),
-                child: ExcludeSemantics(
-                  child: InkWell(
+          SizedBox(height: spacing),
+          Container(
+            // The 1dp rule counts in the bar's
+            // height (87 = 1 + 78 + 8 on a portrait
+            // phone): the decoration's border
+            // itself reserves that dp of layout.
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: tokens.edge)),
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < data.themes.length; i++)
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: data.themes[i].info.displayName,
+                    selected: data.themes[i].info.id == _themeId,
                     onTap: () => _selectTheme(data.themes[i].info.id),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        top: BorderSide(
-                          color: data.themes[i].info.id == _themeId
-                              ? tokens.masterpieceGold
-                              : tokens.masterpieceGold.withValues(alpha: 0),
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // The numeral scales down to
-                            // fit its cell rather than
-                            // overflowing it (narrow
-                            // windows, large text).
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  i < wallThemeNumerals.length
-                                      ? wallThemeNumerals[i]
-                                      : '',
-                                  style: textTheme.titleLarge?.copyWith(
-                                    color:
-                                        data.themes[i].info.id == _themeId
-                                        ? tokens.foxTextLarge
-                                        : tokens.onSurfaceVariant,
+                    child: ExcludeSemantics(
+                      child: InkWell(
+                        onTap: () => _selectTheme(data.themes[i].info.id),
+                        child: Container(
+                          width: cellWidth(i),
+                          height: cellHeight + bottomPad,
+                          padding: EdgeInsets.only(bottom: bottomPad),
+                          child: Column(
+                            children: [
+                              // The selected room's
+                              // rule: 3 thick, from
+                              // 10% to 90% of the
+                              // cell.
+                              SizedBox(
+                                height: 3,
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    const Spacer(flex: 1),
+                                    Expanded(
+                                      flex: 8,
+                                      child: ColoredBox(
+                                        color:
+                                            data.themes[i].info.id == _themeId
+                                            ? tokens.masterpieceGold
+                                            : const Color(0x00000000),
+                                      ),
+                                    ),
+                                    const Spacer(flex: 1),
+                                  ],
+                                ),
+                              ),
+                              Expanded(
+                                // The two lines centre in
+                                // what the rule leaves;
+                                // the scale-down only
+                                // ever engages under a
+                                // fallback face whose
+                                // line heights run
+                                // taller than the real
+                                // faces' (the real faces
+                                // fit the cell as drawn).
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        i < wallThemeNumerals.length
+                                            ? wallThemeNumerals[i]
+                                            : '',
+                                        style: numeralStyle.copyWith(
+                                          color:
+                                              data.themes[i].info.id == _themeId
+                                              ? tokens.foxTextLarge
+                                              : tokens.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      Text(
+                                        data.themes[i].info.displayName,
+                                        softWrap: false,
+                                        style: nameStyle.copyWith(
+                                          color:
+                                              data.themes[i].info.id == _themeId
+                                              ? tokens.ink
+                                              : tokens.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                            ),
-                            // ALBUM-1 §7 X10 (PROPOSAL, awaiting
-                            // Paul at step 1b): the 19/25 gate
-                            // badge rides the theme's own tab.
-                            if (data.themes[i].nextLevelLocked)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 4),
-                                child: Icon(
-                                  Icons.lock,
-                                  size: 11,
-                                  color: tokens.onSurfaceVariant,
-                                ),
-                              ),
-                          ],
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            data.themes[i].info.displayName,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: data.themes[i].info.id == _themeId
-                                  ? tokens.ink
-                                  : tokens.onSurfaceVariant,
-                            ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                  ),
-                ),
-              ),
+              ],
             ),
+          ),
         ],
       ),
+    );
+    // The cells are as wide as their names; on a
+    // surface narrower than the five names
+    // together (a small phone, a fallback font)
+    // the whole bar scales down a breath rather
+    // than spilling — with the real faces at the
+    // §4 widths it never engages.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        var total = 0.0;
+        for (var i = 0; i < data.themes.length; i++) {
+          total += cellWidth(i);
+        }
+        if (total <= constraints.maxWidth) return bar;
+        return FittedBox(
+          fit: BoxFit.scaleDown,
+          child: SizedBox(width: total, child: bar),
+        );
+      },
     );
   }
 }
@@ -1028,26 +1158,41 @@ class _WallTile extends StatelessWidget {
       if (card.solved) {
         // T5/T9: locked, solved — 40%, no extra.
         return const [
-          (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
+          (
+            PaperFoxTokens.shelfLockedDimColor,
+            PaperFoxTokens.shelfLockedDimAlpha,
+          ),
         ];
       }
       if (card.inProgressPercent != null) {
         // T10: locked, in progress — 40%, no
         // extra (Paul, chat 27/12/2026).
         return const [
-          (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
+          (
+            PaperFoxTokens.shelfLockedDimColor,
+            PaperFoxTokens.shelfLockedDimAlpha,
+          ),
         ];
       }
       // T4: locked, unplayed — 40% + .22 ≈ 53%.
       return const [
-        (PaperFoxTokens.shelfLockedDimColor, PaperFoxTokens.shelfLockedDimAlpha),
-        (PaperFoxTokens.wallUnsolvedDimColor, PaperFoxTokens.wallLockedExtraDimAlpha),
+        (
+          PaperFoxTokens.shelfLockedDimColor,
+          PaperFoxTokens.shelfLockedDimAlpha,
+        ),
+        (
+          PaperFoxTokens.wallUnsolvedDimColor,
+          PaperFoxTokens.wallLockedExtraDimAlpha,
+        ),
       ];
     }
     if (!card.solved && card.inProgressPercent == null) {
       // T1: open, unplayed — #0C0804 at 40%.
       return const [
-        (PaperFoxTokens.wallUnsolvedDimColor, PaperFoxTokens.wallUnsolvedDimAlpha),
+        (
+          PaperFoxTokens.wallUnsolvedDimColor,
+          PaperFoxTokens.wallUnsolvedDimAlpha,
+        ),
       ];
     }
     // T2/T3/T8: no resting layer.
@@ -1193,9 +1338,7 @@ class _WallTile extends StatelessWidget {
           Center(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final side = wallLockDiscSide(
-                  constraints.biggest.shortestSide,
-                );
+                final side = wallLockDiscSide(constraints.biggest.shortestSide);
                 return ExcludeSemantics(
                   child: ShelfLockDisc(
                     diameter: side,
@@ -1291,8 +1434,7 @@ class _CappedTextScale extends StatelessWidget {
     return MediaQuery(
       data: media.copyWith(
         textScaler: media.textScaler.clamp(
-          maxScaleFactor:
-              _GalleryWallScreenState.wallTextScaleCap,
+          maxScaleFactor: _GalleryWallScreenState.wallTextScaleCap,
         ),
       ),
       child: child,
