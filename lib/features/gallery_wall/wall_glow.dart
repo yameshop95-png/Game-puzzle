@@ -49,10 +49,24 @@ class WallGlowController extends ChangeNotifier {
     math.Random? random,
     bool reduceMotion = false,
     int Function(List<int> candidates, int? lastIndex)? chooser,
+    int? initialPick,
   }) : _candidates = List.unmodifiable(candidates),
        _random = random ?? math.Random(),
        _reduceMotion = reduceMotion,
-       _chooser = chooser;
+       _chooser = chooser {
+    // A pick carried over a rebuild (the shell's
+    // reload after Menu/Store/a game, or a Reduce
+    // Motion flip while the wall stands — review
+    // round 4, item 7): the painting the player
+    // left lit stands lit again, instead of the
+    // turn dealing a new one. The pick must still
+    // be a candidate; a stale index is ignored.
+    if (initialPick != null && _candidates.contains(initialPick)) {
+      _currentIndex = initialPick;
+      _lastIndex = initialPick;
+      _phase = WallGlowPhase.holding;
+    }
+  }
 
   static const Duration initialDelay = Duration(milliseconds: 2500);
   static const Duration fadeIn = Duration(milliseconds: 1800);

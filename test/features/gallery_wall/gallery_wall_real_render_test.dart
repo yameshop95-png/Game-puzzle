@@ -41,6 +41,7 @@
 // gallery_wall_pixel_test.dart only).
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -51,6 +52,7 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
@@ -435,13 +437,37 @@ void main() {
       for (final owned in [false, true]) {
         for (final dark in [false, true]) {
           final dao = ProgressDao(AppDatabase(NativeDatabase.memory()));
+          // The entitlement the app actually asks
+          // for is 'level1' (StoreConfig /
+          // config/game_config.json) — NOT the
+          // product id 'level1_pack'. The round-4
+          // shots granted 'level1_pack', so their
+          // "owned" runs were really unowned, and
+          // the dark owned/unowned pair could (and
+          // did) stand the same first painting and
+          // hash identically (review round 4,
+          // item 5). The fake now grants the id the
+          // app asks for, the provider's Random is
+          // pinned per ownership, and the standing
+          // painting's id is printed at capture so
+          // a repeated hash is explainable from the
+          // log, not a mystery.
+          final entitlement = FakeEntitlementService(
+            owned ? const {'level1'} : const <String>{},
+          );
           await pumpAt(
             tester,
             MyApp(
               dao: dao,
               assetLoader: AssetLoader(),
-              entitlementService: FakeEntitlementService(
-                owned ? const {'level1_pack'} : const <String>{},
+              entitlementService: entitlement,
+              homeProvider: AssetHomeProgressProvider(
+                assetLoader: AssetLoader(),
+                progressDao: dao,
+                entitlementService: entitlement,
+                entitlementId: 'level1',
+                freeCount: 2,
+                random: math.Random(owned ? 4202 : 4201),
               ),
               // The theme goes INTO the app (round
               // 3, item 14): MyApp builds its own
@@ -469,6 +495,37 @@ void main() {
             reason: 'Home stands its rotating painting and caption',
           );
           expect(find.byType(Image), findsWidgets);
+          // Name the standing painting in the log:
+          // its Semantics label carries theme, No.
+          // and title; the manifest turns that back
+          // into the asset id. The title itself may
+          // contain ", ", so it is taken as
+          // everything after the "No. N, " prefix,
+          // never a naive split.
+          final label = tester
+              .widget<Semantics>(
+                find.bySemanticsLabel(RegExp(r', No\. \d+, ')),
+              )
+              .properties
+              .label!;
+          final noIndex = label.indexOf(', No. ');
+          final title = label.substring(
+            label.indexOf(', ', noIndex + 5) + 2,
+          );
+          final matches = [
+            for (final asset in manifest)
+              if (asset.title == title) asset,
+          ];
+          expect(matches, hasLength(1),
+              reason: 'the standing title names one painting');
+          final standing = matches.single;
+          // ignore: avoid_print
+          print(
+            'HOME CAPTURE '
+            'home_390x844_${dark ? 'dark' : 'light'}_'
+            '${owned ? 'owned' : 'unowned'}: '
+            'standing painting ${standing.id} ("$label")',
+          );
           await saveCapture(
             tester,
             'home_390x844_${dark ? 'dark' : 'light'}_'

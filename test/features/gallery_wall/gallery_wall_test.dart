@@ -676,6 +676,62 @@ void main() {
       expect(picks, 1);
     });
 
+    testWidgets('ALB-T1-09 a carried pick settles under Reduce '
+        'Motion and stands lit under normal motion (review round '
+        '4, item 7)', (tester) async {
+      // The rebuild paths (the shell's reload, a
+      // Reduce Motion flip) hand the new controller
+      // the pick the old one left lit: it must not
+      // deal a new one.
+      final settled = WallGlowController(
+        candidates: const [0, 1, 2],
+        reduceMotion: true,
+        initialPick: 2,
+        chooser: (candidates, last) => candidates.first,
+      );
+      addTearDown(settled.dispose);
+      settled.start();
+      expect(settled.phase, WallGlowPhase.settled);
+      expect(settled.currentIndex, 2,
+          reason: 'the carried pick settles, the chooser never runs');
+
+      final carried = WallGlowController(
+        candidates: const [0, 1, 2],
+        initialPick: 1,
+        chooser: (candidates, last) =>
+            candidates.firstWhere((c) => c != last,
+                orElse: () => candidates.first),
+      );
+      addTearDown(carried.dispose);
+      carried.start();
+      expect(carried.currentIndex, 1,
+          reason: 'the carried pick stands lit from the first frame');
+      expect(carried.phase, WallGlowPhase.holding);
+      // The cycle then moves on as ever: hold,
+      // fade out, and the next pick is a different
+      // painting.
+      await tester.pump(const Duration(milliseconds: 2600));
+      expect(carried.phase, WallGlowPhase.fadingOut);
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(carried.currentIndex, 0);
+      expect(carried.phase, WallGlowPhase.fadingIn);
+    });
+
+    testWidgets('ALB-T1-09 a stale carried pick is ignored',
+        (tester) async {
+      final controller = WallGlowController(
+        candidates: const [0, 1],
+        reduceMotion: true,
+        initialPick: 7,
+        chooser: (candidates, last) => candidates.last,
+      );
+      addTearDown(controller.dispose);
+      controller.start();
+      expect(controller.phase, WallGlowPhase.settled);
+      expect(controller.currentIndex, 1,
+          reason: 'a pick outside the candidates deals fresh');
+    });
+
     testWidgets('ALB-T1-11 pause makes no new pick; resume continues', (tester) async {
       final controller = WallGlowController(
         candidates: const [0, 1],
@@ -690,6 +746,159 @@ void main() {
       controller.start();
       await tester.pump(const Duration(milliseconds: 2500));
       expect(controller.phase, WallGlowPhase.fadingIn);
+    });
+  });
+
+  group('reload and Reduce Motion flips (review round 4, item 7)', () {
+    /// Pumps the wall under a MediaQuery whose
+    /// Reduce Motion flag the case controls, the
+    /// ambient values (size above all) kept from
+    /// the real one.
+    Future<void> pumpMotion(
+      WidgetTester tester,
+      GalleryWallData data, {
+      required bool reduceMotion,
+      Key? key,
+      int? initialGlowPick,
+      void Function(String themeId, int? pick)? onGlowPickChanged,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildPaperFoxTheme(PaperFoxTokens.light),
+          home: Builder(
+            builder: (context) {
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  disableAnimations: reduceMotion,
+                ),
+                child: GalleryWallScreen(
+                  key: key,
+                  provider: _FakeWallProvider(data),
+                  initialThemeId: 'animals',
+                  onPuzzleSelected: (_) {},
+                  onBack: () {},
+                  onMenuSelected: () {},
+                  initialGlowPick: initialGlowPick,
+                  onGlowPickChanged: onGlowPickChanged,
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+    }
+
+    bool tileLit(WidgetTester tester, int cardIndex) {
+      final id =
+          'animals_1_${(cardIndex + 1).toString().padLeft(2, '0')}';
+      final widget = tester.widget(find.byKey(ValueKey('wall-tile-$id')));
+      return (widget as dynamic).lit as bool;
+    }
+
+    testWidgets(
+        'ALB-T1-09 the pick survives a shell reload: the wall the '
+        'shell rebuilds stands the SAME painting lit (Menu/Store '
+        'return)', (tester) async {
+      final data = _fullWall();
+      final reports = <int?>[];
+      await pumpMotion(
+        tester,
+        data,
+        reduceMotion: true,
+        key: const ValueKey('wall-first'),
+        onGlowPickChanged: (_, pick) => reports.add(pick),
+      );
+      // Under Reduce Motion the first wall settles
+      // on one pick and reports it to the shell.
+      final dealt = reports.whereType<int>().toList();
+      expect(dealt, hasLength(1),
+          reason: 'one settled pick is reported');
+      final pick = dealt.single;
+      expect(tileLit(tester, pick), isTrue);
+
+      // The shell reloads the root (the Menu/Store
+      // return): a brand-new wall State, seeded
+      // with the remembered pick.
+      final candidates = [
+        for (var i = 0; i < 25; i++)
+          if (i != 23) i, // position 24 is the Masterpiece
+      ];
+      final other =
+          candidates[(candidates.indexOf(pick) + 1) % candidates.length];
+      final reports2 = <int?>[];
+      await tester.pumpWidget(const SizedBox());
+      await pumpMotion(
+        tester,
+        data,
+        reduceMotion: true,
+        key: const ValueKey('wall-reloaded'),
+        initialGlowPick: pick,
+        onGlowPickChanged: (_, pick2) => reports2.add(pick2),
+      );
+      expect(tileLit(tester, pick), isTrue,
+          reason: 'the reloaded wall stands the same painting lit');
+      expect(reports2.whereType<int>(), isNot(contains(other)),
+          reason: 'no new pick was dealt on the reload');
+      // And the seed is what decides, not chance:
+      // a wall seeded with the NEXT candidate
+      // stands that one instead.
+      await tester.pumpWidget(const SizedBox());
+      await pumpMotion(
+        tester,
+        data,
+        reduceMotion: true,
+        key: const ValueKey('wall-other-seed'),
+        initialGlowPick: other,
+      );
+      expect(tileLit(tester, other), isTrue);
+      expect(tileLit(tester, pick), isFalse);
+    });
+
+    testWidgets(
+        'ALB-T1-09 Reduce Motion switched ON while the wall stands '
+        'takes effect at once: the lit painting settles and the '
+        'turn stops', (tester) async {
+      // Two candidates only (positions 1 and 2);
+      // every other painting is solved or the
+      // Masterpiece, so the turn can only ever
+      // stand on these two.
+      final animals = <PuzzleCardViewModel>[
+        _card('animals', 1),
+        _card('animals', 2),
+        for (var pos = 3; pos <= 25; pos++)
+          _card('animals', pos, solved: true, masterpiece: pos == 24),
+      ];
+      final data = _fullWall(animals: animals);
+      await pumpMotion(tester, data, reduceMotion: false);
+      // The first pick lands after the 2.5s wait.
+      await tester.pump(const Duration(milliseconds: 2600));
+      final firstLit = tileLit(tester, 0) ? 0 : 1;
+      expect(tileLit(tester, firstLit), isTrue,
+          reason: 'a first pick is lighting');
+      expect(tileLit(tester, 1 - firstLit), isFalse);
+
+      // The player flips Reduce Motion on in the
+      // system settings while the wall stands:
+      // the SAME tree rebuilds with the flag set.
+      await pumpMotion(tester, data, reduceMotion: true);
+      expect(tileLit(tester, firstLit), isTrue,
+          reason: 'the lit painting stays lit across the flip');
+      // The turn must now be stopped: half a
+      // minute on, the other candidate has never
+      // lit and the first still stands. (The old
+      // code kept the cycling controller, so the
+      // turn moved to the other painting within
+      // seconds.)
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(seconds: 1));
+        expect(tileLit(tester, 1 - firstLit), isFalse,
+            reason: 'the turn moved on after the flip');
+        expect(tileLit(tester, firstLit), isTrue);
+      }
     });
   });
 

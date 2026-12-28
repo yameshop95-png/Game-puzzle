@@ -588,6 +588,20 @@ class _MyAppState extends State<MyApp> {
   /// changing at all.
   int _rootVersion = 0;
 
+  /// The Gallery wall's light-turn pick per room,
+  /// remembered across root reloads (review round
+  /// 4, item 7): a reload builds a fresh wall
+  /// State, and without this memory its fresh
+  /// controller dealt a new pick — under Reduce
+  /// Motion the turn is supposed never to change,
+  /// so the painting lit when the player stepped
+  /// into the Menu, the Store or a game is the
+  /// painting still lit when they come back. The
+  /// wall reports its standing pick through
+  /// onGlowPickChanged; the shell hands it back
+  /// as the next wall's initialGlowPick.
+  final Map<String, int> _wallGlowPicks = {};
+
   /// Which root surface stands (contract ALBUM-1
   /// §1): Home is the root; the Gallery wall is
   /// one tap past it and Back from the wall
@@ -834,6 +848,19 @@ class _MyAppState extends State<MyApp> {
                       threshold: _gameConfig.gateThreshold,
                     ),
                 initialThemeId: _wallThemeId,
+                // The light turn's pick survives
+                // this reload (review round 4,
+                // item 7): the remembered pick for
+                // the room seeds the new wall, and
+                // the wall keeps the memory current.
+                initialGlowPick: _wallGlowPicks[_wallThemeId],
+                onGlowPickChanged: (themeId, pick) {
+                  if (pick == null) {
+                    _wallGlowPicks.remove(themeId);
+                  } else {
+                    _wallGlowPicks[themeId] = pick;
+                  }
+                },
                 // A tap on a painting runs the one
                 // guard (SA-PS-2), as the tiles did.
                 onPuzzleSelected: (asset) =>

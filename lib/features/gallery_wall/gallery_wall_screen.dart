@@ -178,6 +178,24 @@ class GalleryWallScreen extends StatefulWidget {
   final ValueChanged<String>? onThemeChanged;
   final VoidCallback? onLockedBannerSelected;
 
+  /// The light-turn pick the shell remembers for
+  /// the opening room (review round 4, item 7):
+  /// the shell reloads this screen after Menu,
+  /// Store and game returns, and a fresh State
+  /// would deal a NEW pick — under Reduce Motion
+  /// the turn is supposed never to change. The
+  /// remembered pick seeds the first controller
+  /// of the opening room only; a room entered by
+  /// the theme bar still starts its turn fresh
+  /// (contract §2.2).
+  final int? initialGlowPick;
+
+  /// Reports the light turn's standing pick (a
+  /// tile index within its room, or null between
+  /// picks) so the shell can remember it across
+  /// the reloads above.
+  final void Function(String themeId, int? pick)? onGlowPickChanged;
+
   const GalleryWallScreen({
     super.key,
     required this.provider,
@@ -187,6 +205,8 @@ class GalleryWallScreen extends StatefulWidget {
     this.onMenuSelected,
     this.onThemeChanged,
     this.onLockedBannerSelected,
+    this.initialGlowPick,
+    this.onGlowPickChanged,
   });
 
   @override
@@ -210,6 +230,24 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   final Map<String, ImageStreamListener> _aspectListeners = {};
   WallGlowController? _glow;
   String? _glowThemeId;
+
+  /// The Reduce Motion flag the live controller
+  /// was built with: if the system's flag flips
+  /// while the wall stands, the controller is
+  /// stale and must be rebuilt (review round 4,
+  /// item 7 — a flag read only at creation never
+  /// reached a wall already open).
+  bool? _glowReduceMotion;
+
+  /// Whether the shell's remembered pick has had
+  /// its one chance: it seeds the opening room's
+  /// first controller, never a later room entry.
+  bool _initialGlowSeedUsed = false;
+
+  /// The pick last reported to the shell through
+  /// onGlowPickChanged, so the report fires only
+  /// when the standing pick actually changes.
+  int? _lastReportedGlowPick;
 
   /// The room last reported to the shell through
   /// onThemeChanged. A room is reported when it
@@ -256,6 +294,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
     _aspectStreams.clear();
     galleryWallRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
+    _glow?.removeListener(_reportGlowPick);
     _glow?.dispose();
     super.dispose();
   }
@@ -407,10 +446,27 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   /// A fresh controller per room entry, so the
   /// 2.5s first wait restarts on every theme
   /// change, as §2.2 settles.
+  ///
+  /// Two rebuilds keep the standing pick instead
+  /// (review round 4, item 7): the shell's reload
+  /// (the shell's remembered pick seeds the
+  /// opening room's first controller), and a
+  /// Reduce Motion flip while this wall stands
+  /// (the live controller's own pick carries into
+  /// its replacement). Without the second, the
+  /// flag read here at creation was the only one
+  /// the wall ever saw.
   WallGlowController _glowFor(BuildContext context, GalleryThemeData theme) {
-    if (_glow != null && _glowThemeId == theme.info.id) {
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    if (_glow != null &&
+        _glowThemeId == theme.info.id &&
+        _glowReduceMotion == reduceMotion) {
       return _glow!;
     }
+    final sameRoom = _glow != null && _glowThemeId == theme.info.id;
+    final carryPick = sameRoom ? _glow!.currentIndex : null;
+    _glow?.removeListener(_reportGlowPick);
     _glow?.dispose();
     final candidates = <int>[];
     for (var i = 0; i < theme.cards.length; i++) {
@@ -420,18 +476,45 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
       if (card.asset.masterpiece) continue;
       candidates.add(i);
     }
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    int? seed;
+    if (carryPick != null && candidates.contains(carryPick)) {
+      seed = carryPick;
+    } else if (!_initialGlowSeedUsed &&
+        theme.info.id == widget.initialThemeId) {
+      _initialGlowSeedUsed = true;
+      final remembered = widget.initialGlowPick;
+      if (remembered != null && candidates.contains(remembered)) {
+        seed = remembered;
+      }
+    }
     final controller = WallGlowController(
       candidates: candidates,
       reduceMotion: reduceMotion,
+      initialPick: seed,
     );
     _glow = controller;
     _glowThemeId = theme.info.id;
+    _glowReduceMotion = reduceMotion;
+    _lastReportedGlowPick = controller.currentIndex;
+    controller.addListener(_reportGlowPick);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(_glow, controller)) controller.start();
     });
     return controller;
+  }
+
+  /// Keeps the shell's remembered pick in step
+  /// with the live controller (the controller
+  /// notifies on every phase change, and every
+  /// pick change rides one).
+  void _reportGlowPick() {
+    final glow = _glow;
+    final themeId = _glowThemeId;
+    if (glow == null || themeId == null) return;
+    final pick = glow.currentIndex;
+    if (pick == _lastReportedGlowPick) return;
+    _lastReportedGlowPick = pick;
+    widget.onGlowPickChanged?.call(themeId, pick);
   }
 
   @override
@@ -1199,14 +1282,17 @@ class _CappedTextScale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (media.textScaler.scale(1) <=
-        _GalleryWallScreenState.wallTextScaleCap) {
-      return child;
-    }
+    // Clamp the system scaler instead of swapping
+    // in a linear one (review round 4, small fix):
+    // a linear replacement could grow large text
+    // past what the system's own non-linear scaler
+    // asks for, while clamp only ever holds text
+    // at or under the cap.
     return MediaQuery(
       data: media.copyWith(
-        textScaler: const TextScaler.linear(
-          _GalleryWallScreenState.wallTextScaleCap,
+        textScaler: media.textScaler.clamp(
+          maxScaleFactor:
+              _GalleryWallScreenState.wallTextScaleCap,
         ),
       ),
       child: child,
