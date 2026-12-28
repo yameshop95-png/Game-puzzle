@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 bool _registered = false;
 
 /// Registers the SIL Open Font License texts of
-/// the two bundled font families with the
+/// the bundled font families with the
 /// license registry (contract UI-1 §2 D3), so
 /// they appear on the app's license page. ONE
 /// shared function: both app entrypoints call
@@ -30,5 +30,16 @@ void registerFontLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Atkinson Hyperlegible',
     ], 'Atkinson Hyperlegible\n$atkinson');
+    // The logo face of the Home plaque (Paul's
+    // ruling, chat 29/12/2026): Berkshire Swash,
+    // OFL 1.1 with the reserved name "Berkshire
+    // Swash" — the license text is bundled
+    // verbatim, unmodified, as the OFL requires.
+    final berkshire = await rootBundle.loadString(
+      'assets/fonts/OFL-BerkshireSwash.txt',
+    );
+    yield LicenseEntryWithLineBreaks(const [
+      'Berkshire Swash',
+    ], 'Berkshire Swash\n$berkshire');
   });
 }

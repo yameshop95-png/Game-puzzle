@@ -238,6 +238,7 @@ flutter:
     # registry (contract UI-1 §2 D3).
     - assets/fonts/OFL-Fraunces.txt
     - assets/fonts/OFL-AtkinsonHyperlegible.txt
+    - assets/fonts/OFL-BerkshireSwash.txt
     # The sound assets (contract SOUND-1 §2.7.2):
     # the 10-track CC0/PD music rotation and the
     # three effect files, with the measurement
@@ -266,6 +267,14 @@ flutter:
           weight: 400
         - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
           weight: 700
+    # The Home plaque's logo face only (Paul's
+    # ruling, chat 29/12/2026): Berkshire Swash,
+    # OFL 1.1, reserved name "Berkshire Swash" —
+    # the TTF is bundled unmodified.
+    - family: Berkshire Swash
+      fonts:
+        - asset: assets/fonts/BerkshireSwash-Regular.ttf
+          weight: 400
 
   # To add assets to your application, add an assets section, like this:
   # assets:

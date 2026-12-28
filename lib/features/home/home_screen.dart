@@ -937,42 +937,120 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// The plaque's fixed size (Paul's ruling, chat
+  /// 29/12/2026): the sign #212 measured, 156x60dp
+  /// — it never grows or stretches with the new
+  /// lettering; on a surface too narrow for it the
+  /// whole sign scales down as one piece.
+  static const double plaqueWidth = 156;
+  static const double plaqueHeight = 60;
+
+  /// The wordmark's size on the plaque: the
+  /// draft's fitMark rule asks 32 where it fits,
+  /// with at least 12% of the plaque clear at each
+  /// side, centred on the INK. The ink of
+  /// "PaperFox" in Berkshire Swash runs 4.22 x
+  /// size, so 32 would want a 178 plaque; on the
+  /// 156 plaque the size is 28.1 (ink 118.6, 18.7
+  /// clear at each side).
+  static const double plaqueWordmarkSize = 28.1;
+
+  /// The sub-line's size: 0.36 x the wordmark's,
+  /// inside its 8.5–11 band — 10.1 (ink 103.6,
+  /// 26.2 clear at each side).
+  static const double plaqueSubSize = 10.1;
+
   /// The "PaperFox / JIGSAW PUZZLES" plaque over
   /// the hero's top-left (the Duet draft's sign):
   /// the wordmark on the vintage wood, two lines
-  /// and nothing else. The wordmark scales down
-  /// to fit rather than wrapping (the WID-FS rule
-  /// the old masthead lived by).
+  /// and nothing else. The wordmark is Berkshire
+  /// Swash (Paul's ruling, chat 29/12/2026 — the
+  /// draft's "Kiểu 3"); the sub-line is Atkinson
+  /// Hyperlegible Bold, spaced 0.14em. Both lines
+  /// are placed BY THEIR INK, as the draft's
+  /// fitMark places them: each centred left to
+  /// right on its ink, the pair centred top to
+  /// bottom — the wordmark's baseline stands
+  /// 31.9dp from the plaque's top, the sub-line's
+  /// 48.6dp (from the foot of the p to the top of
+  /// the capitals: 2.8; the pair stands 37.3 tall,
+  /// 11.35 clear above and below). Flutter adds
+  /// the letter spacing after the sub-line's last
+  /// letter too; the line is shifted back by half
+  /// that spacing so the INK, not the box, is what
+  /// centres. No other PaperFox / PaperFoxtail
+  /// lettering in the game changes.
   Widget _plaque(
     BuildContext context,
     VintagePalette palette,
     double maxWidth,
   ) {
     final tokens = PaperFoxTokens.of(context);
-    final theme = Theme.of(context);
-    return Container(
-      color: palette.wood,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth > 210 ? 210 : maxWidth),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
+    const subSpacing = 0.14 * plaqueSubSize;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topLeft,
+        child: Container(
+          width: plaqueWidth,
+          height: plaqueHeight,
+          color: palette.wood,
+          child: Stack(
             children: [
-              Text(
-                'PaperFox',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  color: tokens.onSnackbar,
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Baseline(
+                  baseline: 31.9,
+                  baselineType: TextBaseline.alphabetic,
+                  // The Baseline shrink-wraps its
+                  // child's width, so the line is
+                  // given the plaque's full width
+                  // explicitly — only then does the
+                  // centred text centre on the sign.
+                  child: SizedBox(
+                    width: plaqueWidth,
+                    child: Text(
+                      'PaperFox',
+                      textAlign: TextAlign.center,
+                      softWrap: false,
+                      style: TextStyle(
+                        fontFamily: 'Berkshire Swash',
+                        fontWeight: FontWeight.w400,
+                        fontSize: plaqueWordmarkSize,
+                        color: tokens.onSnackbar,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              Text(
-                'JIGSAW PUZZLES',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: tokens.onSnackbar,
-                  letterSpacing: 2.2,
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: Baseline(
+                  baseline: 48.6,
+                  baselineType: TextBaseline.alphabetic,
+                  child: SizedBox(
+                    width: plaqueWidth,
+                    child: Transform.translate(
+                      offset: const Offset(-subSpacing / 2, 0),
+                      child: Text(
+                        'JIGSAW PUZZLES',
+                        textAlign: TextAlign.center,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontFamily: 'Atkinson Hyperlegible',
+                          fontWeight: FontWeight.w700,
+                          fontSize: plaqueSubSize,
+                          letterSpacing: subSpacing,
+                          color: tokens.onSnackbar,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
