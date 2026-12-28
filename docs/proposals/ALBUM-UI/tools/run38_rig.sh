@@ -36,7 +36,7 @@ for wh in "360 360" "360 400" "440 821" "1280 800"; do set -- $wh; one "zero-$1x
 echo "### t39_clock"
 for wh in "440 821" "375 667" "800 1280" "1280 800"; do set -- $wh; one "clock-$1x$2" "$B?s=play&pick=2&pack=1" "$1" "$2" 16000 t39_clock.js; done
 echo "### t42_menuclock"
-for wh in "440 821" "375 667" "673 841" "800 1280" "1280 800" "841 673"; do set -- $wh; one "menuclock-$1x$2" "$B?s=play&pick=1&pack=1" "$1" "$2" 21000 t42_menuclock.js; done
+for wh in "440 821" "375 667" "673 841" "800 1280" "1280 800" "841 673"; do set -- $wh; one "menuclock-$1x$2" "$B?s=play&pick=landscapes_1_13&pack=1" "$1" "$2" 21000 t42_menuclock.js; done
 echo "### t38_keys"
 n=0
 for wh in "375 647" "375 548" "360 676" "412 640" "384 740" "440 821" "440 956" "673 841" "744 1133" "820 1180" "1133 744" "1180 710" "1280 800"; do set -- $wh
@@ -47,6 +47,7 @@ echo "### t40_read"
 n=0
 for wh in "440 821" "440 956" "744 1133" "1133 634" "1133 744" "820 1180" "1180 710" "924 1370" "876 1400" "876 1290" "626 890" "924 1224" "375 647" "1280 800"; do set -- $wh
   for p in 1 2 3 4 5 6 7 8 9 10 landscapes_1_02; do n=$((n + 1)); sk=light; [ $((n % 2)) = 0 ] && sk=dark
-    one "read-$1x$2-$p" "$B?s=done&pick=$p&pack=1&skin=$sk" "$1" "$2" 16000 t40_read.js; done; done
+    # the script waits up to 12 s for the screen to open, waits 0.4 s, reads for about 1.3 s and gives the end up to 6 s: about 20 s at worst
+    one "read-$1x$2-$p" "$B?s=done&pick=$p&pack=1&skin=$sk" "$1" "$2" 21000 t40_read.js; done; done
 echo "### end: $bad failed"
 [ "$bad" -eq 0 ]

@@ -2,7 +2,7 @@
    no run-out to scroll through and shows its end by itself, in place; a story that runs past keeps its run-out of at
    least 60. For each of the draft's paintings from pick window.T19A to window.T19B - 1, it opens the finished screen
    and logs how far the story runs past the panel (0 = fits whole), the run-out, and whether the end showed by itself.
-   Run on ?still=1&pick=1&pack=1. */
+   Run on ?still=1&pick=landscapes_1_13&pack=1. */
 (function () {
   var $ = function (i) { return document.getElementById(i); }, pk = $('pick'), a = window.T19A || 1, b = window.T19B || 6, out = [];
   var one = function (k) {

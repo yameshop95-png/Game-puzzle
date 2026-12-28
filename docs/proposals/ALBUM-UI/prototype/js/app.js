@@ -31,7 +31,7 @@ function sizeFrame() {
   LAND = side && W >= 600; UP = up;   /* LAND or UP: PR #205's shortest side of 600 or more, sideways or upright */
   TK = up ? Math.round(Math.min(1.7, Math.max(1, Math.min(W / 384, H / 783))) * 1000) / 1000
     : LAND ? Math.round(Math.min(1.6, Math.max(1, H / 620)) * 1000) / 1000 : 1;
-  /* a large tablet, one rule for both PRs (coordinator's decision after the review of 24/12): the window's short side is 700
+  /* a large tablet, one rule for both PRs, set by the coordinating session after the second look at the local round 13 build (comment on largeTablet in vintage_layout.dart) and kept in chat 25/12 (8052005632, item 3; 8052178511, item 2; not §0): the window's short side is 700
      or more and its long side 1000 or more, the same held upright or sideways, measured on the window, not on the draft's
      frame (38 lower for the draft's bar). 768x1024, 1024x768, 800x1280, 1280x800, 1366x1024 are large; 600x960, 960x600
      and opened foldables are not */
@@ -76,8 +76,8 @@ const ROOMS = [{ id: 'animals', name: 'Animals' }, { id: 'landscapes', name: 'La
 const FREE = 2, SOLVED = new Set(['a1p1', 'landscapes_1_01', 'landmarks_1_01']);
 /* the paintings that take turns on the home screen; the one showing is the puzzle "on the table" (5 of 16 placed) */
 const PK = {}; (window.PF_PICKS || []).forEach(p => { if (D[p.id]) { PK[p.id] = p; D[p.id].story = p.story; } });
-/* the order of the turns: each neighbour comes from another theme and has other colours */
-const TURN = ['landscapes_1_13', 'a1p5', 'landmarks_1_11', 'maps_1_21', 'space_1_11', 'landscapes_1_21', 'a1p18', 'landmarks_1_02', 'maps_1_16', 'space_1_25'].filter(id => PK[id]);
+/* the order of the turns: each neighbour comes from another theme and has other colours; since 29/12 only short or middling names ("chỉ chọn tên ngắn hoặc vừa thôi"), five replaced ("1 B còn lại A"; the old five in ALBUM-UI.md section 6) */
+const TURN = ['landscapes_1_19', 'a1p5', 'landmarks_1_19', 'maps_1_21', 'space_1_12', 'landscapes_1_21', 'a1p13', 'landmarks_1_02', 'maps_1_16', 'space_1_23'].filter(id => PK[id]);
 /* 24/12, 16:31: without the Level 1 Pack only free paintings take turns (a new player has not tried the game yet and
    must not be met by a painting to buy); the first two of every theme are free (freePuzzlesPerTheme 2 in
    config/game_config.json), and landmarks_1_02 is the only free one of the ten, so landscapes_1_02 joins it */
@@ -134,10 +134,10 @@ window.PF_PIECE = piecePath; window.PF_G = () => P.G; window.PF_HG = () => HG; w
 const img = new Image(), heroImg = new Image();   /* the square board for play, and the same painting cut for the tall home frame */
 const backImg = new Image(); backImg.src = 'img/back.webp';
 /* put a painting on the table: pictures, the home label, the play header and the story all follow it */
-function fillPick() {
-  const pk = $('#pick'); if (!pk) return; const T = turns();
+function fillPick() {   /* a painting that a test opened with ?pick= and that is in neither list of turns keeps its row, so a check that turns away and back finds it again (since 29/12 landscapes_1_13, which the long-name checks use, takes no turn) */
+  const pk = $('#pick'); if (!pk) return; const T = turns(), w = q.get('pick'), keep = PK[w] && !TURN.includes(w) && !TURN_FREE.includes(w) ? w : null;
   pk.innerHTML = T.map((id, k) => `<option value="${id}">${k + 1}. ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('') +
-    (T.includes(NOW) ? '' : `<option value="${NOW}">Now: ${esc(shortTitle(NOW))} (${esc(ROOMS[roomOf(NOW)].name)})</option>`);
+    [...new Set([NOW, keep])].filter(id => id && PK[id] && !T.includes(id)).map(id => `<option value="${id}">${id === NOW ? 'Now' : 'Pick'}: ${esc(shortTitle(id))} (${esc(ROOMS[roomOf(id)].name)})</option>`).join('');
   pk.value = NOW;
 }
 /* a painting that is not bought shows dimmed with the lock on the home screen too, and Continue becomes the way to the Store */
@@ -624,7 +624,7 @@ function geom(nm) {
   const core = Math.min(slotCore, Math.max(leastCore, fitCore)), slotH = Math.ceil(core * 1.54);
   /* where the pieces have given way, their slots close up with them: a slot no wider than the piece's own slot,
      ceil(piece x 1.54), so the tray shows more than three at a time (an opened fold nearly five); the board and the
-     pieces keep their sizes (the user's choice in chat, 26/12, for PR #205 and the draft; issue #2 8084403456). Since the
+     pieces keep their sizes (the user's choice in chat, 26/12, for PR #205, which the draft follows; issue #2 8084403456). Since the
      user's second choice (chat, 26/12; issue #2 8085413655, item 5) the slots close up wherever the piece is smaller than
      its third of the tray, so also on a tablet held upright where the piece stops at its cap of 120; where it fills its
      third, three slots stay (A23 107). PR #205's rule: thirdCore = floor(thirds / 1.54), uncapped */

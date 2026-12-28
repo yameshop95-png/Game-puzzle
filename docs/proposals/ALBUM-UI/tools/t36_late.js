@@ -1,6 +1,6 @@
 /* Review 25/12, the painting-swap fault: the picker (or Swap painting) waited for the new home picture, then sent the
    page home, even if the player had moved on meanwhile, so a finished or play screen was covered by home. Run with
-   the new home picture held back by the test server (t36run.sh: splsrv.py ... '' '/img/h-landmarks_1_02' 4; the page opens on pick=1, landscapes_1_13).
+   the new home picture held back by the test server (t36run.sh: splsrv.py ... '' '/img/h-landmarks_1_02' 4; the page opens on pick=landscapes_1_13).
    window.T36 picks what the player does 700 ms after the swap: 'play' or 'done' (the draft's screen picker), 'cta'
    (Continue on home), 'stay' (nothing). At 6.5 s it logs the screen; then, for the cases that moved on, it goes home
    with the screen picker and logs whether the home puzzle was built again for the new painting. */

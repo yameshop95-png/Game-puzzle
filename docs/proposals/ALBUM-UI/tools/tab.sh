@@ -24,7 +24,7 @@ SHIMF=1,__HOLD one intro1 "$B?intro=first$D" 8600 ""   # the video held at 7.6 s
 one intro2 "$B?intro=later$D" 1100 ""
 one boot "$B?still=1&pick=landmarks_1_02$D" 2600 "2200:document.getElementById('stage').classList.add('booting')"
 one home0 "$B?still=1&pick=landmarks_1_02$D" 3500 ""
-one home1 "$B?still=1&pack=1&pick=1$D" 3500 ""
+one home1 "$B?still=1&pack=1&pick=landscapes_1_13$D" 3500 ""
 one hmenu "$B?still=1&pick=landmarks_1_02$D" 3600 "3000:document.getElementById('hm-menu').click()"
 one wall "$B?s=wall&pack=1$D" ${WALLT:-6500} ""   # long enough for every tile; a tile still blank shows as "unloaded" in the audit
 one view "$B?s=view&pick=8$D" 3800 ""
@@ -38,5 +38,5 @@ one hopen "$B?intro=later&pick=landmarks_1_02$D" 7300 ""   # the home's own open
 # the longest name of the collection (landscapes_1_10, 145 characters) in the play screen's name column and in the finished
 # screen's story panel: put on landscapes_1_13 (which has a story in the draft), as tools/t8_long.js does
 LONG="var D=window.PF_DATA,L=Object.keys(D).sort(function(a,b){return D[b].title.length-D[a].title.length})[0]"
-one plong "$B?still=1&pick=1&pack=1$D" 7000 "1000:(function(){$LONG;D['landscapes_1_13'].title=D[L].title;var pk=document.getElementById('pick');pk.value='landscapes_1_21';pk.dispatchEvent(new Event('change'));setTimeout(function(){pk.value='landscapes_1_13';pk.dispatchEvent(new Event('change'))},300)})();;4400:document.querySelector('#home .cta').click()"
+one plong "$B?still=1&pick=landscapes_1_13&pack=1$D" 7000 "1000:(function(){$LONG;D['landscapes_1_13'].title=D[L].title;var pk=document.getElementById('pick');pk.value='landscapes_1_21';pk.dispatchEvent(new Event('change'));setTimeout(function(){pk.value='landscapes_1_13';pk.dispatchEvent(new Event('change'))},300)})();;4400:document.querySelector('#home .cta').click()"
 one dlong "$B?s=done&pick=landscapes_1_13&pack=1$D" 6500 "4400:(function(){$LONG;document.getElementById('s-title').textContent=D[L].title;window.PF_FST()})()"

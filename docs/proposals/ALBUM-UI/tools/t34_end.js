@@ -3,7 +3,7 @@
    - a way on is in view: Skip is visible, or Time played and all three buttons are whole inside the panel;
    - nothing in view is under the fade (its opacity is 0 whenever the buttons are in view).
    Then it presses Skip if Skip is there, waits, and checks that the three buttons are whole and clear of the fade.
-   Run on ?still=1&pick=1&pack=1 with a wait of at least 3000 ms per painting. No "T34END" line = the run failed.
+   Run on ?still=1&pick=landscapes_1_13&pack=1 with a wait of at least 3000 ms per painting. No "T34END" line = the run failed.
    Round 17 (review 25/12): it waits for the state, not for a fixed time: the finished screen on (data-screen "done"),
    its story panel ready and, when the story fits, its end shown; then 900 ms for the end's own rise. After Skip it waits
    for the panel to reach its foot. A state not reached in 12 s is a FAIL; the time each wait took is logged. */

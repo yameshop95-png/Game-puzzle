@@ -6,6 +6,8 @@ chỗ lệch để Paul quyết. File này là danh sách đó. Các commit củ
 PLAY-1 và MENU-1 do phòng build thêm ở commit `fbabf61` (D-07); phòng build sửa chúng và thêm các đoạn riêng cho màn vintage trong
 PLAY-1 ở các commit sau (`fc489c34`, `5a2d1fdc`, `ed0bf246`, `83ae8f45`, `0757e7e4`, `c57fae41`, `e0a18d4d`, `4c833264`, `d86548f8`, `141a5a59`, `d943353`, `112768a`, `7719f19`, `c8eae75`, `03ab232`, `0adaa69`, `c8b4b49`, `158a11b`), còn chờ soát và chờ §0 của Paul.
 
+**Trạng thái sau khi gộp.** PR #205 đã gộp vào `main` ở `1fdbc2e`, theo §0 của Paul ở head `7ac1446` (issue #2, `8110500152`, 22 mục). Các chỗ ghi "bản nháp", "chưa phải §0", "chờ §0" hay "chờ Paul" dưới đây là trạng thái lúc viết, trừ các câu có mốc "sau khi gộp #205". Đã trả lời trong chat ngày 29/12/2026 và còn chờ Paul ký theo tên: dòng 1.8b (dòng B8 ở mục 3) và dòng 4.22 tới 4.24 (mục 17.9 điểm 5). Số dòng là của bảng A ở mô tả PR #205.
+
 Code nằm sau một công tắc, **mặc định tắt**. Không bật thì app, các test đã khoá và bản build CI
 chạy y như trước.
 
@@ -242,7 +244,7 @@ Mỗi dòng: bản chốt (code PR này) làm gì → contract nói gì (nguồn
 | B5 | Đợt 2: dính theo ô chứa tâm mảnh, bỏ dung sai; lift động L48; cỡ mảnh khi kéo 1,0–1,5× ô; kéo thẳng từ khay. | **Khớp** (đợt 1 còn dùng `Board.snapTarget` và nhấn giữ). | PLAY-1 §2.6 |
 | B6 | Khay cuộn có quán tính theo ma sát sẵn của Flutter; mũi tên cuộn 0,7 khung nhìn mỗi lần bấm. Đợt 4: mảnh dồn chỗ trượt 260 ms, giảm tốc dần (phần này **khớp**; đợt 1–3 dồn chỗ ngay). | Quán tính hệ số 0,92 mỗi tick; dồn chỗ trượt 260 ms; nút cuộn đúng một khung nhìn, mờ ở hai đầu. | PLAY-1 §2.12 |
 | B7 | *Đợt 21 thêm.* Dọc: ô mỗi mảnh trong khay là một phần ba khay (tới đợt 20; A23 ô 107 cho mảnh 69). Từ đợt 21, khi mảnh nhỏ hơn cỡ mảnh lấp đủ một phần ba khay (làm tròn xuống của một phần ba khay chia 1,54; ở A23 là 69, bằng mảnh, nên A23 giữ ô 107), ô bằng làm tròn lên của 1,54 × cỡ mảnh (tính bằng hàm bố cục, chưa chạy trên máy: 600 × 960 ô 124 cho mảnh 80; 800 × 1280 ô 185 cho mảnh 120), theo `8084403456` và `8085413655` mục 5. | Ô thanh `pitchW = max(48, pw + 12)`: mảnh cộng 12, sàn 48 (lấy cỡ mảnh 69 của A23 làm `pw` thì ô 81); §2.17(B) giữ đúng công thức này. | PLAY-1 §2.12, §2.17(B). Chờ §0 của Paul (trong chat, điểm 6 của `8086189333` nhận khay xếp sát; chưa phải §0). |
-| B8 | *Đợt 26 thêm.* Vùng nhận mảnh: tâm mảnh lệch ra ngoài mép bàn tới 12 dp vẫn tính vào ô ở mép. Số 12 là hằng `kVintageTargetInflate` (`vintage_geometry.dart` dòng 33, dùng ở dòng 172); mã chưa có assert so số này với khe; test `vintage_geometry_test.dart` chỉ ghim số 12. | §2.6 trên `main` (dòng 141): vùng nới là "hằng số dẫn xuất ≤ khe, có assert". Từ `c8b4b49`, PLAY-1 dòng 143 ghi theo mã vintage: hằng số 12, chưa có assert. | PLAY-1 §2.6. Chờ Paul. |
+| B8 | *Đợt 26 thêm.* Vùng nhận mảnh: tâm mảnh lệch ra ngoài mép bàn tới 12 dp vẫn tính vào ô ở mép. Số 12 là hằng `kVintageTargetInflate` (`vintage_geometry.dart` dòng 33, dùng ở dòng 172); mã chưa có assert so số này với khe; test `vintage_geometry_test.dart` chỉ ghim số 12. | §2.6 trên `main` (dòng 141): vùng nới là "hằng số dẫn xuất ≤ khe, có assert". Từ `c8b4b49`, PLAY-1 dòng 143 ghi theo mã vintage: hằng số 12, chưa có assert. | PLAY-1 §2.6. *Sau khi gộp #205:* §0 của Paul (`8110500152` mục 11) nhận chung mục 3 này nhưng không nêu tên chỗ B8. Trả lời trong chat ngày 29/12/2026 là nhận: thả lệch ra ngoài mép bàn chừng 2 mm (số 12 dp) vẫn tính vào ô ở mép; câu hỏi đó không nêu việc mã chưa có assert. Lời chat, chưa phải §0; chờ Paul ký **dòng 1.8b** (bảng A ở mô tả PR #205). |
 
 B6 là phần của §2.12 mà bên soát không đưa vào 6 luật cần gắn; em ghi ra để Paul biết còn lệch.
 
@@ -315,7 +317,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 Theo câu trả lời của Paul trong chat, người dùng chuyển lại (chưa phải §0), các chỗ lệch dưới đây Paul đã nhận; tất cả vẫn **chờ §0 của Paul trên head cuối**, ký một lần theo trình tự `8085530100`:
 
-- **Điểm 6 — khay cầm dọc:** xếp sát như quyết 5 của `8085413655` (dòng B3 và B7, mục 17.17; *phòng Duet sửa dẫn ở đợt 22*) và **bước mũi tên 70% bề rộng khay mỗi lần bấm** (dòng B6: bản chốt cuộn 0,7 khung nhìn mỗi lần bấm; contract §2.12 ghi nút cuộn đúng một khung nhìn) — Paul nhận, **thay** "một khung nhìn" ghi ở `7863373232` (PR #190; điểm 6 của `8086189333` ghi "nhận" cho cả hai phần, chữ "đã ký" ở đó nói về "một khung nhìn" của `7863373232`; comment `7863373232` không còn dùng làm căn cứ cho #205, `8086893429` mục 4).
+- **Điểm 6 — khay cầm dọc:** xếp sát như quyết 5 của `8085413655` (dòng B3 và B7, mục 17.17; *phòng Duet sửa dẫn ở đợt 22*) và **bước mũi tên 70% bề rộng khay mỗi lần bấm** (dòng B6: bản chốt cuộn 0,7 khung nhìn mỗi lần bấm; contract §2.12 ghi nút cuộn đúng một khung nhìn) — Paul nhận, **thay** "một khung nhìn" ghi ở `7863373232` (PR #190; điểm 6 của `8086189333` ghi "nhận" cho cả hai phần, chữ "đã ký" trong điểm 6 nói về "một khung nhìn" của `7863373232`; comment `7863373232` không còn dùng làm căn cứ cho #205, `8086893429` mục 4).
 - **Điểm 11 — nhận chung các chỗ lệch còn lại của mục 3 này:** không thanh tiêu đề (A1, A2), khay gỗ (B2), cầm ngang khay hai cột cuộn được (B1), màn hoàn thành ngay trên màn chơi với ba nút (D1, D3), bỏ con dấu và nghi thức Masterpiece (D5), đồng hồ đứng khi mở menu hoặc rời app (E3, E4), nút nhỏ nhất 48 (H1), và cỡ bàn cầm ngang (A7; kích thước, thanh và tên dùng cho hai số 335 và 267 đã ghi ở dòng A7, bên điều phối kiểm hai số ở `8086097460`; *phòng Duet sửa dẫn ở đợt 22*).
 - **Bốn mục kê tên riêng** (theo ghi nhận của điều phối: văn bản §0 phải kê tên riêng từng mục, `8086364372`): chữ nghiêng giả lập (A4), bảng màu riêng `VintagePalette` (A5), chuông hoàn thành đổi chỗ kêu (D6), và **Theme + Keep screen on có ở cả hai menu** (F1 và mục 15.5 điểm 1).
 - *Phòng Duet thêm ở đợt 22 (chưa phải §0):* các dòng khác của mục 3 cũng thuộc điểm 11 (nhận chung) và cần có tên trong văn bản §0: nút chỉ hiện sau khi đọc hết hoặc Skip (D2), nhãn "Time played" (D4), `best_time` là giờ lắp ghép thuần (E5). Paul trả lời riêng trong chat (ghi nhận `8087066075`, chưa phải §0): hình con mắt và cây nến, số lượt là chấm đồng (A3): nhận; chữ phần khung ngừng lớn ở 1,35× (H2): nhận; khay trôi theo đà của Flutter (phần quán tính của B6): nhận tạm, xem lại trên A23; tranh ghép xong to hơn lúc chơi ở vài cửa sổ hiếm, vì khi tranh còn chỗ to thêm thì khung truyện không giữ quá 52% (tablet lớn 40%) (mục 17.17): nhận; bàn cầm dọc trên tablet không dừng ở 640 (dòng A8): nhận, cho màn vintage; viền ô sắp thả trên nền tối giữ cách vẽ hiện nay, chỉ cho màn vintage (PLAY-1 dòng 143; `8087666117` mục S1). **Điểm 10 — bảy tranh dài hơn 1,50 bị cắt trên bàn (CROP-1 §2.4):** câu trả lời của Paul trong chat là nhận tạm (điểm 10 của `8086189333`); chưa ghi ở PLAY-1, CROP-1 hay danh sách này trước đây.
@@ -460,7 +462,7 @@ lại được trong vài dòng; test VBUG-07 và VBUG-09 khi đó phải sửa 
 | 1 | Dính theo ô chứa tâm mảnh, bỏ dung sai (§2.6) | **Đã gắn.** `snapToleranceRatio` và `Board.snapTarget` không còn trên đường thả của màn vintage. Bàn nới 12dp; điểm thả là vị trí nhả tay. Test VP1-02, VGR-01, VGR-02. |
 | 2 | Kéo thẳng từ khay; lift động L48; chốt 12dp, vớ 18dp; cỡ mảnh kéo 1,0–1,5× ô (§2.6, §2.12) | **Đã gắn.** Không còn nhấn giữ. Viền ô đích vẽ trên mảnh đang kéo. Test VP1-01, VP1-03, VTG-01 … 03, VGR-01 … 04. |
 | 3 | Gom màu ấm/lạnh một luật (§2.13(A)) | **Đã gắn** cho ván mới: đo màu trung bình thân mảnh trên ảnh giải mã ở cỡ gốc, tính ngoài luồng vẽ; ván lưu dở giữ thứ tự cũ; ảnh hỏng thì xáo. `a1p1` 3×3 ra đúng dãy ghim `[1,2,0,4,8,7,5,6,3]`. Test VCO-01 … 05, VDL-01 … 04. |
-| 4 | Gợi ý: lưu `hints_used`; sáng mảnh cùng ô nhà 1,6 giây (§2.12) | **Phần nhìn thấy đã gắn ở đợt 3** (James chọn): mảnh đầu khay và ô nhà cùng sáng 1,6 giây, khay cuộn về mảnh đó; test VHT-01 … 03. **Phần lưu số lượt — cần Paul:** lúc đợt 2 chưa làm (thoát ván rồi vào lại có lại 3 lượt). Đợt 22 đã làm theo quyết trong chat ngày 26/12 (ghi nhận `8086893429` và `8086914986` mục 1; chưa phải §0, còn chờ Paul xác nhận): số gợi ý đi theo ván dở, lưu ở bảng `settings`, không đổi schema (mục 17.18, dòng G3). |
+| 4 | Gợi ý: lưu `hints_used`; sáng mảnh cùng ô nhà 1,6 giây (§2.12) | **Phần nhìn thấy đã gắn ở đợt 3** (James chọn): mảnh đầu khay và ô nhà cùng sáng 1,6 giây, khay cuộn về mảnh đó; test VHT-01 … 03. **Phần lưu số lượt:** lúc đợt 2 chưa làm (thoát ván rồi vào lại có lại 3 lượt). Đợt 22 đã làm theo quyết trong chat ngày 26/12 (ghi nhận `8086893429` và `8086914986` mục 1): số gợi ý đi theo ván dở, lưu ở bảng `settings`, không đổi schema (mục 17.18, dòng G3). *Sau khi gộp #205:* Paul đã ký ở §0 `8110500152` mục 7, gồm cả nơi lưu. |
 | 5 | Panorama: khoá ngang, tấm Start, khay lật trang (§2.11) | **Không dựng.** James quyết ngày 23/12/2026: bỏ bố cục panorama, một bố cục cho mọi tranh (nguyên văn: "Bỏ panorama"). Quyết định này đổi quyết định của Paul ghi trong PLAY-1 §2.11 ("Tự xoay ngang luôn", 19/12/2026). Comment `7974853417` trên PR này (tài khoản chủ kho, ký tên Paul, 23/12/2026) xác nhận bỏ khung panorama; bên soát chưa nhận comment `7974853417` là câu §0. Việc sửa §2.11 trên GitHub đã làm: PLAY-1 §2.11 đổi ở `112768a` (mục 7.4), chờ §0 của Paul. |
 | 6 | Đo máy thật và hiệu năng trên A23 (§2.14) | **Không làm được ở đây:** môi trường dựng không có máy Android. |
 
@@ -861,8 +863,8 @@ nút menu 3 gạch ở góc trên trái thay hai nút đó (mục 17.1; dòng F1
   | `vintage_finish_test.dart` | FS100-02 | +2 | Khung hình ngay sau khi bấm Skip đã có dòng thời gian và ba nút nguyên vẹn (hai cỡ máy); ba nút chỉ nhận chạm sau 1,2 giây. *Đợt 10:* bỏ chờ 1,2 giây. |
 
 - **Sửa** (file của chính PR này): `vintage_finish_test.dart` (FS100-02 theo lời chat; ca chạm hai lần);
-  `vintage_bugfix_test.dart` (VBUG-05 chờ 1,2 giây sau Skip; *đợt 10:* bỏ chờ đó, nay kiểm ba nút chỉ nhận chạm 0,8 giây
-  sau khi lộ, `footDelay`); `vintage_layout_test.dart` (số ghim VLS-01
+  `vintage_bugfix_test.dart` (VBUG-05 chờ 1,2 giây sau Skip; *đợt 10:* bỏ chờ đó, nay kéo truyện tới cuối rồi kiểm ba nút chỉ
+  nhận chạm 0,8 giây sau khi lộ, `VintageStoryPanel.footDelay`; sau Skip thì nhận chạm ngay, trừ chỗ nút Skip vừa nằm (mục 14.3 điểm 7)); `vintage_layout_test.dart` (số ghim VLS-01
   390 × 844 theo tên hạ 8 dp). Không test nào có từ trước PR này bị sửa; không test nào bị bỏ qua hay tắt.
 
 ### 10.8 Chưa kiểm được
@@ -1716,7 +1718,9 @@ một file test mới của đợt 13 (`vintage_tablet_side_test.dart`); các fi
 4. Kho công khai nêu tên game "puffies." ở mục 9. Giữ hay bỏ tên là
    quyền của anh.
 5. Các chỗ lệch tài liệu chưa kê: UI-3 §2.3 khi bật TalkBack, INSET-1 §2.2(b) lề dưới nút, khoảng cách nút 8 so với
-   `spacing_min_dp` 12, PLAY-1 §0.4 màn chia đôi.
+   `spacing_min_dp` 12, PLAY-1 §0.4 màn chia đôi. *Sau khi gộp #205:* ba chỗ đầu là dòng 4.22 (TalkBack), 4.23 (lề dưới nút)
+   và 4.24 (khoảng cách 8) của bảng A ở mô tả PR #205. Trả lời trong chat ngày 29/12/2026 là nhận cả ba; câu hỏi ghi phần máy đọc
+   màn hình (4.22) sửa trước khi mở game cho mọi người chơi. Lời chat, chưa phải §0; chờ Paul ký **dòng 4.22, 4.23 và 4.24**.
 6. Tranh co lại rồi mới nở ra ở cảnh mở tranh (17.3 điểm 11).
 7. Tên bị ngắt giữa chữ còn lại ở máy nhỏ và chữ to (17.8): lúc đợt 13 có hai cách để chọn, chữ của tên chạy hết bề rộng
    dưới huy hiệu, hoặc cho một chữ quá dài nhỏ hơn 18. *Đợt 15 dựng cách thứ hai (mục 17.11 dòng 03); đợt 16 người dùng giữ
@@ -2058,7 +2062,7 @@ tỉ lệ "tính cả thanh hệ thống và vạch chia" (ghi nhận `806500829
 | PR205F-08 | Bảng mục 3 dẫn contract theo số mục (§), không theo số dòng; lúc đó không còn chỗ nào dẫn `PLAY-1.md` hay `MENU-1.md` theo dòng. Phần đầu tài liệu ghi ở đợt 9 và đợt 10 rằng đợt 13 đã thay thanh trên và hộp ba dòng, và ghi câu 1 (hai dòng). |
 | PR205F-09 | Chú thích sàn 40% ở `vintage_layout.dart` dẫn `8050884949` mục 2; câu "down to [nameBoardGive]" nay nói bàn nhường tối đa sáu phần mười và giữ bốn phần mười. Mục 16.3 của tài liệu sửa nguồn như vậy. Khoá test tính lại cho `vintage_long_name_test.dart`. |
 | PR205F-10 | Mô tả PR, đoạn đợt 15: dẫn ghi nhận `8052005632` cho câu trả lời của đợt 15, không trích lời chat. |
-| 360 × 380 thanh dưới 48 | Đúng: khi bàn bằng 0 mà tên ngắn, tấm nền rỗng 12 dp vẫn được vẽ và chồng lên huy hiệu (bản soát `8063777428` ghi điều này là ghi nhận chưa xác minh đầy đủ, tính từ code, và ghi `586b21e7` cũng vậy). Nay bàn bằng 0 thì không vẽ tấm nền. VLN-24 kiểm ở cửa sổ này (chữ 1 và 1,35) với ba tên: Niagara, Pantheon (`_pantheon`) và The Oxbow (`_oxbow`). Chưa thử trên máy thật. |
+| 360 × 380 thanh dưới 48 | Đúng theo code, chưa xác minh đầy đủ: khi bàn bằng 0 mà tên ngắn, tấm nền rỗng 12 dp vẫn được vẽ và chồng lên huy hiệu (bản soát `8063777428` ghi điều này là ghi nhận chưa xác minh đầy đủ, tính từ code, và ghi `586b21e7` cũng vậy). Nay bàn bằng 0 thì không vẽ tấm nền. VLN-24 kiểm ở cửa sổ này (chữ 1 và 1,35) với ba tên: Niagara, Pantheon (`_pantheon`) và The Oxbow (`_oxbow`). Chưa thử trên máy thật. |
 | PR205F-01, 02, 03, 07, 11 | 01 tới 03 là erratum của phòng build, đẩy lên trên sau lần này; em không sửa contract. 07 xử lý khi gộp squash, 11 để nguyên (câu 4). |
 
 **Các cửa sổ của PR205F-04.** Màn gốc và kiểu chia là em ước theo cỡ cửa sổ, chưa đo trên máy. Số lấy trong test, cả 125 tên, chữ máy
@@ -2663,7 +2667,7 @@ tới 8 và bảng theo mục bên dưới (verdict `8104178478`), và khôi ph�
 | 17.4 | "các dòng hai bản soát ở máy nêu thêm" | 1 | — |
 | 17.8 | Các lần soát ở máy không có ghi nhận, số trước và sau, phép kiểm F1 tới F8 của tệp test ngoài kho, ảnh, các lần làm hỏng mã | 1; 5 | Luật máy tính bảng lớn: câu 852 × 883 viết lại có mốc. |
 | 17.9 | "Từ hai bản soát"; "không thấy hình, màu hay code nào bị chép"; lỗi nhấc mảnh lúc khay dồn chỗ; cảnh báo bản phát hành có bật công tắc; `run_gates.sh`; "bàn còn 32 dp ở 384 × 428"; "chậm khoảng 0,45 giây" | 1; 1; 7 (đợt 15, mục 17.11 dòng 06); 7 (`996fe3b`); 5; 8; 8 | Ghi cảnh báo phát hành là việc đã xong, dẫn `996fe3b`. Điểm 8 viết lại theo đợt 22. |
-| 17.10 | Tree `b5fa95ef` (nay dẫn commit `b7452cf` của nó); giờ chat; bảng số mục 02; các lần làm hỏng mã; "bàn không đổi ở cả 54 tranh"; số tên nhỏ đi ở "Số mục 10" (384 × 729: 27 còn 1, 28 còn 2; 384 × 856: 1 còn 0, 2 còn 0) | tree: chỉ đổi cách dẫn, tree có trên GitHub; 4; 6; 1; 1; 1 | BT-12 và DND-05-08 ghi đã sửa ở đợt 15; BT-02 theo đợt 22; trạng thái các dòng khác ghi là của đợt 14. |
+| 17.10 | Tree `b5fa95ef` (nay dẫn commit `b7452cf` của nó); giờ chat; bảng số mục 02; các lần làm hỏng mã; "bàn không đổi ở cả 54 tranh"; số tên nhỏ đi ở "Số mục 10" (384 × 729: 27 còn 1, 28 còn 2; 384 × 856: 1 còn 0, 2 còn 0) | —; 4; 6; 1; 1; 1 | BT-12 và DND-05-08 ghi đã sửa ở đợt 15; BT-02 theo đợt 22; trạng thái các dòng khác ghi là của đợt 14. Tree: không thuộc loại nào, đợt 26 chỉ đổi cách dẫn (xem câu *đợt 28 sửa* ở loại 2). |
 | 17.11 | Câu dẫn và hai bảng; giờ chat; đỏ trước khi sửa; số ở cửa sổ chia đôi và 384 × 380; so với `5262fa39`; chuyện lỗi tự bắt | 6; 4; 1; 1; 1; 1 | Bỏ "đúng cả" ở câu VLN-18. |
 | 17.12 | Câu dẫn và cột của bảng; so 30 cửa sổ; các lần làm hỏng mã; chuyện lỗi tự bắt | 6; 1; 1; 1 | — |
 | 17.13 | Câu đo ở cửa sổ rộng 384; số so với `586b21e7`; khay không hiện mảnh ở cửa sổ có bàn gần 0; số phép thử; làm hỏng mã; chuyện lỗi tự bắt; ví dụ 393 × 426 và nửa dưới A23 ở bước tên lấy chỗ bên phải | 1; 1 | Ghi câu khay theo mã: bàn bằng 0 thì khay không vẽ mảnh nào, bàn còn trên 0 thì khay vẫn vẽ; không test nào ghim (câu cũ ghi khay trống cả ở 384 × 411 và 393 × 426, không còn đúng ở head). Mức cuối của tên viết lại có mốc; bỏ câu "tên nhỏ nhất hiện ra … 14" (không test nào ở `8fb6793` ghi cỡ nhỏ nhất). |
@@ -2678,10 +2682,13 @@ Thêm dòng B8 ở mục 3 (vùng nhận mảnh nới 12 dp, chờ Paul).
 
 Các ghi chú của đợt 23, 24 và 25 nói về các bảng và số này (mục 17.19, 17.20, 17.21) nay chỉ còn là lịch sử.
 
-**Đợt 28 ghi thêm** (verdict `8107868312` trên `0b048e1`; chỉ sửa chữ), các câu sửa hay khôi phục và lý do:
+#### Đợt 28 ghi thêm (verdict `8107868312` trên `0b048e1`; chỉ sửa chữ)
+
+Các câu sửa hay khôi phục và lý do. Dòng mục 17.11 dưới đây và hai dòng "Đợt 28 ghi thêm" ở cuối mục 17.23 là đính chính: chúng ghi
+thay đổi của đợt 27 mà đợt 27 chưa ghi.
 
 - Mục 3, phần chờ §0, điểm 6: vế trong ngoặc đọc sai `8086189333`. Điểm 6 của comment đó ghi "nhận" cho cả hai phần; chữ
-  "đã ký" ở đó nói về `7863373232`.
+  "đã ký" trong điểm 6 nói về `7863373232`.
 - Mục 7.3, hàng 4: khôi phục "cần Paul", vì quyết 26/12 về số gợi ý là lời chat, chưa phải §0.
 - Mục 7.4: câu về issue #2 lúc đợt 2 nay ghi rõ là của phòng Duet, vì tệp này dẫn comment của phòng build và phòng Game design
   trên issue #2 trong các đợt 2 tới 10.
@@ -2691,7 +2698,7 @@ Các ghi chú của đợt 23, 24 và 25 nói về các bảng và số này (m�
   kèm chỗ ghi lời chat.
 - Mục 14.2: tỉ lệ của 7 tranh đọc từ kích thước tệp, không phải số đo trong test (số giữ nguyên). "Vài lần" nay là 8 lần, mức
   VPN-06 đặt.
-- Mục 17.11, câu 568 × 320 ở chữ máy 1: đợt 27 bỏ cỡ "16 hoặc 17 sp" của các tên dưới 18 mà chưa ghi ở đây. Lý do: không test
+- *Đính chính.* Mục 17.11, câu 568 × 320 ở chữ máy 1: đợt 27 bỏ cỡ "16 hoặc 17 sp" của các tên dưới 18 mà chưa ghi ở đây. Lý do: không test
   nào ghim hai cỡ đó. VLN-20 giữ số tên dưới 18 không quá 15 và mỗi tên không nhỏ hơn chữ truyện, không ghim cỡ từng tên.
 - Mục 17.14, dòng 360 × 380: bỏ "với mọi tên", vì VLN-24 chỉ kiểm ba tên.
 - Bảng trên: 16.7 ghi rõ là mục của `31ff347`; lý do của tree `b5fa95ef` sửa ở loại 2 và ở dòng 17.10. Mục 17.23: danh sách mã
