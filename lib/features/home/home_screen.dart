@@ -284,7 +284,26 @@ class _HeroSubject {
   final int placedCount;
   final int totalPieces;
   final bool isContinue;
+
+  /// The subject's action, entered through the
+  /// fox flight (item 5 of 8166379728): the last
+  /// piece flies from the fox card into the
+  /// board's missing cell before the game opens.
   final VoidCallback onAct;
+
+  /// The action itself, which the flight calls
+  /// once the piece has landed (and which stands
+  /// in for [onAct] when the flight cannot run:
+  /// Reduce Motion, or a surface missing its
+  /// fox or its board).
+  final VoidCallback actDirectly;
+
+  /// A stable name for this subject across
+  /// rebuilds (a fresh _HeroSubject is built on
+  /// every build, so identity cannot match a
+  /// flight to its board — this key can).
+  String get flightKey =>
+      isContinue ? 'continue:$title' : 'rotation:$rotationId';
 
   /// Whether the piece count may be printed at
   /// all: a rotation subject's 0 is honest only
@@ -315,6 +334,7 @@ class _HeroSubject {
     required this.totalPieces,
     required this.isContinue,
     required this.onAct,
+    required this.actDirectly,
     this.showProgress = true,
     this.rotationId,
   });
@@ -522,7 +542,7 @@ class _FittingTitle extends StatelessWidget {
   }
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late Future<_HomeModel> _modelFuture;
 
   /// Where the rotation stands: Home is rebuilt
@@ -531,9 +551,52 @@ class _HomeScreenState extends State<HomeScreen> {
   /// "Swap painting" walks from there.
   int _paintingIndex = 0;
 
+  /// The panel fox's disc and the hero board,
+  /// keyed so the fox flight (item 5 of
+  /// 8166379728) can measure where the piece
+  /// starts and where it must land.
+  final GlobalKey _foxKey = GlobalKey();
+  final GlobalKey _boardKey = GlobalKey();
+
+  /// The fox flight in progress, if any: the
+  /// subject acted on (named by its flightKey —
+  /// a fresh _HeroSubject is built every build),
+  /// and the piece's start (the fox disc) and
+  /// landing (the board's missing cell) rects in
+  /// BOARD-LOCAL coordinates (the flight is drawn
+  /// as an overlay of the board's own Stack, free
+  /// to travel outside it).
+  ({_HeroSubject subject, String key, Rect from, Rect to, Size boardSize})?
+  _flight;
+  late final AnimationController _flightController;
+
+  /// The flight's timing (the ruling's numbers):
+  /// 0.94s of travel, the piece turning over at
+  /// 56% of the way, then 0.3s standing landed
+  /// before the game opens. ONE controller runs
+  /// the whole 1.24s — the pause is the
+  /// controller's tail, not a timer: a delayed
+  /// future planted inside a ticker callback can
+  /// land outside the clock the surface runs on,
+  /// and the opening must be as punctual as the
+  /// flight.
+  static const Duration flightTravel = Duration(milliseconds: 940);
+  static const Duration flightLandingPause = Duration(milliseconds: 300);
+  static const double flightFlipAt = 0.56;
+
+  /// The travel's share of the controller: while
+  /// the controller's value is under this, the
+  /// piece is in the air; past it, it stands
+  /// landed for the pause.
+  static const double flightTravelShare = 940 / (940 + 300);
+
   @override
   void initState() {
     super.initState();
+    _flightController = AnimationController(
+      vsync: this,
+      duration: flightTravel + flightLandingPause,
+    );
     _modelFuture = _load();
     // The rotation's memory names the painting
     // last SEEN (review round 3, item 5) — and a
@@ -555,6 +618,67 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.onRotationPaintingShown?.call(id);
       }
     });
+  }
+
+  @override
+  void dispose() {
+    _flightController.dispose();
+    super.dispose();
+  }
+
+  /// Enters the subject's game through the fox
+  /// flight (item 5 of 8166379728, Paul's ruling,
+  /// chat 29/12/2026 — flown with the card fox as
+  /// it stands today, its drawn piece still on
+  /// the card; a fox holding no piece is a
+  /// separate matter outside this round): the
+  /// board's missing piece lifts off the fox
+  /// card, flies to the board's missing cell in
+  /// 0.94s, turning over at 56% of the way, and
+  /// the game opens 0.3s after it lands. A tap
+  /// while the piece is in the air does nothing.
+  /// Reduce Motion opens the game at once, with
+  /// no flight; so does any surface where the
+  /// fox or the board cannot be measured.
+  void _beginAct(_HeroSubject subject) {
+    if (_flight != null) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      subject.actDirectly();
+      return;
+    }
+    final foxBox = _foxKey.currentContext?.findRenderObject() as RenderBox?;
+    final boardBox = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (foxBox == null || boardBox == null) {
+      subject.actDirectly();
+      return;
+    }
+    final boardTopLeft = boardBox.localToGlobal(Offset.zero);
+    final boardSize = boardBox.size;
+    final foxRect = foxBox.localToGlobal(Offset.zero) & foxBox.size;
+    final (row, col) = heroMissingPieceCell(subject.gridSize);
+    final cell = Size(
+      boardSize.width / subject.gridSize,
+      boardSize.height / subject.gridSize,
+    );
+    final cellRect = Offset(col * cell.width, row * cell.height) & cell;
+    final flight = (
+      subject: subject,
+      key: subject.flightKey,
+      from: (foxRect.topLeft - boardTopLeft) & foxRect.size,
+      to: cellRect,
+      boardSize: boardSize,
+    );
+    setState(() => _flight = flight);
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      _flightController.removeStatusListener(onStatus);
+      if (!mounted || _flight != flight) return;
+      setState(() => _flight = null);
+      flight.subject.actDirectly();
+    }
+
+    _flightController.addStatusListener(onStatus);
+    _flightController.forward(from: 0);
   }
 
   Future<_HomeModel> _load() async {
@@ -709,7 +833,8 @@ class _HomeScreenState extends State<HomeScreen> {
   _HeroSubject? _subject(_HomeModel model) {
     final card = model.card;
     if (card != null) {
-      return _HeroSubject(
+      late final _HeroSubject subject;
+      subject = _HeroSubject(
         themeName: card.themeName,
         number: card.number,
         title: card.title,
@@ -721,8 +846,10 @@ class _HomeScreenState extends State<HomeScreen> {
         placedCount: card.placedCount,
         totalPieces: card.gridSize * card.gridSize,
         isContinue: true,
-        onAct: () => widget.onContinueSelected(card),
+        onAct: () => _beginAct(subject),
+        actDirectly: () => widget.onContinueSelected(card),
       );
+      return subject;
     }
     final data = model.data;
     if (data == null || data.paintings.isEmpty) return null;
@@ -734,7 +861,8 @@ class _HomeScreenState extends State<HomeScreen> {
           gridSizes: widget.gridSizes,
         ) ??
         widget.gridSizes.first;
-    return _HeroSubject(
+    late final _HeroSubject subject;
+    subject = _HeroSubject(
       themeName: view.themeName,
       number: view.number,
       title: view.asset.title,
@@ -759,10 +887,12 @@ class _HomeScreenState extends State<HomeScreen> {
       placedCount: 0,
       totalPieces: grid * grid,
       isContinue: false,
-      onAct: () => _openPainting(view.asset),
+      onAct: () => _beginAct(subject),
+      actDirectly: () => _openPainting(view.asset),
       showProgress: !model.cardFailed,
       rotationId: view.asset.id,
     );
+    return subject;
   }
 
   /// Opens the painting standing on Home through
@@ -775,6 +905,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _swap(HomeData data) {
+    // A Swap mid-flight would change the board
+    // under the flying piece; the chip waits the
+    // flight out (a second of patience).
+    if (_flight != null) return;
     final paintings = data.paintings;
     if (paintings.length < 2) return;
     setState(() {
@@ -955,21 +1089,13 @@ class _HomeScreenState extends State<HomeScreen> {
         ? '${subject.themeName}, No. ${subject.number}, ${subject.title}'
         : '${subject.themeName}, ${subject.title}';
     return Stack(
+      key: _boardKey,
       fit: StackFit.expand,
+      // The fox flight travels in from outside
+      // the board; the board does not clip it.
+      clipBehavior: Clip.none,
       children: [
-        Positioned.fill(
-          child: subject.featuredCrop != null
-              ? HeroPaintingImage(
-                  playPath: subject.playPath!,
-                  crop: subject.featuredCrop!,
-                  placeholderColor: tokens.disc,
-                )
-              : AdaptiveThumbImage(
-                  thumbPath: subject.thumbPath,
-                  focalX: subject.focalX,
-                  focalY: subject.focalY,
-                ),
-        ),
+        Positioned.fill(child: _boardImage(context, subject)),
         Positioned.fill(
           child: CustomPaint(
             painter: HeroBoardPainter(
@@ -985,6 +1111,120 @@ class _HomeScreenState extends State<HomeScreen> {
           label: label,
           onTap: subject.onAct,
           child: ExcludeSemantics(child: InkWell(onTap: subject.onAct)),
+        ),
+        if (_flight != null && _flight!.key == subject.flightKey)
+          _flightOverlay(context, subject),
+      ],
+    );
+  }
+
+  /// The painting as the board paints it: a
+  /// featured rotation subject from its play.webp
+  /// through its crop box, anything else from the
+  /// thumb at its manifest focal. The flying
+  /// piece's face is this same picture, sliced.
+  Widget _boardImage(BuildContext context, _HeroSubject subject) {
+    final tokens = PaperFoxTokens.of(context);
+    return subject.featuredCrop != null
+        ? HeroPaintingImage(
+            playPath: subject.playPath!,
+            crop: subject.featuredCrop!,
+            placeholderColor: tokens.disc,
+          )
+        : AdaptiveThumbImage(
+            thumbPath: subject.thumbPath,
+            focalX: subject.focalX,
+            focalY: subject.focalY,
+          );
+  }
+
+  /// The fox flight's piece (item 5 of
+  /// 8166379728), drawn over the board's Stack:
+  /// it leaves the fox disc at the fox's own
+  /// size, travels to the missing cell, turning
+  /// over at 56% of the way — wood side up until
+  /// the turn, the painting's own face after —
+  /// and lands exactly over the hole. Taps pass
+  /// through it; the flight's own guard in
+  /// [_beginAct] is what ignores them.
+  Widget _flightOverlay(BuildContext context, _HeroSubject subject) {
+    final tokens = PaperFoxTokens.of(context);
+    final palette = VintagePalette.of(isDark: tokens.isDark);
+    final flight = _flight!;
+    return AnimatedBuilder(
+      animation: _flightController,
+      builder: (context, _) {
+        // The controller runs travel + the landed
+        // pause; the piece's own clock is the
+        // travel's share of it.
+        final tp = math.min(_flightController.value / flightTravelShare, 1.0);
+        final t = Curves.easeInOut.transform(tp);
+        final rect = Rect.lerp(flight.from, flight.to, t)!;
+        final turning = tp < flightFlipAt;
+        final angle = turning
+            ? (tp / flightFlipAt) * math.pi / 2
+            : -((1 - (tp - flightFlipAt) / (1 - flightFlipAt))) * math.pi / 2;
+        return Positioned(
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+          child: IgnorePointer(
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.001)
+                ..rotateY(angle),
+              child: turning
+                  ? Container(
+                      key: const ValueKey('fox-flight-wood'),
+                      decoration: BoxDecoration(
+                        color: palette.wood,
+                        border: Border.all(color: PaperFoxTokens.pieceOutline),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    )
+                  : Container(
+                      key: const ValueKey('fox-flight-face'),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: PaperFoxTokens.pieceOutline),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: _flightFace(context, subject, flight, rect),
+                      ),
+                    ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The flying piece's painting face: the
+  /// board's own picture, positioned so the
+  /// missing cell's slice of it fills the piece —
+  /// the whole board drawn at the scale the
+  /// piece's current size implies, shifted by
+  /// the cell's place, and clipped to the piece.
+  Widget _flightFace(
+    BuildContext context,
+    _HeroSubject subject,
+    ({_HeroSubject subject, String key, Rect from, Rect to, Size boardSize})
+    flight,
+    Rect rect,
+  ) {
+    final k = rect.width / flight.to.width;
+    return Stack(
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned(
+          left: -flight.to.left * k,
+          top: -flight.to.top * k,
+          width: flight.boardSize.width * k,
+          height: flight.boardSize.height * k,
+          child: _boardImage(context, subject),
         ),
       ],
     );
@@ -1293,6 +1533,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(width: 12),
           ExcludeSemantics(
             child: ClipOval(
+              key: _foxKey,
               child: Image.asset(
                 'assets/splash/card_fox.png',
                 width: 100,
@@ -1505,6 +1746,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(width: 10),
                   ExcludeSemantics(
                     child: ClipOval(
+                      key: _foxKey,
                       child: Image.asset(
                         'assets/splash/card_fox.png',
                         width: 56,
