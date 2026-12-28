@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../data/progress_dao.dart';
 import '../../services/asset_loader.dart';
@@ -210,12 +211,15 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   /// (E5/E7) counts as seen too (review fix).
   String? _reportedThemeId;
 
-  /// True while [build] runs, so an image stream
-  /// completing synchronously inside it defers
-  /// its setState; a stream completing at any
-  /// other time setStates at once and so never
-  /// waits for an unrelated frame (review fix).
-  bool _building = false;
+  /// True while another route covers the wall
+  /// (contract §2.2: the light turn waits while
+  /// the wall is hidden). The app-lifecycle
+  /// resume must respect it too: returning to the
+  /// app while a route still covers the wall does
+  /// NOT restart the turn under the cover (review
+  /// round 2, item 7 — the resume branch used to
+  /// call start() unconditionally).
+  bool _routeCovered = false;
 
   @override
   void initState() {
@@ -250,20 +254,26 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   /// (review fix).
   @override
   void didPushNext() {
+    _routeCovered = true;
     _glow?.pause();
   }
 
   @override
   void didPopNext() {
+    _routeCovered = false;
     _glow?.start();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // The light turn waits while the app is
-    // hidden (contract §2.2).
+    // hidden (contract §2.2) — and a resume only
+    // restarts it when the wall actually stands
+    // uncovered: the app can come back to the
+    // foreground with a route still over the wall
+    // (review round 2, item 7).
     if (state == AppLifecycleState.resumed) {
-      _glow?.start();
+      if (!_routeCovered) _glow?.start();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden) {
@@ -317,23 +327,31 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
         (info, _) {
           stream.removeListener(listener);
           _aspectPending.remove(id);
-          if (!mounted) return;
           final width = info.image.width.toDouble();
           final height = info.image.height.toDouble();
+          info.dispose();
+          if (!mounted) return;
           if (width <= 0 || height <= 0) return;
           final aspect = width / height;
-          if (_building) {
-            // The stream can complete SYNCHRONOUSLY
-            // inside addListener below (a cached
-            // image), which lands inside the build
-            // that called _resolveAspects — a plain
-            // setState there throws "setState called
-            // during build" (caught live by
-            // SOUND-T1-11/12). Defer the write to
+          if (SchedulerBinding.instance.schedulerPhase ==
+              SchedulerPhase.persistentCallbacks) {
+            // A build is running. It is NOT
+            // necessarily this State's build: when
+            // loadWall() lands, the FutureBuilder
+            // rebuilds on its own and calls
+            // _resolveAspects from its builder —
+            // this State's build never runs, so a
+            // "my build is running" flag stays
+            // false while a cached image completes
+            // SYNCHRONOUSLY inside addListener
+            // below and a plain setState throws
+            // "setState called during build"
+            // (SOUND-T1-11/12's error class; review
+            // round 2, item 8). The scheduler phase
+            // is the true test. Defer the write to
             // after the frame AND ask for that
             // frame: a post-frame callback alone
-            // waits for a frame nobody scheduled
-            // (review fix).
+            // waits for a frame nobody scheduled.
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (mounted) {
                 setState(() => _aspects[id] = aspect);
@@ -395,10 +413,6 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
 
   @override
   Widget build(BuildContext context) {
-    _building = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _building = false;
-    });
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {

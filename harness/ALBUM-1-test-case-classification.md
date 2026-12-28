@@ -40,12 +40,12 @@ silently. Classes:
 
 | Case | Class | Replacement / note |
 | --- | --- | --- |
-| WID-PS-01 cards, progress line, semantics | SUPERSEDED-BY-ALB | ALB-T1-10 (heading counts) + ALB-T1-13 (tile semantics). |
-| WID-PS-02 tap open/locked reports the asset | SUPERSEDED-BY-ALB | ALB-T1-17 (wall taps; locked goes to the store path). |
+| WID-PS-01 cards, progress line, semantics | SUPERSEDED-BY-ALB | ALB-T1-15 (the counts) + ALB-T1-13 (tile semantics). |
+| WID-PS-02 tap open/locked reports the asset | SUPERSEDED-BY-ALB | ALB-T1-10 (wall taps; locked goes to the store path). |
 | WID-PS-03 badges: lock / check | SUPERSEDED-BY-ALB | ALB-T1-06 + ALB-T1-13. |
 | WID-PS-04 accessibility guidelines at 200% text | SUPERSEDED-BY-ALB | ALB-T1-19 (section 4 surfaces + 200% text). |
 | WID-PS-05 refresh signal reloads the cards | REMOVED-WITH-SURFACE | The select screen's refresh seam is gone; the wall reloads on route return (ALB-T1-18 flows). |
-| WID-PS-06 empty list renders the zero line | SUPERSEDED-BY-ALB | ALB-T1-10 (an untouched theme reads 0 of 25 from data). |
+| WID-PS-06 empty list renders the zero line | SUPERSEDED-BY-ALB | ALB-T1-15 (an untouched theme reads 0 of 25 from data). |
 | GLD-PS-01 golden: unowned | GOLDEN-RETIRED | UI2-T5-03 adapted (`gallery_wall_unowned_dark.png`). |
 | GLD-PS-02 golden: owned | GOLDEN-RETIRED | UI2-T5-02 adapted (`gallery_wall_owned_dark.png`). |
 
@@ -61,7 +61,7 @@ Restored as test/features/home/home_continue_test.dart.
 | UI4-T1-04 one tap from the app root | RESTORED-ADAPTED | MyApp → Continue → JigsawPlayScreen directly (no dialog, no mode select). |
 | UI4-T1-05 Continue card anatomy | REMOVED-WITH-SURFACE | Shelf card anatomy; the Home card's content is pinned by UI4-T1-03 (adapted) and the shell cases. |
 | UI4-T1-06 (unit half) D4 inputs | RESTORED-AS-IS | Unit case. |
-| UI4-T1-06 (widget half) "19 of 25" on the theme card | SUPERSEDED-BY-ALB | ALB-T1-10 (the wall heading counts solved from data). |
+| UI4-T1-06 (widget half) "19 of 25" on the theme card | SUPERSEDED-BY-ALB | ALB-T1-15 (the wall heading counts solved from data). |
 | UI4-T1-07 the Shelf renders | REMOVED-WITH-SURFACE | The Shelf itself. |
 | UI4-T1-08 (a)/(b) Shelf surfaces | REMOVED-WITH-SURFACE | Surfaces now pinned by ALB-T1-19. |
 | UI4-T1-09 brightening route | REMOVED-WITH-SURFACE | The solved brightening on the wall is ALB-T1-01/14. |
@@ -83,7 +83,9 @@ gallery_wall_test.dart).
 
 ## test/features/theme_select/shelf_folio_test.dart (deleted)
 
-UI5-T1-12…15, UI5-T1-17…24 and UI5-FIX-A1a-C1 — all
+UI5-T1-12…24 (UI5-T1-16, "tapping the head of the
+open folio closes its drawer", among them — round
+1's table missed it) and UI5-FIX-A1a-C1 — all
 REMOVED-WITH-SURFACE: the folios and the drawer are
 gone with the Shelf. Focal cropping still applies in
 AdaptiveThumbImage (test/services/focal_asset_test.dart
@@ -94,8 +96,9 @@ as ALB-T1-02/03 on the wall.
 
 | Case | Class | Replacement / note |
 | --- | --- | --- |
-| UI5-T1-25 surface matrix | SUPERSEDED-BY-ALB | ALB-T1-19. |
-| UI5-T1-27 totals from the catalog | SUPERSEDED-BY-ALB | ALB-T1-10. |
+| UI5-T1-25 surface matrix | SUPERSEDED-BY-ALB | ALB-T1-14/19. |
+| UI5-T1-27 totals from the catalog | SUPERSEDED-BY-ALB | ALB-T1-15. |
+| UI5-T1-26 landscape layout + condition edge + max-width | REMOVED-WITH-SURFACE | The Shelf's landscape two-column layout is gone with the Shelf; the wall's landscape surfaces are pinned by ALB-T1-14/19. (Round 1's table missed this case; classified now, verdict 8132397490 item 15.) |
 | UI5-T1-28 shelfDecodeWidth formula | RESTORED-ADAPTED | Unit case in gallery_wall_test.dart ("the decode-width formula survives on the tile helper"): the function still lives in puzzle_tile.dart and the wall's thumbnails decode through it. |
 | UI5-T1-29 lazy building | REMOVED-WITH-SURFACE | The wall builds all 25 tiles by design. |
 | UI5-T1-30 goldens (drawer, landscape) | GOLDEN-RETIRED | — |
@@ -108,13 +111,13 @@ as ALB-T1-02/03 on the wall.
 | SHV-T1-02 locked triptych cell | SUPERSEDED-BY-ALB | ALB-T1-01/02 (the wall's locked tile). |
 | SHV-T1-03 accessible is truly clear | SUPERSEDED-BY-ALB | ALB-T1-01. |
 | SHV-T1-04 unsolved masterpiece veil | SUPERSEDED-BY-ALB | ALB-T1-05. |
-| SHV-T1-05 lock disc 36dp | SUPERSEDED-BY-ALB | ALB-T1-02/03. The fixed 36dp is superseded by Paul's X3 decision: the icon is 56% of a disc of 0.36 × the tile's short side, clamped 18–34dp. |
-| SHV-T1-06 constants both directions | SUPERSEDED-BY-ALB | ALB-T1-16. |
+| SHV-T1-05 lock disc 36dp | SUPERSEDED-BY-ALB | ALB-T1-04. The fixed 36dp is superseded by Paul's X3 decision: the icon is 56% of a disc of 0.36 × the tile's short side, clamped 18–34dp. |
+| SHV-T1-06 constants both directions | SUPERSEDED-BY-ALB | ALB-T1-01 + ALB-T1-04 (the dim and disc constants, both directions). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-07 matrix T1–T9 × light/dark | SUPERSEDED-BY-ALB | ALB-T1-01/05/07 (pixel matrix). |
 | SHV-T1-09 semantics T1–T9 | SUPERSEDED-BY-ALB | ALB-T1-13. |
 | SHV-T1-10 Desk rules | REMOVED-WITH-SURFACE | The Desk; "Continue never picks a masterpiece" logic stands in computeContinueCard, unit-covered by UI4-T1-01/02. |
 | SHV-T1-11 text scale 2.0 + surfaces | SUPERSEDED-BY-ALB | ALB-T1-19. |
-| SHV-T1-12 re-lock inventory | SUPERSEDED-BY-ALB | ALB-T1-16 (token inventory). |
+| SHV-T1-12 re-lock inventory | SUPERSEDED-BY-ALB | ALB-T1-06/13 (the tile marks and semantics inventory). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-13 platform hygiene | RESTORED-AS-IS | Same ID, in gallery_wall_test.dart (verdict item 3). |
 | SHV-T1-08 | (not in this file) | Stands untouched in test/features/app_shell/shelf_vis_navigation_test.dart. |
 
@@ -122,8 +125,8 @@ as ALB-T1-02/03 on the wall.
 
 | Case | Class | Replacement / note |
 | --- | --- | --- |
-| WID-TS-04 tap a card reports its theme | SUPERSEDED-BY-ALB | ALB-T1-17 (theme bar) + the entry rule in ALB-T1-18. |
-| WID-TS-06 labeled tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 measures the real tiles. Note: on small phones the wall's smallest tile measures 40–46dp; the 48dp floor is an open question for Paul at step 1b (the layout is the provable optimum of the section 4 area). |
+| WID-TS-04 tap a card reports its theme | SUPERSEDED-BY-ALB | ALB-T1-16 (theme switching on the wall's theme bar). |
+| WID-TS-06 labeled tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 measures the real tiles. Note (round 3, measured with the DP layout over the REAL aspects): the tightest room is Space — 53.8dp at the 358×590 wall area, 48.8dp at 328×500, and 34.2dp at the wide-short 343×324 area (height-bound even at the optimum). The touch-target floor is Paul's to settle at step 1b with this table in hand. |
 | WID-TS-07 Android tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 (same note as WID-TS-06). |
 | WID-TS-10 golden: theme select | GOLDEN-RETIRED | UI2-T5-01 adapted (`home_dark.png`). |
 | WID-TS-11 text contrast guideline | SUPERSEDED-BY-ALB | UI2-T2 invariance suite (untouched) + ALB-T1-19. |
@@ -140,15 +143,17 @@ as ALB-T1-02/03 on the wall.
 
 | Case | Class | Note |
 | --- | --- | --- |
-| UI2-T5-01 | RESTORED-ADAPTED | `home_dark.png` — NEW golden — generation pending a Paul-confirmed Linux tree (the fresh VM clone of 28/12 hit the execution-risk flag; until then these four cases fail on the missing file, on the record). |
-| UI2-T5-02 | RESTORED-ADAPTED | `gallery_wall_owned_dark.png` — NEW golden — generation pending a Paul-confirmed Linux tree (the fresh VM clone of 28/12 hit the execution-risk flag; until then these four cases fail on the missing file, on the record). |
-| UI2-T5-03 | RESTORED-ADAPTED | `gallery_wall_unowned_dark.png` — NEW golden — generation pending a Paul-confirmed Linux tree (the fresh VM clone of 28/12 hit the execution-risk flag; until then these four cases fail on the missing file, on the record). |
-| UI2-T5-04 | RESTORED-ADAPTED | `gallery_wall_masterpiece_dark.png` — NEW golden — generation pending a Paul-confirmed Linux tree (the fresh VM clone of 28/12 hit the execution-risk flag; until then these four cases fail on the missing file, on the record). |
+| UI2-T5-01 | RESTORED-ADAPTED | `home_dark.png` — NEW golden, generated on Linux at c4f2836 (round 2 verified them green there). |
+| UI2-T5-02 | RESTORED-ADAPTED | `gallery_wall_owned_dark.png` — NEW golden, generated on Linux at c4f2836 (round 2 verified them green there). |
+| UI2-T5-03 | RESTORED-ADAPTED | `gallery_wall_unowned_dark.png` — NEW golden, generated on Linux at c4f2836 (round 2 verified them green there). |
+| UI2-T5-04 | RESTORED-ADAPTED | `gallery_wall_masterpiece_dark.png` — NEW golden, generated on Linux at c4f2836 (round 2 verified them green there). |
 | UI2-T5-05…13 | RESTORED-AS-IS | Store, word play, privacy, settings, mode select, completion, jigsaw — untouched subjects, goldens unchanged. |
 
 The old golden files `theme_select_dark.png`,
 `theme_select.png`, `theme_select_continue*.png`,
+`theme_select_drawer*.png`, `theme_select_landscape.png`,
 `puzzle_select_owned*.png`, `puzzle_select_unowned*.png`
-and `puzzle_select_masterpiece*.png` stay on disk,
-orphaned: no test reads them, and they are listed here
-so a later cleanup PR can delete them on the record.
+and `puzzle_select_masterpiece*.png` were deleted in
+round 3 with the UI-5 gate rewrite (verdict 8132397490
+item 25): no test read them, and they leave
+harness/tests.lock at the same re-pinning.

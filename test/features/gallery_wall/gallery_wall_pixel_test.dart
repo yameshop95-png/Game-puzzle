@@ -1,20 +1,26 @@
 // Pixel tests for the gallery wall (contract
-// ALBUM-1 review round 1, item 10): the dim values
-// of section 2.4 are PAINTED claims, so they are
-// measured off rendered pixels — the SHELF-VIS-1
-// technique (a synthetic three-stripe painting
-// served through the asset bundle, the wall
-// captured through a RepaintBoundary) — not
-// inferred from widget-tree layers. Also measured
-// here: the warm glow stays off the neighbouring
-// paintings (item 4), the gold/ordinary borders
-// are the tile's OUTERMOST pixels (item 3), and
-// the glow turn stops while another route covers
-// the wall (item 7).
+// ALBUM-1 §2/§4): the dim values of section 2.4
+// are PAINTED claims, so they are measured off
+// rendered pixels — the SHELF-VIS-1 technique (a
+// synthetic three-stripe painting served through
+// the asset bundle, the wall captured through a
+// RepaintBoundary) — not inferred from widget-tree
+// layers.
+//
+// Review round 2 (verdict 8132397490) rebuilt
+// this file: the expected values are PINNED
+// NUMBERS computed from the contract's constants
+// by hand (not read back from the production
+// tokens, so retuning a constant turns the case
+// red); the tolerance is the contract's ±2; the
+// states measured are the full T1-T10 set; the
+// glow case is a DIFFERENTIAL against a fixture
+// with the glow off; the route-cover case looks
+// offstage and drives the app lifecycle while
+// covered; and the captures run inside runAsync
+// (a bare toImage in the fake-async zone is the
+// hang of item 9).
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -29,72 +35,37 @@ import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
-/// A 600x600 PNG in three vertical stripes: white,
-/// black, rgb(200, 50, 50). Every dim layer's
-/// composite over a known source is then a known
-/// pixel (the shelf_vis_test pattern).
-Uint8List _stripesPng() {
-  const size = 600;
-  final raw = BytesBuilder();
-  for (var y = 0; y < size; y++) {
-    raw.addByte(0);
-    for (var x = 0; x < size; x++) {
-      if (x < size / 3) {
-        raw.add([255, 255, 255, 255]);
-      } else if (x < size * 2 / 3) {
-        raw.add([0, 0, 0, 255]);
-      } else {
-        raw.add([200, 50, 50, 255]);
-      }
-    }
-  }
-  Uint8List chunk(String type, List<int> data) {
-    final out = BytesBuilder()
-      ..addByte((data.length >> 24) & 255)
-      ..addByte((data.length >> 16) & 255)
-      ..addByte((data.length >> 8) & 255)
-      ..addByte(data.length & 255)
-      ..add(type.codeUnits)
-      ..add(data)
-      ..add(_crc32([...type.codeUnits, ...data]));
-    return out.toBytes();
-  }
-
-  final png = BytesBuilder()
-    ..add([137, 80, 78, 71, 13, 10, 26, 10])
-    ..add(
-      chunk('IHDR', [
-        0, 0, size >> 8, size & 255,
-        0, 0, size >> 8, size & 255,
-        8, 6, 0, 0, 0,
-      ]),
-    )
-    ..add(chunk('IDAT', ZLibEncoder().convert(raw.toBytes())))
-    ..add(chunk('IEND', const []));
-  return png.toBytes();
-}
-
-Uint8List _crc32(List<int> data) {
-  var crc = 0xFFFFFFFF;
-  for (final byte in data) {
-    crc ^= byte;
-    for (var i = 0; i < 8; i++) {
-      crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
-    }
-  }
-  crc ^= 0xFFFFFFFF;
-  return Uint8List.fromList([
-    (crc >> 24) & 255,
-    (crc >> 16) & 255,
-    (crc >> 8) & 255,
-    crc & 255,
-  ]);
+/// A PNG in three vertical stripes: white, black,
+/// rgb(200, 50, 50) — painted and encoded by the
+/// engine itself (the shelf_vis_test pattern: a
+/// hand-rolled PNG read back 250 for white on this
+/// renderer; the engine-encoded one reads exact).
+/// Every dim layer's composite over a known source
+/// is then a known pixel.
+Future<Uint8List> _stripesPng({int width = 600, int height = 600}) async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final third = width / 3;
+  canvas.drawRect(
+    Rect.fromLTWH(0, 0, third, height.toDouble()),
+    Paint()..color = const Color(0xFFFFFFFF),
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(third, 0, third, height.toDouble()),
+    Paint()..color = const Color(0xFF000000),
+  );
+  canvas.drawRect(
+    Rect.fromLTWH(third * 2, 0, width - third * 2, height.toDouble()),
+    Paint()..color = const Color(0xFFC83232),
+  );
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
 }
 
 class _Bundle extends CachingAssetBundle {
-  _Bundle(this.strings, this.binaries);
+  _Bundle(this.binaries);
 
-  final Map<String, String> strings;
   final Map<String, List<int>> binaries;
   final Map<String, Future<ByteData>> _cache = {};
 
@@ -108,9 +79,17 @@ class _Bundle extends CachingAssetBundle {
   }
 
   Future<ByteData> _loadNow(String key) async {
-    final text = strings[key];
-    if (text != null) {
-      return ByteData.view(Uint8List.fromList(utf8.encode(text)).buffer);
+    if (key == 'AssetManifest.bin') {
+      // A REAL manifest, encoded the way the tool
+      // encodes it (the shelf_vis_test pattern) —
+      // without it every AssetImage resolution
+      // throws into the image error service.
+      return const StandardMessageCodec().encodeMessage({
+        for (final k in binaries.keys)
+          k: [
+            {'asset': k},
+          ],
+      })!;
     }
     final bytes = binaries[key];
     if (bytes != null) {
@@ -121,9 +100,7 @@ class _Bundle extends CachingAssetBundle {
 
   @override
   Future<String> loadString(String key, {bool cache = true}) async {
-    final text = strings[key];
-    if (text == null) throw FlutterError('string asset not found: $key');
-    return text;
+    throw FlutterError('string asset not found: $key');
   }
 }
 
@@ -175,18 +152,22 @@ GalleryWallData _wallOf(List<PuzzleCardViewModel> animalsCards) =>
     );
 
 /// The section 2.2 states on one wall: T1 open
-/// unplayed (1), T2 in progress (2), T3 solved (3),
-/// T4 locked unplayed (4), T5 locked solved (5),
-/// T10 locked in progress (10), T6 the unsolved
-/// Masterpiece (24); the rest solved.
-GalleryWallData _statesData() => _wallOf([
+/// unplayed (1), T2 in progress (2), T3 solved
+/// (3), T4 locked unplayed (4), T5 locked solved
+/// (5), T10 locked in progress (10), T7 the
+/// unsolved LOCKED Masterpiece (24); the rest
+/// solved. [t3Locked] turns T3 into a locked
+/// solved painting — the glow-off fixture of the
+/// differential case (a locked painting carries
+/// no warm glow).
+GalleryWallData _statesData({bool t3Locked = false}) => _wallOf([
   for (var position = 1; position <= 25; position++)
     if (position == 1)
       _card(1)
     else if (position == 2)
       _card(2, inProgressPercent: 40)
     else if (position == 3)
-      _card(3, solved: true)
+      _card(3, solved: true, locked: t3Locked)
     else if (position == 4)
       _card(4, locked: true)
     else if (position == 5)
@@ -195,6 +176,20 @@ GalleryWallData _statesData() => _wallOf([
       _card(10, locked: true, inProgressPercent: 30)
     else if (position == 24)
       _card(24, locked: true, masterpiece: true)
+    else
+      _card(position, solved: true),
+]);
+
+/// One Masterpiece state per wall (position 24):
+/// T6 unsolved open, T8 solved open, T9 solved
+/// locked; everything else solved open.
+GalleryWallData _masterpieceData({
+  required bool solved,
+  required bool locked,
+}) => _wallOf([
+  for (var position = 1; position <= 25; position++)
+    if (position == 24)
+      _card(24, masterpiece: true, solved: solved, locked: locked)
     else
       _card(position, solved: true),
 ]);
@@ -221,44 +216,48 @@ class _Provider implements GalleryWallProvider {
   Future<GalleryWallData> loadWall() async => data;
 }
 
-(int, int, int) _rgbOf(Color color) => (
-  (color.r * 255).round(),
-  (color.g * 255).round(),
-  (color.b * 255).round(),
-);
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final stripes = _stripesPng();
+  late Uint8List stripes;
 
-  Map<String, List<int>> binariesFor(GalleryWallData data) => {
+  setUpAll(() async {
+    stripes = await _stripesPng();
+  });
+
+  Map<String, List<int>> binariesFor(
+    GalleryWallData data, {
+    Map<String, List<int>> overrides = const {},
+  }) => {
     for (final theme in data.themes)
       for (final card in theme.cards)
-        'content/${card.asset.thumbPath}': stripes,
+        'content/${card.asset.thumbPath}':
+            overrides[card.asset.id] ?? stripes,
     'assets/splash/card_fox.png': stripes,
   };
-
-  String manifestJson() {
-    final entries = <String>['AssetManifest.bin', 'AssetManifest.bin.json'];
-    return jsonEncode({for (final entry in entries) entry: <String>[]});
-  }
 
   Future<void> pumpWall(
     WidgetTester tester,
     GalleryWallData data, {
     bool dark = false,
     bool withObserver = false,
+    Map<String, List<int>> overrides = const {},
   }) async {
+    // Unmount first: a second pumpWidget with the
+    // same tree shape would KEEP the old State —
+    // its _future is loaded in initState only, so
+    // the wall would go on showing the FIRST data
+    // (review round 2, item 9: the ALB-T1-03 case
+    // demanded a lit locked disc from a wall that
+    // still held the open fixture, and could never
+    // have been green as written).
+    await tester.pumpWidget(const SizedBox());
     tester.view.physicalSize = const Size(800, 1280);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       DefaultAssetBundle(
-        bundle: _Bundle(
-          {'AssetManifest.json': manifestJson()},
-          binariesFor(data),
-        ),
+        bundle: _Bundle(binariesFor(data, overrides: overrides)),
         child: MaterialApp(
           theme: buildPaperFoxTheme(
             dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
@@ -277,23 +276,38 @@ void main() {
         ),
       ),
     );
-    // The aspects resolve through image streams;
-    // give them their frames, then let the wall
-    // settle at rest (t=0 of the glow cycle).
-    await tester.pump(const Duration(milliseconds: 300));
+    // Real decode: the asset streams land in REAL
+    // time, not fake time — let them land with
+    // runAsync waits (the shelf_vis_test pattern;
+    // fake pumps alone leave every tile on its
+    // placeholder), then settle at rest (well
+    // inside the glow cycle's first 2.5s wait).
+    for (var i = 0; i < 6; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     await tester.pump(const Duration(milliseconds: 300));
   }
 
   late ({int width, int height, ByteData bytes}) capturedImage;
 
   Future<void> capture(WidgetTester tester) async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(const ValueKey('wall-capture')),
-    );
-    final image = await boundary.toImage(pixelRatio: 2);
-    addTearDown(image.dispose);
-    final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    capturedImage = (width: image.width, height: image.height, bytes: data!);
+    // toImage is REAL async work: inside the
+    // fake-async zone it can wait forever (review
+    // round 2, item 9 — the same hang family as
+    // the provider case). runAsync is the honest
+    // road.
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('wall-capture')),
+      );
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      capturedImage = (width: image.width, height: image.height, bytes: data!);
+      image.dispose();
+    });
   }
 
   (int, int, int) pixelAt(Offset logical) {
@@ -311,7 +325,7 @@ void main() {
   void expectPixel(
     (int, int, int) actual,
     (int, int, int) expected, {
-    int tolerance = 3,
+    int tolerance = 2,
     required String reason,
   }) {
     for (var channel = 0; channel < 3; channel++) {
@@ -325,142 +339,285 @@ void main() {
     }
   }
 
+  void expectSamePixel(
+    (int, int, int) a,
+    (int, int, int) b, {
+    required String reason,
+  }) {
+    for (var channel = 0; channel < 3; channel++) {
+      final av = [a.$1, a.$2, a.$3][channel];
+      final bv = [b.$1, b.$2, b.$3][channel];
+      expect(
+        (av - bv).abs(),
+        lessThanOrEqualTo(2),
+        reason: '$reason: channel $channel is $av vs $bv (±2)',
+      );
+    }
+  }
+
   Rect tileRect(WidgetTester tester, String id) =>
       tester.getRect(find.byKey(ValueKey('wall-tile-$id')));
 
   Offset stripePoint(Rect tile, double across, double down) =>
       Offset(tile.left + tile.width * across, tile.top + tile.height * down);
 
+  // The pinned composites (contract §2.1/§2.4,
+  // computed by hand from the settled constants —
+  // the open layer is #0C0804 at .40, the locked
+  // layer is #140F0A at .40, the locked extra is
+  // #0C0804 at .22 over the locked layer; the
+  // production tokens are NOT read here, so
+  // retuning a constant turns these cases red):
+  //   open layer over white   = .4*(12,8,4)   + .6*255        = (158,156,155)
+  //   open layer over black   = .4*(12,8,4)                   = (5,3,2)
+  //   open layer over red     = .4*(12,8,4)   + .6*(200,50,50)= (125,33,32)
+  //   locked layer over white = .4*(20,15,10) + .6*255        = (161,159,157)
+  //   locked layer over red   = .4*(20,15,10) + .6*(200,50,50)= (128,36,34)
+  //   locked+extra over white = .22*(12,8,4)  + .78*(161,159,157) = (128,126,123)
+  //   locked+extra over black = .22*(12,8,4)  + .78*(8,6,4)   = (9,6,4)
+  const openOverWhite = (158, 156, 155);
+  const openOverBlack = (5, 3, 2);
+  const openOverRed = (125, 33, 32);
+  const lockedOverWhite = (161, 159, 157);
+  const lockedOverRed = (128, 36, 34);
+  const lockedExtraOverWhite = (128, 126, 123);
+  const lockedExtraOverBlack = (9, 6, 4);
+  const sourceWhite = (255, 255, 255);
+  const sourceBlack = (0, 0, 0);
+  const sourceRed = (200, 50, 50);
+  const veil = (5, 5, 5);
+
   testWidgets(
     'ALB-T1-01/05/07 the section 2.4 values as PAINTED pixels, '
-    'light and dark; the borders outermost; the glow off the '
-    'neighbours (review items 3, 4, 10)',
+    'light and dark, differing by at most 2 across modes; the '
+    'borders outermost; the glow NEVER on a neighbour painting '
+    '(review round 2, items 3, 4, 10)',
     (tester) async {
+      final crossMode = <String, (int, int, int)>{};
       for (final dark in [false, true]) {
         final tokens = dark ? PaperFoxTokens.dark : PaperFoxTokens.light;
+        final mode = dark ? 'dark' : 'light';
         await pumpWall(tester, _statesData(), dark: dark);
         await capture(tester);
-        final mode = dark ? 'dark' : 'light';
 
         // Sanity: a solved, open painting (T3) is
-        // its source, ±2.
+        // its source, ±2 — this is also the proof
+        // the stripe painting really decoded: no
+        // placeholder paints these three stripes.
         final t3 = tileRect(tester, 'a1p3');
-        expectPixel(pixelAt(stripePoint(t3, 1 / 6, 0.5)), (255, 255, 255),
-            tolerance: 2, reason: '$mode T3 white stripe is the source');
-        expectPixel(pixelAt(stripePoint(t3, 0.5, 0.5)), (0, 0, 0),
-            tolerance: 2, reason: '$mode T3 black stripe is the source');
-        expectPixel(pixelAt(stripePoint(t3, 5 / 6, 0.5)), (200, 50, 50),
-            tolerance: 2, reason: '$mode T3 red stripe is the source');
+        expectPixel(pixelAt(stripePoint(t3, 1 / 6, 0.5)), sourceWhite,
+            reason: '$mode T3 white stripe is the source');
+        expectPixel(pixelAt(stripePoint(t3, 0.5, 0.5)), sourceBlack,
+            reason: '$mode T3 black stripe is the source');
+        expectPixel(pixelAt(stripePoint(t3, 5 / 6, 0.5)), sourceRed,
+            reason: '$mode T3 red stripe is the source');
 
         // T2 (in progress, open): no dim layer.
         final t2 = tileRect(tester, 'a1p2');
-        expectPixel(pixelAt(stripePoint(t2, 1 / 6, 0.5)), (255, 255, 255),
-            tolerance: 2, reason: '$mode T2 carries no dim');
+        expectPixel(pixelAt(stripePoint(t2, 1 / 6, 0.5)), sourceWhite,
+            reason: '$mode T2 carries no dim');
 
-        // T1: ONE flat layer (wallUnsolvedDimColor
-        // at wallUnsolvedDimAlpha) over the source.
+        // T1: the open layer alone, on all three
+        // stripes (pinned numbers).
         final t1 = tileRect(tester, 'a1p1');
-        final t1Expected = Color.alphaBlend(
-          PaperFoxTokens.wallUnsolvedDimColor.withValues(
-            alpha: PaperFoxTokens.wallUnsolvedDimAlpha,
-          ),
-          const Color(0xFFFFFFFF),
-        );
-        expectPixel(
-          pixelAt(stripePoint(t1, 1 / 6, 0.5)),
-          _rgbOf(t1Expected),
-          reason: '$mode T1 is source under exactly its one layer',
-        );
+        final t1White = pixelAt(stripePoint(t1, 1 / 6, 0.5));
+        expectPixel(t1White, openOverWhite, reason: '$mode T1 over white');
+        expectPixel(pixelAt(stripePoint(t1, 0.5, 0.5)), openOverBlack,
+            reason: '$mode T1 over black');
+        expectPixel(pixelAt(stripePoint(t1, 5 / 6, 0.5)), openOverRed,
+            reason: '$mode T1 over red');
 
-        // T4: the locked layer first, the extra
-        // layer over it (the screen's own order).
+        // T4: the locked layer + the extra layer.
         final t4 = tileRect(tester, 'a1p4');
-        final t4Expected = Color.alphaBlend(
-          PaperFoxTokens.wallUnsolvedDimColor.withValues(
-            alpha: PaperFoxTokens.wallLockedExtraDimAlpha,
-          ),
-          Color.alphaBlend(
-            PaperFoxTokens.shelfLockedDimColor.withValues(
-              alpha: PaperFoxTokens.shelfLockedDimAlpha,
-            ),
-            const Color(0xFFFFFFFF),
-          ),
-        );
-        expectPixel(
-          pixelAt(stripePoint(t4, 1 / 6, 0.5)),
-          _rgbOf(t4Expected),
-          reason: '$mode T4 is source under the locked layer + extra',
-        );
+        final t4White = pixelAt(stripePoint(t4, 1 / 6, 0.5));
+        expectPixel(t4White, lockedExtraOverWhite,
+            reason: '$mode T4 over white');
+        expectPixel(pixelAt(stripePoint(t4, 0.5, 0.5)), lockedExtraOverBlack,
+            reason: '$mode T4 over black');
 
         // T5 and T10: the locked layer ALONE.
-        final t5Expected = Color.alphaBlend(
-          PaperFoxTokens.shelfLockedDimColor.withValues(
-            alpha: PaperFoxTokens.shelfLockedDimAlpha,
-          ),
-          const Color(0xFFFFFFFF),
-        );
         for (final id in ['a1p5', 'a1p10']) {
           final tile = tileRect(tester, id);
           expectPixel(
             pixelAt(stripePoint(tile, 1 / 6, 0.5)),
-            _rgbOf(t5Expected),
-            reason: '$mode $id is source under the locked layer alone',
+            lockedOverWhite,
+            reason: '$mode $id is the locked layer alone over white',
           );
         }
+        final t5 = tileRect(tester, 'a1p5');
+        final t5White = pixelAt(stripePoint(t5, 1 / 6, 0.5));
+        expectPixel(pixelAt(stripePoint(t5, 5 / 6, 0.5)), lockedOverRed,
+            reason: '$mode T5 over red');
 
-        // T6: the veiled cell is the veil colour at
-        // its centre — no painting shows through.
-        final t6 = tileRect(tester, 'a1p24');
-        expectPixel(
-          pixelAt(t6.center),
-          _rgbOf(PaperFoxTokens.masterpieceVeilColor),
-          tolerance: 4,
-          reason: '$mode T6 centre is the flat veil',
-        );
+        // T7 (the unsolved LOCKED Masterpiece):
+        // the flat veil — sampled clear of the
+        // centred "?" glyph — no painting shows
+        // through.
+        final t7 = tileRect(tester, 'a1p24');
+        expectPixel(pixelAt(stripePoint(t7, 1 / 6, 0.5)), veil,
+            reason: '$mode T7 is the flat veil');
 
         // Item 3: the border is the OUTERMOST
         // pixel row of the tile — gold on the
         // Masterpiece, the slot colour on an
         // ordinary tile.
         expectPixel(
-          pixelAt(Offset(t6.center.dx, t6.top + 0.5)),
-          _rgbOf(tokens.masterpieceGold),
-          tolerance: 6,
+          pixelAt(Offset(t7.center.dx, t7.top + 0.5)),
+          (
+            (tokens.masterpieceGold.r * 255).round(),
+            (tokens.masterpieceGold.g * 255).round(),
+            (tokens.masterpieceGold.b * 255).round(),
+          ),
           reason: '$mode the Masterpiece top edge is gold, outermost',
         );
         expectPixel(
           pixelAt(Offset(t3.center.dx, t3.top + 0.5)),
-          _rgbOf(tokens.slotBorder),
-          tolerance: 6,
+          (
+            (tokens.slotBorder.r * 255).round(),
+            (tokens.slotBorder.g * 255).round(),
+            (tokens.slotBorder.b * 255).round(),
+          ),
           reason: '$mode an ordinary top edge is the slot border',
         );
 
-        // Item 4: the warm glow bleeds into the GAP
-        // beside a glowing tile (T3, solved) but
-        // not beside a locked one (T4) — and never
-        // onto T4's painting (sampled above).
-        final background = pixelAt(Offset(8, t3.center.dy));
-        final gapAfterSolved = pixelAt(Offset(t3.right + 5, t3.center.dy));
-        final gapAfterLocked = pixelAt(Offset(t4.right + 5, t4.center.dy));
+        // Item 4 / ALB-T1-07, the DIFFERENTIAL:
+        // T2 stands immediately before T3. With
+        // T3 open (it glows), T2's OWN pixels —
+        // sampled INSIDE its right edge — must be
+        // exactly what they are with T3 locked
+        // (no glow anywhere near): the glow may
+        // warm the gap, never a painting. The
+        // first draft sampled gaps beside tiles,
+        // where the old per-tile shadow and the
+        // new under-layer look alike; the inside
+        // of the neighbour is where they differ.
+        final t2InsideRight = Offset(t2.right - 2, t2.center.dy);
+        final withGlow = pixelAt(t2InsideRight);
+        // The gap sample: the midpoint of the
+        // gutter between T3 and the next tile in
+        // its row (T4), and the wall's own paper
+        // from the header corner — both measured,
+        // neither guessed.
+        final t4Rect = tileRect(tester, 'a1p4');
+        expect(t4Rect.top, t3.top,
+            reason: 'fixture check: T3 and T4 share a row');
+        // The shadow hugs its tile: measured on
+        // this renderer (scanline over the gutter)
+        // it stands on the FIRST pixel outside the
+        // tile and is gone 1.2dp out — so the
+        // sanity sample sits on that first outside
+        // pixel, not at the gutter's centre.
+        final gapPoint = Offset(t3.right + 0.2, t3.center.dy);
+        final gapWithGlow = pixelAt(gapPoint);
+        final background = pixelAt(const Offset(4, 4));
+        await pumpWall(tester, _statesData(t3Locked: true), dark: dark);
+        await capture(tester);
+        final t2Again = tileRect(tester, 'a1p2');
+        final t3Again = tileRect(tester, 'a1p3');
+        final withoutGlow = pixelAt(Offset(t2Again.right - 2, t2Again.center.dy));
+        final gapWithoutGlow = pixelAt(
+          Offset(t3Again.right + 0.2, t3Again.center.dy),
+        );
+        expectSamePixel(withGlow, withoutGlow,
+            reason: '$mode the glow never touches the neighbour painting');
         int distance((int, int, int) a, (int, int, int) b) =>
             (a.$1 - b.$1).abs() + (a.$2 - b.$2).abs() + (a.$3 - b.$3).abs();
         expect(
-          distance(gapAfterLocked, background),
-          lessThanOrEqualTo(18),
-          reason: '$mode no glow stands beside the locked tile',
+          distance(gapWithGlow, background),
+          greaterThan(18),
+          reason: '$mode the glow DOES stand in the gap beside the '
+              'open solved tile (the differential is not vacuous)',
         );
         expect(
-          distance(gapAfterSolved, background),
-          greaterThan(18),
-          reason: '$mode the glow does stand beside the solved tile',
+          distance(gapWithoutGlow, background),
+          lessThanOrEqualTo(18),
+          reason: '$mode no glow stands in the gap beside the locked tile',
         );
+
+        // Cross-mode: the dim values are the same
+        // in light and dark (the constants are
+        // mode-independent), within the contract's
+        // 2 across modes.
+        if (!dark) {
+          crossMode['t1'] = t1White;
+          crossMode['t4'] = t4White;
+          crossMode['t5'] = t5White;
+        } else {
+          expectSamePixel(t1White, crossMode['t1']!,
+              reason: 'T1 white differs across modes');
+          expectSamePixel(t4White, crossMode['t4']!,
+              reason: 'T4 white differs across modes');
+          expectSamePixel(t5White, crossMode['t5']!,
+              reason: 'T5 white differs across modes');
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'ALB-T1-05 the Masterpiece states as pixels: T6 unsolved '
+    'open is the veil, T8 solved open is the painting under a '
+    'gold frame, T9 solved locked is the painting under the '
+    'locked layer alone (review round 2, item 10)',
+    (tester) async {
+      for (final dark in [false, true]) {
+        final mode = dark ? 'dark' : 'light';
+        // T6: unsolved, OPEN — still the veil: the
+        // painting never shows before it is solved.
+        await pumpWall(
+          tester,
+          _masterpieceData(solved: false, locked: false),
+          dark: dark,
+        );
+        await capture(tester);
+        var tile = tileRect(tester, 'a1p24');
+        expectPixel(pixelAt(stripePoint(tile, 1 / 6, 0.5)), veil,
+            reason: '$mode T6 is the flat veil');
+
+        // T8: solved, open — the painting itself,
+        // no dim, gold frame outermost.
+        await pumpWall(
+          tester,
+          _masterpieceData(solved: true, locked: false),
+          dark: dark,
+        );
+        await capture(tester);
+        tile = tileRect(tester, 'a1p24');
+        expectPixel(pixelAt(stripePoint(tile, 1 / 6, 0.5)), sourceWhite,
+            reason: '$mode T8 white stripe is the source');
+        expectPixel(pixelAt(stripePoint(tile, 5 / 6, 0.5)), sourceRed,
+            reason: '$mode T8 red stripe is the source');
+        final tokens = dark ? PaperFoxTokens.dark : PaperFoxTokens.light;
+        expectPixel(
+          pixelAt(Offset(tile.center.dx, tile.top + 0.5)),
+          (
+            (tokens.masterpieceGold.r * 255).round(),
+            (tokens.masterpieceGold.g * 255).round(),
+            (tokens.masterpieceGold.b * 255).round(),
+          ),
+          reason: '$mode T8 top edge is gold, outermost',
+        );
+
+        // T9: solved, LOCKED — the painting under
+        // the locked layer alone (40%, no extra).
+        await pumpWall(
+          tester,
+          _masterpieceData(solved: true, locked: true),
+          dark: dark,
+        );
+        await capture(tester);
+        tile = tileRect(tester, 'a1p24');
+        expectPixel(pixelAt(stripePoint(tile, 1 / 6, 0.5)), lockedOverWhite,
+            reason: '$mode T9 over white is the locked layer alone');
+        expectPixel(pixelAt(stripePoint(tile, 5 / 6, 0.5)), lockedOverRed,
+            reason: '$mode T9 over red is the locked layer alone');
       }
     },
   );
 
   testWidgets(
     'ALB-T1-03 a lit turn shows the TRUE colours, locked disc and '
-    'all (review item 10)',
+    'all (review round 2, item 9)',
     (tester) async {
       // The open painting lights.
       await pumpWall(tester, _singleCandidateData(locked: false));
@@ -469,13 +626,18 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1900));
       await capture(tester);
       final t1 = tileRect(tester, 'a1p1');
-      expectPixel(pixelAt(stripePoint(t1, 1 / 6, 0.5)), (255, 255, 255),
-          tolerance: 2, reason: 'lit T1 white stripe is the true source');
-      expectPixel(pixelAt(stripePoint(t1, 0.5, 0.5)), (0, 0, 0),
-          tolerance: 2, reason: 'lit T1 black stripe is the true source');
+      expectPixel(pixelAt(stripePoint(t1, 1 / 6, 0.5)), sourceWhite,
+          reason: 'lit T1 white stripe is the true source');
+      expectPixel(pixelAt(stripePoint(t1, 0.5, 0.5)), sourceBlack,
+          reason: 'lit T1 black stripe is the true source');
 
       // The locked painting lights too — true
       // colours AROUND its disc, the disc standing.
+      // (pumpWall unmounts first, so this wall is
+      // a FRESH State holding THIS fixture — the
+      // first draft re-pumped onto the kept State
+      // and demanded the disc from the open
+      // fixture's wall.)
       await pumpWall(tester, _singleCandidateData(locked: true));
       await tester.pump(const Duration(milliseconds: 2600));
       await tester.pump(const Duration(milliseconds: 1900));
@@ -484,32 +646,35 @@ void main() {
       final t1Locked = tileRect(tester, 'a1p1');
       expectPixel(
         pixelAt(stripePoint(t1Locked, 1 / 6, 0.5)),
-        (255, 255, 255),
-        tolerance: 2,
+        sourceWhite,
         reason: 'lit T4 white stripe (outside the disc) is the source',
       );
       expectPixel(
         pixelAt(stripePoint(t1Locked, 5 / 6, 0.5)),
-        (200, 50, 50),
-        tolerance: 2,
+        sourceRed,
         reason: 'lit T4 red stripe (outside the disc) is the source',
       );
     },
   );
 
   testWidgets(
-    'the glow turn PAUSES while another route covers the wall and '
-    'resumes on return (review item 7)',
+    'the glow turn PAUSES while another route covers the wall, '
+    'does NOT restart on an app resume while still covered, and '
+    'resumes on return (review round 2, item 7)',
     (tester) async {
       // One candidate (the locked painting 1): if
       // a turn ran while covered, its disc WOULD
-      // stand — the wall stays in the tree under
-      // the cover.
+      // stand — looked for OFFSTAGE too: under an
+      // opaque route the wall is offstage, and the
+      // default finder skips offstage widgets, so
+      // the first draft's findsNothing was green
+      // whether the disc stood or not.
       await pumpWall(
         tester,
         _singleCandidateData(locked: true),
         withObserver: true,
       );
+      Finder discs() => find.byType(ShelfLockDisc, skipOffstage: false);
       final context = tester.element(find.byType(GalleryWallScreen));
       unawaited(
         Navigator.of(context).push(
@@ -521,11 +686,21 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('Covering page'), findsOneWidget);
-      // Well past a full turn (2.6s wait + 1.8s
-      // light): no disc may appear.
+      // The app goes to the background and returns
+      // WHILE STILL COVERED: the resume must not
+      // restart the turn under the cover (the
+      // round-2 code called start() on every
+      // resume, unconditionally).
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump(const Duration(milliseconds: 100));
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump(const Duration(milliseconds: 100));
+      // Well past a full turn (2.5s wait + 1.8s
+      // fade-in): no disc may stand, onstage or
+      // off.
       await tester.pump(const Duration(milliseconds: 2600));
       await tester.pump(const Duration(milliseconds: 1900));
-      expect(find.byType(ShelfLockDisc), findsNothing);
+      expect(discs(), findsNothing);
       // Return: the turns resume.
       Navigator.of(context).pop();
       await tester.pump();
@@ -533,13 +708,110 @@ void main() {
       var discSeen = false;
       for (var i = 0; i < 24 && !discSeen; i++) {
         await tester.pump(const Duration(milliseconds: 500));
-        discSeen = find.byType(ShelfLockDisc).evaluate().isNotEmpty;
+        discSeen = discs().evaluate().isNotEmpty;
       }
       expect(
         discSeen,
         isTrue,
         reason: 'the turns resume once the wall is uncovered',
       );
+    },
+  );
+
+  testWidgets(
+    'a cached image resolving during the FutureBuilder rebuild '
+    'applies its aspect without a setState-during-build '
+    '(review round 2, item 8)',
+    (tester) async {
+      // _resolveAspects resolves its AssetImages
+      // against the root bundle (ImageConfiguration
+      // .empty) at 'content/<thumbPath>', so the
+      // painting whose aspect it will meet is the
+      // one at the REAL a1p1 path. Prime the image
+      // cache with exactly that stream first (poll
+      // in real time until the decode lands), and
+      // learn its true aspect from the decode
+      // itself.
+      const realThumbPath = 'packs/animals/1/a1p1/thumb.webp';
+      double? trueAspect;
+      Object? primeError;
+      final stream = const AssetImage(
+        'content/$realThumbPath',
+      ).resolve(ImageConfiguration.empty);
+      late ImageStreamListener listener;
+      listener = ImageStreamListener(
+        (info, _) {
+          trueAspect = info.image.width / info.image.height;
+          stream.removeListener(listener);
+        },
+        onError: (error, _) {
+          primeError = error;
+          stream.removeListener(listener);
+        },
+      );
+      stream.addListener(listener);
+      for (
+        var i = 0;
+        i < 50 && trueAspect == null && primeError == null;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump();
+      }
+      expect(primeError, isNull,
+          reason: 'the real thumb must load in the test bundle');
+      expect(trueAspect, isNotNull,
+          reason: 'the decode must land while priming');
+      expect(trueAspect, isNot(closeTo(1.0, 0.05)),
+          reason: 'the fixture painting is not square, so the '
+              'default aspect would show');
+      // The wall fixture's painting 1 carries the
+      // REAL thumb path, so the wall's resolver
+      // meets the primed stream.
+      final base = _asset('a1p1', 1);
+      final realAsset = PuzzleAsset(
+        id: base.id,
+        theme: base.theme,
+        level: base.level,
+        title: base.title,
+        textEn: base.textEn,
+        textEnWord: base.textEnWord,
+        playPath: base.playPath,
+        thumbPath: realThumbPath,
+        creator: base.creator,
+        institution: base.institution,
+      );
+      final data = _wallOf([
+        PuzzleCardViewModel(
+          asset: realAsset,
+          position: 1,
+          solved: false,
+          locked: false,
+        ),
+        for (var position = 2; position <= 25; position++)
+          if (position == 24)
+            _card(24, locked: true, masterpiece: true)
+          else
+            _card(position, solved: true),
+      ]);
+      // When loadWall lands, the FutureBuilder
+      // rebuilds ALONE — this State's build never
+      // runs — and _resolveAspects meets the
+      // stream completing SYNCHRONOUSLY out of the
+      // cache, inside the build phase. The round-2
+      // code keyed its deferral on its own build
+      // running, so the setState landed mid-build
+      // and threw.
+      await pumpWall(tester, data);
+      expect(tester.takeException(), isNull,
+          reason: 'no setState-during-build from the cached stream');
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      final tile = tileRect(tester, 'a1p1');
+      expect(tile.width / tile.height, closeTo(trueAspect!, 0.05),
+          reason: 'the cached aspect applies after the rebuild');
     },
   );
 }

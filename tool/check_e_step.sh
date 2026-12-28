@@ -3033,46 +3033,58 @@ if [ "$STEP" = "RAMP-1" ]; then
   echo "check_e_step: OK for $STEP"
   exit 0
 fi
-# UI-5 branch (contract UI-5 §7): the Reading
-# Desk & Folios shelf. Checks, exactly as the
-# contract defines them:
-#   - the step's three lib files, the four new
-#     test files and every §5.1 golden exist;
-#   - no skipped tests in the four new files;
-#     no skip/xfail in the pipeline test file;
-#   - every UI5-T1-01..31 ID is declared exactly
-#     once, in its pinned §4.1 file (the joined-
-#     line count, as the RAMP-1 branch), and no
-#     UI5-T1-* ID appears in any other file
-#     under test/; UI5-T2-01/02 are declared in
-#     the pipeline test file;
-#   - PuzzleSelectScreen no longer appears in
-#     lib/ (the replacement is total, §1.5);
-#     completionUsesTwoColumns is CALLED in
-#     lib/features/theme_select/ and the literal
-#     condition `height < 480` appears nowhere
-#     there (no copying the predicate, Q6.1);
-#   - no raw colour literals under lib/features/
-#     (the UI-1 gate); no filter/shader tokens
-#     under lib/features/theme_select/; no
-#     hardcoded \b(125|25)\b in the step's
-#     three lib files outside comment lines
-#     (X3);
-#   - harness/tests.lock carries the four new
-#     test files and every §5.1 golden;
-#   - no hardcoded price in lib (standing gate);
-#   - the manifest validator passes and the
-#     content pipeline pytest suite is green
-#     (the focal data is in, §2.8).
+# UI-5 branch (contract UI-5 §7, as remapped by
+# ALBUM-1 — API Opus review round 2, verdict
+# 8132397490 item 12): the Desk & Folios shelf is
+# gone; Home + the gallery wall stand in its
+# place. The mapping, assert by assert:
+#   - the step's lib files are now home_screen,
+#     gallery_wall_screen, wall_layout and
+#     wall_glow; theme_progress is kept;
+#   - UI5-T1-01..11 (Desk): the Continue half
+#     stands as UI4-T1-01/02/03/04/06/10 in
+#     home_continue_test.dart and ALB-T1-18 in
+#     gallery_wall_test.dart; the Suggested half
+#     is dropped (the surface is gone — the
+#     reason stands in the classification doc);
+#   - UI5-T1-12..24 (folio): the folio/drawer
+#     half is dropped; the behaviour that lives
+#     on stands as ALB-T1-10/13/16/17/18;
+#   - UI5-T1-25 -> ALB-T1-14/19; UI5-T1-27 ->
+#     ALB-T1-15; UI5-T1-26 must be classified in
+#     the classification doc (it was missed);
+#   - UI5-T1-28 is pinned by its shelfDecodeWidth
+#     case in gallery_wall_test.dart; UI5-T1-29/30
+#     are dropped with reasons, their goldens
+#     replaced by the four new wall/Home goldens;
+#   - UI5-T1-31, UI5-T2-01/02 and the skip/xfail
+#     bans stand unchanged; a UI5-T1 ID may be
+#     declared only in its pinned file
+#     (focal_asset_test.dart for 31,
+#     gallery_wall_test.dart for 28);
+#   - PuzzleSelectScreen stays banned in lib/;
+#     the completionUsesTwoColumns call is NOT
+#     required of the wall/Home (no two-column
+#     layout there; completion is UI-3.1's);
+#   - the `height < 480` ban and the filter/
+#     shader ban stand in theme_select/ and are
+#     extended to home/ and gallery_wall/;
+#   - the hardcoded 125/25 ban points at the
+#     four new lib files and theme_progress;
+#   - the raw-colour gate, the price ban, the
+#     manifest validator and the pytest suite
+#     stand, with the new file lists;
+#   - harness/tests.lock carries the new test
+#     files and the four new goldens.
 if [ "$STEP" = "UI-5" ]; then
-  u5_files="lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/theme_select/shelf_layout.dart test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/theme_select_drawer.png test/goldens/theme_select_drawer_dark.png test/goldens/theme_select_landscape.png"
+  u5_files="lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/gallery_wall/wall_layout.dart lib/features/gallery_wall/wall_glow.dart lib/features/theme_select/theme_progress.dart test/features/home/home_continue_test.dart test/features/gallery_wall/gallery_wall_test.dart test/services/focal_asset_test.dart test/goldens/gallery_wall_owned_dark.png test/goldens/gallery_wall_unowned_dark.png test/goldens/gallery_wall_masterpiece_dark.png test/goldens/home_dark.png"
   for u5_f in $u5_files; do
     if [ ! -f "$u5_f" ]; then
       echo "FAIL: $u5_f does not exist"
       exit 1
     fi
   done
-  u5_tests="test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart"
+  u5_tests="test/features/home/home_continue_test.dart test/features/gallery_wall/gallery_wall_test.dart test/services/focal_asset_test.dart"
   skip_hits=$( { grep -nE "skip[[:space:]]*:" $u5_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
                  grep -nE "@Skip\(|markTestSkipped\(" $u5_tests || true; } )
   if [ -n "$skip_hits" ]; then
@@ -3091,40 +3103,73 @@ if [ "$STEP" = "UI-5" ]; then
         if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
         print
       }
-      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'UI5-T1-$1" || true
+      END { if (hold != "") print hold }' "$2" | grep -cE "(test|testWidgets)\([[:space:]]*'$1" || true
   }
-  for u5_id in 01 02 03 04 05 06 07 08 09 10 11; do
-    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_desk_test.dart)
+  # The Desk Continue half: UI4-T1-01/02/03/04/
+  # 06/10, exactly once each, in
+  # home_continue_test.dart.
+  for u5_id in 01 02 03 04 06 10; do
+    u5_n=$(u5_count "UI4-T1-$u5_id" test/features/home/home_continue_test.dart)
     if [ "$u5_n" != "1" ]; then
-      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_desk_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+      echo "FAIL: UI4-T1-$u5_id declared $u5_n times in home_continue_test.dart (the UI5-T1-01..11 Continue mapping: exactly once, in this file)"
       exit 1
     fi
   done
-  for u5_id in 12 13 14 15 16 17 18 19 20 21 22 23 24; do
-    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_folio_test.dart)
-    if [ "$u5_n" != "1" ]; then
-      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_folio_test.dart (contract UI-5 §4.1: exactly once, in this file)"
+  # The behaviour that lives on, on the wall:
+  # ALB-T1-10/13/14/15/16/17/18/19, each declared
+  # at least once across the wall test files and
+  # the shell test (ALB-T1-18 stands in
+  # vintage_shell_test.dart).
+  u5_wall_joined=$(mktemp)
+  for u5_jf in test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart test/features/vintage_play/vintage_shell_test.dart; do
+    awk '
+      {
+        if (hold != "") { $0 = hold $0; hold = "" }
+        if ($0 ~ /(^|[^A-Za-z0-9_])(test|testWidgets)\([[:space:]]*$/) { hold = $0; next }
+        print
+      }
+      END { if (hold != "") print hold }' "$u5_jf" >> "$u5_wall_joined"
+  done
+  u5_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$u5_wall_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
+  rm -f "$u5_wall_joined"
+  for u5_alb in ALB-T1-10 ALB-T1-13 ALB-T1-14 ALB-T1-15 ALB-T1-16 ALB-T1-17 ALB-T1-18 ALB-T1-19; do
+    if ! printf '%s\n' "$u5_declared" | grep -qx "$u5_alb"; then
+      echo "FAIL: $u5_alb (the UI-5 folio/surface mapping) has no test() declaration in the wall test files"
       exit 1
     fi
   done
-  for u5_id in 25 26 27 28 29 30; do
-    u5_n=$(u5_count "$u5_id" test/features/theme_select/shelf_layout_test.dart)
-    if [ "$u5_n" != "1" ]; then
-      echo "FAIL: UI5-T1-$u5_id declared $u5_n times in shelf_layout_test.dart (contract UI-5 §4.1: exactly once, in this file)"
-      exit 1
-    fi
-  done
-  u5_n=$(u5_count "31" test/services/focal_asset_test.dart)
+  # UI5-T1-28: pinned by its shelfDecodeWidth
+  # case, exactly once, in gallery_wall_test.dart.
+  u5_n=$(u5_count "UI5-T1-28" test/features/gallery_wall/gallery_wall_test.dart)
+  if [ "$u5_n" != "1" ]; then
+    echo "FAIL: UI5-T1-28 declared $u5_n times in gallery_wall_test.dart (expected exactly once, pinning shelfDecodeWidth)"
+    exit 1
+  fi
+  if ! grep -q "shelfDecodeWidth" test/features/gallery_wall/gallery_wall_test.dart; then
+    echo "FAIL: shelfDecodeWidth is not exercised in gallery_wall_test.dart (UI5-T1-28)"
+    exit 1
+  fi
+  # UI5-T1-31 stands unchanged in
+  # focal_asset_test.dart.
+  u5_n=$(u5_count "UI5-T1-31" test/services/focal_asset_test.dart)
   if [ "$u5_n" != "1" ]; then
     echo "FAIL: UI5-T1-31 declared $u5_n times in focal_asset_test.dart (contract UI-5 §4.1: exactly once, in this file)"
     exit 1
   fi
-  u5_stray=$(grep -rl "UI5-T1-" test/ | grep -vE "^test/features/theme_select/(shelf_desk_test|shelf_folio_test|shelf_layout_test)\.dart$" | grep -vE "^test/services/focal_asset_test\.dart$" || true)
+  u5_stray=$(grep -rl "UI5-T1-" test/ | grep -vE "^test/features/gallery_wall/gallery_wall_test\.dart$" | grep -vE "^test/services/focal_asset_test\.dart$" || true)
   if [ -n "$u5_stray" ]; then
-    echo "FAIL: a UI5-T1-* ID appears outside its §4.1 files:"
+    echo "FAIL: a UI5-T1-* ID appears outside its pinned files:"
     echo "$u5_stray"
     exit 1
   fi
+  # UI5-T1-26 (and UI5-T1-16) must be CLASSIFIED:
+  # round 1's table missed both.
+  for u5_cls in UI5-T1-16 UI5-T1-26; do
+    if ! grep -q "$u5_cls" harness/ALBUM-1-test-case-classification.md; then
+      echo "FAIL: $u5_cls is not classified in harness/ALBUM-1-test-case-classification.md (verdict 8132397490 item 12)"
+      exit 1
+    fi
+  done
   for u5_t2 in UI5-T2-01 UI5-T2-02; do
     if ! grep -q "$u5_t2" content_pipeline/tests/test_validate_manifest.py; then
       echo "FAIL: $u5_t2 missing from test_validate_manifest.py (contract UI-5 §4.1)"
@@ -3135,28 +3180,24 @@ if [ "$STEP" = "UI-5" ]; then
     echo "FAIL: PuzzleSelectScreen still appears in lib/ (contract UI-5 §7: the replacement is total)"
     exit 1
   fi
-  if ! grep -rq "completionUsesTwoColumns(" lib/features/theme_select/; then
-    echo "FAIL: completionUsesTwoColumns is never called in lib/features/theme_select/ (contract UI-5 §7/Q6.1)"
-    exit 1
-  fi
-  if grep -rn "height < 480" lib/features/theme_select/; then
-    echo "FAIL: the literal condition 'height < 480' appears in lib/features/theme_select/ (contract UI-5 §7: never copy the predicate)"
+  if grep -rn "height < 480" lib/features/theme_select/ lib/features/home/ lib/features/gallery_wall/; then
+    echo "FAIL: the literal condition 'height < 480' appears in theme_select/, home/ or gallery_wall/ (contract UI-5 §7: never copy the predicate)"
     exit 1
   fi
   if ! features_raw_colour_gate; then
     exit 1
   fi
-  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/; then
-    echo "FAIL: filter/shader token under lib/features/theme_select/ (contract UI-5 §2.1)"
+  if grep -rnE "BackdropFilter|ImageFilter|MaskFilter\.blur|ShaderMask|FragmentShader" lib/features/theme_select/ lib/features/home/ lib/features/gallery_wall/; then
+    echo "FAIL: filter/shader token under theme_select/, home/ or gallery_wall/ (contract UI-5 §2.1, extended by ALBUM-1)"
     exit 1
   fi
-  u5_hard=$( { grep -nE "\b(125|25)\b" lib/features/theme_select/theme_select_screen.dart lib/features/theme_select/theme_progress.dart lib/features/theme_select/shelf_layout.dart || true; } | grep -vE ":[[:space:]]*//" || true)
+  u5_hard=$( { grep -nE "\b(125|25)\b" lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/gallery_wall/wall_layout.dart lib/features/gallery_wall/wall_glow.dart lib/features/theme_select/theme_progress.dart || true; } | grep -vE ":[[:space:]]*//" || true)
   if [ -n "$u5_hard" ]; then
     echo "FAIL: hardcoded 125/25 in the UI-5 lib files outside comment lines (contract UI-5 §7/X3):"
     echo "$u5_hard"
     exit 1
   fi
-  for u5_f in test/features/theme_select/shelf_desk_test.dart test/features/theme_select/shelf_folio_test.dart test/features/theme_select/shelf_layout_test.dart test/services/focal_asset_test.dart test/goldens/theme_select.png test/goldens/theme_select_dark.png test/goldens/theme_select_continue.png test/goldens/theme_select_continue_dark.png test/goldens/puzzle_select_owned.png test/goldens/puzzle_select_owned_dark.png test/goldens/puzzle_select_unowned.png test/goldens/puzzle_select_unowned_dark.png test/goldens/puzzle_select_masterpiece.png test/goldens/puzzle_select_masterpiece_dark.png test/goldens/theme_select_drawer.png test/goldens/theme_select_drawer_dark.png test/goldens/theme_select_landscape.png; do
+  for u5_f in test/features/home/home_continue_test.dart test/features/gallery_wall/gallery_wall_test.dart test/services/focal_asset_test.dart test/goldens/gallery_wall_owned_dark.png test/goldens/gallery_wall_unowned_dark.png test/goldens/gallery_wall_masterpiece_dark.png test/goldens/home_dark.png; do
     if ! grep -q "$u5_f" harness/tests.lock; then
       echo "FAIL: $u5_f missing from harness/tests.lock"
       exit 1
@@ -3520,6 +3561,10 @@ if [ "$STEP" = "MENU-1" ]; then
       echo "FAIL: $mn_gone still stands in $mn_ts (contract MENU-1 §7.3 item 3)"
       exit 1
     fi
+    if grep -q "$mn_gone" "$mn_wall"; then
+      echo "FAIL: $mn_gone still stands in $mn_wall (contract MENU-1 §7.3 item 3, extended to the wall by verdict 8132397490 item 13)"
+      exit 1
+    fi
   done
   if ! grep -q "onMenuSelected" "$mn_ts"; then
     echo "FAIL: onMenuSelected missing from $mn_ts (contract MENU-1 §7.3 item 3)"
@@ -3686,7 +3731,7 @@ if [ "$STEP" = "SHELF-VIS-1" ]; then
   shv_dead=$(grep -rlE "(test|testWidgets)\([[:space:]]*'SHV-T1-(01|02|03|04|05|06|07|09|10|11|12)" test/ || true)
   [ -z "$shv_dead" ] || shv_fail "retired SHV cases still declared: $shv_dead"
   shv_joined=$(mktemp)
-  for shv_jf in "$shv_wall" "$shv_pixel"; do
+  for shv_jf in "$shv_wall" "$shv_pixel" test/features/vintage_play/vintage_shell_test.dart; do
     awk '
       {
         if (hold != "") { $0 = hold $0; hold = "" }
@@ -3697,7 +3742,7 @@ if [ "$STEP" = "SHELF-VIS-1" ]; then
   done
   shv_declared=$(grep -ohE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$shv_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
   rm -f "$shv_joined"
-  for shv_alb in ALB-T1-01 ALB-T1-02 ALB-T1-03 ALB-T1-04 ALB-T1-05 ALB-T1-06 ALB-T1-07 ALB-T1-14; do
+  for shv_alb in ALB-T1-01 ALB-T1-02 ALB-T1-03 ALB-T1-04 ALB-T1-05 ALB-T1-06 ALB-T1-07 ALB-T1-09 ALB-T1-10 ALB-T1-13 ALB-T1-14 ALB-T1-18 ALB-T1-19; do
     if ! printf '%s\n' "$shv_declared" | grep -qx "$shv_alb"; then
       shv_fail "$shv_alb (the wall replacement for the SHV dim cases) has no test() declaration in the gallery wall test files"
     fi
@@ -3706,6 +3751,7 @@ if [ "$STEP" = "SHELF-VIS-1" ]; then
   grep -q "gallery_wall_test.dart" harness/tests.lock || shv_fail "gallery_wall_test.dart not locked"
   grep -q "gallery_wall_pixel_test.dart" harness/tests.lock || shv_fail "gallery_wall_pixel_test.dart not locked"
   grep -q "shelf_vis_navigation_test.dart" harness/tests.lock || shv_fail "shelf_vis_navigation_test.dart not locked"
+  grep -q "vintage_shell_test.dart" harness/tests.lock || shv_fail "vintage_shell_test.dart not locked (ALB-T1-18 stands there)"
   grep -q "shelfLockedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "dim constant missing"
   grep -q "wallUnsolvedDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "wall dim constant missing"
   grep -q "wallLockedExtraDimAlpha" lib/theme/paper_fox_tokens.dart || shv_fail "wall locked-extra dim constant missing"
@@ -3784,7 +3830,7 @@ fi
 #     lib/ (the replacement is total);
 #   - no hardcoded price in lib (standing gate).
 if [ "$STEP" = "ALBUM-1" ]; then
-  alb_files="lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/gallery_wall/wall_layout.dart"
+  alb_files="lib/features/home/home_screen.dart lib/features/gallery_wall/gallery_wall_screen.dart lib/features/gallery_wall/wall_layout.dart lib/features/gallery_wall/wall_glow.dart"
   for alb_f in $alb_files; do
     if [ ! -f "$alb_f" ]; then
       echo "FAIL: $alb_f does not exist"

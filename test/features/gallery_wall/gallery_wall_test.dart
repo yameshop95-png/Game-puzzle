@@ -169,43 +169,102 @@ Future<void> _pumpWall(WidgetTester tester, Widget widget) async {
 }
 
 void main() {
-  /// The best smallest-painting any row count can
-  /// give [aspects] in [area], computed by brute
-  /// force with the layout's own chunking rule
-  /// (rows in order, counts as even as the order
-  /// allows): the independent yardstick for the
-  /// selection rule of review item 1 — the layout
+  /// The best smallest-painting ANY partition into
+  /// consecutive rows can give [aspects] in [area],
+  /// computed by a Pareto-frontier search: for each
+  /// suffix of the painting list it keeps the
+  /// nondominated (smallest short side, total
+  /// height) pairs over EVERY way of breaking that
+  /// suffix into rows, and prunes the dominated
+  /// ones. This is deliberately a different
+  /// algorithm from the layout's own binary-search
+  /// DP (review round 2, item 1: the first
+  /// yardstick copied the layout's even-chunking
+  /// rule, so it could only catch a wrong row
+  /// COUNT, never a wrong partition). The layout
   /// must ACHIEVE this optimum, not merely fit.
-  double bruteOptimumMinShort(List<double> aspects, Size area) {
-    List<List<int>> chunk(int count, int rows) {
-      final grouped = <List<int>>[];
-      var start = 0;
-      for (var r = 0; r < rows; r++) {
-        final remaining = count - start;
-        final slots = rows - r;
-        final take = (remaining / slots).ceil();
-        grouped.add([for (var i = start; i < start + take; i++) i]);
-        start += take;
+  double paretoOptimumMinShort(List<double> aspects, Size area) {
+    final n = aspects.length;
+    final frontiers = <int, List<(double, double)>>{
+      n: [(double.infinity, 0.0)],
+    };
+    for (var i = n - 1; i >= 0; i--) {
+      final candidates = <(double, double)>[];
+      for (var j = i + 1; j <= n; j++) {
+        final fullWidth = area.width - (j - i - 1) * 10;
+        if (fullWidth <= 0) continue;
+        var sumAspect = 0.0;
+        var minAspect = double.infinity;
+        for (var k = i; k < j; k++) {
+          sumAspect += aspects[k];
+          if (aspects[k] < minAspect) minAspect = aspects[k];
+        }
+        final height = fullWidth / sumAspect;
+        final rowMinShort = height * (minAspect < 1 ? minAspect : 1.0);
+        for (final (suffixMinShort, suffixTotal) in frontiers[j]!) {
+          candidates.add((
+            rowMinShort < suffixMinShort ? rowMinShort : suffixMinShort,
+            height + (j < n ? 12 : 0) + suffixTotal,
+          ));
+        }
       }
-      return grouped;
+      candidates.sort((a, b) => a.$2.compareTo(b.$2));
+      final pruned = <(double, double)>[];
+      var bestMinShort = -1.0;
+      for (final candidate in candidates) {
+        if (candidate.$1 > bestMinShort) {
+          pruned.add(candidate);
+          bestMinShort = candidate.$1;
+        }
+      }
+      frontiers[i] = pruned;
     }
-
     var best = -1.0;
-    for (var rows = 1; rows <= aspects.length; rows++) {
-      final grouped = chunk(aspects.length, rows);
+    for (final (minShort, total) in frontiers[0]!) {
+      if (total <= area.height + 1e-9 && minShort > best) best = minShort;
+    }
+    return best;
+  }
+
+  /// The same optimum by EXHAUSTIVE enumeration of
+  /// every composition (every subset of row
+  /// breaks) — feasible for small lists, and the
+  /// most independent yardstick of all: it shares
+  /// no code shape with either DP.
+  double exhaustiveOptimumMinShort(List<double> aspects, Size area) {
+    final n = aspects.length;
+    var best = -1.0;
+    for (var mask = 0; mask < (1 << (n - 1)); mask++) {
+      final rows = <List<int>>[];
+      var start = 0;
+      for (var i = 0; i < n - 1; i++) {
+        if (mask & (1 << i) != 0) {
+          rows.add([for (var k = start; k <= i; k++) k]);
+          start = i + 1;
+        }
+      }
+      rows.add([for (var k = start; k < n; k++) k]);
       var total = 0.0;
       var minShort = double.infinity;
-      for (final row in grouped) {
+      var valid = true;
+      for (final row in rows) {
+        final fullWidth = area.width - (row.length - 1) * 10;
+        if (fullWidth <= 0) {
+          valid = false;
+          break;
+        }
         final sumAspect = row.fold<double>(0, (sum, i) => sum + aspects[i]);
-        final height = (area.width - (row.length - 1) * 10) / sumAspect;
+        final height = fullWidth / sumAspect;
         total += height;
         for (final i in row) {
           final short = height * (aspects[i] < 1 ? aspects[i] : 1.0);
           if (short < minShort) minShort = short;
         }
       }
-      total += (grouped.length - 1) * 12;
-      if (total <= area.height && minShort > best) best = minShort;
+      total += (rows.length - 1) * 12;
+      if (valid && total <= area.height + 1e-9 && minShort > best) {
+        best = minShort;
+      }
     }
     return best;
   }
@@ -274,6 +333,83 @@ void main() {
       expect(minShort, greaterThan(40));
     });
 
+    test('the partition is the TRUE optimum over every row break, '
+        'not the best even chunking (review round 2, item 1)', () {
+      // Space is the binding theme: a tall portrait
+      // (0.6017) sits second in the list, so even
+      // chunkings strand it in a wide row. Measured
+      // (and cross-checked by an independent
+      // Pareto search in this file and a second
+      // implementation outside the repo): the even
+      // chunking 5-4-4-4-4-4 gives Space a smallest
+      // painting of 35.9dp at 358x590; the uneven
+      // 4-5-4-4-4-4 gives 47.7dp; the true optimum
+      // over all breaks gives 53.8dp. The layout
+      // must reach the optimum.
+      const space = [
+        1.1742, 0.6017, 1.1765, 1.1834, 1.1905, 1.1742, 1.1788,
+        1.1811, 1.1881, 1.1742, 0.7733, 1.1788, 1.1765, 1.1905,
+        1.1742, 0.7533, 1.1765, 1.165, 1.1881, 1.1858, 1.1905,
+        1.1881, 1.1719, 1.1834, 1.1788,
+      ];
+      for (final (area, pinned) in const [
+        (Size(358, 590), 53.83),
+        (Size(343, 324), 34.23),
+        (Size(328, 500), 48.75),
+      ]) {
+        final tiles = layoutWallTiles(aspects: space, area: area);
+        expect(tiles, hasLength(25), reason: '$area');
+        var minShort = double.infinity;
+        for (final tile in tiles) {
+          expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
+              reason: '$area');
+          if (tile.rect.shortestSide < minShort) {
+            minShort = tile.rect.shortestSide;
+          }
+        }
+        expect(minShort, closeTo(pinned, 0.75),
+            reason: '$area: the layout reaches the measured optimum');
+        expect(
+          minShort,
+          closeTo(paretoOptimumMinShort(space, area), 0.75),
+          reason: '$area: the layout matches the independent search',
+        );
+      }
+      // Small lists: the layout matches the
+      // EXHAUSTIVE optimum over every composition.
+      final rng = Random(20261228);
+      for (var trial = 0; trial < 24; trial++) {
+        final n = 1 + rng.nextInt(9);
+        final aspects = [
+          for (var i = 0; i < n; i++) 0.55 + rng.nextDouble() * 1.6,
+        ];
+        final area = Size(
+          280 + rng.nextDouble() * 160,
+          240 + rng.nextDouble() * 420,
+        );
+        final optimum = exhaustiveOptimumMinShort(aspects, area);
+        final tiles = layoutWallTiles(aspects: aspects, area: area);
+        expect(tiles, hasLength(n), reason: '$aspects at $area');
+        for (final tile in tiles) {
+          expect(tile.rect.bottom, lessThanOrEqualTo(area.height + 0.001),
+              reason: '$aspects at $area');
+          expect(tile.rect.right, lessThanOrEqualTo(area.width + 0.001),
+              reason: '$aspects at $area');
+        }
+        if (optimum > 0) {
+          var minShort = double.infinity;
+          for (final tile in tiles) {
+            if (tile.rect.shortestSide < minShort) {
+              minShort = tile.rect.shortestSide;
+            }
+          }
+          expect(minShort, closeTo(optimum, 0.75),
+              reason: '$aspects at $area: layout $minShort, '
+                  'exhaustive optimum $optimum');
+        }
+      }
+    });
+
     test('the real themes\' aspect sets fit the phone wall with a '
         'usable smallest painting (review item 1)', () {
       // Aspect sets measured from the shipped
@@ -311,11 +447,17 @@ void main() {
           0.7617, 1.5666, 2.1583, 1.3953,
         ],
       };
-      // The wall area of a 390x844 phone once the
-      // header, heading, banner and theme bar are
-      // paid for (the §4 portrait set's tightest
-      // realistic area), and of the 360x740 phone.
-      for (final area in const [Size(358, 590), Size(328, 500)]) {
+      // Three wall areas: of a 390x844 phone once
+      // the header, heading, banner and theme bar
+      // are paid for (358x590), of the 360x740
+      // phone (328x500), and the tightest of all —
+      // the 375x667 phone's wall at 343x324, where
+      // the chrome leaves barely half the screen.
+      for (final area in const [
+        Size(358, 590),
+        Size(328, 500),
+        Size(343, 324),
+      ]) {
         for (final entry in realAspects.entries) {
           final tiles = layoutWallTiles(aspects: entry.value, area: area);
           expect(tiles, hasLength(25), reason: entry.key);
@@ -334,18 +476,26 @@ void main() {
               minShort = tile.rect.shortestSide;
             }
           }
-          // The layout achieves the brute-force
-          // optimum: no row count gives a larger
-          // smallest painting (review item 1's
-          // rule). The proposed 48dp floor of
-          // ALB-T1-14 is NOT met by the real sets
-          // at these areas (measured smallest:
-          // 40-46dp across the themes) — the floor
-          // is Paul's to settle at step 1b with
-          // these numbers in front of him; the
-          // case records the fact instead of
-          // asserting the unsettled floor.
-          final optimum = bruteOptimumMinShort(entry.value, area);
+          // The layout achieves the TRUE optimum
+          // over every row break (the independent
+          // Pareto search): no partition hangs the
+          // smallest painting larger (review item
+          // 1, rounds 1-2). The proposed 48dp floor
+          // of ALB-T1-14 is NOT met everywhere even
+          // at the optimum — measured smallest
+          // paintings at the optimum: at 358x590,
+          // Space (the binding theme) reaches
+          // 53.8dp; at 328x500, 48.8dp; at the
+          // tightest area 343x324 only 34.2dp, a
+          // height-bound wall where NO partition
+          // does better. The floor is Paul's to
+          // settle at step 1b with these numbers
+          // in front of him (the full 5-theme x
+          // §4-surface table is in the round-3
+          // summary); the case records the fact
+          // instead of asserting the unsettled
+          // floor.
+          final optimum = paretoOptimumMinShort(entry.value, area);
           expect(minShort, closeTo(optimum, 0.75),
               reason: '${entry.key} at $area: layout $minShort, '
                   'optimum $optimum');
@@ -357,11 +507,19 @@ void main() {
 
     test('the scaled fallback scales the gaps too: the placed '
         'total is the scaled total (review item 2)', () {
-      // 360x40: even one justified row of four 1.5
-      // paintings stands 55dp tall, so the fallback
-      // scales by 40/55. The placed height must be
-      // exactly the area height — an unscaled gap
-      // would push the total past it.
+      // The fallback is the SINGLE tightest row:
+      // the least-total partition is always one
+      // row (every break adds a gap and a second
+      // helping of width, so a multi-row fallback
+      // never occurs — review round 2, item 2,
+      // correcting the first draft's description,
+      // whose 360x40 fixture indeed held one row
+      // and so had no gapY to scale). 360x40: one
+      // justified row of four 1.5 paintings stands
+      // 55dp tall, so the fallback scales by 40/55.
+      // The placed total must be exactly the scaled
+      // total — an unscaled gapX would push the
+      // row's width past the area.
       final tiles = layoutWallTiles(
         aspects: const [1.5, 1.5, 1.5, 1.5],
         area: const Size(360, 40),
@@ -965,14 +1123,23 @@ void main() {
       expect(find.byType(Image), findsWidgets);
     });
 
-    testWidgets('ALB-T1-08 an unsolved Masterpiece keeps the current '
-        'mode-select behaviour: real name and thumb, no number', (
+    testWidgets('ALB-T1-08 an unsolved Masterpiece, wired as the '
+        'shell wires it, shows name, thumb and No. 24', (
       tester,
     ) async {
-      // The shell passes no catalogue number for an
-      // unsolved Masterpiece (contract §2.5: the
-      // solved one shows name + No.; X8(iv) is
-      // Paul's to settle, code unchanged).
+      // Wired the way the SHELL wires it (review
+      // round 2, item 10: the first draft passed
+      // no number by hand and asserted the screen
+      // without one — a configuration production
+      // never builds; the shell passes the position
+      // for every painting, Masterpiece included).
+      // Contract §2.5/ALB-T1-08: the number does
+      // not change with the painting's state, and
+      // an unsolved Masterpiece opened from the
+      // wall keeps the current mode-select
+      // behaviour — real name and thumb (§2.5, the
+      // T6 row). The through-the-shell half of
+      // this case stands in the shell group below.
       await tester.pumpWidget(
         _themed(
           ModeSelectScreen(
@@ -986,6 +1153,7 @@ void main() {
             image: MemoryImage(onePixel),
             gridSizes: const [3, 4, 6],
             isMasterpiece: true,
+            catalogueNumber: 24,
             onJigsawSelected: (_) {},
             onWordsSelected: () {},
           ),
@@ -993,7 +1161,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('The Rocky Mountains'), findsOneWidget);
-      expect(find.text('No. 24'), findsNothing);
+      expect(find.text('No. 24'), findsOneWidget);
       expect(find.byType(Image), findsWidgets);
     });
 
@@ -1165,6 +1333,109 @@ void main() {
       expect(find.text('Continue'), findsOneWidget);
     });
 
+    testWidgets('tapping the Home painting goes through the real '
+        'shell to the mode select, and back returns to Home '
+        '(review round 2, item 21)', (tester) async {
+      final dao = ProgressDao(openDb());
+      await tester.pumpWidget(
+        MyApp(
+          dao: dao,
+          assetLoader: AssetLoader(loadString: (_) async => manifest()),
+          entitlementService: FakeEntitlementService(const {}),
+        ),
+      );
+      await pumpReal(tester);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      // The free pool's only painting here is
+      // a1p1, so Home's rotation card stands it.
+      expect(find.text('Weaning the Calves'), findsOneWidget);
+      await tester.tap(find.text('Weaning the Calves'));
+      await pumpReal(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      // Back from the mode select lands on Home
+      // again (the painting's return address).
+      await tester.binding.handlePopRoute();
+      await pumpReal(tester);
+      expect(find.byType(ModeSelectScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+    });
+
+    testWidgets('ALB-T1-08 through the shell: an unsolved '
+        'Masterpiece opened from the wall shows its real name and '
+        'No. 1 on the mode select (review round 2, item 10)', (
+      tester,
+    ) async {
+      final dao = ProgressDao(openDb());
+      final masterpieceManifest = jsonEncode([
+        {
+          'image_id': 'a1p1',
+          'theme': 'animals',
+          'level': 1,
+          'title': 'The Hidden Herd',
+          'masterpiece': true,
+          'creator': {
+            'name': 'Rosa Bonheur',
+            'anonymous': false,
+            'death_year': 1899,
+          },
+          'creation_year': 1879,
+          'source': {
+            'institution': 'the_met',
+            'object_url': 'https://www.metmuseum.org/art/collection/search/435703',
+            'record_id': '435703',
+            'license_text': 'CC0 1.0 (The Met Open Access policy)',
+            'license_evidence_url':
+                'https://www.metmuseum.org/about-the-met/policies-and-documents/open-access',
+            'retrieved_on': '2026-11-28',
+          },
+          'rights': {
+            'status': 'cc0',
+            'contains_identifiable_person': false,
+            'trademark_or_logo': false,
+          },
+          'image': {
+            'file': 'images/a1p1.jpg',
+            'sha256':
+                'f45fb06387a48b316df517924f0da26754a26565f7b172c0773cca89945e954a',
+            'short_side_px': 3085,
+            'phash': '4d1d169899908684',
+          },
+          'text': {
+            'en': 'A sample picture.',
+            'en_word': 'Every calf in the picture has its own pose and mood.',
+          },
+          'reviewed_by': 'James',
+          'reviewed_on': '2026-11-28',
+        },
+      ]);
+      await tester.pumpWidget(
+        MyApp(
+          dao: dao,
+          assetLoader: AssetLoader(
+            loadString: (_) async => masterpieceManifest,
+          ),
+          entitlementService: FakeEntitlementService(const {'level1_pack'}),
+        ),
+      );
+      await pumpReal(tester);
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await pumpReal(tester);
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      // On the wall the unsolved Masterpiece hides
+      // its name (the T6 cell); the tap goes
+      // through the shell's guard to mode select.
+      expect(
+        find.bySemanticsLabel('Puzzle 1, masterpiece'),
+        findsOneWidget,
+      );
+      await tester.tap(find.bySemanticsLabel('Puzzle 1, masterpiece'));
+      await pumpReal(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      expect(find.text('The Hidden Herd'), findsOneWidget);
+      expect(find.text('No. 1'), findsOneWidget);
+    });
+
     testWidgets('the wall remembers a room it entered by the '
         'in-progress rule — gallery_last_theme is written when the '
         'room is SEEN, not only on a tab tap (review item 6)', (
@@ -1243,14 +1514,20 @@ void main() {
       await tester.tap(find.text('COLLECTION ARCHIVE'));
       await pumpReal(tester);
       // The in-progress rule lands the wall in
-      // Landscapes — no tab was tapped.
+      // Landscapes — no tab was tapped. Assert on
+      // the ROOM'S OWN TILES, not on the word
+      // "Landscapes": the theme bar carries every
+      // theme's name on every room, so a text
+      // assert is green on the wrong room too
+      // (review round 2, items 5-6).
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(GalleryWallScreen),
-          matching: find.text('Landscapes'),
-        ),
-        findsWidgets,
+        find.byKey(const ValueKey('wall-tile-landscapes_1_01')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
       );
       // The seen room is now the recorded one.
       final seen = await tester.runAsync(
@@ -1274,34 +1551,129 @@ void main() {
       await pumpReal(tester);
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byType(GalleryWallScreen),
-          matching: find.text('Landscapes'),
-        ),
-        findsWidgets,
+        find.byKey(const ValueKey('wall-tile-landscapes_1_01')),
+        findsOneWidget,
+        reason: 'the wall reopens in the room last SEEN',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
       );
     });
 
-    testWidgets('SHV-T1-13 (restored): the release shape keeps the '
-        'album-1 contract — no filter API anywhere, no raw colour '
-        'outside the tokens, the manifest and plist shape intact', (
-      tester,
-    ) async {
-      // Restored verbatim in substance from main's
+    test('SHV-T1-13 app label PaperFox in exactly the three '
+        'running files', () {
+      // Restored with its ORIGINAL body from main's
       // shelf_vis_test.dart (the file ALBUM-1
-      // deleted); the SHELF-VIS-1 gate reads it
-      // here now. The original was a plain
-      // source-text test; it runs under testWidgets
-      // only to sit in this file's groups.
+      // deleted) — review round 2, item 14: the
+      // first restoration carried the ID and a new
+      // name promising filter/colour checks, but
+      // none of the original's asserts; the case
+      // the contract §3 names is THIS one, the app
+      // label standing in exactly the three running
+      // files. (The no-filter / no-raw-colour rules
+      // are pinned by the UI-5 and ALBUM-1 gates'
+      // greps, not by this case.)
       final manifest = File(
         'android/app/src/main/AndroidManifest.xml',
       ).readAsStringSync();
-      final appDart = File('lib/app.dart').readAsStringSync();
+      final app = File('lib/app.dart').readAsStringSync();
       final plist = File('ios/Runner/Info.plist').readAsStringSync();
-      expect(manifest, isNot(contains('android:usesCleartextTraffic')));
-      expect(manifest, isNot(contains('INTERNET')));
-      expect(plist, isNot(contains('NSAppTransportSecurity')));
-      expect(appDart, isNot(contains('SystemChrome')));
+      expect('android:label="PaperFox"'.allMatches(manifest).length, 1);
+      expect(
+        'android:label='.allMatches(manifest).length,
+        1,
+        reason: 'no second android:label',
+      );
+      expect(app.contains("title: 'PaperFox'"), isTrue);
+      expect(
+        RegExp(
+          r'CFBundleDisplayName</key>\s*<string>PaperFox</string>',
+        ).hasMatch(plist),
+        isTrue,
+      );
+      for (final s in [manifest, app, plist]) {
+        expect(s.contains('Game Puzzle'), isFalse);
+      }
+      expect(
+        plist.contains('<string>game_puzzle</string>'),
+        isTrue,
+        reason: 'CFBundleName untouched',
+      );
+      expect(
+        manifest.contains('com.paperfox.game_puzzle') ||
+            File('android/app/build.gradle.kts').existsSync(),
+        isTrue,
+      );
+      final gradle = Directory('android/app')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.contains('build.gradle'))
+          .map((f) => f.readAsStringSync())
+          .join();
+      expect(
+        gradle.contains('com.paperfox.game_puzzle'),
+        isTrue,
+        reason: 'package untouched',
+      );
+      expect(
+        Directory('lib')
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .any((f) => f.readAsStringSync().contains('game_puzzle.sqlite')),
+        isTrue,
+        reason: 'data file name untouched',
+      );
+    });
+
+    test('UI5-T1-28 the decode-width formula (shelfDecodeWidth) '
+        'survives on the tile helper', () {
+      // UI5-T1-28's surviving half (classification,
+      // review round 2 item 12): the Shelf's layout
+      // file is gone, but the decode rule lives in
+      // puzzle_tile.dart and the wall's thumbnails
+      // decode through it — pinned here, in the
+      // file the UI-5 gate now names. Formula
+      // (UI-5 §2.6): ceil(max(cellWidth,
+      // cellHeight x imageAspect) x dpr), floored
+      // at 1, clamped to the 600px source width.
+      expect(
+        shelfDecodeWidth(
+          cellWidth: 100,
+          cellHeight: 50,
+          imageAspect: 1.5,
+          devicePixelRatio: 2,
+        ),
+        200, // max(100, 75) x 2
+      );
+      expect(
+        shelfDecodeWidth(
+          cellWidth: 40,
+          cellHeight: 50,
+          imageAspect: 1.5,
+          devicePixelRatio: 2,
+        ),
+        150, // max(40, 75) x 2: the height side binds
+      );
+      expect(
+        shelfDecodeWidth(
+          cellWidth: 1000,
+          cellHeight: 10,
+          imageAspect: 1,
+          devicePixelRatio: 1,
+        ),
+        600, // the source-width clamp
+      );
+      expect(
+        shelfDecodeWidth(
+          cellWidth: 0.2,
+          cellHeight: 0.2,
+          imageAspect: 1,
+          devicePixelRatio: 1,
+        ),
+        1, // the floor
+      );
     });
   });
 
@@ -1381,18 +1753,58 @@ void main() {
       }
     });
 
+    testWidgets('ALB-T1-14 with locked paintings the lock banner '
+        'stands between the grid and the theme bar, overlapping '
+        'neither (review round 2, item 10)', (tester) async {
+      final locked = _fullWall(
+        animals: [
+          for (var pos = 1; pos <= 25; pos++)
+            _card('animals', pos, masterpiece: pos == 24, locked: pos > 2),
+        ],
+      );
+      for (final size in const [Size(390, 844), Size(375, 667)]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildPaperFoxTheme(PaperFoxTokens.light),
+            home: _wall(locked),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+        expect(tester.takeException(), isNull, reason: '$size');
+        final banner = tester.getRect(
+          find.text('The Level 1 Pack unlocks all remaining prints'),
+        );
+        final grid = tester.getRect(
+          find.byKey(const ValueKey('gallery-wall-grid')),
+        );
+        final bar = tester.getRect(find.bySemanticsLabel('Landmarks'));
+        expect(banner.top, greaterThanOrEqualTo(grid.bottom - 0.5),
+            reason: '$size: the banner starts below the grid');
+        expect(banner.bottom, lessThanOrEqualTo(bar.top + 0.5),
+            reason: '$size: the banner ends above the theme bar');
+        expect(banner.overlaps(grid), isFalse, reason: '$size');
+        expect(banner.overlaps(bar), isFalse, reason: '$size');
+      }
+    });
+
     testWidgets('ALB-T1-14 the wall achieves the layout optimum at '
         'every §4 surface', (tester) async {
       // The proposed 48dp floor (ALB-T1-14) is
       // Paul's to settle at step 1b: at several §4
       // surfaces the geometry cannot reach it
-      // (375x667 gives 40.4dp even at the optimum —
-      // header, heading and bar leave a 343x324
-      // wall). What the layout MUST do everywhere
-      // is achieve the optimum: the measured
-      // smallest tile equals the brute-force best
-      // for the wall's own area. The measured
-      // values go to Paul with the step-1b list.
+      // (at 375x667 the square-painting optimum is
+      // set by the 343x324 wall the chrome leaves;
+      // with REAL aspects Space's optimum there is
+      // 34.2dp — the layout unit cases carry those
+      // numbers). What the layout MUST do
+      // everywhere is achieve the optimum: the
+      // measured smallest tile equals the
+      // independent Pareto search's best for the
+      // wall's own area. The measured values go to
+      // Paul with the step-1b list.
       for (final size in const [
         Size(360, 740),
         Size(375, 667),
@@ -1415,7 +1827,7 @@ void main() {
           final rect = tester.getRect(tileAt(position));
           if (rect.shortestSide < minShort) minShort = rect.shortestSide;
         }
-        final optimum = bruteOptimumMinShort(
+        final optimum = paretoOptimumMinShort(
           [for (var i = 0; i < 25; i++) 1.0],
           grid.size,
         );
@@ -1427,13 +1839,26 @@ void main() {
       }
     });
 
-    testWidgets('ALB-T1-19 large text (200%) lays out clean on the '
-        'phone and tablet surfaces', (tester) async {
+    testWidgets('ALB-T1-19 large text (200%) lays out clean on '
+        'every §4 surface', (tester) async {
+      // All eleven §4 surfaces (review round 2,
+      // item 10: the first draft ran four). The
+      // real-aspect half of this case — the same
+      // surfaces hung with the shipped paintings'
+      // true shapes — stands in
+      // gallery_wall_real_render_test.dart.
       for (final size in const [
         Size(360, 740),
+        Size(375, 667),
         Size(390, 844),
+        Size(384, 856),
+        Size(856, 384),
+        Size(740, 360),
         Size(768, 1024),
         Size(800, 1280),
+        Size(1024, 768),
+        Size(1180, 820),
+        Size(1280, 800),
       ]) {
         await pumpAt(tester, size, textScale: 2);
         expectCleanLayout(tester, size);
@@ -1443,11 +1868,21 @@ void main() {
 
   group('the wall provider, real path', () {
     testWidgets('T10 through the real provider: a locked painting '
-        'with a part-played save is locked AND in progress '
-        '(review item 10)', (tester) async {
-      final dir = await Directory.systemTemp.createTemp('album1_t10');
-      addTearDown(() => dir.delete(recursive: true));
-      final db = AppDatabase(NativeDatabase(File('${dir.path}/p.sqlite')));
+        'with a part-played save is locked AND in progress; on the '
+        'wall it carries NO disc and NO piece marker at rest '
+        '(review items 9-10)', (tester) async {
+      // All real-async work (temp dir, database)
+      // runs inside runAsync: inside the fake-async
+      // zone these calls deadlock — the first
+      // draft of this case hung past two minutes on
+      // Linux without ever reaching its asserts
+      // (review round 2, item 9: its reported green
+      // could not have come from a completed run).
+      final dir = await tester.runAsync(
+        () => Directory.systemTemp.createTemp('album1_t10'),
+      );
+      addTearDown(() => dir!.delete(recursive: true));
+      final db = AppDatabase(NativeDatabase(File('${dir!.path}/p.sqlite')));
       addTearDown(db.close);
       final dao = ProgressDao(db);
       // A part-played save for a1p1, and NO free
@@ -1516,7 +1951,12 @@ void main() {
         entitlementService: FakeEntitlementService(const {}),
         entitlementId: 'level1_pack',
         freeCount: 0,
-        threshold: 19,
+        // The 19/25 gate as the ratio the config
+        // carries (gateThreshold 0.75). The first
+        // draft passed 19 — a count where a ratio
+        // belongs; the gate throws on it, one more
+        // sign that draft never ran to its asserts.
+        threshold: 0.75,
       );
       final data = await tester.runAsync(() => provider.loadWall());
       final animals = data!.themes.singleWhere((t) => t.info.id == 'animals');
@@ -1525,19 +1965,27 @@ void main() {
       expect(card.locked, isTrue);
       expect(card.inProgressPercent, isNotNull);
       expect(card.inProgressPercent, greaterThan(0));
-      // On the wall the cell reads locked, carries
-      // the wooden marker, and speaks no percent.
+      // On the wall the T10 cell reads locked and
+      // speaks no percent — and at rest it carries
+      // NEITHER the lock disc NOR the wooden piece
+      // marker: the disc lives only inside a light
+      // turn (§2.3) and the marker only on an OPEN
+      // in-progress painting (§3, T10 row). The
+      // first draft of this case demanded one of
+      // each — the opposite of the contract, on a
+      // case that in fact hung before asserting
+      // anything (review round 2, item 9).
       await tester.pumpWidget(_themed(_wall(data)));
       await tester.pump(const Duration(milliseconds: 120));
       final tile = find.byKey(const ValueKey('wall-tile-a1p1'));
       expect(tile, findsOneWidget);
       expect(
         find.descendant(of: tile, matching: find.byType(ShelfLockDisc)),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(of: tile, matching: find.byIcon(Icons.extension)),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.descendant(
@@ -1596,22 +2044,35 @@ void main() {
       'reviewed_on': '2026-11-28',
     };
 
-    Future<AssetHomeProgressProvider> homeProviderFor(
+    Future<({AssetHomeProgressProvider provider, ProgressDao dao})>
+    homeProviderFor(
       List<PuzzleAsset> assets, {
       required Set<String> granted,
+      Random? random,
+      Set<String> masterpieceIds = const {},
     }) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
-      return AssetHomeProgressProvider(
-        assetLoader: AssetLoader(
-          loadString: (_) async =>
-              jsonEncode([for (final asset in assets) record(asset)]),
+      final dao = ProgressDao(db);
+      return (
+        provider: AssetHomeProgressProvider(
+          assetLoader: AssetLoader(
+            loadString: (_) async => jsonEncode([
+              for (final asset in assets)
+                {
+                  ...record(asset),
+                  if (masterpieceIds.contains(asset.id))
+                    'masterpiece': true,
+                },
+            ]),
+          ),
+          progressDao: dao,
+          entitlementService: FakeEntitlementService(granted),
+          entitlementId: 'level1_pack',
+          freeCount: 2,
+          random: random ?? Random(7),
         ),
-        progressDao: ProgressDao(db),
-        entitlementService: FakeEntitlementService(granted),
-        entitlementId: 'level1_pack',
-        freeCount: 2,
-        random: Random(7),
+        dao: dao,
       );
     }
 
@@ -1623,7 +2084,10 @@ void main() {
             for (var position = 1; position <= 3; position++)
               homeAsset('${theme}_l${level}_$position', theme, level),
       ];
-      final provider = await homeProviderFor(assets, granted: const {});
+      final (:provider, dao: _) = await homeProviderFor(
+        assets,
+        granted: const {},
+      );
       final data = await provider.loadHome();
       // Two themes x the 2 free paintings each.
       expect(data.paintings, hasLength(4));
@@ -1638,8 +2102,9 @@ void main() {
       }
     });
 
-    test('the bought pool is ten paintings across the levels, two '
-        'from each theme', () async {
+    test('the bought pool is ten paintings, two from each theme, '
+        'drawn only from paintings the player can OPEN '
+        "(Paul's ruling, chat 28/12/2026)", () async {
       final many = <PuzzleAsset>[
         for (final theme in [
           'animals',
@@ -1652,7 +2117,7 @@ void main() {
             for (var position = 1; position <= 4; position++)
               homeAsset('${theme}_l${level}_$position', theme, level),
       ];
-      final provider = await homeProviderFor(
+      final (:provider, dao: _) = await homeProviderFor(
         many,
         granted: const {'level1_pack'},
       );
@@ -1662,15 +2127,106 @@ void main() {
       for (final view in data.paintings) {
         perTheme[view.asset.theme] = (perTheme[view.asset.theme] ?? 0) + 1;
         expect(view.number, int.parse(view.asset.id.split('_').last));
+        // Paul's words settle the round-1 draft's
+        // "drawn from all five levels": only
+        // paintings the player can open stand on
+        // Home. Under the game's own accessibility
+        // rule (S3-01) a later level is never in
+        // the accessible set, so every painting
+        // here is Level 1 — a still-locked
+        // later-level painting never reaches Home
+        // (review round 2, item 18).
+        expect(view.asset.level, 1,
+            reason: '${view.asset.id} is not openable');
       }
       expect(perTheme.values, everyElement(2));
-      // The pool reaches past Level 1 — it is drawn
-      // from all five levels.
-      expect(data.paintings.any((view) => view.asset.level > 1), isTrue);
     });
 
-    testWidgets('Swap painting walks the rotation and tapping the '
-        'painting opens it', (tester) async {
+    test('an UNSOLVED Masterpiece never stands on Home; once '
+        'solved it may (review round 2, item 18)', () async {
+      // One theme whose Level 1 holds three
+      // paintings, the third its Masterpiece; the
+      // bought pool takes two per theme, so without
+      // the filter the Masterpiece would stand
+      // about two times in three.
+      final assets = [
+        for (var position = 1; position <= 3; position++)
+          homeAsset('animals_l1_$position', 'animals', 1),
+      ];
+      final (:provider, :dao) = await homeProviderFor(
+        assets,
+        granted: const {'level1_pack'},
+        masterpieceIds: const {'animals_l1_3'},
+      );
+      final before = await provider.loadHome();
+      expect(
+        before.paintings.map((view) => view.asset.id),
+        isNot(contains('animals_l1_3')),
+        reason: 'the unsolved Masterpiece stays hidden',
+      );
+      expect(before.paintings, hasLength(2));
+      // Solve it: the painting is revealed, and
+      // Home may stand it like any other.
+      await dao.markSolved(
+        'animals_l1_3',
+        ProgressModes.jigsaw,
+        solvedAt: DateTime(2026, 12, 28, 9),
+      );
+      var solvedSeen = false;
+      for (var attempt = 0; attempt < 12 && !solvedSeen; attempt++) {
+        final data = await provider.loadHome();
+        solvedSeen = data.paintings.any(
+          (view) => view.asset.id == 'animals_l1_3',
+        );
+      }
+      expect(solvedSeen, isTrue,
+          reason: 'a solved Masterpiece is an ordinary open painting');
+    });
+
+    test('each open stands a DIFFERENT painting first: the pool '
+        'remembers the last one (review round 2, item 19)', () async {
+      // A fixed-sequence Random makes both loads
+      // shuffle identically — without the memory
+      // the second open would repeat the first
+      // painting exactly (this case is red on the
+      // round-2 code by construction).
+      final assets = [
+        for (final theme in ['animals', 'maps'])
+          for (var position = 1; position <= 3; position++)
+            homeAsset('${theme}_l1_$position', theme, 1),
+      ];
+      final (:provider, :dao) = await homeProviderFor(
+        assets,
+        granted: const {},
+        random: _FixedRandom(),
+      );
+      final first = await provider.loadHome();
+      expect(first.paintings.length, greaterThan(1));
+      final firstId = first.paintings.first.asset.id;
+      expect(
+        await dao.getSetting(
+          AssetHomeProgressProvider.lastRotationPaintingSettingKey,
+        ),
+        firstId,
+        reason: 'the open is remembered',
+      );
+      final second = await provider.loadHome();
+      expect(
+        second.paintings.first.asset.id,
+        isNot(firstId),
+        reason: 'the next open stands a different painting first',
+      );
+      // The repeated painting is not dropped from
+      // the rotation — it stands later in it.
+      expect(
+        second.paintings.map((view) => view.asset.id),
+        contains(firstId),
+      );
+    });
+
+    testWidgets('Swap painting walks the rotation, wraps back to '
+        'the first painting, and tapping the painting opens it '
+        '(review round 2, item 21)', (tester) async {
       final paintings = [
         for (var i = 1; i <= 3; i++)
           HomePaintingView(
@@ -1706,6 +2262,31 @@ void main() {
       await tester.tap(find.text('Title a1p2'));
       await tester.pump();
       expect(opened?.id, 'a1p2');
+      // Two more swaps walk past the third painting
+      // and wrap back to the first (item 21: the
+      // cycle closes).
+      await tester.tap(find.text('Swap painting'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title a1p3'), findsOneWidget);
+      await tester.tap(find.text('Swap painting'));
+      await tester.pumpAndSettle();
+      expect(find.text('Title a1p1'), findsOneWidget);
     });
   });
+}
+
+/// A Random whose every draw is the same, so two
+/// shuffles of the same list land identically —
+/// the deterministic stage for the rotation-memory
+/// case (item 19): any repeat across two opens is
+/// then the code's doing, never chance.
+class _FixedRandom implements Random {
+  @override
+  int nextInt(int max) => 0;
+
+  @override
+  double nextDouble() => 0.5;
+
+  @override
+  bool nextBool() => true;
 }

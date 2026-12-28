@@ -124,8 +124,12 @@ class WallGlowController extends ChangeNotifier {
       case WallGlowPhase.holding:
         if (_candidates.length > 1) _schedule(hold, _beginFadeOut);
       case WallGlowPhase.fadingOut:
-        _schedule(fadeOut, _endFadeOut);
+        // Two pending steps, two timers (the
+        // _beginFadeOut pattern): _schedule alone
+        // would cancel the first of the pair
+        // (review round 2, item 11).
         _schedule(nextGap, _beginPick);
+        _scheduleExtra(fadeOut, _endFadeOut);
       case WallGlowPhase.idle:
         _schedule(nextGap, _beginPick);
       case WallGlowPhase.settled:

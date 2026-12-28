@@ -26,20 +26,27 @@ class WallTileRect {
 /// display order) into the [area] size and returns
 /// one rect per painting, in input order.
 ///
-/// Rows are formed in order. Among the row counts
-/// whose justified total height fits the area, the
-/// winner is the one whose SMALLEST painting is
-/// largest — the paintings hang as large as the
-/// screen allows (review fix: the first draft took
-/// the first count that fit, which is the count
-/// with the MOST paintings per row and so the
-/// smallest paintings of all). When no count fits
-/// (a very short window), the tightest layout is
-/// scaled down uniformly — gaps scale with it, so
-/// the placed total is exactly the scaled total —
-/// and each row is centred: the paintings still
-/// all fit, never scroll (contract §4's rule for
-/// surfaces outside the named set).
+/// Rows are formed in order. The partition into
+/// consecutive rows is the TRUE optimum: the one
+/// whose SMALLEST painting is largest among all
+/// partitions whose justified total height fits
+/// the area — found by dynamic programming over
+/// every row break (review round 2, item 1: the
+/// first draft took the first row count that fit,
+/// which is the count with the MOST paintings per
+/// row and so the smallest paintings of all; the
+/// second draft searched only the even chunking
+/// of each row count, which is still not the
+/// optimum — an uneven split like 4-5-4-4-4-4 can
+/// hang a portrait painting far larger). When no
+/// partition fits (a very short window), the
+/// tightest layout — a single row, the partition
+/// of least total height — is scaled down
+/// uniformly: gaps scale with it, so the placed
+/// total is exactly the scaled total, and each
+/// row is centred: the paintings still all fit,
+/// never scroll (contract §4's rule for surfaces
+/// outside the named set).
 List<WallTileRect> layoutWallTiles({
   required List<double> aspects,
   required Size area,
@@ -55,26 +62,20 @@ List<WallTileRect> layoutWallTiles({
   ];
   final count = safe.length;
 
-  List<List<int>>? bestRows;
-  var bestMinShortSide = -1.0;
-  List<List<int>>? tightestRows;
-  var tightestTotal = double.infinity;
-  for (var rows = 1; rows <= count; rows++) {
-    final grouped = _chunk(count, rows);
-    final total = _totalHeight(grouped, safe, area.width, gapX, gapY);
-    if (total < tightestTotal) {
-      tightestTotal = total;
-      tightestRows = grouped;
-    }
-    if (total > area.height) continue;
-    final minShort = _minShortSide(grouped, safe, area.width, gapX);
-    if (minShort > bestMinShortSide) {
-      bestMinShortSide = minShort;
-      bestRows = grouped;
-    }
-  }
+  final bestRows = _optimalPartition(
+    safe,
+    area.width,
+    area.height,
+    gapX,
+    gapY,
+  );
   final fitted = bestRows != null;
-  final grouped = fitted ? bestRows : tightestRows!;
+  final grouped =
+      bestRows ??
+      [
+        [for (var i = 0; i < count; i++) i],
+      ];
+  final tightestTotal = _totalHeight(grouped, safe, area.width, gapX, gapY);
   final scale = fitted ? 1.0 : area.height / tightestTotal;
   final effGapX = gapX * scale;
   final effGapY = gapY * scale;
@@ -98,42 +99,95 @@ List<WallTileRect> layoutWallTiles({
   return rects;
 }
 
-/// The smallest short side any painting gets under
-/// [grouped] at [width]: a painting in a row of
-/// height h with aspect a measures h × (h·a), so
-/// its short side is h × min(1, a).
-double _minShortSide(
-  List<List<int>> grouped,
+/// The optimal partition of [aspects] into
+/// consecutive rows at [width], or null when no
+/// partition's justified total height fits
+/// [maxHeight].
+///
+/// Two phases. First a feasibility probe: for a
+/// candidate floor s, a shortest-path DP finds
+/// the least total height among partitions whose
+/// every row gives its smallest painting a short
+/// side of at least s. The greatest feasible s
+/// (binary search, 45 halvings) is the optimum
+/// smallest short side. Then the probe runs once
+/// more just under that s and its path — the
+/// least-height partition among the optimal ones
+/// — is the layout. A row is only a candidate
+/// when its paintings leave a positive width.
+List<List<int>>? _optimalPartition(
   List<double> aspects,
   double width,
+  double maxHeight,
   double gapX,
+  double gapY,
 ) {
-  var minShort = double.infinity;
-  for (final row in grouped) {
-    final sumAspect = row.fold<double>(0, (sum, i) => sum + aspects[i]);
-    final height = (width - (row.length - 1) * gapX) / sumAspect;
-    for (final i in row) {
-      final short = height * (aspects[i] < 1 ? aspects[i] : 1.0);
-      if (short < minShort) minShort = short;
+  final count = aspects.length;
+  // Prefix sums of aspects, and per-row facts for
+  // every consecutive span [i, j).
+  final prefix = List<double>.filled(count + 1, 0);
+  for (var i = 0; i < count; i++) {
+    prefix[i + 1] = prefix[i] + aspects[i];
+  }
+  double? rowHeight(int i, int j) {
+    final fullWidth = width - (j - i - 1) * gapX;
+    if (fullWidth <= 0) return null;
+    return fullWidth / (prefix[j] - prefix[i]);
+  }
+
+  double rowMinShort(int i, int j, double height) {
+    var minAspect = double.infinity;
+    for (var k = i; k < j; k++) {
+      if (aspects[k] < minAspect) minAspect = aspects[k];
+    }
+    return height * (minAspect < 1 ? minAspect : 1.0);
+  }
+
+  // Least total height using only rows whose
+  // smallest short side is at least [floor];
+  // [parent] (when given) records the winning
+  // break before each prefix end.
+  double leastTotal(double floor, [List<int>? parent]) {
+    final dp = List<double>.filled(count + 1, double.infinity);
+    dp[0] = 0;
+    for (var j = 1; j <= count; j++) {
+      for (var i = 0; i < j; i++) {
+        if (dp[i] == double.infinity) continue;
+        final height = rowHeight(i, j);
+        if (height == null) continue;
+        if (rowMinShort(i, j, height) < floor) continue;
+        final total = dp[i] + height + (i > 0 ? gapY : 0);
+        if (total < dp[j]) {
+          dp[j] = total;
+          if (parent != null) parent[j] = i;
+        }
+      }
+    }
+    return dp[count];
+  }
+
+  if (leastTotal(0) > maxHeight) return null;
+  var lo = 0.0;
+  var hi = width < maxHeight ? width : maxHeight;
+  for (var step = 0; step < 45; step++) {
+    final mid = (lo + hi) / 2;
+    if (leastTotal(mid) <= maxHeight) {
+      lo = mid;
+    } else {
+      hi = mid;
     }
   }
-  return minShort;
-}
-
-/// Splits [count] indices into [rows] sequential
-/// chunks, as even in count as the order allows
-/// (earlier rows take the remainder).
-List<List<int>> _chunk(int count, int rows) {
-  final grouped = <List<int>>[];
-  var start = 0;
-  for (var r = 0; r < rows; r++) {
-    final remaining = count - start;
-    final slots = rows - r;
-    final take = (remaining / slots).ceil();
-    grouped.add([for (var i = start; i < start + take; i++) i]);
-    start += take;
+  final parent = List<int>.filled(count + 1, -1);
+  leastTotal(lo > 1e-6 ? lo - 1e-6 : 0, parent);
+  final rows = <List<int>>[];
+  var end = count;
+  while (end > 0) {
+    final start = parent[end];
+    if (start < 0) return null; // cannot happen: lo is feasible
+    rows.add([for (var i = start; i < end; i++) i]);
+    end = start;
   }
-  return grouped;
+  return rows.reversed.toList();
 }
 
 /// The justified total height of [grouped] rows at

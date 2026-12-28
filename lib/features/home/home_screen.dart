@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../data/progress_dao.dart';
+import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
 import '../../theme/paper_fox_tokens.dart';
@@ -27,9 +28,14 @@ class HomeData {
   /// today); once bought, the pool is TEN
   /// paintings, two from each theme, drawn from
   /// the theme's paintings across every level the
-  /// manifest carries. Home shows one at a time,
-  /// another on each open; "Swap painting" moves
-  /// to the next.
+  /// manifest carries. Either way the pool holds
+  /// only paintings the player can open, and never
+  /// an unsolved Masterpiece (Paul's ruling, chat
+  /// 28/12/2026 — see
+  /// [AssetHomeProgressProvider._rotationPool]).
+  /// Home shows one at a time, a different one
+  /// first on each open; "Swap painting" moves to
+  /// the next.
   final List<HomePaintingView> paintings;
 
   const HomeData({
@@ -102,22 +108,46 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
     return HomeData(
       restoredCount: restored,
       totalCount: total,
-      paintings: await _rotationPool(assets),
+      paintings: await _rotationPool(assets, solvedIds),
     );
   }
 
+  /// The settings-table key holding the id of the
+  /// painting the last Home open stood first, so
+  /// the next open can stand a DIFFERENT one
+  /// (Paul's "another on each open"; review round
+  /// 2, item 19 — a bare shuffle repeats the last
+  /// painting about one time in ten).
+  static const String lastRotationPaintingSettingKey =
+      'home_rotation_last_id';
+
   /// Builds the rotation pool of [HomeData.paintings]
-  /// (Paul's ruling, chat 27/12/2026): unowned, the
-  /// free paintings — the first [freeCount] Level-1
-  /// paintings of each theme, in catalog order;
-  /// owned, two paintings sampled from EACH theme
-  /// across every level the manifest carries (ten
-  /// with five themes). The pool is shuffled, so
-  /// each Home open stands a different painting
-  /// first. A theme short of paintings gives what
-  /// it has.
+  /// (Paul's rulings, chat 27/12/2026 and
+  /// 28/12/2026): unowned, the free paintings — the
+  /// first [freeCount] Level-1 paintings of each
+  /// theme, in catalog order; owned, two paintings
+  /// sampled from EACH theme across every level the
+  /// manifest carries (ten with five themes). BOTH
+  /// pools hold only paintings the player can
+  /// actually open (Paul, chat 28/12/2026: "Chỉ lấy
+  /// tranh đã mở được vào Home"): a painting counts
+  /// as openable under the game's own accessibility
+  /// rule (S3-01 — Level 1 free window or the owned
+  /// pack; later levels are never in the accessible
+  /// set at S3-01, so a still-locked later-level
+  /// painting never reaches Home), and an UNSOLVED
+  /// Masterpiece never stands on Home at all — its
+  /// picture and real name stay hidden until it is
+  /// solved (a solved Masterpiece may stand: it is
+  /// already revealed). The pool is shuffled; the
+  /// painting the last open stood first is then
+  /// moved off the front and remembered, so each
+  /// open really does stand a different painting
+  /// first while the pool holds more than one.
+  /// A theme short of paintings gives what it has.
   Future<List<HomePaintingView>> _rotationPool(
     List<PuzzleAsset> assets,
+    Set<String> solvedIds,
   ) async {
     final rng = random ?? math.Random();
     var owns = false;
@@ -129,6 +159,14 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
         owns = false;
       }
     }
+    bool showable(PuzzleAsset asset, Set<String> accessible) {
+      if (!accessible.contains(asset.id)) return false;
+      if (asset.masterpiece && !solvedIds.contains(asset.id)) {
+        return false;
+      }
+      return true;
+    }
+
     final picked = <PuzzleAsset>[];
     for (final info in themeCatalog) {
       final themeAssets = [
@@ -136,18 +174,52 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
           if (asset.theme == info.id) asset,
       ];
       if (themeAssets.isEmpty) continue;
+      final accessible = accessiblePuzzleIds(
+        themeAssets: themeAssets,
+        ownsBasePack: owns,
+        freeCount: freeCount,
+      );
       if (!owns) {
-        final level1 = [
+        picked.addAll([
           for (final asset in themeAssets)
-            if (asset.level == 1) asset,
-        ];
-        picked.addAll(level1.take(freeCount));
+            if (showable(asset, accessible)) asset,
+        ].take(freeCount));
       } else {
-        final shuffled = [...themeAssets]..shuffle(rng);
-        picked.addAll(shuffled.take(2));
+        final eligible = [
+          for (final asset in themeAssets)
+            if (showable(asset, accessible)) asset,
+        ]..shuffle(rng);
+        picked.addAll(eligible.take(2));
       }
     }
     picked.shuffle(rng);
+    if (picked.length > 1) {
+      String? lastId;
+      try {
+        lastId = await progressDao.getSetting(
+          lastRotationPaintingSettingKey,
+        );
+      } catch (_) {
+        lastId = null;
+      }
+      if (lastId != null && picked.first.id == lastId) {
+        // The shuffle dealt the last open's painting
+        // first again: walk it to the back of the
+        // rotation — it can still be Swapped to,
+        // it just does not OPEN twice in a row.
+        picked.add(picked.removeAt(0));
+      }
+    }
+    if (picked.isNotEmpty) {
+      try {
+        await progressDao.setSetting(
+          lastRotationPaintingSettingKey,
+          picked.first.id,
+        );
+      } catch (_) {
+        // The next open just falls back to chance.
+      }
+    }
     return [
       for (final asset in picked)
         HomePaintingView(
