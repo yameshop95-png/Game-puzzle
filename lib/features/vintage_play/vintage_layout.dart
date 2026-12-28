@@ -169,14 +169,21 @@ class VintageLayout {
 
   /// The menu key, the top bar's one key since round
   /// 13 (it was the Back button): 48 in landscape (top
-  /// left), 40 in portrait (top left; it is touched in
+  /// left), 40 in portrait (top right; it is touched in
   /// a box of at least 48). The menu opens under it.
+  /// Upright it was top left too until the chat of 29
+  /// Dec 2026 moved it to the top right, as the final
+  /// drawing of 22 Dec had it ("Chỉ màn dọc góc phải,
+  /// màn ngang giữ nguyên"; chat words, not a §0).
   final Rect backRect;
 
-  /// Where the Restart button was until round 13, top
-  /// right in portrait (40): nothing is drawn there now,
-  /// and the name keeps its place, centred between it
-  /// and the menu key. In landscape the place under the
+  /// The place kept clear on the other side of the top
+  /// bar from the menu key, in portrait (40): the top
+  /// left since 29 Dec 2026 (until then the top right,
+  /// where the Restart button was until round 13).
+  /// Nothing is drawn there, and the name keeps its
+  /// place, centred between it and the menu key. In
+  /// landscape the place under the
   /// menu key is given back to the name (review of the
   /// local round 13 build, item 1.8; chat, 24 Dec 2026,
   /// 11:27 AM: "khi bỏ tên chủ đề và 2 icon đi thì khoảng
@@ -990,11 +997,13 @@ VintageLayout _portrait(
   );
   const minGap = VintageLayout.portraitNameGap;
   var nameWidth = _atLeast(w - 88, 0);
-  // The right side of the name, kept clear so that the
-  // name stays centred between the menu key and where
-  // Restart was: given to the name as the very last
-  // resort (see below).
-  var nameRightInset = 44.0;
+  // The side of the name away from the menu key (the
+  // left since the key went top right, 29 Dec 2026),
+  // kept clear so that the name stays centred between
+  // the key and the place kept clear: given to the name
+  // as the very last resort (see below). The key's own
+  // side always keeps 44.
+  var nameFarInset = 44.0;
   // A wide board of the painting's own shape is as wide
   // as the square may be and less tall: what it leaves
   // above and below is the name's room too, so the name
@@ -1097,13 +1106,14 @@ VintageLayout _portrait(
       // PR205E-11).
       controlsHeight =
           VintageLayout.badgeDiameter - 8 + VintageLayout.portraitBadgeTrayGap;
-      // Still short, the name takes the place on the
-      // right that is kept clear for it to stay centred
-      // (review of 586b21e, PR205E-01 and 02: the A23's
-      // lower half a little lower, or with bold text).
+      // Still short, the name takes the place, away from
+      // the key, that is kept clear for it to stay
+      // centred (review of 586b21e, PR205E-01 and 02: the
+      // A23's lower half a little lower, or with bold
+      // text).
       if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
-        nameRightInset = 4;
-        nameWidth = _atLeast(w - 44 - nameRightInset, 0);
+        nameFarInset = 4;
+        nameWidth = _atLeast(w - 44 - nameFarInset, 0);
       }
     }
   }
@@ -1194,21 +1204,23 @@ VintageLayout _portrait(
       ? Rect.fromLTWH(matRect.center.dx, matRect.center.dy, 0, 0)
       : matRect.deflate(VintageLayout.matPadding);
 
-  // The menu key top left. Top right, where Restart
-  // was until round 13, nothing is drawn; that place
-  // is kept clear so the name stays centred between
-  // the two (44 kept clear on each side).
-  final backRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
-  final restartRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  // The menu key top right (chat, 29 Dec 2026: "Chỉ màn
+  // dọc góc phải, màn ngang giữ nguyên", as the final
+  // drawing of 22 Dec had it; until then top left). Top
+  // left nothing is drawn; that place is kept clear so
+  // the name stays centred between the two (44 kept
+  // clear on each side).
+  final backRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  final restartRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
   // The name never reaches into the row of the controls:
   // in a window too short for the top bar, the controls
   // and the tray, its area ends where they begin (review
   // of 996fe3b, PR205F-06).
   final controlsTopNow = safe.bottom - trayHeight - 8 - controlsHeight;
   final titleRect = Rect.fromLTRB(
-    safe.left + 44,
+    safe.left + nameFarInset,
     nameTop,
-    safe.right - nameRightInset,
+    safe.right - 44,
     math.max(nameTop, math.min(nameBottom, controlsTopNow)),
   );
 
