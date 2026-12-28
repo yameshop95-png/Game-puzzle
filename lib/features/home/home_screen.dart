@@ -7,10 +7,12 @@ import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
 import '../../theme/paper_fox_tokens.dart';
+import '../../theme/vintage_palette.dart';
 import '../menu/menu_disc_button.dart';
 import '../puzzle_select/puzzle_progress.dart';
 import '../puzzle_select/puzzle_tile.dart';
 import '../theme_select/theme_progress.dart';
+import 'hero_board_painter.dart';
 
 /// The Home totals (contract ALBUM-1 §1): how
 /// many of the collection's Level-1 prints stand
@@ -267,19 +269,104 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   }
 }
 
+/// The two loads Home stands on, resolved
+/// together: the Continue flow's card (the game
+/// in progress, if any) and the Home totals with
+/// the rotation pool.
+class _HomeModel {
+  final ContinueCardViewModel? card;
+  final HomeData? data;
+  final bool homeFailed;
+
+  const _HomeModel({this.card, this.data, this.homeFailed = false});
+}
+
+/// What the hero and its panel describe: ONE
+/// painting — the game in progress when there is
+/// one, otherwise the rotation's standing
+/// painting (Paul's ruling, chat 28/12/2026,
+/// guardrail 2). Every display field is resolved
+/// once, here; [onAct] is the subject's own
+/// action (Continue into the board, or opening
+/// the painting the way a wall tap does).
+class _HeroSubject {
+  final String themeName;
+  final int number;
+  final String title;
+  final String creatorLine;
+  final String thumbPath;
+  final double focalX;
+  final double focalY;
+  final int gridSize;
+  final int placedCount;
+  final int totalPieces;
+  final bool isContinue;
+  final VoidCallback onAct;
+
+  const _HeroSubject({
+    required this.themeName,
+    required this.number,
+    required this.title,
+    required this.creatorLine,
+    required this.thumbPath,
+    required this.focalX,
+    required this.focalY,
+    required this.gridSize,
+    required this.placedCount,
+    required this.totalPieces,
+    required this.isContinue,
+    required this.onAct,
+  });
+}
+
+String _creatorLine(String creator, String year) {
+  if (creator.isEmpty) return year;
+  if (year.isEmpty) return creator;
+  return '$creator, $year';
+}
+
 /// Home (contract ALBUM-1 §1, the M1 ruling of
-/// round 6): the app's root screen. It carries
-/// the masthead (the "PaperFox" wordmark and the
-/// one hamburger disc of MENU-1), the rotating
-/// painting (the Duet draft's Home painting, with
-/// "Swap painting"; Paul's ruling of 27/12/2026
-/// settled its pool — see [HomeData.paintings]),
-/// the Continue card of the game in progress when
-/// there is one (the current Continue flow's
-/// card — name, pieces placed, the Continue
-/// button; a tap goes straight into the board
-/// through the shell), and the Collection Archive
-/// line that opens the Gallery wall.
+/// round 6; layout redone to the Duet draft by
+/// Paul's ruling, chat 28/12/2026): the app's root
+/// screen, ONE screen that never scrolls.
+///
+/// The hero takes most of the screen: the
+/// painting standing as a framed jigsaw board —
+/// gold-framed, piece lines drawn over the
+/// picture, one piece missing (an identity motif
+/// fixed by the grid alone, never the game's
+/// progress — guardrail 1 of the ruling; see
+/// [HeroBoardPainter]). The "PaperFox / JIGSAW
+/// PUZZLES" plaque overlays the hero's top-left,
+/// and the one hamburger disc of MENU-1 stands
+/// beside it. Under the hero, a panel describes
+/// the hero painting — theme and "No. N" (counted
+/// inside the theme, Paul's ruling of 27/12/2026),
+/// the title, the creator and year, the REAL
+/// piece progress, the action button, and the
+/// sleeping fox at the panel's right. The foot of
+/// the screen is the one Collection Archive line
+/// that opens the Gallery wall.
+///
+/// The hero's subject (guardrail 2 of the
+/// ruling): a game in progress IS the hero — its
+/// panel carries the save's real numbers and the
+/// Continue button, and there is NO Swap. Only
+/// with no game in progress does the rotating
+/// painting stand on the hero (the pool of
+/// [HomeData.paintings]), and only then does
+/// "Swap painting" stand in the panel.
+///
+/// ONE point of the Duet draft was NOT taken: the
+/// draft puts the menu button at the hero's top
+/// RIGHT corner, but MENU-1 §2.2 pins the
+/// hamburger disc at position A — the end of the
+/// wordmark row — and MENU-T1-01/05 hold that
+/// place on this surface. The disc therefore
+/// stands beside the plaque, at the end of the
+/// wordmark's band, until Paul rules otherwise;
+/// the point is flagged in the round's summary,
+/// not silently settled here.
 ///
 /// The opening logo of Draft 4 stays the shell's
 /// splash gate, untouched.
@@ -308,6 +395,13 @@ class HomeScreen extends StatefulWidget {
   /// Home simply does not report.
   final ValueChanged<String>? onRotationPaintingShown;
 
+  /// The game's grid sizes (the shell passes the
+  /// game config's list): the rotation hero's
+  /// board is dealt at the RAMP-1 grid of the
+  /// standing painting, exactly the grid a new
+  /// game on it would open at.
+  final List<int> gridSizes;
+
   const HomeScreen({
     super.key,
     required this.continueProvider,
@@ -317,6 +411,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenWall,
     this.onPaintingSelected,
     this.onRotationPaintingShown,
+    this.gridSizes = const [3, 4, 6],
   });
 
   @override
@@ -324,8 +419,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late Future<HomeData> _homeFuture;
-  late Future<ContinueCardViewModel?> _continueFuture;
+  late Future<_HomeModel> _modelFuture;
 
   /// Where the rotation stands: Home is rebuilt
   /// (a fresh pool) on every return, so each open
@@ -336,127 +430,150 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _homeFuture = widget.homeProvider.loadHome();
+    _modelFuture = _load();
+  }
+
+  Future<_HomeModel> _load() async {
+    // The two loads start together, as they did
+    // when each surface had its own future: the
+    // hero's subject is only known once BOTH have
+    // answered (a game in progress outranks the
+    // rotation, guardrail 2).
+    final cardFuture = _loadCard();
+    final homeFuture = _loadHome();
+    final card = await cardFuture;
+    final home = await homeFuture;
+    return _HomeModel(card: card, data: home.data, homeFailed: home.failed);
+  }
+
+  Future<ContinueCardViewModel?> _loadCard() async {
     final provider = widget.continueProvider;
-    _continueFuture = provider == null
-        ? Future<ContinueCardViewModel?>.value(null)
-        : provider.loadContinueCard();
+    if (provider == null) return null;
+    try {
+      return await provider.loadContinueCard();
+    } catch (_) {
+      // A card that cannot be read is no card:
+      // Home falls back to the rotation, and the
+      // play surfaces own the save's errors.
+      return null;
+    }
+  }
+
+  /// The home data and its failure flag, as
+  /// named fields (the positional record's
+  /// numbered accessors read like prices to the
+  /// static gates).
+  Future<({HomeData? data, bool failed})> _loadHome() async {
+    try {
+      return (data: await widget.homeProvider.loadHome(), failed: false);
+    } catch (_) {
+      return (data: null, failed: true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final tokens = PaperFoxTokens.of(context);
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _masthead(context),
-                const SizedBox(height: 28),
-                Center(
-                  child: ExcludeSemantics(
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: tokens.disc,
-                        border: Border.all(color: tokens.edge),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        'assets/splash/card_fox.png',
-                        fit: BoxFit.cover,
-                      ),
+        child: FutureBuilder<_HomeModel>(
+          future: _modelFuture,
+          builder: (context, snapshot) {
+            final model = snapshot.data;
+            final subject = model == null ? null : _subject(model);
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                // Compact spacing is the short-
+                // landscape guard: under 500dp of
+                // height with enlarged text the
+                // panel's full gaps overflow the
+                // screen (measured +27dp at 740x360,
+                // 200% text, on the fixture layout,
+                // and +8dp more there with the real
+                // standing painting's long title),
+                // so the gaps and paddings tighten
+                // there — and only there; every
+                // portrait surface keeps the draft's
+                // spacing.
+                final textScale = MediaQuery.textScalerOf(
+                  context,
+                ).scale(10);
+                final compact =
+                    constraints.maxHeight < 500 && textScale > 13;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: _hero(context, model, subject, compact),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 28),
-                FutureBuilder<ContinueCardViewModel?>(
-                  future: _continueFuture,
-                  builder: (context, snapshot) {
-                    final card = snapshot.data;
-                    if (card == null) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: _continueCard(context, card),
-                    );
-                  },
-                ),
-                FutureBuilder<HomeData>(
-                  future: _homeFuture,
-                  builder: (context, snapshot) {
-                    final data = snapshot.data;
-                    if (data != null) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (data.paintings.isNotEmpty) ...[
-                            _paintingCard(context, data),
-                            const SizedBox(height: 20),
-                          ],
-                          _archiveEntry(context, data),
-                        ],
-                      );
-                    }
-                    // A failed totals load must not make
-                    // the wall unreachable: the line
-                    // stands without its count, and the
-                    // wall carries the error itself
-                    // (INT-NG-06).
-                    if (snapshot.hasError) {
-                      return _archiveEntryUnavailable(context);
-                    }
-                    // While the totals load, the slot
-                    // stands empty — no perpetual
-                    // spinner (the Desk precedent, and
-                    // the SA-ST-8 laziness WID-ST-12
-                    // pins: a bare shell pump must be
-                    // able to settle).
-                    return const SizedBox.shrink();
-                  },
-                ),
-              ],
-            ),
-          ),
+                    if (subject != null)
+                      _panel(context, model!, subject, compact),
+                    _archiveLine(context, model?.data, compact),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 
-  /// The MENU-1 masthead: the wordmark with the
-  /// hamburger disc at position A — the end of
-  /// the wordmark row — exactly as the Shelf
-  /// carried it, so the Menu entry never moves.
-  Widget _masthead(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // The wordmark scales down to fit rather
-        // than wrapping or overflowing (the WID-FS
-        // 200%-on-320dp rule the Shelf's masthead
-        // already lived by).
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text('PaperFox', style: theme.textTheme.titleLarge),
-          ),
-        ),
-        if (widget.onMenuSelected != null) ...[
-          const SizedBox(width: 12),
-          MenuDiscButton(
-            icon: Icons.menu,
-            semanticsLabel: 'Menu',
-            discKey: const ValueKey('menu-hamburger-disc'),
-            onPressed: widget.onMenuSelected,
-          ),
-        ],
-      ],
+  /// Resolves the hero's ONE subject (guardrail
+  /// 2): the Continue flow's game when there is
+  /// one — the rotation never stands beside it —
+  /// otherwise the rotation's standing painting,
+  /// otherwise nothing (the framed mat stands
+  /// empty while the loads run, or when the pool
+  /// is empty).
+  _HeroSubject? _subject(_HomeModel model) {
+    final card = model.card;
+    if (card != null) {
+      return _HeroSubject(
+        themeName: card.themeName,
+        number: card.number,
+        title: card.title,
+        creatorLine: _creatorLine(card.creatorName, card.creationYearText),
+        thumbPath: card.thumbPath,
+        focalX: card.focalX,
+        focalY: card.focalY,
+        gridSize: card.gridSize,
+        placedCount: card.placedCount,
+        totalPieces: card.gridSize * card.gridSize,
+        isContinue: true,
+        onAct: () => widget.onContinueSelected(card),
+      );
+    }
+    final data = model.data;
+    if (data == null || data.paintings.isEmpty) return null;
+    final view = data.paintings[_paintingIndex % data.paintings.length];
+    final grid =
+        rampDefaultGridSize(
+          level: view.asset.level,
+          position: view.number,
+          gridSizes: widget.gridSizes,
+        ) ??
+        widget.gridSizes.first;
+    return _HeroSubject(
+      themeName: view.themeName,
+      number: view.number,
+      title: view.asset.title,
+      creatorLine: _creatorLine(
+        view.asset.creator,
+        view.asset.creationYearText,
+      ),
+      thumbPath: view.asset.thumbPath,
+      focalX: view.asset.focalX,
+      focalY: view.asset.focalY,
+      gridSize: grid,
+      // No game in progress anywhere the player
+      // can open (the Continue flow just said
+      // so), so the standing painting's board
+      // truly stands unstarted: 0 placed, honestly
+      // printed (guardrail 1).
+      placedCount: 0,
+      totalPieces: grid * grid,
+      isContinue: false,
+      onAct: () => _openPainting(view.asset),
     );
   }
 
@@ -469,186 +586,255 @@ class _HomeScreenState extends State<HomeScreen> {
     widget.onPaintingSelected?.call(asset);
   }
 
-  /// The rotating painting (the Duet draft's
-  /// Home painting): the painting itself, its
-  /// caption — theme, the in-theme "No. N", the
-  /// title, the creator and year — and "Swap
-  /// painting" while the pool holds more than
-  /// one. A tap on the card opens the painting
-  /// through the shell.
-  Widget _paintingCard(BuildContext context, HomeData data) {
-    final tokens = PaperFoxTokens.of(context);
-    final theme = Theme.of(context);
+  void _swap(HomeData data) {
     final paintings = data.paintings;
-    final view = paintings[_paintingIndex % paintings.length];
-    final asset = view.asset;
-    final creatorLine = asset.creationYearText.isEmpty
-        ? asset.creator
-        : '${asset.creator}, ${asset.creationYearText}';
-    return Card(
-      color: tokens.card,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            container: true,
-            button: true,
-            label:
-                '${view.themeName}, No. ${view.number}, ${asset.title}',
-            onTap: () => _openPainting(asset),
-            child: ExcludeSemantics(
-              child: InkWell(
-                onTap: () => _openPainting(asset),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+    if (paintings.length < 2) return;
+    setState(() {
+      _paintingIndex = (_paintingIndex + 1) % paintings.length;
+    });
+    // The painting Swapped TO is the one the
+    // player last saw: it is the one the next
+    // open must not stand first (review round 3,
+    // item 5).
+    widget.onRotationPaintingShown?.call(
+      paintings[_paintingIndex % paintings.length].asset.id,
+    );
+  }
+
+  /// The hero: the gold-framed board taking most
+  /// of the screen, the plaque and the MENU-1
+  /// disc over its top-left, and — only while
+  /// the rotation stands — the Swap chip over
+  /// its bottom-right.
+  Widget _hero(
+    BuildContext context,
+    _HomeModel? model,
+    _HeroSubject? subject,
+    bool compact,
+  ) {
+    final tokens = PaperFoxTokens.of(context);
+    final palette = VintagePalette.of(isDark: tokens.isDark);
+    final data = model?.data;
+    final showSwap =
+        subject != null &&
+        !subject.isContinue &&
+        data != null &&
+        data.paintings.length > 1;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(12, compact ? 6 : 10, 12, 0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The plaque may use the hero's width
+          // minus its own insets, its own padding
+          // (28) and the disc's place beside it —
+          // never more: at 200% text on a narrow
+          // screen its FittedBox shrinks the sign,
+          // so the disc always stays on the hero
+          // (the WID-FS fit rule). The padding
+          // counts: an earlier cap without it let
+          // the plaque run 28 too wide and pushed
+          // the disc 8dp past the hero's edge at
+          // 320dp, where the semantics clip cut
+          // the disc's tap node to 40 wide
+          // (UI2-T3-09 caught it).
+          final plaqueMaxWidth =
+              constraints.maxWidth -
+              68 -
+              (widget.onMenuSelected != null ? 58 : 0);
+          return Stack(
+            children: [
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: palette.wood,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: tokens.masterpieceGold,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    padding: const EdgeInsets.all(2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: _heroBoard(context, subject),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 20,
+                top: 20,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    SizedBox(
-                      height: 190,
-                      child: AdaptiveThumbImage(
-                        thumbPath: asset.thumbPath,
-                        focalX: asset.focalX,
-                        focalY: asset.focalY,
+                    _plaque(context, palette, plaqueMaxWidth),
+                    if (widget.onMenuSelected != null) ...[
+                      const SizedBox(width: 10),
+                      MenuDiscButton(
+                        icon: Icons.menu,
+                        semanticsLabel: 'Menu',
+                        discKey: const ValueKey('menu-hamburger-disc'),
+                        onPressed: widget.onMenuSelected,
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${view.themeName} · No. ${view.number}',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: tokens.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            asset.title,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: tokens.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            creatorLine,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: tokens.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ),
-          ),
-          if (paintings.length > 1)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  setState(() {
-                    _paintingIndex =
-                        (_paintingIndex + 1) % paintings.length;
-                  });
-                  // The painting Swapped TO is the
-                  // one the player last saw: it is
-                  // the one the next open must not
-                  // stand first (review round 3,
-                  // item 5).
-                  widget.onRotationPaintingShown?.call(
-                    paintings[_paintingIndex % paintings.length].asset.id,
-                  );
-                },
-                child: const Text('Swap painting'),
-              ),
-            ),
-        ],
+              if (showSwap)
+                Positioned(
+                  right: 20,
+                  bottom: 20,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: constraints.maxWidth - 40,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Material(
+                        color: tokens.snackbarSurface,
+                        borderRadius: BorderRadius.circular(18),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () => _swap(data),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              12,
+                              14,
+                              14,
+                              14,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.swap_horiz,
+                                  size: 16,
+                                  color: tokens.onSnackbar,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Swap painting',
+                                  softWrap: false,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                        color: tokens.onSnackbar,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  Widget _continueCard(BuildContext context, ContinueCardViewModel card) {
+  /// The board inside the frame: the painting
+  /// under its piece lines and its one missing
+  /// piece, or — while the loads run, or with no
+  /// painting to stand — the empty mat carrying
+  /// the fox mark.
+  Widget _heroBoard(BuildContext context, _HeroSubject? subject) {
     final tokens = PaperFoxTokens.of(context);
-    final theme = Theme.of(context);
-    final totalPieces = card.gridSize * card.gridSize;
-    return Card(
-      color: tokens.card,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 150,
-            child: AdaptiveThumbImage(
-              thumbPath: card.thumbPath,
-              focalX: card.focalX,
-              focalY: card.focalY,
+    if (subject == null) {
+      return ColoredBox(
+        color: tokens.disc,
+        child: Center(
+          child: ExcludeSemantics(
+            child: Image.asset(
+              'assets/splash/card_fox.png',
+              width: 96,
+              height: 96,
+              fit: BoxFit.contain,
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  card.title,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: tokens.ink,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${card.themeName} · ${card.placedCount} of '
-                  '$totalPieces pieces',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: () => widget.onContinueSelected(card),
-                    child: const Text('Continue'),
-                  ),
-                ),
-              ],
+        ),
+      );
+    }
+    final label = subject.number > 0
+        ? '${subject.themeName}, No. ${subject.number}, ${subject.title}'
+        : '${subject.themeName}, ${subject.title}';
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: AdaptiveThumbImage(
+            thumbPath: subject.thumbPath,
+            focalX: subject.focalX,
+            focalY: subject.focalY,
+          ),
+        ),
+        Positioned.fill(
+          child: CustomPaint(
+            painter: HeroBoardPainter(
+              gridSize: subject.gridSize,
+              lineColor: PaperFoxTokens.pieceOutline,
+              holeColor: PaperFoxTokens.masterpieceVeilColor,
             ),
           ),
-        ],
-      ),
+        ),
+        Semantics(
+          container: true,
+          button: true,
+          label: label,
+          onTap: subject.onAct,
+          child: ExcludeSemantics(
+            child: InkWell(onTap: subject.onAct),
+          ),
+        ),
+      ],
     );
   }
 
-  /// The archive line when the totals could not be
-  /// loaded: the entry stands, the count does not
-  /// pretend.
-  Widget _archiveEntryUnavailable(BuildContext context) {
+  /// The "PaperFox / JIGSAW PUZZLES" plaque over
+  /// the hero's top-left (the Duet draft's sign):
+  /// the wordmark on the vintage wood, its gold
+  /// hairline under it. The wordmark scales down
+  /// to fit rather than wrapping (the WID-FS rule
+  /// the old masthead lived by).
+  Widget _plaque(
+    BuildContext context,
+    VintagePalette palette,
+    double maxWidth,
+  ) {
     final tokens = PaperFoxTokens.of(context);
     final theme = Theme.of(context);
-    return Semantics(
-      button: true,
-      label: 'Collection Archive',
-      child: InkWell(
-        onTap: widget.onOpenWall,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-          child: Row(
+    return Container(
+      color: palette.wood,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth > 210 ? 210 : maxWidth),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Text(
-                  'COLLECTION ARCHIVE',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: tokens.foxTextBody,
-                    letterSpacing: 1.6,
-                  ),
+              Text(
+                'PaperFox',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: tokens.onSnackbar,
                 ),
               ),
-              Icon(Icons.chevron_right, color: tokens.onSurfaceVariant),
+              Text(
+                'JIGSAW PUZZLES',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: tokens.onSnackbar,
+                  letterSpacing: 2.2,
+                ),
+              ),
             ],
           ),
         ),
@@ -656,45 +842,244 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _archiveEntry(BuildContext context, HomeData data) {
+  /// The panel under the hero: it describes the
+  /// hero painting — theme and "No. N", the
+  /// title, the creator and year, the REAL piece
+  /// progress, the action button — with the
+  /// sleeping fox at its right. "Swap painting"
+  /// is NOT here: it stands as a chip on the
+  /// hero itself. The panel's column beside the
+  /// fox is too narrow for the button and the
+  /// Swap side by side — measured on the real
+  /// layout, at 390dp the two together want
+  /// ~380dp of the column's ~238 — so the Swap
+  /// moved to the painting it changes (and it
+  /// still stands only in the rotation:
+  /// guardrail 2).
+  Widget _panel(
+    BuildContext context,
+    _HomeModel model,
+    _HeroSubject subject,
+    bool compact,
+  ) {
     final tokens = PaperFoxTokens.of(context);
     final theme = Theme.of(context);
-    final label =
-        'Collection Archive, ${data.restoredCount} of '
-        '${data.totalCount} Prints Restored';
+    final themeLine = subject.number > 0
+        ? '${subject.themeName.toUpperCase()} · NO. ${subject.number}'
+        : subject.themeName.toUpperCase();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, compact ? 6 : 14, 20, compact ? 2 : 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: subject.onAct,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // One line at every text scale:
+                      // the line scales down to fit
+                      // (the wordmark's WID-FS rule)
+                      // rather than wrapping.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          themeLine,
+                          softWrap: false,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tokens.onSurfaceVariant,
+                            letterSpacing: 1.6,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: compact ? 0 : 4),
+                      Text(
+                        subject.title,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: tokens.ink,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subject.creatorLine.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        // One line at every scale,
+                        // like the theme line above:
+                        // the author and year are
+                        // never truncated and never
+                        // wrap into a ribbon (at
+                        // 200% text in the narrow
+                        // column beside the fox the
+                        // wrapped line measured 240dp
+                        // tall and overflowed the
+                        // screen — the WID-FS fit
+                        // rule instead).
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            subject.creatorLine,
+                            softWrap: false,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                SizedBox(height: compact ? 4 : 10),
+                // The count over its bar, the bar
+                // spanning the info column: beside
+                // the fox the column is narrow, and
+                // a side-by-side bar at 200% text
+                // squeezed the count into a tall
+                // ribbon of wrapped words (UI1-OVF-01
+                // measured it); stacked, both stay
+                // readable at every scale.
+                // The count is a short line too:
+                // one line at every scale (the
+                // WID-FS fit rule), never a wrapped
+                // ribbon beside the fox.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${subject.placedCount} of '
+                    '${subject.totalPieces} pieces',
+                    softWrap: false,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: tokens.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: subject.totalPieces == 0
+                      ? 0
+                      : subject.placedCount / subject.totalPieces,
+                  minHeight: 5,
+                  backgroundColor: tokens.progressTrack,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    tokens.progressFill,
+                  ),
+                ),
+                SizedBox(height: compact ? 4 : 12),
+                // The action button spans the info
+                // column (capped at 300dp) — the
+                // Duet draft's wide dark button.
+                // Its label scales down to fit as
+                // the last resort: measured at
+                // 320dp, 200% text, "Continue"
+                // alone wants ~275dp of the ~168dp
+                // column and overflowed it.
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 300),
+                    child: SizedBox(
+                      height: 52,
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: tokens.snackbarSurface,
+                          foregroundColor: tokens.onSnackbar,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        onPressed: subject.onAct,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                subject.isContinue ? 'Continue' : 'Play',
+                                softWrap: false,
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.arrow_forward, size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ExcludeSemantics(
+            child: ClipOval(
+              child: Image.asset(
+                'assets/splash/card_fox.png',
+                width: 100,
+                height: 100,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The foot of the screen (the Duet draft's
+  /// bottom line): "Collection Archive · N of M
+  /// Prints Restored", opening the Gallery wall.
+  /// When the totals could not be loaded the line
+  /// stands without its count — the wall must stay
+  /// reachable, and the wall carries the error
+  /// itself (INT-NG-06).
+  Widget _archiveLine(BuildContext context, HomeData? data, bool compact) {
+    final tokens = PaperFoxTokens.of(context);
+    final theme = Theme.of(context);
+    final text = data == null
+        ? 'Collection Archive'
+        : 'Collection Archive · ${data.restoredCount} of '
+              '${data.totalCount} Prints Restored';
+    final label = data == null
+        ? 'Collection Archive'
+        : 'Collection Archive, ${data.restoredCount} of '
+              '${data.totalCount} Prints Restored';
     return Semantics(
       button: true,
       label: label,
       child: InkWell(
         onTap: widget.onOpenWall,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: tokens.edge)),
+          ),
+          padding: EdgeInsets.fromLTRB(20, compact ? 9 : 14, 20, compact ? 9 : 14),
           child: Row(
             children: [
+              // The Duet line is ONE line: it
+              // scales down to fit (the wordmark's
+              // WID-FS rule) instead of wrapping
+              // into a tall block at 200% text.
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'COLLECTION ARCHIVE',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: tokens.foxTextBody,
-                        letterSpacing: 1.6,
-                      ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    text,
+                    softWrap: false,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: tokens.ink,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${data.restoredCount} of ${data.totalCount} '
-                      'Prints Restored',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: tokens.ink,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              Icon(Icons.chevron_right, color: tokens.onSurfaceVariant),
+              Icon(Icons.expand_less, color: tokens.onSurfaceVariant),
             ],
           ),
         ),

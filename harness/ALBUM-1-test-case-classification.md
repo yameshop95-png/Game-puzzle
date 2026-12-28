@@ -157,3 +157,27 @@ and `puzzle_select_masterpiece*.png` were deleted in
 round 3 with the UI-5 gate rewrite (verdict 8132397490
 item 25): no test read them, and they leave
 harness/tests.lock at the same re-pinning.
+
+## Home rework — the Duet layout (Paul's decision, 2026-12-28)
+
+Home was rebuilt to the approved Duet Draft 4
+layout: one unscrolling screen — the gold-framed
+hero board with its fixed missing-piece motif,
+the panel under it (theme line with "No. N", the
+title, the creator and year, the TRUE piece
+count, the action button, the sleeping fox), and
+the one foot line "Collection Archive · N of M
+Prints Restored". Cases changed by the rework:
+
+| Case / site | Class | Note |
+| --- | --- | --- |
+| test/features/home/home_hero_test.dart | NEW | The rework's own red-first cases: guardrail 2 both ways (a game in progress IS the hero and shows no Swap; no game → the rotation stands and Swap shows), guardrail 1 (the missing piece is a fixed motif cell — the same cell at 0 and at 20 placed, set by the grid alone), the pure cell/shape functions, the one Duet foot line. |
+| UI4-T1-03 (home_continue_test.dart) | RESTORED-ADAPTED | The card's combined line "Animals · 1 of 9 pieces" is gone: the panel now asserts "ANIMALS · NO. 1" and "1 of 9 pieces" as its two lines (the fixture card gained `number: 1`). Same assertion intent — the card stands, with its theme, number and true count. |
+| UI1-OVF-01 (ui1_overflow_test.dart) | RESTORED-AS-IS | No case change: the new layout itself was fixed until the case passed (the stacked count/bar, the scale-to-fit short lines). |
+| UI2-T5-01 (ui2_dark_goldens_test.dart) | RESTORED-ADAPTED | `home_dark.png` regenerated on Linux for the new Home (two captures, one sha256). |
+| gallery_wall_test.dart — "the app opens on Home…" | RESTORED-ADAPTED | The two old foot texts ("COLLECTION ARCHIVE", "0 of 1 Prints Restored") are one Duet line now, asserted whole: "Collection Archive · 0 of 1 Prints Restored". |
+| gallery_wall_test.dart — "a game in progress puts its Continue card on Home" | RESTORED-ADAPTED | The combined line "Animals · 2 of 9 pieces" → the panel's two lines "ANIMALS · NO. 1" + "2 of 9 pieces". |
+| gallery_wall_test.dart — Swap case (item 21) | RESTORED-ADAPTED | The caption assert "Animals · No. 2" → the panel's upper-case theme line "ANIMALS · NO. 2". The Swap tap target keeps its exact label "Swap painting" (it stands as a chip on the hero now — see the feat note in progress.md). |
+| gallery_wall_test.dart — Home navigation taps (4 sites) + gallery_wall_real_render_test.dart (2 sites) | RESTORED-ADAPTED | The foot line's finder: exact "COLLECTION ARCHIVE" → the Duet line (`find.textContaining('Collection Archive')` / `' · NO. '` for the panel's upper-case theme line). The wall's own header sites keep the exact text — the wall did not change. |
+| 15 shell/flow files (menu_shell, completion_flow, masterpiece_flow, nav_guard, ramp_shell, shelf_vis_navigation, unlock_flow, word_completion_flow, sound_chime, jigsaw_play, jigsaw_restore, snap_feedback, vintage_shell, sound_hook, word_play_artwork) | RESTORED-ADAPTED | The same finder swap at every Home site (31 taps/asserts); the `scrollUntilVisible` wrappers at Home sites (5) are deleted — Home no longer scrolls. unlock_flow's solved-count pair of asserts became the one combined line "Collection Archive · 1 of 1 Prints Restored". No assertion intent changed anywhere: every site still opens the wall from Home or asserts the foot line stands. |
+| gallery_wall_real_render_test.dart — Home section 4 matrix | NEW | Home rendered from the real manifest and thumbs on all 11 section 4 surfaces plus 200% text on the two low landscape surfaces: no exception, Home stands, the foot line and the hero's semantics label stand. Light throughout (dark at 390x844 stands in the Home case above it). |

@@ -102,7 +102,7 @@ void main() {
   }
 
   Future<void> openDrawer(WidgetTester tester) async {
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
   }
 

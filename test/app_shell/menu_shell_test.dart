@@ -108,7 +108,7 @@ Future<void> _backViaDisc(WidgetTester tester) async {
 Future<void> _startJigsaw(WidgetTester tester) async {
   // ALBUM-1 port: Home -> the Collection Archive
   // line -> the Gallery wall -> the tile.
-  await tester.tap(find.text('COLLECTION ARCHIVE'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
   await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
   await _pumpReal(tester);
@@ -451,7 +451,7 @@ void main() {
         ),
       );
       await _pumpReal(tester);
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _pumpReal(tester);
@@ -726,7 +726,7 @@ void main() {
       // Open the Animals wall; a1p3 (past the free
       // band) is locked. The label sits on the tile's
       // Semantics wrapper, not on the keyed tile.
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Puzzle 3, Title a1p3, locked'),

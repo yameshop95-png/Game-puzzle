@@ -153,7 +153,7 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
 Future<void> _openWordMode(WidgetTester tester) async {
   // ALBUM-1 port: Home → the Collection Archive
   // line → the Gallery wall → the painting's tile.
-  await tester.tap(find.text('COLLECTION ARCHIVE'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
   expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
@@ -270,7 +270,7 @@ void main() {
     // ALBUM-1 port: the folio card's solved count
     // is now the wall heading's solved line, and
     // the solved state reads on the tile itself.
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
     expect(find.text('1 of 1 solved'), findsOneWidget);
     expect(

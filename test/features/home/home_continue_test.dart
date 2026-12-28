@@ -353,11 +353,17 @@ void main() {
         percent: 11,
         placedCount: 1,
         thumbPath: 'packs/animals_1_01/thumb.webp',
+        number: 1,
       ),
     );
     expect(find.text('Continue'), findsOneWidget);
     expect(find.text('Red Fox'), findsOneWidget);
-    expect(find.text('Animals · 1 of 9 pieces'), findsOneWidget);
+    // The Duet panel (Paul's Home rework,
+    // 2026-12-28): the theme line carries the
+    // "No. N" and the count stands on its own
+    // line — the one combined line is gone.
+    expect(find.text('ANIMALS · NO. 1'), findsOneWidget);
+    expect(find.text('1 of 9 pieces'), findsOneWidget);
   });
 
   testWidgets('UI4-T1-04 (adapted to Home) one tap from the app root '

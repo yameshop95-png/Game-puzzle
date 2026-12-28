@@ -274,12 +274,10 @@ void main() {
   /// Gallery wall (Animals first), the painting,
   /// its mode select. (ALBUM-1 port.)
   Future<void> openModeSelect(WidgetTester tester, String id) async {
-    // Home grew a painting card (Paul's rotation
-    // decision): the Archive line can sit below
-    // the fold now, so scroll it into view first.
-    await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+    // Home is one unscrolling screen (the Duet
+    // layout): the Archive line stands at its foot.
     await _settle(tester);
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _settle(tester);
     await tester.tap(find.byKey(ValueKey('wall-tile-$id')));
     await _settle(tester);
@@ -591,9 +589,8 @@ void main() {
       // exit must name Home although the game was
       // opened from the wall (round 3, item 8:
       // the same non-Animals stage as its pair).
-      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
       await _settle(tester);
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _settle(tester);
       await tester.tap(find.bySemanticsLabel('Space'));
       await _settle(tester);
@@ -843,9 +840,8 @@ void main() {
       // Home again: the wall, the painting, its mode
       // select, and the usual question. (ALBUM-1: a
       // game left by Back to Home ends on Home.)
-      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
       await _settle(tester);
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);
@@ -985,9 +981,8 @@ void main() {
     // always lands on Home, so the wall is entered
     // afresh each time.)
     Future<void> openAgain(WidgetTester tester) async {
-      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
       await _settle(tester);
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _settle(tester);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);

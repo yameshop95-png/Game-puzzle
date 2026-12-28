@@ -481,7 +481,10 @@ void main() {
             dark: dark,
           );
           expect(tester.takeException(), isNull);
-          expect(find.text('COLLECTION ARCHIVE'), findsOneWidget);
+          expect(
+            find.textContaining('Collection Archive ·'),
+            findsOneWidget,
+          );
           // The rotating painting stands with its
           // caption (theme, "No. N") — a text the
           // fox mark cannot fake (round 3, item
@@ -490,7 +493,7 @@ void main() {
           // screen has decoded (pumpAt waited for
           // exactly that before this capture).
           expect(
-            find.textContaining(' · No. '),
+            find.textContaining(' · NO. '),
             findsOneWidget,
             reason: 'Home stands its rotating painting and caption',
           );
@@ -535,5 +538,94 @@ void main() {
       }
     },
     timeout: const Timeout(Duration(minutes: 10)),
+  );
+
+  testWidgets(
+    'real render: Home (the Duet layout) stands on every section 4 '
+    'surface, and at 200% text on the two low landscape surfaces',
+    (tester) async {
+      // Paul's Home rework (2026-12-28): Home is
+      // one unscrolling screen — hero, panel,
+      // Archive line — so every section 4 surface
+      // must stand it whole, with no overflow and
+      // nothing pushed off screen. The standing
+      // painting is the unowned rotation (pinned
+      // Random, as in the Home case above).
+      const surfaces = [
+        Size(360, 740),
+        Size(375, 667),
+        Size(390, 844),
+        Size(384, 856),
+        Size(856, 384),
+        Size(740, 360),
+        Size(768, 1024),
+        Size(800, 1280),
+        Size(1024, 768),
+        Size(1180, 820),
+        Size(1280, 800),
+      ];
+
+      Future<void> pumpHome(
+        Size surface, {
+        double textScale = 1,
+      }) async {
+        final dao = ProgressDao(AppDatabase(NativeDatabase.memory()));
+        final entitlement = FakeEntitlementService(const <String>{});
+        await pumpAt(
+          tester,
+          MyApp(
+            dao: dao,
+            assetLoader: AssetLoader(),
+            entitlementService: entitlement,
+            homeProvider: AssetHomeProgressProvider(
+              assetLoader: AssetLoader(),
+              progressDao: dao,
+              entitlementService: entitlement,
+              entitlementId: 'level1',
+              freeCount: 2,
+              random: math.Random(4201),
+            ),
+            initialThemeMode: ThemeMode.light,
+          ),
+          surface,
+          dark: false,
+          textScale: textScale,
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason:
+              'Home at ${surface.width.toInt()}x'
+              '${surface.height.toInt()}, text $textScale',
+        );
+        expect(find.byType(HomeScreen), findsOneWidget);
+        expect(
+          find.textContaining('Collection Archive ·'),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp(r', No\. \d+, ')),
+          findsOneWidget,
+        );
+      }
+
+      for (final surface in surfaces) {
+        await pumpHome(surface);
+        await saveCapture(
+          tester,
+          'home_${surface.width.toInt()}x${surface.height.toInt()}'
+          '_light.png',
+        );
+      }
+      for (final surface in const [Size(740, 360), Size(856, 384)]) {
+        await pumpHome(surface, textScale: 2);
+        await saveCapture(
+          tester,
+          'home_${surface.width.toInt()}x${surface.height.toInt()}'
+          '_light_text200.png',
+        );
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 20)),
   );
 }

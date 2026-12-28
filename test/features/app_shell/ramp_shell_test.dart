@@ -112,7 +112,7 @@ void main() {
     await dao.setSetting(DebugFakeStore.ownedKey, 'true');
     // ALBUM-1 port: Home → the Collection Archive
     // line → the Gallery wall (first room: Animals).
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
     expect(
       find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),
@@ -195,7 +195,7 @@ void main() {
       await dao.setSetting(DebugFakeStore.ownedKey, 'true');
       // ALBUM-1 port: Home → the Collection Archive
       // line → the Gallery wall (first room: Animals).
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Puzzle 1, Title ramp_1_01', skipOffstage: false),

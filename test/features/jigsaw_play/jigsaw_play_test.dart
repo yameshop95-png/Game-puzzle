@@ -1136,7 +1136,7 @@ void main() {
         // old road in used is inert under ALBUM-1 —
         // the wall reads the real catalog and the
         // injected manifest.)
-        await tester.tap(find.text('COLLECTION ARCHIVE'));
+        await tester.tap(find.textContaining('Collection Archive'));
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('wall-tile-animals_1_01')),
@@ -1191,7 +1191,7 @@ void main() {
         // wall's form of the old empty drawer. The
         // heading counts 0 of 0, no tile stands, and
         // no empty-play screen is pushed.
-        await tester.tap(find.text('COLLECTION ARCHIVE'));
+        await tester.tap(find.textContaining('Collection Archive'));
         await tester.pumpAndSettle();
 
         expect(find.byType(JigsawEmptyScreen), findsNothing);

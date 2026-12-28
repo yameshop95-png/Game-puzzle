@@ -106,7 +106,7 @@ Future<void> _pumpApp(
 /// select -> Words (ALBUM-1 port of the INT-WP
 /// navigation).
 Future<void> _openWordMode(WidgetTester tester) async {
-  await tester.tap(find.text('COLLECTION ARCHIVE'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
   expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
   await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));

@@ -180,7 +180,7 @@ void main() {
   // (first room: Animals — no game in progress in
   // these fixtures, no room remembered).
   Future<void> openAnimals(WidgetTester tester) async {
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
     expect(
       find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
@@ -239,9 +239,9 @@ void main() {
       // Two taps land on ONE wall — no duplicate
       // navigation, no exception.
       gate.closed = true;
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
       gate.release();
       await _pumpReal(tester);
@@ -358,9 +358,9 @@ void main() {
       // progress, no room remembered), and the
       // Landscapes painting never appears.
       gate.closed = true;
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
       gate.release();
       await _pumpReal(tester);
@@ -382,7 +382,7 @@ void main() {
 
       // And the flag is free again afterwards:
       // entering the wall and switching rooms works.
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       await tester.tap(find.bySemanticsLabel('Landscapes'));
       await _pumpReal(tester);
@@ -409,7 +409,7 @@ void main() {
       // old empty drawer), and Back still lands on
       // Home.
       gate.throwing = true;
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       expect(
         find.text('Something went wrong loading the wall.'),
@@ -419,7 +419,7 @@ void main() {
       await _pumpReal(tester);
 
       gate.throwing = false;
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01', skipOffstage: false),

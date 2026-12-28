@@ -937,6 +937,11 @@ class _MyAppState extends State<MyApp> {
                 _wallSession,
                 fromHomePainting: true,
               ),
+              // The rotation hero's board is dealt
+              // at the RAMP-1 grid of the standing
+              // painting, from the game's own grid
+              // list.
+              gridSizes: _gameConfig.gridSizes,
             );
           },
         ),

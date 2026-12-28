@@ -1515,11 +1515,15 @@ void main() {
       await pumpReal(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(GalleryWallScreen), findsNothing);
-      expect(find.text('COLLECTION ARCHIVE'), findsOneWidget);
-      expect(find.text('0 of 1 Prints Restored'), findsOneWidget);
+      // The Duet foot line (Paul's Home rework,
+      // 2026-12-28): name and count on ONE line.
+      expect(
+        find.text('Collection Archive · 0 of 1 Prints Restored'),
+        findsOneWidget,
+      );
       expect(find.text('Continue'), findsNothing);
 
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal(tester);
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       expect(
@@ -1565,13 +1569,15 @@ void main() {
       );
       await pumpReal(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
-      // The title stands on the Continue card; it
-      // may ALSO stand on Home's rotating painting
-      // (the same painting is the free pool's first
-      // here) — that second standing is Paul's Home
-      // rotation of 27/12/2026, not a duplicate
-      // card. The card's own line pins the card.
-      expect(find.text('Animals · 2 of 9 pieces'), findsOneWidget);
+      // The Duet panel (Paul's Home rework,
+      // 2026-12-28): the hero IS the in-progress
+      // painting (guardrail: no rotation stands
+      // beside it), and the panel under it carries
+      // the theme line with the "No. N" and the
+      // TRUE count on its own line — those two
+      // lines pin the standing game.
+      expect(find.text('ANIMALS · NO. 1'), findsOneWidget);
+      expect(find.text('2 of 9 pieces'), findsOneWidget);
       expect(find.text('Continue'), findsOneWidget);
     });
 
@@ -1661,7 +1667,7 @@ void main() {
         ),
       );
       await pumpReal(tester);
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal(tester);
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       // On the wall the unsolved Masterpiece hides
@@ -1749,11 +1755,7 @@ void main() {
       );
       await pumpReal(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('COLLECTION ARCHIVE'),
-        200,
-      );
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal(tester);
       // The in-progress rule lands the wall in
       // Landscapes — no tab was tapped. Assert on
@@ -1785,11 +1787,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await pumpReal(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('COLLECTION ARCHIVE'),
-        200,
-      );
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal(tester);
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       expect(
@@ -2535,7 +2533,7 @@ void main() {
       await tester.tap(find.text('Swap painting'));
       await tester.pumpAndSettle();
       expect(find.text('Title a1p2'), findsOneWidget);
-      expect(find.text('Animals · No. 2'), findsOneWidget);
+      expect(find.text('ANIMALS · NO. 2'), findsOneWidget);
       // The painting Swapped TO is noted as the
       // last one seen (review round 3, item 5):
       // the next open must not stand it first.

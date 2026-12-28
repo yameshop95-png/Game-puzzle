@@ -398,7 +398,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('COLLECTION ARCHIVE'));
+        await tester.tap(find.textContaining('Collection Archive'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
         await tester.pumpAndSettle();

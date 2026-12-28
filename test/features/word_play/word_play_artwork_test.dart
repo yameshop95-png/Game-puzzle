@@ -573,7 +573,7 @@ void main() {
       await pumpReal();
       // ALBUM-1 port: Home -> the Collection Archive
       // line -> the Gallery wall -> the tile.
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal();
       expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));

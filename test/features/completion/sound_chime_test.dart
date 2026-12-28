@@ -98,7 +98,7 @@ Future<void> _openPuzzle(
   String imageId,
   String modeLabel,
 ) async {
-  await tester.tap(find.text('COLLECTION ARCHIVE'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
   final card = find.byKey(ValueKey('wall-tile-$imageId'));
   expect(card, findsOneWidget);

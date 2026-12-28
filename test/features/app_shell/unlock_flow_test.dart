@@ -157,7 +157,7 @@ void main() {
   // Collection Archive line → the Gallery wall
   // (first room: Animals).
   Future<void> openAnimals(WidgetTester tester) async {
-    await tester.tap(find.text('COLLECTION ARCHIVE'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
     expect(find.bySemanticsLabel(RegExp(r'^Puzzle 1, ')), findsOneWidget);
   }
@@ -541,8 +541,10 @@ void main() {
       // ALBUM-1: the return surface on Home is the
       // Collection Archive line, and it counts the
       // solve.
-      expect(find.text('COLLECTION ARCHIVE'), findsOneWidget);
-      expect(find.text('1 of 1 Prints Restored'), findsOneWidget);
+      expect(
+        find.text('Collection Archive · 1 of 1 Prints Restored'),
+        findsOneWidget,
+      );
     },
   );
 

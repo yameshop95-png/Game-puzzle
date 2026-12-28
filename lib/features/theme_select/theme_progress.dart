@@ -3,6 +3,7 @@ import '../../engine/progress/gate.dart';
 import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
+import '../puzzle_select/puzzle_progress.dart';
 
 /// One theme in the fixed catalog (contract S1-03,
 /// SA-UI-2).
@@ -315,7 +316,19 @@ class ContinueCardViewModel {
     this.masterpiece = false,
     this.focalX = 0,
     this.focalY = 0,
+    this.number = 0,
   });
+
+  /// The target record's number INSIDE its theme
+  /// and level (the Home panel's "No. N", Paul's
+  /// ruling of 27/12/2026 — counted within the
+  /// theme, never collection-wide), computed by
+  /// [computeContinueCard] through the one
+  /// position definition (RAMP-1 §2.3). Optional
+  /// with a 0 default (§0.5.9) so locked fixtures
+  /// keep compiling; 0 stands for "not computed"
+  /// and Home then prints the theme alone.
+  final int number;
 
   /// The Desk's plate line data (contract UI-5 §2.2):
   /// the target record's creator name and creation
@@ -441,6 +454,19 @@ ContinueCardViewModel? computeContinueCard({
     masterpiece: asset.masterpiece,
     focalX: asset.focalX,
     focalY: asset.focalY,
+    // The Home panel's "No. N": the record's
+    // position inside its theme and level, by
+    // the one position definition (RAMP-1 §2.3).
+    number:
+        positionInLevel(
+          [
+            for (final candidate in assets)
+              if (candidate.theme == asset.theme) candidate,
+          ],
+          asset.id,
+          asset.level,
+        ) ??
+        0,
   );
 }
 

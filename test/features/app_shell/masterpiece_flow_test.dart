@@ -118,7 +118,7 @@ void main() {
 
       // ALBUM-1 port: the road in is Home → the
       // Collection Archive line → the Gallery wall.
-      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
       expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
       // ALBUM-1 §3 E5: the wall tile carries NO

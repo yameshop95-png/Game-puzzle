@@ -355,12 +355,10 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
 /// Gallery wall → the painting's tile → mode
 /// select (ALBUM-1 port).
 Future<void> _openModeSelect(WidgetTester tester, String imageId) async {
-  // Home grew a painting card (Paul's rotation
-  // decision): the Archive line can sit below
-  // the fold now, so scroll it into view first.
-  await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+  // Home is one unscrolling screen (the Duet
+  // layout): the Archive line stands at its foot.
   await _pumpReal(tester);
-  await tester.tap(find.text('COLLECTION ARCHIVE'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
   await tester.tap(find.byKey(ValueKey('wall-tile-$imageId')));
   await _pumpReal(tester);
