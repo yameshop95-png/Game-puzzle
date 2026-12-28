@@ -443,6 +443,15 @@ class HomeScreen extends StatefulWidget {
   /// game on it would open at.
   final List<int> gridSizes;
 
+  /// Whether this mount plays the opening
+  /// theatre (item 4 of 8166379728): the shell
+  /// arms it for the FIRST Home of a session —
+  /// the one that stands when the splash ends —
+  /// and never again; a return from the wall or
+  /// a game builds Home unarmed. Unarmed, Home
+  /// stands exactly as it always has.
+  final bool playIntro;
+
   const HomeScreen({
     super.key,
     required this.continueProvider,
@@ -453,6 +462,7 @@ class HomeScreen extends StatefulWidget {
     this.onPaintingSelected,
     this.onRotationPaintingShown,
     this.gridSizes = const [3, 4, 6],
+    this.playIntro = false,
   });
 
   @override
@@ -590,6 +600,61 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// landed for the pause.
   static const double flightTravelShare = 940 / (940 + 300);
 
+  /// The opening theatre (item 4 of 8166379728):
+  /// one master clock of 4.35s. The dark holds
+  /// 0–0.65s; the light and the cell flips run
+  /// from 0.65s; the panel's parts fade in on
+  /// their marks (counted from 0.65s, as the
+  /// draft's CSS counts them); the fox bounces
+  /// at 3.40s. After the clock, the beams keep
+  /// swaying on their own slow clock and a lone
+  /// cell turns over now and then.
+  late final AnimationController _introController;
+  late final AnimationController _swayController;
+  late final AnimationController _idleClock;
+  late final AnimationController _idleFlip;
+  static const double introTotalSeconds = 4.35;
+
+  /// This mount was armed for the theatre (the
+  /// shell arms only a session's first Home) —
+  /// the beams and the idle flips live only
+  /// where the theatre played.
+  bool _introArmed = false;
+
+  /// The theatre is on stage right now: the
+  /// dark, the tiles and the staggered fades are
+  /// live, and a tap on the painting or the
+  /// button ends it instead of acting.
+  bool _introActive = false;
+
+  /// The surface size when the theatre started;
+  /// a different size (a turn of the phone) ends
+  /// it at once.
+  Size? _introSize;
+
+  /// The standing subject's grid, cached at
+  /// build for the idle flip's pick.
+  int? _lastGridSize;
+
+  /// The cell turning over in the idle hours, if
+  /// one is: (row, col) on the standing board.
+  (int, int)? _idleCell;
+  final math.Random _introRandom = math.Random();
+
+  /// The panel's fade marks (seconds on the
+  /// master clock — the draft's delays counted
+  /// from the dark's end at 0.65s, plus 0.65):
+  /// theme line, title, creator, piece count,
+  /// the button (and the Swap chip with it), the
+  /// Archive line; each fades over 0.52s.
+  static const double introFadeTheme = 2.55;
+  static const double introFadeTitle = 2.63;
+  static const double introFadeCreator = 2.72;
+  static const double introFadeCount = 2.80;
+  static const double introFadeButton = 2.88;
+  static const double introFadeArchive = 3.01;
+  static const double introFadeSpan = 0.52;
+
   @override
   void initState() {
     super.initState();
@@ -597,7 +662,31 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       vsync: this,
       duration: flightTravel + flightLandingPause,
     );
+    _introController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 4350),
+    )..addStatusListener(_introStatus);
+    _swayController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 23),
+    );
+    _idleClock = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5600),
+    )..addStatusListener(_idleClockStatus);
+    _idleFlip = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1700),
+    )..addStatusListener(_idleFlipStatus);
     _modelFuture = _load();
+    // The theatre starts when Home first stands
+    // (the shell arms it only behind the splash);
+    // Reduce Motion skips it whole.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.playIntro) return;
+      if (MediaQuery.disableAnimationsOf(context)) return;
+      _startIntro();
+    });
     // The rotation's memory names the painting
     // last SEEN (review round 3, item 5) — and a
     // painting is only seen when it STANDS. The
@@ -623,7 +712,157 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     _flightController.dispose();
+    _introController.dispose();
+    _swayController.dispose();
+    _idleClock.dispose();
+    _idleFlip.dispose();
     super.dispose();
+  }
+
+  /// Raises the curtain: the dark stands over
+  /// the board, every cell wood-side up, and the
+  /// master clock starts.
+  void _startIntro() {
+    if (_introArmed) return;
+    _introSize = MediaQuery.sizeOf(context);
+    setState(() {
+      _introArmed = true;
+      _introActive = true;
+    });
+    _introController.forward(from: 0);
+  }
+
+  /// Ends the theatre NOW (a tap on the painting
+  /// or the button, a turn of the phone): every
+  /// cell stands on its painting face and every
+  /// panel part stands whole — the clock jumps
+  /// to its end and the finish path runs as if
+  /// it had played through.
+  void _stopIntro() {
+    if (!_introActive) return;
+    _introController.value = 1.0;
+    _finishIntro();
+  }
+
+  void _introStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) _finishIntro();
+  }
+
+  /// The curtain call, once: the stage goes
+  /// quiet, the beams take up their sway, and
+  /// the idle flips are scheduled — the first
+  /// after a 5.6s rest.
+  void _finishIntro() {
+    if (!_introArmed || !_introActive) return;
+    setState(() => _introActive = false);
+    _swayController.repeat();
+    _idleClock.forward(from: 0);
+  }
+
+  /// The idle clock ran out: a lone cell turns
+  /// over (never the missing one — it has no
+  /// face to turn), then the clock is set again
+  /// at a random 7.6–10.8s.
+  void _idleClockStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    if (!mounted || !_introArmed || _introActive) return;
+    final grid = _lastGridSize;
+    if (grid == null || grid < 2) {
+      _idleClock.duration = const Duration(seconds: 5);
+      _idleClock.forward(from: 0);
+      return;
+    }
+    final missing = heroMissingPieceCell(grid);
+    (int, int) pick;
+    do {
+      pick = (_introRandom.nextInt(grid), _introRandom.nextInt(grid));
+    } while (pick == missing);
+    setState(() => _idleCell = pick);
+    _idleFlip.forward(from: 0);
+  }
+
+  void _idleFlipStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    if (!mounted) return;
+    setState(() => _idleCell = null);
+    if (!_introArmed) return;
+    _idleClock.duration = Duration(
+      milliseconds: 7600 + _introRandom.nextInt(3201),
+    );
+    _idleClock.forward(from: 0);
+  }
+
+  /// A panel part's opacity at this moment of
+  /// the theatre: nothing before its mark, a
+  /// 0.52s fade, whole after. Unarmed — or once
+  /// the clock stands at its end — everything
+  /// stands whole.
+  double _introOpacity(double mark) {
+    if (!_introArmed) return 1;
+    final s = _introController.value * introTotalSeconds;
+    return ((s - mark) / introFadeSpan).clamp(0.0, 1.0);
+  }
+
+  /// Stands [child] under the theatre's fade for
+  /// the part whose mark is [mark]; unarmed, the
+  /// child stands as it always has.
+  Widget _introFade(double mark, Widget child) {
+    if (!_introArmed) return child;
+    return AnimatedBuilder(
+      animation: _introController,
+      builder: (context, child) =>
+          Opacity(opacity: _introOpacity(mark), child: child),
+      child: child,
+    );
+  }
+
+  /// The fox on its card, with the theatre's
+  /// bounce: at 3.40s it hops once (0.62s) as the
+  /// panel settles. Unarmed, it just stands.
+  Widget _introFox(Widget child) {
+    if (!_introArmed) return child;
+    return AnimatedBuilder(
+      animation: _introController,
+      builder: (context, child) {
+        final s = _introController.value * introTotalSeconds;
+        var dy = 0.0;
+        if (s >= 3.40 && s <= 4.02) {
+          dy = -8 * math.sin(math.pi * (s - 3.40) / 0.62);
+        }
+        return Transform.translate(offset: Offset(0, dy), child: child);
+      },
+      child: child,
+    );
+  }
+
+  /// The Swap chip under the theatre: it stands
+  /// hidden until the button's mark, then fades
+  /// in with the button (the draft's rule — the
+  /// chip is part of the panel's entrance, not
+  /// the board's). Unarmed, it stands as always.
+  Widget _introSwapChip(Widget child) {
+    if (!_introArmed) return child;
+    return AnimatedBuilder(
+      animation: _introController,
+      builder: (context, child) {
+        final o = _introOpacity(introFadeButton);
+        if (o <= 0) return const SizedBox.shrink();
+        return Opacity(opacity: o, child: child);
+      },
+      child: child,
+    );
+  }
+
+  /// A tap's true destination while the theatre
+  /// runs: the tap ends the theatre and goes no
+  /// further; with the stage quiet, the tap acts
+  /// as it always has.
+  void _actOrStop(_HeroSubject subject) {
+    if (_introActive) {
+      _stopIntro();
+      return;
+    }
+    subject.onAct();
   }
 
   /// Enters the subject's game through the fox
@@ -739,6 +978,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           builder: (context, snapshot) {
             final model = snapshot.data;
             final subject = model == null ? null : _subject(model);
+            _lastGridSize = subject?.gridSize;
+            // A turn of the phone ends the theatre
+            // at once (item 4): the size it started
+            // on is the only size it plays on.
+            if (_introActive &&
+                _introSize != null &&
+                MediaQuery.sizeOf(context) != _introSize) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _stopIntro();
+              });
+            }
             return LayoutBuilder(
               builder: (context, constraints) {
                 // Compact spacing is the short-
@@ -1019,36 +1269,45 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 Positioned(
                   right: 20,
                   bottom: 20,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: constraints.maxWidth - 40,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Material(
-                        color: tokens.snackbarSurface,
-                        borderRadius: BorderRadius.circular(18),
-                        child: InkWell(
+                  child: _introSwapChip(
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth - 40,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Material(
+                          color: tokens.snackbarSurface,
                           borderRadius: BorderRadius.circular(18),
-                          onTap: () => _swap(data),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.swap_horiz,
-                                  size: 16,
-                                  color: tokens.onSnackbar,
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'Swap painting',
-                                  softWrap: false,
-                                  style: Theme.of(context).textTheme.labelLarge
-                                      ?.copyWith(color: tokens.onSnackbar),
-                                ),
-                              ],
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => _swap(data),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                12,
+                                14,
+                                14,
+                                14,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.swap_horiz,
+                                    size: 16,
+                                    color: tokens.onSnackbar,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Swap painting',
+                                    softWrap: false,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(color: tokens.onSnackbar),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -1105,15 +1364,311 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
         ),
+        if (_introArmed) _introOverlay(context, subject),
         Semantics(
           container: true,
           button: true,
           label: label,
-          onTap: subject.onAct,
-          child: ExcludeSemantics(child: InkWell(onTap: subject.onAct)),
+          onTap: () => _actOrStop(subject),
+          child: ExcludeSemantics(
+            child: InkWell(onTap: () => _actOrStop(subject)),
+          ),
         ),
         if (_flight != null && _flight!.key == subject.flightKey)
           _flightOverlay(context, subject),
+      ],
+    );
+  }
+
+  /// The opening theatre over the board (item 4
+  /// of 8166379728), following the draft's
+  /// prototype: while it runs, the dark stands
+  /// over the painting (0–0.65s at 0.9), then
+  /// dissolves in a flicker (to 1.8s) as the two
+  /// light beams swing in from ±68° to ±25° and
+  /// every cell turns from its wood face to the
+  /// painting — each on its own delay out from
+  /// the board's heart, lifting as it turns. The
+  /// missing cell never turns: it stands solid
+  /// black while the theatre runs. Afterward the
+  /// beams sway on, the light pool stays, and a
+  /// lone cell turns over now and then.
+  Widget _introOverlay(BuildContext context, _HeroSubject subject) {
+    final tokens = PaperFoxTokens.of(context);
+    final palette = VintagePalette.of(isDark: tokens.isDark);
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        _introController,
+        _swayController,
+        _idleFlip,
+      ]),
+      builder: (context, _) {
+        final s = _introController.value * introTotalSeconds;
+        return Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.none,
+          children: [
+            // The light pool and the beams stand
+            // from the theatre into the sway that
+            // follows it.
+            Positioned.fill(
+              child: CustomPaint(
+                key: const ValueKey('intro-beams'),
+                painter: _BeamsPainter(
+                  angleLeft: _beamAngle(s, left: true),
+                  angleRight: _beamAngle(s, left: false),
+                  pool: _poolOpacity(s),
+                  tint: tokens.isDark
+                      ? const Color(0xFFFFE9B8)
+                      : const Color(0xFFFFF3D0),
+                ),
+              ),
+            ),
+            if (_introActive) ...[
+              // The flickering dark.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('intro-dark'),
+                    color: const Color(
+                      0xFF0A0603,
+                    ).withValues(alpha: _darkOpacity(s)),
+                  ),
+                ),
+              ),
+              // The turning cells.
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var r = 0; r < subject.gridSize; r++)
+                        for (var c = 0; c < subject.gridSize; c++)
+                          _introCell(
+                            context,
+                            subject,
+                            r,
+                            c,
+                            Size(constraints.maxWidth, constraints.maxHeight),
+                            s,
+                            palette,
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (!_introActive && _idleCell != null)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _idleCellTile(
+                    context,
+                    subject,
+                    Size(constraints.maxWidth, constraints.maxHeight),
+                    palette,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The dark's opacity: 0.9 held through the
+  /// first 0.65s, then the flicker down — 0.5,
+  /// 0.84, 0.42, 0.6, gone — stepped, as the
+  /// draft's keyframes step it, across 1.15s.
+  double _darkOpacity(double s) {
+    if (s < 0.65) return 0.9;
+    final u = (s - 0.65) / 1.15;
+    if (u >= 1) return 0;
+    const steps = [0.9, 0.5, 0.84, 0.42, 0.6, 0.0];
+    return steps[(u * 5).floor().clamp(0, 4)];
+  }
+
+  /// The light pool's strength: it rises over a
+  /// second from 0.15s and stays, lit, after.
+  double _poolOpacity(double s) {
+    if (!_introActive && _introController.value >= 1) return 1;
+    if (s < 0.15) return 0;
+    return ((s - 0.15) / 1.0).clamp(0.0, 1.0);
+  }
+
+  /// A beam's angle in degrees. On stage it
+  /// swings in from ±68° to ±25° over 1.15s (the
+  /// left beam 0.06s after the dark lifts, the
+  /// right 0.2s); afterward it sways — the left
+  /// between −25° and −19.5° over 9s, the right
+  /// between 25° and 20° over 11.5s.
+  double _beamAngle(double s, {required bool left}) {
+    if (_introActive || _introController.value < 1) {
+      final start = left ? 0.71 : 0.85;
+      final p = ((s - start) / 1.15).clamp(0.0, 1.0);
+      final from = left ? -68.0 : 68.0;
+      final to = left ? -25.0 : 25.0;
+      return from + (to - from) * p;
+    }
+    final t = _swayController.value * 23;
+    return left
+        ? -22.25 + 2.75 * math.sin(2 * math.pi * t / 9)
+        : 22.5 + 2.5 * math.sin(2 * math.pi * t / 11.5);
+  }
+
+  /// One cell of the theatre: the missing cell
+  /// stands solid black and never turns; every
+  /// other cell stands wood-side up until its
+  /// turn comes — its delay counted from the
+  /// dark's end: 430ms + 210ms per step of
+  /// distance from the board's heart at
+  /// ((N−1)/2, N×0.42 − 0.5) + a fixed jitter —
+  /// then turns over 0.78s, alternating cells
+  /// turning opposite ways, lifting to 1.26x at
+  /// the turn's middle under a shadow.
+  Widget _introCell(
+    BuildContext context,
+    _HeroSubject subject,
+    int row,
+    int col,
+    Size board,
+    double s,
+    VintagePalette palette,
+  ) {
+    final n = subject.gridSize;
+    final cell = Size(board.width / n, board.height / n);
+    final left = col * cell.width;
+    final top = row * cell.height;
+    if ((row, col) == heroMissingPieceCell(n)) {
+      return Positioned(
+        left: left,
+        top: top,
+        width: cell.width,
+        height: cell.height,
+        child: const IgnorePointer(
+          child: ColoredBox(
+            key: ValueKey('intro-hole'),
+            color: Color(0xFF0A0603),
+          ),
+        ),
+      );
+    }
+    final fx = (n - 1) / 2;
+    final fy = n * 0.42 - 0.5;
+    final dist = math.sqrt((col - fx) * (col - fx) + (row - fy) * (row - fy));
+    final jitter = ((col * 7 + row * 13) % 5) * 0.013;
+    final start = 0.65 + 0.43 + 0.21 * dist + jitter;
+    final p = ((s - start) / 0.78).clamp(0.0, 1.0);
+    if (p >= 1) return const SizedBox.shrink();
+    final dir = (row + col).isEven ? 1.0 : -1.0;
+    final lift = 1 + 0.26 * math.sin(math.pi * p);
+    final turning = p < 0.5;
+    final angle = turning
+        ? dir * (p / 0.5) * math.pi / 2
+        : -dir * (1 - (p - 0.5) / 0.5) * math.pi / 2;
+    return Positioned(
+      left: left,
+      top: top,
+      width: cell.width,
+      height: cell.height,
+      child: IgnorePointer(
+        child: Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.001)
+            ..rotateY(angle)
+            ..scaleByDouble(lift, lift, 1, 1),
+          child: Container(
+            decoration: BoxDecoration(
+              boxShadow: p > 0 && p < 1
+                  ? [
+                      BoxShadow(
+                        color: const Color(
+                          0xFF000000,
+                        ).withValues(alpha: 0.35 * math.sin(math.pi * p)),
+                        blurRadius: 12 * math.sin(math.pi * p),
+                        offset: const Offset(0, 4),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: turning || p == 0
+                ? Container(
+                    key: ValueKey('intro-cell-wood-$row-$col'),
+                    color: palette.wood,
+                  )
+                : _cellFace(context, subject, row, col, board),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The idle hours' lone turning cell (after
+  /// the theatre): it turns over 1.7s — painting
+  /// face, wood face through the middle of the
+  /// turn (p in [0.321, 0.681]), painting again.
+  Widget _idleCellTile(
+    BuildContext context,
+    _HeroSubject subject,
+    Size board,
+    VintagePalette palette,
+  ) {
+    final (row, col) = _idleCell!;
+    final n = subject.gridSize;
+    final cell = Size(board.width / n, board.height / n);
+    final p = _idleFlip.value;
+    final wood = p >= 0.321 && p <= 0.681;
+    final angle = math.pi * p;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: col * cell.width,
+          top: row * cell.height,
+          width: cell.width,
+          height: cell.height,
+          child: IgnorePointer(
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.001)
+                ..rotateY(angle),
+              child: wood
+                  ? Container(
+                      key: const ValueKey('intro-cell-wood-idle'),
+                      color: palette.wood,
+                    )
+                  : _cellFace(context, subject, row, col, board),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A cell's painting face: the board's own
+  /// picture sliced to the cell, the way the
+  /// flying piece's face is sliced.
+  Widget _cellFace(
+    BuildContext context,
+    _HeroSubject subject,
+    int row,
+    int col,
+    Size board,
+  ) {
+    final n = subject.gridSize;
+    final cell = Size(board.width / n, board.height / n);
+    return Stack(
+      key: ValueKey('intro-cell-face-$row-$col'),
+      clipBehavior: Clip.hardEdge,
+      children: [
+        Positioned(
+          left: -col * cell.width,
+          top: -row * cell.height,
+          width: board.width,
+          height: board.height,
+          child: _boardImage(context, subject),
+        ),
       ],
     );
   }
@@ -1401,23 +1956,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 InkWell(
-                  onTap: subject.onAct,
+                  onTap: () => _actOrStop(subject),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // One line at every text scale:
                       // the line scales down to fit
                       // (the wordmark's WID-FS rule)
-                      // rather than wrapping.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          themeLine,
-                          softWrap: false,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: tokens.onSurfaceVariant,
-                            letterSpacing: 1.6,
+                      // rather than wrapping. Under
+                      // the opening theatre the
+                      // panel's parts fade in on
+                      // their marks (item 4).
+                      _introFade(
+                        introFadeTheme,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            themeLine,
+                            softWrap: false,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: tokens.onSurfaceVariant,
+                              letterSpacing: 1.6,
+                            ),
                           ),
                         ),
                       ),
@@ -1428,12 +1989,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       // steps down to 17 as seen
                       // before the panel grows —
                       // never an ellipsis.
-                      _FittingTitle(
-                        text: subject.title,
-                        style: theme.textTheme.titleLarge!.copyWith(
-                          color: tokens.ink,
+                      _introFade(
+                        introFadeTitle,
+                        _FittingTitle(
+                          text: subject.title,
+                          style: theme.textTheme.titleLarge!.copyWith(
+                            color: tokens.ink,
+                          ),
+                          maxLines: 2,
                         ),
-                        maxLines: 2,
                       ),
                       if (subject.creatorLine.isNotEmpty) ...[
                         const SizedBox(height: 2),
@@ -1448,14 +2012,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         // tall and overflowed the
                         // screen — the WID-FS fit
                         // rule instead).
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            subject.creatorLine,
-                            softWrap: false,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: tokens.onSurfaceVariant,
+                        _introFade(
+                          introFadeCreator,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              subject.creatorLine,
+                              softWrap: false,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: tokens.onSurfaceVariant,
+                              ),
                             ),
                           ),
                         ),
@@ -1482,32 +2049,39 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 // rotation's number unknowable, and
                 // Home prints no number rather than
                 // a guessed 0 (verdict 8151160070).
-                if (subject.showProgress) ...[
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${subject.placedCount} of '
-                      '${subject.totalPieces} pieces',
-                      softWrap: false,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: tokens.onSurfaceVariant,
-                      ),
+                if (subject.showProgress)
+                  _introFade(
+                    introFadeCount,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            '${subject.placedCount} of '
+                            '${subject.totalPieces} pieces',
+                            softWrap: false,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        LinearProgressIndicator(
+                          value: subject.totalPieces == 0
+                              ? 0
+                              : subject.placedCount / subject.totalPieces,
+                          minHeight: 5,
+                          backgroundColor: tokens.progressTrack,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            tokens.progressFill,
+                          ),
+                        ),
+                        SizedBox(height: compact ? 4 : 12),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: subject.totalPieces == 0
-                        ? 0
-                        : subject.placedCount / subject.totalPieces,
-                    minHeight: 5,
-                    backgroundColor: tokens.progressTrack,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      tokens.progressFill,
-                    ),
-                  ),
-                  SizedBox(height: compact ? 4 : 12),
-                ],
                 // The action button spans the info
                 // column (capped at 300dp) — the
                 // Duet draft's wide dark button.
@@ -1516,14 +2090,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 // 320dp, 200% text, "Continue"
                 // alone wants ~275dp of the ~168dp
                 // column and overflowed it.
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    child: SizedBox(
-                      height: 52,
-                      width: double.infinity,
-                      child: _actionButton(context, subject),
+                _introFade(
+                  introFadeButton,
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 300),
+                      child: SizedBox(
+                        height: 52,
+                        width: double.infinity,
+                        child: _actionButton(context, subject),
+                      ),
                     ),
                   ),
                 ),
@@ -1531,14 +2108,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
           const SizedBox(width: 12),
-          ExcludeSemantics(
-            child: ClipOval(
-              key: _foxKey,
-              child: Image.asset(
-                'assets/splash/card_fox.png',
-                width: 100,
-                height: 100,
-                fit: BoxFit.cover,
+          _introFox(
+            ExcludeSemantics(
+              child: ClipOval(
+                key: _foxKey,
+                child: Image.asset(
+                  'assets/splash/card_fox.png',
+                  width: 100,
+                  height: 100,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ),
@@ -1563,7 +2142,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         foregroundColor: tokens.onSnackbar,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
       ),
-      onPressed: subject.onAct,
+      onPressed: () => _actOrStop(subject),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(
@@ -1657,19 +2236,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
-                onTap: subject.onAct,
+                onTap: () => _actOrStop(subject),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        themeLine,
-                        softWrap: false,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: tokens.onSurfaceVariant,
-                          letterSpacing: 1.6,
+                    _introFade(
+                      introFadeTheme,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          themeLine,
+                          softWrap: false,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tokens.onSurfaceVariant,
+                            letterSpacing: 1.6,
+                          ),
                         ),
                       ),
                     ),
@@ -1683,24 +2265,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     // down only to 17 as seen, inside
                     // the height budget measured
                     // above.
-                    _FittingTitle(
-                      text: subject.title,
-                      style: theme.textTheme.titleLarge!.copyWith(
-                        color: tokens.ink,
+                    _introFade(
+                      introFadeTitle,
+                      _FittingTitle(
+                        text: subject.title,
+                        style: theme.textTheme.titleLarge!.copyWith(
+                          color: tokens.ink,
+                        ),
+                        maxLines: null,
+                        maxHeight: titleBudget,
                       ),
-                      maxLines: null,
-                      maxHeight: titleBudget,
                     ),
                     if (subject.creatorLine.isNotEmpty) ...[
                       const SizedBox(height: 2),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          subject.creatorLine,
-                          softWrap: false,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: tokens.onSurfaceVariant,
+                      _introFade(
+                        introFadeCreator,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            subject.creatorLine,
+                            softWrap: false,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.onSurfaceVariant,
+                            ),
                           ),
                         ),
                       ),
@@ -1709,49 +2297,61 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 8),
-              if (subject.showProgress) ...[
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${subject.placedCount} of '
-                    '${subject.totalPieces} pieces',
-                    softWrap: false,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: tokens.onSurfaceVariant,
-                    ),
+              if (subject.showProgress)
+                _introFade(
+                  introFadeCount,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${subject.placedCount} of '
+                          '${subject.totalPieces} pieces',
+                          softWrap: false,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: tokens.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      LinearProgressIndicator(
+                        value: subject.totalPieces == 0
+                            ? 0
+                            : subject.placedCount / subject.totalPieces,
+                        minHeight: 5,
+                        backgroundColor: tokens.progressTrack,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          tokens.progressFill,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 5),
-                LinearProgressIndicator(
-                  value: subject.totalPieces == 0
-                      ? 0
-                      : subject.placedCount / subject.totalPieces,
-                  minHeight: 5,
-                  backgroundColor: tokens.progressTrack,
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                    tokens.progressFill,
-                  ),
-                ),
-                const SizedBox(height: 10),
-              ],
               Row(
                 children: [
                   Expanded(
-                    child: SizedBox(
-                      height: 52,
-                      child: _actionButton(context, subject),
+                    child: _introFade(
+                      introFadeButton,
+                      SizedBox(
+                        height: 52,
+                        child: _actionButton(context, subject),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
-                  ExcludeSemantics(
-                    child: ClipOval(
-                      key: _foxKey,
-                      child: Image.asset(
-                        'assets/splash/card_fox.png',
-                        width: 56,
-                        height: 56,
-                        fit: BoxFit.cover,
+                  _introFox(
+                    ExcludeSemantics(
+                      child: ClipOval(
+                        key: _foxKey,
+                        child: Image.asset(
+                          'assets/splash/card_fox.png',
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ),
                   ),
@@ -1782,45 +2382,136 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ? 'Collection Archive'
         : 'Collection Archive, ${data.restoredCount} of '
               '${data.totalCount} Prints Restored';
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: widget.onOpenWall,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: tokens.edge)),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            20,
-            compact ? 9 : 14,
-            20,
-            compact ? 9 : 14,
-          ),
-          child: Row(
-            children: [
-              // The Duet line is ONE line: it
-              // scales down to fit (the wordmark's
-              // WID-FS rule) instead of wrapping
-              // into a tall block at 200% text.
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    text,
-                    softWrap: false,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: tokens.ink,
+    return _introFade(
+      introFadeArchive,
+      Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: widget.onOpenWall,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: tokens.edge)),
+            ),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              compact ? 9 : 14,
+              20,
+              compact ? 9 : 14,
+            ),
+            child: Row(
+              children: [
+                // The Duet line is ONE line: it
+                // scales down to fit (the wordmark's
+                // WID-FS rule) instead of wrapping
+                // into a tall block at 200% text.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      text,
+                      softWrap: false,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: tokens.ink,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Icon(Icons.expand_less, color: tokens.onSurfaceVariant),
-            ],
+                Icon(Icons.expand_less, color: tokens.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The theatre's light (item 4 of 8166379728):
+/// a warm pool over the painting with a light
+/// vignette at its edges, and two beams falling
+/// from the frame's top edge — anchored at 18%
+/// and 82% of the width, each a soft cone
+/// rotated by its angle around its anchor. The
+/// state computes the angles and the pool's
+/// strength per frame (the swing-in, then the
+/// sway); this painter only draws them.
+class _BeamsPainter extends CustomPainter {
+  const _BeamsPainter({
+    required this.angleLeft,
+    required this.angleRight,
+    required this.pool,
+    required this.tint,
+  });
+
+  final double angleLeft;
+  final double angleRight;
+  final double pool;
+  final Color tint;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (pool <= 0) return;
+    final centre = Offset(size.width / 2, size.height * 0.34);
+    // The pool: a warm radial glow.
+    final poolPaint = Paint()
+      ..shader =
+          RadialGradient(
+            colors: [
+              tint.withValues(alpha: 0.30 * pool),
+              tint.withValues(alpha: 0),
+            ],
+          ).createShader(
+            Rect.fromCircle(center: centre, radius: size.width * 0.75),
+          );
+    canvas.drawRect(Offset.zero & size, poolPaint);
+    // The vignette: the edges darken lightly.
+    final vignettePaint = Paint()
+      ..shader =
+          RadialGradient(
+            colors: [
+              const Color(0xFF000000).withValues(alpha: 0),
+              const Color(0xFF000000).withValues(alpha: 0.16 * pool),
+            ],
+            stops: const [0.62, 1.0],
+          ).createShader(
+            Rect.fromCircle(center: centre, radius: size.width * 0.85),
+          );
+    canvas.drawRect(Offset.zero & size, vignettePaint);
+    // The beams.
+    _beam(canvas, size, Offset(size.width * 0.18, 0), angleLeft);
+    _beam(canvas, size, Offset(size.width * 0.82, 0), angleRight);
+  }
+
+  void _beam(Canvas canvas, Size size, Offset anchor, double degrees) {
+    canvas.save();
+    canvas.translate(anchor.dx, anchor.dy);
+    canvas.rotate(degrees * math.pi / 180);
+    final length = size.height * 1.25;
+    final halfSpread = size.width * 0.17;
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(-halfSpread, length)
+      ..lineTo(halfSpread, length)
+      ..close();
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          tint.withValues(alpha: 0.34 * pool),
+          tint.withValues(alpha: 0),
+        ],
+      ).createShader(Rect.fromLTWH(-halfSpread, 0, halfSpread * 2, length));
+    canvas.drawPath(path, paint);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BeamsPainter oldDelegate) =>
+      oldDelegate.angleLeft != angleLeft ||
+      oldDelegate.angleRight != angleRight ||
+      oldDelegate.pool != pool ||
+      oldDelegate.tint != tint;
 }

@@ -610,6 +610,14 @@ class _MyAppState extends State<MyApp> {
   /// theme before the reload below.
   bool _showingWall = false;
 
+  /// The opening theatre's one arming (item 4 of
+  /// 8166379728): the first Home that stands
+  /// behind the splash plays it; every later
+  /// Home of the session — each return from the
+  /// wall or a game rebuilds Home by key — stands
+  /// unarmed.
+  bool _homeIntroConsumed = false;
+
   /// The room the wall stands in. On a cold start
   /// it is only a placeholder — entering the wall
   /// from Home resolves the real first room by
@@ -724,8 +732,7 @@ class _MyAppState extends State<MyApp> {
         themeId = card.themeId;
       } else {
         final last = await _dao.getSetting(_lastWallThemeSettingKey);
-        if (last != null &&
-            themeCatalog.any((info) => info.id == last)) {
+        if (last != null && themeCatalog.any((info) => info.id == last)) {
           themeId = last;
         }
       }
@@ -900,8 +907,19 @@ class _MyAppState extends State<MyApp> {
                   entitlementId: _storeConfig.basePackEntitlementId,
                   freeCount: _gameConfig.freePuzzlesPerTheme,
                 );
+            // The theatre arms only for the first
+            // Home behind the splash (item 4 of
+            // 8166379728); the arming is spent as
+            // soon as that Home has stood a frame.
+            final armIntro = widget.showSplash && !_homeIntroConsumed;
+            if (armIntro) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _homeIntroConsumed = true;
+              });
+            }
             return HomeScreen(
               key: ValueKey('home-$_rootVersion'),
+              playIntro: armIntro,
               // UI-4 (§2.1): the Continue card's data
               // source, built from the same inputs as
               // ever (a test override wins, by the
@@ -912,8 +930,7 @@ class _MyAppState extends State<MyApp> {
               // Home reports the painting it stands
               // on — Swaps included — to the asset
               // provider's rotation memory.
-              onRotationPaintingShown:
-                  homeProvider is AssetHomeProgressProvider
+              onRotationPaintingShown: homeProvider is AssetHomeProgressProvider
                   ? homeProvider.noteRotationPaintingShown
                   : null,
               // MENU-1 (§2.2, as errata'd for Home by
