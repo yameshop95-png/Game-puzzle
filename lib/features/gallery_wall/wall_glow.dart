@@ -74,6 +74,12 @@ class WallGlowController extends ChangeNotifier {
 
   WallGlowPhase get phase => _phase;
 
+  /// Whether this controller runs under Reduce
+  /// Motion (the tiles read it to stand still
+  /// instead of tweening — review round 3,
+  /// item 4).
+  bool get reduceMotion => _reduceMotion;
+
   /// The tile index currently lit or lighting, or
   /// null between picks.
   int? get currentIndex => _currentIndex;
@@ -112,7 +118,13 @@ class WallGlowController extends ChangeNotifier {
       return;
     }
     if (_reduceMotion) {
-      _pick();
+      // One pick, lit and still — and the SAME
+      // pick on every return: under Reduce Motion
+      // the turn never changes (contract §2.2,
+      // "không chuyển, không đổi lượt"), so a
+      // resume after a pause must not re-pick
+      // (review round 3, item 4).
+      if (_currentIndex == null) _pick();
       _setPhase(WallGlowPhase.settled);
       return;
     }

@@ -199,6 +199,15 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   late String _themeId;
   final Map<String, double> _aspects = {};
   final Set<String> _aspectPending = {};
+
+  /// The aspect streams still in flight and their
+  /// listeners, so dispose can take every listener
+  /// back off its stream: a listener left on a
+  /// stream after the wall is gone keeps the
+  /// stream (and this State's closure) alive
+  /// (review round 3, item 4).
+  final Map<String, ImageStream> _aspectStreams = {};
+  final Map<String, ImageStreamListener> _aspectListeners = {};
   WallGlowController? _glow;
   String? _glowThemeId;
 
@@ -240,10 +249,20 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
 
   @override
   void dispose() {
+    for (final entry in _aspectListeners.entries) {
+      _aspectStreams[entry.key]?.removeListener(entry.value);
+    }
+    _aspectListeners.clear();
+    _aspectStreams.clear();
     galleryWallRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     _glow?.dispose();
     super.dispose();
+  }
+
+  void _forgetAspectListener(String id) {
+    _aspectStreams.remove(id);
+    _aspectListeners.remove(id);
   }
 
   /// A route pushed over the wall (Menu, Store,
@@ -326,6 +345,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
       listener = ImageStreamListener(
         (info, _) {
           stream.removeListener(listener);
+          _forgetAspectListener(id);
           _aspectPending.remove(id);
           final width = info.image.width.toDouble();
           final height = info.image.height.toDouble();
@@ -368,9 +388,12 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
         },
         onError: (_, _) {
           stream.removeListener(listener);
+          _forgetAspectListener(id);
           _aspectPending.remove(id);
         },
       );
+      _aspectStreams[id] = stream;
+      _aspectListeners[id] = listener;
       stream.addListener(listener);
     }
   }
@@ -464,22 +487,24 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
           _reportStandingTheme(theme.info.id);
           _resolveAspects(theme);
           final glow = _glowFor(context, theme);
-          return Scaffold(
-            body: SafeArea(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(context, data),
-                  _themeHeading(context, data, theme),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: _wallArea(context, theme, glow),
+          return _CappedTextScale(
+            child: Scaffold(
+              body: SafeArea(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _header(context, data),
+                    _themeHeading(context, data, theme),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        child: _wallArea(context, theme, glow),
+                      ),
                     ),
-                  ),
-                  if (theme.hasLocked) _lockBanner(context),
-                  _themeBar(context, data),
-                ],
+                    if (theme.hasLocked) _lockBanner(context),
+                    _themeBar(context, data),
+                  ],
+                ),
               ),
             ),
           );
@@ -487,6 +512,23 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
       ),
     );
   }
+
+  /// The wall's text stops growing at this
+  /// factor, however large the system text is:
+  /// the wall is one fixed composition — header,
+  /// heading, 25 paintings, banner, theme bar —
+  /// that must stand whole on one screen at every
+  /// §4 surface (contract ALB-T1-19). At the
+  /// system's 200% the chrome's text alone ate
+  /// the whole height of the low landscape
+  /// surfaces (740x360 measured: the grid was
+  /// left 0dp and NO tile stood — review round 3,
+  /// item 9). The cap is the game's own settled
+  /// number for text that must not outgrow its
+  /// frame: the vintage screen's buttons and
+  /// painting name stop at 1.35 (PR #205, Paul's
+  /// §0, point H2).
+  static const double wallTextScaleCap = 1.35;
 
   Widget _header(BuildContext context, GalleryWallData data) {
     final tokens = PaperFoxTokens.of(context);
@@ -689,6 +731,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                       ),
                       card: theme.cards[tile.index],
                       lit: glow.litFor(tile.index),
+                      reduceMotion: glow.reduceMotion,
                       discVisible:
                           glow.discVisibleFor(tile.index) &&
                           theme.cards[tile.index].locked,
@@ -872,12 +915,19 @@ class _WallTile extends StatelessWidget {
   final bool discVisible;
   final VoidCallback onTap;
 
+  /// Under Reduce Motion the dim lifts at once,
+  /// with no tween (contract §2.2; review round
+  /// 3, item 4 — the tile used to run the 1.8s
+  /// fade-in even with the controller settled).
+  final bool reduceMotion;
+
   const _WallTile({
     super.key,
     required this.card,
     required this.lit,
     required this.discVisible,
     required this.onTap,
+    this.reduceMotion = false,
   });
 
   bool get _masterpiece => card.asset.masterpiece;
@@ -1036,7 +1086,9 @@ class _WallTile extends StatelessWidget {
         if (layers.isNotEmpty)
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: lit ? 1 : 0),
-            duration: lit
+            duration: reduceMotion
+                ? Duration.zero
+                : lit
                 ? WallGlowController.fadeIn
                 : WallGlowController.fadeOut,
             curve: Curves.linear,
@@ -1129,6 +1181,35 @@ class _WallTile extends StatelessWidget {
           color: tokens.tertiaryFox,
         ),
       ),
+    );
+  }
+}
+
+/// Re-provides the MediaQuery with the wall's
+/// text scale capped (see
+/// [_GalleryWallScreenState.wallTextScaleCap]):
+/// above the cap the wall's chrome renders at
+/// the cap, so the composition — and its grid —
+/// survives the system's largest text.
+class _CappedTextScale extends StatelessWidget {
+  const _CappedTextScale({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.textScaler.scale(1) <=
+        _GalleryWallScreenState.wallTextScaleCap) {
+      return child;
+    }
+    return MediaQuery(
+      data: media.copyWith(
+        textScaler: const TextScaler.linear(
+          _GalleryWallScreenState.wallTextScaleCap,
+        ),
+      ),
+      child: child,
     );
   }
 }

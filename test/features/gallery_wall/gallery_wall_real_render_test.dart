@@ -1,17 +1,39 @@
 // Real-render evidence for the gallery wall
 // (API Opus review round 2, verdict 8132397490
-// item 26): the round-1/2 goldens were three
-// 390x844 dark shots over a bundle whose thumbs
-// did not exist, all at aspect 1.0. This file
-// renders the wall from the REAL manifest and
-// the REAL thumbs (rootBundle, exactly as
-// production loads them) on every contract §4
-// surface, in light AND dark, and writes the
-// PNGs to the round-3 evidence folder outside
-// the repo. It also measures — from the live
-// widget tree — the smallest tile short side per
-// theme and surface: the touch-area table Paul
-// settles the floor from at step 1b.
+// item 26; rebuilt at round 3's verdict
+// 8134166383, items 9, 13, 14, 17): the round-1/2
+// goldens were three 390x844 dark shots over a
+// bundle whose thumbs did not exist, all at
+// aspect 1.0. This file renders the wall from
+// the REAL manifest and the REAL thumbs
+// (rootBundle, exactly as production loads them)
+// on every contract §4 surface, and writes the
+// PNGs to the evidence folder named by the
+// ALBUM1_EVIDENCE_DIR environment variable —
+// with no variable set it writes NOTHING and
+// only asserts, so the suite runs on any machine
+// (round 3, item 13: the folder used to be a
+// hard-coded path on the build machine).
+//
+// Two trust rules (round 3, item 14): the theme
+// is passed INTO the app under test (MyApp takes
+// initialThemeMode — wrapping it in a dark
+// MaterialApp left Home's own theme light, so
+// the round-3 "dark" Home shots were light), and
+// no capture is taken until every Image on
+// screen has actually DECODED (the round-3 wall
+// shots were taken when the tile aspects had
+// landed but the thumbs had not painted yet).
+//
+// The touch-area table this file writes covers
+// every theme on every §4 surface WITH the lock
+// banner standing, at 100% and at 200% text
+// (round 3, item 17). The numbers are measured
+// on the full test surface: system areas (the
+// status bar, the navigation bar, a notch) are
+// NOT subtracted — a real phone leaves the wall
+// less room than these rows, by exactly those
+// areas. The CSV says so on its first line.
 //
 // These cases carry no ALB-T1 IDs: they are
 // evidence, not contract declarations (the ALB
@@ -49,7 +71,13 @@ const _surfaces = <Size>[
   Size(1280, 800),
 ];
 
-const _evidenceDir = '/home/hatch/workspace/puzze-game/album1-r3-evidence';
+const _themes = ['animals', 'landscapes', 'space', 'maps', 'landmarks'];
+
+/// Where the PNG/CSV evidence goes — or nowhere
+/// (round 3, item 13).
+final String _evidenceDir = Platform.environment['ALBUM1_EVIDENCE_DIR'] ?? '';
+
+bool get _writing => _evidenceDir.isNotEmpty;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -79,7 +107,9 @@ void main() {
   }
 
   setUpAll(() async {
-    await Directory(_evidenceDir).create(recursive: true);
+    if (_writing) {
+      await Directory(_evidenceDir).create(recursive: true);
+    }
     manifest = await AssetLoader().load();
     realAspects = {};
     for (final asset in manifest) {
@@ -88,8 +118,14 @@ void main() {
   });
 
   tearDownAll(() {
+    if (!_writing) return;
     File('$_evidenceDir/touch-area-table.csv').writeAsStringSync(
-      'theme,surface,mode,grid_w,grid_h,min_short_side_dp\n'
+      '# Touch-area table, ALBUM-1 gallery wall. Measured on the '
+      'FULL test surface: system areas (status bar, navigation '
+      'bar, notch) are NOT subtracted — a real phone leaves the '
+      'wall less room, by exactly those areas.\n'
+      'theme,surface,mode,text_scale,banner,grid_w,grid_h,'
+      'min_short_side_dp\n'
       '${tableRows.join('\n')}\n',
     );
   });
@@ -112,11 +148,41 @@ void main() {
     );
   }
 
+  /// Waits until every Image standing on screen
+  /// has decoded (round 3, item 14): each Image's
+  /// own provider is precached — the future
+  /// completes only when the decode lands in the
+  /// shared image cache the widgets paint from —
+  /// then one more frame paints them.
+  Future<void> waitForPaintedImages(WidgetTester tester) async {
+    final providers = <ImageProvider>{};
+    for (final element in find.byType(Image).evaluate()) {
+      providers.add((element.widget as Image).image);
+    }
+    if (providers.isEmpty) return;
+    final context = tester.element(
+      find.byKey(const ValueKey('render-capture')),
+    );
+    await tester.runAsync(() async {
+      for (final provider in providers) {
+        try {
+          await precacheImage(provider, context);
+        } catch (_) {
+          // A provider that cannot decode paints
+          // its error box; the case's own asserts
+          // (aspects, tiles) judge that.
+        }
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 40));
+  }
+
   Future<void> pumpAt(
     WidgetTester tester,
     Widget home,
     Size surface, {
     required bool dark,
+    double textScale = 1,
     bool Function()? ready,
   }) async {
     await tester.pumpWidget(const SizedBox());
@@ -128,9 +194,15 @@ void main() {
         theme: buildPaperFoxTheme(
           dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
         ),
-        home: RepaintBoundary(
-          key: const ValueKey('render-capture'),
-          child: home,
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: surface,
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: RepaintBoundary(
+            key: const ValueKey('render-capture'),
+            child: home,
+          ),
         ),
       ),
     );
@@ -146,9 +218,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
       if (ready != null && ready()) break;
     }
+    await waitForPaintedImages(tester);
   }
 
   Future<void> saveCapture(WidgetTester tester, String name) async {
+    if (!_writing) return;
     await tester.runAsync(() async {
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const ValueKey('render-capture')),
@@ -168,13 +242,15 @@ void main() {
     required Size surface,
     required bool dark,
     required Set<String> owned,
-    required String captureName,
+    String? captureName,
+    double textScale = 1,
   }) async {
     await pumpAt(
       tester,
       wallScreen(themeId, owned),
       surface,
       dark: dark,
+      textScale: textScale,
       ready: () {
         // Ready only when EVERY tile hangs at its
         // real aspect: the 25 streams land at
@@ -205,7 +281,8 @@ void main() {
     var minShort = double.infinity;
     for (final asset in themeAssets) {
       final tileFinder = find.byKey(ValueKey('wall-tile-${asset.id}'));
-      expect(tileFinder, findsOneWidget, reason: '${asset.id} stands');
+      expect(tileFinder, findsOneWidget,
+          reason: '${asset.id} stands at $surface, text x$textScale');
       final rect = tester.getRect(tileFinder);
       expect(
         rect.left >= grid.left - 0.6 &&
@@ -227,12 +304,42 @@ void main() {
       final short = rect.width < rect.height ? rect.width : rect.height;
       if (short < minShort) minShort = short;
     }
+    // With locked paintings standing, the pack
+    // banner stands between the grid and the
+    // theme bar, overlapping neither — at every
+    // text scale this file runs (round 3, item 9:
+    // 200% text WITH the banner, on real
+    // aspects).
+    if (owned.isEmpty) {
+      final banner = tester.getRect(
+        find.text('The Level 1 Pack unlocks all remaining prints'),
+      );
+      // The bar CELL (the Semantics container):
+      // bySemanticsLabel also matches the cell's
+      // own RichText in this tree, and getRect
+      // needs one target.
+      final bar = tester.getRect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Landmarks',
+        ),
+      );
+      expect(
+        banner.top >= grid.bottom - 0.5 && banner.bottom <= bar.top + 0.5,
+        isTrue,
+        reason: '$themeId at $surface, text x$textScale: the banner '
+            'stands between the grid and the theme bar',
+      );
+      expect(banner.overlaps(grid), isFalse, reason: '$surface');
+      expect(banner.overlaps(bar), isFalse, reason: '$surface');
+    }
     tableRows.add(
       '$themeId,${surface.width.toInt()}x${surface.height.toInt()},'
-      '${dark ? 'dark' : 'light'},${grid.width.toStringAsFixed(1)},'
-      '${grid.height.toStringAsFixed(1)},${minShort.toStringAsFixed(2)}',
+      '${dark ? 'dark' : 'light'},${textScale.toStringAsFixed(1)},'
+      '${owned.isEmpty ? 'yes' : 'no'},'
+      '${grid.width.toStringAsFixed(1)},${grid.height.toStringAsFixed(1)},'
+      '${minShort.toStringAsFixed(2)}',
     );
-    await saveCapture(tester, captureName);
+    if (captureName != null) await saveCapture(tester, captureName);
   }
 
   testWidgets(
@@ -260,15 +367,51 @@ void main() {
   );
 
   testWidgets(
+    'touch-area table: every theme on every section-4 surface, '
+    'with the lock banner standing (round 3, item 17)',
+    (tester) async {
+      for (final themeId in _themes) {
+        for (final surface in _surfaces) {
+          await checkWall(
+            tester,
+            themeId: themeId,
+            surface: surface,
+            dark: false,
+            owned: const {},
+          );
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
+
+  testWidgets(
+    'large text: 200% WITH the lock banner on every section-4 '
+    'surface, real aspects, Space and Landmarks (round 3, item 9)',
+    (tester) async {
+      for (final themeId in ['space', 'landmarks']) {
+        for (final surface in _surfaces) {
+          await checkWall(
+            tester,
+            themeId: themeId,
+            surface: surface,
+            dark: false,
+            owned: const {},
+            textScale: 2,
+            captureName:
+                'wall_${themeId}_${surface.width.toInt()}x'
+                '${surface.height.toInt()}_light_text200.png',
+          );
+        }
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
+
+  testWidgets(
     'real render: every theme at 390x844, light and dark',
     (tester) async {
-      for (final themeId in [
-        'animals',
-        'landscapes',
-        'space',
-        'maps',
-        'landmarks',
-      ]) {
+      for (final themeId in _themes) {
         for (final dark in [false, true]) {
           await checkWall(
             tester,
@@ -300,20 +443,32 @@ void main() {
               entitlementService: FakeEntitlementService(
                 owned ? const {'level1_pack'} : const <String>{},
               ),
+              // The theme goes INTO the app (round
+              // 3, item 14): MyApp builds its own
+              // theme from initialThemeMode, and
+              // the round-3 shots — wrapped in a
+              // dark MaterialApp the app ignores —
+              // were light pictures filed as dark.
+              initialThemeMode: dark ? ThemeMode.dark : ThemeMode.light,
             ),
             const Size(390, 844),
             dark: dark,
           );
           expect(tester.takeException(), isNull);
           expect(find.text('COLLECTION ARCHIVE'), findsOneWidget);
-          // The rotating painting card stands with
-          // a real painting on it (an Image with a
-          // decoded size, not a placeholder box).
+          // The rotating painting stands with its
+          // caption (theme, "No. N") — a text the
+          // fox mark cannot fake (round 3, item
+          // 14: find.byType(Image) was satisfied
+          // by the fox alone) — and every Image on
+          // screen has decoded (pumpAt waited for
+          // exactly that before this capture).
           expect(
-            find.byType(Image),
-            findsWidgets,
-            reason: 'Home shows its rotating painting',
+            find.textContaining(' · No. '),
+            findsOneWidget,
+            reason: 'Home stands its rotating painting and caption',
           );
+          expect(find.byType(Image), findsWidgets);
           await saveCapture(
             tester,
             'home_390x844_${dark ? 'dark' : 'light'}_'

@@ -864,6 +864,15 @@ class _MyAppState extends State<MyApp> {
                 },
               );
             }
+            final homeProvider =
+                widget.homeProvider ??
+                AssetHomeProgressProvider(
+                  assetLoader: loader,
+                  progressDao: _dao,
+                  entitlementService: _entitlementService,
+                  entitlementId: _storeConfig.basePackEntitlementId,
+                  freeCount: _gameConfig.freePuzzlesPerTheme,
+                );
             return HomeScreen(
               key: ValueKey('home-$_rootVersion'),
               // UI-4 (§2.1): the Continue card's data
@@ -871,15 +880,15 @@ class _MyAppState extends State<MyApp> {
               // ever (a test override wins, by the
               // themeProvider precedent).
               continueProvider: _buildContinueProvider(loader),
-              homeProvider:
-                  widget.homeProvider ??
-                  AssetHomeProgressProvider(
-                    assetLoader: loader,
-                    progressDao: _dao,
-                    entitlementService: _entitlementService,
-                    entitlementId: _storeConfig.basePackEntitlementId,
-                    freeCount: _gameConfig.freePuzzlesPerTheme,
-                  ),
+              homeProvider: homeProvider,
+              // ALBUM-1 (review round 3, item 5):
+              // Home reports the painting it stands
+              // on — Swaps included — to the asset
+              // provider's rotation memory.
+              onRotationPaintingShown:
+                  homeProvider is AssetHomeProgressProvider
+                  ? homeProvider.noteRotationPaintingShown
+                  : null,
               // MENU-1 (§2.2): the shell always wires
               // the one home entry — the hamburger at
               // position A opens the Menu page.

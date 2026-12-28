@@ -63,6 +63,24 @@ Future<Uint8List> _stripesPng({int width = 600, int height = 600}) async {
   return data!.buffer.asUint8List();
 }
 
+/// A PNG of flat white, engine-encoded like the
+/// stripes: the neighbour tile of the glow
+/// differential (review round 3, item 6) — on a
+/// white painting ANY warm tint the glow bleeds
+/// onto it is measurable, which the stripes' red
+/// third (already near the glow's colour) hid.
+Future<Uint8List> _solidWhitePng() async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 60, 60),
+    Paint()..color = const Color(0xFFFFFFFF),
+  );
+  final image = await recorder.endRecording().toImage(60, 60);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
+}
+
 class _Bundle extends CachingAssetBundle {
   _Bundle(this.binaries);
 
@@ -220,9 +238,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late Uint8List stripes;
+  late Uint8List white;
 
   setUpAll(() async {
     stripes = await _stripesPng();
+    white = await _solidWhitePng();
   });
 
   Map<String, List<int>> binariesFor(
@@ -241,6 +261,7 @@ void main() {
     GalleryWallData data, {
     bool dark = false,
     bool withObserver = false,
+    bool reduceMotion = false,
     Map<String, List<int>> overrides = const {},
   }) async {
     // Unmount first: a second pumpWidget with the
@@ -265,12 +286,19 @@ void main() {
           navigatorObservers: [if (withObserver) galleryWallRouteObserver],
           home: RepaintBoundary(
             key: const ValueKey('wall-capture'),
-            child: GalleryWallScreen(
-              provider: _Provider(data),
-              initialThemeId: 'animals',
-              onPuzzleSelected: (_) {},
-              onBack: () {},
-              onMenuSelected: () {},
+            child: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  disableAnimations: reduceMotion,
+                ),
+                child: GalleryWallScreen(
+                  provider: _Provider(data),
+                  initialThemeId: 'animals',
+                  onPuzzleSelected: (_) {},
+                  onBack: () {},
+                  onMenuSelected: () {},
+                ),
+              ),
             ),
           ),
         ),
@@ -393,11 +421,32 @@ void main() {
     'borders outermost; the glow NEVER on a neighbour painting '
     '(review round 2, items 3, 4, 10)',
     (tester) async {
+      // The glow is a blurred shadow, and the test
+      // binding turns shadows OFF (no blur, spread
+      // only): with them off the old per-tile glow
+      // never reached the neighbour either, and
+      // this case was green on the broken code
+      // (review round 3, item 6). Shadows ON for
+      // this case — the renderer as the phone
+      // runs it — and restored when it ends.
+      final shadowsWereDisabled = debugDisableShadows;
+      debugDisableShadows = false;
+      addTearDown(() => debugDisableShadows = shadowsWereDisabled);
       final crossMode = <String, (int, int, int)>{};
       for (final dark in [false, true]) {
         final tokens = dark ? PaperFoxTokens.dark : PaperFoxTokens.light;
         final mode = dark ? 'dark' : 'light';
-        await pumpWall(tester, _statesData(), dark: dark);
+        // T2 (the neighbour) hangs a flat WHITE
+        // painting in both fixtures: any warm tint
+        // on it is the glow's, measurable to the
+        // channel (item 6 — the stripes' red third
+        // sat too close to the glow's own colour).
+        await pumpWall(
+          tester,
+          _statesData(),
+          dark: dark,
+          overrides: {'a1p2': white},
+        );
         await capture(tester);
 
         // Sanity: a solved, open painting (T3) is
@@ -480,43 +529,56 @@ void main() {
           reason: '$mode an ordinary top edge is the slot border',
         );
 
-        // Item 4 / ALB-T1-07, the DIFFERENTIAL:
+        // Item 4 / ALB-T1-07, the DIFFERENTIAL
+        // (rebuilt at review round 3, item 6):
         // T2 stands immediately before T3. With
         // T3 open (it glows), T2's OWN pixels —
-        // sampled INSIDE its right edge — must be
-        // exactly what they are with T3 locked
-        // (no glow anywhere near): the glow may
-        // warm the gap, never a painting. The
-        // first draft sampled gaps beside tiles,
-        // where the old per-tile shadow and the
-        // new under-layer look alike; the inside
-        // of the neighbour is where they differ.
+        // sampled INSIDE its right edge, 2dp in
+        // from the edge the glow would cross —
+        // must be exactly what they are with T3
+        // locked (no glow anywhere near): the
+        // glow may warm the gap, never a painting.
+        // With shadows painted for real (blur 12),
+        // the round-1 per-tile shadow crossed the
+        // 10dp gutter and landed on this point;
+        // the one under-layer never reaches it,
+        // because T2's own painting paints over
+        // the layer. T2 hangs flat white in both
+        // fixtures, so the tint — if any — reads
+        // directly off the channels.
         final t2InsideRight = Offset(t2.right - 2, t2.center.dy);
         final withGlow = pixelAt(t2InsideRight);
-        // The gap sample: the midpoint of the
-        // gutter between T3 and the next tile in
-        // its row (T4), and the wall's own paper
-        // from the header corner — both measured,
-        // neither guessed.
+        expectPixel(withGlow, sourceWhite,
+            reason: '$mode T2 (white) beside the glowing tile is '
+                'untinted white');
+        // The sanity sample: the middle of the
+        // gutter between T3 and T4 — the glow
+        // DOES stand there when T3 is open. (Not
+        // the T2–T3 gutter: T2 is an open painting
+        // and carries its own glow into that
+        // gutter from the other side, in BOTH
+        // fixtures. T4 is locked and glowless, so
+        // the T3–T4 gutter is warmed by T3 alone.)
+        // The wall's own paper from the header
+        // corner is the unwarmed reference.
         final t4Rect = tileRect(tester, 'a1p4');
         expect(t4Rect.top, t3.top,
             reason: 'fixture check: T3 and T4 share a row');
-        // The shadow hugs its tile: measured on
-        // this renderer (scanline over the gutter)
-        // it stands on the FIRST pixel outside the
-        // tile and is gone 1.2dp out — so the
-        // sanity sample sits on that first outside
-        // pixel, not at the gutter's centre.
-        final gapPoint = Offset(t3.right + 0.2, t3.center.dy);
+        final gapPoint = Offset(t3.right + 5, t3.center.dy);
         final gapWithGlow = pixelAt(gapPoint);
         final background = pixelAt(const Offset(4, 4));
-        await pumpWall(tester, _statesData(t3Locked: true), dark: dark);
+        await pumpWall(
+          tester,
+          _statesData(t3Locked: true),
+          dark: dark,
+          overrides: {'a1p2': white},
+        );
         await capture(tester);
         final t2Again = tileRect(tester, 'a1p2');
         final t3Again = tileRect(tester, 'a1p3');
         final withoutGlow = pixelAt(Offset(t2Again.right - 2, t2Again.center.dy));
         final gapWithoutGlow = pixelAt(
-          Offset(t3Again.right + 0.2, t3Again.center.dy),
+          Offset(t3Again.right + 5, t3Again.center.dy),
         );
         expectSamePixel(withGlow, withoutGlow,
             reason: '$mode the glow never touches the neighbour painting');
@@ -551,6 +613,34 @@ void main() {
               reason: 'T5 white differs across modes');
         }
       }
+    },
+  );
+
+  testWidgets(
+    'ALB-T1-09 Reduce Motion: the settled painting stands at '
+    'its TRUE colours at once — no 1.8s tween (review round 3, '
+    'item 4)',
+    (tester) async {
+      // One candidate (painting 1, open unplayed):
+      // under Reduce Motion the controller settles
+      // on it at once. pumpWall's settle advances
+      // well under the 1.8s fade-in, so a tile
+      // still tweening (the round-3 code) would
+      // read mostly DIMMED here; the settled tile
+      // must already read as the bare source.
+      await pumpWall(
+        tester,
+        _singleCandidateData(locked: false),
+        reduceMotion: true,
+      );
+      await capture(tester);
+      final t1 = tileRect(tester, 'a1p1');
+      expectPixel(pixelAt(stripePoint(t1, 1 / 6, 0.5)), sourceWhite,
+          reason: 'Reduce Motion: T1 white stripe is the source at once');
+      expectPixel(pixelAt(stripePoint(t1, 0.5, 0.5)), sourceBlack,
+          reason: 'Reduce Motion: T1 black stripe is the source at once');
+      expectPixel(pixelAt(stripePoint(t1, 5 / 6, 0.5)), sourceRed,
+          reason: 'Reduce Motion: T1 red stripe is the source at once');
     },
   );
 

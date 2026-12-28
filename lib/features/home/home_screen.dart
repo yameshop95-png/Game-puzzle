@@ -91,6 +91,26 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
     this.random,
   });
 
+  /// Notes the painting Home now STANDS on — the
+  /// one the player Swapped to counts, not only
+  /// the one the pool dealt first: the next open
+  /// must not stand the painting the player last
+  /// SAW again (review round 3, item 5 — the pool
+  /// used to remember only its first painting, so
+  /// a Swapped-to painting could open the next
+  /// visit). The shell wires Home's
+  /// onRotationPaintingShown callback to this.
+  Future<void> noteRotationPaintingShown(String paintingId) async {
+    try {
+      await progressDao.setSetting(
+        lastRotationPaintingSettingKey,
+        paintingId,
+      );
+    } catch (_) {
+      // The next open just falls back to chance.
+    }
+  }
+
   @override
   Future<HomeData> loadHome() async {
     final assets = await assetLoader.load();
@@ -279,6 +299,15 @@ class HomeScreen extends StatefulWidget {
   /// Store), and the return lands back on Home.
   final ValueChanged<PuzzleAsset>? onPaintingSelected;
 
+  /// Told the id of the painting Home stands on
+  /// whenever that changes — the first painting,
+  /// each Swap, a tap into a game — so the
+  /// rotation's memory names the painting last
+  /// SEEN (review round 3, item 5). The shell
+  /// wires it to the provider's memory; unwired,
+  /// Home simply does not report.
+  final ValueChanged<String>? onRotationPaintingShown;
+
   const HomeScreen({
     super.key,
     required this.continueProvider,
@@ -287,6 +316,7 @@ class HomeScreen extends StatefulWidget {
     required this.onContinueSelected,
     required this.onOpenWall,
     this.onPaintingSelected,
+    this.onRotationPaintingShown,
   });
 
   @override
@@ -430,6 +460,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Opens the painting standing on Home through
+  /// the shell — and notes it as the last one
+  /// seen, like a Swap does (review round 3,
+  /// item 5).
+  void _openPainting(PuzzleAsset asset) {
+    widget.onRotationPaintingShown?.call(asset.id);
+    widget.onPaintingSelected?.call(asset);
+  }
+
   /// The rotating painting (the Duet draft's
   /// Home painting): the painting itself, its
   /// caption — theme, the in-theme "No. N", the
@@ -457,10 +496,10 @@ class _HomeScreenState extends State<HomeScreen> {
             button: true,
             label:
                 '${view.themeName}, No. ${view.number}, ${asset.title}',
-            onTap: () => widget.onPaintingSelected?.call(asset),
+            onTap: () => _openPainting(asset),
             child: ExcludeSemantics(
               child: InkWell(
-                onTap: () => widget.onPaintingSelected?.call(asset),
+                onTap: () => _openPainting(asset),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -514,6 +553,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     _paintingIndex =
                         (_paintingIndex + 1) % paintings.length;
                   });
+                  // The painting Swapped TO is the
+                  // one the player last saw: it is
+                  // the one the next open must not
+                  // stand first (review round 3,
+                  // item 5).
+                  widget.onRotationPaintingShown?.call(
+                    paintings[_paintingIndex % paintings.length].asset.id,
+                  );
                 },
                 child: const Text('Swap painting'),
               ),

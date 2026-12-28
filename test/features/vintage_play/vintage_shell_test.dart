@@ -50,9 +50,10 @@ Map<String, Object?> _record(
   String id,
   String title, {
   List<double>? focal,
+  String theme = 'animals',
 }) => {
   'image_id': id,
-  'theme': 'animals',
+  'theme': theme,
   'level': 1,
   'title': title,
   'creator': {'name': 'Rosa Bonheur', 'anonymous': false, 'death_year': 1899},
@@ -85,12 +86,19 @@ Map<String, Object?> _record(
   'reviewed_on': '2026-11-28',
 };
 
-/// Two paintings of one theme. a1p1 carries the focal
-/// point the real manifest gives it.
+/// Two paintings of one theme and one of another:
+/// a1p1 carries the focal point the real manifest
+/// gives it; space_1_01 stands outside Animals so
+/// the ALB-T1-18 exit cases can tell the wall OF A
+/// THEME from the wall's first room (review round
+/// 3, item 8 — with an Animals painting the two
+/// are the same room and the cases could not
+/// fail).
 AssetLoader _loader() => AssetLoader(
   loadString: (_) async => jsonEncode([
     _record('a1p1', 'Weaning the Calves', focal: const [-0.15, -0.1]),
     _record('a1p2', 'Second Painting'),
+    _record('space_1_01', 'First Space Painting', theme: 'space'),
   ]),
 );
 
@@ -291,6 +299,22 @@ void main() {
 
   InProgressSave save8(int elapsedMs) => InProgressSave(
     imageId: 'a1p1',
+    gridSize: 3,
+    placed: {
+      'gridSize': 3,
+      'placed': {
+        for (final id in [0, 1, 2, 3, 4, 5, 6, 7]) '$id': [id ~/ 3, id % 3],
+      },
+    },
+    trayOrder: const [8, 0, 1, 2, 3, 4, 5, 6, 7],
+    elapsedMs: elapsedMs,
+    updatedAt: DateTime(2026, 12, 22),
+  );
+
+  /// The same one-piece-left save for the Space
+  /// painting (ALB-T1-18, review round 3 item 8).
+  InProgressSave saveSpace8(int elapsedMs) => InProgressSave(
+    imageId: 'space_1_01',
     gridSize: 3,
     placed: {
       'gridSize': 3,
@@ -509,12 +533,23 @@ void main() {
 
     testWidgets('ALB-T1-18 a game opened from Continue, finished: '
         '"Back to themes" lands on the WALL of its theme, not Home '
-        '(review item 5)', (tester) async {
+        '(review round 2 item 5; rebuilt round 3 item 8)', (
+      tester,
+    ) async {
+      // The painting is a SPACE painting: Animals
+      // is the wall's first room, so an Animals
+      // game could land on the right room by the
+      // wrong road and this case could not tell
+      // (round 3, item 8). The tile key is the
+      // assert: tiles stand only for the room on
+      // screen, while the theme names all stand
+      // on the I–V bar whatever room is up.
       final dao = _ShellDao(openDb());
-      await tester.runAsync(() => dao.saveInProgress(save8(0)));
+      await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
       await _run(tester, 600);
+      expect(_vintage(tester).asset.id, 'space_1_01');
       await solveByTaps(tester);
       await _run(tester);
       // The vintage screen runs its own ritual —
@@ -525,29 +560,53 @@ void main() {
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       await tester.tap(find.text('Back to themes'));
       await _settle(tester);
-      // The button names the wall: the wall stands,
-      // in the solved painting's theme — Home does
-      // not. (Before the fix the entry's default
-      // decided, and a Continue entry landed Home.)
+      // The button names the wall: the wall
+      // stands, in the solved painting's theme —
+      // Home does not. (Before the fix the
+      // entry's default decided, and a Continue
+      // entry landed Home.)
       expect(find.byType(GalleryWallScreen), findsOneWidget);
       expect(find.byType(HomeScreen), findsNothing);
       expect(
-        find.descendant(
-          of: find.byType(GalleryWallScreen),
-          matching: find.text('Animals'),
-        ),
-        findsWidgets,
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+        reason: 'the wall stands in the Space room',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
+        reason: 'the Animals room does not stand',
       );
     });
 
     testWidgets('ALB-T1-18 a game opened from the wall: "Back to '
         'Home" in its menu lands on HOME, not back on the wall '
-        '(review item 5)', (tester) async {
+        '(review round 2 item 5; rebuilt round 3 item 8)', (
+      tester,
+    ) async {
       final dao = _ShellDao(openDb());
       await startApp(tester, dao, vintagePlay: true);
-      await openModeSelect(tester, 'a1p1');
+      // Into the wall, across to the Space room,
+      // and into the Space painting's game — the
+      // exit must name Home although the game was
+      // opened from the wall (round 3, item 8:
+      // the same non-Animals stage as its pair).
+      await tester.scrollUntilVisible(find.text('COLLECTION ARCHIVE'), 200);
+      await _settle(tester);
+      await tester.tap(find.text('COLLECTION ARCHIVE'));
+      await _settle(tester);
+      await tester.tap(find.bySemanticsLabel('Space'));
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('wall-tile-space_1_01')));
+      await _settle(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startJigsaw(tester);
       await _untilDealt(tester);
+      expect(_vintage(tester).asset.id, 'space_1_01');
       await openMenu(tester);
       await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
       await _settle(tester);

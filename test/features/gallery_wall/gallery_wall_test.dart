@@ -643,6 +643,39 @@ void main() {
       expect(controller.currentIndex, 2);
     });
 
+    testWidgets('ALB-T1-09 Reduce Motion: a pause and resume keeps '
+        'the SAME pick — the turn never changes (review round 3, '
+        'item 4)', (tester) async {
+      var picks = 0;
+      final controller = WallGlowController(
+        candidates: const [1, 2],
+        reduceMotion: true,
+        chooser: (candidates, last) {
+          picks++;
+          return candidates.firstWhere(
+            (c) => c != last,
+            orElse: () => candidates.first,
+          );
+        },
+      );
+      addTearDown(controller.dispose);
+      controller.start();
+      expect(controller.phase, WallGlowPhase.settled);
+      expect(controller.currentIndex, 1);
+      expect(picks, 1);
+      // The wall is covered and uncovered again:
+      // the settled pick must stand unchanged —
+      // the round-3 code re-picked on every
+      // start(), so the second start() dealt the
+      // OTHER candidate here.
+      controller.pause();
+      controller.start();
+      expect(controller.phase, WallGlowPhase.settled);
+      expect(controller.currentIndex, 1,
+          reason: 'a resume under Reduce Motion never re-picks');
+      expect(picks, 1);
+    });
+
     testWidgets('ALB-T1-11 pause makes no new pick; resume continues', (tester) async {
       final controller = WallGlowController(
         candidates: const [0, 1],
@@ -1683,6 +1716,7 @@ void main() {
       WidgetTester tester,
       Size size, {
       double textScale = 1,
+      GalleryWallData? data,
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -1695,7 +1729,7 @@ void main() {
               size: size,
               textScaler: TextScaler.linear(textScale),
             ),
-            child: _wall(_fullWall()),
+            child: _wall(data ?? _fullWall()),
           ),
         ),
       );
@@ -1732,6 +1766,23 @@ void main() {
       expect(heading.overlaps(grid), isFalse, reason: '$size');
       expect(bar.overlaps(grid), isFalse, reason: '$size');
       expect(bar.bottom <= size.height + 0.5, isTrue, reason: '$size');
+      // The lock banner, when it stands, stands
+      // between the grid and the theme bar,
+      // overlapping neither (ALB-T1-19 — checked
+      // at every text scale this group runs,
+      // review round 3, item 9).
+      final bannerFinder = find.text(
+        'The Level 1 Pack unlocks all remaining prints',
+      );
+      if (bannerFinder.evaluate().isNotEmpty) {
+        final banner = tester.getRect(bannerFinder);
+        expect(banner.top >= grid.bottom - 0.5, isTrue,
+            reason: '$size: the banner starts below the grid');
+        expect(banner.bottom <= bar.top + 0.5, isTrue,
+            reason: '$size: the banner ends above the theme bar');
+        expect(banner.overlaps(grid), isFalse, reason: '$size');
+        expect(banner.overlaps(bar), isFalse, reason: '$size');
+      }
     }
 
     testWidgets('ALB-T1-14 the §4 surfaces lay out clean', (tester) async {
@@ -1795,16 +1846,18 @@ void main() {
       // The proposed 48dp floor (ALB-T1-14) is
       // Paul's to settle at step 1b: at several §4
       // surfaces the geometry cannot reach it
-      // (at 375x667 the square-painting optimum is
-      // set by the 343x324 wall the chrome leaves;
-      // with REAL aspects Space's optimum there is
-      // 34.2dp — the layout unit cases carry those
-      // numbers). What the layout MUST do
-      // everywhere is achieve the optimum: the
-      // measured smallest tile equals the
-      // independent Pareto search's best for the
-      // wall's own area. The measured values go to
-      // Paul with the step-1b list.
+      // (at 375x667 the chrome leaves the grid
+      // 343x420 measured on the real wall — the
+      // round-3 summary's "343x324" was a stale
+      // figure, corrected at review round 3,
+      // item 17; the full measured table stands
+      // in gallery_wall_real_render_test.dart).
+      // What the layout MUST do everywhere is
+      // achieve the optimum: the measured
+      // smallest tile equals the independent
+      // Pareto search's best for the wall's own
+      // area. The measured values go to Paul with
+      // the step-1b list.
       for (final size in const [
         Size(360, 740),
         Size(375, 667),
@@ -1840,13 +1893,29 @@ void main() {
     });
 
     testWidgets('ALB-T1-19 large text (200%) lays out clean on '
-        'every §4 surface', (tester) async {
+        'every §4 surface, WITH the lock banner standing', (
+      tester,
+    ) async {
       // All eleven §4 surfaces (review round 2,
-      // item 10: the first draft ran four). The
-      // real-aspect half of this case — the same
-      // surfaces hung with the shipped paintings'
-      // true shapes — stands in
+      // item 10: the first draft ran four), and
+      // WITH the banner (review round 3, item 9:
+      // the round-3 draft ran 200% on the
+      // no-locked wall, so the banner never stood
+      // beside the large text — and at 740x360
+      // the chrome in fact ate the whole height
+      // and no tile stood at all; the wall now
+      // caps its own text growth, see
+      // wallTextScaleCap). The real-aspect half of
+      // this case — the same surfaces hung with
+      // the shipped paintings' true shapes, at
+      // 200% with the banner — stands in
       // gallery_wall_real_render_test.dart.
+      final locked = _fullWall(
+        animals: [
+          for (var pos = 1; pos <= 25; pos++)
+            _card('animals', pos, masterpiece: pos == 24, locked: pos > 2),
+        ],
+      );
       for (final size in const [
         Size(360, 740),
         Size(375, 667),
@@ -1860,7 +1929,7 @@ void main() {
         Size(1180, 820),
         Size(1280, 800),
       ]) {
-        await pumpAt(tester, size, textScale: 2);
+        await pumpAt(tester, size, textScale: 2, data: locked);
         expectCleanLayout(tester, size);
       }
     });
@@ -2236,20 +2305,19 @@ void main() {
           ),
       ];
       PuzzleAsset? opened;
+      final notedShown = <String>[];
+      final provider = _FakeHomeProvider(
+        HomeData(restoredCount: 3, totalCount: 125, paintings: paintings),
+      );
       await tester.pumpWidget(
         _themed(
           HomeScreen(
-            homeProvider: _FakeHomeProvider(
-              HomeData(
-                restoredCount: 3,
-                totalCount: 125,
-                paintings: paintings,
-              ),
-            ),
+            homeProvider: provider,
             continueProvider: null,
             onContinueSelected: (_) {},
             onOpenWall: () {},
             onPaintingSelected: (asset) => opened = asset,
+            onRotationPaintingShown: notedShown.add,
           ),
         ),
       );
@@ -2259,9 +2327,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Title a1p2'), findsOneWidget);
       expect(find.text('Animals · No. 2'), findsOneWidget);
+      // The painting Swapped TO is noted as the
+      // last one seen (review round 3, item 5):
+      // the next open must not stand it first.
+      expect(notedShown, ['a1p2']);
       await tester.tap(find.text('Title a1p2'));
       await tester.pump();
       expect(opened?.id, 'a1p2');
+      expect(notedShown.last, 'a1p2');
       // Two more swaps walk past the third painting
       // and wrap back to the first (item 21: the
       // cycle closes).
