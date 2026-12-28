@@ -1,5 +1,7 @@
 # 5 ẢNH CUỐI TRÌNH PAUL — TRƯỚC KHI KHÓA ĐẶC TẢ (quyết K5, 07:35 AEDT 24/12/2026)
 
+> **Ghi chú hết hiệu lực (cập nhật 29/12/2026):** bảng này là bản lịch sử — bộ ảnh trình Paul ngày 24/12/2026. Hàng 4 (Brooklyn Bridge cũ, 5031×3354) **ĐÃ HẾT HIỆU LỰC**: `landmarks_1_23` đã thay bằng "The Great East River Suspension Bridge", Currier & Ives 1883 (ghi nhận `8118234023`). Tỉ lệ a1p23 ở hàng 3 (1,4665) là số tại thời điểm trình — **đặc tả khóa D3 chốt 3332×2270 (1,4678)** (ghi nhận `8167684677`).
+
 Chuẩn bị 24/12/2026 theo quyết K5 của Paul: gửi lại **năm ảnh cuối** để Paul xem trước khi khóa đặc tả cắt. Trạng thái: **chờ Paul xem và phán** — chưa khóa đặc tả, chưa phải §0.
 
 | # | File | Nội dung | Kích thước | Tỉ lệ |

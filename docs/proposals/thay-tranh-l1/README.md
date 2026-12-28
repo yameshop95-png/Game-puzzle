@@ -1,8 +1,8 @@
 # Ảnh 4 tranh thay thế Level 1 (bỏ panorama) — bản xem trước
 
 Nhánh tài liệu này chỉ chứa ảnh xem trước (preview, cạnh dài 1600px) của 4 tranh
-Paul đã duyệt thay 4 tranh panorama Level 1 (quyết 14:41 AEDT 23/12/2026, truyện
-đã duyệt 15:58 AEDT 23/12/2026). Không đụng main, lib/, test/ hay dữ liệu game.
+Paul đã duyệt thay 4 tranh panorama Level 1 (quyết 14:41 23/12/2026, truyện
+đã duyệt 15:58 23/12/2026) (qua chat, chưa phải §0). Không đụng main, lib/, test/ hay dữ liệu game.
 File gốc đầy đủ nằm ở kho nội dung (content-staging), không nằm trong repo.
 
 | File | Vị trí thay | Tranh | Nguồn / giấy phép | Kích thước gốc | Tỉ lệ |
@@ -13,4 +13,4 @@ File gốc đầy đủ nằm ở kho nội dung (content-staging), không nằm
 | 04-landscapes_1_08-sierra-nevada-bierstadt.jpg | landscapes_1_08 (thay Heart of the Andes) | *Among the Sierra Nevada, California* — Albert Bierstadt, 1868 | Smithsonian SAAM 1977.107.1, CC0 | 10500×6298 | 1,67 |
 
 Chi tiết hồ sơ: comment kế hoạch thay tranh trên issue #2 (7980100775, toàn văn
-7982850493). Truyện 4 tranh: Paul đã duyệt bản nháp 15:58 AEDT 23/12/2026.
+7982850493). Truyện 4 tranh: Paul đã duyệt bản nháp 15:58 23/12/2026 (qua chat, chưa phải §0). **Trạng thái D6 còn mở:** nhãn thống nhất cho 4 tranh + 4 truyện là "duyệt qua chat phòng (tranh `7978237662`, truyện `7980100775`); chờ xác nhận trong chat điều phối (D6); chưa phải §0".
