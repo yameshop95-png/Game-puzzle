@@ -124,14 +124,16 @@ Tính bằng hàm bố cục, với hình dạng thật của từng tranh và p
 
 - Chưa chạy trên điện thoại thật nào, chưa dựng APK. Rung, độ trễ của tiếng và độ mượt đều chưa biết.
 - Chưa nghe bằng TalkBack thật, mới kiểm nhãn và thứ tự.
+- Một phiên đọc độc lập đã soát mã một lượt; phần sửa sau lượt đó chưa ai soát lại. Các test mới do chính phiên viết mã viết và khoá.
 
 ## 7. Chồng với PR đang mở
 
 Xây trên đầu PR #216 (`8745cb9`). Gộp thử với từng PR đang mở:
 
-- **#212:** đụng ở `harness/tests.lock` và một chỗ ở `vintage_play_screen.dart`. Menu của màn Jigsaw nay ở `vintage_menu.dart`, nên dòng
-  #212 đổi trong menu (`_backToThemes()` thành `_backToHome()`) chuyển thành `menuBackToHome() => _backToHome();`. Khi có hai lối ra của
-  #212 (về Home, về Gallery) thì màn Words cũng nên dùng.
+- **#212 (`f867c87`):** đụng ở `harness/tests.lock` và hai chỗ ở `vintage_play_screen.dart`, vì hai đoạn đó đã chuyển sang tệp riêng.
+  Dòng #212 đổi trong menu (`_backToThemes()` thành `_backToHome()`) chuyển thành `menuBackToHome() => _backToHome();`. Dòng tên hoạ sĩ
+  nay ở `vintageCredit` trong `vintage_chrome.dart`; dòng này #216 và #212 đã sửa khác nhau từ trước ("Anonymous", và bỏ phần trong
+  ngoặc). Khi có hai lối ra của #212 (về Home, về Gallery) thì màn Words cũng nên dùng.
 - **#196:** đụng ở `harness/tests.lock`, `lib/app.dart` và một test, giống hệt khi gộp #216 với #196. Không đụng phần Words.
 - **#192:** chỉ `harness/tests.lock`.
-- **#211, #213, #217:** không đụng.
+- **#211 (`cad8c5e`), #213 (`50e02dc`), #217 (`e2f1ec0`):** không đụng.
