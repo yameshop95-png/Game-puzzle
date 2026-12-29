@@ -530,6 +530,7 @@ này lệch contract đúng như PR #205 đã kê cho Paul; bản nháp không l
   điểm 1).
 - "Restart" hỏi lại trước khi xoá ván, cùng lời với menu màn chơi của PR #205 (mục 5, điểm 4).
   Từ `4bea8e4`, thanh trên của bản nháp giống PR #205: một nút menu ba gạch (mục 18).
+  Từ #214 (gộp ở `1116dc6`), game đặt nút này ở góc trên phải khi cầm dọc; trang nháp vẫn để ở bên trái.
 
 **Bàn ghép theo nhóm tranh (từ commit thứ sáu):** 71 tranh nhóm `focal_crop` giữ bàn vuông cắt
 theo tiêu điểm, đúng cách game cắt. Nhóm tỉ lệ gốc chơi trên bàn chữ nhật đúng hình bản in, như

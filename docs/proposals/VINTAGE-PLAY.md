@@ -2747,7 +2747,7 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
 - **Nguồn:** trả lời trong chat ngày 29/12/2026 cho câu hỏi về góc đặt nút menu (dòng 1.1b của bảng A ở mô tả PR #205): màn dọc
   góc phải, màn ngang giữ nguyên. Lời chat, chưa phải §0. Bản vẽ chốt ngày 22/12 có nút ở góc trái khi cầm ngang và góc phải
   khi cầm dọc (mục 13.2 điểm 3), nên nay mã khớp bản vẽ ở cả hai chiều. §0 của Paul cho #205 (`8110500152`) không nêu góc ở điểm 1; điểm 11 nhận chung
-  mục 3 của VINTAGE-PLAY, nơi dòng F1 lúc đó ghi góc trên trái. Chữ ký cho dòng 1.1b ở #214 thay phần góc đó cho màn dọc.
+  mục 3 của VINTAGE-PLAY, nơi dòng F1 lúc đó ghi góc trên trái. Lời duyệt dòng 1.1b ở #214 (`8167531552`) thay phần góc đó cho màn dọc.
   PLAY-1 và MENU-1 không có câu nào nêu góc của nút; erratum PLAY-1 §2.20 (VINTAGE) chỉ ghi một nút menu ở thanh trên. Không
   câu luật nào phải đổi.
 - **Mã:** `vintage_layout.dart`, bố cục dọc: nút menu 40 ở góc trên phải của vùng an toàn, cách mép trên 6; chỗ để trống 40
