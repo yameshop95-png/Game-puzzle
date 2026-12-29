@@ -2767,3 +2767,31 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   ở góc trái. Cầm dọc, máy đọc màn hình nay đọc tên tranh trước nút Menu; chưa thử TalkBack trên máy thật.
 - **Dòng 1.1b:** nay là "nút menu ở góc trên phải khi cầm dọc, góc trên trái khi cầm ngang, như bản vẽ chốt"; lời chat
   ngày 29/12/2026. *Sau khi gộp #214:* chủ kho duyệt dòng này ở `8167531552` (head `d544912`) và PR đã gộp ở `1116dc6`.
+
+## 19. Màn hoàn thành theo UI-3 §2.3, INSET-1 §2.2(b) và `spacing_min_dp` (dòng 4.22 tới 4.24)
+
+- **Nguồn:** comment `8171071368` của chủ kho trên PR #212: "dòng 4.22, 4.23, 4.24 cho sửa code". Số dòng là của bảng A ở
+  mô tả PR #205. Ba chỗ lệch này kê ở mục 17.9 điểm 5.
+- **Dòng 4.22, UI-3 §2.3:** khi `MediaQuery.disableAnimations` hoặc `MediaQuery.accessibleNavigation` bật thì không chạy
+  controller, vẽ ngay trạng thái cuối từ khung đầu. Trước đây màn vintage chỉ bỏ cảnh mở khi bật giảm chuyển động; bật máy
+  đọc màn hình thì cảnh mở vẫn chạy, chỉ thời gian và ba nút hiện ngay. Nay `vintage_play_screen.dart` bỏ cảnh mở và đếm
+  xong ngay khi một trong hai bật. Bật một trong hai lúc cảnh mở đang chạy thì nhảy ngay tới trạng thái cuối; tắt trên màn
+  đã xong thì không chạy lại gì. Phần còn lại của ván (khay trượt, mảnh bay) vẫn theo giảm chuyển động như trước.
+- **Dòng 4.23, INSET-1 §2.2(b):** đáy nút thấp nhất (vùng chạm 48) cách mép vùng an toàn (màn hình trừ `MediaQuery.padding`)
+  đúng 24 khi cầm dọc, 16 khi cầm ngang, sai lệch 0,5. Trước đây là 14,5 tới 15 khi không có thanh hệ thống và 4,5 khi có
+  thanh đáy. `vintage_story_panel.dart` nay nhận `footBottom`, khoảng dưới hàng nút trong khung truyện, do màn tính theo mép vùng
+  an toàn. Khung truyện, tranh và chỗ của chúng không đổi.
+- **Dòng 4.24, `spacing_min_dp` 12:** "Back to themes" và "Play again" nay cách nhau 12 (trước là 8), cả phần vẽ và vùng chạm.
+- **Test:** thêm `vintage_finish_rules_test.dart`, 59 ca: VFR-01 (dòng 4.22: máy đọc màn hình bật từ đầu, bật giữa cảnh mở,
+  tắt trên màn đã xong; giảm chuyển động bật giữa cảnh mở; 412 × 915 và 915 × 412 có thanh hệ thống), VFR-02 (dòng 4.23:
+  15 cửa sổ dọc và ngang, có và không có thanh hệ thống, thanh ở đáy, cạnh trái và cạnh phải, chữ máy 1, 1,35 và 2, ở cuối
+  cuộn của hàng nút), VFR-03 (dòng 4.24: sáu cửa sổ). Trên `main` `1116dc6` cả 59 ca hỏng; sau khi sửa cả 59 đạt. Không test
+  cũ nào ghim số 8 hay lề đáy cũ: 1385 ca vintage cũ vẫn đạt. Khoá test thêm một tệp. Test do chính phiên viết code viết và
+  khoá, không độc lập; cần code owner duyệt.
+- **Đo bằng test widget, trước và sau khi sửa** (13 cửa sổ dọc và ngang, chữ máy 1, 1,35 và 2): tranh ghép xong
+  không đổi cỡ ở cửa sổ nào; vùng chữ của truyện ngắn đi 1 tới 19,5; sau Skip cả ba nút vẫn nằm trọn trong khung truyện và
+  hàng nút không phải cuộn ở mọi cỡ đã đo.
+- **Cặp nút khác, chưa sửa, để Paul biết:** từ đáy tấm gỗ "Next painting" tới đỉnh hàng nút ngà, phần vẽ cách 13 ở hầu hết
+  các cửa sổ, 12,2 tới 12,3 ở 440 × 821 khi chữ máy 1,35 và 2, và 10 ở 800 × 1280 khi chữ máy 1,35 và 2 (dưới 12). Vùng chạm
+  48 của tấm gỗ và của hàng nút ngà nằm sát nhau, cách 0, ở mọi cửa sổ đã đo. Trước và sau khi sửa như nhau.
+- **Chưa kiểm:** chưa chạy trên máy thật, chưa thử TalkBack trên máy thật. Màn này không có bản web.

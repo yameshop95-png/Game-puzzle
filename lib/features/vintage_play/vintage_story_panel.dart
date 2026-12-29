@@ -58,6 +58,7 @@ class VintageStoryPanel extends StatefulWidget {
     required this.onPlayAgain,
     this.revealAtOnce = false,
     this.reduceMotion = false,
+    this.footBottom = 3,
     this.chromeTextScaleCap = 1.35,
     this.onHeadShift,
     this.largeTablet = false,
@@ -96,6 +97,25 @@ class VintageStoryPanel extends StatefulWidget {
 
   /// No fades, slides or nodding chevron.
   final bool reduceMotion;
+
+  /// The room under the buttons, inside the panel. The
+  /// screen sets it so that the lowest button is
+  /// [footGapUpright] or [footGapOnItsSide] from the
+  /// safe area's edge.
+  final double footBottom;
+
+  /// The panel's border, and the padding inside it.
+  static const double edge = 1.5;
+
+  /// INSET-1 §2.2(b): the lowest button's bottom to the
+  /// safe area's edge, upright and on its side.
+  static const double footGapUpright = 24;
+  static const double footGapOnItsSide = 16;
+
+  /// Between "Back to themes" and "Play again":
+  /// `spacing_min_dp` in harness/thresholds.yaml (row
+  /// 4.24 of table A in PR #205's description; it was 8).
+  static const double keyGap = 12;
 
   /// The story itself follows the device's text size
   /// all the way, and so does the painting's name in
@@ -249,6 +269,34 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         // the beat passed has read it.
         WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
       });
+    }
+  }
+
+  @override
+  void didUpdateWidget(VintageStoryPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A screen reader turned on now: the time and the
+    // buttons come in at once, as they do when it was
+    // on from the start (UI-3 §2.3). The story stays
+    // where the reader has it.
+    if (widget.revealAtOnce && !oldWidget.revealAtOnce && !_revealed) {
+      _readyTimer?.cancel();
+      _nod.stop();
+      _ready = true;
+      _revealed = true;
+      _reveal.removeListener(_stickToEnd);
+      _reveal.value = 1;
+      _reveal.addListener(_stickToEnd);
+      _armFootLater();
+    }
+    // No motion from now on: what is still running
+    // goes to its end, and the chevron stops nodding.
+    if (widget.reduceMotion && !oldWidget.reduceMotion) {
+      _readyTimer?.cancel();
+      _nod.stop();
+      _nod.value = 0;
+      if (_reveal.isAnimating) _reveal.value = 1;
+      _ready = true;
     }
   }
 
@@ -818,7 +866,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           border: Border(top: BorderSide(color: palette.line)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
+          padding: EdgeInsets.fromLTRB(12, 6, 12, widget.footBottom),
           // Not until they have come in, and not on the
           // spot where Skip was just pressed.
           child: _SpotShield(
@@ -855,7 +903,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                             onPressed: widget.onBackToThemes,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: VintageStoryPanel.keyGap),
                         Flexible(
                           flex: _againLabel.length,
                           child: VintageIvoryButton(

@@ -418,6 +418,18 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   VintageLayout? _layout;
   bool _reduceMotion = false;
 
+  /// A screen reader is on (`MediaQuery.accessibleNavigation`).
+  bool _screenReader = false;
+
+  /// The finish runs no animation and shows its last
+  /// state from its first frame with reduce motion or
+  /// with a screen reader on (UI-3 §2.3; row 4.22 of
+  /// table A in PR #205's description, which the owner
+  /// account's review 8171071368 on PR #212 lets the
+  /// code change). The rest of play still follows
+  /// reduce motion alone.
+  bool get _finishAtOnce => _reduceMotion || _screenReader;
+
   /// The count the badge shows runs from its old
   /// value to the new one in 320 ms.
   late final AnimationController _countRun = AnimationController(
@@ -519,6 +531,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final media = MediaQuery.of(context);
+    _reduceMotion = media.disableAnimations;
+    _screenReader = media.accessibleNavigation;
+    // Turned on while the finish runs: its last state
+    // at once. Turned off on the finished screen:
+    // nothing runs again, as nothing calls the finish
+    // again.
+    if (_completed && _finishAtOnce) _finishNow();
     final stream = widget.image.resolve(createLocalImageConfiguration(context));
     if (stream.key == _imageStream?.key) return;
     final oldListener = _imageListener;
@@ -1428,7 +1448,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     if (target == _shownTo) return;
     _shownFrom = _shown;
     _shownTo = target;
-    if (_reduceMotion) {
+    if (_reduceMotion || (_completed && _finishAtOnce)) {
       _countRun.value = 1;
     } else {
       _countRun.forward(from: 0);
@@ -1498,10 +1518,23 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // The game is over; what follows is reading.
     widget.onPlayingChanged?.call(false);
     _finaleCountDone = false;
-    if (_reduceMotion) {
+    if (_finishAtOnce) {
       _end.value = 1;
     } else {
       _end.forward(from: 0);
+    }
+  }
+
+  /// The finish at its last state now: the screen's
+  /// clock at its end and the count at its number.
+  void _finishNow() {
+    if (_end.isAnimating || _end.value < 1) {
+      _end.stop();
+      _end.value = 1;
+    }
+    if (_countRun.isAnimating) {
+      _countRun.stop();
+      _countRun.value = 1;
     }
   }
 
@@ -1744,6 +1777,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final palette = VintagePalette.of(isDark: tokens.isDark);
     final media = MediaQuery.of(context);
     _reduceMotion = media.disableAnimations;
+    _screenReader = media.accessibleNavigation;
     final chromeScale = (media.textScaler.scale(14) / 14).clamp(
       1.0,
       VintagePlayScreen.chromeTextScaleCap,
@@ -1871,6 +1905,23 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     maxScaleFactor: VintagePlayScreen.chromeTextScaleCap,
     child: child,
   );
+
+  /// The room under the finished screen's buttons, so
+  /// that the lowest one's bottom (its touch area) is
+  /// the design gap from the safe area's edge, the
+  /// screen less the device's own bottom inset: 24
+  /// upright, 16 on its side (INSET-1 §2.2(b); row 4.23
+  /// of table A in PR #205's description). Where the
+  /// story stops short of the safe edge by more than
+  /// that, the room is 0 and the gap is larger.
+  static double _footBottom(VintageLayout layout, double insetBottom) {
+    final design = layout.landscape
+        ? VintageStoryPanel.footGapOnItsSide
+        : VintageStoryPanel.footGapUpright;
+    final safeBottom = layout.size.height - insetBottom;
+    final below = safeBottom - layout.storyRect.bottom;
+    return max(0.0, design - below - VintageStoryPanel.edge);
+  }
 
   Widget _buildStack(
     BuildContext context,
@@ -2213,7 +2264,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   timePlayed: formatPlayTime(_finalElapsed),
                   portrait: !layout.landscape,
                   revealAtOnce: media.accessibleNavigation,
-                  reduceMotion: _reduceMotion,
+                  reduceMotion: _finishAtOnce,
+                  footBottom: _footBottom(layout, media.padding.bottom),
                   chromeTextScaleCap: VintagePlayScreen.chromeTextScaleCap,
                   onNextPainting: widget.onNextPainting,
                   onBackToThemes: _backToThemes,
