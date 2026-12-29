@@ -10,7 +10,9 @@
 // allows, and 4 as before otherwise. On its side nothing moves.
 // The line at the head of the finished story is drawn in
 // capitals ("9 PIECES · FINISHED", chat, 29 Dec 2026) and read
-// out as written before.
+// out as written before. Where in capitals it would not keep to
+// its one line at 13 (a small phone on its side) it is drawn
+// smaller, just enough to fit, and never cut.
 //
 // The boards below are what `main` (aa1ef43) drew, measured on
 // screen with the game's own fonts and each painting at the
@@ -25,6 +27,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'vintage_test_harness.dart';
@@ -649,6 +652,105 @@ void main() {
                 find.descendant(of: drawn, matching: find.byType(RichText)),
               );
               expect(paragraph.didExceedMaxLines, isFalse, reason: 'one line');
+              expect(
+                tester.widget<Text>(drawn).style!.fontSize,
+                VintageStoryPanel.kickerSize,
+                reason: 'there is room for it at 13 here',
+              );
+              expect(tester.takeException(), isNull);
+            });
+          }
+        }
+      }
+    }
+  });
+
+  // A small phone on its side: in capitals the line no longer
+  // fitted at 13 here (cut at 568 x 320 at every text size, at
+  // 640 x 360 at 1.35 and 2). It is now as large as fits, to a
+  // tenth, whole on its line. The least drawn on these two
+  // screens is just over 12.
+  group('VKC-02 the head of the finished story on a small phone on its '
+      'side: smaller only as far as it must be, never cut', () {
+    for (final device in const <Device>[
+      Device('568x320', Size(568, 320)),
+      Device('640x360', Size(640, 360)),
+    ]) {
+      for (final grid in const <int>[3, 4, 6]) {
+        for (final textScale in const <double>[1, 1.35, 2]) {
+          for (final dark in const <bool>[false, true]) {
+            testWidgets('VKC-02 ${device.name}, ${grid * grid} pieces, text '
+                'size $textScale${dark ? ', dark' : ''}', (tester) async {
+              await pumpVintage(
+                tester,
+                device: device,
+                grid: grid,
+                save: almostSolved(grid),
+                textScale: textScale,
+                dark: dark,
+              );
+              await placeFirstHome(tester);
+              await settleFinish(tester);
+              await skipToButtons(tester);
+              final pieces = grid * grid;
+              final text = '$pieces PIECES \u00B7 FINISHED';
+              final drawn = find.text(text);
+              expect(drawn, findsOneWidget);
+              expect(
+                find.bySemanticsLabel('$pieces pieces \u00B7 finished'),
+                findsOneWidget,
+                reason: 'read out as words',
+              );
+              final paragraph = tester.renderObject<RenderParagraph>(
+                find.descendant(of: drawn, matching: find.byType(RichText)),
+              );
+              expect(paragraph.didExceedMaxLines, isFalse, reason: 'one line');
+              final context = tester.element(drawn);
+              final scaler = MediaQuery.textScalerOf(context);
+              final base = DefaultTextStyle.of(context).style;
+              double widthAt(double size) {
+                final painter = TextPainter(
+                  text: TextSpan(
+                    text: text,
+                    style: base.merge(VintageStoryPanel.kickerStyle(size)),
+                  ),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler,
+                )..layout();
+                final width = painter.width;
+                painter.dispose();
+                return width;
+              }
+
+              // The room the line has: the head, less its padding
+              // (14 on the left, 82 on the right for the badge).
+              const headPadding = EdgeInsets.fromLTRB(14, 10, 82, 8);
+              final head = find.ancestor(
+                of: drawn,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is Padding && widget.padding == headPadding,
+                ),
+              );
+              expect(head, findsOneWidget);
+              final room = tester.getSize(head).width - headPadding.horizontal;
+              final size = tester.widget<Text>(drawn).style!.fontSize!;
+              expect(widthAt(size), lessThanOrEqualTo(room + 0.01));
+              if (widthAt(VintageStoryPanel.kickerSize) <= room) {
+                expect(size, VintageStoryPanel.kickerSize);
+              } else {
+                expect(size, lessThan(VintageStoryPanel.kickerSize));
+                expect(
+                  widthAt(size + 0.1),
+                  greaterThan(room),
+                  reason: 'no smaller than it must be',
+                );
+                expect(
+                  scaler.scale(size),
+                  greaterThan(12),
+                  reason: 'as measured: the least drawn here is just over 12',
+                );
+              }
               expect(tester.takeException(), isNull);
             });
           }

@@ -187,6 +187,49 @@ class VintageStoryPanel extends StatefulWidget {
     return wide.clamp(base, 21.0);
   }
 
+  /// The line at the head of the finished story, "9
+  /// PIECES · FINISHED", at [size].
+  static TextStyle kickerStyle(double size) =>
+      TextStyle(fontSize: size, height: 1.25, fontWeight: FontWeight.w700);
+
+  /// The size of that line where it has the room: 13.
+  static const double kickerSize = 13;
+
+  /// The size of [text] at the head of the finished
+  /// story, [maxWidth] wide: [kickerSize] wherever it
+  /// keeps to one line there, and otherwise the largest
+  /// size, in tenths, at which it does, so it is never
+  /// cut and never shows an ellipsis. In capitals it is
+  /// wider than it was in small letters, and on a small
+  /// phone on its side (568 x 320, and 640 x 360 at the
+  /// larger system text sizes) it no longer fits at 13
+  /// (chat, 29 Dec 2026). Measured on the style it is
+  /// drawn with, at [scaler], which the head clamps as
+  /// it does the rest of its chrome.
+  static double kickerSizeFor(
+    String text, {
+    required double maxWidth,
+    required TextScaler scaler,
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) {
+    double widthAt(double size) => VintageTextMeasure.of(
+      text,
+      VintageTextMeasure.drawn(base, kickerStyle(size), bold: bold),
+      scaler: scaler,
+    ).width;
+    final full = widthAt(kickerSize);
+    if (maxWidth <= 0 || full <= maxWidth) return kickerSize;
+    // In proportion first, then down a tenth at a time
+    // until it fits: letters at a smaller size are not
+    // always narrower in exact proportion.
+    var tenths = (kickerSize * 10 * maxWidth / full).floor();
+    while (tenths > 1 && widthAt(tenths / 10) > maxWidth) {
+      tenths--;
+    }
+    return tenths / 10;
+  }
+
   /// The head's least height: the count badge rests in
   /// the panel's top right corner, its disc
   /// [VintageLayout.doneBadgeGap] from the top and the
@@ -669,18 +712,31 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           // 29 Dec 2026: "9 PIECES · FINISHED"); a screen
           // reader is given the words as they are passed,
           // so it reads them as words and does not spell
-          // them out.
-          Text(
-            widget.kicker.toUpperCase(),
-            semanticsLabel: widget.kicker,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-              color: palette.sub,
-            ),
+          // them out. Smaller only where it would not
+          // otherwise keep to its one line
+          // ([VintageStoryPanel.kickerSizeFor]).
+          LayoutBuilder(
+            builder: (context, box) {
+              final text = widget.kicker.toUpperCase();
+              final size = VintageStoryPanel.kickerSizeFor(
+                text,
+                maxWidth: box.maxWidth,
+                scaler: MediaQuery.textScalerOf(context),
+                base: DefaultTextStyle.of(context).style,
+                bold: MediaQuery.boldTextOf(context),
+              );
+              return Text(
+                text,
+                key: const ValueKey('vintage-story-kicker'),
+                semanticsLabel: widget.kicker,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: VintageStoryPanel.kickerStyle(
+                  size,
+                ).copyWith(color: palette.sub),
+              );
+            },
           ),
           const SizedBox(height: 2),
           Semantics(
