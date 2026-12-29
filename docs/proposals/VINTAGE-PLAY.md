@@ -335,7 +335,7 @@ Paul hoặc James đổi được từng mục.
    100 (trước 128); bậc 96, rồi 62, giữ cho cửa sổ hẹp và nay áp cả cho bàn không vuông (`8080860426` điểm 1 và 7; mục 17.16).*
 4. **Khung truyện hẹp:** hai nút ngà luôn cùng một hàng; thiếu chỗ thì chữ nhỏ lại, vùng chạm vẫn 48dp.
 5. **TalkBack bật:** dòng thời gian và 3 nút hiện ngay, không bắt cuộn. **Giảm chuyển động:** bỏ
-   trượt và mờ dần, hiện ngay trạng thái cuối.
+   trượt và mờ dần, hiện ngay trạng thái cuối. *Sau mục 19:* TalkBack bật thì cũng bỏ cảnh mở, hiện ngay trạng thái cuối.
 6. **Ảnh tranh không tải được:** mảnh tô màu phẳng, vẫn chơi được.
 7. **Nút lùi của máy:** đang mở menu thì đóng menu; không thì rời ván (ván được lưu).
 8. **Wakelock, tờ Sound, rung khi đặt mảnh:** dùng lại đúng dây nối của màn chơi hiện tại. Đợt 2:
@@ -2781,17 +2781,17 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   played" và ba nút nằm trọn trong khung. Tắt trên màn đã xong thì không chạy lại gì. Phần còn lại của ván (khay trượt, mảnh
   bay) vẫn theo giảm chuyển động như trước, trừ mảnh cuối: có máy đọc màn hình thì mảnh cuối về ô ngay.
 - **Dòng 4.23, INSET-1 §2.2(b):** đáy nút thấp nhất (vùng chạm 48) cách mép vùng an toàn (màn hình trừ `MediaQuery.padding`)
-  đúng 24 khi cầm dọc, 16 khi cầm ngang, sai lệch 0,5. Trước đây là 14,5 tới 15 khi không có thanh hệ thống và 4,5 khi có
-  thanh đáy. `vintage_story_panel.dart` nay nhận `footBottom`, khoảng dưới hàng nút trong khung truyện, do màn tính theo mép vùng
-  an toàn. Khung truyện, tranh và chỗ của chúng không đổi. Ngoại lệ, chưa sửa, bố cục giữ nguyên: ở vài cửa sổ ngang khung
-  truyện dừng trên mép vùng an toàn, nên nút thấp nhất cách mép xa hơn 16, và gần đáy khung hơn trước 3. Số sau khi sửa (trước
-  khi sửa trong ngoặc): 821 × 440 không thanh 42,5 (45,5); 640 × 360 không thanh 22,5 (25,5); 457 × 412 có thanh trạng thái 24
-  và thanh đáy 16 là 27,5 (30,5); 841 × 673 có thanh trạng thái 24 và thanh đáy 16 là 128 (131), có thanh đáy 48 là 112 (115);
-  960 × 600 không thanh 53 (56), riêng tranh dọc 3:4 chơi theo dáng của nó 83 (86); 960 × 600 có thanh trạng thái 24 và
-  thanh đáy 16 là 32 (35), tranh dọc 3:4 chơi theo dáng của nó 67 (70); 960 × 600 có thanh trạng thái 24 và thanh đáy 48 đúng 16
-  (trước 19), chỉ tranh dọc 3:4 chơi theo dáng của nó là 51 (54). Các cửa sổ khác đã đo (dọc, ngang và tablet, có và không có
-  thanh, tranh trên bàn vuông và tranh chơi theo dáng của nó) đều đúng 24 hoặc 16. Đây là chỗ lệch so với INSET-1 §2.2(b), để
-  Paul thấy khi ký.
+  đúng 24 khi cầm dọc, 16 khi cầm ngang, sai lệch 0,5. Trước đây, ở hầu hết cửa sổ, là 14,5 tới 15 khi không có thanh hệ
+  thống và 4,5 khi có thanh đáy. `vintage_story_panel.dart` nay nhận `footBottom`, khoảng dưới hàng nút trong khung truyện, do màn tính theo mép vùng
+  an toàn. Khung truyện, tranh và chỗ của chúng không đổi. Ngoại lệ, chưa sửa, bố cục giữ nguyên: ở nhiều cửa sổ ngang khung
+  truyện dừng trên mép vùng an toàn, nên nút thấp nhất cách mép xa hơn 16, và gần đáy khung hơn trước 3. Gồm điện thoại có bề
+  rộng tới khoảng 2,1 lần chiều cao, tuỳ thanh hệ thống, máy gập và tablet nhỏ; càng gần vuông càng xa. Số sau khi sửa: 732 × 412
+  có thanh trạng thái 24 và thanh phải 48 là 40,5; 823 × 411 cùng thanh là 28; 821 × 440 không thanh 42,5; 640 × 360 không thanh
+  22,5; 457 × 412 có thanh trạng thái 24 và thanh đáy 16 là 27,5; 841 × 673 có thanh trạng thái 24 và thanh đáy 16 là 128, có
+  thanh đáy 48 là 112; 800 × 600 có thanh trạng thái 24 và thanh đáy 48 là 96; 960 × 600 không thanh 53, có thanh trạng thái 24
+  và thanh đáy 16 là 32, có thanh đáy 48 đúng 16. Ở 960 × 600, bảy tranh dọc chơi theo dáng của chúng còn xa hơn: 58,5 tới 88,
+  47 tới 67 và 44 tới 51 (đo bằng test widget, theo cỡ ảnh của từng tranh). A23 (856 × 384), 844 × 390, 915 × 412 và tablet lớn
+  đúng 16; cầm dọc mọi cửa sổ đã đo đúng 24. Đây là chỗ lệch so với INSET-1 §2.2(b), để Paul thấy khi ký.
 - **Dòng 4.24, `spacing_min_dp` 12:** "Back to themes" và "Play again" nay cách nhau 12 (trước là 8), cả phần vẽ và vùng chạm.
 - **Tấm gỗ "Next painting" và hàng nút ngà:** cùng luật 12. Trước khi sửa, phần vẽ của hai hàng cách 13 ở chữ máy 1 và 10 ở
   hầu hết cửa sổ khi chữ máy 1,35 và 2; vùng chạm 48 của hai hàng sát nhau, cách 0, ở mọi cửa sổ đã đo. Người dùng chọn thêm
@@ -2809,7 +2809,7 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   thanh hệ thống, thanh ở đáy, cạnh trái và cạnh phải, chữ máy 1, 1,35 và 2, ở cuối cuộn của hàng nút). VFR-02b: bốn cửa sổ
   ngang có khung truyện dừng trên mép vùng an toàn, nút thấp nhất cách mép từ 16 trở lên. VFR-03 (dòng 4.24: sáu cửa sổ).
   VFR-04 (tấm gỗ và hàng ngà: 13 cửa sổ dọc và ngang, chữ máy 1, 1,35 và 2; phần vẽ cách từ 12 trở lên, vùng chạm cách 2).
-  Người viết: VFR-01b tới VFR-01f và VFR-02b (16 ca) do một người đọc độc lập viết, phiên viết code đọc lại từng ca trước khi
+  Người viết: VFR-01b tới VFR-01f và VFR-02b (16 ca) do một phiên đọc độc lập viết, phiên viết code đọc lại từng ca trước khi
   thêm; 102 ca còn lại do chính phiên viết code viết và khoá, không độc lập. Cần code owner duyệt. Trên `main` `aa1ef43` 114
   ca hỏng (bốn ca VFR-02b đạt, vì chỉ kiểm cận dưới 16); trên `7f35622`, commit trước của nhánh này, 49 ca hỏng; sau khi sửa
   cả 118 đạt. Không test cũ nào ghim số 8, lề đáy cũ hay khoảng giữa hai hàng: 1326 ca vintage cũ vẫn đạt. Khoá test thêm
