@@ -2851,14 +2851,21 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   đưa cho máy đọc màn hình đúng chữ như trước ("9 pieces · finished"), để máy đọc thành chữ, không đánh vần. Chữ hoa rộng hơn:
   dòng vẫn một hàng ở mọi cửa sổ dọc đã đo và ở A23 cầm ngang, chữ máy 1, 1,35 và 2; bị cắt ở 568 × 320 khi chữ máy 1 (thiếu
   dưới 1 dp ở 9 mảnh, 9,6 ở 36 mảnh) và ở 640 × 360 khi chữ máy 1,35 và 2. Trước khi sửa, chữ thường đã bị cắt ở 568 × 320 khi
-  chữ máy 1,35 và 2. Chưa sửa chỗ cắt, chờ chọn. Dòng "9 pieces" ở cột tên khi cầm ngang vẫn viết thường; bản viết hoa chỉ
-  dựng thử để chụp ảnh, không có trong mã.
-- **Test:** thêm `vintage_name_key_test.dart`, 62 ca. VNK-01: A23, 125 tranh: bàn đúng cỡ như `main`, mỗi tên dưới nút
+  chữ máy 1,35 và 2. Ở những chỗ đó dòng nay nhỏ đi vừa đủ để nằm trọn một hàng (cỡ tính theo phần mười), không còn dấu ba
+  chấm; chỗ đã vừa giữ 13. Cỡ nhỏ nhất đo được, tính cả chữ máy: 12,1 ở 568 × 320 khi chữ máy 1 (36 mảnh), 12,0 khi chữ máy
+  1,35 và 2 (36 mảnh); ở 640 × 360 khi chữ máy 1,35 và 2 nhỏ nhất 15,4. Ở các cửa sổ khác đã đo (sáu cửa sổ dọc, gồm 600 × 960 và
+  800 × 1280; A23 cầm ngang, 732 × 412 có thanh, 821 × 440, 960 × 600, 841 × 673, 1280 × 800) dòng giữ 13. Dòng "9 pieces" ở cột tên khi
+  cầm ngang vẫn viết thường. Ở 568 × 320 khi chữ máy 1,35 và 2, cột tên chỉ rộng 68 nên dòng này xuống hàng sau con số và chỉ
+  còn hiện số; việc này đã có trước PR này và chưa sửa ở đây.
+- **Test:** thêm `vintage_name_key_test.dart`, 98 ca. VNK-01: A23, 125 tranh: bàn đúng cỡ như `main`, mỗi tên dưới nút
   (cách mỗi bên 12) hoặc cách nút 12, trừ đúng hai tên Hokusai; tên đủ, không dưới 17; đếm 83 / 40 / 2. VNK-02: mười cửa sổ dọc
   khác, bảy tranh: bàn như `main`, chỗ của tên như đã đo. VNK-03: ba cửa sổ ngang, bảy tranh: tên và bàn như `main`. VKC-01:
   bốn cửa sổ dọc và ngang, 9 và 36 mảnh, chữ máy 1, 1,35 và 2, sáng và tối: dòng vẽ chữ hoa, máy đọc đọc chữ như trước, một
-  hàng. Năm bản hỏng đều làm đỏ: không bao giờ hạ dưới nút, đứng cạnh nút cách 44, bàn nhường 20 cho tên, bỏ chữ hoa, bỏ chữ
-  cho máy đọc. Sửa test cũ ghim chỗ tên cũ: VLS-01 (390 × 844), VRB-01 (bốn cửa sổ dọc ghim số, và tên không còn cùng chỗ
+  hàng, cỡ 13. VKC-02, 36 ca: 568 × 320 và 640 × 360, 9, 16 và 36 mảnh, chữ máy 1, 1,35 và 2, sáng và tối: dòng trọn một hàng,
+  giữ 13 nơi vừa, nơi không vừa thì không nhỏ hơn mức cần (lớn thêm 0,1 là không vừa), máy đọc đọc chữ như trước. Năm bản
+  hỏng của phần tên đều làm đỏ: không bao giờ hạ dưới nút, đứng cạnh nút cách 44, bàn nhường 20 cho tên, bỏ chữ hoa, bỏ chữ
+  cho máy đọc. Ba bản hỏng của phần thu nhỏ đều làm đỏ: không bao giờ nhỏ đi (30 ca), luôn 12 (84 ca), nhỏ hơn mức cần 0,2
+  (30 ca). Sửa test cũ ghim chỗ tên cũ: VLS-01 (390 × 844), VRB-01 (bốn cửa sổ dọc ghim số, và tên không còn cùng chỗ
   với bàn vuông khi cầm dọc), VMC-01 tới 03 (dưới nút cách mỗi bên 12; bước cuối là 4, không phải 12), VPN-01 và VPN-05 (dùng
   "The Rocky Mountains, Lander's Peak", hai dòng; "Views of Rome: The Pantheon" nay một dòng dưới nút). Sửa các ca tìm dòng đầu
   khung truyện theo chữ hoa: `vintage_finish_test.dart`, `vintage_bugfix_test.dart`, `vintage_long_name_test.dart`,
@@ -2867,8 +2874,10 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
 - **Chỗ lệch để Paul thấy khi ký:** (1) mục 18 ghi tên đứng giữa, chừa 44 mỗi bên; nay dưới nút chừa 12, cạnh nút 52 khi cỡ
   17 vẫn vừa. (2) Luật cũ trong mã "tên đứng cùng chỗ dù tranh dáng nào" bỏ. (3) Tên ở cạnh nút có thể nhỏ từ 21 xuống 19,
   hoặc 19 xuống 17, để giữ 12; sàn 17 của erratum PLAY-1 §2.20 (VINTAGE) giữ nguyên. (4) Dòng đầu khung truyện: bảng so ở
-  ALBUM-UI.md ghi PR #205 "16 pieces · finished", chữ thường; nay viết hoa. Erratum PLAY-1 §2.20 (VINTAGE) không có câu nào
-  về chỗ của tên so với nút hay về cách viết dòng này, nên không câu luật nào phải đổi.
+  ALBUM-UI.md ghi PR #205 "16 pieces · finished", chữ thường; nay viết hoa. (5) Ở 568 × 320 và ở 640 × 360 khi chữ máy lớn,
+  dòng đó nhỏ hơn 13, nhỏ nhất 12,0 tính cả chữ máy, để không bị cắt; chưa có lời của Paul hay của người dùng về cách sửa này.
+  Erratum PLAY-1 §2.20 (VINTAGE) không có câu nào về chỗ của tên so với nút hay về cách viết dòng này, nên không câu luật nào
+  phải đổi. Cả năm điểm đều chưa phải §0.
 - **Chưa kiểm:** chưa chạy trên máy thật. Màn này không có bản web. Phòng build ghi ở `8178163958` rằng khi tắt cả ba tỉ lệ
   hoạt ảnh của máy, thả mảnh cuối qua adb ba lần không ăn; test widget kéo mảnh cuối và mảnh thường về ô với giảm chuyển động
   bật từ đầu hay bật giữa ván, ở 384 × 729 và 412 × 915, đều ăn, nên chưa thấy đường nào trong mã gây ra.
