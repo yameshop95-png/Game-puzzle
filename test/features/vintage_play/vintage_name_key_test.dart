@@ -26,6 +26,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_badge.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
@@ -710,6 +711,40 @@ void main() {
     }
   });
 
+  // On its side, where the count under the name is drawn smaller
+  // to keep to its one line, its line keeps the height it has at
+  // 13, so the name above stands where it stood on `main`
+  // (aa1ef43), measured on screen with the game's fonts.
+  group('VNK-08 on its side the name keeps its place where the count under '
+      'it is drawn smaller', () {
+    for (final (id, name) in const <(String, Rect)>[
+      ('a1p1', Rect.fromLTRB(14, 122.5, 90, 179.5)),
+      ('landscapes_1_02', Rect.fromLTRB(14, 122.5, 89, 179.5)),
+      ('landscapes_1_04', Rect.fromLTRB(14, 122.5, 82, 179.5)),
+    ]) {
+      testWidgets('VNK-08 568x320, text size 1.35, $id', (tester) async {
+        await pumpPainting(
+          tester,
+          const Device('568x320', Size(568, 320)),
+          id,
+          textScale: 1.35,
+        );
+        final count = tester.widget<Text>(
+          find.byKey(const ValueKey('vintage-landscape-count')),
+        );
+        expect(count.style!.fontSize, lessThan(13), reason: 'drawn smaller');
+        final drawn = tester.getRect(
+          find.byKey(const ValueKey('vintage-landscape-name')),
+        );
+        expect(drawn.left, closeTo(name.left, 0.1));
+        expect(drawn.top, closeTo(name.top, 0.1));
+        expect(drawn.right, closeTo(name.right, 0.1));
+        expect(drawn.bottom, closeTo(name.bottom, 0.1));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   // Two limits that no window above shows: under the key the
   // name takes no more height than the board leaves it, and
   // beside the key it comes down no more than it would under
@@ -812,11 +847,10 @@ void main() {
   // Narrow story panels: in capitals the line no longer fitted
   // at 13 there (an independent reader measured them, 29 Dec
   // 2026). It is now as large as fits, to a tenth, whole on its
-  // line. The least drawn on each, at any of the three text
-  // sizes, as measured: very small where the panel is narrowest.
+  // one line. The least drawn on each, at any of the three text
+  // sizes, as measured. Where one line would read as under 11 it
+  // goes onto two instead (VKC-03).
   const leastDrawn = <String, double>{
-    '457x412 t24b48': 6.8,
-    '480x320': 7.9,
     '568x320': 12,
     '600x480 t24b48': 13.4,
     '640x360 t24b48': 15.3,
@@ -827,8 +861,6 @@ void main() {
   group('VKC-02 the head of the finished story where the panel is narrow: '
       'smaller only as far as it must be, never cut', () {
     for (final device in const <Device>[
-      Device('457x412 t24b48', Size(457, 412), top: 24, bottom: 48),
-      Device('480x320', Size(480, 320)),
       Device('568x320', Size(568, 320)),
       Device('600x480 t24b48', Size(600, 480), top: 24, bottom: 48),
       Device('640x360 t24b48', Size(640, 360), top: 24, bottom: 48),
@@ -916,6 +948,155 @@ void main() {
           }
         }
       }
+    }
+  });
+
+  test('VKC-05 the head of the finished story: 13 where it has the room, in '
+      'the bold it had', () {
+    expect(VintageStoryPanel.kickerSize, 13);
+    expect(VintageStoryPanel.kickerStyle(13).fontWeight, FontWeight.w700);
+    expect(VintageStoryPanel.kickerLeast, 11);
+  });
+
+  // Half a phone's screen on its side, and other narrow story
+  // panels: on one line the head would read as under 11, so it
+  // goes onto two, "9 PIECES" over "FINISHED"; read out as the
+  // sentence it was; never cut; clear of the count badge (cases
+  // written by an independent reader of this change, 29 Dec 2026,
+  // folded in here, with the A23's two halves added).
+  group('VKC-03 the head of the finished story in a narrow window: two '
+      'lines where one would read as under 11, never cut', () {
+    for (final (device, twoLines, least) in const <(Device, bool, double)>[
+      (Device('404x384 t27', Size(404, 384), top: 27), true, 9.9),
+      (Device('428x384 t27', Size(428, 384), top: 27), true, 12.2),
+      (
+        Device('428x384 t27 r48', Size(428, 384), top: 27, right: 48),
+        true,
+        8.9,
+      ),
+      (
+        Device('457x412 t24 b48', Size(457, 412), top: 24, bottom: 48),
+        true,
+        13,
+      ),
+      (Device('480x320', Size(480, 320)), true, 13),
+      (Device('560x384 t27 r48', Size(560, 384), top: 27, right: 48), true, 13),
+      (Device('568x320', Size(568, 320)), false, 12),
+      (
+        Device('600x480 t24 b48', Size(600, 480), top: 24, bottom: 48),
+        false,
+        13,
+      ),
+      (Device('667x375', Size(667, 375)), false, 13),
+      (Device('280x653', Size(280, 653)), false, 13),
+    ]) {
+      for (final grid in const <int>[3, 6]) {
+        for (final (textScale, bold) in const <(double, bool)>[
+          (1, false),
+          (1.35, false),
+          (2, true),
+        ]) {
+          testWidgets('VKC-03 ${device.name}, ${grid * grid} pieces, text size '
+              '$textScale${bold ? ', bold text' : ''}', (tester) async {
+            await pumpVintage(
+              tester,
+              device: device,
+              grid: grid,
+              save: almostSolved(grid),
+              textScale: textScale,
+              boldText: bold,
+            );
+            await placeFirstHome(tester);
+            await settleFinish(tester);
+            final pieces = grid * grid;
+            final line = find.byKey(const ValueKey('vintage-story-kicker'));
+            final text = tester.widget<Text>(line);
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: line, matching: find.byType(RichText)),
+            );
+            final seen = paragraph.textScaler.scale(text.style!.fontSize!);
+            expect(
+              text.data,
+              twoLines
+                  ? '$pieces PIECES\nFINISHED'
+                  : '$pieces PIECES \u00B7 FINISHED',
+            );
+            expect(
+              find.bySemanticsLabel('$pieces pieces \u00B7 finished'),
+              findsOneWidget,
+              reason: 'read out as words',
+            );
+            expect(paragraph.didExceedMaxLines, isFalse, reason: 'not cut');
+            expect(
+              paragraph.getMaxIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(paragraph.constraints.maxWidth + 0.01),
+            );
+            expect(seen, greaterThanOrEqualTo(least), reason: 'as measured');
+            if (!twoLines) {
+              expect(
+                seen,
+                greaterThanOrEqualTo(VintageStoryPanel.kickerLeast),
+                reason: 'one line only where it reads as 11 or more',
+              );
+            }
+            // Clear of the count badge resting in the corner.
+            final badge = tester
+                .getRect(find.byKey(const ValueKey('vintage-count-badge')))
+                .deflate(VintageCountBadge.bleed);
+            expect(
+              tester.getRect(line).overlaps(badge),
+              isFalse,
+              reason: 'clear of the badge',
+            );
+            expect(tester.takeException(), isNull);
+          });
+        }
+      }
+    }
+  });
+
+  // The maker line of the finished screen starts with a capital
+  // (issue #2 8178117360, point 2): five paintings have a maker no
+  // one knows, written "anonymous" in the manifest. Other names
+  // are drawn as written.
+  testWidgets('VKC-04 the maker line of a painting no one knows the maker '
+      'of reads "Anonymous"', (tester) async {
+    final unknown = <PuzzleAsset>[
+      for (final asset in assets.values)
+        if (asset.creator == 'anonymous') asset,
+    ];
+    expect(unknown.map((asset) => asset.id).toSet(), <String>{
+      'maps_1_02',
+      'maps_1_12',
+      'maps_1_23',
+      'landmarks_1_06',
+      'landmarks_1_13',
+    });
+    for (final asset in unknown) {
+      await pumpVintage(
+        tester,
+        device: mockPortrait,
+        asset: asset,
+        save: saveWith(3, const <int>[
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+        ], imageId: asset.id),
+      );
+      await placeFirstHome(tester);
+      await settleFinish(tester);
+      expect(
+        find.text('Anonymous \u00B7 ${asset.creationYearText}'),
+        findsOneWidget,
+        reason: asset.id,
+      );
+      expect(find.textContaining('anonymous'), findsNothing, reason: asset.id);
+      await leaveScreen(tester);
     }
   });
 }

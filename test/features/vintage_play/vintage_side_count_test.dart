@@ -4,9 +4,10 @@
 // as words. It keeps to its one line and is never cut, on every
 // screen on its side measured, at every text size, in light and
 // dark: where it would not fit at 13 it is drawn smaller, just
-// enough to fit. On a 568 x 320 phone at the larger text sizes
-// the name column is 68 wide, and before this only the number
-// showed.
+// enough to fit, in the usual weight, bold text counted. On a
+// 568 x 320 phone the name column can be as narrow as 62, and at
+// the larger text sizes only the number showed for many
+// paintings before this.
 //
 // Written by the session that wrote the change, not
 // independently.
@@ -62,31 +63,36 @@ void main() {
       Device('1280x800 t24', Size(1280, 800), top: 24),
     ]) {
       for (final grid in const <int>[3, 4, 6]) {
-        for (final textScale in const <double>[1, 1.35, 2]) {
+        for (final (textScale, bold) in const <(double, bool)>[
+          (1, false),
+          (1.35, false),
+          (2, false),
+          (2, true),
+        ]) {
           for (final dark in const <bool>[false, true]) {
             testWidgets('VSC-01 ${device.name}, ${grid * grid} pieces, text '
-                'size $textScale${dark ? ', dark' : ''}', (tester) async {
+                'size $textScale${bold ? ', bold' : ''}'
+                '${dark ? ', dark' : ''}', (tester) async {
               await pumpVintage(
                 tester,
                 device: device,
                 grid: grid,
                 textScale: textScale,
+                boldText: bold,
                 dark: dark,
               );
               final pieces = grid * grid;
               final drawn = find.byKey(
                 const ValueKey('vintage-landscape-count'),
               );
-              // On the smallest screens the theme and the count
-              // may give way so the whole name shows; then the
-              // line is not there at all.
-              if (drawn.evaluate().isEmpty) {
-                expect(find.bySemanticsLabel(_spoken(pieces)), findsNothing);
-                return;
-              }
               expect(drawn, findsOneWidget);
               final text = tester.widget<Text>(drawn);
               expect(text.data, _count(pieces));
+              expect(
+                text.style!.fontWeight,
+                isNull,
+                reason: 'the usual weight, as before',
+              );
               expect(
                 find.bySemanticsLabel(_spoken(pieces)),
                 findsOneWidget,
@@ -104,7 +110,13 @@ void main() {
                 final painter = TextPainter(
                   text: TextSpan(
                     text: text.data,
-                    style: base.merge(text.style!.copyWith(fontSize: size)),
+                    style: base
+                        .merge(text.style!.copyWith(fontSize: size))
+                        .merge(
+                          bold
+                              ? const TextStyle(fontWeight: FontWeight.bold)
+                              : null,
+                        ),
                   ),
                   textDirection: TextDirection.ltr,
                   textScaler: scaler,

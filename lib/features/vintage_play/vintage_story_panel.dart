@@ -224,6 +224,45 @@ class VintageStoryPanel extends StatefulWidget {
     );
   }
 
+  /// The least the line at the head reads as on one
+  /// line, the system text size counted. On half a
+  /// phone's screen on its side the head is so narrow
+  /// that on one line it would read as 4 to 10 (an
+  /// independent reader measured it, 29 Dec 2026): it
+  /// then goes onto two.
+  static const double kickerLeast = 11;
+
+  /// The line at the head of the finished story as it is
+  /// drawn: on one line where it reads as [kickerLeast]
+  /// or more there, and otherwise on two, "9 PIECES" over
+  /// "FINISHED", both at the size ([kickerSizeFor]) at
+  /// which neither is cut.
+  static ({String text, double size, int lines}) kickerFor(
+    String text, {
+    required double maxWidth,
+    required TextScaler scaler,
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) {
+    double sizeOf(String line) => kickerSizeFor(
+      line,
+      maxWidth: maxWidth,
+      scaler: scaler,
+      base: base,
+      bold: bold,
+    );
+    final one = sizeOf(text);
+    final parts = text.split(' \u00B7 ');
+    if (scaler.scale(one) >= kickerLeast || parts.length < 2) {
+      return (text: text, size: one, lines: 1);
+    }
+    return (
+      text: parts.join('\n'),
+      size: parts.map(sizeOf).reduce(math.min),
+      lines: parts.length,
+    );
+  }
+
   /// The head's least height: the count badge rests in
   /// the panel's top right corner, its disc
   /// [VintageLayout.doneBadgeGap] from the top and the
@@ -707,27 +746,27 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           // reader is given the words as they are passed,
           // so it reads them as words and does not spell
           // them out. Smaller only where it would not
-          // otherwise keep to its one line
-          // ([VintageStoryPanel.kickerSizeFor]).
+          // otherwise keep to its one line, and on two
+          // lines where it would read as under 11
+          // ([VintageStoryPanel.kickerFor]).
           LayoutBuilder(
             builder: (context, box) {
-              final text = widget.kicker.toUpperCase();
-              final size = VintageStoryPanel.kickerSizeFor(
-                text,
+              final drawn = VintageStoryPanel.kickerFor(
+                widget.kicker.toUpperCase(),
                 maxWidth: box.maxWidth,
                 scaler: MediaQuery.textScalerOf(context),
                 base: DefaultTextStyle.of(context).style,
                 bold: MediaQuery.boldTextOf(context),
               );
               return Text(
-                text,
+                drawn.text,
                 key: const ValueKey('vintage-story-kicker'),
                 semanticsLabel: widget.kicker,
-                maxLines: 1,
+                maxLines: drawn.lines,
                 softWrap: false,
                 overflow: TextOverflow.ellipsis,
                 style: VintageStoryPanel.kickerStyle(
-                  size,
+                  drawn.size,
                 ).copyWith(color: palette.sub),
               );
             },

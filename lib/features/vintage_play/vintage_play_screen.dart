@@ -2359,7 +2359,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       widget.asset.title.isNotEmpty ? widget.asset.title : widget.themeName;
 
   String get _credit {
-    final creator = widget.asset.creator.trim();
+    // The manifest writes a maker no one knows as
+    // "anonymous" (five paintings); the line starts with a
+    // capital there, as the other lines of the finished
+    // screen do (issue #2 8178117360, point 2). Other
+    // names are drawn as written: "van" and the like stay
+    // as they are.
+    final name = widget.asset.creator.trim();
+    final creator = name == 'anonymous' ? 'Anonymous' : name;
     final year = widget.asset.creationYearText.trim();
     if (creator.isEmpty) return year;
     if (year.isEmpty) return creator;
@@ -3221,9 +3228,9 @@ class _LandscapeName extends StatelessWidget {
                   // reads them as words and does not spell
                   // them out. Smaller only where it would not
                   // otherwise keep to its one line: on a 568 x
-                  // 320 phone at the larger text sizes the
-                  // column is 68 wide, and only the number
-                  // showed.
+                  // 320 phone the column can be as narrow as
+                  // 62, and at the larger text sizes only the
+                  // number showed for many paintings.
                   Text(
                     '$pieces PIECES',
                     key: const ValueKey('vintage-landscape-count'),
@@ -3232,6 +3239,12 @@ class _LandscapeName extends StatelessWidget {
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
+                    // As tall as at 13 however small it is
+                    // drawn, so the name above keeps its place.
+                    strutStyle: StrutStyle.fromTextStyle(
+                      base.merge(_countStyle(_countSize)),
+                      forceStrutHeight: true,
+                    ),
                     style: _countStyle(
                       VintageTextMeasure.sizeOnOneLine(
                         '$pieces PIECES',
