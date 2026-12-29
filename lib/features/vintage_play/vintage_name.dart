@@ -97,6 +97,7 @@ class VintageLandscapeName extends StatelessWidget {
     this.atFloor = false,
     this.unit = 'pieces',
     this.largest = 25,
+    this.themeWhole = false,
   });
 
   final VintagePalette palette;
@@ -110,6 +111,11 @@ class VintageLandscapeName extends StatelessWidget {
 
   /// The size the name starts at, where it has the room.
   final double largest;
+
+  /// Whether the theme's line gets smaller where the column
+  /// is too narrow for it, as the count's line does, and is
+  /// never cut short. The Words screen asks for it.
+  final bool themeWhole;
 
   /// Whether the board is at its floor for this name and
   /// the gaps around the mat have closed up
@@ -131,6 +137,30 @@ class VintageLandscapeName extends StatelessWidget {
 
   TextStyle _titleStyle(double size, {bool bare = false}) =>
       _style(size, bare: bare).copyWith(color: palette.ink);
+
+  /// The theme under the name ("LANDSCAPES"), at [size].
+  static TextStyle _themeStyle(double size) => TextStyle(
+    fontSize: size,
+    height: 1.3,
+    fontWeight: FontWeight.w700,
+    letterSpacing: size * 0.16,
+  );
+
+  /// Its size where it has the room.
+  static const double _themeSize = 12;
+
+  /// The width [theme]'s line takes at its full size.
+  static double themeWidth(
+    String theme,
+    TextScaler scaler, {
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) => VintageTextMeasure.of(
+    theme.toUpperCase(),
+    VintageTextMeasure.drawn(base, _themeStyle(_themeSize), bold: bold),
+    scaler: scaler,
+    maxLines: 1,
+  ).width;
 
   /// The count under the theme ("36 PIECES"), at [size].
   static TextStyle _countStyle(double size) =>
@@ -374,13 +404,25 @@ class VintageLandscapeName extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.92,
-                      color: palette.sub,
-                    ),
+                    strutStyle: themeWhole
+                        ? StrutStyle.fromTextStyle(
+                            base.merge(_themeStyle(_themeSize)),
+                            forceStrutHeight: true,
+                          )
+                        : null,
+                    style: _themeStyle(
+                      themeWhole
+                          ? VintageTextMeasure.sizeOnOneLine(
+                              theme.toUpperCase(),
+                              _themeStyle,
+                              largest: _themeSize,
+                              maxWidth: width,
+                              scaler: scaler,
+                              base: base,
+                              bold: bold,
+                            )
+                          : _themeSize,
+                    ).copyWith(color: palette.sub),
                   ),
                   const SizedBox(height: 3),
                   // In capitals, as the line at the head of the

@@ -294,6 +294,97 @@ void main() {
         await leaveScreen(tester);
       });
 
+      testWidgets('a word out of view is brought into view by Hint', (
+        tester,
+      ) async {
+        // A deal in which the first word starts out of view.
+        var tried = 0;
+        for (var seed = 1; seed <= 30 && tried < 2; seed++) {
+          await pumpWords(
+            tester,
+            device: device,
+            asset: wordsLongAsset,
+            seed: seed,
+          );
+          Offset lit() => slotFor(tester, 0).center;
+          final well = layoutOf(tester).wellRect;
+          if (!well.contains(lit())) {
+            tried++;
+            await tester.tap(_key('vintage-hint-button'));
+            await tester.pump();
+            await rest(tester, 600);
+            expect(well.contains(lit()), isTrue, reason: 'seed $seed');
+          }
+          await leaveScreen(tester);
+        }
+        expect(tried, greaterThan(0));
+      });
+
+      testWidgets('the lit word goes to the lit place, also when a wrong word '
+          'lies there: that one goes where the lit one was', (tester) async {
+        await pumpWords(tester, device: device);
+        // `river` in place 1.
+        var slot = await bringIn(tester, () => slotFor(tester, 1));
+        await tester.tapAt(slot.center);
+        await rest(tester);
+        await tester.tap(_key('vintage-hint-button'));
+        await rest(tester, 400);
+        expect(boardOf(tester).hintPlace, 0);
+        final tray = trayOf(tester);
+        final lit = tray.pieces.indexOf(tray.hintPiece!);
+        expect(tray.words[lit], 'The');
+        await tester.tapAt(slotsOf(tester)[lit].center);
+        await rest(tester);
+        expect(_wordIn(tester, 0), 'The');
+        expect(gameOf(tester).isRight(0), isTrue);
+        expect(trayWords(tester), contains('river'));
+        await rest(tester, 1700);
+
+        // The lit word lies on the board, in a wrong place: a
+        // tap on it there takes it to the lit one.
+        await tester.tapAt(placeOf(tester, 4).center);
+        await tester.pump();
+        slot = await bringIn(tester, () => slotFor(tester, 1));
+        await tester.tapAt(slot.center);
+        await rest(tester);
+        expect(_wordIn(tester, 4), 'river');
+        await tester.tap(_key('vintage-hint-button'));
+        await rest(tester, 400);
+        expect(boardOf(tester).hintPlace, 1);
+        await tester.tapAt(placeOf(tester, 4).center);
+        await rest(tester);
+        expect(_wordIn(tester, 4), '-');
+        expect(gameOf(tester).isRight(1), isTrue);
+        await leaveScreen(tester);
+      });
+
+      testWidgets('a double tap on a word puts that word down, and not the one '
+          'that slides into its spot; two taps on two words put down two', (
+        tester,
+      ) async {
+        await pumpWords(tester, device: device);
+        final at = slotsOf(tester).first.center;
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 90));
+        await tester.tapAt(at);
+        await rest(tester, 200);
+        expect(gameOf(tester).placedCount, 1);
+        await rest(tester);
+        await tester.tapAt(at);
+        await tester.pump(const Duration(milliseconds: 60));
+        final slots = slotsOf(tester);
+        final next = slots.firstWhere(
+          (slot) =>
+              (slot.center - at).distance > 40 &&
+              layoutOf(tester).wellRect.deflate(46).overlaps(slot),
+          orElse: () => slots.first,
+        );
+        await tester.tapAt(next.center);
+        await rest(tester);
+        expect(gameOf(tester).placedCount, 3);
+        await leaveScreen(tester);
+      });
+
       testWidgets('Preview shows the whole painting while it is held, and '
           'nothing moves under it', (tester) async {
         await pumpWords(tester, device: device);
@@ -355,6 +446,21 @@ void main() {
     final dao = FakeDao();
     await pumpWords(tester, told: false, dao: dao);
     expect(find.text(WordsPlayScreen.firstNote), findsOneWidget);
+    // Out of the way while a word is held, and back if the
+    // word is not put down.
+    final slot = await bringIn(tester, () => slotFor(tester, 0));
+    final finger = await tester.startGesture(slot.center);
+    await finger.moveBy(const Offset(0, -24));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(motionOf(tester).motion.heldId, isNotNull);
+    await rest(tester, 400);
+    expect(find.text(WordsPlayScreen.firstNote), findsNothing);
+    await finger.moveTo(slot.center);
+    await finger.up();
+    await rest(tester);
+    expect(gameOf(tester).placedCount, 0);
+    expect(find.text(WordsPlayScreen.firstNote), findsOneWidget);
+    expect(dao.settingValues[wordsToldKey], isNull);
     await tapRight(tester, 0);
     expect(find.text(WordsPlayScreen.firstNote), findsNothing);
     expect(dao.settingValues[wordsToldKey], isNotNull);
@@ -403,6 +509,53 @@ void main() {
       await leaveScreen(tester);
     });
 
+    testWidgets('every move is kept as it is made, and the time as the app '
+        'goes to the background: an app that is closed there loses nothing', (
+      tester,
+    ) async {
+      final dao = FakeDao();
+      var now = Duration.zero;
+      final sentence = Sentence.parse(wordsAsset.textEnWord!);
+      ({WordsGame game, int hints, Duration elapsed})? kept() =>
+          WordsGame.restore(
+            dao.settingValues[wordsGameKey(wordsAsset.id)],
+            sentence,
+          );
+      await pumpWords(tester, dao: dao, clock: () => now);
+      expect(kept(), isNull, reason: 'nothing done, nothing kept');
+      await tapRight(tester, 0);
+      expect(kept()!.game.rightCount, 1);
+      final slot = await bringIn(tester, () => slotFor(tester, 2));
+      await tester.tapAt(slot.center);
+      await rest(tester);
+      expect(kept()!.game.placedCount, 2);
+      await tester.tapAt(placeOf(tester, 1).center);
+      await rest(tester);
+      expect(kept()!.game.placedCount, 1);
+      await tester.tap(_key('vintage-hint-button'));
+      await tester.pump();
+      expect(kept()!.hints, 1);
+      now = const Duration(seconds: 30);
+      for (final state in const [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump();
+      expect(kept()!.elapsed, const Duration(seconds: 30));
+      for (final state in const [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await rest(tester, 1700);
+      await leaveScreen(tester);
+    });
+
     testWidgets('a kept game that is broken, or of another sentence, is a new '
         'game', (tester) async {
       final other = WordsGame.deal(
@@ -433,16 +586,34 @@ void main() {
 
   testWidgets('system Back closes the menu first; the menu holds the clock and '
       'the board', (tester) async {
-    await pumpWords(tester);
+    var now = Duration.zero;
+    final solves = <Duration>[];
+    await pumpWords(tester, clock: () => now, onSolved: solves.add);
+    now = const Duration(seconds: 10);
     await tester.tap(_key('vintage-menu-button'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Keep Playing'), findsOneWidget);
     final before = trayWords(tester);
+    // A touch beside the box is not one on the board or on
+    // the tray.
+    await tester.tapAt(slotsOf(tester).first.center);
+    await rest(tester, 500);
+    expect(trayWords(tester), before);
+    if (find.text('Keep Playing').evaluate().isEmpty) {
+      await tester.tap(_key('vintage-menu-button'));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    now = const Duration(minutes: 5);
     await tester.binding.handlePopRoute();
     await rest(tester, 500);
     expect(find.text('Keep Playing'), findsNothing);
     expect(find.byType(WordsPlayScreen), findsOneWidget);
     expect(trayWords(tester), before);
+    // The menu's minutes are not time played.
+    now += const Duration(seconds: 5);
+    await solveTo(tester, 0);
+    expect(solves, [const Duration(seconds: 15)]);
+    await rest(tester, 3000);
     await leaveScreen(tester);
   });
 

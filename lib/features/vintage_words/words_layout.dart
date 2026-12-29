@@ -13,8 +13,10 @@
 ///   number ([wordsGridFor]).
 /// * Upright, the name stands wholly under the menu key,
 ///   and the pieces of the tray's one row are as wide as
-///   their words. The words in the tray give way to the
-///   board, never the other way round.
+///   their words. The words in the tray grow into height
+///   the board has no use for, and with the phone's text
+///   size only while the words on the board stay easy to
+///   read.
 /// * On its side, the two columns of the tray grow wider
 ///   for a sentence with long words, as far as leaves the
 ///   words on the board easy to read too.
@@ -396,6 +398,10 @@ class _Common {
       ),
     ),
   );
+
+  /// The largest the widest word can be in a place [cw]
+  /// wide.
+  double longestIn(double cw) => (cw - 10) / (widest + WordsType.stripPad);
 }
 
 WordsLayout _upright(
@@ -434,14 +440,14 @@ WordsLayout _upright(
     );
   }
 
-  final least = math.max(
+  final plain = math.max(16.0, c.most / text * 0.92);
+  final wanted = math.max(
     16.0 * math.min(text, 1.2),
     c.most / text * 0.92 * math.min(text, 1.35),
   );
 
   final labelHeight = (16 * screen.labelScale).ceilToDouble();
   final controls = 8 + 48 + 3 + labelHeight;
-  final leastTray = trayOf(least);
   double boardWidth(double trayHeight) => _atLeast(
     math.min(
       w - 2 * pad,
@@ -456,14 +462,28 @@ WordsLayout _upright(
     ),
     0,
   );
-  // A window too low for a board under all that (half a
-  // screen): the name goes beside the key, as it does on
+  // The smallest word on the board, over a tray that tall.
+  double smallest(double trayHeight) {
+    final wide = boardWidth(trayHeight);
+    final cw = wide / screen.columns;
+    return math.min(c.fontIn(cw, wide / aspect / screen.rows), c.longestIn(cw));
+  }
+
+  // The words in the tray grow with the phone's text size
+  // only as far as leaves those on the board easy to read.
+  var least = wanted;
+  while (least > plain && smallest(trayOf(least).height) < _easyToRead) {
+    least = math.max(plain, least - 0.5);
+  }
+  // In a window too low for all that (half a screen, a very
+  // small phone) the name goes beside the key, as it does on
   // the Jigsaw's screen.
-  if (boardWidth(leastTray.height) < 120) {
+  if (smallest(trayOf(least).height) < _hardToRead) {
     nameWide = _atLeast(menu.left - 8 - safe.left - 8, 0);
     nameTop = safe.top;
     name = math.max(nameHeight(nameWide), menu.height);
   }
+  final leastTray = trayOf(least);
   final full = boardWidth(leastTray.height);
   // The words in the tray are as large as leaves the board
   // its size: larger than on the board where there is
@@ -551,6 +571,11 @@ WordsLayout _upright(
   );
 }
 
+/// Sizes of the smallest word on the board, as drawn: from
+/// the first on it is easy to read, under the second hard.
+const double _easyToRead = 14;
+const double _hardToRead = 10;
+
 /// The height of a loose piece whose word is set at
 /// [font], with [pad] around the strip.
 double _pieceHeight(double font, double pad) =>
@@ -602,7 +627,7 @@ WordsLayout _onItsSide(
   final low = 15.5 * math.min(text, 1.2);
   final high = math.max(low, c.most / text * math.min(text, 1.35));
   final widths = screen.widths;
-  final widest = c.widest;
+
   var best = (board: widestBoard, tray: trayLeast, font: low);
   var most = double.negativeInfinity;
   for (var tray = trayLeast; tray <= trayMost; tray += 7) {
@@ -612,10 +637,7 @@ WordsLayout _onItsSide(
     final onBoard = c.fontIn(cw, board / aspect / screen.rows);
     // The longest word is the smallest set, on the board
     // and in the tray.
-    final leastOnBoard = math.min(
-      onBoard,
-      (cw - 10) / (widest + WordsType.stripPad),
-    );
+    final leastOnBoard = math.min(onBoard, c.longestIn(cw));
     final pieceWide = WordsLayout._columnIn(tray);
     final longest =
         (pieceWide - 14) / (widths.reduce(math.max) + WordsType.stripPad);

@@ -5,6 +5,7 @@
 // read off its painters, never from numbers copied here.
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -87,10 +88,45 @@ const PuzzleAsset wordsFullAsset = PuzzleAsset(
   creationYearText: '1857',
 );
 
+/// Twenty-two words, as many as the longest sentence of the
+/// game has: they never all fit in the tray at once.
+const PuzzleAsset wordsLongAsset = PuzzleAsset(
+  id: 'landmarks_1_10',
+  theme: 'landmarks',
+  level: 1,
+  title: 'Westminster Palace',
+  textEn: 'The palace floats on its river.',
+  textEnWord:
+      'Like his other London plates, this one wears a border of '
+      'his own sketches, a frame of little scenes around the scene.',
+  playPath: 'packs/landmarks/1/landmarks_1_10/play.webp',
+  thumbPath: 'packs/landmarks/1/landmarks_1_10/thumb.webp',
+  creator: 'F\u00E9lix-Hilaire Buhot',
+  institution: 'National Gallery of Art',
+  creationYearText: '1884',
+  jigsawFraming: JigsawFraming.focalCrop,
+);
+
 /// The 125 paintings of the game's own manifest.
 Future<List<PuzzleAsset>> gamePaintings() => AssetLoader(
   loadString: (path) async => File(path).readAsStringSync(),
 ).load();
+
+/// The shape of every painting's picture, width over
+/// height, read from the head of its file.
+Future<Map<String, double>> paintingShapes(List<PuzzleAsset> paintings) async {
+  final shapes = <String, double>{};
+  for (final painting in paintings) {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(
+      File('content/${painting.playPath}').readAsBytesSync(),
+    );
+    final picture = await ui.ImageDescriptor.encoded(buffer);
+    shapes[painting.id] = picture.width / picture.height;
+    picture.dispose();
+    buffer.dispose();
+  }
+  return shapes;
+}
 
 Future<void> _load(String family, List<String> files) async {
   final loader = FontLoader(family);
@@ -122,6 +158,7 @@ Future<void> pumpWords(
   PuzzleAsset asset = wordsAsset,
   bool dark = false,
   String? saved,
+  String themeName = 'Landmarks',
   bool told = true,
   ProgressDao? dao,
   SoundService? sound,
@@ -157,7 +194,7 @@ Future<void> pumpWords(
         home: WordsPlayScreen(
           asset: asset,
           image: image ?? readyImage(),
-          themeName: 'Landmarks',
+          themeName: themeName,
           rng: Random(seed),
           saved: saved,
           told: told,

@@ -127,6 +127,19 @@ void main() {
     expect(game.hint, (piece: river, place: 1));
   });
 
+  test('Hint shows "The" for the start of the sentence, never its twin '
+      '"the", as long as it is there to show', () {
+    for (var seed = 0; seed < 200; seed++) {
+      final game = _deal(_text, seed);
+      expect(game.wordOn(game.hint!.piece), 'The', reason: 'seed $seed');
+      // Once the twin has been put there the place is right,
+      // and Hint goes on to the next.
+      game.put(_piece(game, 'the'), 0);
+      expect(game.isRight(0), isTrue);
+      expect(game.hint!.place, 1);
+    }
+  });
+
   test('full but wrong, and solved', () {
     final game = _deal();
     final pieces = [

@@ -202,6 +202,15 @@ void main() {
     expect(find.byType(ModeSelectScreen), findsOneWidget);
   }
 
+  /// The Sound page, from the menu of the first screen.
+  Future<void> openSound(WidgetTester tester) async {
+    await tester.tap(find.bySemanticsLabel('Menu'));
+    await _settle(tester);
+    await tester.tap(find.byKey(const ValueKey('menu-row-sound')));
+    await _settle(tester);
+    expect(find.byType(SoundScreen), findsOneWidget);
+  }
+
   /// Presses "Words" and waits for the screen and its
   /// picture.
   Future<void> startWords(WidgetTester tester) async {
@@ -243,6 +252,11 @@ void main() {
           await tester.runAsync(() => dao.getSetting(wordsGameKey('a1p1'))),
           isNull,
         );
+        await tester.pumpWidget(const SizedBox());
+        await _real(tester);
+        await startApp(tester, dao, vintageWords: false, vintagePlay: play);
+        await openSound(tester);
+        expect(find.text('Jigsaw mode only'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         await _real(tester);
       }
@@ -386,6 +400,14 @@ void main() {
       await openModeSelect(tester, 'a1p2');
       await startWords(tester);
       expect(gameOf(tester).placedCount, 0);
+    });
+
+    testWidgets('the Sound page of the menu no longer says "Jigsaw mode '
+        'only"', (tester) async {
+      await startApp(tester, _ShellDao(openDb()), vintageWords: true);
+      await openSound(tester);
+      expect(find.text('Piece Snap Feedback'), findsOneWidget);
+      expect(find.text('Jigsaw mode only'), findsNothing);
     });
 
     testWidgets('a database that cannot be read opens a new game', (

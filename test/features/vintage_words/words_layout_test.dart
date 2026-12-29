@@ -3,6 +3,8 @@
 // phones and tablets, both ways, at the phone's own text
 // size and at large ones
 // (lib/features/vintage_words/words_layout.dart).
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/word/sentence.dart';
@@ -85,8 +87,10 @@ WordsLayout _layout(
       scaler: scaler,
       largest: tablet ? 26 : 21,
     ),
-    nameWidth: (height) =>
-        VintageLandscapeName.neededWidth(painting.title, scaler, height),
+    nameWidth: (height) => math.max(
+      VintageLandscapeName.neededWidth(painting.title, scaler, height),
+      VintageLandscapeName.themeWidth(painting.theme, scaler),
+    ),
   );
 }
 
@@ -124,8 +128,6 @@ void main() {
       final window = _windows.contains(device);
       test('${device.name}, text x$text: every painting', () {
         final screen = Offset.zero & device.size;
-        var leastOnBoard = double.infinity;
-        var leastInTray = double.infinity;
         for (final painting in paintings) {
           for (final aspect in shapesOf(painting)) {
             final layout = _layout(
@@ -234,8 +236,6 @@ void main() {
             for (final em in ems) {
               final board = layout.boardFontOf(em);
               final tray = layout.trayFontOf(em);
-              if (board < leastOnBoard) leastOnBoard = board;
-              if (tray < leastInTray) leastInTray = tray;
               expect(
                 (em + WordsType.stripPad) * board,
                 lessThanOrEqualTo(layout.cell.width - 9.99),
@@ -315,14 +315,90 @@ void main() {
             }
           }
         }
-        // For whoever reads the log: the smallest words.
-        // ignore: avoid_print
-        print(
-          '${device.name} x$text: smallest word on the board '
-          '${leastOnBoard.toStringAsFixed(1)}, in the tray '
-          '${leastInTray.toStringAsFixed(1)}',
-        );
       });
     }
   }
+
+  // How large the smallest word is drawn, with every
+  // painting at the shape its picture has.
+  for (final (device, onBoard, inTray) in const [
+    (a23Portrait, 14.0, 17.5),
+    (a23Landscape, 13.0, 12.0),
+    (mockPortrait, 15.0, 17.5),
+    (mockLandscape, 14.0, 12.0),
+    (tabletPortrait, 19.0, 18.0),
+    (tabletLandscape, 19.0, 14.0),
+    (Device('360x640', Size(360, 640), top: 24), 10.0, 17.0),
+    (Device('360x640 bars', Size(360, 640), top: 24, bottom: 48), 10.0, 17.0),
+    (Device('640x360', Size(640, 360)), 8.5, 7.9),
+  ]) {
+    test('${device.name}: no word is drawn smaller than $onBoard on the board '
+        'or $inTray in the tray, whatever the text size', () async {
+      final shapes = await paintingShapes(paintings);
+      for (final text in const [1.0, 1.3, 2.0]) {
+        for (final painting in paintings) {
+          final whole = shapes[painting.id]!;
+          final layout = _layout(
+            painting,
+            painting.jigsawFraming == JigsawFraming.focalCrop
+                ? 1
+                : whole.clamp(1 / kVintageMaxBoardRatio, kVintageMaxBoardRatio),
+            whole,
+            device,
+            text: text,
+          );
+          final ems = layout.screen.widths;
+          expect(
+            ems.map(layout.boardFontOf).reduce(math.min),
+            greaterThanOrEqualTo(onBoard),
+            reason: '${painting.id} x$text, on the board',
+          );
+          expect(
+            ems.map(layout.trayFontOf).reduce(math.min),
+            greaterThanOrEqualTo(inTray),
+            reason: '${painting.id} x$text, in the tray',
+          );
+        }
+      }
+    });
+  }
+
+  test(
+    'the name goes beside the menu key only where the words on the board '
+    'would be too small under it: never on the A23 or a usual phone',
+    () async {
+      final shapes = await paintingShapes(paintings);
+      for (final (device, most) in const [
+        (a23Portrait, 0),
+        (mockPortrait, 0),
+        (barsPortrait, 0),
+        (Device('360x640', Size(360, 640), top: 24), 5),
+      ]) {
+        for (final text in const [1.0, 1.3, 2.0]) {
+          var beside = 0;
+          for (final painting in paintings) {
+            final whole = shapes[painting.id]!;
+            final layout = _layout(
+              painting,
+              painting.jigsawFraming == JigsawFraming.focalCrop
+                  ? 1
+                  : whole.clamp(
+                      1 / kVintageMaxBoardRatio,
+                      kVintageMaxBoardRatio,
+                    ),
+              whole,
+              device,
+              text: text,
+            );
+            if (layout.nameRect.top < layout.menuRect.bottom) beside++;
+          }
+          expect(
+            beside,
+            lessThanOrEqualTo(most),
+            reason: '${device.name} x$text',
+          );
+        }
+      }
+    },
+  );
 }

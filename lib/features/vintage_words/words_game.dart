@@ -234,12 +234,17 @@ class WordsGame {
     final place = _right.indexOf(false);
     if (place < 0) return null;
     final answer = _open.first;
+    int? found;
     for (final piece in _order) {
       final at = _placeOf[piece];
       if (at != null && _right[at]) continue;
-      if (_keyOn(piece) == answer[place]) return (piece: piece, place: place);
+      if (_keyOn(piece) != answer[place]) continue;
+      // Of two that read the same, the one spelt as the
+      // place has it: "The" opens a sentence, not "the".
+      if (_tokenOf[piece] == place) return (piece: piece, place: place);
+      found ??= piece;
     }
-    return null;
+    return found == null ? null : (piece: found, place: place);
   }
 
   /// The words in the order of their places, as the player

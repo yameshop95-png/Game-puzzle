@@ -265,8 +265,28 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
           final flight = flightOf(tester);
           if (flight == null) break;
-          final screen = Offset.zero & device.size;
-          expect(screen.contains(flight.boardNow.center), isTrue);
+          // The board of play lies in the middle of its paper,
+          // wherever that has gone, and grows with it.
+          final board = boardOf(tester);
+          final paper = board.matNow;
+          expect(
+            (flight.boardNow.center - paper.center).distance,
+            lessThan(0.01),
+          );
+          expect(
+            paper.contains(flight.boardNow.topLeft) &&
+                paper.contains(flight.boardNow.bottomRight),
+            isTrue,
+          );
+          if (board.whole == 0) {
+            expect(
+              flight.boardNow.width / paper.width,
+              closeTo(
+                flight.layout.boardRect.width / flight.layout.matRect.width,
+                0.001,
+              ),
+            );
+          }
           expect(
             flight.boardNow.width / flight.boardNow.height,
             closeTo(

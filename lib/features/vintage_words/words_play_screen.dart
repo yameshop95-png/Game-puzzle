@@ -50,6 +50,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart';
@@ -393,6 +394,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
+    _tappedTimer?.cancel();
     disposeHand();
     _soakTicker.dispose();
     _soak.dispose();
@@ -556,8 +558,22 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
       return;
     }
     final hit = handHit(pos);
-    if (hit != null) _tapWord(hit.pieceId);
+    if (hit == null) return;
+    // The second tap of a double tap is not meant for the
+    // word that has slid under the finger since.
+    final last = _tapped;
+    if (last != null && (last - pos).distance < _doubleTapSlop) return;
+    _tapped = pos;
+    _tappedTimer?.cancel();
+    _tappedTimer = Timer(kDoubleTapTimeout, () => _tapped = null);
+    _tapWord(hit.pieceId);
   }
+
+  /// Where a word of the tray was last tapped, for as long
+  /// as a second tap there makes a double tap of it.
+  Offset? _tapped;
+  Timer? _tappedTimer;
+  static const double _doubleTapSlop = 30;
 
   @override
   void handLanded() => _startSoaks();
@@ -566,21 +582,30 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   // Playing.
 
   /// A tap on a word in the tray sends it to the next
-  /// place.
+  /// place; the word Hint is showing goes where Hint says,
+  /// also when a wrong word lies there.
   void _tapWord(int piece) {
     if (_layout == null || handBarred) return;
-    final place = _game.nextPlace;
+    final hint = _hint;
+    final place = hint != null && hint.piece == piece
+        ? hint.place
+        : _game.nextPlace;
     if (place != null) _put(piece, place);
   }
 
   /// A tap on the board: an empty place is the next word's;
   /// a word that is not in its place comes back to the
-  /// tray; a word in its place stays.
+  /// tray, or goes where Hint says while Hint shows it; a
+  /// word in its place stays.
   void _tapPlace(int place) {
     if (_layout == null || handBarred || _game.isRight(place)) return;
     final piece = _game.pieceAt(place);
     if (piece != null) {
-      _takeBack(piece);
+      if (_hint?.piece == piece) {
+        _tapWord(piece);
+      } else {
+        _takeBack(piece);
+      }
       return;
     }
     setState(() {
@@ -729,8 +754,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     setState(() {
       _hintsLeft--;
       _hint = hint;
-      // A tap on the lit word then takes it to the lit
-      // place.
+      // The next word goes there too, if it is empty.
       _game.pick(hint.place);
       _version++;
     });
@@ -1024,7 +1048,12 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     );
   }
 
-  WordsLayout _layOut(Size size, MediaQueryData media, WordsArt art) {
+  WordsLayout _layOut(
+    Size size,
+    MediaQueryData media,
+    WordsArt art,
+    TextStyle base,
+  ) {
     final picture = _uiImage;
     final widths = [for (final token in _sentence.tokens) art.em(token.text)];
     final aspect = _boardAspect ?? 1;
@@ -1054,7 +1083,6 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
         vintageChromeTextCap,
       ),
     );
-    final base = DefaultTextStyle.of(context).style;
     final scaler = media.textScaler.clamp(maxScaleFactor: vintageChromeTextCap);
     // The layout only changes with these: during the finish
     // the screen is built on every frame.
@@ -1076,12 +1104,22 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
         scaler: scaler,
         largest: _nameSize(size),
       ),
-      nameWidth: (height) => VintageLandscapeName.neededWidth(
-        _title,
-        scaler,
-        height,
-        base: base,
-        bold: media.boldText,
+      // The column is wide enough for the theme's line too.
+      nameWidth: (height) => max(
+        VintageLandscapeName.neededWidth(
+          _title,
+          scaler,
+          height,
+          base: base,
+          bold: media.boldText,
+        ),
+        VintageLandscapeName.themeWidth(
+              widget.themeName,
+              scaler,
+              base: base,
+              bold: media.boldText,
+            ).ceilToDouble() +
+            1,
       ),
     );
     // A new screen size (a rotation), a new text size: what
@@ -1118,14 +1156,14 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
         backgroundColor: palette.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
+            // Text is measured in the style it is drawn in:
+            // the Scaffold's, which only this context has.
+            final base = DefaultTextStyle.of(context).style;
             final art = _artFor(
               palette,
-              WordsType(
-                base: DefaultTextStyle.of(context).style,
-                bold: media.boldText,
-              ),
+              WordsType(base: base, bold: media.boldText),
             );
-            final layout = _layOut(constraints.biggest, media, art);
+            final layout = _layOut(constraints.biggest, media, art, base);
             trayScroll = trayScroll.clamp(0.0, handMaxScroll());
             return _buildStack(context, layout, art, media);
           },
@@ -1237,6 +1275,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
             ),
           ),
         if (playing) _almost(layout),
+        if (playing && !_awaitingPicture) _first(layout),
         Positioned.fill(
           key: const ValueKey('vintage-layer-motion'),
           child: IgnorePointer(
@@ -1258,7 +1297,6 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
             ),
           ),
         ),
-        if (playing && !_awaitingPicture) _first(layout),
         // The whole painting, in full: words are read on the
         // pieces, so a veil of it over them would only make
         // both hard to see.
@@ -1310,6 +1348,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                           pieces: _count,
                           unit: 'words',
                           largest: _nameSize(layout.size),
+                          themeWhole: true,
                         )
                       : VintagePortraitName(
                           palette: palette,
@@ -1544,29 +1583,33 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     );
   }
 
+  /// A line of advice that comes and goes softly.
+  Widget _advice(Widget? child) => IgnorePointer(
+    child: AnimatedSwitcher(
+      duration: Duration(milliseconds: _reduceMotion ? 0 : 350),
+      child: child ?? const SizedBox.shrink(),
+    ),
+  );
+
   /// The first game's note, on the board until a word is
-  /// put down.
+  /// put down; out of the way while one is held.
   Widget _first(WordsLayout layout) {
     final width = min(layout.boardRect.width - 24, 330.0);
     return Positioned.fromRect(
       key: const ValueKey('words-layer-first-note'),
       rect: layout.boardRect,
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: _noteShown ? 1 : 0,
-          duration: Duration(milliseconds: _reduceMotion ? 0 : 350),
-          child: _noteShown && width > 80
-              ? Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                      width: width,
-                      child: const WordsNote(WordsPlayScreen.firstNote),
-                    ),
+      child: _advice(
+        _noteShown && handPiece == null && width > 80
+            ? Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: width,
+                    child: const WordsNote(WordsPlayScreen.firstNote),
                   ),
-                )
-              : const SizedBox.shrink(),
-        ),
+                ),
+              )
+            : null,
       ),
     );
   }
@@ -1578,43 +1621,39 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     return Positioned.fromRect(
       key: const ValueKey('words-layer-almost'),
       rect: layout.wellRect,
-      child: IgnorePointer(
-        child: AnimatedOpacity(
-          opacity: on ? 1 : 0,
-          duration: Duration(milliseconds: _reduceMotion ? 0 : 350),
-          child: on
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Center(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: max(120, layout.wellRect.width - 24),
-                        ),
-                        child: vintageChromeText(
-                          // Read out as it appears.
-                          Semantics(
-                            liveRegion: true,
-                            child: const Text(
-                              WordsPlayScreen.almostNote,
-                              key: ValueKey('words-almost'),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontFamily: 'Fraunces',
-                                fontSize: 18,
-                                height: 1.35,
-                                color: VintagePalette.cream,
-                              ),
+      child: _advice(
+        on
+            ? Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: max(120, layout.wellRect.width - 24),
+                      ),
+                      child: vintageChromeText(
+                        // Read out as it appears.
+                        Semantics(
+                          liveRegion: true,
+                          child: const Text(
+                            WordsPlayScreen.almostNote,
+                            key: ValueKey('words-almost'),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Fraunces',
+                              fontSize: 18,
+                              height: 1.35,
+                              color: VintagePalette.cream,
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                )
-              : const SizedBox.shrink(),
-        ),
+                ),
+              )
+            : null,
       ),
     );
   }
