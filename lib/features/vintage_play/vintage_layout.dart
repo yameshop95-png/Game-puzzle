@@ -119,8 +119,10 @@ class VintageLayout {
 
   /// In portrait, how far in from each side of the safe
   /// area the name stands once it is under the menu key:
-  /// beside the key it keeps 44 clear on each side, under
-  /// it nothing stands beside it.
+  /// beside the key it keeps 52 clear on each side
+  /// (12 from the key's drawing) where its least size
+  /// still fits, 44 otherwise; under it nothing stands
+  /// beside it.
   static const double portraitNameUnderKeyInset = 12;
 
   /// In portrait, the least gap kept between the name
@@ -1028,7 +1030,9 @@ VintageLayout _portrait(
   // kept clear so that the name stays centred between
   // the key and the place kept clear: given to the name
   // as the very last resort (see below). The key's own
-  // side always keeps 44.
+  // side always keeps 44. This sizes the board; where
+  // the name is drawn is settled further down (29 Dec
+  // 2026).
   var nameFarInset = 44.0;
   // A wide board of the painting's own shape is as wide
   // as the square may be and less tall: what it leaves
@@ -1053,7 +1057,9 @@ VintageLayout _portrait(
   // The name comes down as far as it does over the
   // square board, so it stands in the same place
   // whatever the painting's shape; a wide board's room
-  // only lets it grow taller.
+  // only lets it grow taller. This sizes the board;
+  // where the name is drawn is settled further down (29
+  // Dec 2026).
   double nameAreaFor(double side) {
     final base =
         h -
@@ -1165,7 +1171,8 @@ VintageLayout _portrait(
   // above and below the mat only. Each of those two
   // gaps keeps at least [VintageLayout.portraitNameGap].
   // It comes down as over the square board (see
-  // [nameAreaFor]).
+  // [nameAreaFor]). This sizes the board; where the name
+  // is drawn is settled further down (29 Dec 2026).
   final room = _atLeast(spare - 2 * gap, 0);
   final drop = tight
       ? 0.0
@@ -1297,7 +1304,9 @@ VintageLayout _portrait(
   // drawing of 22 Dec had it; until then top left). Top
   // left nothing is drawn; that place is kept clear so
   // the name stays centred between the two (44 kept
-  // clear on each side).
+  // clear on each side). This sizes the board; where
+  // the name is drawn is settled further down (29 Dec
+  // 2026).
   final backRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
   final restartRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
   // The name never reaches into the row of the controls:
