@@ -19,7 +19,28 @@ library;
 import 'dart:math' as math;
 import 'dart:ui';
 
-class VintageLayout {
+/// Where the parts of a play screen lie, as far as the
+/// hand (`vintage_hand.dart`) needs to know: what the
+/// Jigsaw's layout and the Words screen's have in common.
+abstract interface class VintageTable {
+  /// On its side the tray scrolls up and down, upright it
+  /// scrolls sideways.
+  bool get landscape;
+
+  /// The screen without the device's own insets.
+  Rect get bodyRect;
+
+  Rect get boardRect;
+  Rect get trayRect;
+
+  /// The bed the tray's pieces lie in.
+  Rect get wellRect;
+
+  /// How far a press of a tray arrow moves the tray.
+  double get arrowStep;
+}
+
+class VintageLayout implements VintageTable {
   VintageLayout._({
     required this.size,
     required this.landscape,
@@ -153,6 +174,7 @@ class VintageLayout {
   /// the menu key and the title, board, controls row,
   /// one-row tray). Until round 13 the menu key was a
   /// Back button, with a Restart button beside it.
+  @override
   final bool landscape;
 
   /// A large tablet, where the finished story takes more
@@ -190,6 +212,7 @@ class VintageLayout {
   /// bar, navigation bar, cut-outs): the "body" the
   /// PLAY-1 contract measures the lift of a dragged
   /// piece in.
+  @override
   final Rect bodyRect;
 
   /// The screen minus the insets the mock keeps clear.
@@ -236,6 +259,7 @@ class VintageLayout {
   /// The board: a square for a `focal_crop` painting,
   /// as in the mock; for a `full` painting, the
   /// painting's own shape, up to 1.5 either way.
+  @override
   final Rect boardRect;
 
   /// Width and height of one board cell. They differ
@@ -270,8 +294,10 @@ class VintageLayout {
 
   /// The wooden tray, its inner frame and the bed the
   /// pieces lie in (the clip for tray pieces).
+  @override
   final Rect trayRect;
   final Rect trayFrameRect;
+  @override
   final Rect wellRect;
 
   /// Size of one tray slot, and the size a piece body
@@ -347,6 +373,7 @@ class VintageLayout {
 
   /// How far one press of an arrow moves the tray:
   /// seven tenths of what is visible, as in the mock.
+  @override
   double get arrowStep => (landscape ? wellRect.height : wellRect.width) * 0.7;
 
   /// The touch target of an arrow: the drawn rect

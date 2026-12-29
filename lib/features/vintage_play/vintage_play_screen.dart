@@ -75,10 +75,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart' show VelocityTracker;
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart' show FrictionSimulation, Tolerance;
-import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart';
 
 import '../../data/progress_dao.dart';
@@ -95,6 +92,7 @@ import 'vintage_board_painter.dart';
 import 'vintage_buttons.dart';
 import 'vintage_chrome.dart';
 import 'vintage_geometry.dart';
+import 'vintage_hand.dart';
 import 'vintage_hint_count.dart';
 import 'vintage_motion.dart';
 import 'vintage_icons.dart';
@@ -263,6 +261,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     with
         WidgetsBindingObserver,
         TickerProviderStateMixin,
+        VintageHandHost<VintagePlayScreen>,
         VintageMenuHost<VintagePlayScreen> {
   late Board _board;
   late TrayOrder _trayOrder;
@@ -343,58 +342,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
 
-  // The pointer machine (PLAY-1 §2.6 and §2.12): at
-  // most one pointer is tracked, and what it is doing
-  // is decided once.
-  //
-  // * On the tray: the first time the finger has moved
-  //   12 it is either a scroll (it moved mostly along
-  //   the tray) or a pick-up; a pick-up takes the piece
-  //   of the slot that was touched once the finger has
-  //   moved 18. There is no long press.
-  // * On a board piece: the piece is picked up once the
-  //   finger has moved 18.
-  // * Released before any of that: a tap.
-  // * A gesture the system cancels changes nothing.
-  int? _activePointer;
-  _PointerMode _mode = _PointerMode.idle;
-  Offset _downPos = Offset.zero;
-  int? _candidatePiece;
-
-  /// The arrow the tracked pointer went down on (-1, 1)
-  /// or 0.
-  int _downArrow = 0;
-
-  /// Whether the tracked pointer went down on a tray
-  /// that was still gliding and so only stopped it.
-  bool _caughtGlide = false;
-
-  int? _dragPieceId;
-  bool _dragFromTray = false;
   int? _selectedPieceId;
-
-  /// The pieces in the air: the one a finger holds
-  /// (where it is, how big, over which cell) and those
-  /// gliding to a place. The sheet that draws them
-  /// listens to it, so a finger moving a piece rebuilds
-  /// and repaints nothing else.
-  final VintageMotion _motion = VintageMotion();
-  late final Ticker _motionTicker = createTicker(_onMotionTick);
-  Duration _motionTickAt = Duration.zero;
-
-  /// The tray closing up behind a piece that left it,
-  /// or opening for one that came back.
-  late final AnimationController _closeRun = AnimationController(
-    vsync: this,
-    duration: VintageFeel.close,
-    value: 1,
-  );
-  Map<int, Offset> _slideOffsets = const <int, Offset>{};
-  double _maxTravel = 0;
-  VelocityTracker? _velocity;
-
-  double _trayScroll = 0;
-  double _downTrayScroll = 0;
 
   VintageLayout? _layout;
   bool _reduceMotion = false;
@@ -437,11 +385,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     duration: const Duration(milliseconds: _endTotalMs),
   );
   bool _finaleCountDone = false;
-
-  /// Tray glides (arrow presses) and flings.
-  late final AnimationController _trayMotion = AnimationController.unbounded(
-    vsync: this,
-  );
 
   static const Cubic _settle = Cubic(0.3, 0.7, 0.3, 1);
 
@@ -488,7 +431,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _pieceShapes = PieceShapeMap.forPuzzle(widget.asset.id, widget.gridSize);
     _shownFrom = _shownTo = _board.correctlyPlacedCount.toDouble();
     _end.addListener(_onEndTick);
-    _trayMotion.addListener(_onTrayMotion);
+    startHand();
     widget.soundOverlayOpen?.addListener(syncMenuHold);
     applyMenuHold();
   }
@@ -556,13 +499,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
-    _motionTicker.dispose();
-    _motion.dispose();
-    _closeRun.dispose();
     _countRun.dispose();
     _headShift.dispose();
     _end.dispose();
-    _trayMotion.dispose();
+    disposeHand();
     super.dispose();
   }
 
@@ -725,63 +665,101 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     });
   }
 
-  double _maxTrayScroll(VintageLayout layout) =>
-      layout.maxTrayScroll(_trayPieces().length);
+  // ---------------------------------------------------
+  // The hand (vintage_hand.dart) on this screen: where
+  // things lie, and what putting a piece down does.
 
-  void _onTrayMotion() {
-    final layout = _layout;
-    if (layout == null || !mounted) return;
-    final raw = _trayMotion.value;
-    final clamped = raw.clamp(0.0, _maxTrayScroll(layout));
-    if (raw != clamped) _trayMotion.stop();
-    if (clamped != _trayScroll) setState(() => _trayScroll = clamped);
+  @override
+  VintageLayout? get handTable => _layout;
+
+  @override
+  bool get handBarred => _completed || menuOpen || !_dealt || _awaitingPicture;
+
+  @override
+  bool get handStill => _reduceMotion;
+
+  @override
+  List<int> handTray() => _trayPieces();
+
+  @override
+  Rect handSlot(int index, double scroll) => _layout!.slotRect(index, scroll);
+
+  @override
+  double handMaxScroll() => _layout!.maxTrayScroll(_trayPieces().length);
+
+  @override
+  double get handTrayScale {
+    final layout = _layout!;
+    return layout.cell <= 0 ? 1 : layout.pieceCore / layout.cell;
   }
 
-  void _glideTrayTo(double target) {
-    final layout = _layout;
-    if (layout == null) return;
-    final to = target.clamp(0.0, _maxTrayScroll(layout));
-    _trayMotion.stop();
-    if (_reduceMotion) {
-      setState(() => _trayScroll = to);
-      return;
-    }
-    _trayMotion.value = _trayScroll;
-    _trayMotion.animateTo(
-      to,
-      duration: const Duration(milliseconds: 260),
-      curve: Curves.easeOutCubic,
+  @override
+  double handScale({required bool fromTray}) {
+    final layout = _layout!;
+    return vintageDragScale(
+      fromTray: fromTray,
+      strip: !layout.landscape,
+      pieceCore: layout.pieceCore,
+      cell: layout.cell,
     );
   }
 
-  void _onArrow({required bool forward}) {
-    final layout = _layout;
-    if (layout == null || _completed || menuOpen || _awaitingPicture) {
-      return;
-    }
-    _glideTrayTo(_trayScroll + (forward ? 1 : -1) * layout.arrowStep);
+  @override
+  CellPos? handTarget(Offset centre) =>
+      vintageDropCell(centre, _layout!.boardRect, _board.gridSize);
+
+  @override
+  PieceLook? handOnBoard(int pieceId) {
+    final pos = _board.positionOf(pieceId);
+    return pos == null ? null : _boardLook(_layout!, pos);
   }
 
-  // ---------------------------------------------------
-  // Geometry helpers.
+  /// A drag that has really begun clears any tap
+  /// selection.
+  @override
+  void handLifted(int pieceId) => _selectedPieceId = null;
+
+  @override
+  void handDrop(int pieceId, CellPos target, PieceLook from) {
+    final justCompleted = _resolvePlacement(pieceId, target, from: from);
+    if (justCompleted) {
+      setState(() => _completed = true);
+      _fireSolved();
+    }
+  }
+
+  @override
+  void handBackToTray(int pieceId, PieceLook from) {
+    final drawn = trayDrawn();
+    UnplacePiece(pieceId).apply(_board);
+    setState(() => _boardVersion++);
+    slideTray(drawn);
+    glideToRest(pieceId, from, GlideKind.back);
+    _syncCount();
+    _enqueueSavePoint();
+  }
+
+  @override
+  void handTap(Offset pos) => _handleTapAt(pos);
 
   bool _inBoard(VintageLayout layout, Offset pos) =>
       layout.boardRect.contains(pos);
 
-  bool _inWell(VintageLayout layout, Offset pos) =>
-      layout.wellRect.contains(pos);
-
   /// The tray arrow whose touch target holds [pos]:
   /// -1 for "earlier pieces", 1 for "more pieces", 0 for
   /// neither. With an empty tray there are no arrows.
-  int _arrowAt(VintageLayout layout, Offset pos) {
+  @override
+  int handArrowAt(Offset pos) {
+    final layout = _layout!;
     if (_trayPieces().isEmpty) return 0;
     if (layout.arrowTouchRect(layout.arrowBackRect).contains(pos)) return -1;
     if (layout.arrowTouchRect(layout.arrowForwardRect).contains(pos)) return 1;
     return 0;
   }
 
-  ({int pieceId, bool fromTray})? _hitTest(VintageLayout layout, Offset pos) {
+  @override
+  ({int pieceId, bool fromTray})? handHit(Offset pos) {
+    final layout = _layout!;
     if (layout.cellWidth <= 0 || layout.cellHeight <= 0) return null;
     if (layout.boardRect.contains(pos)) {
       final col = ((pos.dx - layout.boardRect.left) / layout.cellWidth).floor();
@@ -799,115 +777,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     if (layout.wellRect.contains(pos)) {
       final pieces = _trayPieces();
       for (var index = 0; index < pieces.length; index++) {
-        if (layout.slotRect(index, _trayScroll).contains(pos)) {
+        if (layout.slotRect(index, trayScroll).contains(pos)) {
           return (pieceId: pieces[index], fromTray: true);
         }
       }
     }
     return null;
-  }
-
-  // ---------------------------------------------------
-  // Pointer machine.
-
-  void _onPointerDown(PointerDownEvent event) {
-    final layout = _layout;
-    if (layout == null ||
-        _completed ||
-        menuOpen ||
-        !_dealt ||
-        _awaitingPicture ||
-        _activePointer != null) {
-      return;
-    }
-    // A new touch stops a tray that is still gliding.
-    final wasGliding = _trayMotion.isAnimating;
-    _trayMotion.stop();
-    final pos = event.localPosition;
-    final hit = _hitTest(layout, pos);
-    final arrow = _arrowAt(layout, pos);
-    final _PointerMode mode;
-    if (_inWell(layout, pos)) {
-      // On the tray: a piece's slot, the bare bed (which
-      // can scroll but has nothing to pick up), or an
-      // arrow band lying over the pieces.
-      mode = _PointerMode.trayUndecided;
-    } else if (arrow != 0) {
-      // An arrow key beside the tray: a tap, or nothing.
-      mode = _PointerMode.arrowOnly;
-    } else if (hit != null) {
-      mode = _PointerMode.boardCandidate;
-    } else if (_inBoard(layout, pos)) {
-      // An empty cell: nothing to drag, but the release
-      // can land as a tap placement.
-      mode = _PointerMode.tapOnly;
-    } else {
-      return;
-    }
-    _activePointer = event.pointer;
-    _mode = mode;
-    // A touch that catches a gliding tray only stops it.
-    // It may scroll on from there, but it selects
-    // nothing and lifts nothing. That holds on the
-    // arrows too, and on a piece under an arrow band:
-    // the touch presses no arrow (Paul's choice 4a,
-    // passed on in the chat of 23 Dec 2026; issue #2,
-    // comment 7977156314). The tray is gliding after a
-    // fling and also in the 260 ms it runs after an
-    // arrow press, so a second press in that time only
-    // stops it too (review of 47fc92f, question 3; the
-    // answers recorded on issue #2 as 7992793330). A tray at rest: the
-    // arrow wins, as before.
-    _caughtGlide =
-        wasGliding &&
-        (mode == _PointerMode.trayUndecided || mode == _PointerMode.arrowOnly);
-    _downArrow = _caughtGlide ? 0 : arrow;
-    _candidatePiece = _caughtGlide ? null : hit?.pieceId;
-    _downPos = pos;
-    _maxTravel = 0;
-    _downTrayScroll = _trayScroll;
-    _velocity = VelocityTracker.withKind(event.kind)
-      ..addPosition(event.timeStamp, pos);
-  }
-
-  /// Where the centre of the lifted piece is shown for
-  /// a finger at [finger]: the one function for the
-  /// piece, the target outline and the drop.
-  Offset _liftedCentre(VintageLayout layout, Offset finger) =>
-      vintageDragCentre(finger, bodyBottom: layout.bodyRect.bottom);
-
-  void _beginDrag(
-    VintageLayout layout,
-    int pieceId, {
-    required bool fromTray,
-    required Offset finger,
-  }) {
-    final centre = _liftedCentre(layout, finger);
-    // The rules place the piece above the finger from
-    // this moment on; the eye sees it rise there from
-    // where it lay.
-    _motion.pickUp(
-      pieceId,
-      from: _lookNow(layout, pieceId),
-      centre: centre,
-      scale: vintageDragScale(
-        fromTray: fromTray,
-        strip: !layout.landscape,
-        pieceCore: layout.pieceCore,
-        cell: layout.cell,
-      ),
-      target: vintageDropCell(centre, layout.boardRect, _board.gridSize),
-      atOnce: _reduceMotion,
-    );
-    _runMotion();
-    setState(() {
-      _mode = _PointerMode.drag;
-      _dragPieceId = pieceId;
-      _dragFromTray = fromTray;
-      // A drag that has really begun clears any tap
-      // selection.
-      _selectedPieceId = null;
-    });
   }
 
   // ---------------------------------------------------
@@ -923,344 +798,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     onBoard: true,
   );
 
-  /// [pieceId] at rest in its slot of the tray. A slot
-  /// that is scrolled out of view is shown as the edge
-  /// of the tray nearest to it.
-  PieceLook _trayLook(VintageLayout layout, int pieceId) {
-    final index = _trayPieces().indexOf(pieceId);
-    // Where the slot is drawn: while the tray closes up,
-    // on its way (review of 5262fa3, PR205C-06,
-    // DND-05-08: a piece picked up then rose from its
-    // slot, so it jumped first).
-    final slot = _slotDrawn(layout, index < 0 ? 0 : index);
-    final well = layout.wellRect;
-    var centre = slot.center;
-    if (!slot.overlaps(well) && !well.isEmpty) {
-      centre = Offset(
-        centre.dx.clamp(well.left, well.right),
-        centre.dy.clamp(well.top, well.bottom),
-      );
-    }
-    return PieceLook(
-      centre: centre,
-      scale: layout.cell <= 0 ? 1 : layout.pieceCore / layout.cell,
-      lift: VintageFeel.trayLift,
-      trayEdge: 1,
-    );
-  }
-
-  /// Where slot [index] of the tray is drawn right now:
-  /// the slot, or on its way there while the tray
-  /// closes up (as [VintageTrayPainter.slotNow]).
-  Rect _slotDrawn(VintageLayout layout, int index) {
-    final slot = layout.slotRect(index, _trayScroll);
-    final t = _closeRun.value;
-    final pieces = _trayPieces();
-    if (t >= 1 || index >= pieces.length) return slot;
-    final offset = _slideOffsets[pieces[index]];
-    if (offset == null) return slot;
-    return slot.shift(offset * (1 - VintageFeel.closeCurve.transform(t)));
-  }
-
-  /// Where [pieceId] lies at rest right now.
-  PieceLook _restLook(VintageLayout layout, int pieceId) {
-    final pos = _board.positionOf(pieceId);
-    return pos != null ? _boardLook(layout, pos) : _trayLook(layout, pieceId);
-  }
-
-  /// Where [pieceId] is drawn right now: on its way if
-  /// it is gliding, at rest otherwise.
-  PieceLook _lookNow(VintageLayout layout, int pieceId) =>
-      _motion.glideLook(pieceId) ?? _restLook(layout, pieceId);
-
-  /// [pieceId] glides from [from] to where the board
-  /// and the tray order say it lies. The board, the
-  /// sound and the save are not waiting for it: they
-  /// changed when the finger let go.
-  void _glideToRest(int pieceId, PieceLook from, GlideKind kind) {
-    if (_reduceMotion) {
-      _motion.land(pieceId);
-      return;
-    }
-    _motion.glide(
-      pieceId,
-      from: from,
-      to: () {
-        final layout = _layout;
-        return layout == null ? from : _restLook(layout, pieceId);
-      },
-      kind: kind,
-    );
-    _runMotion();
-  }
-
-  /// The held piece, if any, is let go where it is and
-  /// glides back to where it lies.
-  void _returnHeld() {
-    final pieceId = _motion.heldId;
-    final look = _motion.letGo();
-    if (pieceId == null || look == null) return;
-    _glideToRest(pieceId, look, GlideKind.back);
-  }
-
-  /// Where each piece of the tray is drawn right now:
-  /// the top-left of its slot, or of where it is on its
-  /// way there while the tray slides. Taken just before
-  /// the tray changes, for [_slideTray].
-  Map<int, Offset> _trayDrawn() {
-    final layout = _layout;
-    if (layout == null) return const <int, Offset>{};
-    final pieces = _trayPieces();
-    final t = _closeRun.value;
-    final left = t >= 1 ? 0.0 : 1 - VintageFeel.closeCurve.transform(t);
-    return <int, Offset>{
-      for (var index = 0; index < pieces.length; index++)
-        pieces[index]:
-            layout.slotRect(index, _trayScroll).topLeft +
-            (_slideOffsets[pieces[index]] ?? Offset.zero) * left,
-    };
-  }
-
-  /// The tray has just changed (a piece left it or came
-  /// back): the pieces in it slide to their new slots
-  /// from exactly where they were [drawn] a moment ago.
-  ///
-  /// A tray that got shorter may no longer reach as far
-  /// as it was scrolled. The scroll is brought back in
-  /// range here, before the slide is worked out, so
-  /// that shift is part of the slide too: nothing jumps
-  /// (it used to be clamped later, in build, and the
-  /// whole tray jumped by a cell). A slide that starts
-  /// while another one runs carries on from where the
-  /// pieces are, not from their old slots.
-  void _slideTray(Map<int, Offset> drawn) {
-    final layout = _layout;
-    if (layout == null) return;
-    final after = _trayPieces();
-    _trayScroll = _trayScroll.clamp(0.0, layout.maxTrayScroll(after.length));
-    final offsets = <int, Offset>{};
-    if (!_reduceMotion) {
-      for (var index = 0; index < after.length; index++) {
-        final was = drawn[after[index]];
-        if (was == null) continue;
-        final offset = was - layout.slotRect(index, _trayScroll).topLeft;
-        if (offset.distanceSquared > 0.25) offsets[after[index]] = offset;
-      }
-    }
-    _slideOffsets = offsets;
-    if (offsets.isEmpty) {
-      _closeRun.value = 1;
-    } else {
-      _closeRun.forward(from: 0);
-    }
-  }
-
-  void _runMotion() {
-    if (_motionTicker.isActive || !_motion.moving) return;
-    _motionTickAt = Duration.zero;
-    _motionTicker.start();
-  }
-
-  void _onMotionTick(Duration elapsed) {
-    final step = elapsed - _motionTickAt;
-    _motionTickAt = elapsed;
-    final landed = _motion.advance(step);
-    if (!_motion.moving) _motionTicker.stop();
-    // A piece that has landed is drawn by the board or
-    // the tray again, in this same frame.
-    if (landed && mounted) setState(() {});
-  }
-
-  void _onPointerMove(PointerMoveEvent event) {
-    if (event.pointer != _activePointer) return;
-    final layout = _layout;
-    if (layout == null) return;
-    final pos = event.localPosition;
-    _velocity?.addPosition(event.timeStamp, pos);
-    final delta = pos - _downPos;
-    final travel = delta.distance;
-    if (travel > _maxTravel) _maxTravel = travel;
-    switch (_mode) {
-      case _PointerMode.drag:
-        // The piece follows the finger exactly, and only
-        // the sheet that draws it repaints: no rebuild.
-        final centre = _liftedCentre(layout, pos);
-        _motion.moveHeld(
-          centre,
-          vintageDropCell(centre, layout.boardRect, _board.gridSize),
-        );
-      case _PointerMode.boardCandidate:
-        final piece = _candidatePiece;
-        if (piece != null && travel >= kVintageGrab) {
-          _beginDrag(layout, piece, fromTray: false, finger: pos);
-        }
-      case _PointerMode.trayUndecided:
-        if (travel < kVintageLatch) return;
-        // Decided once, here, for this pointer: mostly
-        // along the tray is a scroll; anything else is a
-        // pick-up of the piece that was touched.
-        final along = layout.landscape ? delta.dy.abs() : delta.dx.abs();
-        final across = layout.landscape ? delta.dx.abs() : delta.dy.abs();
-        if (along > across) {
-          _mode = _PointerMode.trayScroll;
-          _scrollTrayTo(layout, pos);
-        } else {
-          _mode = _PointerMode.trayGrab;
-          _grabWhenFarEnough(layout, pos, travel);
-        }
-      case _PointerMode.trayGrab:
-        _grabWhenFarEnough(layout, pos, travel);
-      case _PointerMode.trayScroll:
-        _scrollTrayTo(layout, pos);
-      case _PointerMode.tapOnly:
-      case _PointerMode.arrowOnly:
-      case _PointerMode.idle:
-        break;
-    }
-  }
-
-  void _grabWhenFarEnough(VintageLayout layout, Offset pos, double travel) {
-    final piece = _candidatePiece;
-    // The touch began on the bare bed: nothing to pick
-    // up, and it stays that way until the release.
-    if (piece == null || travel < kVintageGrab) return;
-    _beginDrag(layout, piece, fromTray: true, finger: pos);
-  }
-
-  /// The tray follows the finger from where it went
-  /// down, the first 12 included.
-  void _scrollTrayTo(VintageLayout layout, Offset pos) {
-    final moved = layout.landscape
-        ? _downPos.dy - pos.dy
-        : _downPos.dx - pos.dx;
-    final next = (_downTrayScroll + moved).clamp(0.0, _maxTrayScroll(layout));
-    if (next != _trayScroll) setState(() => _trayScroll = next);
-  }
-
-  /// Forgets the tracked pointer. What becomes of a
-  /// piece it held is the caller's business: put down,
-  /// or sent back with [_returnHeld].
-  void _releasePointer() {
-    _activePointer = null;
-    _mode = _PointerMode.idle;
-    _candidatePiece = null;
-    _downArrow = 0;
-    _caughtGlide = false;
-    _velocity = null;
-    _dragPieceId = null;
-    _dragFromTray = false;
-  }
-
-  void _onPointerUp(PointerUpEvent event) {
-    if (event.pointer != _activePointer) return;
-    final layout = _layout;
-    final mode = _mode;
-    final pieceId = _dragPieceId;
-    final fromTray = _dragFromTray;
-    final velocity = _velocity;
-    final downPos = _downPos;
-    final travelled = _maxTravel;
-    final downArrow = _downArrow;
-    final caughtGlide = _caughtGlide;
-    // How the piece looked as the finger let go: where
-    // its glide starts.
-    final heldLook = _motion.letGo();
-    setState(_releasePointer);
-    if (layout == null) return;
-    switch (mode) {
-      case _PointerMode.drag:
-        if (pieceId == null) return;
-        final from = heldLook ?? _restLook(layout, pieceId);
-        // The drop is where the finger really let go,
-        // not where it last moved.
-        final centre = _liftedCentre(layout, event.localPosition);
-        final target = vintageDropCell(
-          centre,
-          layout.boardRect,
-          _board.gridSize,
-        );
-        if (target != null) {
-          final justCompleted = _resolvePlacement(pieceId, target, from: from);
-          if (justCompleted) {
-            setState(() => _completed = true);
-            _fireSolved();
-          }
-        } else if (!fromTray &&
-            _board.isPlaced(pieceId) &&
-            layout.trayRect.contains(centre)) {
-          // A board piece dropped on the tray goes back
-          // to the tray, to its own place in the order.
-          final drawn = _trayDrawn();
-          UnplacePiece(pieceId).apply(_board);
-          setState(() => _boardVersion++);
-          _slideTray(drawn);
-          _glideToRest(pieceId, from, GlideKind.back);
-          _syncCount();
-          _enqueueSavePoint();
-        } else {
-          // Anywhere else the piece goes back to where
-          // it was.
-          _glideToRest(pieceId, from, GlideKind.back);
-        }
-      case _PointerMode.trayScroll:
-        if (velocity != null) _flingTray(layout, velocity);
-      case _PointerMode.trayUndecided:
-      case _PointerMode.trayGrab:
-      case _PointerMode.boardCandidate:
-        // Let go before a scroll or a pick-up: a tap. On
-        // an arrow it presses the arrow, never the piece
-        // under it; a tap that only caught the gliding
-        // tray has done its work already.
-        if (downArrow != 0) {
-          _onArrow(forward: downArrow > 0);
-        } else if (!caughtGlide) {
-          _handleTapAt(downPos);
-        }
-      case _PointerMode.arrowOnly:
-        if (downArrow != 0 && travelled <= kVintageGrab) {
-          _onArrow(forward: downArrow > 0);
-        }
-      case _PointerMode.tapOnly:
-        if (travelled <= kVintageGrab) _handleTapAt(downPos);
-      case _PointerMode.idle:
-        break;
-    }
-  }
-
-  /// The system took the gesture away (a call coming
-  /// in, a system swipe, the window losing touch): it
-  /// places nothing, selects nothing and flings
-  /// nothing. A lifted piece goes back to where it was.
-  void _onPointerCancel(PointerCancelEvent event) {
-    if (event.pointer != _activePointer) return;
-    _returnHeld();
-    setState(_releasePointer);
-  }
-
-  void _flingTray(VintageLayout layout, VelocityTracker tracker) {
-    if (_reduceMotion) return;
-    final v = tracker.getVelocity().pixelsPerSecond;
-    // The tray follows the finger: finger up or left
-    // moves the tray on.
-    final speed = layout.landscape ? -v.dy : -v.dx;
-    if (speed.abs() < 120) return;
-    _trayMotion.value = _trayScroll;
-    // The fling ends once it is slower than the eye can
-    // see (10 a second, a sixth of a pixel a frame), not
-    // seconds later at a thousandth of that: until it
-    // ends a touch on the tray only stops it, and the
-    // tray must not look at rest while it still swallows
-    // taps.
-    _trayMotion.animateWith(
-      FrictionSimulation(
-        0.135,
-        _trayScroll,
-        speed,
-        tolerance: const Tolerance(velocity: VintageFeel.flingRestSpeed),
-      ),
-    );
-  }
-
   /// The one placement resolution for the drag path
   /// and the tap path. Announcements and the place
   /// sound originate here, exactly as on the current
@@ -1272,26 +809,26 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// once; the snap into the cell is only shown.
   bool _resolvePlacement(int pieceId, CellPos target, {PieceLook? from}) {
     final layout = _layout;
-    final start = from ?? (layout == null ? null : _lookNow(layout, pieceId));
-    final trayDrawn = _trayDrawn();
+    final start = from ?? (layout == null ? null : lookNow(pieceId));
+    final drawn = trayDrawn();
     final result = PlacePiece(pieceId, target).apply(_board);
     // A piece put back on the cell it was lifted from:
     // nothing changed, so nothing is sounded, read out
     // or saved. It settles back into its cell.
     if (result.outcome == PlaceOutcome.noop) {
-      if (start != null) _glideToRest(pieceId, start, GlideKind.pull);
+      if (start != null) glideToRest(pieceId, start, GlideKind.pull);
       return false;
     }
     setState(() => _boardVersion++);
     if (layout != null && start != null) {
-      _slideTray(trayDrawn);
+      slideTray(drawn);
       // A piece pushed out of the cell glides to its new
       // place, under the one that took the cell.
       final pushed = result.displacedId;
       if (pushed != null) {
-        _glideToRest(pushed, _boardLook(layout, target), GlideKind.back);
+        glideToRest(pushed, _boardLook(layout, target), GlideKind.back);
       }
-      _glideToRest(pieceId, start, GlideKind.pull);
+      glideToRest(pieceId, start, GlideKind.pull);
     }
     if (result.isCorrect) {
       _announce('Piece ${_trayOrder.indexOf(pieceId) + 1} placed correctly');
@@ -1342,7 +879,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         _awaitingPicture) {
       return;
     }
-    final hit = _hitTest(layout, pos);
+    final hit = handHit(pos);
     if (hit != null) {
       setState(() {
         _selectedPieceId = _selectedPieceId == hit.pieceId ? null : hit.pieceId;
@@ -1406,7 +943,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // and does not use one up (PLAY-1 §2.12): while a
     // piece is in the air, while Preview is held, or
     // while the last hint is still lit.
-    if (_dragPieceId != null || _showPreview || _hintCell != null) return;
+    if (handPiece != null || _showPreview || _hintCell != null) return;
     final pieces = _trayPieces();
     if (pieces.isEmpty) return;
     _hintTimer?.cancel();
@@ -1424,7 +961,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // The tray brings that piece to the middle of what
     // is in view, as far as it can scroll: for the first
     // piece that is the start of the tray.
-    _glideTrayTo(0);
+    glideTrayTo(0);
     _hintTimer = Timer(VintagePlayScreen.hintLit, () {
       if (!mounted) return;
       setState(() {
@@ -1465,7 +1002,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// clock at its end and the count at its number.
   void _finishNow() {
     // The last piece is home at once too.
-    _motion.landAll();
+    motion.landAll();
     if (_end.isAnimating || _end.value < 1) {
       _end.stop();
       _end.value = 1;
@@ -1502,7 +1039,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   void _restart() {
     final wasSolved = _solvedFired;
     _hintTimer?.cancel();
-    _trayMotion.stop();
+    stopTray();
     _end.stop();
     _end.value = 0;
     setState(() {
@@ -1518,16 +1055,13 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _hintCell = null;
       _hintPieceId = null;
       _selectedPieceId = null;
-      _releasePointer();
-      _slideOffsets = const <int, Offset>{};
-      _trayScroll = 0;
+      resetHand();
       _showPreview = false;
       resetMenu();
       _shownFrom = 0;
       _shownTo = 0;
     });
-    _motion.settle();
-    _closeRun.value = 1;
+    settleHand();
     _countRun.value = 1;
     // The clock runs from zero, unless the picture is
     // still on its way: then it starts when the board
@@ -1552,14 +1086,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   @override
   void menuLetsGo() {
-    _trayMotion.stop();
-    _returnHeld();
+    stopTray();
+    returnHeld();
   }
 
   @override
   void menuOpened() {
     _showPreview = false;
-    _releasePointer();
+    releaseHand();
   }
 
   @override
@@ -1757,24 +1291,15 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               ),
             );
             // A new screen size (a rotation): what was
-            // gliding is where it belongs at once, and so
-            // is the tray if it was closing up: its slide
-            // was measured on the old screen (review of
-            // 5262fa3, PR205C-06, BT-12).
-            if (_layout != null && _layout != layout) {
-              _motion.landAll();
-              if (_closeRun.value < 1 || _slideOffsets.isNotEmpty) {
-                _slideOffsets = const <int, Offset>{};
-                _closeRun.value = 1;
-              }
-            }
+            // gliding is where it belongs at once.
+            if (_layout != null && _layout != layout) landHand();
             _layout = layout;
             final trayPieces = _trayPieces();
             // Rotating can shorten the tray: the offset
             // is kept legal here, in build. (A piece
             // leaving the tray is taken care of where it
-            // leaves, in [_slideTray].)
-            _trayScroll = _trayScroll.clamp(
+            // leaves, in [slideTray].)
+            trayScroll = trayScroll.clamp(
               0.0,
               layout.maxTrayScroll(trayPieces.length),
             );
@@ -1852,7 +1377,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         : Offset(0, layout.trayRect.height * 1.3 * move);
     final controlsAlpha = 1 - fade;
     final playing = !_completed;
-    final gliding = _motion.gliding;
+    final gliding = motion.gliding;
     final pieces = widget.gridSize * widget.gridSize;
 
     return Stack(
@@ -1878,7 +1403,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   palette: palette,
                   tokens: tokens,
                   boardVersion: _boardVersion,
-                  dragPieceId: _dragPieceId,
+                  dragPieceId: handPiece,
                   gliding: gliding,
                   hintCell: _hintCell,
                   selectedPieceId: _selectedPieceId,
@@ -1904,12 +1429,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                       palette: palette,
                       tokens: tokens,
                       trayPieces: trayPieces,
-                      trayScroll: _trayScroll,
+                      trayScroll: trayScroll,
                       boardVersion: _boardVersion,
-                      dragPieceId: _dragPieceId,
+                      dragPieceId: handPiece,
                       gliding: gliding,
-                      slide: _closeRun,
-                      slideOffsets: _slideOffsets,
+                      slide: closeRun,
+                      slideOffsets: slideOffsets,
                       hintPieceId: _hintPieceId,
                       selectedPieceId: _selectedPieceId,
                       piecesShown: !_awaitingPicture,
@@ -1934,7 +1459,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   art: art,
                   layout: layout,
                   matNow: matNow,
-                  motion: _motion,
+                  motion: motion,
                   boardVersion: _boardVersion,
                 ),
               ),
@@ -1970,10 +1495,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           key: const ValueKey('vintage-layer-touch'),
           child: Listener(
             behavior: HitTestBehavior.translucent,
-            onPointerDown: _onPointerDown,
-            onPointerMove: _onPointerMove,
-            onPointerUp: _onPointerUp,
-            onPointerCancel: _onPointerCancel,
+            onPointerDown: onPointerDown,
+            onPointerMove: onPointerMove,
+            onPointerUp: onPointerUp,
+            onPointerCancel: onPointerCancel,
             child: const SizedBox.expand(),
           ),
         ),
@@ -2110,7 +1635,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             child: VintageArrowTarget(
               key: const ValueKey('vintage-tray-back'),
               label: 'Earlier pieces',
-              onPressed: () => _onArrow(forward: false),
+              onPressed: () => pressArrow(forward: false),
             ),
           ),
           Positioned.fromRect(
@@ -2119,7 +1644,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             child: VintageArrowTarget(
               key: const ValueKey('vintage-tray-forward'),
               label: 'More pieces',
-              onPressed: () => _onArrow(forward: true),
+              onPressed: () => pressArrow(forward: true),
             ),
           ),
         ],
@@ -2168,58 +1693,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         // border is, as the story is.
         Positioned.fill(
           key: const ValueKey('vintage-layer-badge'),
-          child: ValueListenableBuilder<double>(
-            valueListenable: _headShift,
-            builder: (context, shift, _) {
-              final badge = IgnorePointer(
-                // The count runs on its own: the badge alone
-                // is rebuilt for it, not the screen.
-                child: AnimatedBuilder(
-                  animation: _countRun,
-                  builder: (context, _) => VintageCountBadge(
-                    key: const ValueKey('vintage-count-badge'),
-                    shown: _shown,
-                    total: pieces,
-                    finish: finale,
-                  ),
-                ),
-              );
-              const reach = 32 + VintageCountBadge.bleed;
-              if (shift <= 0 || !_completed) {
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: badgeCentre.dx - reach,
-                      top: badgeCentre.dy - reach,
-                      child: badge,
-                    ),
-                  ],
-                );
-              }
-              final inside = layout.storyRect.deflate(1.5);
-              return Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fromRect(
-                    rect: inside,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16.5),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned(
-                            left: badgeCentre.dx - reach - inside.left,
-                            top: badgeCentre.dy - reach - shift - inside.top,
-                            child: badge,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+          child: VintageBadgeOnPanel(
+            centre: badgeCentre,
+            shift: _headShift,
+            panel: _completed ? layout.storyRect : null,
+            count: _countRun,
+            badge: () => VintageCountBadge(
+              key: const ValueKey('vintage-count-badge'),
+              shown: _shown,
+              total: pieces,
+              finish: finale,
+            ),
           ),
         ),
         ...menuLayers(
@@ -2296,7 +1780,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       } else {
         final index = trayPieces.indexOf(id);
         if (index < 0) continue;
-        final slot = layout.slotRect(index, _trayScroll);
+        final slot = layout.slotRect(index, trayScroll);
         final visible = slot.intersect(layout.wellRect);
         if (visible.width <= 8 || visible.height <= 8) continue;
         addNode(visible, 'Piece $number, in tray, not placed$suffix');
@@ -2307,32 +1791,4 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       child: Stack(children: nodes),
     );
   }
-}
-
-/// What the one tracked pointer is doing.
-enum _PointerMode {
-  /// No pointer is tracked.
-  idle,
-
-  /// Down on the tray; it has not yet moved 12.
-  trayUndecided,
-
-  /// Decided: the tray scrolls with the finger.
-  trayScroll,
-
-  /// Decided: a pick-up, once the finger has moved 18.
-  trayGrab,
-
-  /// Down on an arrow key outside the tray's bed: a tap
-  /// presses the arrow, anything else does nothing.
-  arrowOnly,
-
-  /// Down on a piece on the board; picked up at 18.
-  boardCandidate,
-
-  /// Down on an empty cell: only a tap can come of it.
-  tapOnly,
-
-  /// A piece is in the air.
-  drag,
 }

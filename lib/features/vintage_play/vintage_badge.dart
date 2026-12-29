@@ -17,6 +17,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/vintage_palette.dart';
@@ -316,4 +317,81 @@ class _BadgePainter extends CustomPainter {
       oldDelegate.finish != finish ||
       oldDelegate.diameter != diameter ||
       oldDelegate.unit != unit;
+}
+
+/// The count badge where a play screen shows it: at
+/// [centre] while playing, and on the corner of the story
+/// panel once the game is done.
+///
+/// Where the panel's head scrolls with the story (round
+/// 13) the badge goes up with it by [shift], and is cut
+/// where the panel's border is, as the story is. [panel] is
+/// the finished screen's story panel, null while playing.
+///
+/// The count runs on its own ([count]): the badge alone is
+/// rebuilt for it, not the screen.
+class VintageBadgeOnPanel extends StatelessWidget {
+  const VintageBadgeOnPanel({
+    super.key,
+    required this.centre,
+    required this.shift,
+    required this.panel,
+    required this.count,
+    required this.badge,
+  });
+
+  final Offset centre;
+  final ValueListenable<double> shift;
+  final Rect? panel;
+  final Listenable count;
+  final VintageCountBadge Function() badge;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: shift,
+    builder: (context, up, _) {
+      final drawn = IgnorePointer(
+        child: ListenableBuilder(
+          listenable: count,
+          builder: (context, _) => badge(),
+        ),
+      );
+      const reach = 32 + VintageCountBadge.bleed;
+      final story = panel;
+      if (up <= 0 || story == null) {
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: centre.dx - reach,
+              top: centre.dy - reach,
+              child: drawn,
+            ),
+          ],
+        );
+      }
+      final inside = story.deflate(1.5);
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fromRect(
+            rect: inside,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16.5),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: centre.dx - reach - inside.left,
+                    top: centre.dy - reach - up - inside.top,
+                    child: drawn,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }
