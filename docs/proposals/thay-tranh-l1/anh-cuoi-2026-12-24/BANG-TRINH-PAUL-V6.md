@@ -1,4 +1,4 @@
-# 5 ẢNH CUỐI TRÌNH PAUL — TRƯỚC KHI KHÓA ĐẶC TẢ (quyết K5, 07:35 AEDT 24/12/2026)
+# 5 ẢNH CUỐI TRÌNH PAUL — TRƯỚC KHI KHÓA ĐẶC TẢ (quyết K5, 24/12/2026)
 
 > **Ghi chú hết hiệu lực (cập nhật 29/12/2026):** bảng này là bản lịch sử — bộ ảnh trình Paul ngày 24/12/2026. Hàng 4 (Brooklyn Bridge cũ, 5031×3354) **ĐÃ HẾT HIỆU LỰC**: `landmarks_1_23` đã thay bằng "The Great East River Suspension Bridge", Currier & Ives 1883 (ghi nhận `8118234023`). Tỉ lệ a1p23 ở hàng 3 (1,4665) là số tại thời điểm trình — **đặc tả khóa D3 chốt 3332×2270 (1,4678)** (ghi nhận `8167684677`).
 
@@ -20,4 +20,4 @@ Contact sheet: `00-contact-sheet-5-anh-cuoi.jpg`.
 - Met ghi phần hình: **21,6 × 31,4 cm** → tỉ lệ danh nghĩa 31,4/21,6 = **1,4537**.
 - Phòng đo đường viền khung in trên file gốc (quét profile pixel tối + kiểm 4 góc phóng to): tâm đường viền trái ≈ x 242, phải ≈ x 3581, trên ≈ y 232, dưới ≈ y 2511. Phần hình trong khung viền: **≈ 3339×2279 px, tỉ lệ ≈ 1,465** (đo theo mép trong của viền: 3332×2272, tỉ lệ 1,4665 — chính là ảnh số 3 ở trên). Lệch ~0,8% so với tỉ lệ danh nghĩa của Met là trong biên độ dày nét viền/quét.
 - Kết luận đo: tỉ lệ phần hình thật **≈ 1,46–1,47, dưới trần 1,50** → lấy trọn phần hình trong khung viền thì **không cần cắt về 1,50**, và **đủ cả hai con hươu cao cổ** ở mép trái (đã kiểm bằng mắt trên ảnh số 3). Bản 1600×1010 trong game hiện nay (tỉ lệ 1,584) là bản đã bị xén trên/dưới so với phần hình này.
-- Hệ quả: các số ghim của a1p23 trong PLAY-1/erratum/kế hoạch phải **tính lại theo tỉ lệ mới ≈ 1,4665** ở bước contract/PR test (đã ghi vào erratum v6 mục 10-K1 và kế hoạch v6).
+- Hệ quả: các số ghim của a1p23 trong PLAY-1/erratum/kế hoạch phải **tính lại theo tỉ lệ mới ≈ 1,4665** ở bước contract/PR test (đã ghi vào erratum v6 mục 10-K1 và kế hoạch v6). **(Tỉ lệ 1,4665 là số đo tại thời điểm soạn bảng này — lịch sử; số hiện hành là 1,4678 với bộ số 3332×2270 đã khóa ở D3.)**
