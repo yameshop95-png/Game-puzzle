@@ -1,6 +1,6 @@
 # 5 ẢNH CUỐI — BẢN SỬA THEO CHỈ ĐỊNH CỦA PAUL 24/12/2026 (mục 8)
 
-> **Ghi chú hết hiệu lực (cập nhật 29/12/2026):** bảng này là bản lịch sử — bộ ảnh sửa trình Paul ngày 24/12/2026. Hàng 4 (Brooklyn Bridge cũ, cắt 4722×3148) **ĐÃ HẾT HIỆU LỰC**: `landmarks_1_23` đã thay bằng "The Great East River Suspension Bridge", Currier & Ives 1883 (ghi nhận `8118234023`). Đặc tả của bộ này về sau đã khóa ở D3 (ghi nhận `8167684677`), riêng Harmonia theo ngoại lệ giữ 2493×3740 (ghi nhận `8117364245`).
+> **Ghi chú hết hiệu lực (cập nhật 29/12/2026):** bảng này là bản lịch sử — bộ ảnh sửa trình Paul ngày 24/12/2026. Hàng 4 (Brooklyn Bridge cũ, cắt 4722×3148) **ĐÃ HẾT HIỆU LỰC**: `landmarks_1_23` đã thay bằng "Bird's-Eye View of the Great New York and Brooklyn Bridge, and Grand Display of Fireworks on Opening Night...May 24, 1883", The Metropolitan Museum of Art (Object Number 54.90.709, CC0) theo quyết của Paul 29/12/2026 (ghi nhận `8170011484`); bản thay Currier & Ives (ghi nhận `8118234023`) cũng đã hết hiệu lực. Đặc tả của bộ này về sau đã khóa ở D3 (ghi nhận `8167684677`), riêng Harmonia theo ngoại lệ giữ 2493×3740 (ghi nhận `8117364245`).
 
 Paul xem 5 ảnh cuối bản v6 và chỉ định sửa từng tấm (24/12/2026, qua chat — chưa phải §0). **Đặc tả cắt VẪN CHƯA KHÓA** — bộ ảnh sửa này gửi lại để Paul xem rồi mới khóa.
 
