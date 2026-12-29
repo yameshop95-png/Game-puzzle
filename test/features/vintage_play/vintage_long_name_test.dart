@@ -2936,11 +2936,11 @@ void main() {
             // Where the line under the name stays, it is the
             // line itself.
             if (landscape &&
-                find.textContaining(' pieces').evaluate().isNotEmpty) {
-              expect(find.text('9 pieces'), findsOneWidget, reason: name);
+                find.textContaining(' PIECES').evaluate().isNotEmpty) {
+              expect(find.text('9 PIECES'), findsOneWidget, reason: name);
             }
             if (find
-                .textContaining(landscape ? ' pieces' : 'PIECES')
+                .textContaining(landscape ? ' PIECES' : 'PIECES')
                 .evaluate()
                 .isEmpty) {
               themeGone++;
@@ -3097,12 +3097,12 @@ void main() {
               textScale: scale,
             );
             // The line itself, word for word: on its side
-            // "9 pieces" under the theme, upright "LANDMARKS ·
+            // "9 PIECES" under the theme, upright "LANDMARKS ·
             // 9 PIECES" (a local list once stood in for the
             // number there).
             expect(
               landscape
-                  ? find.text('9 pieces')
+                  ? find.text('9 PIECES')
                   : find.text('LANDMARKS \u00B7 9 PIECES'),
               findsOneWidget,
               reason: name,

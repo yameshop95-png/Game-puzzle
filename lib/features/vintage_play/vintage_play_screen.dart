@@ -2964,7 +2964,7 @@ class _LandscapeName extends StatelessWidget {
   TextStyle _titleStyle(double size, {bool bare = false}) =>
       _style(size, bare: bare).copyWith(color: palette.ink);
 
-  /// The count under the theme ("36 pieces"), at [size].
+  /// The count under the theme ("36 PIECES"), at [size].
   static TextStyle _countStyle(double size) =>
       TextStyle(fontSize: size, height: 1.3);
 
@@ -3215,20 +3215,26 @@ class _LandscapeName extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  // Smaller only where it would not otherwise
-                  // keep to its one line: on a 568 x 320 phone
-                  // at the larger text sizes the column is 68
-                  // wide, and only the number showed.
+                  // In capitals, as the line at the head of the
+                  // finished story is (chat, 29 Dec 2026); a
+                  // screen reader is given the words, so it
+                  // reads them as words and does not spell
+                  // them out. Smaller only where it would not
+                  // otherwise keep to its one line: on a 568 x
+                  // 320 phone at the larger text sizes the
+                  // column is 68 wide, and only the number
+                  // showed.
                   Text(
-                    '$pieces pieces',
+                    '$pieces PIECES',
                     key: const ValueKey('vintage-landscape-count'),
+                    semanticsLabel: '$pieces pieces',
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: _countStyle(
                       VintageTextMeasure.sizeOnOneLine(
-                        '$pieces pieces',
+                        '$pieces PIECES',
                         _countStyle,
                         largest: _countSize,
                         maxWidth: width,

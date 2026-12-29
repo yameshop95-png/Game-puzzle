@@ -1,5 +1,7 @@
-// VSC: the count under the painting's name on its side ("36
-// pieces"). It keeps to its one line and is never cut, on every
+// VSC: the count under the painting's name on its side, in
+// capitals ("36 PIECES") as the line at the head of the finished
+// story is (chat, 29 Dec 2026; chat words, not §0), and read out
+// as words. It keeps to its one line and is never cut, on every
 // screen on its side measured, at every text size, in light and
 // dark: where it would not fit at 13 it is drawn smaller, just
 // enough to fit. On a 568 x 320 phone at the larger text sizes
@@ -28,7 +30,7 @@ Future<void> _loadFamily(String family, List<String> files) async {
 }
 
 /// The line as drawn for [pieces] pieces.
-String _count(int pieces) => '$pieces pieces';
+String _count(int pieces) => '$pieces PIECES';
 
 /// The line as a screen reader reads it.
 String _spoken(int pieces) => '$pieces pieces';
