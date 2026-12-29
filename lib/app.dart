@@ -1246,12 +1246,13 @@ class _MyAppState extends State<MyApp> {
             vintage: _vintageShell(context, loader),
           ),
           onWordsSelected: () {
-            if (widget.vintageWords) {
+            final vintage = _vintageShell(context, loader, words: true);
+            if (vintage != null) {
               _startVintageWords(
                 context,
                 _dao,
                 asset,
-                _shellFor(context, loader),
+                vintage,
                 soundService: _soundService,
                 soundOverlayBuilder: _soundOverlaySurface,
                 wakelockService: _wakelockService,
@@ -1288,23 +1289,26 @@ class _MyAppState extends State<MyApp> {
   /// null when the vintage switch is off — and with
   /// null every caller below builds the current play
   /// screen exactly as before.
-  _VintageShell? _vintageShell(BuildContext context, AssetLoader loader) =>
-      widget.vintagePlay ? _shellFor(context, loader) : null;
-
-  /// The same for either vintage screen, Jigsaw or
-  /// Words, each behind its own switch.
-  _VintageShell _shellFor(BuildContext context, AssetLoader loader) =>
-      _VintageShell(
-        onNextPainting: (current) =>
-            _openNextPainting(context, loader, current),
-        // The Restart box's Settings show and change the
-        // shell's own values, read when the screen is
-        // built (each change rebuilds the routes).
-        themeMode: () => _themeMode,
-        onThemeModeChanged: _onThemeModeChanged,
-        keepScreenOn: () => _keepScreenOn,
-        onKeepScreenOnChanged: _onKeepScreenOnChanged,
-      );
+  ///
+  /// [words]: for the Words screen, behind a switch of its
+  /// own.
+  _VintageShell? _vintageShell(
+    BuildContext context,
+    AssetLoader loader, {
+    bool words = false,
+  }) {
+    if (!(words ? widget.vintageWords : widget.vintagePlay)) return null;
+    return _VintageShell(
+      onNextPainting: (current) => _openNextPainting(context, loader, current),
+      // The Restart box's Settings show and change the
+      // shell's own values, read when the screen is
+      // built (each change rebuilds the routes).
+      themeMode: () => _themeMode,
+      onThemeModeChanged: _onThemeModeChanged,
+      keepScreenOn: () => _keepScreenOn,
+      onKeepScreenOnChanged: _onKeepScreenOnChanged,
+    );
+  }
 
   /// Vintage play, "Next painting": back to the Shelf,
   /// then the next painting of the same theme (in
