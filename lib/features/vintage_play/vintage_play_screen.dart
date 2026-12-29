@@ -3403,6 +3403,28 @@ class _PortraitName extends StatelessWidget {
                   maxLines: 1,
                 ));
 
+  /// Whether a word of [title] (a piece a line never
+  /// breaks inside) is wider than the line at [size],
+  /// so that it would be broken in the middle. One
+  /// layout, every piece on a line of its own, gives
+  /// the widest; a word as wide as the line to the
+  /// pixel would still be broken by rounding, so one is
+  /// kept clear, as on its side.
+  static bool _breaksAWord({
+    required String title,
+    required double width,
+    required TextStyle base,
+    required bool bold,
+    required TextScaler scaler,
+    required double size,
+  }) =>
+      VintageTextMeasure.of(
+        VintageTextMeasure.unbreakable(title).join('\n'),
+        VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
+        scaler: scaler,
+      ).width >
+      width - 1;
+
   /// The height the name area would like at [width]:
   /// the whole name at the mock's size, with its room
   /// above and below.
@@ -3478,7 +3500,28 @@ class _PortraitName extends StatelessWidget {
         int? maxLines;
         var block = 0.0;
         var fits = false;
+        // A size at which a word is wider than the line
+        // would break it in the middle, and so take fewer
+        // lines than it should: the next size down is
+        // tried first, down to the least size. Where the
+        // name stands beside the menu key its line is 16
+        // narrower than it was (52 in from each side, not
+        // 44), and at the larger text sizes a long word
+        // was broken there (an independent review of this
+        // change, 29 Dec 2026). The board is sized as before:
+        // only the size the name is drawn at changes.
+        bool breaks(double candidate) =>
+            candidate > sizes.last + 0.001 &&
+            _breaksAWord(
+              title: title,
+              width: width,
+              base: base,
+              bold: bold,
+              scaler: scaler,
+              size: candidate,
+            );
         for (final candidate in sizes) {
+          if (breaks(candidate)) continue;
           block = _blockHeight(
             title: title,
             kicker: kicker,
@@ -3527,6 +3570,7 @@ class _PortraitName extends StatelessWidget {
         if (!fits) {
           bare = true;
           for (final candidate in sizes) {
+            if (breaks(candidate)) continue;
             block = _blockHeight(
               title: title,
               kicker: kicker,

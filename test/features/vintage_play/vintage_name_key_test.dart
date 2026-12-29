@@ -28,6 +28,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_layout.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_story_panel.dart';
+import 'package:game_puzzle/features/vintage_play/vintage_text_measure.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'vintage_test_harness.dart';
@@ -494,6 +495,7 @@ void main() {
     Device device,
     String id, {
     double textScale = 1,
+    bool boldText = false,
   }) async {
     await pumpVintage(
       tester,
@@ -501,10 +503,17 @@ void main() {
       asset: assets[id]!,
       image: TestImage.ready(pictures[id]!),
       textScale: textScale,
+      boldText: boldText,
       save: saveWith(3, const <int>[0, 1], imageId: id),
     );
     await tester.pump();
   }
+
+  /// The size the painting's name is drawn at, upright.
+  double nameSize(WidgetTester tester) => tester
+      .widget<Text>(find.byKey(const ValueKey('vintage-portrait-name')))
+      .style!
+      .fontSize!;
 
   group('VNK-01 A23 upright, every painting: the board as before; the name '
       'under the menu key or 12 clear of it', () {
@@ -615,6 +624,141 @@ void main() {
     },
   );
 
+  // The sizes of the names, which VNK-01 and VNK-02 do not
+  // pin: a name beside the key takes more lines from the room
+  // left over rather than get smaller, measured at the width it
+  // is drawn at (cases written by an independent reader of this
+  // change, 29 Dec 2026, folded in here).
+  testWidgets('VNK-04 A23 upright, every painting: the size of the name: 21 '
+      'for 112, 19 for 6, 17 for 7', (tester) async {
+    final sizes = <double, int>{};
+    for (final id in _a23Boards.keys) {
+      await pumpPainting(tester, _a23, id);
+      sizes.update(nameSize(tester), (n) => n + 1, ifAbsent: () => 1);
+      expect(tester.takeException(), isNull, reason: id);
+      await leaveScreen(tester);
+    }
+    expect(sizes, <double, int>{21: 112, 19: 6, 17: 7});
+  });
+
+  testWidgets('VNK-05 a half screen with the gaps closed up: the name keeps '
+      'the place it had, 44 in from each side', (tester) async {
+    const half = Device('384x428 b48', Size(384, 428), bottom: 48);
+    await pumpPainting(tester, half, 'space_1_18');
+    expect(liveLayout(tester).titleRect, const Rect.fromLTRB(52, 10, 332, 104));
+    expect(nameSize(tester), 21);
+    expect(tester.takeException(), isNull);
+  });
+
+  // Beside the key the name's line is 16 narrower than it was;
+  // at the larger text sizes a long word was broken in the
+  // middle there, at a size that left fewer lines. A size that
+  // would break a word is now passed over, down to the least.
+  group('VNK-06 no word of a name is broken in the middle', () {
+    for (final (device, scale, bold, ids)
+        in const <(Device, double, bool, List<String>)>[
+          (
+            Device('360x822', Size(360, 822)),
+            1.35,
+            false,
+            <String>['space_1_04', 'space_1_05', 'space_1_17', 'space_1_24'],
+          ),
+          (Device('360x780', Size(360, 780)), 2, true, <String>['space_1_25']),
+          (
+            Device('344x882 bars', Size(344, 882), top: 24, bottom: 24),
+            2,
+            true,
+            <String>['space_1_01', 'space_1_19'],
+          ),
+        ]) {
+      testWidgets('VNK-06 ${device.name}, text size $scale'
+          '${bold ? ', bold text' : ''}', (tester) async {
+        for (final id in ids) {
+          await pumpPainting(
+            tester,
+            device,
+            id,
+            textScale: scale,
+            boldText: bold,
+          );
+          final name = find.byKey(const ValueKey('vintage-portrait-name'));
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: name, matching: find.byType(RichText)),
+          );
+          final title = assets[id]!.title;
+          var from = 0;
+          for (final word in VintageTextMeasure.unbreakable(title)) {
+            final start = title.indexOf(word, from);
+            from = start + word.length;
+            final boxes = paragraph.getBoxesForSelection(
+              TextSelection(baseOffset: start, extentOffset: from),
+            );
+            expect(
+              boxes.map((box) => box.top.round()).toSet(),
+              hasLength(1),
+              reason: '$id: "$word" on one line',
+            );
+          }
+          final drawn = MediaQuery.textScalerOf(
+            tester.element(name),
+          ).scale(nameSize(tester));
+          expect(drawn, greaterThanOrEqualTo(17 - 0.01), reason: id);
+          expect(tester.takeException(), isNull, reason: id);
+          await leaveScreen(tester);
+        }
+      });
+    }
+  });
+
+  // Two limits that no window above shows: under the key the
+  // name takes no more height than the board leaves it, and
+  // beside the key it comes down no more than it would under
+  // the key. Without either, the name and the board below it
+  // move on these two screens (the board keeps its size).
+  group('VNK-07 the name takes no more room than is left over', () {
+    for (final (device, scale, bold, id, name, board)
+        in const <(Device, double, bool, String, Rect, Rect)>[
+          (
+            Device('344x882 bars', Size(344, 882), top: 24, bottom: 24),
+            1.35,
+            false,
+            'space_1_04',
+            Rect.fromLTRB(20, 76, 324, 201),
+            Rect.fromLTRB(14, 239.5, 330, 555.5),
+          ),
+          (
+            Device('360x822', Size(360, 822)),
+            2,
+            true,
+            'space_1_25',
+            Rect.fromLTRB(60, 62, 300, 156),
+            Rect.fromLTRB(14, 183.5, 346, 515.5),
+          ),
+        ]) {
+      testWidgets('VNK-07 ${device.name}, text size $scale'
+          '${bold ? ', bold text' : ''}, $id', (tester) async {
+        await pumpPainting(
+          tester,
+          device,
+          id,
+          textScale: scale,
+          boldText: bold,
+        );
+        final layout = liveLayout(tester);
+        for (final (got, want, what) in <(Rect, Rect, String)>[
+          (layout.titleRect, name, 'name'),
+          (layout.boardRect, board, 'board'),
+        ]) {
+          expect(got.left, closeTo(want.left, 0.1), reason: what);
+          expect(got.top, closeTo(want.top, 0.1), reason: what);
+          expect(got.right, closeTo(want.right, 0.1), reason: what);
+          expect(got.bottom, closeTo(want.bottom, 0.1), reason: what);
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
   group('VKC-01 the head of the finished story: "N PIECES · FINISHED" in '
       'capitals, read out as written before, on one line', () {
     for (final device in <Device>[
@@ -665,16 +809,32 @@ void main() {
     }
   });
 
-  // A small phone on its side: in capitals the line no longer
-  // fitted at 13 here (cut at 568 x 320 at every text size, at
-  // 640 x 360 at 1.35 and 2). It is now as large as fits, to a
-  // tenth, whole on its line. The least drawn on these two
-  // screens is just over 12.
-  group('VKC-02 the head of the finished story on a small phone on its '
-      'side: smaller only as far as it must be, never cut', () {
+  // Narrow story panels: in capitals the line no longer fitted
+  // at 13 there (an independent reader measured them, 29 Dec
+  // 2026). It is now as large as fits, to a tenth, whole on its
+  // line. The least drawn on each, at any of the three text
+  // sizes, as measured: very small where the panel is narrowest.
+  const leastDrawn = <String, double>{
+    '457x412 t24b48': 6.8,
+    '480x320': 7.9,
+    '568x320': 12,
+    '600x480 t24b48': 13.4,
+    '640x360 t24b48': 15.3,
+    '640x360': 15.3,
+    '667x375': 16.5,
+    '280x653': 14.8,
+  };
+  group('VKC-02 the head of the finished story where the panel is narrow: '
+      'smaller only as far as it must be, never cut', () {
     for (final device in const <Device>[
+      Device('457x412 t24b48', Size(457, 412), top: 24, bottom: 48),
+      Device('480x320', Size(480, 320)),
       Device('568x320', Size(568, 320)),
+      Device('600x480 t24b48', Size(600, 480), top: 24, bottom: 48),
+      Device('640x360 t24b48', Size(640, 360), top: 24, bottom: 48),
       Device('640x360', Size(640, 360)),
+      Device('667x375', Size(667, 375)),
+      Device('280x653', Size(280, 653)),
     ]) {
       for (final grid in const <int>[3, 4, 6]) {
         for (final textScale in const <double>[1, 1.35, 2]) {
@@ -747,8 +907,8 @@ void main() {
                 );
                 expect(
                   scaler.scale(size),
-                  greaterThan(12),
-                  reason: 'as measured: the least drawn here is just over 12',
+                  greaterThanOrEqualTo(leastDrawn[device.name]!),
+                  reason: 'as measured',
                 );
               }
               expect(tester.takeException(), isNull);
