@@ -1,5 +1,6 @@
 /// The Words screen that plays like the Jigsaw (web draft
-/// settled in the chat, 29 Dec 2026).
+/// settled in the chat, 29 Dec 2026; chat words, not
+/// section 0).
 ///
 /// A DRAFT, reached only behind a switch of its own (see
 /// `words_flag.dart`). Today's Words screen and its
@@ -743,6 +744,19 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   // ---------------------------------------------------
   // Hint, Preview.
 
+  /// The tray brings the word on [piece] to the middle of
+  /// what is in view, as far as it can scroll.
+  void _showInTray(int piece) {
+    final index = _game.tray.indexOf(piece);
+    final layout = _layout;
+    if (index < 0 || layout == null) return;
+    final slot = handSlot(index, trayScroll).center;
+    final well = layout.wellRect.center;
+    glideTrayTo(
+      trayScroll + (layout.landscape ? slot.dy - well.dy : slot.dx - well.dx),
+    );
+  }
+
   void _onHint() {
     if (handBarred || _hintsLeft <= 0) return;
     // As on the Jigsaw's: a press that can show nothing new
@@ -760,17 +774,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     });
     _keep();
     _announce('${_game.wordOn(hint.piece)} goes in place ${hint.place + 1}');
-    final index = _game.tray.indexOf(hint.piece);
-    final layout = _layout;
-    if (index >= 0 && layout != null) {
-      // The tray brings the word to the middle of what is
-      // in view, as far as it can scroll.
-      final slot = handSlot(index, trayScroll).center;
-      final well = layout.wellRect.center;
-      glideTrayTo(
-        trayScroll + (layout.landscape ? slot.dy - well.dy : slot.dx - well.dx),
-      );
-    }
+    _showInTray(hint.piece);
     _hintTimer = Timer(WordsPlayScreen.hintLit, () {
       if (mounted) setState(() => _hint = null);
     });
@@ -1644,7 +1648,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                               fontFamily: 'Fraunces',
                               fontSize: 18,
                               height: 1.35,
-                              color: VintagePalette.cream,
+                              color: VintageWordsPalette.onTray,
                             ),
                           ),
                         ),
@@ -1658,31 +1662,54 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     );
   }
 
+  /// The strip along the edge of [well] nearest to [slot],
+  /// which lies past it.
+  static Rect _edgeOf(Rect well, Rect slot) {
+    const thin = 4.0;
+    Offset near(Offset at) => Offset(
+      at.dx.clamp(well.left, max(well.left, well.right - thin)),
+      at.dy.clamp(well.top, max(well.top, well.bottom - thin)),
+    );
+    final start = near(slot.topLeft);
+    final end = near(slot.bottomRight - const Offset(thin, thin));
+    return Rect.fromPoints(start, end + const Offset(thin, thin));
+  }
+
   /// The screen reader's layer: one node a place, in the
   /// order of the sentence, and one a word in the tray,
   /// with the labels S2-04 §6 gives them ("in your
   /// sentence", "in word bank") in groups of the same
   /// names. Whether a word is in its place is the node's
-  /// value. A node does what a tap there does. Words
-  /// scrolled out of view have no node; the two arrows
-  /// bring them in.
+  /// value. A node does what a tap there does.
+  ///
+  /// Every word of the tray has a node, in the tray's
+  /// order (WORDS-1 §2.1 R4). One that is scrolled out of
+  /// view has a narrow one at the edge it lies past, under
+  /// those in view, and the tray brings the word in when
+  /// the reader comes to it.
   Widget _semanticsOverlay(WordsLayout layout) {
     Widget node(
       Rect rect,
       Offset origin,
       String label, {
+      Key? key,
+      double? order,
       String? value,
       String? hint,
       VoidCallback? onTap,
+      VoidCallback? onReached,
     }) => Positioned.fromRect(
+      key: key,
       rect: rect.shift(-origin),
       child: Semantics(
         button: true,
         enabled: onTap != null,
+        sortKey: order == null ? null : OrdinalSortKey(order),
         label: label,
         value: value,
         onTapHint: hint,
         onTap: onTap,
+        onDidGainAccessibilityFocus: onReached,
         child: const SizedBox.expand(),
       ),
     );
@@ -1702,6 +1729,23 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final next = _game.nextPlace;
     final tray = _game.tray;
     final slots = layout.slots(_trayEms(), trayScroll);
+    final inView = <Widget>[];
+    final outOfView = <Widget>[];
+    for (final (index, piece) in tray.indexed) {
+      final seen = slots[index].intersect(well);
+      final shown = seen.width > 8 && seen.height > 8;
+      (shown ? inView : outOfView).add(
+        node(
+          shown ? seen : _edgeOf(well, slots[index]),
+          well.topLeft,
+          '${_game.wordOn(piece)}, in word bank',
+          key: ValueKey(piece),
+          order: index.toDouble(),
+          onTap: () => _tapWord(piece),
+          onReached: shown ? null : () => _showInTray(piece),
+        ),
+      );
+    }
     return Positioned.fill(
       key: const ValueKey('vintage-layer-semantics'),
       child: Stack(
@@ -1732,17 +1776,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                   ),
             ]),
           if (!well.isEmpty && !_awaitingPicture)
-            group(well, 'Word bank', [
-              for (var index = 0; index < tray.length; index++)
-                if (slots[index].intersect(well) case final seen
-                    when seen.width > 8 && seen.height > 8)
-                  node(
-                    seen,
-                    well.topLeft,
-                    '${_game.wordOn(tray[index])}, in word bank',
-                    onTap: () => _tapWord(tray[index]),
-                  ),
-            ]),
+            group(well, 'Word bank', [...outOfView, ...inView]),
         ],
       ),
     );

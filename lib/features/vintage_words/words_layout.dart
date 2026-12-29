@@ -1,6 +1,7 @@
 /// Where everything stands on the Words screen: the web
-/// draft settled in the chat on 29 Dec 2026, built on the
-/// Jigsaw's screen (`vintage_layout.dart`).
+/// draft settled in the chat on 29 Dec 2026 (chat words,
+/// not section 0), built on the Jigsaw's screen
+/// (`vintage_layout.dart`).
 ///
 /// One [WordsLayout] is worked out for a screen, and the
 /// painters, the pointer machine, the screen reader's

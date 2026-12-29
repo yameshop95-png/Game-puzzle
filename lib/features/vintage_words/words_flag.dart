@@ -9,11 +9,11 @@
 ///
 /// It is a switch of its own, apart from the Jigsaw's
 /// PAPERFOX_VINTAGE_PLAY: a build may turn on either, both
-/// or neither. With it off (the default, and what every
-/// locked test and the CI build use) the app opens the
-/// Words screen and the completion screen it has today,
-/// and the Sound page says what it says today; none of
-/// the code in this folder runs.
+/// or neither. With it off (the default; the CI build has
+/// it off too, and so has every test but this screen's
+/// own) the app opens the Words screen and the completion
+/// screen it has today, and the Sound page says what it
+/// says today; none of the code in this folder runs.
 library;
 
 /// True when this build was asked for the Words screen

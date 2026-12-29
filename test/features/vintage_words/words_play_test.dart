@@ -16,6 +16,8 @@ import 'package:game_puzzle/features/vintage_words/words_layout.dart';
 import 'package:game_puzzle/features/vintage_words/words_look.dart';
 import 'package:game_puzzle/features/vintage_words/words_play_screen.dart';
 import 'package:game_puzzle/features/vintage_words/words_save.dart';
+import 'package:game_puzzle/theme/vintage_palette.dart';
+import 'package:game_puzzle/theme/vintage_words_palette.dart';
 
 import 'words_test_harness.dart';
 
@@ -425,6 +427,10 @@ void main() {
     expect(gameOf(tester).isFullButWrong, isTrue);
     expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
     expect(
+      tester.widget<Text>(_key('words-almost')).style!.color,
+      VintageWordsPalette.onTray,
+    );
+    expect(
       tester.getSemantics(_key('words-almost')).flagsCollection.isLiveRegion,
       isTrue,
     );
@@ -673,61 +679,174 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('a screen reader plays the whole game: every place and every '
-      'word in view is named, and a tap on it does what a finger does', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    await pumpWords(tester, device: tabletPortrait);
-    expect(find.bySemanticsLabel('Your sentence'), findsOneWidget);
-    expect(find.bySemanticsLabel('Word bank'), findsOneWidget);
-    expect(find.bySemanticsLabel('Earlier words'), findsOneWidget);
-    expect(find.bySemanticsLabel('More words'), findsOneWidget);
-    SemanticsNode node(String label) =>
-        tester.getSemantics(find.bySemanticsLabel(label));
-    void press(String label) => tester.semantics.performAction(
-      find.semantics.byLabel(label),
-      SemanticsAction.tap,
-    );
-    expect(node('Position 1 of 7, empty').value, 'the next word goes here');
-    expect(node('Position 2 of 7, empty').value, isEmpty);
-    press('river, in word bank');
-    await rest(tester);
-    const wrong = 'river, in your sentence, position 1 of 7';
-    expect(node(wrong).value, 'not in its place');
-    expect(find.bySemanticsLabel('river, in word bank'), findsNothing);
-    press(wrong);
-    await rest(tester);
-    press('Position 2 of 7, empty');
-    await tester.pump();
-    press('river, in word bank');
-    await rest(tester);
-    const right = 'river, in your sentence, position 2 of 7';
-    expect(node(right).value, 'in its place');
-    expect(
-      node(right).getSemanticsData().hasAction(SemanticsAction.tap),
-      isFalse,
-    );
-    // All of it, to the end.
-    for (final (word, place) in const [
-      ('The', 1),
-      ('bends', 3),
-      ('at', 4),
-      ('the', 5),
-      ('last', 6),
-      ('lip.', 7),
-    ]) {
-      expect(
-        node('Position $place of 7, empty').value,
-        'the next word goes here',
+  for (final (name, device) in const [
+    ('a tablet', tabletPortrait),
+    ('an upright phone', a23Portrait),
+    ('a phone on its side', a23Landscape),
+  ]) {
+    testWidgets('a screen reader plays the whole game on $name: every place '
+        'and every word is named, and a tap on it does what a finger does', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpWords(tester, device: device);
+      expect(find.bySemanticsLabel('Your sentence'), findsOneWidget);
+      expect(find.bySemanticsLabel('Word bank'), findsOneWidget);
+      expect(find.bySemanticsLabel('Earlier words'), findsOneWidget);
+      expect(find.bySemanticsLabel('More words'), findsOneWidget);
+      SemanticsNode node(String label) =>
+          tester.getSemantics(find.bySemanticsLabel(label));
+      void press(String label) => tester.semantics.performAction(
+        find.semantics.byLabel(label),
+        SemanticsAction.tap,
       );
-      press('$word, in word bank');
-      await rest(tester, 400);
+      expect(node('Position 1 of 7, empty').value, 'the next word goes here');
+      expect(node('Position 2 of 7, empty').value, isEmpty);
+      press('river, in word bank');
+      await rest(tester);
+      const wrong = 'river, in your sentence, position 1 of 7';
+      expect(node(wrong).value, 'not in its place');
+      expect(find.bySemanticsLabel('river, in word bank'), findsNothing);
+      press(wrong);
+      await rest(tester);
+      press('Position 2 of 7, empty');
+      await tester.pump();
+      press('river, in word bank');
+      await rest(tester);
+      const right = 'river, in your sentence, position 2 of 7';
+      expect(node(right).value, 'in its place');
+      expect(
+        node(right).getSemanticsData().hasAction(SemanticsAction.tap),
+        isFalse,
+      );
+      // All of it, to the end.
+      for (final (word, place) in const [
+        ('The', 1),
+        ('bends', 3),
+        ('at', 4),
+        ('the', 5),
+        ('last', 6),
+        ('lip.', 7),
+      ]) {
+        expect(
+          node('Position $place of 7, empty').value,
+          'the next word goes here',
+        );
+        press('$word, in word bank');
+        await rest(tester, 400);
+      }
+      expect(find.bySemanticsLabel('Word bank'), findsNothing);
+      await rest(tester, 3000);
+      await leaveScreen(tester);
+      handle.dispose();
+    });
+  }
+
+  for (final (name, device) in const [
+    ('upright', a23Portrait),
+    ('on its side', a23Landscape),
+  ]) {
+    testWidgets('a screen reader comes to every word of a long tray, phone '
+        '$name: in the order they lie in, and one that is scrolled out of view '
+        'comes in when it is reached', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpWords(tester, device: device, asset: wordsLongAsset);
+      List<SemanticsNode> bank() => tester
+          .getSemantics(find.bySemanticsLabel('Word bank'))
+          .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder);
+      List<String> names() => [
+        for (final word in trayWords(tester)) '$word, in word bank',
+      ];
+      final well = layoutOf(tester).wellRect;
+      bool inView(Rect slot) {
+        final seen = slot.intersect(well);
+        return seen.width > 8 && seen.height > 8;
+      }
+
+      final ids = [for (final node in bank()) node.id];
+      expect(ids, hasLength(22));
+      expect([for (final node in bank()) node.label], names());
+      expect(slotsOf(tester).where(inView).length, lessThan(22));
+      // From the first to the last, and back again.
+      var brought = 0;
+      for (final index in [
+        for (var i = 0; i < 22; i++) i,
+        for (var i = 21; i >= 0; i--) i,
+      ]) {
+        final before = bank()[index];
+        // Nobody reaches a node that takes up no room, or one
+        // outside the tray.
+        expect(before.rect.shortestSide, greaterThanOrEqualTo(3.99));
+        final reach = before.getSemanticsData().hasAction(
+          SemanticsAction.didGainAccessibilityFocus,
+        );
+        expect(reach, !inView(slotsOf(tester)[index]), reason: '$index');
+        if (reach) {
+          brought++;
+          before.owner!.performAction(
+            before.id,
+            SemanticsAction.didGainAccessibilityFocus,
+          );
+          await rest(tester, 400);
+        }
+        final slot = slotsOf(tester)[index];
+        expect(inView(slot), isTrue, reason: '$index');
+        // The reader stays on the word: the node is the same
+        // one, and it lies on the word now.
+        final now = bank()[index];
+        expect(now.id, ids[index]);
+        expect(now.rect.width, closeTo(slot.intersect(well).width, 0.01));
+        expect([for (final node in bank()) node.label], names());
+      }
+      expect(brought, greaterThanOrEqualTo(2));
+      // A finger on a word in view reaches that word, not one
+      // that lies past the edge.
+      final hit = tester
+          .getSemantics(find.bySemanticsLabel('Word bank'))
+          .debugListChildrenInOrder(DebugSemanticsDumpOrder.inverseHitTest);
+      final labels = [for (final node in hit) node.label];
+      final seen = [
+        for (final (index, slot) in slotsOf(tester).indexed)
+          if (inView(slot)) names()[index],
+      ];
+      expect(
+        labels.sublist(labels.length - seen.length),
+        unorderedEquals(seen),
+      );
+      await leaveScreen(tester);
+      handle.dispose();
+    });
+  }
+
+  test('what the empty tray says can be read on its wood, and an empty place '
+      'can be told by its line, light and dark', () {
+    // The floors of harness/thresholds.yaml: contrast_body
+    // and contrast_ui.
+    double contrast(Color a, Color b) {
+      final light = max(a.computeLuminance(), b.computeLuminance());
+      final dark = min(a.computeLuminance(), b.computeLuminance());
+      return (light + 0.05) / (dark + 0.05);
     }
-    expect(find.bySemanticsLabel('Word bank'), findsNothing);
-    await rest(tester, 3000);
-    await leaveScreen(tester);
-    handle.dispose();
+
+    for (final dark in [false, true]) {
+      final palette = VintagePalette.of(isDark: dark);
+      final words = VintageWordsPalette.of(isDark: dark);
+      expect(
+        contrast(VintageWordsPalette.onTray, palette.woodInner),
+        greaterThanOrEqualTo(7),
+      );
+      expect(
+        contrast(
+          Color.alphaBlend(words.blankLine, palette.boardBed),
+          palette.boardBed,
+        ),
+        greaterThanOrEqualTo(3),
+      );
+      expect(
+        contrast(VintagePalette.brass, palette.boardBed),
+        greaterThanOrEqualTo(3),
+      );
+    }
   });
 
   test('a piece is the size of its place in the hand, has round corners while '

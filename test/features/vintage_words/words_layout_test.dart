@@ -320,22 +320,34 @@ void main() {
   }
 
   // How large the smallest word is drawn, with every
-  // painting at the shape its picture has.
-  for (final (device, onBoard, inTray) in const [
-    (a23Portrait, 14.0, 17.5),
-    (a23Landscape, 13.0, 12.0),
-    (mockPortrait, 15.0, 17.5),
-    (mockLandscape, 14.0, 12.0),
-    (tabletPortrait, 19.0, 18.0),
-    (tabletLandscape, 19.0, 14.0),
-    (Device('360x640', Size(360, 640), top: 24), 10.0, 17.0),
-    (Device('360x640 bars', Size(360, 640), top: 24, bottom: 48), 10.0, 17.0),
-    (Device('640x360', Size(640, 360)), 8.5, 7.9),
+  // painting at the shape its picture has: what the layout
+  // gives today, rounded down to a tenth. First at the
+  // phone's own text size, then at larger ones.
+  for (final (device, plain, larger) in const [
+    (a23Portrait, (14.8, 17.5), (14.0, 17.5)),
+    (a23Landscape, (13.3, 13.4), (13.3, 12.3)),
+    (mockPortrait, (15.7, 17.5), (15.7, 22.7)),
+    (mockLandscape, (14.7, 15.7), (14.7, 14.7)),
+    (tabletPortrait, (27.0, 24.8), (35.0, 32.2)),
+    (tabletLandscape, (27.0, 14.7), (33.0, 14.7)),
+    (Device('360x640', Size(360, 640), top: 24), (10.2, 17.5), (10.5, 17.5)),
+    (
+      Device('360x640 bars', Size(360, 640), top: 24, bottom: 48),
+      (10.2, 18.5),
+      (10.0, 18.5),
+    ),
+    (Device('640x360', Size(640, 360)), (9.4, 8.8), (8.8, 7.9)),
+    (Device('568x320', Size(568, 320)), (6.0, 7.9), (5.9, 7.9)),
   ]) {
-    test('${device.name}: no word is drawn smaller than $onBoard on the board '
-        'or $inTray in the tray, whatever the text size', () async {
+    test('${device.name}: no word is drawn smaller than ${plain.$1} on the '
+        'board or ${plain.$2} in the tray; ${larger.$1} and ${larger.$2} at a '
+        'larger text size', () async {
       final shapes = await paintingShapes(paintings);
-      for (final text in const [1.0, 1.3, 2.0]) {
+      for (final (text, (onBoard, inTray)) in [
+        (1.0, plain),
+        (1.3, larger),
+        (2.0, larger),
+      ]) {
         for (final painting in paintings) {
           final whole = shapes[painting.id]!;
           final layout = _layout(
@@ -350,12 +362,12 @@ void main() {
           final ems = layout.screen.widths;
           expect(
             ems.map(layout.boardFontOf).reduce(math.min),
-            greaterThanOrEqualTo(onBoard),
+            greaterThanOrEqualTo(onBoard - 0.001),
             reason: '${painting.id} x$text, on the board',
           );
           expect(
             ems.map(layout.trayFontOf).reduce(math.min),
-            greaterThanOrEqualTo(inTray),
+            greaterThanOrEqualTo(inTray - 0.001),
             reason: '${painting.id} x$text, in the tray',
           );
         }

@@ -240,11 +240,12 @@ class MyApp extends StatefulWidget {
 
   /// The switch of the Words screen that plays like the
   /// Jigsaw (web draft settled in the chat, 29 Dec
-  /// 2026): when true, "Words" opens that screen, which
-  /// also shows the finish itself, in place of today's
-  /// Words screen and completion screen. Off by default
-  /// (see `words_flag.dart`), and apart from
-  /// [vintagePlay]: either may be on without the other.
+  /// 2026; chat words, not section 0): when true,
+  /// "Words" opens that screen, which also shows the
+  /// finish itself, in place of today's Words screen
+  /// and completion screen. Off by default (see
+  /// `words_flag.dart`), and apart from [vintagePlay]:
+  /// either may be on without the other.
   final bool vintageWords;
 
   const MyApp({

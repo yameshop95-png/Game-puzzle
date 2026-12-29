@@ -29,14 +29,15 @@ class VintageWordsPalette {
   /// The paper strip under a word.
   final Color strip;
 
-  /// The writing line of an empty place.
+  /// The writing line of an empty place, 3 to 1 or more
+  /// on the board's bed: it is what marks the place.
   final Color blankLine;
 
   static const VintageWordsPalette light = VintageWordsPalette(
     cardTop: Color(0xFFE9DABB),
     cardBottom: Color(0xFFDDCBA6),
     strip: Color(0xFFFFFDF8),
-    blankLine: Color(0x805A3F2B),
+    blankLine: Color(0xA05A3F2B),
   );
 
   static const VintageWordsPalette dark = VintageWordsPalette(
@@ -65,6 +66,12 @@ class VintageWordsPalette {
   /// piece's back.
   static const Color fibreLight = Color(0x46FFFAEC);
   static const Color fibreDark = Color(0x1F6E502C);
+
+  /// What the empty tray says, on its bare wood. The cream
+  /// of the vintage screen is too faint there for a line to
+  /// be read on the light theme (6.5 to 1; body text needs
+  /// 7).
+  static const Color onTray = Color(0xFFFFFDF8);
 
   /// The first note's paper, ink and lines.
   static const Color notePaper = Color(0xFFFFFDF8);
