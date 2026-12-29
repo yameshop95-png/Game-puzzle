@@ -141,8 +141,11 @@ void main() {
             expect(sheet.left, layout.backRect.right + 8);
             expect(sheet.top, layout.safeRect.top);
           } else {
+            // Upright the key is top right since the chat of
+            // 29 Dec 2026: the box hangs under it, against
+            // the right edge.
             expect(sheet.top - layout.backRect.bottom, 4);
-            expect(sheet.left, closeTo(layout.safeRect.left, 0.01));
+            expect(sheet.right, closeTo(layout.safeRect.right, 0.01));
           }
           final safe = layout.safeRect.inflate(0.01);
           expect(safe.contains(sheet.topLeft), isTrue, reason: '$sheet');

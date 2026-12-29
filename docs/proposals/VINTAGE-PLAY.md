@@ -80,7 +80,7 @@ nhường. Một lời khác: màn hoàn thành bỏ khối tên ở trên, tên
 (cỡ 15), tranh và khung truyện to hơn. Bản nháp nút menu ở nhánh riêng, chưa vào PR. Sửa 7 trong 10 mục của bản soát
 `8012635615`. Chi tiết ở **mục 16**.
 
-**Đợt 13 (24/12/2026):** "Cỡ 17 3 gạch": màn chơi chỉ còn một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart; menu có
+**Đợt 13 (24/12/2026):** "Cỡ 17 3 gạch": màn chơi chỉ còn một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart (*từ 29/12/2026 màn dọc ở góc trên phải, mục 18*); menu có
 "Back to Home", "Keep Playing", "Restart" (hỏi lại trước) và "Settings" (bên trong như cũ). Màn hoàn thành không còn nút nào ở
 trên: tranh lên sát thanh trạng thái, theo hình cả bức tranh, rộng hết màn dọc khi chiều cao cho phép; màn ngang tranh dùng
 cả cột trái. Tên trong khung truyện từ 21 nhỏ dần tới 18, không bao giờ nhỏ hơn chữ truyện; cỡ 15 của đợt 12 bỏ. Huy hiệu ở góc
@@ -185,7 +185,7 @@ tự mảnh trong khay của ván mới giờ theo màu nên khác ảnh, và �
 
 - **Ngang:** một nút menu 3 gạch ở góc trái trên (đợt 13; đợt 9 tới 12 là nút lùi và nút Restart); cột trái là tên tranh, vạch đồng, tên chủ đề, số mảnh; bên
   phải là Preview / huy hiệu đếm bằng đồng / Hint (nến) nằm trên khay gỗ 2 cột cuộn lên xuống.
-- **Dọc:** nút menu 3 gạch góc trái trên (đợt 13), tên tranh ở giữa trên cùng, khay một hàng 3 mảnh có phím ◀ ▶ và
+- **Dọc:** nút menu 3 gạch góc phải trên (từ 29/12/2026, mục 18; từ đợt 13 tới lúc đó ở góc trái trên), tên tranh ở giữa trên cùng, khay một hàng 3 mảnh có phím ◀ ▶ và
   thanh cuộn màu đồng. *Đợt 21: khi mảnh khay nhỏ hơn cỡ mảnh lấp đủ một phần ba khay (làm tròn xuống của một phần ba khay chia 1,54; máy gập mở, tablet, kể cả khi mảnh dừng ở 120, và
   điện thoại dáng ngắn), ô khép lại theo mảnh nên khay thấy hơn 3 mảnh, mảnh cuối thấy một phần (`8084403456`, mở rộng ở
   `8085413655` mục 5; lệch bản vẽ gốc và PLAY-1 §2.12, dòng B7 mục 3; chờ §0 của Paul, mục 17.17).*
@@ -285,7 +285,7 @@ Cổng grep của SOUND-1 vẫn đạt vì `completion_screen.dart` và `jigsaw_
 
 | # | Bản chốt | Contract | Nguồn |
 |---|---|---|---|
-| F1 | Từ đợt 13: một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart. Hộp mở ra có bốn dòng "Back to Home", "Keep Playing", "Restart", "Settings"; Sound nằm trong Settings của hộp, cùng Theme và Keep screen on. Màn hoàn thành không có nút trên. (*Đợt 16 sửa dòng này: trước đây còn tả "Sound" là một dòng của menu cũ.*) | Sound là một action riêng trên AppBar. | MENU-1 §2.5; PLAY-1 §2.20(A) |
+| F1 | Từ đợt 13: một nút menu 3 gạch ở góc trên trái thay nút lùi và Restart; từ 29/12/2026 màn dọc ở góc trên phải, hộp treo dưới nút, sát mép phải (mục 18). Hộp mở ra có bốn dòng "Back to Home", "Keep Playing", "Restart", "Settings"; Sound nằm trong Settings của hộp, cùng Theme và Keep screen on. Màn hoàn thành không có nút trên. (*Đợt 16 sửa dòng này: trước đây còn tả "Sound" là một dòng của menu cũ.*) | Sound là một action riêng trên AppBar. | MENU-1 §2.5; PLAY-1 §2.20(A) |
 | F2 | "Restart" trong hộp hỏi lại "Start this puzzle again?" với "Keep Playing" và "Restart"; "Back to Home" rời ván, ván vẫn lưu. (*Đợt 16 sửa: trước đây ghi "Back to themes".*) Lời chat, ghi nhận `8051988238`, `8052005632` mục 1 và `8064528592` câu 1. | Không có menu Pause/Restart/Quit trong ván. Erratum `fbabf61` đã thêm ngoại lệ cho màn vintage, chờ §0. | MENU-1 §3 |
 
 ### G. Gợi ý
@@ -833,7 +833,8 @@ mép bàn thì cần một luật mới.
 Lúc đợt 6, thanh trên giữ đúng mock chốt của James: tên tranh ở giữa, nút menu ở góc phải (Restart nằm trong menu),
 không có nút lùi riêng; lời "Nút lùi và restart thôi" trong chat là cho thanh trên của PR #208. Đợt 9 và 10 (ghi ở đợt 11,
 R9-DOC-03): thanh trên là nút lùi và nút Restart, Restart mở hộp có câu hỏi (mục 13, mục 14.1), giống PR #208. Từ đợt 13: một
-nút menu 3 gạch ở góc trên trái thay hai nút đó (mục 17.1; dòng F1 ở mục 3).
+nút menu 3 gạch ở góc trên trái thay hai nút đó (mục 17.1; dòng F1 ở mục 3). Từ 29/12/2026 nút ở góc trên phải, như mock chốt
+(mục 18).
 
 ### 10.6 Chỗ lệch contract của đợt 6 — cần Paul
 
@@ -1088,7 +1089,8 @@ nhắn không cho biết ai gõ. Chữ trên màn giữ tiếng Anh như phần 
 2. **MENU-1** ghi không có menu Pause/Restart/Quit trong ván (dòng F2 ở bảng mục 3). Bảng Restart của đợt 9 là một
    menu nhỏ trong ván; menu 3 gạch từ đợt 13 cũng vậy (mục 17.9 điểm 1).
 3. **Bản vẽ chốt của James** có một nút menu (ngang góc trái, dọc góc phải). Đợt 9 và 10 là hai nút, vị trí và cỡ do em
-   chọn theo bố cục sẵn có, chưa ai vẽ lại; từ đợt 13 lại một nút menu ở góc trên trái (mục 17.1).
+   chọn theo bố cục sẵn có, chưa ai vẽ lại; từ đợt 13 lại một nút menu ở góc trên trái (mục 17.1). Từ 29/12/2026 màn dọc nút ở
+   góc trên phải, màn ngang vẫn góc trên trái, đúng như bản vẽ (mục 18).
 4. **"Settings" ở đợt 9 chỉ mở tờ Sound.** Trang Settings ở màn chính còn "Keep screen on", "Restore Purchases",
    "Support", "About". Đợt 11 thêm Theme và Keep screen on vào Settings trong ván (mục 15); "Restore Purchases",
    "Support", "About" vẫn không có trong ván. Paul quyết có cần thêm gì vào "Settings" trong ván. Lời chat ghi ở `8009163431`
@@ -1486,8 +1488,8 @@ Nguồn, đều là lời chat, chưa phải §0; các lời này chưa có ghi 
 
 ### 17.1 Đã đổi
 
-- **Màn chơi, một nút menu:** nút tròn 3 gạch ở góc trên trái, chỗ nút lùi cũ, biểu tượng to hơn một chút (ngang 26, dọc
-  24). Bấm mở hộp dưới nút (màn ngang: cạnh nút): "Back to Home" (rời màn, ván được lưu), "Keep Playing" (chỉ đóng hộp),
+- **Màn chơi, một nút menu:** nút tròn 3 gạch ở góc trên trái, chỗ nút lùi cũ (*từ 29/12/2026 màn dọc ở góc trên phải, mục 18*),
+  biểu tượng to hơn một chút (ngang 26, dọc 24). Bấm mở hộp dưới nút (màn ngang: cạnh nút): "Back to Home" (rời màn, ván được lưu), "Keep Playing" (chỉ đóng hộp),
   "Restart" (hỏi "Start this puzzle again?" với "Keep Playing" rồi "Restart"; không lỡ tay mất ván), "Settings" (Sound,
   Theme, Keep screen on và "Done", như đợt 11). Nút Restart riêng và nút lùi không còn. Hộp mở thì đồng hồ ngầm dừng.
   Phím Back của Android: hộp đang mở thì đóng hộp; không thì rời màn, ván được lưu, như trước. Chặn chạm lạc quanh hộp
@@ -2016,7 +2018,8 @@ phải danh sách đủ. Bản soát `8063777428` tìm thêm cửa sổ có tên
 - Theo mã, khi bàn bằng 0 thì khay cũng không vẽ mảnh nào (mảnh trong khay vẽ theo cỡ ô của bàn, `VintageTrayPainter`); bàn
   còn trên 0 thì khay vẫn vẽ. Không test nào ghim.
 - Bước tên lấy chỗ bên phải chỉ chạy khi các bước trước vẫn chưa đủ. Khi đó
-  khối tên lệch sang phải so với giữa màn, vì bên trái vẫn là nút menu.
+  khối tên lệch sang phải so với giữa màn, vì bên trái vẫn là nút menu. *Từ 29/12/2026 nút menu ở bên phải, nên bước này lấy
+  chỗ bên trái và khối tên lệch sang trái (mục 18).*
 
 **Đo cỡ thật của hai nửa A23 khi chia đôi** (chưa ai đo; các cỡ ở trên là ước): cài bản debug có công tắc trên A23, mở chia
 đôi màn hình, rồi đọc cỡ cửa sổ và khoảng thanh hệ thống, bằng một trong hai cách. (a) Flutter DevTools, thẻ Inspector: chọn
@@ -2729,3 +2732,27 @@ Chỉ sửa chữ của tệp này. Không đổi mã, test, `tests.lock` hay co
 - **Đợt 28 ghi thêm, mục 11.1:** đợt 27 đổi "54 tranh, trừ 4 tranh panorama đang được thay" thành "54 tranh, kể cả 4 tranh
   panorama mà phòng build tìm tranh thay", vì `content/manifest.json` có 54 mục không có `jigsaw_framing`, gồm cả 4 tranh đó.
 - **Đợt 28 ghi thêm, mục 7.4:** đợt 27 đổi "nằm ở đây và ở mô tả PR" thành "nằm ở mục 7.1", nơi có bảng các chỗ lệch đó.
+
+## 18. Sau khi gộp #205 (29/12/2026): nút menu màn dọc ở góc trên phải
+
+PR #205 đã gộp vào `main` ở `1fdbc2e`. Một PR nháp mới dời nút menu của màn chơi khi cầm dọc; màn ngang giữ nguyên.
+
+- **Nguồn:** trả lời trong chat ngày 29/12/2026 cho câu hỏi về góc đặt nút menu (dòng 1.1b của danh sách chờ §0): màn dọc
+  góc phải, màn ngang giữ nguyên. Lời chat, chưa phải §0. Bản vẽ chốt ngày 22/12 có nút ở góc trái khi cầm ngang và góc phải
+  khi cầm dọc (mục 13.2 điểm 3), nên nay mã khớp bản vẽ ở cả hai chiều. §0 của Paul cho #205 (`8110500152`) không nêu góc.
+  PLAY-1 và MENU-1 không có câu nào nêu góc của nút; erratum PLAY-1 §2.20 (VINTAGE) chỉ ghi một nút menu ở thanh trên. Không
+  câu luật nào phải đổi.
+- **Mã:** `vintage_layout.dart`, bố cục dọc: nút menu 40 ở góc trên phải của vùng an toàn, cách mép trên 6; chỗ để trống 40
+  nay ở góc trên trái; tên vẫn đứng giữa, chừa 44 mỗi bên. Bước cuối khi tên dài vẫn thiếu chỗ (mục 17.13) nay lấy chỗ bên
+  trái, xa nút; bên có nút luôn giữ 44. `vintage_play_screen.dart`: màn dọc hộp menu treo dưới nút, cách 4, sát mép phải; màn
+  ngang hộp vẫn đứng cạnh nút, từ mép trên. Bố cục chọn dọc hay ngang một lần (`VintageLayout.landscape`), nên máy gập,
+  tablet và cửa sổ chia màn hình theo cùng một luật.
+- **Test:** thêm `vintage_menu_corner_test.dart` (VMC-01 tới 03): góc nút trong bố cục ở 14 cửa sổ dọc và 11 cửa sổ ngang,
+  lưới 3 và 6; nút và hộp trên màn, sáng và tối; sáu tên dài nhất ở chữ máy 1, 1,35 và 2, có chữ đậm, không chạm vùng chạm
+  của nút, nằm giữa chỗ của nó, và lấy chỗ xa nút ở hai cửa sổ cần bước cuối. Sửa bốn test ghim góc cũ: VLS-01 (390 × 844:
+  nút 342, 16, 382, 56; chỗ để trống 8, 16, 48, 56), VTB-01, VTB-03 và VST-01 (màn dọc: nút ở góc phải, hộp sát mép phải).
+  Khoá test tính lại cho năm tệp. Test do chính phiên viết code viết và khoá, không độc lập; cần code owner duyệt.
+- **Chưa kiểm:** chưa chạy trên máy thật. Bản tester `versionCode 8` dựng từ `1fdbc2e` (`8113594063`), nên vẫn có nút ở
+  góc trái khi cầm dọc. Màn này không có bản web.
+- **Còn chờ Paul:** dòng 1.1b đổi thành "nút menu ở góc trên phải khi cầm dọc, góc trên trái khi cầm ngang, như bản vẽ chốt";
+  lời chat ngày 29/12/2026, chờ §0.
