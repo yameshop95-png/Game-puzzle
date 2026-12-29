@@ -411,7 +411,7 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       expect(boardOf(tester).isComplete, isTrue);
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       expect(solved, hasLength(1));
     });
 
@@ -697,7 +697,7 @@ void main() {
           find.byKey(const ValueKey('vintage-preview-overlay')),
           findsNothing,
         );
-        expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+        expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       });
     }
   });

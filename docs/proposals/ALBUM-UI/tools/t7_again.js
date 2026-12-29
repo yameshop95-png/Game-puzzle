@@ -1,5 +1,5 @@
 // After the whole painting is shown, "Play again" brings back the board as it was: no whole painting left over it.
-// Open with ?s=done&reveal=1&pick=1&pack=1.
+// Open with ?s=done&reveal=1&pick=landscapes_1_13&pack=1.
 (function () {
   setTimeout(function () {
     var f = document.getElementById('full'), L = ['finished: whole painting shown=' + !f.hidden];

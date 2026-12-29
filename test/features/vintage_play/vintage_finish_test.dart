@@ -66,7 +66,7 @@ void _expectBadgeAtRest(WidgetTester tester, Rect story) {
     find.byKey(const ValueKey('vintage-story-title')),
   );
   expect(title.overlaps(disc), isFalse, reason: 'name on the badge');
-  final kicker = tester.getRect(find.text('9 pieces \u00B7 finished'));
+  final kicker = tester.getRect(find.text('9 PIECES \u00B7 FINISHED'));
   expect(kicker.overlaps(disc), isFalse, reason: 'pieces line on the badge');
   expect(
     tester.getRect(head).bottom,
@@ -179,7 +179,7 @@ void main() {
         await placeFirstHome(tester);
         await settleFinish(tester);
         expect(find.bySemanticsLabel('Completed'), findsWidgets);
-        expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+        expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
         expect(find.textContaining('Church painted Niagara'), findsOneWidget);
         expect(_timeLine(), findsNothing);
         for (final label in _buttons) {
@@ -506,7 +506,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_timeLine(), findsOneWidget);
       expect(boardOf(tester).isComplete, isTrue, reason: 'nothing restarted');
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       expect(solved, hasLength(1));
     });
 
@@ -719,7 +719,7 @@ void main() {
         expect(find.byType(VintageStoryPanel), findsOneWidget);
         await settleFinish(tester);
         expect(find.bySemanticsLabel('Completed'), findsWidgets);
-        expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+        expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
         expect(trayPainterOrNull(tester), isNull, reason: 'the tray is gone');
         expect(
           find.byKey(const ValueKey('vintage-preview-button')),
@@ -851,7 +851,7 @@ void main() {
       await flushSaves(tester);
 
       expect(find.bySemanticsLabel('Completed'), findsNothing);
-      expect(find.text('9 pieces \u00B7 finished'), findsNothing);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsNothing);
       for (final label in _buttons) {
         expect(find.text(label), findsNothing, reason: label);
       }
@@ -887,7 +887,7 @@ void main() {
         const Duration(seconds: 10),
       ]);
       await settleFinish(tester);
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       expect(_timeLine(), findsNothing);
       expect(find.text('Play again'), findsNothing);
       expect(find.text(_skip), findsOneWidget);
@@ -1001,7 +1001,7 @@ void main() {
         layout.doneMatRect,
         reason: 'mat',
       );
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       await skipToButtons(tester);
       useDevice(tester, barsPortrait);
       await tester.pump();
@@ -1130,7 +1130,7 @@ void main() {
                 expect(badge(tester).finish, 1, reason: '$ms ms');
                 expect(motionPainter(tester).motion, isNotNull);
                 expect(
-                  find.text('16 pieces \u00B7 finished'),
+                  find.text('16 PIECES \u00B7 FINISHED'),
                   findsOneWidget,
                   reason: '$ms ms',
                 );

@@ -1,5 +1,6 @@
-/* The paintings that take turns on the home screen, one per fresh open: with the Level 1 Pack, ten, two from each of the game's five themes;
-   without it, the two free ones (landmarks_1_02 and landscapes_1_02).
+/* The paintings of the home screen. One per fresh open takes its turn there: with the Level 1 Pack, the ten of TURN in app.js, two from
+   each of the game's five themes; without it, the two free ones (landmarks_1_02 and landscapes_1_02). The five long names that the ten had
+   before 29 Dec stay here for the tests of a game in progress with a long name (?pick=id), and take no turn.
    img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;
    short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */
 window.PF_PICKS = [
@@ -158,6 +159,76 @@ window.PF_PICKS = [
    0.06438,
    0.0,
    0.82437,
+   1.0
+  ]
+ },
+ {
+  "id": "landscapes_1_19",
+  "hx": 0.45,
+  "hy": 0.5,
+  "story": "Golden trees stand over still water, holding the last warm days of autumn like a held breath. William Trost Richards painted Indian Summer in 1875. 'Indian summer' is the North American name for this soft, hazy warm spell that arrives after the first frosts, when the year seems to forgive everything before winter comes. Richards was famous for painting nature with almost scientific care, every leaf and reflection in its place, and here that care turns into pure calm. Look for the pond, so still that every golden tree appears twice.",
+  "ar": 0.83562,
+  "bar": 0.83562,
+  "crop": [
+   0.0,
+   0.0,
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "id": "landmarks_1_19",
+  "hx": 0.12,
+  "hy": 0.5,
+  "story": "At the top of eight hundred rock-cut steps, a temple appears inside a mountain. This is El Deir, the Monastery, the largest monument of Petra, the rose-red city the Nabataean Arabs carved into Jordan's cliffs and grew rich on the incense trade. Its doorway alone could swallow a house. The city stayed hidden from Western eyes until a Swiss explorer reached it in disguise in 1812. David Roberts made the climb in 1839 and set his tiny figures where they belong — at the cliff's feet, to prove the scale. Look into the great doorway's shadow: it is one single opening in a facade nearly fifty metres wide.",
+  "ar": 1.42222,
+  "bar": 1.0,
+  "crop": [
+   0.07375,
+   0.0,
+   0.77687,
+   1.0
+  ]
+ },
+ {
+  "id": "space_1_12",
+  "hx": 0.5,
+  "hy": 0.5,
+  "story": "Here is the moment the universe turned inside out. In 1543 the Polish churchman Nicolaus Copernicus published his book arguing that the Sun, not the Earth, sits at the centre, and it is said he saw the first printed copy on the day he died. Cellarius gave the new system this radiant portrait: the Sun enthroned at the middle, the planets in their true order around it, and the zodiac as a golden rim. Our Earth became just one ring among six. Look for the small Earth on its ring, carrying its single Moon with it.",
+  "ar": 1.17907,
+  "bar": 1.0,
+  "crop": [
+   0.07562,
+   0.0,
+   0.92375,
+   1.0
+  ]
+ },
+ {
+  "id": "a1p13",
+  "hx": 0.45,
+  "hy": 0.5,
+  "story": "It looks like the whole animal kingdom has come to a garden party, with an elephant as the guest of honour. This hand-coloured print, published by Currier and Ives in New York in 1875, squeezes the animals of the world into one green landscape. Currier and Ives called themselves printmakers to the people, and sold their pictures for a few cents each. Prints like this hung in ordinary homes and taught children the names of faraway creatures, from the giraffe to the rhinoceros. Look along the back rows and count how many different animals you can name before you finish the puzzle.",
+  "ar": 1.48148,
+  "bar": 1.48148,
+  "crop": [
+   0.0,
+   0.0,
+   1.0,
+   1.0
+  ]
+ },
+ {
+  "id": "space_1_23",
+  "hx": 0.5,
+  "hy": 0.5,
+  "story": "The Moon is the fastest thing in the old sky, and the hardest to predict. It speeds up, it slows down, it wobbles in its path, and this plate is the machinery astronomers built to keep up with it: the Moon riding a small circle on a great off-centre ring, exactly as Ptolemy designed. Cellarius filled the corners with clouds and watchful angels. The true subject is patience, centuries of people noting the Moon's place, night after night, until the pattern gave in. Look for the little moon discs riding at different points around the rings.",
+  "ar": 1.17216,
+  "bar": 1.0,
+  "crop": [
+   0.07312,
+   0.0,
+   0.92625,
    1.0
   ]
  }

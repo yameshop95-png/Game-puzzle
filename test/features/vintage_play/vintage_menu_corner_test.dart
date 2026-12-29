@@ -138,13 +138,30 @@ void _expectCorner(VintageLayout l, String why) {
     reason: '$why: the place kept clear, top left',
   );
   if (l.titleRect.isEmpty) return;
-  // The name keeps 44 clear on the key's side, always,
-  // and never reaches the key.
+  // The name never reaches the key. Beside it, it keeps
+  // 44 clear on the key's side (52, 12 from the key's
+  // drawing, where its smallest size allows). Wholly
+  // under it, its area starting
+  // [VintageLayout.portraitNameUnderKey] down, it keeps
+  // [VintageLayout.portraitNameUnderKeyInset] on each
+  // side (chat, 29 Dec 2026: the name stood too close to
+  // the key).
+  final under =
+      l.titleRect.top >= safe.top + VintageLayout.portraitNameUnderKey - 0.01;
   expect(
     safe.right - l.titleRect.right,
-    greaterThanOrEqualTo(44 - 0.01),
+    greaterThanOrEqualTo(
+      (under ? VintageLayout.portraitNameUnderKeyInset : 44) - 0.01,
+    ),
     reason: '$why: the name keeps clear of the key',
   );
+  if (under) {
+    expect(
+      l.titleRect.top - key.bottom,
+      greaterThanOrEqualTo(6 - 0.01),
+      reason: '$why: under the key',
+    );
+  }
   expect(
     l.titleRect.left - safe.left,
     greaterThanOrEqualTo(4 - 0.01),
@@ -278,7 +295,9 @@ void main() {
             closeTo(layout.titleRect.center.dx, 0.5),
             reason: '$name: centred in its place',
           );
-          if (layout.titleRect.left - layout.safeRect.left < 43.99) {
+          // The last resort: 4 from the safe edge (under
+          // the key the name keeps 12, and that is not it).
+          if (layout.titleRect.left - layout.safeRect.left < 11.99) {
             tookTheFarSide++;
           }
           expect(tester.takeException(), isNull, reason: name);

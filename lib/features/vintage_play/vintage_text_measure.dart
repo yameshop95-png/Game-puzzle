@@ -80,6 +80,37 @@ abstract final class VintageTextMeasure {
   /// lays the same text out differently.
   static void clear() => _kept.clear();
 
+  /// The largest size, from [largest] down in tenths, at
+  /// which [text] in [styleAt] that size keeps to one
+  /// line [maxWidth] wide, measured on the style it is
+  /// drawn with ([drawn]): [largest] itself wherever it
+  /// fits there. A short line that must never be cut or
+  /// end in an ellipsis is drawn at this size (the line
+  /// at the head of the finished story, the count under
+  /// the name on its side).
+  static double sizeOnOneLine(
+    String text,
+    TextStyle Function(double size) styleAt, {
+    required double largest,
+    required double maxWidth,
+    required TextScaler scaler,
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) {
+    double widthAt(double size) =>
+        of(text, drawn(base, styleAt(size), bold: bold), scaler: scaler).width;
+    final full = widthAt(largest);
+    if (maxWidth <= 0 || full <= maxWidth) return largest;
+    // In proportion first, then down a tenth at a time
+    // until it fits: letters at a smaller size are not
+    // always narrower in exact proportion.
+    var tenths = (largest * 10 * maxWidth / full).floor();
+    while (tenths > 1 && widthAt(tenths / 10) > maxWidth) {
+      tenths--;
+    }
+    return tenths / 10;
+  }
+
   /// [style] on [base], as [Text] draws it: in bold where
   /// the phone asks for bold text (Android's "Bold text",
   /// iOS's Bold Text), which [Text] lays over every other

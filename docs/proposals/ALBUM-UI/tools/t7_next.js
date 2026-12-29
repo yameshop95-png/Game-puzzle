@@ -1,7 +1,7 @@
 // "Next painting" on the finished screen. Open with ?s=done&reveal=1&pick=N (add &pack=1 for a player who bought the pack).
 //   pick=8 without the pack: the next print is not bought -> the Store note, the screen stays
 //   pick=8 with the pack:    the next print opens on its own page (title, Grid size, Jigsaw)
-//   pick=10 with the pack:   painting 10 is the last of its theme -> no rule yet, back to the room
+//   pick=space_1_25 with the pack:   space_1_25 is the last of its theme -> no rule yet, back to the room
 (function () {
   var st = document.getElementById('stage');
   setTimeout(function () {

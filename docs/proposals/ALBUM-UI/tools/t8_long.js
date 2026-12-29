@@ -2,7 +2,7 @@
    Puts that name on the painting now on the table, turns to it with the draft's own picker, then checks the home label
    (whole name, every line inside the label, label between the frame and the archive strip, clear of the fox) and,
    after Continue, the play header (whole name, inside its box, clear of Back and Restart, above the board's frame).
-   Run on ?still=1&pick=1 (add &pack=1 for the unlocked label, &skin=dark for dark). */
+   Run on ?still=1&pick=landscapes_1_13 (add &pack=1 for the unlocked label, &skin=dark for dark). */
 (function () {
   var L = [], $ = function (id) { return document.getElementById(id); }, D = window.PF_DATA;
   function lines(el) { var r = document.createRange(); r.selectNodeContents(el); return [].filter.call(r.getClientRects(), function (q) { return q.width > 0; }); }
@@ -11,7 +11,8 @@
   function apart(a, b) { return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; }
   function clearOf(el, sel) { var o = document.querySelector(sel); if (!o || !o.offsetParent) return true; var b = o.getBoundingClientRect(); return lines(el).every(function (q) { return apart(q, b); }); }
   var longest = Object.keys(D).sort(function (a, b) { return D[b].title.length - D[a].title.length; })[0], name = D[longest].title;
-  var id = 'landscapes_1_13'; D[id].title = name;   /* without the pack the picker shows a free painting instead, so the home and play lines then read another name (whole=false is expected there) */
+  var id = 'landscapes_1_13'; D[id].title = name;   /* without the pack the turn to landscapes_1_21 falls on a free painting, and the turn back finds this one again, locked:
+     the home label is checked and Continue reads Store, so play does not open */
   var pk = $('pick'); pk.value = 'landscapes_1_21'; pk.dispatchEvent(new Event('change'));
   setTimeout(function () { pk.value = id; pk.dispatchEvent(new Event('change')); }, 300);
   setTimeout(function () {

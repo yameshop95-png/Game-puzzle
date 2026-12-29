@@ -1,5 +1,5 @@
 // A painting that is not bought shows dimmed with a lock on the home screen; its button leads to the Store.
-// Open with ?still=1&pick=1 (painting 1 is not one of the two free prints of its theme).
+// Open with ?still=1&pick=landscapes_1_19 (one of the ten, not one of the two free prints of its theme).
 (function () {
   var L = [], st = document.getElementById('stage'), home = document.getElementById('home');
   function shown(id) { var e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none' && !e.hidden; }
