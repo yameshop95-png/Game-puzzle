@@ -1721,8 +1721,10 @@ một file test mới của đợt 13 (`vintage_tablet_side_test.dart`); các fi
    quyền của anh.
 5. Các chỗ lệch tài liệu chưa kê: UI-3 §2.3 khi bật TalkBack, INSET-1 §2.2(b) lề dưới nút, khoảng cách nút 8 so với
    `spacing_min_dp` 12, PLAY-1 §0.4 màn chia đôi. *Sau khi gộp #205:* ba chỗ đầu là dòng 4.22 (TalkBack), 4.23 (lề dưới nút)
-   và 4.24 (khoảng cách 8) của bảng A ở mô tả PR #205. Trả lời trong chat ngày 29/12/2026 là nhận cả ba. *Sau lời duyệt
-   `8171071368`:* chủ kho cho sửa mã dòng 4.22, 4.23 và 4.24 (comment `8171071368` trên PR #212); sửa ở PR riêng.
+   và 4.24 (khoảng cách 8) của bảng A ở mô tả PR #205. Trả lời trong chat ngày 29/12/2026 lúc đầu là nhận cả ba. *Sau lời
+   duyệt `8171071368`:* comment đó, của chủ kho trên PR #212, ghi "dòng 4.22, 4.23, 4.24 cho sửa code theo mô tả trong PR
+   này"; mô tả PR #212 không nêu ba dòng này. Cùng ngày, trong chat, chọn sửa cả ba trong mã, nên cả ba sửa cho đúng ba luật
+   trên, ở PR riêng.
 6. Tranh co lại rồi mới nở ra ở cảnh mở tranh (17.3 điểm 11).
 7. Tên bị ngắt giữa chữ còn lại ở máy nhỏ và chữ to (17.8): lúc đợt 13 có hai cách để chọn, chữ của tên chạy hết bề rộng
    dưới huy hiệu, hoặc cho một chữ quá dài nhỏ hơn 18. *Đợt 15 dựng cách thứ hai (mục 17.11 dòng 03); đợt 16 người dùng giữ
