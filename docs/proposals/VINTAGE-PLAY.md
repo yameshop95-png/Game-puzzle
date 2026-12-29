@@ -2787,7 +2787,11 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   truyện dừng trên mép vùng an toàn, nên nút thấp nhất cách mép xa hơn 16, và gần đáy khung hơn trước 3. Số sau khi sửa (trước
   khi sửa trong ngoặc): 821 × 440 không thanh 42,5 (45,5); 640 × 360 không thanh 22,5 (25,5); 457 × 412 có thanh trạng thái 24
   và thanh đáy 16 là 27,5 (30,5); 841 × 673 có thanh trạng thái 24 và thanh đáy 16 là 128 (131), có thanh đáy 48 là 112 (115);
-  960 × 600 không thanh 53 (56). Đây là chỗ lệch so với INSET-1 §2.2(b), để Paul thấy khi ký.
+  960 × 600 không thanh 53 (56), riêng tranh dọc 3:4 chơi theo dáng của nó 83 (86); 960 × 600 có thanh trạng thái 24 và
+  thanh đáy 16 là 32 (35), tranh dọc 3:4 chơi theo dáng của nó 67 (70); 960 × 600 có thanh trạng thái 24 và thanh đáy 48 đúng 16
+  (trước 19), chỉ tranh dọc 3:4 chơi theo dáng của nó là 51 (54). Các cửa sổ khác đã đo (dọc, ngang và tablet, có và không có
+  thanh, tranh trên bàn vuông và tranh chơi theo dáng của nó) đều đúng 24 hoặc 16. Đây là chỗ lệch so với INSET-1 §2.2(b), để
+  Paul thấy khi ký.
 - **Dòng 4.24, `spacing_min_dp` 12:** "Back to themes" và "Play again" nay cách nhau 12 (trước là 8), cả phần vẽ và vùng chạm.
 - **Tấm gỗ "Next painting" và hàng nút ngà:** cùng luật 12. Trước khi sửa, phần vẽ của hai hàng cách 13 ở chữ máy 1 và 10 ở
   hầu hết cửa sổ khi chữ máy 1,35 và 2; vùng chạm 48 của hai hàng sát nhau, cách 0, ở mọi cửa sổ đã đo. Người dùng chọn thêm
