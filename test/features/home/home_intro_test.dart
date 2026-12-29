@@ -294,10 +294,13 @@ void main() {
       // Bare wood under the FULLY risen pool
       // reads ~109; under the un-flickered 0.9
       // dark it read ~19 (the 0.3s cases above).
-      // At 1.30s the pool stands only half-risen
-      // (its climb runs 0.80–1.80s — verdict
-      // 8198147952), and the 0.42 blend reads 63
-      // (measured on the corrected timing). A
+      // At 1.30s the pool stands part-risen on
+      // its ease-out climb (0.80–1.80s, ~0.68
+      // here — verdicts 8198147952, 8201228560)
+      // and the beams stand over the cells at
+      // their own brightness; the 0.42 blend
+      // reads 65 (measured on the eased climb;
+      // it read 63 on the linear climb). A
       // dark stuck near full, or one already
       // gone, falls outside.
       expect(
@@ -319,8 +322,10 @@ void main() {
   );
 
   testWidgets('the light pool starts at the draft\'s mark — 0.80s, '
-      'not 0.65s: its fadein runs 1000ms with a 150ms delay after '
-      'the 650ms dark phase (verdict 8198147952)', (tester) async {
+      'not the first build\'s 0.15s: its fadein runs 1000ms '
+      'ease-out with a 150ms delay after the 650ms dark phase '
+      '(verdict 8198147952, mark corrected at 8201312965)',
+      (tester) async {
     await _pump(tester);
     final beams = find.byKey(const ValueKey('intro-beams'));
     double pool() =>
@@ -338,13 +343,18 @@ void main() {
           'it at 0.80s (650ms of dark, then the fadein\'s 150ms '
           'delay)',
     );
-    // Halfway up at 1.30s: the fadein is 1000ms.
+    // Halfway through its climb at 1.30s — and
+    // the fadein is ease-out, so halfway through
+    // its second it stands at ~0.68, not 0.5:
+    // the linear reading this case locked until
+    // verdict 8201228560.
     await tester.pump(const Duration(milliseconds: 510));
     expect(
       pool(),
-      closeTo(0.5, 0.02),
-      reason: 'at 1.30s the pool stands halfway up its 1000ms '
-          'climb from 0.80s',
+      closeTo(0.685, 0.02),
+      reason: 'at 1.30s the pool stands at easeOut(0.5) ≈ 0.68 up '
+          'its 1000ms climb from 0.80s — the draft\'s fadein is '
+          'ease-out, not linear',
     );
     // Full at 1.80s, and it stays lit.
     await tester.pump(const Duration(milliseconds: 500));
@@ -352,6 +362,95 @@ void main() {
       pool(),
       1,
       reason: 'at 1.80s the pool stands full and stays lit',
+    );
+  });
+
+  testWidgets('the beams light on their own beam-in keyframes, '
+      'not on the pool\'s fadein: each reaches full at the 25% '
+      'mark of its own 1150ms (verdict 8201228560)',
+      (tester) async {
+    await _pump(tester);
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    double beamLeft() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).beamLeft
+            as double;
+    double beamRight() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).beamRight
+            as double;
+    double pool() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).pool
+            as double;
+    // Before either beam's own start (0.71s
+    // left, 0.85s right): both stand dark.
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(
+      beamLeft(),
+      0,
+      reason: 'at 0.70s the left beam has not begun — its beam-in '
+          'starts at 0.71s',
+    );
+    expect(
+      beamRight(),
+      0,
+      reason: 'at 0.70s the right beam has not begun — its beam-in '
+          'starts at 0.85s',
+    );
+    // At 0.85s the left beam is most of the way
+    // up its first keyframe leg — the eased
+    // 0→25% segment stands at ~0.93 — while
+    // the right beam is only at its start.
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      beamLeft(),
+      closeTo(0.93, 0.02),
+      reason: 'at 0.85s the left beam stands at ~0.93 of its '
+          'beam-in opacity (eased segment to the 25% mark)',
+    );
+    expect(
+      beamRight(),
+      0,
+      reason: 'at 0.85s the right beam stands at its start',
+    );
+    // At 1.00s the left beam stands full (its
+    // 25% mark fell at 0.9975s) and the right
+    // at ~0.95 — while the pool, on its own
+    // fadein, stands at ~0.31. The build this
+    // replaces drew the beams at the pool's
+    // strength: the left beam stood at 0.20
+    // here (verdict 8201228560, figures
+    // corrected at 8201312965).
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      beamLeft(),
+      1,
+      reason: 'at 1.00s the left beam stands full — its 25% mark '
+          'fell at 0.9975s',
+    );
+    expect(
+      beamRight(),
+      closeTo(0.95, 0.02),
+      reason: 'at 1.00s the right beam stands at ~0.95 of its '
+          'beam-in opacity',
+    );
+    expect(
+      pool(),
+      closeTo(0.31, 0.02),
+      reason: 'at 1.00s the pool stands at easeOut(0.2) ≈ 0.31 — '
+          'the beams no longer ride it',
+    );
+    // At 1.15s the right beam's 25% mark has
+    // passed too: both stand full.
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(
+      beamRight(),
+      1,
+      reason: 'at 1.15s the right beam stands full — its 25% '
+          'mark fell at 1.1375s',
+    );
+    expect(
+      beamLeft(),
+      1,
+      reason: 'at 1.15s the left beam still stands full',
     );
   });
 

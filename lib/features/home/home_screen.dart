@@ -1716,6 +1716,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 painter: _BeamsPainter(
                   angleLeft: _beamAngle(s, left: true),
                   angleRight: _beamAngle(s, left: false),
+                  beamLeft: _beamOpacity(s, left: true),
+                  beamRight: _beamOpacity(s, left: false),
                   pool: _poolOpacity(s),
                   tint: tokens.isDark
                       ? PaperFoxTokens.beamTintDark
@@ -1781,17 +1783,45 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// The light pool's strength: the draft runs
-  /// its fadein (1000ms) with a 150ms delay once
-  /// the 650ms dark phase ends, so the pool
-  /// starts rising at 0.80s, stands full at
-  /// 1.80s, and stays, lit, after. The first
-  /// build read the 150ms as an offset from the
-  /// theatre's own start and lit the pool 150ms
-  /// early (verdict 8198147952).
+  /// its fadein (1000ms, ease-out) with a 150ms
+  /// delay once the 650ms dark phase ends, so
+  /// the pool starts rising at 0.80s, stands
+  /// full at 1.80s, and stays, lit, after. The
+  /// first build read the 150ms as an offset
+  /// from the theatre's own start and lit the
+  /// pool at 0.15s — 650ms before the draft's
+  /// mark (verdict 8198147952; the mark
+  /// corrected at 8201312965). The climb eases
+  /// out, as the draft's fadein does: halfway
+  /// through its second it stands at ~0.68,
+  /// where a linear climb — the second build's
+  /// — stands at 0.5 (verdict 8201228560).
   double _poolOpacity(double s) {
     if (!_introActive && _introController.value >= 1) return 1;
     if (s < 0.8) return 0;
-    return ((s - 0.8) / 1.0).clamp(0.0, 1.0);
+    return Curves.easeOut.transform(((s - 0.8) / 1.0).clamp(0.0, 1.0));
+  }
+
+  /// A beam's brightness, on the beam's own
+  /// clock — NOT the pool's: the draft runs
+  /// each beam in with `beam-in` (1150ms from
+  /// the beam's own start — 0.71s left, 0.85s
+  /// right — eased cubic-bezier(.2,.8,.25,1)),
+  /// its opacity reaching full at the
+  /// keyframes' 25% mark and holding after.
+  /// The second build drew the beams at the
+  /// pool's strength, so when the pool's mark
+  /// moved to 0.80s the beams lit late with
+  /// it: at 1.00s the left beam stood at ~0.20
+  /// against the draft's ~1.00 (verdict
+  /// 8201228560, figures corrected at
+  /// 8201312965).
+  double _beamOpacity(double s, {required bool left}) {
+    if (!_introActive && _introController.value >= 1) return 1;
+    final start = left ? 0.71 : 0.85;
+    final p = ((s - start) / 1.15).clamp(0.0, 1.0);
+    if (p >= 0.25) return 1;
+    return const Cubic(0.2, 0.8, 0.25, 1.0).transform(p / 0.25);
   }
 
   /// A beam's angle in degrees. On stage it
@@ -2898,57 +2928,74 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 /// from the frame's top edge — anchored at 18%
 /// and 82% of the width, each a soft cone
 /// rotated by its angle around its anchor. The
-/// state computes the angles and the pool's
-/// strength per frame (the swing-in, then the
-/// sway); this painter only draws them.
+/// state computes the angles, the pool's
+/// strength and each beam's own brightness per
+/// frame (the swing-in, then the sway); this
+/// painter only draws them.
 class _BeamsPainter extends CustomPainter {
   const _BeamsPainter({
     required this.angleLeft,
     required this.angleRight,
+    required this.beamLeft,
+    required this.beamRight,
     required this.pool,
     required this.tint,
   });
 
   final double angleLeft;
   final double angleRight;
+
+  /// Each beam's brightness on its own beam-in
+  /// clock (see `_beamOpacity`) — the beams do
+  /// not ride the pool's fadein.
+  final double beamLeft;
+  final double beamRight;
   final double pool;
   final Color tint;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (pool <= 0) return;
+    if (pool <= 0 && beamLeft <= 0 && beamRight <= 0) return;
     final centre = Offset(size.width / 2, size.height * 0.34);
-    // The pool: a warm radial glow.
-    final poolPaint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [
-              tint.withValues(alpha: 0.30 * pool),
-              tint.withValues(alpha: 0),
-            ],
-          ).createShader(
-            Rect.fromCircle(center: centre, radius: size.width * 0.75),
-          );
-    canvas.drawRect(Offset.zero & size, poolPaint);
-    // The vignette: the edges darken lightly.
-    final vignettePaint = Paint()
-      ..shader =
-          RadialGradient(
-            colors: [
-              PaperFoxTokens.beamShade.withValues(alpha: 0),
-              PaperFoxTokens.beamShade.withValues(alpha: 0.16 * pool),
-            ],
-            stops: const [0.62, 1.0],
-          ).createShader(
-            Rect.fromCircle(center: centre, radius: size.width * 0.85),
-          );
-    canvas.drawRect(Offset.zero & size, vignettePaint);
+    if (pool > 0) {
+      // The pool: a warm radial glow.
+      final poolPaint = Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                tint.withValues(alpha: 0.30 * pool),
+                tint.withValues(alpha: 0),
+              ],
+            ).createShader(
+              Rect.fromCircle(center: centre, radius: size.width * 0.75),
+            );
+      canvas.drawRect(Offset.zero & size, poolPaint);
+      // The vignette: the edges darken lightly.
+      final vignettePaint = Paint()
+        ..shader =
+            RadialGradient(
+              colors: [
+                PaperFoxTokens.beamShade.withValues(alpha: 0),
+                PaperFoxTokens.beamShade.withValues(alpha: 0.16 * pool),
+              ],
+              stops: const [0.62, 1.0],
+            ).createShader(
+              Rect.fromCircle(center: centre, radius: size.width * 0.85),
+            );
+      canvas.drawRect(Offset.zero & size, vignettePaint);
+    }
     // The beams.
-    _beam(canvas, size, Offset(size.width * 0.18, 0), angleLeft);
-    _beam(canvas, size, Offset(size.width * 0.82, 0), angleRight);
+    _beam(canvas, size, Offset(size.width * 0.18, 0), angleLeft, beamLeft);
+    _beam(canvas, size, Offset(size.width * 0.82, 0), angleRight, beamRight);
   }
 
-  void _beam(Canvas canvas, Size size, Offset anchor, double degrees) {
+  void _beam(
+    Canvas canvas,
+    Size size,
+    Offset anchor,
+    double degrees,
+    double brightness,
+  ) {
     canvas.save();
     canvas.translate(anchor.dx, anchor.dy);
     canvas.rotate(degrees * math.pi / 180);
@@ -2964,7 +3011,7 @@ class _BeamsPainter extends CustomPainter {
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: [
-          tint.withValues(alpha: 0.34 * pool),
+          tint.withValues(alpha: 0.34 * brightness),
           tint.withValues(alpha: 0),
         ],
       ).createShader(Rect.fromLTWH(-halfSpread, 0, halfSpread * 2, length));
@@ -2976,6 +3023,8 @@ class _BeamsPainter extends CustomPainter {
   bool shouldRepaint(_BeamsPainter oldDelegate) =>
       oldDelegate.angleLeft != angleLeft ||
       oldDelegate.angleRight != angleRight ||
+      oldDelegate.beamLeft != beamLeft ||
+      oldDelegate.beamRight != beamRight ||
       oldDelegate.pool != pool ||
       oldDelegate.tint != tint;
 }

@@ -99,17 +99,22 @@ class PuzzleAsset {
   });
 }
 
-/// The creator's name as an author line prints it
-/// (contract ALBUM-1 §2.5): the part in parentheses
-/// is dropped — the former name ("Fitz Henry Lane
-/// (formerly Fitz Hugh Lane)"), the epithet
-/// ("Henri Rousseau (le Douanier)"), the regnal
-/// number ("Nicolaes Visscher (I)"). The manifest
-/// keeps the full cataloguing name in
-/// [PuzzleAsset.creator]; only the printed line
-/// shortens it. A name without parentheses stands
-/// unchanged, and the space the parentheses leave
-/// behind is closed up.
+/// The creator's name as Home's author lines
+/// print it (contract ALBUM-1 §2.5): the part in
+/// parentheses is dropped — the former name
+/// ("Fitz Henry Lane (formerly Fitz Hugh Lane)"),
+/// the epithet ("Henri Rousseau (le Douanier)"),
+/// the regnal number ("Nicolaes Visscher (I)").
+/// The manifest keeps the full cataloguing name
+/// in [PuzzleAsset.creator]; this helper shortens
+/// it for the lines ALBUM-1 owns (Home's panel
+/// and its rotation line). It is not every
+/// display form in the app: the play screen's
+/// credit is #205's keeping and prints the name
+/// as it stands (verdict 8198147952). A name
+/// without parentheses stands unchanged, and
+/// the space the parentheses leave behind is
+/// closed up.
 String displayCreatorName(String raw) {
   final stripped = raw.replaceAll(RegExp(r'\s*\([^)]*\)'), '');
   return stripped.replaceAll(RegExp(r'\s+'), ' ').trim();

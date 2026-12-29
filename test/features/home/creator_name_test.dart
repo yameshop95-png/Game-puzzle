@@ -71,8 +71,9 @@ void main() {
 
     test(
       'the shipped manifest: exactly eight records carry a '
-      'parenthetical — the eight above — and every display form '
-      'drops it',
+      'parenthetical — the eight above — and the helper drops '
+      'it from each (the play screen\'s credit is #205\'s and '
+      'prints the name whole — verdict 8198147952)',
       () {
         final records =
             (jsonDecode(File('content/manifest.json').readAsStringSync())
