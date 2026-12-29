@@ -239,9 +239,11 @@ void main() {
       // reads r=90; under the 0.9 stage dark
       // (0xFF0A0603) it blends to ~18. The beams'
       // pool stands OVER the cells by then, but
-      // at 0.3s it has barely risen (its climb
-      // starts at 0.15s) and the 0.9 dark stands
-      // over all — the blend stays dark.
+      // at 0.3s it has not begun (its climb
+      // starts at 0.80s — the draft's 150ms
+      // fadein delay after the 650ms dark phase;
+      // verdict 8198147952) and the 0.9 dark
+      // stands over all — the blend stays dark.
       expect(
         r,
         lessThan(40),
@@ -289,11 +291,15 @@ void main() {
         dark: false,
         at: const Duration(milliseconds: 1300),
       );
-      // Bare wood under the risen pool reads
-      // ~109; under the un-flickered 0.9 dark it
-      // read ~19 (the 0.3s cases above). The
-      // 0.42 blend reads ~67. A dark stuck near
-      // full, or one already gone, falls outside.
+      // Bare wood under the FULLY risen pool
+      // reads ~109; under the un-flickered 0.9
+      // dark it read ~19 (the 0.3s cases above).
+      // At 1.30s the pool stands only half-risen
+      // (its climb runs 0.80–1.80s — verdict
+      // 8198147952), and the 0.42 blend reads 63
+      // (measured on the corrected timing). A
+      // dark stuck near full, or one already
+      // gone, falls outside.
       expect(
         r,
         greaterThan(45),
@@ -311,6 +317,43 @@ void main() {
       );
     },
   );
+
+  testWidgets('the light pool starts at the draft\'s mark — 0.80s, '
+      'not 0.65s: its fadein runs 1000ms with a 150ms delay after '
+      'the 650ms dark phase (verdict 8198147952)', (tester) async {
+    await _pump(tester);
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    double pool() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).pool
+            as double;
+    // Still dark at 0.79s: the pool has not
+    // begun. The first build read the draft's
+    // 150ms delay from the theatre's own start
+    // and stood at 0.64 here.
+    await tester.pump(const Duration(milliseconds: 790));
+    expect(
+      pool(),
+      0,
+      reason: 'at 0.79s the pool has not begun — the draft lights '
+          'it at 0.80s (650ms of dark, then the fadein\'s 150ms '
+          'delay)',
+    );
+    // Halfway up at 1.30s: the fadein is 1000ms.
+    await tester.pump(const Duration(milliseconds: 510));
+    expect(
+      pool(),
+      closeTo(0.5, 0.02),
+      reason: 'at 1.30s the pool stands halfway up its 1000ms '
+          'climb from 0.80s',
+    );
+    // Full at 1.80s, and it stays lit.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(
+      pool(),
+      1,
+      reason: 'at 1.80s the pool stands full and stays lit',
+    );
+  });
 
   testWidgets('the flicker follows the draft\'s keyframes — linear '
       'between their marks, the last leg running to gone — and by '

@@ -16,7 +16,9 @@
 // Fix round for verdict 8175943450: F2 — the
 // piece leaves from the piece DRAWN ON the card
 // (measured on card_fox.png: the piece stands at
-// fractions .64/.53 to .92/.78 of the disc), not
+// fractions .68/.53 to .92/.78 of the disc — the
+// opening point settled at .68 by verdict
+// 8187709150; the .64 first read is stale), not
 // from the whole fox disc; F1 — the flight is
 // not clipped by the hero frame's rounded clip
 // (a pixel case below samples the piece where it
@@ -732,6 +734,13 @@ void main() {
     await tester.tap(find.textContaining('Collection Archive'));
     await tester.pump();
     expect(calls.walls, hasLength(1));
+    // And the Menu disc acts again too — the
+    // classification pins BOTH surfaces after the
+    // flight; this case used to re-tap only the
+    // Archive line (verdict 8198147952).
+    await tester.tap(find.byKey(const ValueKey('menu-hamburger-disc')));
+    await tester.pump();
+    expect(calls.menus, hasLength(1));
   });
 
   testWidgets('Reduce Motion opens the game at once, with no flight', (

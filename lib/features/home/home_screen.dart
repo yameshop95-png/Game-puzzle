@@ -1780,12 +1780,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return 0;
   }
 
-  /// The light pool's strength: it rises over a
-  /// second from 0.15s and stays, lit, after.
+  /// The light pool's strength: the draft runs
+  /// its fadein (1000ms) with a 150ms delay once
+  /// the 650ms dark phase ends, so the pool
+  /// starts rising at 0.80s, stands full at
+  /// 1.80s, and stays, lit, after. The first
+  /// build read the 150ms as an offset from the
+  /// theatre's own start and lit the pool 150ms
+  /// early (verdict 8198147952).
   double _poolOpacity(double s) {
     if (!_introActive && _introController.value >= 1) return 1;
-    if (s < 0.15) return 0;
-    return ((s - 0.15) / 1.0).clamp(0.0, 1.0);
+    if (s < 0.8) return 0;
+    return ((s - 0.8) / 1.0).clamp(0.0, 1.0);
   }
 
   /// A beam's angle in degrees. On stage it

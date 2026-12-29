@@ -2329,10 +2329,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       widget.asset.title.isNotEmpty ? widget.asset.title : widget.themeName;
 
   String get _credit {
-    // The printed name drops its parenthesised
-    // part (contract ALBUM-1 §2.5), as Home's
-    // author line does.
-    final creator = displayCreatorName(widget.asset.creator);
+    final creator = widget.asset.creator.trim();
     final year = widget.asset.creationYearText.trim();
     if (creator.isEmpty) return year;
     if (year.isEmpty) return creator;
