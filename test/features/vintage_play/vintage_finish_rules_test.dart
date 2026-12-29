@@ -57,6 +57,16 @@ const _skip = 'Skip \u203A';
 const _buttons = <String>['Next painting', 'Back to themes', 'Play again'];
 const _eps = 0.5;
 
+/// VFR-02b: how far the lowest button stands from the
+/// safe edge where the panel stops short of it, as
+/// measured on 9bcc3b4 (VINTAGE-PLAY section 19).
+const _farther = <String, double>{
+  '821x440': 42.5,
+  '640x360': 22.5,
+  '960x600': 53,
+  '841x673': 149,
+};
+
 Finder _timeLine() => find.bySemanticsLabel(RegExp(r'^Time played '));
 
 double _fade(WidgetTester tester, String label) => tester
@@ -491,7 +501,9 @@ void main() {
       Device('841x673', Size(841, 673)),
     ]) {
       testWidgets('VFR-02b ${device.name}: the panel stops short of the safe '
-          'edge, the lowest button is 16 from it or more', (tester) async {
+          'edge, the lowest button is 16 from it or more, as measured', (
+        tester,
+      ) async {
         await pumpVintage(tester, device: device, save: almostSolved(3));
         await placeFirstHome(tester);
         await settleFinish(tester);
@@ -499,10 +511,12 @@ void main() {
         final lowest = _buttons
             .map((l) => _touch(tester, l).bottom)
             .reduce(max);
-        expect(
-          device.size.height - device.bottom - lowest,
-          greaterThanOrEqualTo(16 - _eps),
-        );
+        final gap = device.size.height - device.bottom - lowest;
+        expect(gap, greaterThanOrEqualTo(16 - _eps));
+        // Both ways (review of 9bcc3b4 on issue #2,
+        // 8177816064): the gap measured on each window,
+        // so that a larger one is caught too.
+        expect(gap, closeTo(_farther[device.name]!, _eps));
         expect(tester.takeException(), isNull);
       });
     }

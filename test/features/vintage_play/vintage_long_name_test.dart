@@ -1150,7 +1150,7 @@ void main() {
               expect(position.pixels, 0);
               final title = tester.getRect(find.byKey(_storyTitle));
               final kicker = tester.getRect(
-                find.text('9 pieces \u00B7 finished'),
+                find.text('9 PIECES \u00B7 FINISHED'),
               );
               expect(kicker.top, greaterThanOrEqualTo(story.top));
               expect(title.top, greaterThan(kicker.top));
@@ -1174,7 +1174,7 @@ void main() {
                 closeTo(title.top - pull, 0.5),
               );
               expect(
-                tester.getRect(find.text('9 pieces \u00B7 finished')).top,
+                tester.getRect(find.text('9 PIECES \u00B7 FINISHED')).top,
                 closeTo(kicker.top - pull, 0.5),
               );
               expect(

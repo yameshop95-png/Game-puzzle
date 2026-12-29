@@ -66,7 +66,8 @@ class VintageStoryPanel extends StatefulWidget {
 
   final VintagePalette palette;
 
-  /// "36 pieces · finished".
+  /// "36 pieces · finished", drawn in capitals ("36
+  /// PIECES · FINISHED") and read out as passed.
   final String kicker;
 
   /// The painting's name.
@@ -101,7 +102,11 @@ class VintageStoryPanel extends StatefulWidget {
   /// The room under the buttons, inside the panel. The
   /// screen sets it so that the lowest button is
   /// [footGapUpright] or [footGapOnItsSide] from the
-  /// safe area's edge.
+  /// safe area's edge. The 3 it falls back to is the
+  /// room the panel kept before row 4.23; the play screen
+  /// always passes its own, so only a panel built on its
+  /// own, as some older tests do, keeps 3 (review of
+  /// 9bcc3b4 on issue #2, 8177816064).
   final double footBottom;
 
   /// The panel's border, and the padding inside it.
@@ -660,8 +665,14 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          // In capitals, as the theme line in play is (chat,
+          // 29 Dec 2026: "9 PIECES · FINISHED"); a screen
+          // reader is given the words as they are passed,
+          // so it reads them as words and does not spell
+          // them out.
           Text(
-            widget.kicker,
+            widget.kicker.toUpperCase(),
+            semanticsLabel: widget.kicker,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(

@@ -438,7 +438,7 @@ void main() {
       await _run(tester);
       expect(find.byType(CompletionScreen), findsNothing);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       expect(dao.solved, hasLength(1));
       expect(dao.solved.single.imageId, 'a1p1');
       expect(dao.solved.single.mode, ProgressModes.jigsaw);
@@ -993,7 +993,7 @@ void main() {
       await useHint(tester);
       await solveByTaps(tester);
       await _run(tester);
-      expect(find.text('9 pieces \u00B7 finished'), findsOneWidget);
+      expect(find.text('9 PIECES \u00B7 FINISHED'), findsOneWidget);
       expect(await stored(tester, dao), '0');
       expect(await tester.runAsync(() => dao.inProgressFor('a1p1', 3)), isNull);
       await tester.tap(find.text('Skip \u203A'));
