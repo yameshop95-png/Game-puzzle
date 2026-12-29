@@ -36,6 +36,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -57,6 +58,10 @@ const Device _a23 = Device(
 );
 
 const String _pantheon = 'Views of Rome: The Pantheon';
+
+/// A name that takes two lines at the mock's size on an
+/// A23 (landscapes_1_06).
+const String _rocky = "The Rocky Mountains, Lander's Peak";
 
 const ValueKey<String> _nameKey = ValueKey<String>('vintage-portrait-name');
 
@@ -161,6 +166,22 @@ void _expectClear(WidgetTester tester, {required String name}) {
   );
 }
 
+/// The name as drawn, with the line under it, stays 12
+/// clear of the menu key's drawing (`spacing_min_dp`):
+/// below it or beside it (chat, 29 Dec 2026: the name
+/// stood too close to the key).
+void _expectKeyClear(WidgetTester tester, {required String name}) {
+  final key = liveLayout(tester).backRect;
+  final block = _block(tester);
+  final below = block.top - key.bottom;
+  final beside = key.left - block.right;
+  expect(
+    math.max(below, beside),
+    greaterThanOrEqualTo(12 - 0.5),
+    reason: '$name: $below below the key, $beside beside it',
+  );
+}
+
 void main() {
   setUpAll(() async {
     await loadTestPicture();
@@ -172,17 +193,16 @@ void main() {
   });
 
   group('VPN-01 a long name goes onto more lines', () {
-    testWidgets('VPN-01 A23: "$_pantheon" is on two lines at the mock\'s '
-        'size, whole, its first line level with the menu key, and the board '
+    testWidgets('VPN-01 A23: "$_rocky" is on two lines at the mock\'s '
+        'size, whole, 12 clear of the menu key\'s drawing, and the board '
         'keeps its size', (tester) async {
       await pumpVintage(tester, device: _a23, asset: _named('Niagara'));
       _expectSquareBoard(tester, 'Niagara');
       final shortBoard = liveLayout(tester).boardRect;
-      final shortTop = tester.getRect(find.byKey(_nameKey)).top;
       await leaveScreen(tester);
 
-      await pumpVintage(tester, device: _a23, asset: _named(_pantheon));
-      _expectSquareBoard(tester, _pantheon);
+      await pumpVintage(tester, device: _a23, asset: _named(_rocky));
+      _expectSquareBoard(tester, _rocky);
       final layout = liveLayout(tester);
       final paragraph = _paragraph(tester);
       expect(_fontSize(tester), 21);
@@ -190,13 +210,37 @@ void main() {
       final name = tester.getRect(find.byKey(_nameKey));
       final line = 21 * 1.1;
       expect(name.height, closeTo(2 * line, 1), reason: 'two lines');
-      expect(name.top, closeTo(shortTop, 0.5), reason: 'it grows downwards');
-      // Brought down: the first line is level with the
-      // menu key, and with where the Restart button was
-      // until round 13 (it used to sit above the middle
-      // of the key there).
-      expect(name.top + line / 2, closeTo(layout.restartRect.center.dy, 2));
-      expect(name.top + line / 2, closeTo(layout.backRect.center.dy, 2));
+      // Its first line was level with the menu key, too
+      // close to it (chat, 29 Dec 2026). Now, with no room
+      // left over to stand wholly under the key, it keeps
+      // 12 from the key's drawing at the side.
+      _expectKeyClear(tester, name: _rocky);
+      expect(layout.boardRect.size, shortBoard.size, reason: 'board size');
+      _expectClear(tester, name: _rocky);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('VPN-01 A23: "$_pantheon", on two lines beside the menu '
+        'key until 29 Dec 2026, stands under it on one line at the mock\'s '
+        'size, whole, and the board keeps its size', (tester) async {
+      await pumpVintage(tester, device: _a23, asset: _named('Niagara'));
+      final shortBoard = liveLayout(tester).boardRect;
+      final shortTop = tester.getRect(find.byKey(_nameKey)).top;
+      await leaveScreen(tester);
+
+      await pumpVintage(tester, device: _a23, asset: _named(_pantheon));
+      _expectSquareBoard(tester, _pantheon);
+      final layout = liveLayout(tester);
+      expect(_fontSize(tester), 21);
+      expect(_paragraph(tester).didExceedMaxLines, isFalse, reason: 'not cut');
+      final name = tester.getRect(find.byKey(_nameKey));
+      expect(name.height, closeTo(21 * 1.1, 1), reason: 'one line');
+      expect(name.top, closeTo(shortTop, 0.5), reason: 'as the short name');
+      expect(
+        name.top - layout.backRect.bottom,
+        greaterThanOrEqualTo(12 - 0.5),
+        reason: 'under the key, 12 below its drawing',
+      );
       expect(layout.boardRect.size, shortBoard.size, reason: 'board size');
       _expectClear(tester, name: _pantheon);
       expect(tester.takeException(), isNull);
@@ -373,12 +417,14 @@ void main() {
 
   group('VPN-05 on a board of the painting\'s own shape', () {
     testWidgets('VPN-05 A23: on the wide board of a `full` painting, '
-        '"$_pantheon" is on two lines at the mock\'s size, whole and clear '
+        '"$_rocky" is on two lines at the mock\'s size, whole and clear '
         'of everything', (tester) async {
+      // "$_pantheon" was the name here until 29 Dec 2026;
+      // it now stands under the menu key on one line.
       await pumpVintage(
         tester,
         device: _a23,
-        asset: _named(_pantheon, framing: JigsawFraming.full),
+        asset: _named(_rocky, framing: JigsawFraming.full),
       );
       final board = liveLayout(tester).boardRect;
       expect(board.width, greaterThan(board.height + 1), reason: '$board');
@@ -389,7 +435,8 @@ void main() {
         closeTo(2 * 21 * 1.1, 1),
         reason: 'two lines',
       );
-      _expectClear(tester, name: _pantheon);
+      _expectKeyClear(tester, name: _rocky);
+      _expectClear(tester, name: _rocky);
       expect(tester.takeException(), isNull);
     });
   });

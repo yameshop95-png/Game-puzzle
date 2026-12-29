@@ -147,14 +147,16 @@ void main() {
       // name between them (44 clear on each side).
       _expectRect(l.backRect, const Rect.fromLTRB(342, 16, 382, 56), 'back');
       _expectRect(l.restartRect, const Rect.fromLTRB(8, 16, 48, 56), 'restart');
-      // The name is 8 lower than the mock (asked for in
-      // the chat on 23 Dec 2026: "cho thấp xuống xíu"),
-      // out of the room above the board: the mat comes
-      // down by half of that and the board keeps its
-      // size.
-      _expectRect(l.titleRect, const Rect.fromLTRB(52, 18, 338, 70), 'name');
-      _expectRect(l.matRect, const Rect.fromLTRB(8, 129, 382, 503), 'mat');
-      _expectRect(l.boardRect, const Rect.fromLTRB(14, 135, 376, 497), 'board');
+      // The name stands under the menu key (chat, 29 Dec
+      // 2026: it stood too close to the key; until then 8
+      // lower than the mock, "cho thấp xuống xíu", 23 Dec
+      // 2026), 52 under the top of the safe area and 12 in
+      // from each side, out of the room above and below
+      // the board: the mat comes down by half of what the
+      // name took and the board keeps its size.
+      _expectRect(l.titleRect, const Rect.fromLTRB(20, 62, 370, 114), 'name');
+      _expectRect(l.matRect, const Rect.fromLTRB(8, 151, 382, 525), 'mat');
+      _expectRect(l.boardRect, const Rect.fromLTRB(14, 157, 376, 519), 'board');
       expect(l.cell, closeTo(362 / 6, 0.01));
       _expectOffset(l.previewCenter, const Offset(59, 594), 'preview');
       _expectOffset(l.badgeCenter, const Offset(195, 594), 'badge');

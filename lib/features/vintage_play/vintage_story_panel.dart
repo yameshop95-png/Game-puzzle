@@ -58,6 +58,7 @@ class VintageStoryPanel extends StatefulWidget {
     required this.onPlayAgain,
     this.revealAtOnce = false,
     this.reduceMotion = false,
+    this.footBottom = 3,
     this.chromeTextScaleCap = 1.35,
     this.onHeadShift,
     this.largeTablet = false,
@@ -65,7 +66,8 @@ class VintageStoryPanel extends StatefulWidget {
 
   final VintagePalette palette;
 
-  /// "36 pieces · finished".
+  /// "36 pieces · finished", drawn in capitals ("36
+  /// PIECES · FINISHED") and read out as passed.
   final String kicker;
 
   /// The painting's name.
@@ -96,6 +98,38 @@ class VintageStoryPanel extends StatefulWidget {
 
   /// No fades, slides or nodding chevron.
   final bool reduceMotion;
+
+  /// The room under the buttons, inside the panel. The
+  /// screen sets it so that the lowest button is
+  /// [footGapUpright] or [footGapOnItsSide] from the
+  /// safe area's edge. The 3 it falls back to is the
+  /// room the panel kept before row 4.23; the play screen
+  /// always passes its own, so only a panel built on its
+  /// own, as some older tests do, keeps 3 (review of
+  /// 9bcc3b4 on issue #2, 8177816064).
+  final double footBottom;
+
+  /// The panel's border, and the padding inside it.
+  static const double edge = 1.5;
+
+  /// INSET-1 §2.2(b): the lowest button's bottom to the
+  /// safe area's edge, upright and on its side.
+  static const double footGapUpright = 24;
+  static const double footGapOnItsSide = 16;
+
+  /// Between "Back to themes" and "Play again":
+  /// `spacing_min_dp` in harness/thresholds.yaml (row
+  /// 4.24 of table A in PR #205's description; it was 8).
+  static const double keyGap = 12;
+
+  /// Between the plank and the row of ivory keys, on top
+  /// of the room each leaves inside its 48 of touch: with
+  /// it, what is drawn of the two rows is 12 apart at
+  /// least (`spacing_min_dp`) at every text size; without
+  /// it, 10 once the device's text is large. The story
+  /// gives up the 2 (the user's choice in chat, 29 Dec
+  /// 2026; chat words, not §0).
+  static const double rowGap = 2;
 
   /// The story itself follows the device's text size
   /// all the way, and so does the painting's name in
@@ -151,6 +185,82 @@ class VintageStoryPanel extends StatefulWidget {
     // letters.
     final wide = ((panelWidth - 28) / 36).roundToDouble();
     return wide.clamp(base, 21.0);
+  }
+
+  /// The line at the head of the finished story, "9
+  /// PIECES · FINISHED", at [size].
+  static TextStyle kickerStyle(double size) =>
+      TextStyle(fontSize: size, height: 1.25, fontWeight: FontWeight.w700);
+
+  /// The size of that line where it has the room: 13.
+  static const double kickerSize = 13;
+
+  /// The size of [text] at the head of the finished
+  /// story, [maxWidth] wide: [kickerSize] wherever it
+  /// keeps to one line there, and otherwise the largest
+  /// size, in tenths, at which it does, so it is never
+  /// cut and never shows an ellipsis. In capitals it is
+  /// wider than it was in small letters, and on a small
+  /// phone on its side (568 x 320, and 640 x 360 at the
+  /// larger system text sizes) it no longer fits at 13
+  /// (chat, 29 Dec 2026). Measured on the style it is
+  /// drawn with, at [scaler], which the head clamps as
+  /// it does the rest of its chrome.
+  static double kickerSizeFor(
+    String text, {
+    required double maxWidth,
+    required TextScaler scaler,
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) {
+    return VintageTextMeasure.sizeOnOneLine(
+      text,
+      kickerStyle,
+      largest: kickerSize,
+      maxWidth: maxWidth,
+      scaler: scaler,
+      base: base,
+      bold: bold,
+    );
+  }
+
+  /// The least the line at the head reads as on one
+  /// line, the system text size counted. On half a
+  /// phone's screen on its side the head is so narrow
+  /// that on one line it would read as 4 to 10 (an
+  /// independent reader measured it, 29 Dec 2026): it
+  /// then goes onto two.
+  static const double kickerLeast = 11;
+
+  /// The line at the head of the finished story as it is
+  /// drawn: on one line where it reads as [kickerLeast]
+  /// or more there, and otherwise on two, "9 PIECES" over
+  /// "FINISHED", both at the size ([kickerSizeFor]) at
+  /// which neither is cut.
+  static ({String text, double size, int lines}) kickerFor(
+    String text, {
+    required double maxWidth,
+    required TextScaler scaler,
+    TextStyle base = const TextStyle(),
+    bool bold = false,
+  }) {
+    double sizeOf(String line) => kickerSizeFor(
+      line,
+      maxWidth: maxWidth,
+      scaler: scaler,
+      base: base,
+      bold: bold,
+    );
+    final one = sizeOf(text);
+    final parts = text.split(' \u00B7 ');
+    if (scaler.scale(one) >= kickerLeast || parts.length < 2) {
+      return (text: text, size: one, lines: 1);
+    }
+    return (
+      text: parts.join('\n'),
+      size: parts.map(sizeOf).reduce(math.min),
+      lines: parts.length,
+    );
   }
 
   /// The head's least height: the count badge rests in
@@ -249,6 +359,39 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         // the beat passed has read it.
         WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll());
       });
+    }
+  }
+
+  @override
+  void didUpdateWidget(VintageStoryPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A screen reader turned on now: the time and the
+    // buttons come in at once, as they do when it was
+    // on from the start (UI-3 §2.3). The story stays
+    // where the reader has it.
+    if (widget.revealAtOnce && !oldWidget.revealAtOnce && !_revealed) {
+      _readyTimer?.cancel();
+      _nod.stop();
+      _ready = true;
+      _revealed = true;
+      _reveal.removeListener(_stickToEnd);
+      _reveal.value = 1;
+      _reveal.addListener(_stickToEnd);
+      _armFootLater();
+    }
+    // No motion from now on: what is still running
+    // goes to its end, and the chevron stops nodding.
+    if (widget.reduceMotion && !oldWidget.reduceMotion) {
+      _readyTimer?.cancel();
+      _nod.stop();
+      _nod.value = 0;
+      if (_reveal.isAnimating) {
+        _reveal.value = 1;
+        // The time and the buttons are whole only after
+        // this frame: down to the new end then.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _stickToEnd());
+      }
+      _ready = true;
     }
   }
 
@@ -598,16 +741,35 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            widget.kicker,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.25,
-              fontWeight: FontWeight.w700,
-              color: palette.sub,
-            ),
+          // In capitals, as the theme line in play is (chat,
+          // 29 Dec 2026: "9 PIECES · FINISHED"); a screen
+          // reader is given the words as they are passed,
+          // so it reads them as words and does not spell
+          // them out. Smaller only where it would not
+          // otherwise keep to its one line, and on two
+          // lines where it would read as under 11
+          // ([VintageStoryPanel.kickerFor]).
+          LayoutBuilder(
+            builder: (context, box) {
+              final drawn = VintageStoryPanel.kickerFor(
+                widget.kicker.toUpperCase(),
+                maxWidth: box.maxWidth,
+                scaler: MediaQuery.textScalerOf(context),
+                base: DefaultTextStyle.of(context).style,
+                bold: MediaQuery.boldTextOf(context),
+              );
+              return Text(
+                drawn.text,
+                key: const ValueKey('vintage-story-kicker'),
+                semanticsLabel: widget.kicker,
+                maxLines: drawn.lines,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+                style: VintageStoryPanel.kickerStyle(
+                  drawn.size,
+                ).copyWith(color: palette.sub),
+              );
+            },
           ),
           const SizedBox(height: 2),
           Semantics(
@@ -818,7 +980,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           border: Border(top: BorderSide(color: palette.line)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
+          padding: EdgeInsets.fromLTRB(12, 6, 12, widget.footBottom),
           // Not until they have come in, and not on the
           // spot where Skip was just pressed.
           child: _SpotShield(
@@ -839,6 +1001,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                     0.22,
                     0.80,
                   ),
+                  const SizedBox(height: VintageStoryPanel.rowGap),
                   rise(
                     // Always side by side, as drawn. In a
                     // narrow panel each key takes a share of
@@ -855,7 +1018,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                             onPressed: widget.onBackToThemes,
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: VintageStoryPanel.keyGap),
                         Flexible(
                           flex: _againLabel.length,
                           child: VintageIvoryButton(

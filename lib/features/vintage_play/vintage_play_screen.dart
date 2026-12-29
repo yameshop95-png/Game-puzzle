@@ -418,6 +418,18 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   VintageLayout? _layout;
   bool _reduceMotion = false;
 
+  /// A screen reader is on (`MediaQuery.accessibleNavigation`).
+  bool _screenReader = false;
+
+  /// The finish runs no animation and shows its last
+  /// state from its first frame with reduce motion or
+  /// with a screen reader on (UI-3 §2.3; row 4.22 of
+  /// table A in PR #205's description, which the owner
+  /// account's review 8171071368 on PR #212 lets the
+  /// code change). The rest of play still follows
+  /// reduce motion alone.
+  bool get _finishAtOnce => _reduceMotion || _screenReader;
+
   /// The count the badge shows runs from its old
   /// value to the new one in 320 ms.
   late final AnimationController _countRun = AnimationController(
@@ -519,6 +531,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final media = MediaQuery.of(context);
+    _reduceMotion = media.disableAnimations;
+    _screenReader = media.accessibleNavigation;
+    // Turned on while the finish runs: its last state
+    // at once. Turned off on the finished screen:
+    // nothing runs again, as nothing calls the finish
+    // again.
+    if (_completed && _finishAtOnce) _finishNow();
     final stream = widget.image.resolve(createLocalImageConfiguration(context));
     if (stream.key == _imageStream?.key) return;
     final oldListener = _imageListener;
@@ -1428,7 +1448,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     if (target == _shownTo) return;
     _shownFrom = _shown;
     _shownTo = target;
-    if (_reduceMotion) {
+    if (_reduceMotion || (_completed && _finishAtOnce)) {
       _countRun.value = 1;
     } else {
       _countRun.forward(from: 0);
@@ -1498,10 +1518,25 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // The game is over; what follows is reading.
     widget.onPlayingChanged?.call(false);
     _finaleCountDone = false;
-    if (_reduceMotion) {
-      _end.value = 1;
+    if (_finishAtOnce) {
+      _finishNow();
     } else {
       _end.forward(from: 0);
+    }
+  }
+
+  /// The finish at its last state now: the screen's
+  /// clock at its end and the count at its number.
+  void _finishNow() {
+    // The last piece is home at once too.
+    _motion.landAll();
+    if (_end.isAnimating || _end.value < 1) {
+      _end.stop();
+      _end.value = 1;
+    }
+    if (_countRun.isAnimating) {
+      _countRun.stop();
+      _countRun.value = 1;
     }
   }
 
@@ -1744,6 +1779,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final palette = VintagePalette.of(isDark: tokens.isDark);
     final media = MediaQuery.of(context);
     _reduceMotion = media.disableAnimations;
+    _screenReader = media.accessibleNavigation;
     final chromeScale = (media.textScaler.scale(14) / 14).clamp(
       1.0,
       VintagePlayScreen.chromeTextScaleCap,
@@ -1871,6 +1907,23 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     maxScaleFactor: VintagePlayScreen.chromeTextScaleCap,
     child: child,
   );
+
+  /// The room under the finished screen's buttons, so
+  /// that the lowest one's bottom (its touch area) is
+  /// the design gap from the safe area's edge, the
+  /// screen less the device's own bottom inset: 24
+  /// upright, 16 on its side (INSET-1 §2.2(b); row 4.23
+  /// of table A in PR #205's description). Where the
+  /// story stops short of the safe edge by more than
+  /// that, the room is 0 and the gap is larger.
+  static double _footBottom(VintageLayout layout, double insetBottom) {
+    final design = layout.landscape
+        ? VintageStoryPanel.footGapOnItsSide
+        : VintageStoryPanel.footGapUpright;
+    final safeBottom = layout.size.height - insetBottom;
+    final below = safeBottom - layout.storyRect.bottom;
+    return max(0.0, design - below - VintageStoryPanel.edge);
+  }
 
   Widget _buildStack(
     BuildContext context,
@@ -2213,7 +2266,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   timePlayed: formatPlayTime(_finalElapsed),
                   portrait: !layout.landscape,
                   revealAtOnce: media.accessibleNavigation,
-                  reduceMotion: _reduceMotion,
+                  reduceMotion: _finishAtOnce,
+                  footBottom: _footBottom(layout, media.padding.bottom),
                   chromeTextScaleCap: VintagePlayScreen.chromeTextScaleCap,
                   onNextPainting: widget.onNextPainting,
                   onBackToThemes: _backToThemes,
@@ -2305,7 +2359,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       widget.asset.title.isNotEmpty ? widget.asset.title : widget.themeName;
 
   String get _credit {
-    final creator = widget.asset.creator.trim();
+    // The manifest writes a maker no one knows as
+    // "anonymous" (five paintings); the line starts with a
+    // capital there, as the other lines of the finished
+    // screen do (issue #2 8178117360, point 2). Other
+    // names are drawn as written: "van" and the like stay
+    // as they are.
+    final name = widget.asset.creator.trim();
+    final creator = name == 'anonymous' ? 'Anonymous' : name;
     final year = widget.asset.creationYearText.trim();
     if (creator.isEmpty) return year;
     if (year.isEmpty) return creator;
@@ -2910,6 +2971,13 @@ class _LandscapeName extends StatelessWidget {
   TextStyle _titleStyle(double size, {bool bare = false}) =>
       _style(size, bare: bare).copyWith(color: palette.ink);
 
+  /// The count under the theme ("36 PIECES"), at [size].
+  static TextStyle _countStyle(double size) =>
+      TextStyle(fontSize: size, height: 1.3);
+
+  /// Its size where it has the room.
+  static const double _countSize = 13;
+
   /// What goes under the name: gap 8, rule 5, gap 8,
   /// theme and pieces (about 36 at scale 1).
   static double _below(TextScaler scaler) =>
@@ -3154,15 +3222,40 @@ class _LandscapeName extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
+                  // In capitals, as the line at the head of the
+                  // finished story is (chat, 29 Dec 2026); a
+                  // screen reader is given the words, so it
+                  // reads them as words and does not spell
+                  // them out. Smaller only where it would not
+                  // otherwise keep to its one line: on a 568 x
+                  // 320 phone the column can be as narrow as
+                  // 62, and at the larger text sizes only the
+                  // number showed for many paintings.
                   Text(
-                    '$pieces pieces',
+                    '$pieces PIECES',
+                    key: const ValueKey('vintage-landscape-count'),
+                    semanticsLabel: '$pieces pieces',
                     maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.3,
-                      color: palette.sub,
+                    // As tall as at 13 however small it is
+                    // drawn, so the name above keeps its place.
+                    strutStyle: StrutStyle.fromTextStyle(
+                      base.merge(_countStyle(_countSize)),
+                      forceStrutHeight: true,
                     ),
+                    style: _countStyle(
+                      VintageTextMeasure.sizeOnOneLine(
+                        '$pieces PIECES',
+                        _countStyle,
+                        largest: _countSize,
+                        maxWidth: width,
+                        scaler: scaler,
+                        base: base,
+                        bold: bold,
+                      ),
+                    ).copyWith(color: palette.sub),
                   ),
                 ],
               ],
@@ -3323,6 +3416,28 @@ class _PortraitName extends StatelessWidget {
                   maxLines: 1,
                 ));
 
+  /// Whether a word of [title] (a piece a line never
+  /// breaks inside) is wider than the line at [size],
+  /// so that it would be broken in the middle. One
+  /// layout, every piece on a line of its own, gives
+  /// the widest; a word as wide as the line to the
+  /// pixel would still be broken by rounding, so one is
+  /// kept clear, as on its side.
+  static bool _breaksAWord({
+    required String title,
+    required double width,
+    required TextStyle base,
+    required bool bold,
+    required TextScaler scaler,
+    required double size,
+  }) =>
+      VintageTextMeasure.of(
+        VintageTextMeasure.unbreakable(title).join('\n'),
+        VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
+        scaler: scaler,
+      ).width >
+      width - 1;
+
   /// The height the name area would like at [width]:
   /// the whole name at the mock's size, with its room
   /// above and below.
@@ -3398,7 +3513,28 @@ class _PortraitName extends StatelessWidget {
         int? maxLines;
         var block = 0.0;
         var fits = false;
+        // A size at which a word is wider than the line
+        // would break it in the middle, and so take fewer
+        // lines than it should: the next size down is
+        // tried first, down to the least size. Where the
+        // name stands beside the menu key its line is 16
+        // narrower than it was (52 in from each side, not
+        // 44), and at the larger text sizes a long word
+        // was broken there (an independent review of this
+        // change, 29 Dec 2026). The board is sized as before:
+        // only the size the name is drawn at changes.
+        bool breaks(double candidate) =>
+            candidate > sizes.last + 0.001 &&
+            _breaksAWord(
+              title: title,
+              width: width,
+              base: base,
+              bold: bold,
+              scaler: scaler,
+              size: candidate,
+            );
         for (final candidate in sizes) {
+          if (breaks(candidate)) continue;
           block = _blockHeight(
             title: title,
             kicker: kicker,
@@ -3447,6 +3583,7 @@ class _PortraitName extends StatelessWidget {
         if (!fits) {
           bare = true;
           for (final candidate in sizes) {
+            if (breaks(candidate)) continue;
             block = _blockHeight(
               title: title,
               kicker: kicker,

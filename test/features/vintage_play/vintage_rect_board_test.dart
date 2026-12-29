@@ -112,13 +112,21 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'hint': <double>[737.7, 40],
         'doneBadge': <double>[726.7, 52.4],
       },
+      // 29 Dec 2026 (chat: the name stood too close to
+      // the menu key): upright, where the board leaves
+      // the room, the name stands under the key, 52 under
+      // the top of the safe area and 12 in from each
+      // side, and the mat comes down by half of what it
+      // took; elsewhere it keeps 12 from the key's
+      // drawing, 52 in from each side. The board keeps
+      // its size.
       '390x844': <String, List<double>>{
-        'board': <double>[14, 135, 362, 362],
-        'mat': <double>[8, 129, 374, 374],
+        'board': <double>[14, 157, 362, 362],
+        'mat': <double>[8, 151, 374, 374],
         'done': <double>[8, 10, 374, 374],
         'story': <double>[8, 396, 374, 438],
         'tray': <double>[8, 645, 374, 189],
-        'title': <double>[52, 18, 286, 52],
+        'title': <double>[20, 62, 350, 52],
         'preview': <double>[59, 594],
         'badge': <double>[195, 594],
         'hint': <double>[331, 594],
@@ -135,7 +143,7 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'done': <double>[28, 10, 328, 328],
         'story': <double>[8, 350, 368, 369],
         'tray': <double>[8, 537, 368, 182],
-        'title': <double>[52, 10, 280, 52],
+        'title': <double>[60, 10, 264, 52],
         'preview': <double>[59, 486],
         'badge': <double>[192, 486],
         'hint': <double>[325, 486],
@@ -163,8 +171,8 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'doneBadge': <double>[1222, 52],
       },
       '800x1280': <String, List<double>>{
-        'board': <double>[14, 109.5, 772, 772],
-        'mat': <double>[8, 103.5, 784, 784],
+        'board': <double>[14, 131, 772, 772],
+        'mat': <double>[8, 125, 784, 784],
         // Round 13 ("Làm cả hai"): on the large tablet
         // upright the story keeps 40% of the height, the
         // painting the rest. Round 20 (chat, 26 Dec
@@ -174,19 +182,19 @@ const Map<String, Map<String, List<double>>> _squareBefore =
         'done': <double>[8, 10, 784, 784],
         'story': <double>[8, 806, 784, 464],
         'tray': <double>[8, 1004, 784, 266],
-        'title': <double>[52, 18, 696, 52],
+        'title': <double>[60, 61, 680, 52],
         'preview': <double>[59, 953],
         'badge': <double>[400, 953],
         'hint': <double>[741, 953],
         'doneBadge': <double>[748, 850],
       },
       '384x856 with bars': <String, List<double>>{
-        'board': <double>[14, 134, 356, 356],
-        'mat': <double>[8, 128, 368, 368],
+        'board': <double>[14, 156, 356, 356],
+        'mat': <double>[8, 150, 368, 368],
         'done': <double>[10.5, 27, 363, 363],
         'story': <double>[8, 402, 368, 406],
         'tray': <double>[8, 620, 368, 188],
-        'title': <double>[52, 35, 280, 52],
+        'title': <double>[20, 79, 344, 52],
         'preview': <double>[59, 569],
         'badge': <double>[192, 569],
         'hint': <double>[325, 569],
@@ -567,7 +575,26 @@ void main() {
                 reason: '$why: the wide board takes the width',
               );
             }
-            expect(l.titleRect.top, square.titleRect.top, reason: why);
+            // Upright the name comes down as far as this
+            // board leaves room (chat, 29 Dec 2026: under
+            // the menu key where it can): a wide board
+            // leaves at least the square's room, a tall
+            // one at most. On its side it keeps its place.
+            if (l.landscape) {
+              expect(l.titleRect.top, square.titleRect.top, reason: why);
+            } else if (shape > 1) {
+              expect(
+                l.titleRect.top,
+                greaterThanOrEqualTo(square.titleRect.top - 0.01),
+                reason: why,
+              );
+            } else {
+              expect(
+                l.titleRect.top,
+                lessThanOrEqualTo(square.titleRect.top + 0.01),
+                reason: why,
+              );
+            }
           }
         }
       }
