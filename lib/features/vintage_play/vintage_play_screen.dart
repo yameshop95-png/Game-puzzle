@@ -2964,6 +2964,13 @@ class _LandscapeName extends StatelessWidget {
   TextStyle _titleStyle(double size, {bool bare = false}) =>
       _style(size, bare: bare).copyWith(color: palette.ink);
 
+  /// The count under the theme ("36 pieces"), at [size].
+  static TextStyle _countStyle(double size) =>
+      TextStyle(fontSize: size, height: 1.3);
+
+  /// Its size where it has the room.
+  static const double _countSize = 13;
+
   /// What goes under the name: gap 8, rule 5, gap 8,
   /// theme and pieces (about 36 at scale 1).
   static double _below(TextScaler scaler) =>
@@ -3208,15 +3215,28 @@ class _LandscapeName extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
+                  // Smaller only where it would not otherwise
+                  // keep to its one line: on a 568 x 320 phone
+                  // at the larger text sizes the column is 68
+                  // wide, and only the number showed.
                   Text(
                     '$pieces pieces',
+                    key: const ValueKey('vintage-landscape-count'),
                     maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.3,
-                      color: palette.sub,
-                    ),
+                    style: _countStyle(
+                      VintageTextMeasure.sizeOnOneLine(
+                        '$pieces pieces',
+                        _countStyle,
+                        largest: _countSize,
+                        maxWidth: width,
+                        scaler: scaler,
+                        base: base,
+                        bold: bold,
+                      ),
+                    ).copyWith(color: palette.sub),
                   ),
                 ],
               ],

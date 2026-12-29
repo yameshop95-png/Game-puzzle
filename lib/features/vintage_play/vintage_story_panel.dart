@@ -213,21 +213,15 @@ class VintageStoryPanel extends StatefulWidget {
     TextStyle base = const TextStyle(),
     bool bold = false,
   }) {
-    double widthAt(double size) => VintageTextMeasure.of(
+    return VintageTextMeasure.sizeOnOneLine(
       text,
-      VintageTextMeasure.drawn(base, kickerStyle(size), bold: bold),
+      kickerStyle,
+      largest: kickerSize,
+      maxWidth: maxWidth,
       scaler: scaler,
-    ).width;
-    final full = widthAt(kickerSize);
-    if (maxWidth <= 0 || full <= maxWidth) return kickerSize;
-    // In proportion first, then down a tenth at a time
-    // until it fits: letters at a smaller size are not
-    // always narrower in exact proportion.
-    var tenths = (kickerSize * 10 * maxWidth / full).floor();
-    while (tenths > 1 && widthAt(tenths / 10) > maxWidth) {
-      tenths--;
-    }
-    return tenths / 10;
+      base: base,
+      bold: bold,
+    );
   }
 
   /// The head's least height: the count badge rests in
