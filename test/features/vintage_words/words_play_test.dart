@@ -747,20 +747,49 @@ void main() {
     ('on its side', a23Landscape),
   ]) {
     testWidgets('a screen reader comes to every word of a long tray, phone '
-        '$name: in the order they lie in, and one that is scrolled out of view '
-        'comes in when it is reached', (tester) async {
+        '$name: in the order they lie in, and the tray shows the whole word '
+        'it has come to', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpWords(tester, device: device, asset: wordsLongAsset);
-      List<SemanticsNode> bank() => tester
-          .getSemantics(find.bySemanticsLabel('Word bank'))
-          .debugListChildrenInOrder(DebugSemanticsDumpOrder.traversalOrder);
+      SemanticsNode group() =>
+          tester.getSemantics(find.bySemanticsLabel('Word bank'));
+      List<SemanticsNode> bank() => group().debugListChildrenInOrder(
+        DebugSemanticsDumpOrder.traversalOrder,
+      );
       List<String> names() => [
         for (final word in trayWords(tester)) '$word, in word bank',
       ];
-      final well = layoutOf(tester).wellRect;
+      final layout = layoutOf(tester);
+      final well = layout.wellRect;
+      // Where a word can be seen whole: on its side, clear of
+      // the bands of the two arrows.
+      final clear = layout.landscape
+          ? Rect.fromLTRB(
+              well.left,
+              layout.arrowBackRect.bottom,
+              well.right,
+              layout.arrowForwardRect.top,
+            )
+          : well;
+      Rect lies(SemanticsNode node) => MatrixUtils.transformRect(
+        node.transform ?? Matrix4.identity(),
+        node.rect,
+      ).shift(well.topLeft);
       bool inView(Rect slot) {
         final seen = slot.intersect(well);
         return seen.width > 8 && seen.height > 8;
+      }
+
+      bool whole(Rect slot) => layout.landscape
+          ? slot.top > clear.top - 0.01 && slot.bottom < clear.bottom + 0.01
+          : slot.left > clear.left - 0.01 && slot.right < clear.right + 0.01;
+      Future<void> reach(int index) async {
+        final node = bank()[index];
+        node.owner!.performAction(
+          node.id,
+          SemanticsAction.didGainAccessibilityFocus,
+        );
+        await rest(tester, 400);
       }
 
       final ids = [for (final node in bank()) node.id];
@@ -773,50 +802,114 @@ void main() {
         for (var i = 0; i < 22; i++) i,
         for (var i = 21; i >= 0; i--) i,
       ]) {
-        final before = bank()[index];
-        // Nobody reaches a node that takes up no room, or one
-        // outside the tray.
-        expect(before.rect.shortestSide, greaterThanOrEqualTo(3.99));
-        final reach = before.getSemanticsData().hasAction(
-          SemanticsAction.didGainAccessibilityFocus,
-        );
-        expect(reach, !inView(slotsOf(tester)[index]), reason: '$index');
-        if (reach) {
-          brought++;
-          before.owner!.performAction(
-            before.id,
-            SemanticsAction.didGainAccessibilityFocus,
+        // Every node is inside the tray and large enough to
+        // be reached; that of a word out of view is a strip at
+        // the edge the word lies past.
+        for (final (at, node) in bank().indexed) {
+          final slot = slotsOf(tester)[at];
+          final rect = lies(node);
+          expect(well.inflate(0.01).contains(rect.topLeft), isTrue);
+          expect(
+            well.inflate(0.01).contains(rect.bottomRight),
+            isTrue,
+            reason: '$at $rect in $well',
           );
-          await rest(tester, 400);
+          if (inView(slot)) {
+            expect(rect.top, closeTo(max(slot.top, well.top), 0.01));
+            expect(rect.left, closeTo(max(slot.left, well.left), 0.01));
+          } else {
+            expect(rect.shortestSide, greaterThan(15.9));
+            final (edge, side) = switch ((
+              layout.landscape,
+              layout.landscape
+                  ? slot.center.dy > well.center.dy
+                  : slot.center.dx > well.center.dx,
+            )) {
+              (true, true) => (rect.bottom, well.bottom),
+              (true, false) => (rect.top, well.top),
+              (false, true) => (rect.right, well.right),
+              (false, false) => (rect.left, well.left),
+            };
+            expect(edge, closeTo(side, 0.01), reason: '$at');
+          }
         }
+        final was = trayOf(tester).scroll;
+        final seen = whole(slotsOf(tester)[index]);
+        await reach(index);
         final slot = slotsOf(tester)[index];
-        expect(inView(slot), isTrue, reason: '$index');
+        expect(whole(slot), isTrue, reason: '$index $slot in $clear');
+        // A word that is in full view moves nothing.
+        if (seen) {
+          expect(trayOf(tester).scroll, was);
+        } else {
+          brought++;
+        }
         // The reader stays on the word: the node is the same
         // one, and it lies on the word now.
         final now = bank()[index];
         expect(now.id, ids[index]);
-        expect(now.rect.width, closeTo(slot.intersect(well).width, 0.01));
+        expect(lies(now).center.dx, closeTo(slot.center.dx, 0.01));
+        expect(lies(now).center.dy, closeTo(slot.center.dy, 0.01));
         expect([for (final node in bank()) node.label], names());
       }
-      expect(brought, greaterThanOrEqualTo(2));
-      // A finger on a word in view reaches that word, not one
-      // that lies past the edge.
-      final hit = tester
-          .getSemantics(find.bySemanticsLabel('Word bank'))
-          .debugListChildrenInOrder(DebugSemanticsDumpOrder.inverseHitTest);
-      final labels = [for (final node in hit) node.label];
-      final seen = [
-        for (final (index, slot) in slotsOf(tester).indexed)
-          if (inView(slot)) names()[index],
+      expect(brought, greaterThanOrEqualTo(8));
+      // Half way along: a finger that feels its way over the
+      // tray finds the words in view first, then the nearest
+      // of those past either edge.
+      await reach(11);
+      final hit = [
+        for (final node in group().debugListChildrenInOrder(
+          DebugSemanticsDumpOrder.inverseHitTest,
+        ))
+          ids.indexOf(node.id),
       ];
-      expect(
-        labels.sublist(labels.length - seen.length),
-        unorderedEquals(seen),
-      );
+      final slots = slotsOf(tester);
+      final first = slots.indexWhere(inView);
+      final last = slots.lastIndexWhere(inView);
+      expect(first, greaterThan(1));
+      expect(last, lessThan(20));
+      expect(hit.sublist(hit.length - (last - first + 1)), [
+        for (var i = first; i <= last; i++) i,
+      ]);
+      expect(hit.indexOf(first - 1), greaterThan(hit.indexOf(first - 2)));
+      expect(hit.indexOf(last + 1), greaterThan(hit.indexOf(last + 2)));
+      // Not while a finger is on the tray, or Preview is up.
+      Future<void> holdsStill() async {
+        final was = trayOf(tester).scroll;
+        await reach(0);
+        expect(trayOf(tester).scroll, was);
+      }
+
+      final finger = await tester.startGesture(clear.center);
+      await holdsStill();
+      await finger.up();
+      await rest(tester);
+      final preview = await tester.startGesture(layout.previewCenter);
+      await tester.pump();
+      expect(_key('words-preview'), findsOneWidget);
+      await holdsStill();
+      await preview.up();
+      await rest(tester);
       await leaveScreen(tester);
       handle.dispose();
     });
   }
+
+  testWidgets('an empty place shows its writing line in its own colour', (
+    tester,
+  ) async {
+    for (final dark in [false, true]) {
+      await pumpWords(tester, dark: dark);
+      final words = VintageWordsPalette.of(isDark: dark);
+      expect(
+        tester.renderObject(_key('words-board-painter')),
+        paints
+          ..line(color: VintagePalette.brass)
+          ..line(color: words.blankLine),
+      );
+      await leaveScreen(tester);
+    }
+  });
 
   test('what the empty tray says can be read on its wood, and an empty place '
       'can be told by its line, light and dark', () {

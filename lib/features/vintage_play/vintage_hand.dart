@@ -109,6 +109,10 @@ mixin VintageHandHost<W extends StatefulWidget>
   // * Released before any of that: a tap.
   // * A gesture the system cancels changes nothing.
   int? _activePointer;
+
+  /// A finger is on the tray or on the board.
+  bool get handTouched => _activePointer != null;
+
   _PointerMode _mode = _PointerMode.idle;
   Offset _downPos = Offset.zero;
   int? _candidatePiece;

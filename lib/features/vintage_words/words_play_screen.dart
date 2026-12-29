@@ -757,6 +757,33 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     );
   }
 
+  /// A screen reader has come to the word on [piece]: the
+  /// tray scrolls just as far as shows the whole word,
+  /// clear of the arrow bands. No further, so that a finger
+  /// that feels its way along the edge stays on the word it
+  /// has found.
+  void _reach(int piece) {
+    final index = _game.tray.indexOf(piece);
+    final layout = _layout;
+    if (index < 0 || layout == null || handBarred || handTouched) return;
+    final slot = handSlot(index, trayScroll);
+    final (start, end, first, last) = layout.landscape
+        ? (
+            slot.top,
+            slot.bottom,
+            layout.arrowBackRect.bottom,
+            layout.arrowForwardRect.top,
+          )
+        : (slot.left, slot.right, layout.wellRect.left, layout.wellRect.right);
+    if (end - start > last - first) {
+      _showInTray(piece);
+    } else if (start < first) {
+      glideTrayTo(trayScroll + start - first);
+    } else if (end > last) {
+      glideTrayTo(trayScroll + end - last);
+    }
+  }
+
   void _onHint() {
     if (handBarred || _hintsLeft <= 0) return;
     // As on the Jigsaw's: a press that can show nothing new
@@ -1663,16 +1690,18 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   }
 
   /// The strip along the edge of [well] nearest to [slot],
-  /// which lies past it.
+  /// which lies past it. 16 wide: a node under 15 pixels is
+  /// too small for some screen readers.
   static Rect _edgeOf(Rect well, Rect slot) {
-    const thin = 4.0;
+    final wide = min(16.0, well.width);
+    final high = min(16.0, well.height);
     Offset near(Offset at) => Offset(
-      at.dx.clamp(well.left, max(well.left, well.right - thin)),
-      at.dy.clamp(well.top, max(well.top, well.bottom - thin)),
+      at.dx.clamp(well.left, well.right - wide),
+      at.dy.clamp(well.top, well.bottom - high),
     );
     final start = near(slot.topLeft);
-    final end = near(slot.bottomRight - const Offset(thin, thin));
-    return Rect.fromPoints(start, end + const Offset(thin, thin));
+    final end = near(slot.bottomRight - Offset(wide, high));
+    return Rect.fromPoints(start, end + Offset(wide, high));
   }
 
   /// The screen reader's layer: one node a place, in the
@@ -1684,9 +1713,9 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   ///
   /// Every word of the tray has a node, in the tray's
   /// order (WORDS-1 §2.1 R4). One that is scrolled out of
-  /// view has a narrow one at the edge it lies past, under
-  /// those in view, and the tray brings the word in when
-  /// the reader comes to it.
+  /// view has a strip at the edge it lies past, under the
+  /// words in view, the nearest one on top. The tray shows
+  /// the whole word when the reader comes to it ([_reach]).
   Widget _semanticsOverlay(WordsLayout layout) {
     Widget node(
       Rect rect,
@@ -1729,20 +1758,25 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final next = _game.nextPlace;
     final tray = _game.tray;
     final slots = layout.slots(_trayEms(), trayScroll);
+    final before = <Widget>[];
     final inView = <Widget>[];
-    final outOfView = <Widget>[];
+    final after = <Widget>[];
     for (final (index, piece) in tray.indexed) {
-      final seen = slots[index].intersect(well);
+      final slot = slots[index];
+      final seen = slot.intersect(well);
       final shown = seen.width > 8 && seen.height > 8;
-      (shown ? inView : outOfView).add(
+      final past = layout.landscape
+          ? slot.center.dy > well.center.dy
+          : slot.center.dx > well.center.dx;
+      (shown ? inView : (past ? after : before)).add(
         node(
-          shown ? seen : _edgeOf(well, slots[index]),
+          shown ? seen : _edgeOf(well, slot),
           well.topLeft,
           '${_game.wordOn(piece)}, in word bank',
           key: ValueKey(piece),
           order: index.toDouble(),
           onTap: () => _tapWord(piece),
-          onReached: shown ? null : () => _showInTray(piece),
+          onReached: () => _reach(piece),
         ),
       );
     }
@@ -1776,7 +1810,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                   ),
             ]),
           if (!well.isEmpty && !_awaitingPicture)
-            group(well, 'Word bank', [...outOfView, ...inView]),
+            group(well, 'Word bank', [...before, ...after.reversed, ...inView]),
         ],
       ),
     );

@@ -66,7 +66,7 @@ soát PR #218 (comment `8202581671`) và một lượt đối chiếu lại từ
 | 10 | Tên tranh luôn hiện đủ | WORDS-1 §2.1 R1: tối đa hai dòng, dài hơn thì cắt |
 | 11 | Hoàn thành ngay trên màn chơi, như màn Jigsaw vintage: không mở `CompletionScreen`, không có dấu mộc, 2,45 giây. Truyện hiện trước; ba nút (Next painting, Back to themes, Play again) và dòng "Time played" hiện khi đọc hết truyện hoặc bấm Skip. Chỉ nút Skip bỏ qua. Play again chơi lại ngay trên màn | S2-01 §8, S1-05 §4: dùng lại route `CompletionScreen`. UI-3 §2.2, §2.3, S4-05 §3 C1, UI-3.1 §0.1 mục 4: dấu mộc, dòng "Time", hai nút ghim đáy bấm được từ khung đầu, 1,8 giây, chạm bất kỳ đâu là bỏ qua |
 | 12 | Đủ chữ mà sai: "Almost. The plain pieces belong somewhere else." Trình đọc màn hình đọc lên khi dòng hiện ra, đúng cách S2-04 §6 đòi | S2-01 §5, S2-04 §6: "Not quite — try rearranging" |
-| 13 | **Đã theo luật ở phần nhãn:** "…, in word bank", "…, in your sentence, position k of n", hai nhóm "Word bank" và "Your sentence", "Puzzle completed" khi xong. Mọi chữ trong khay đều có nút cho trình đọc màn hình, theo thứ tự của khay; đọc tới chữ đang khuất thì khay cuộn tới. Còn lệch: k và n đếm theo ô của câu, không theo số chữ đã xếp; ô trống có nhãn riêng; trạng thái đúng/chưa đúng đọc kèm; đọc lên sau mỗi lần đặt chữ; `Artwork: <title>` chỉ ở ảnh Preview; chữ là hình vẽ có nút của trình đọc màn hình nằm trên, không phải `ElevatedButton` | S2-04 §6; WORDS-1 §2.5; S2-01 §10 và WORDS-1 §1: chip là `ElevatedButton` thật |
+| 13 | **Đã theo luật ở phần nhãn:** "…, in word bank", "…, in your sentence, position k of n", hai nhóm "Word bank" và "Your sentence", "Puzzle completed" khi xong. Mọi chữ trong khay đều có nút cho trình đọc màn hình, theo thứ tự của khay; đọc tới chữ nào thì khay cuộn cho chữ đó hiện trọn (khay Jigsaw thì khác: theo PLAY-1 §2.12, mảnh khuất không có nút, phải bấm hai mũi tên). Còn lệch: k và n đếm theo ô của câu, không theo số chữ đã xếp; ô trống có nhãn riêng; trạng thái đúng/chưa đúng đọc kèm; đọc lên sau mỗi lần đặt chữ; `Artwork: <title>` chỉ ở ảnh Preview; chữ là hình vẽ có nút của trình đọc màn hình nằm trên, không phải `ElevatedButton` | S2-04 §6; WORDS-1 §2.5; S2-01 §10 và WORDS-1 §1: chip là `ElevatedButton` thật |
 | 14 | Sound nằm trong Settings của menu ba gạch | MENU-1 §2.5.1: một nút "Sound" trên AppBar của màn Words |
 | 15 | Menu có Restart, hỏi lại trước khi xoá | S2-01 §5: không có nút Clear/Reset |
 | 16 | Chữ trong khay luôn chạm được từ 48. Ô trên bàn có thể thấp hơn: ở cỡ A23, thấp nhất 36 khi dọc (29 trong 125 bức có ô dưới 48) và 33 khi ngang (45 bức). Cỡ chữ máy lớn làm bàn nhỏ đi một ít | S2-01 §7: vùng chạm từ 48 ở cả hai vùng. WORDS-1 §2.1: không thu tranh theo cỡ chữ |
@@ -79,7 +79,7 @@ soát PR #218 (comment `8202581671`) và một lượt đối chiếu lại từ
 | 23 | Theme và Keep screen on có ở cả menu của app lẫn Settings trong ván, cùng một giá trị. Như dòng F1 | MENU-1 §0.2 Q2: một cài đặt một nơi |
 | 24 | Màu riêng ở `lib/theme/vintage_words_palette.dart`, cộng bảng màu của màn Jigsaw vintage (dòng A5). Vạch của ô trống đạt 3,2 và 3,5 so với nền bàn (sáng, tối); đường kẻ ô nét đứt là của màn Jigsaw, chỉ 1,9 và 2,2 | WORDS-1 §2.1: không token màu mới. UI-1 D1: một `ThemeExtension` cho mọi màu. `harness/thresholds.yaml`: viền khe bàn từ 3,0 |
 | 25 | Xáo lại, nhiều nhất 60 lần, khi khay mở đầu bằng chữ đầu câu hoặc còn nhiều cặp chữ liền nhau như trong câu | S2-01 §11: gọi `AnswerValidator.scramble` đúng một lần trong `initState` |
-| 26 | Cỡ chữ máy lớn: nhãn nút, tên tranh và dòng báo ngừng to ở 1,35 lần. Chữ trên bàn ở điện thoại không to lên vì ô có hạn; chữ trong khay chỉ to lên khi còn chỗ. Câu và truyện lúc hoàn thành to đủ theo máy. Như dòng H2 | WORDS-1 §2.1: chữ to ra thì vùng chữ cuộn nhiều hơn |
+| 26 | Cỡ chữ máy lớn: nhãn nút, tên tranh và dòng báo ngừng to ở 1,35 lần. Chữ trên bàn và trong khay chỉ to lên khi ô và khay còn chỗ, nên chữ dài nhất có khi không to lên. Câu và truyện lúc hoàn thành to đủ theo máy. Như dòng H2 | WORDS-1 §2.1: chữ to ra thì vùng chữ cuộn nhiều hơn |
 | 27 | Test mới do chính phiên viết mã viết và khoá. Như dòng I2 | `harness/MUSE_STEPS.md`: PR test đi trước, người viết mã không tự viết và tự khoá test |
 
 Vì báo đúng ngay (dòng 1), người chơi thử lần lượt từng chữ sẽ ra đáp án, giống Jigsaw.
@@ -127,7 +127,7 @@ Test `words_layout_test.dart` khoá từng số trong bảng, làm tròn xuống
 - bố cục của cả 125 bức ở 21 cỡ cửa sổ, cỡ chữ máy 100, 130 và 200%;
 - tên tranh vẽ ra của cả 125 bức: không chữ nào bị ngắt đôi, dòng chủ đề và dòng đếm chữ đủ;
 - chơi: kéo, chạm, đổi chỗ, trả về, Hint, Preview, menu, Restart, âm thanh, nút Back của máy, xoay giữa chừng, Reduce Motion;
-- trình đọc màn hình: chơi hết một câu ở tablet và ở cỡ A23 dọc, ngang; đi hết 22 chữ của câu dài nhất, chữ khuất thì khay cuộn tới;
+- trình đọc màn hình: chơi hết một câu ở tablet và ở cỡ A23 dọc, ngang; đi hết 22 chữ của câu dài nhất, tới chữ nào thì chữ đó hiện trọn;
 - tương phản của dòng "Almost…" trên gỗ và của vạch ô trống, sáng và tối;
 - hoàn thành: thứ tự chữ bay, chỗ chữ đáp, Skip, cuộn, xoay giữa chừng, Play again;
 - cả app với cơ sở dữ liệu thật: công tắc tắt và bật, ghi nhận bức đã xong, rời ván rồi quay lại, Next painting.
@@ -136,8 +136,8 @@ Test `words_layout_test.dart` khoá từng số trong bảng, làm tròn xuống
 
 - Chưa chạy trên điện thoại thật nào, chưa dựng APK. Rung, độ trễ của tiếng và độ mượt đều chưa biết.
 - Chưa nghe bằng TalkBack thật, mới kiểm nhãn và thứ tự.
-- Mã đã được soát độc lập hai lượt: một lượt trước khi mở PR, và bài soát PR #218 ở head `c28efc5`. Phần sửa sau bài soát thứ hai chưa ai
-  soát lại.
+- Mã đã được soát độc lập ba lượt: một lượt trước khi mở PR, bài soát PR #218 ở head `c28efc5`, và một lượt đọc phần sửa sau bài soát đó.
+  Các chỗ lượt thứ ba tìm ra đã sửa, có test; phần sửa đó chưa ai soát lại.
 
 ## 7. Chồng với PR đang mở
 
