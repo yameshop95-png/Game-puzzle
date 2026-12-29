@@ -21,6 +21,22 @@
 // back (0 to 90 and back), never past 90, so the
 // painting never stands mirrored (a case reads
 // the turn's cosine late in the flip).
+//
+// Fix round for verdict 8182449134: F4 — the
+// stopping tap ACTS (the verdict's reading of
+// item 4: stop the theatre, then item 5's
+// flight); the case that pinned the swallow is
+// rewritten. F5 completed — the layers stand in
+// the draft's order (cells, light over them, the
+// dark over all), and the flicker case gains a
+// PIXEL reading at 1.0s (the dark's stepped-down
+// blend on a wood cell), where before it read
+// only the dark widget's colour property. The
+// beams' sway now starts where the sweep ended
+// (a continuity case reads the angles at the
+// theatre's end), and the wood faces carry the
+// pieces' silhouettes (a case reads the wood
+// painter's path).
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -158,7 +174,11 @@ void main() {
   // the dark stands at 0.9 and no cell has
   // started its turn — read the red channel at
   // the centre of cell (0,0) of the 3x3.
-  Future<int> darkPhaseCellRed(WidgetTester tester, {required bool dark}) async {
+  Future<int> darkPhaseCellRed(
+    WidgetTester tester, {
+    required bool dark,
+    Duration at = const Duration(milliseconds: 300),
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -182,7 +202,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(at);
     final board = tester.getRect(
       find.byWidgetPredicate(
         (w) => w is CustomPaint && w.painter is HeroBoardPainter,
@@ -243,6 +263,46 @@ void main() {
         reason:
             'the wood cell at 0.3s is darkened by the stage '
             'dark standing over it in dark too (r=$r)',
+      );
+    },
+  );
+
+  testWidgets(
+    'F5 completed (verdict 8182449134): mid-flicker a wood cell '
+    'reads as a mid-step blend, in pixels — not only in the '
+    'dark widget\'s colour property',
+    (tester) async {
+      // One mount, one capture (a second mount
+      // in the same case shifts the theatre's
+      // phase — the capture's real-async window
+      // moves the fake clock). At 1.45s the
+      // flicker stands at its 0.42 step.
+      final r = await darkPhaseCellRed(
+        tester,
+        dark: false,
+        at: const Duration(milliseconds: 1450),
+      );
+      // Bare wood under the risen pool reads
+      // ~109; under the un-stepped 0.9 dark it
+      // read ~19 (the 0.3s cases above). A mid
+      // flicker step (0.42, or the 0.5/0.6 steps
+      // a capture's drift can reach) blends to
+      // roughly 50–67. A dark stuck near full,
+      // or one already gone, falls outside.
+      expect(
+        r,
+        greaterThan(45),
+        reason:
+            'the cell mid-flicker is well clear of the 0.9-dark '
+            'blend (r=$r) — the flicker stepped the dark down '
+            'over the cells',
+      );
+      expect(
+        r,
+        lessThan(85),
+        reason:
+            'the cell mid-flicker is still darkened (r=$r) — '
+            'the dark has not vanished before its mark',
       );
     },
   );
@@ -310,8 +370,60 @@ void main() {
     expect(angle(), isNot(closeTo(first, 0.5)));
   });
 
-  testWidgets('a tap on the painting ends the theatre at once and is '
-      'consumed by the ending', (tester) async {
+  testWidgets('the sway starts where the sweep ended — no jump at the '
+      'theatre\'s end (verdict 8182449134)', (tester) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 4400));
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    final painter = tester.widget<CustomPaint>(beams).painter as dynamic;
+    // The sweep ends at ±25°; the sway's first
+    // frame must stand there too. The centred
+    // sine used to open at the centre (−22.25 /
+    // +22.5) — a 2.75° jump on the left beam.
+    expect(
+      painter.angleLeft as double,
+      closeTo(-25, 1.0),
+      reason: 'the left beam stands at the sweep\'s end as the sway begins',
+    );
+    expect(
+      painter.angleRight as double,
+      closeTo(25, 1.0),
+      reason: 'the right beam stands at the sweep\'s end as the sway begins',
+    );
+  });
+
+  testWidgets('the wood faces carry the pieces\' silhouettes — no plain '
+      'rectangle covers the board\'s lines (verdict 8182449134)',
+      (tester) async {
+    await _pump(tester);
+    final wood = find.byKey(const ValueKey('intro-cell-wood-0-0'));
+    expect(wood, findsOneWidget);
+    final paint = tester.widget<CustomPaint>(wood);
+    final path = (paint.painter as dynamic).path as Path;
+    final size = tester.getSize(wood);
+    // Cell (0,0) of the 3x3: its right and
+    // bottom edges are tabs — the silhouette is
+    // wider and taller than the cell's rect,
+    // and its middle stands filled.
+    expect(
+      path.getBounds().width,
+      greaterThan(size.width),
+      reason: 'the wood face reaches past the cell edge by its tab',
+    );
+    expect(path.getBounds().height, greaterThan(size.height));
+    expect(path.contains(Offset(size.width / 2, size.height / 2)), isTrue);
+  });
+
+  // F4 as adjudicated by verdict 8182449134
+  // (reading item 4 of 8166379728): the tap that
+  // stops the theatre goes on to ACT — item 5's
+  // flight — it is not swallowed. The round
+  // before pinned the swallow on the older
+  // reading; this case replaces it, and the
+  // change of law is declared in the
+  // classification file.
+  testWidgets('F4: a tap on the painting ends the theatre at once and '
+      'acts — the piece flies and the game opens', (tester) async {
     final opens = await _pump(tester);
     await tester.pump(const Duration(milliseconds: 1000));
     expect(find.byKey(const ValueKey('intro-dark')), findsOneWidget);
@@ -322,15 +434,21 @@ void main() {
     );
     await tester.tapAt(board.center);
     await tester.pump();
+    // The theatre ended at once, whole.
     expect(find.byKey(const ValueKey('intro-dark')), findsNothing);
     expect(_woodCells(tester), 0);
     expect(_opacityOf(tester, find.text('ANIMALS · NO. 1')), 1);
-    expect(opens, isEmpty, reason: 'the stopping tap does not act');
-    // The next tap acts.
-    await tester.tap(find.text('Play'));
-    await tester.pump();
+    // And the tap went on to item 5's work: the
+    // piece is in the air, the game not yet open.
+    expect(find.byKey(const ValueKey('fox-flight-wood')), findsOneWidget);
+    expect(opens, isEmpty);
+    // The flight lands and the game opens.
     await tester.pump(const Duration(milliseconds: 1300));
     expect(opens, ['a1p1']);
+    // The landed piece steps away once the
+    // opened game has covered Home (F3).
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
   });
 
   testWidgets('turning the phone ends the theatre at once', (tester) async {

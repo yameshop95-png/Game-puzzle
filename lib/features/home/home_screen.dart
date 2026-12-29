@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -46,8 +47,8 @@ class HomeData {
   });
 }
 
-/// One painting of Home's rotation, with the
-/// caption the draft prints under it: the
+/// One painting of Home's rotation, carrying
+/// the two facts the panel prints for it: the
 /// theme's name and the painting's number INSIDE
 /// its theme (the ruling, chat 27/12/2026 —
 /// "No. 2", not the draft's collection-wide
@@ -634,6 +635,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   static const Duration flightLandingPause = Duration(milliseconds: 300);
   static const double flightFlipAt = 0.56;
 
+  /// How long the landed piece stands in the
+  /// hole AFTER the game has been opened: the
+  /// pushed play screen needs its route
+  /// transition (the MaterialPageRoute default,
+  /// 300ms) to cover Home, and the piece steps
+  /// away only once Home is covered (F3, verdict
+  /// 8182449134 — cleared in the same beat as
+  /// the opening, the hole stood open again
+  /// under the still-sliding route).
+  static const Duration flightCoverSettle = Duration(milliseconds: 300);
+
+  /// The pending step-away of a landed piece
+  /// (see [flightCoverSettle]); cancelled when
+  /// the surface goes away first.
+  Timer? _flightClearTimer;
+
   /// The travel's share of the controller: while
   /// the controller's value is under this, the
   /// piece is in the air; past it, it stands
@@ -664,7 +681,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// The theatre is on stage right now: the
   /// dark, the tiles and the staggered fades are
   /// live, and a tap on the painting or the
-  /// button ends it instead of acting.
+  /// button ends it and acts at once (F4 as
+  /// adjudicated in verdict 8182449134).
   bool _introActive = false;
 
   /// The surface size when the theatre started;
@@ -751,6 +769,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _flightClearTimer?.cancel();
     _flightController.dispose();
     _introController.dispose();
     _swayController.dispose();
@@ -893,15 +912,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// A tap's true destination while the theatre
-  /// runs: the tap ends the theatre and goes no
-  /// further; with the stage quiet, the tap acts
-  /// as it always has.
+  /// A tap's destination while the theatre
+  /// runs: the tap ends the theatre at once and
+  /// then ACTS — it is not swallowed (F4,
+  /// adjudicated by verdict 8182449134 reading
+  /// item 4 of 8166379728: the tap stops the
+  /// stage, then does item 5's work, the
+  /// flight). With the stage quiet, the tap
+  /// acts as it always has. This round's
+  /// classification entry records the change of
+  /// law; the round before rebutted the same
+  /// finding on the older reading.
   void _actOrStop(_HeroSubject subject) {
-    if (_introActive) {
-      _stopIntro();
-      return;
-    }
+    if (_introActive) _stopIntro();
     subject.onAct();
   }
 
@@ -966,8 +989,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (status != AnimationStatus.completed) return;
       _flightController.removeStatusListener(onStatus);
       if (!mounted || _flight != flight) return;
-      setState(() => _flight = null);
+      // The game opens first; the piece steps
+      // away only once the pushed screen has
+      // covered Home (F3, verdict 8182449134) —
+      // see flightCoverSettle. Until the timer
+      // runs, the piece stands in the hole, so
+      // the hole never reopens under the
+      // incoming route; a return after the
+      // timer finds the board as it always
+      // stands.
       flight.subject.actDirectly();
+      _flightClearTimer = Timer(flightCoverSettle, () {
+        if (!mounted || _flight != flight) return;
+        setState(() => _flight = null);
+      });
     }
 
     _flightController.addStatusListener(onStatus);
@@ -1336,7 +1371,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     icon: Icons.menu,
                     semanticsLabel: 'Menu',
                     discKey: const ValueKey('menu-hamburger-disc'),
-                    onPressed: widget.onMenuSelected,
+                    // The Menu waits out a flight
+                    // like the Swap chip does
+                    // (verdict 8182449134): a tap
+                    // in the air is ignored, never
+                    // carried into the opening
+                    // game.
+                    onPressed: () {
+                      if (_flight != null) return;
+                      widget.onMenuSelected!();
+                    },
                   ),
                 ),
               if (showSwap)
@@ -1431,8 +1475,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         // The picture, its piece lines and the
         // opening theatre clip to the frame's
         // inner rounding HERE (F1, verdict
-        // 8175943450) — the flight overlay below
-        // stands outside this clip, so the piece
+        // 8175943450) — the flight overlay
+        // stands outside this clip, on the
+        // screen's root Stack, so the piece
         // shows whole along its whole path.
         Positioned.fill(
           child: ClipRRect(
@@ -1496,12 +1541,71 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ]),
       builder: (context, _) {
         final s = _introController.value * introTotalSeconds;
+        // The layers stand in the draft's own
+        // order (F5 completed, verdict
+        // 8182449134): the cells lowest, the
+        // stage light over them, the house dark
+        // over everything while the theatre
+        // runs. The beams used to stand UNDER
+        // the cells, so the light never fell on
+        // the wood or the turned faces, and the
+        // dark and its flicker played over an
+        // unlit board.
         return Stack(
           fit: StackFit.expand,
           clipBehavior: Clip.none,
           children: [
+            // The theatre's cells in ONE keyed
+            // layer (the draft's pieces layer):
+            // waiting and turning together,
+            // under the light and the dark. The
+            // round of verdict 8175943450 (F5)
+            // split them around the dark; with
+            // the layer order completed by
+            // verdict 8182449134 nothing stands
+            // between them any more, and the
+            // list carries a key — unkeyed, a
+            // 6x6 board changing state could
+            // hand a standing cell a sibling's
+            // element and repaint it in a light
+            // colour for a frame.
+            if (_introActive)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    key: const ValueKey('intro-cells'),
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var r = 0; r < subject.gridSize; r++)
+                        for (var c = 0; c < subject.gridSize; c++)
+                          _introCell(
+                            context,
+                            subject,
+                            r,
+                            c,
+                            Size(constraints.maxWidth, constraints.maxHeight),
+                            s,
+                            palette,
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            if (!_introActive && _idleCell != null)
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => _idleCellTile(
+                    context,
+                    subject,
+                    Size(constraints.maxWidth, constraints.maxHeight),
+                    palette,
+                  ),
+                ),
+              ),
             // The light pool and the beams stand
-            // from the theatre into the sway that
+            // OVER the cells (the draft's light
+            // layer sits above its pieces), from
+            // the theatre into the sway that
             // follows it.
             Positioned.fill(
               child: CustomPaint(
@@ -1516,38 +1620,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
-            if (_introActive) ...[
-              // The cells whose turn has not
-              // started — the missing cell among
-              // them — stand UNDER the dark (F5,
-              // verdict 8175943450): in the draft's
-              // dark phase the dark covers the
-              // whole board, wood included. They
-              // used to stand in one layer OVER
-              // the dark, so the 0.9 dark never
-              // showed on them at all.
-              Positioned.fill(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (var r = 0; r < subject.gridSize; r++)
-                        for (var c = 0; c < subject.gridSize; c++)
-                          if (_introCellProgress(subject, r, c, s) <= 0)
-                            _introCell(
-                              context,
-                              subject,
-                              r,
-                              c,
-                              Size(constraints.maxWidth, constraints.maxHeight),
-                              s,
-                              palette,
-                            ),
-                    ],
-                  ),
-                ),
-              ),
-              // The flickering dark.
+            // The flickering dark stands over
+            // everything while the theatre runs
+            // (the draft's topmost house dark):
+            // the flicker steps play over the
+            // cells and the light alike.
+            if (_introActive)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Container(
@@ -1555,41 +1633,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     color: PaperFoxTokens.stageDark.withValues(
                       alpha: _darkOpacity(s),
                     ),
-                  ),
-                ),
-              ),
-              // The turning cells stand over the
-              // dark as they turn.
-              Positioned.fill(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      for (var r = 0; r < subject.gridSize; r++)
-                        for (var c = 0; c < subject.gridSize; c++)
-                          if (_introCellProgress(subject, r, c, s) > 0)
-                            _introCell(
-                              context,
-                              subject,
-                              r,
-                              c,
-                              Size(constraints.maxWidth, constraints.maxHeight),
-                              s,
-                              palette,
-                            ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-            if (!_introActive && _idleCell != null)
-              Positioned.fill(
-                child: LayoutBuilder(
-                  builder: (context, constraints) => _idleCellTile(
-                    context,
-                    subject,
-                    Size(constraints.maxWidth, constraints.maxHeight),
-                    palette,
                   ),
                 ),
               ),
@@ -1624,7 +1667,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// left beam 0.06s after the dark lifts, the
   /// right 0.2s); afterward it sways — the left
   /// between −25° and −19.5° over 9s, the right
-  /// between 25° and 20° over 11.5s.
+  /// between 25° and 20° over 11.5s. The sway
+  /// starts where the sweep ended (its sine
+  /// stands at its extreme when the sway clock
+  /// starts: −1 for the left beam, +1 for the
+  /// right) — centred, it used to JUMP by the
+  /// amplitude (2.75°) the moment the theatre
+  /// ended (verdict 8182449134).
   double _beamAngle(double s, {required bool left}) {
     if (_introActive || _introController.value < 1) {
       final start = left ? 0.71 : 0.85;
@@ -1637,9 +1686,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
     final t = _swayController.value * 23;
     return left
-        ? -PaperFoxTokens.beamSwayCentreLeftDeg +
-              2.75 * math.sin(2 * math.pi * t / 9)
-        : 22.5 + 2.5 * math.sin(2 * math.pi * t / 11.5);
+        ? -PaperFoxTokens.beamSwayCentreLeftDeg -
+              2.75 * math.cos(2 * math.pi * t / 9)
+        : 22.5 + 2.5 * math.cos(2 * math.pi * t / 11.5);
   }
 
   /// A cell's turn progress at [s] seconds of
@@ -1648,10 +1697,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// step of distance from the board's heart at
   /// ((N−1)/2, N×0.42 − 0.5) + a fixed jitter),
   /// then 0→1 across the 0.78s turn; −1 for the
-  /// missing cell, which never turns. The
-  /// overlay's two cell layers split on this
-  /// (F5): a cell at 0 stands under the dark,
-  /// a cell past 0 stands over it.
+  /// missing cell, which never turns.
   double _introCellProgress(
     _HeroSubject subject,
     int row,
@@ -1740,9 +1786,27 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   : const [],
             ),
             child: turning || p == 0
-                ? Container(
+                ? CustomPaint(
                     key: ValueKey('intro-cell-wood-$row-$col'),
-                    color: palette.wood,
+                    // The wood face is the piece's
+                    // own silhouette, filled and
+                    // edged — never a plain
+                    // rectangle (verdict
+                    // 8182449134): a rectangle
+                    // covered the board's piece
+                    // lines, which the draft
+                    // keeps; the silhouette's
+                    // outline IS the line, and its
+                    // notches let the board's own
+                    // lines show through.
+                    painter: _FlightPiecePainter(
+                      path: heroPiecePath(
+                        heroPieceShape(row, col, n),
+                        Offset.zero & cell,
+                      ),
+                      fill: palette.wood,
+                      edge: PaperFoxTokens.pieceOutline,
+                    ),
                   )
                 : _cellFace(context, subject, row, col, board),
           ),
@@ -1791,9 +1855,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ..setEntry(3, 2, 0.001)
                 ..rotateY(angle),
               child: wood
-                  ? Container(
+                  ? CustomPaint(
                       key: const ValueKey('intro-cell-wood-idle'),
-                      color: palette.wood,
+                      // The piece's own silhouette,
+                      // as the theatre's wood faces
+                      // carry (verdict 8182449134).
+                      painter: _FlightPiecePainter(
+                        path: heroPiecePath(
+                          heroPieceShape(row, col, n),
+                          Offset.zero & cell,
+                        ),
+                        fill: palette.wood,
+                        edge: PaperFoxTokens.pieceOutline,
+                      ),
                     )
                   : _cellFace(context, subject, row, col, board),
             ),
@@ -1851,14 +1925,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// The fox flight's piece (item 5 of
-  /// 8166379728), drawn over the board's Stack:
-  /// it leaves the fox disc at the fox's own
-  /// size, travels to the missing cell, turning
-  /// over at 56% of the way — wood side up until
-  /// the turn, the painting's own face after —
-  /// and lands exactly over the hole. Taps pass
-  /// through it; the flight's own guard in
-  /// [_beginAct] is what ignores them.
+  /// 8166379728), drawn on the screen's root
+  /// Stack, over hero and panel alike (F1,
+  /// verdict 8175943450): it leaves the piece
+  /// drawn in the fox's paws on the card (F2,
+  /// the same verdict), travels to the missing
+  /// cell, turning over at 56% of the way —
+  /// wood side up until the turn, the
+  /// painting's own face after — and lands
+  /// exactly over the hole, where it stands
+  /// until the opened game covers Home (F3,
+  /// verdict 8182449134). Taps pass through it;
+  /// the flight's own guard in [_beginAct] is
+  /// what ignores them.
   Widget _flightOverlay(BuildContext context, _HeroSubject subject) {
     final tokens = PaperFoxTokens.of(context);
     final palette = VintagePalette.of(isDark: tokens.isDark);
@@ -1949,8 +2028,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     Rect rect,
   ) {
     final k = rect.width / flight.to.width;
+    // No rectangular clip here (F3, verdict
+    // 8182449134): a hard-edge clip cut the
+    // face to the cell's rectangle and the
+    // piece's tab — which reaches past the
+    // rectangle — lost its painting. The
+    // silhouette ClipPath around this face is
+    // the only clip; the picture inside it is
+    // free to cover the whole silhouette.
     return Stack(
-      clipBehavior: Clip.hardEdge,
+      clipBehavior: Clip.none,
       children: [
         Positioned(
           left: -flight.cellInBoard.left * k,
@@ -2566,7 +2653,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         button: true,
         label: label,
         child: InkWell(
-          onTap: widget.onOpenWall,
+          // The Archive line waits out a
+          // flight too (verdict 8182449134),
+          // like the Menu disc above.
+          onTap: _flight == null ? widget.onOpenWall : null,
           child: Container(
             decoration: BoxDecoration(
               border: Border(top: BorderSide(color: tokens.edge)),

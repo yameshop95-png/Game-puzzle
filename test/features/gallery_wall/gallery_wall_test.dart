@@ -2920,6 +2920,17 @@ void main() {
       await tester.pump();
       expect(opened?.id, 'a1p2');
       expect(notedShown.last, 'a1p2');
+      // F3 completed (verdict 8182449134): the
+      // landed piece stands in the hole until
+      // the opened game has covered Home (the
+      // route transition's 300ms), and the Swap
+      // chip waits a flight out — so the walk
+      // waits the step-away out too. Declared
+      // here as this round's downstream timing
+      // adaptation, like item 5's adaptations
+      // before it.
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       // Two more swaps walk past the third painting
       // and wrap back to the first (item 21: the
       // cycle closes).

@@ -24,6 +24,19 @@
 // the flying piece carries the missing cell's
 // own silhouette (tab and blank of
 // heroPieceShape), not a rounded rectangle.
+//
+// Fix round for verdict 8182449134: F3
+// completed — the face's inner picture stack no
+// longer clips to the cell's rectangle (the tab
+// keeps its painting), and the landed piece
+// stands in the hole until the opened game has
+// covered Home (the hole used to reopen under
+// the still-sliding route). The silhouette case
+// gains the 3x3 board, whose missing cell
+// carries a RIGHT tab the 6x6's blank right
+// edge never exercised, and a case pins the
+// Menu disc and the Archive line waiting out a
+// flight.
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -98,13 +111,18 @@ final _rotation = HomeData(
   ],
 );
 
-Future<({List<int> continues, List<String> opens})> _pump(
+Future<
+  ({List<int> continues, List<String> opens, List<int> menus, List<int> walls})
+>
+_pump(
   WidgetTester tester, {
   ContinueCardViewModel? card,
   bool reduceMotion = false,
 }) async {
   final continues = <int>[];
   final opens = <String>[];
+  final menus = <int>[];
+  final walls = <int>[];
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -119,9 +137,9 @@ Future<({List<int> continues, List<String> opens})> _pump(
           child: HomeScreen(
             continueProvider: _FakeContinueProvider(card),
             homeProvider: _FakeHomeProvider(_rotation),
-            onMenuSelected: () {},
+            onMenuSelected: () => menus.add(1),
             onContinueSelected: (_) => continues.add(1),
-            onOpenWall: () {},
+            onOpenWall: () => walls.add(1),
             onPaintingSelected: (asset) => opens.add(asset.id),
           ),
         ),
@@ -130,7 +148,7 @@ Future<({List<int> continues, List<String> opens})> _pump(
   );
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull);
-  return (continues: continues, opens: opens);
+  return (continues: continues, opens: opens, menus: menus, walls: walls);
 }
 
 Rect _boardRect(WidgetTester tester) => tester.getRect(
@@ -205,6 +223,24 @@ void main() {
     expect(calls.continues, isEmpty);
     await tester.pump(const Duration(milliseconds: 2));
     expect(calls.continues, hasLength(1));
+    // F3 completed (verdict 8182449134): at the
+    // moment the game opens, the piece still
+    // stands in the hole — it steps away only
+    // once the pushed screen has covered Home
+    // (the route transition's 300ms). Cleared
+    // in the opening's own beat, the hole stood
+    // open again under the sliding route.
+    final covering = tester.getRect(
+      find.byKey(const ValueKey('fox-flight-face')),
+    );
+    expect(
+      covering.center,
+      offsetMoreOrLessEquals(cell.center, 2),
+      reason: 'the piece still covers the hole as the game opens',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
+    expect(find.byKey(const ValueKey('fox-flight-wood')), findsNothing);
   });
 
   // The F1 pixel proof, run in a theme: pump the
@@ -377,6 +413,90 @@ void main() {
     },
   );
 
+  // The 6x6's missing cell carries a BLANK on
+  // its right edge, so the case above never
+  // exercises a right tab. On the rotation's
+  // 3x3 the missing cell's right edge IS a tab:
+  // both faces must reach past the cell's right
+  // edge, and the face's picture must not be
+  // cut to the rectangle on its way there
+  // (verdict 8182449134).
+  testWidgets(
+    'F3 on the 3x3: the right tab is carried whole — the face\'s '
+    'picture is not clipped to the cell\'s rectangle',
+    (tester) async {
+      final calls = await _pump(tester);
+      final (mRow, mCol) = heroMissingPieceCell(3);
+      final shape = heroPieceShape(mRow, mCol, 3);
+      expect(
+        shape.right,
+        1,
+        reason: 'the 3x3 missing cell carries a right tab',
+      );
+      await tester.tap(find.text('Play'));
+      await tester.pump();
+      final woodPaint = tester.widget<CustomPaint>(
+        find.byKey(const ValueKey('fox-flight-wood')),
+      );
+      final woodPath = (woodPaint.painter as dynamic).path as Path;
+      final woodSize = tester
+          .getRect(find.byKey(const ValueKey('fox-flight-wood')))
+          .size;
+      final depth = kTabDepth * woodSize.height;
+      expect(
+        woodPath.contains(
+          Offset(woodSize.width + depth * 0.5, woodSize.height / 2),
+        ),
+        isTrue,
+        reason: 'the wood face reaches past the right edge by its tab',
+      );
+      // Landed (the turn is done, the piece
+      // stands unrotated over the cell — a
+      // mid-turn rect would be the rotated
+      // bounding box, not the piece's size):
+      // the face's silhouette reaches the same
+      // way, and the picture stack inside it
+      // carries no rectangular clip — the
+      // silhouette ClipPath is the only clip,
+      // so the tab keeps its painting.
+      await tester.pump(const Duration(milliseconds: 1000));
+      final face = find.byKey(const ValueKey('fox-flight-face'));
+      expect(face, findsOneWidget);
+      final faceSize = tester.getRect(face).size;
+      final clip = tester.widget<ClipPath>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is ClipPath &&
+              w.clipper.runtimeType.toString().contains('Piece'),
+        ),
+      );
+      final facePath = clip.clipper!.getClip(faceSize);
+      final faceDepth = kTabDepth * faceSize.height;
+      expect(
+        facePath.contains(
+          Offset(faceSize.width + faceDepth * 0.5, faceSize.height / 2),
+        ),
+        isTrue,
+        reason: 'the face silhouette reaches past the right edge',
+      );
+      final pictureStack = tester.widget<Stack>(
+        find.descendant(of: face, matching: find.byType(Stack)).first,
+      );
+      expect(
+        pictureStack.clipBehavior,
+        Clip.none,
+        reason:
+            'the face\'s picture is clipped by the silhouette '
+            'alone, never by the cell\'s rectangle',
+      );
+      expect(calls.opens, isEmpty);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(calls.opens, ['a1p1']);
+      // Run out the landed piece's step-away.
+      await tester.pump(const Duration(milliseconds: 400));
+    },
+  );
+
   testWidgets('a second tap while the piece is in the air does nothing', (
     tester,
   ) async {
@@ -387,6 +507,8 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(calls.continues, hasLength(1));
+    // Run out the landed piece's step-away.
+    await tester.pump(const Duration(milliseconds: 400));
   });
 
   testWidgets('Play flies too: the rotation opens after the landing pause', (
@@ -399,6 +521,37 @@ void main() {
     expect(calls.opens, isEmpty);
     await tester.pump(const Duration(milliseconds: 700));
     expect(calls.opens, ['a1p1']);
+    // Run out the landed piece's step-away.
+    await tester.pump(const Duration(milliseconds: 400));
+  });
+
+  testWidgets('the Menu disc and the Archive line wait out the flight '
+      '(verdict 8182449134)', (tester) async {
+    final calls = await _pump(tester, card: _card);
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    // Mid-flight, neither the Menu nor the
+    // Archive line acts.
+    await tester.tap(find.byKey(const ValueKey('menu-hamburger-disc')));
+    await tester.tap(find.textContaining('Collection Archive'));
+    await tester.pump();
+    expect(calls.menus, isEmpty);
+    expect(calls.walls, isEmpty);
+    // The flight lands, the game opens, the
+    // piece steps away — then the line acts
+    // again. (The step-away's timer is set
+    // when the completion frame runs, so the
+    // clock runs past it and a frame builds
+    // before the line is tapped.)
+    await tester.pump(const Duration(milliseconds: 1400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(calls.continues, hasLength(1));
+    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
+    await tester.tap(find.textContaining('Collection Archive'));
+    await tester.pump();
+    expect(calls.walls, hasLength(1));
   });
 
   testWidgets('Reduce Motion opens the game at once, with no flight', (
