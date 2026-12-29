@@ -29,9 +29,10 @@
 // rewritten. F5 completed — the layers stand in
 // the draft's order (cells, light over them, the
 // dark over all), and the flicker case gains a
-// PIXEL reading at 1.0s (the dark's stepped-down
-// blend on a wood cell), where before it read
-// only the dark widget's colour property. The
+// PIXEL reading mid-flicker (a wood cell under
+// the flickering dark's blend), where before it
+// read only the dark widget's colour property.
+// The
 // beams' sway now starts where the sweep ended
 // (a continuity case reads the angles at the
 // theatre's end), and the wood faces carry the
@@ -45,6 +46,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
+import 'package:game_puzzle/features/jigsaw_play/piece_path.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
@@ -235,9 +237,11 @@ void main() {
       final r = await darkPhaseCellRed(tester, dark: false);
       // Bare wood (the light palette's 0xFF5A3F2B)
       // reads r=90; under the 0.9 stage dark
-      // (0xFF0A0603) it blends to ~18. The pale
-      // beams pool under the cells cannot lift an
-      // opaque cell.
+      // (0xFF0A0603) it blends to ~18. The beams'
+      // pool stands OVER the cells by then, but
+      // at 0.3s it has barely risen (its climb
+      // starts at 0.15s) and the 0.9 dark stands
+      // over all — the blend stays dark.
       expect(
         r,
         lessThan(40),
@@ -269,32 +273,33 @@ void main() {
 
   testWidgets(
     'F5 completed (verdict 8182449134): mid-flicker a wood cell '
-    'reads as a mid-step blend, in pixels — not only in the '
+    'reads as a mid-flicker blend, in pixels — not only in the '
     'dark widget\'s colour property',
     (tester) async {
       // One mount, one capture (a second mount
       // in the same case shifts the theatre's
       // phase — the capture's real-async window
-      // moves the fake clock). At 1.45s the
-      // flicker stands at its 0.42 step.
+      // moves the fake clock). At 1.30s the
+      // flicker stands at 0.42 on its last leg —
+      // the draft's marks interpolated (verdict
+      // 8187709150): between the 38% mark (0.6)
+      // and the 100% mark (0), at u = 0.565.
       final r = await darkPhaseCellRed(
         tester,
         dark: false,
-        at: const Duration(milliseconds: 1450),
+        at: const Duration(milliseconds: 1300),
       );
       // Bare wood under the risen pool reads
-      // ~109; under the un-stepped 0.9 dark it
-      // read ~19 (the 0.3s cases above). A mid
-      // flicker step (0.42, or the 0.5/0.6 steps
-      // a capture's drift can reach) blends to
-      // roughly 50–67. A dark stuck near full,
-      // or one already gone, falls outside.
+      // ~109; under the un-flickered 0.9 dark it
+      // read ~19 (the 0.3s cases above). The
+      // 0.42 blend reads ~67. A dark stuck near
+      // full, or one already gone, falls outside.
       expect(
         r,
         greaterThan(45),
         reason:
             'the cell mid-flicker is well clear of the 0.9-dark '
-            'blend (r=$r) — the flicker stepped the dark down '
+            'blend (r=$r) — the flicker has run the dark down '
             'over the cells',
       );
       expect(
@@ -307,13 +312,58 @@ void main() {
     },
   );
 
-  testWidgets('the flicker: at 1.0s the dark has stepped down to 0.5, and '
-      'by 1.9s it is gone and every cell has turned but not landed',
-      (tester) async {
+  testWidgets('the flicker follows the draft\'s keyframes — linear '
+      'between their marks, the last leg running to gone — and by '
+      '1.9s every cell has turned but not landed', (tester) async {
     await _pump(tester);
-    await tester.pump(const Duration(milliseconds: 1000));
-    expect(_darkAlpha(tester), closeTo(0.5, 0.001));
-    await tester.pump(const Duration(milliseconds: 900));
+    // The marks of the prototype's `lights`
+    // keyframes (0/10/17/30/38/100% over the
+    // 1.15s after the 0.65s hold), read on the
+    // dark's own alpha — with the legs between
+    // them interpolated, not stepped. The
+    // stepped table this replaces read 0.9 at
+    // the first midpoint and 0.42 on the tail
+    // leg; every reading below separates the
+    // two laws.
+    await tester.pump(const Duration(microseconds: 707500));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.7, 0.001),
+      reason: 'halfway down the first leg (u = 0.05): 0.9 → 0.5 '
+          'interpolated reads 0.7, where the step table read 0.9',
+    );
+    await tester.pump(const Duration(microseconds: 57500));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.5, 0.001),
+      reason: 'the 10% mark itself (0.765s) reads 0.5',
+    );
+    await tester.pump(const Duration(microseconds: 80500));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.84, 0.001),
+      reason: 'the 17% mark (0.8455s) reads 0.84',
+    );
+    await tester.pump(const Duration(microseconds: 149500));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.42, 0.001),
+      reason: 'the 30% mark (0.995s) reads 0.42',
+    );
+    await tester.pump(const Duration(microseconds: 92000));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.6, 0.001),
+      reason: 'the 38% mark (1.087s) reads 0.6',
+    );
+    await tester.pump(const Duration(microseconds: 356500));
+    expect(
+      _darkAlpha(tester),
+      closeTo(0.3, 0.001),
+      reason: 'halfway down the last leg (u = 0.69): 0.6 → 0 '
+          'interpolated reads 0.3, where the step table read 0.42',
+    );
+    await tester.pump(const Duration(microseconds: 456500));
     final dark = find.byKey(const ValueKey('intro-dark'));
     expect(
       dark.evaluate().isEmpty || tester.widget<Container>(dark).color!.a == 0,
@@ -392,6 +442,102 @@ void main() {
     );
   });
 
+  testWidgets('the sway keeps the draft\'s rhythm — one leg per 9s, '
+      'eased, alternating — where the shared clock ran the whole '
+      'cycle in a leg\'s span (verdict 8187709150)', (tester) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 4400));
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    double left() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleLeft
+            as double;
+    double right() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleRight
+            as double;
+    // Half the left beam's leg in (~4.55s of its
+    // 9s): the eased midpoint — the beam stands
+    // at its centre, −22.25°. The one shared
+    // 23s clock this replaces ran each beam's
+    // FULL cycle in the leg's span (twice the
+    // draft's speed): at 4.55s its left beam
+    // already stood at the far end, −19.5°.
+    await tester.pump(const Duration(milliseconds: 4500));
+    expect(
+      left(),
+      closeTo(-22.25, 0.6),
+      reason: 'half a leg in, the left beam stands at its centre — '
+          'the draft\'s 9s is ONE leg, not the whole cycle',
+    );
+    // The leg's end (~9.05s): the far angle.
+    // The right beam, on its own 11.5s leg, is
+    // still travelling.
+    await tester.pump(const Duration(milliseconds: 4500));
+    expect(
+      left(),
+      closeTo(-19.5, 0.6),
+      reason: 'at the leg\'s end the left beam stands at −19.5°',
+    );
+    expect(
+      right(),
+      greaterThan(20.25),
+      reason: 'the right beam runs its own 11.5s leg — at 9s it '
+          'still stands short of its 20° end (measured ~20.5°), '
+          'where a shared 9s rhythm would have it arrived',
+    );
+    // Alternating: a full round trip (18s) brings
+    // the left beam back to where the sway began.
+    await tester.pump(const Duration(seconds: 9));
+    expect(
+      left(),
+      closeTo(-25, 0.6),
+      reason: 'after the return leg the left beam stands at −25° '
+          'again — the sway alternates, it does not loop the cycle',
+    );
+  });
+
+  testWidgets('the sway never jumps: sampled across the old shared '
+      'clock\'s wrap, no step moves a beam by a degree '
+      '(verdict 8187709150)', (tester) async {
+    await _pump(tester);
+    await tester.pump(const Duration(milliseconds: 4400));
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    double left() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleLeft
+            as double;
+    double right() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleRight
+            as double;
+    // The retired clock wrapped at 23s of sway,
+    // and 23 not being a multiple of the left
+    // beam's cycle, the beam teleported ~5.3°
+    // there. Sample both beams every 200ms for
+    // 26s of sway — past the old wrap — and hold
+    // every step under a degree (the fastest
+    // honest step, mid-leg on the left beam, is
+    // ~0.25°).
+    var prevLeft = left();
+    var prevRight = right();
+    for (var i = 0; i < 130; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      final l = left();
+      final r = right();
+      expect(
+        (l - prevLeft).abs(),
+        lessThan(1.0),
+        reason: 'the left beam stepped ${(l - prevLeft).abs()}° at '
+            'sample $i — a wrap jump, not a sway',
+      );
+      expect(
+        (r - prevRight).abs(),
+        lessThan(1.0),
+        reason: 'the right beam stepped ${(r - prevRight).abs()}° at '
+            'sample $i — a wrap jump, not a sway',
+      );
+      prevLeft = l;
+      prevRight = r;
+    }
+  });
+
   testWidgets('the wood faces carry the pieces\' silhouettes — no plain '
       'rectangle covers the board\'s lines (verdict 8182449134)',
       (tester) async {
@@ -412,6 +558,38 @@ void main() {
     );
     expect(path.getBounds().height, greaterThan(size.height));
     expect(path.contains(Offset(size.width / 2, size.height / 2)), isTrue);
+  });
+
+  testWidgets('a turned cell\'s face is clipped to the piece\'s '
+      'silhouette, not the cell\'s rectangle — its tab keeps its '
+      'painting (verdict 8187709150)', (tester) async {
+    await _pump(tester);
+    // Cell (0,0) of the 3x3 turns from ~1.34s;
+    // at 1.9s it stands on its painting face,
+    // still turning in. Its right edge is a tab.
+    await tester.pump(const Duration(milliseconds: 1900));
+    final face = find.byKey(const ValueKey('intro-cell-face-0-0'));
+    expect(face, findsOneWidget);
+    final clipWidget = tester.widget<ClipPath>(face);
+    final size = tester.getSize(face);
+    final path = clipWidget.clipper!.getClip(size);
+    final depth = kTabDepth * size.height;
+    expect(
+      path.contains(Offset(size.width + depth * 0.5, size.height / 2)),
+      isTrue,
+      reason: 'the face\'s clip reaches past the right edge — the '
+          'tab carries its painting, as the draft draws it '
+          '(piecePath + clip on a canvas wider than the cell)',
+    );
+    final pictureStack = tester.widget<Stack>(
+      find.descendant(of: face, matching: find.byType(Stack)).first,
+    );
+    expect(
+      pictureStack.clipBehavior,
+      Clip.none,
+      reason: 'the picture inside the face is clipped by the '
+          'silhouette alone, never by the cell\'s rectangle',
+    );
   });
 
   // F4 as adjudicated by verdict 8182449134
@@ -446,8 +624,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1300));
     expect(opens, ['a1p1']);
     // The landed piece steps away once the
-    // opened game has covered Home (F3).
-    await tester.pump(const Duration(milliseconds: 400));
+    // opened game has covered Home (F3); this
+    // harness pushes no route, so here it steps
+    // away on the cover-wait's fallback (verdict
+    // 8187709150) — run the clock out to it.
+    await tester.pump(const Duration(seconds: 6));
     expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
   });
 

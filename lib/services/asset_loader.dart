@@ -99,6 +99,22 @@ class PuzzleAsset {
   });
 }
 
+/// The creator's name as an author line prints it
+/// (contract ALBUM-1 §2.5): the part in parentheses
+/// is dropped — the former name ("Fitz Henry Lane
+/// (formerly Fitz Hugh Lane)"), the epithet
+/// ("Henri Rousseau (le Douanier)"), the regnal
+/// number ("Nicolaes Visscher (I)"). The manifest
+/// keeps the full cataloguing name in
+/// [PuzzleAsset.creator]; only the printed line
+/// shortens it. A name without parentheses stands
+/// unchanged, and the space the parentheses leave
+/// behind is closed up.
+String displayCreatorName(String raw) {
+  final stripped = raw.replaceAll(RegExp(r'\s*\([^)]*\)'), '');
+  return stripped.replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
 /// Đọc `content/manifest.json`, kiểm cấu trúc theo contract
 /// S1-01 (SA-3) và trả danh sách [PuzzleAsset] theo đúng thứ
 /// tự mảng. Luật bản quyền của validator Python không lặp lại

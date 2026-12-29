@@ -364,9 +364,13 @@ class _HeroSubject {
 }
 
 String _creatorLine(String creator, String year) {
-  if (creator.isEmpty) return year;
-  if (year.isEmpty) return creator;
-  return '$creator, $year';
+  // The printed name drops its parenthesised
+  // part (contract ALBUM-1 §2.5; the manifest
+  // keeps the full cataloguing name).
+  final name = displayCreatorName(creator);
+  if (name.isEmpty) return year;
+  if (year.isEmpty) return name;
+  return '$name, $year';
 }
 
 /// Home (contract ALBUM-1 §1, the M1 ruling of
@@ -636,15 +640,38 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   static const double flightFlipAt = 0.56;
 
   /// How long the landed piece stands in the
-  /// hole AFTER the game has been opened: the
-  /// pushed play screen needs its route
+  /// hole once the opened game has COVERED Home:
+  /// the pushed play screen needs its route
   /// transition (the MaterialPageRoute default,
   /// 300ms) to cover Home, and the piece steps
   /// away only once Home is covered (F3, verdict
   /// 8182449134 — cleared in the same beat as
   /// the opening, the hole stood open again
-  /// under the still-sliding route).
+  /// under the still-sliding route). The cover
+  /// is OBSERVED, not counted from the opening
+  /// call: the shell's openers run awaits first
+  /// (the manifest load, the save read), and on
+  /// a slow phone those can outlast any fixed
+  /// wait counted from the call — the timer this
+  /// replaces stepped the piece away 300ms after
+  /// the call whether or not a route had even
+  /// been pushed, so the hole could stand open
+  /// again behind a late push (verdict
+  /// 8187709150).
   static const Duration flightCoverSettle = Duration(milliseconds: 300);
+
+  /// The landed piece's longest stand: if no
+  /// route has covered Home within this span of
+  /// the opening (the navigation was dropped by
+  /// the shell's guard or failed), the piece
+  /// steps away anyway — a board must never keep
+  /// a flight standing, and later flights must
+  /// never stay blocked behind it.
+  static const Duration flightCoverFallback = Duration(seconds: 5);
+
+  /// How often the step-away looks for the
+  /// cover (see [_scheduleFlightClear]).
+  static const Duration flightCoverPoll = Duration(milliseconds: 50);
 
   /// The pending step-away of a landed piece
   /// (see [flightCoverSettle]); cancelled when
@@ -667,7 +694,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// swaying on their own slow clock and a lone
   /// cell turns over now and then.
   late final AnimationController _introController;
-  late final AnimationController _swayController;
+
+  /// The beams' sway clocks — ONE PER BEAM, as
+  /// the draft runs them (prototype app.css:
+  /// `sway1 9s ease-in-out infinite alternate`,
+  /// `sway2 11.5s ease-in-out infinite
+  /// alternate`): each controller runs ONE leg
+  /// of its beam's sway and repeats in reverse,
+  /// so a leg takes the draft's own 9s / 11.5s
+  /// and no shared loop ever wraps a beam back
+  /// to a wrong angle. The single 23s clock this
+  /// replaces ran each beam's FULL cycle in the
+  /// leg's span (twice the draft's speed), and
+  /// 23 not being a multiple of the left beam's
+  /// cycle, the left beam jumped ~5.3° at every
+  /// wrap (verdict 8187709150).
+  late final AnimationController _beamLeftController;
+  late final AnimationController _beamRightController;
   late final AnimationController _idleClock;
   late final AnimationController _idleFlip;
   static const double introTotalSeconds = 4.35;
@@ -724,9 +767,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 4350),
     )..addStatusListener(_introStatus);
-    _swayController = AnimationController(
+    _beamLeftController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 23),
+      duration: const Duration(seconds: 9),
+    );
+    _beamRightController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 11500),
     );
     _idleClock = AnimationController(
       vsync: this,
@@ -772,7 +819,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _flightClearTimer?.cancel();
     _flightController.dispose();
     _introController.dispose();
-    _swayController.dispose();
+    _beamLeftController.dispose();
+    _beamRightController.dispose();
     _idleClock.dispose();
     _idleFlip.dispose();
     super.dispose();
@@ -814,7 +862,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void _finishIntro() {
     if (!_introArmed || !_introActive) return;
     setState(() => _introActive = false);
-    _swayController.repeat();
+    _beamLeftController.repeat(reverse: true);
+    _beamRightController.repeat(reverse: true);
     _idleClock.forward(from: 0);
   }
 
@@ -961,11 +1010,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final foxRect = foxBox.localToGlobal(Offset.zero) & foxBox.size;
     // F2 (verdict 8175943450): the piece lifts
     // off the piece the card's fox HOLDS, not the
-    // whole disc — measured on the card art, the
-    // drawn piece stands at fractions .64/.53 to
-    // .92/.78 of the disc.
+    // whole disc — the settled draft's opening
+    // point for the piece: fractions .68/.53 to
+    // .92/.78 of the disc. The first build read
+    // the drawn piece's left edge at .64; the
+    // settled point is .68 (verdict 8187709150).
     final pieceFrom = Rect.fromLTRB(
-      foxRect.left + 0.64 * foxRect.width,
+      foxRect.left + 0.68 * foxRect.width,
       foxRect.top + 0.53 * foxRect.height,
       foxRect.left + 0.92 * foxRect.width,
       foxRect.top + 0.78 * foxRect.height,
@@ -992,21 +1043,72 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       // The game opens first; the piece steps
       // away only once the pushed screen has
       // covered Home (F3, verdict 8182449134) —
-      // see flightCoverSettle. Until the timer
-      // runs, the piece stands in the hole, so
-      // the hole never reopens under the
-      // incoming route; a return after the
-      // timer finds the board as it always
-      // stands.
+      // see flightCoverSettle and
+      // _scheduleFlightClear. Until the cover is
+      // observed, the piece stands in the hole,
+      // so the hole never reopens under a route
+      // that is still on its way; a return after
+      // the step-away finds the board as it
+      // always stands.
       flight.subject.actDirectly();
-      _flightClearTimer = Timer(flightCoverSettle, () {
-        if (!mounted || _flight != flight) return;
-        setState(() => _flight = null);
-      });
+      _scheduleFlightClear(flight);
     }
 
     _flightController.addStatusListener(onStatus);
     _flightController.forward(from: 0);
+  }
+
+  /// Schedules the landed piece's step-away
+  /// (see [flightCoverSettle]): a short poll
+  /// watches Home's own route — while it stands
+  /// current, the opened game is still on its
+  /// way (its opener's awaits, then the push);
+  /// once another route stands over it, the
+  /// cover has begun, and the piece steps away
+  /// [flightCoverSettle] later, when the
+  /// covering transition has run out. A route
+  /// that pops back before the settle restarts
+  /// the wait. If no cover is observed within
+  /// [flightCoverFallback] of the opening, the
+  /// piece steps away anyway.
+  void _scheduleFlightClear(
+    ({
+      _HeroSubject subject,
+      String key,
+      Rect from,
+      Rect to,
+      Rect cellInBoard,
+      Size boardSize,
+    })
+    flight,
+  ) {
+    _flightClearTimer?.cancel();
+    var waited = Duration.zero;
+    Duration? coveredFor;
+    _flightClearTimer = Timer.periodic(flightCoverPoll, (timer) {
+      if (!mounted || _flight != flight) {
+        timer.cancel();
+        return;
+      }
+      waited += flightCoverPoll;
+      final route = ModalRoute.of(context);
+      final covered = route != null && !route.isCurrent;
+      if (covered) {
+        final coveredSpan = (coveredFor ?? Duration.zero) + flightCoverPoll;
+        coveredFor = coveredSpan;
+        if (coveredSpan >= flightCoverSettle) {
+          timer.cancel();
+          setState(() => _flight = null);
+          return;
+        }
+      } else {
+        coveredFor = null;
+      }
+      if (waited >= flightCoverFallback) {
+        timer.cancel();
+        setState(() => _flight = null);
+      }
+    });
   }
 
   Future<_HomeModel> _load() async {
@@ -1536,7 +1638,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: Listenable.merge([
         _introController,
-        _swayController,
+        _beamLeftController,
+        _beamRightController,
         _idleFlip,
       ]),
       builder: (context, _) {
@@ -1623,8 +1726,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             // The flickering dark stands over
             // everything while the theatre runs
             // (the draft's topmost house dark):
-            // the flicker steps play over the
-            // cells and the light alike.
+            // the flicker plays over the cells
+            // and the light alike.
             if (_introActive)
               Positioned.fill(
                 child: IgnorePointer(
@@ -1643,15 +1746,38 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// The dark's opacity: 0.9 held through the
-  /// first 0.65s, then the flicker down — 0.5,
-  /// 0.84, 0.42, 0.6, gone — stepped, as the
-  /// draft's keyframes step it, across 1.15s.
+  /// first 0.65s, then the draft's `lights`
+  /// keyframes across 1.15s — the prototype runs
+  /// them `1150ms both linear` (app.css), so the
+  /// value is interpolated LINEARLY between the
+  /// keyframes' own marks (0%, 10%, 17%, 30%,
+  /// 38%, 100% → 0.9, 0.5, 0.84, 0.42, 0.6, 0),
+  /// and the last leg runs all the way down to
+  /// 0. The stepped table this replaces divided
+  /// the span into five equal steps at none of
+  /// the draft's marks, and its index clamped at
+  /// 4 of 0..5, so its own final 0.0 never stood
+  /// (verdict 8187709150).
   double _darkOpacity(double s) {
     if (s < 0.65) return 0.9;
     final u = (s - 0.65) / 1.15;
     if (u >= 1) return 0;
-    const steps = [0.9, 0.5, 0.84, 0.42, 0.6, 0.0];
-    return steps[(u * 5).floor().clamp(0, 4)];
+    const marks = <(double, double)>[
+      (0.0, 0.9),
+      (0.10, 0.5),
+      (0.17, 0.84),
+      (0.30, 0.42),
+      (0.38, 0.6),
+      (1.0, 0.0),
+    ];
+    for (var i = 1; i < marks.length; i++) {
+      if (u <= marks[i].$1) {
+        final (u0, v0) = marks[i - 1];
+        final (u1, v1) = marks[i];
+        return v0 + (v1 - v0) * (u - u0) / (u1 - u0);
+      }
+    }
+    return 0;
   }
 
   /// The light pool's strength: it rises over a
@@ -1665,15 +1791,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// A beam's angle in degrees. On stage it
   /// swings in from ±68° to ±25° over 1.15s (the
   /// left beam 0.06s after the dark lifts, the
-  /// right 0.2s); afterward it sways — the left
-  /// between −25° and −19.5° over 9s, the right
-  /// between 25° and 20° over 11.5s. The sway
-  /// starts where the sweep ended (its sine
-  /// stands at its extreme when the sway clock
-  /// starts: −1 for the left beam, +1 for the
-  /// right) — centred, it used to JUMP by the
-  /// amplitude (2.75°) the moment the theatre
-  /// ended (verdict 8182449134).
+  /// right 0.2s); afterward each beam sways on
+  /// its own clock — the left between −25° and
+  /// −19.5°, the right between 25° and 20° — one
+  /// leg per the draft's 9s / 11.5s, eased in
+  /// and out, alternating (the prototype's
+  /// sway1 / sway2). The sway starts where the
+  /// sweep ended: the controllers stand at 0,
+  /// the sweep's own end angles, when they start
+  /// — the centred sine of the first build
+  /// jumped 2.75° at that hand-over (verdict
+  /// 8182449134), and the one shared 23s clock
+  /// that followed it ran each leg at twice the
+  /// draft's speed and jumped ~5.3° whenever it
+  /// wrapped (verdict 8187709150).
   double _beamAngle(double s, {required bool left}) {
     if (_introActive || _introController.value < 1) {
       final start = left ? 0.71 : 0.85;
@@ -1684,11 +1815,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           : PaperFoxTokens.beamSweepEndDeg;
       return from + (to - from) * p;
     }
-    final t = _swayController.value * 23;
+    final eased = Curves.easeInOut.transform(
+      left ? _beamLeftController.value : _beamRightController.value,
+    );
     return left
-        ? -PaperFoxTokens.beamSwayCentreLeftDeg -
-              2.75 * math.cos(2 * math.pi * t / 9)
-        : 22.5 + 2.5 * math.cos(2 * math.pi * t / 11.5);
+        ? -PaperFoxTokens.beamSweepEndDeg + 5.5 * eased
+        : PaperFoxTokens.beamSweepEndDeg - 5.0 * eased;
   }
 
   /// A cell's turn progress at [s] seconds of
@@ -1878,8 +2010,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// A cell's painting face: the board's own
-  /// picture sliced to the cell, the way the
-  /// flying piece's face is sliced.
+  /// picture sliced to the cell — clipped to the
+  /// piece's SILHOUETTE, the way the flying
+  /// piece's face is sliced. The draft draws
+  /// each turning face on a canvas the size of
+  /// the piece plus its tab margin, the picture
+  /// clipped by the piece path (prototype
+  /// app.js: `piecePath` + `clip()`), so a tab
+  /// carries its painting past the cell's edge.
+  /// This face used to stand in a hard-edge
+  /// stack that cut the picture to the cell's
+  /// rectangle — the tab's painting was lost
+  /// while its wood twin, drawn by path, kept
+  /// the tab (verdict 8187709150).
   Widget _cellFace(
     BuildContext context,
     _HeroSubject subject,
@@ -1889,18 +2032,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   ) {
     final n = subject.gridSize;
     final cell = Size(board.width / n, board.height / n);
-    return Stack(
+    return ClipPath(
       key: ValueKey('intro-cell-face-$row-$col'),
-      clipBehavior: Clip.hardEdge,
-      children: [
-        Positioned(
-          left: -col * cell.width,
-          top: -row * cell.height,
-          width: board.width,
-          height: board.height,
-          child: _boardImage(context, subject),
-        ),
-      ],
+      clipper: _PieceSilhouetteClipper(heroPieceShape(row, col, n)),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -col * cell.width,
+            top: -row * cell.height,
+            width: board.width,
+            height: board.height,
+            child: _boardImage(context, subject),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1909,13 +2055,24 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// through its crop box, anything else from the
   /// thumb at its manifest focal. The flying
   /// piece's face is this same picture, sliced.
-  Widget _boardImage(BuildContext context, _HeroSubject subject) {
+  /// [forFlight] marks that one use: the face's
+  /// frame changes size on every frame of the
+  /// flight, so its decode width is pinned (see
+  /// [HeroPaintingImage.fixedDecodeWidth]); the
+  /// thumb path needs no pin — its Image plays
+  /// gaplessly across provider changes.
+  Widget _boardImage(
+    BuildContext context,
+    _HeroSubject subject, {
+    bool forFlight = false,
+  }) {
     final tokens = PaperFoxTokens.of(context);
     return subject.featuredCrop != null
         ? HeroPaintingImage(
             playPath: subject.playPath!,
             crop: subject.featuredCrop!,
             placeholderColor: tokens.disc,
+            fixedDecodeWidth: forFlight ? 1600 : null,
           )
         : AdaptiveThumbImage(
             thumbPath: subject.thumbPath,
@@ -1975,31 +2132,64 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.001)
                 ..rotateY(angle),
-              child: turning
-                  ? CustomPaint(
-                      key: const ValueKey('fox-flight-wood'),
-                      painter: _FlightPiecePainter(
-                        path: piecePath,
-                        fill: palette.wood,
-                        edge: PaperFoxTokens.pieceOutline,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The face's decode is primed from
+                  // the flight's first frame, hidden
+                  // under whichever side stands: the
+                  // face itself only mounts at the
+                  // turn, and a cold decode starting
+                  // there could leave the landed
+                  // piece standing on the flat
+                  // placeholder tone (verdict
+                  // 8187709150). The prime is the
+                  // flight's own pinned decode (see
+                  // HeroPaintingImage.fixedDecodeWidth),
+                  // so the face's mount reads it from
+                  // the cache, already resolved.
+                  if (subject.featuredCrop != null)
+                    Opacity(
+                      opacity: 0,
+                      child: HeroPaintingImage(
+                        playPath: subject.playPath!,
+                        crop: subject.featuredCrop!,
+                        placeholderColor: tokens.disc,
+                        fixedDecodeWidth: 1600,
                       ),
-                    )
-                  : Stack(
-                      key: const ValueKey('fox-flight-face'),
-                      fit: StackFit.expand,
-                      children: [
-                        ClipPath(
-                          clipper: _PieceSilhouetteClipper(shape),
-                          child: _flightFace(context, subject, flight, rect),
-                        ),
-                        CustomPaint(
+                    ),
+                  turning
+                      ? CustomPaint(
+                          key: const ValueKey('fox-flight-wood'),
                           painter: _FlightPiecePainter(
                             path: piecePath,
+                            fill: palette.wood,
                             edge: PaperFoxTokens.pieceOutline,
                           ),
+                        )
+                      : Stack(
+                          key: const ValueKey('fox-flight-face'),
+                          fit: StackFit.expand,
+                          children: [
+                            ClipPath(
+                              clipper: _PieceSilhouetteClipper(shape),
+                              child: _flightFace(
+                                context,
+                                subject,
+                                flight,
+                                rect,
+                              ),
+                            ),
+                            CustomPaint(
+                              painter: _FlightPiecePainter(
+                                path: piecePath,
+                                edge: PaperFoxTokens.pieceOutline,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                ],
+              ),
             ),
           ),
         );
@@ -2044,7 +2234,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           top: -flight.cellInBoard.top * k,
           width: flight.boardSize.width * k,
           height: flight.boardSize.height * k,
-          child: _boardImage(context, subject),
+          child: _boardImage(context, subject, forFlight: true),
         ),
       ],
     );

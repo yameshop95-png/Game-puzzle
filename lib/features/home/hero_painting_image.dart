@@ -52,7 +52,10 @@ const List<String> homeFeaturedUnownedIds = [
 /// the picture (from the draft's
 /// tools/prep4.py, in the ruling's table), and
 /// the horizontal alignment of the cover window
-/// inside the box (y is pinned to the box's top).
+/// inside the box (the window is CENTRED
+/// vertically in the box — the crop script's
+/// own convention; the first build pinned it to
+/// the box's top, F7 of verdict 8175943450).
 /// Each box trims the painting's own frame edge,
 /// scan edge or paper margin — all eleven carry
 /// one at their rims — so the framed board shows
@@ -222,12 +225,29 @@ class HeroPaintingImage extends StatefulWidget {
   /// and the widget reads the bundled asset.
   final ImageProvider? imageProviderOverride;
 
+  /// A decode width to HOLD, whatever the
+  /// frame's momentary size: the flying piece's
+  /// face draws this picture inside a frame that
+  /// changes size on every frame of the flight,
+  /// and a width recomputed from that frame
+  /// re-resolves the decode frame by frame —
+  /// the face can stand on the placeholder tone
+  /// while the resolves chase the flight (the
+  /// board's own standing image is immune: its
+  /// frame never changes size). The flight pins
+  /// the master's own width, so its decode is
+  /// the board's full-quality one, resolved
+  /// once. Null (every standing use) computes
+  /// the width from the frame as before.
+  final int? fixedDecodeWidth;
+
   const HeroPaintingImage({
     super.key,
     required this.playPath,
     required this.crop,
     required this.placeholderColor,
     this.imageProviderOverride,
+    this.fixedDecodeWidth,
   });
 
   @override
@@ -305,7 +325,8 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
     if (decodeWidth == _decodeWidth) return;
     _decodeWidth = decodeWidth;
     _stopListening();
-    final provider = widget.imageProviderOverride ?? ResizeImage(_raw, width: decodeWidth);
+    final provider =
+        widget.imageProviderOverride ?? ResizeImage(_raw, width: decodeWidth);
     final stream = provider.resolve(createLocalImageConfiguration(context));
     final listener = ImageStreamListener(
       (info, synchronousCall) {
@@ -365,8 +386,9 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
             frameSize: frame,
           );
           final dpr = MediaQuery.devicePixelRatioOf(context);
-          var decodeWidth = (frame.width * dpr * source.width / visible.width)
-              .ceil();
+          var decodeWidth =
+              widget.fixedDecodeWidth ??
+              (frame.width * dpr * source.width / visible.width).ceil();
           if (decodeWidth < 1) decodeWidth = 1;
           if (decodeWidth > 1600) decodeWidth = 1600;
           // Defer the resolve out of the build.

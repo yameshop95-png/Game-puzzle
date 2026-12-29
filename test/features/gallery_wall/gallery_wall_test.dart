@@ -2922,14 +2922,19 @@ void main() {
       expect(notedShown.last, 'a1p2');
       // F3 completed (verdict 8182449134): the
       // landed piece stands in the hole until
-      // the opened game has covered Home (the
-      // route transition's 300ms), and the Swap
-      // chip waits a flight out — so the walk
-      // waits the step-away out too. Declared
-      // here as this round's downstream timing
-      // adaptation, like item 5's adaptations
-      // before it.
-      await tester.pump(const Duration(milliseconds: 400));
+      // the opened game has covered Home, and
+      // the Swap chip waits a flight out — so
+      // the walk waits the step-away out too.
+      // Verdict 8187709150: the step-away now
+      // OBSERVES the cover instead of counting
+      // 300ms from the open, and this harness
+      // pushes no route, so here the piece steps
+      // away on the cover-wait's fallback (5s
+      // from the open). The walk waits that out.
+      // Declared here as this round's downstream
+      // timing adaptation, like item 5's
+      // adaptations before it.
+      await tester.pump(const Duration(seconds: 5));
       await tester.pump();
       // Two more swaps walk past the third painting
       // and wrap back to the first (item 21: the

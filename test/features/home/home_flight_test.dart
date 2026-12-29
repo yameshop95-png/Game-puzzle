@@ -112,17 +112,25 @@ final _rotation = HomeData(
 );
 
 Future<
-  ({List<int> continues, List<String> opens, List<int> menus, List<int> walls})
+  ({
+    List<int> continues,
+    List<String> opens,
+    List<int> menus,
+    List<int> walls,
+    void Function() popPushedRoute,
+  })
 >
 _pump(
   WidgetTester tester, {
   ContinueCardViewModel? card,
   bool reduceMotion = false,
+  Duration? continuePushDelay,
 }) async {
   final continues = <int>[];
   final opens = <String>[];
   final menus = <int>[];
   final walls = <int>[];
+  BuildContext? navContext;
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
@@ -130,25 +138,60 @@ _pump(
     MaterialApp(
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
       home: Builder(
-        builder: (context) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(disableAnimations: reduceMotion),
-          child: HomeScreen(
-            continueProvider: _FakeContinueProvider(card),
-            homeProvider: _FakeHomeProvider(_rotation),
-            onMenuSelected: () => menus.add(1),
-            onContinueSelected: (_) => continues.add(1),
-            onOpenWall: () => walls.add(1),
-            onPaintingSelected: (asset) => opens.add(asset.id),
-          ),
-        ),
+        builder: (context) {
+          navContext = context;
+          return MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(disableAnimations: reduceMotion),
+            child: HomeScreen(
+              continueProvider: _FakeContinueProvider(card),
+              homeProvider: _FakeHomeProvider(_rotation),
+              onMenuSelected: () => menus.add(1),
+              onContinueSelected: (_) {
+                continues.add(1);
+                // When a case asks for it, the
+                // game opens the way the real shell
+                // opens it: a route pushed after a
+                // wait (the shell loads and checks
+                // before it pushes — verdict
+                // 8187709150). The delay runs on
+                // the test's fake clock.
+                final delay = continuePushDelay;
+                if (delay != null) {
+                  Future<void>.delayed(delay, () {
+                    final ctx = navContext;
+                    if (ctx != null && ctx.mounted) {
+                      Navigator.of(ctx).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const Scaffold(body: SizedBox.expand()),
+                        ),
+                      );
+                    }
+                  });
+                }
+              },
+              onOpenWall: () => walls.add(1),
+              onPaintingSelected: (asset) => opens.add(asset.id),
+            ),
+          );
+        },
       ),
     ),
   );
   await tester.pumpAndSettle();
   expect(tester.takeException(), isNull);
-  return (continues: continues, opens: opens, menus: menus, walls: walls);
+  return (
+    continues: continues,
+    opens: opens,
+    menus: menus,
+    walls: walls,
+    popPushedRoute: () {
+      final ctx = navContext;
+      if (ctx != null && ctx.mounted) Navigator.of(ctx).pop();
+    },
+  );
 }
 
 Rect _boardRect(WidgetTester tester) => tester.getRect(
@@ -170,21 +213,27 @@ void main() {
       'in 0.94s, turns at 56%, and the game opens 0.3s after it lands', (
     tester,
   ) async {
-    final calls = await _pump(tester, card: _card);
+    final calls = await _pump(
+      tester,
+      card: _card,
+      continuePushDelay: const Duration(milliseconds: 800),
+    );
     final fox = tester.getRect(find.byType(ClipOval).last);
     final cell = _cellRect(tester, 6);
 
     await tester.tap(find.text('Continue'));
     await tester.pump();
     // The piece stands on the fox, wood side up —
-    // F2: on the piece the card's fox HOLDS (the
-    // drawn piece measured on card_fox.png at
-    // fractions .64/.53 to .92/.78 of the disc),
-    // not spread over the whole disc.
+    // F2: on the piece the card's fox HOLDS, at
+    // the settled opening point (fractions
+    // .68/.53 to .92/.78 of the disc — the left
+    // edge corrected from .64 to the settled .68
+    // by verdict 8187709150), not spread over the
+    // whole disc.
     final wood = find.byKey(const ValueKey('fox-flight-wood'));
     expect(wood, findsOneWidget);
     final drawnPiece = Rect.fromLTRB(
-      fox.left + 0.64 * fox.width,
+      fox.left + 0.68 * fox.width,
       fox.top + 0.53 * fox.height,
       fox.left + 0.92 * fox.width,
       fox.top + 0.78 * fox.height,
@@ -238,9 +287,69 @@ void main() {
       offsetMoreOrLessEquals(cell.center, 2),
       reason: 'the piece still covers the hole as the game opens',
     );
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
-    expect(find.byKey(const ValueKey('fox-flight-wood')), findsNothing);
+    // But the shell has NOT pushed the game yet:
+    // it loads and checks first (app.dart awaits
+    // the loader and the entitlement before the
+    // push), and on a slow machine that wait runs
+    // past the old fixed 300ms step-away — which
+    // cleared the piece here and left the hole
+    // standing open over Home (verdict
+    // 8187709150). This case's stub pushes the
+    // route 800ms after the open: 300ms after
+    // the open, the piece still stands.
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
+      findsOneWidget,
+      reason:
+          'the piece waits for the game to actually cover Home '
+          '— it does not step away on a fixed clock while the '
+          'shell is still loading',
+    );
+    final stillCovering = tester.getRect(
+      find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
+    );
+    expect(
+      stillCovering.center,
+      offsetMoreOrLessEquals(cell.center, 2),
+      reason: 'and it still stands in the hole',
+    );
+    // The route lands, its transition runs, the
+    // cover settles — only then does the piece
+    // step away. (Pumped in small steps: the
+    // transition and the cover-wait both run on
+    // frames, so one long pump would jump past
+    // the states this case exists to separate.)
+    await tester.pump(const Duration(milliseconds: 650));
+    expect(
+      find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
+      findsOneWidget,
+      reason: 'mid-transition the piece still covers the hole',
+    );
+    for (
+      var i = 0;
+      i < 40 &&
+          find
+              .byKey(
+                const ValueKey('fox-flight-face'),
+                skipOffstage: false,
+              )
+              .evaluate()
+              .isNotEmpty;
+      i++
+    ) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
+      findsNothing,
+      reason: 'once the game covers Home and the cover has '
+          'settled, the piece is gone',
+    );
+    expect(
+      find.byKey(const ValueKey('fox-flight-wood'), skipOffstage: false),
+      findsNothing,
+    );
   });
 
   // The F1 pixel proof, run in a theme: pump the
@@ -362,9 +471,16 @@ void main() {
       final woodRect = tester.getRect(
         find.byKey(const ValueKey('fox-flight-wood')),
       );
-      // Past the turn: the face is clipped by the
-      // same silhouette at its current size.
-      await tester.pump(const Duration(milliseconds: 600));
+      // Landed: the face is clipped by the same
+      // silhouette at the piece's true size. (The
+      // read waits for the landing on purpose:
+      // mid-turn the face stands near edge-on and
+      // its bounding box is a sliver — a path
+      // re-derived at that aspect says nothing
+      // about the silhouette. The 3x3 case below
+      // reads its face landed for the same
+      // reason.)
+      await tester.pump(const Duration(milliseconds: 1000));
       final faceSize = tester
           .getRect(find.byKey(const ValueKey('fox-flight-face')))
           .size;
@@ -378,22 +494,43 @@ void main() {
       final facePath = clip.clipper!.getClip(faceSize);
       final (mRow, mCol) = heroMissingPieceCell(6);
       final shape = heroPieceShape(mRow, mCol, 6);
+      // The 6x6 missing cell's right edge is a
+      // BLANK (right = −1): the branch that used
+      // to stand here was gated on a right tab
+      // and so never ran (verdict 8187709150).
+      // Pin the premise, then hold the blank's
+      // own shape: nothing past the right edge,
+      // and the notch cut into the edge's middle.
+      // (A right TAB on the flight is held by
+      // the 3x3 case below.)
+      expect(
+        shape.right,
+        -1,
+        reason: 'the 6x6 missing cell carries a right blank — '
+            'if this premise ever changes, this case must be '
+            're-pointed, not silently re-gated',
+      );
       for (final (name, path, size) in [
         ('wood', woodPath, woodRect.size),
         ('face', facePath, faceSize),
       ]) {
         final depth = kTabDepth * size.height;
-        if (shape.right > 0) {
-          expect(
-            path.contains(
-              Offset(size.width + depth * 0.5, size.height / 2),
-            ),
-            isTrue,
-            reason:
-                'the $name silhouette reaches past the right '
-                'edge — the tab is drawn, not a plain rectangle',
-          );
-        }
+        expect(
+          path.contains(Offset(size.width + depth * 0.5, size.height / 2)),
+          isFalse,
+          reason:
+              'the $name silhouette does NOT reach past the '
+              'right edge — that edge is a blank, not a tab',
+        );
+        expect(
+          path.contains(Offset(size.width - depth * 0.25, size.height / 2)),
+          isFalse,
+          reason:
+              'the $name silhouette notches in at the right '
+              'middle — the blank is cut, not filled (the probe '
+              'point stands just inside the edge, in the '
+              'notch\'s mouth, clear of the filled body)',
+        );
         if (shape.top < 0) {
           expect(
             path.contains(Offset(size.width / 2, size.height * 0.04)),
@@ -410,6 +547,10 @@ void main() {
         );
       }
       expect(calls.continues, isEmpty);
+      // Run out the flight's open and the landed
+      // piece's step-away (this harness pushes no
+      // route: the cover-wait's fallback).
+      await tester.pump(const Duration(seconds: 6));
     },
   );
 
@@ -492,8 +633,11 @@ void main() {
       expect(calls.opens, isEmpty);
       await tester.pump(const Duration(milliseconds: 300));
       expect(calls.opens, ['a1p1']);
-      // Run out the landed piece's step-away.
-      await tester.pump(const Duration(milliseconds: 400));
+      // Run out the landed piece's step-away:
+      // this harness pushes no route, so the
+      // piece steps away on the cover-wait's
+      // fallback (verdict 8187709150).
+      await tester.pump(const Duration(seconds: 6));
     },
   );
 
@@ -507,8 +651,11 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(calls.continues, hasLength(1));
-    // Run out the landed piece's step-away.
-    await tester.pump(const Duration(milliseconds: 400));
+    // Run out the landed piece's step-away:
+    // this harness pushes no route, so the
+    // piece steps away on the cover-wait's
+    // fallback (verdict 8187709150).
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('Play flies too: the rotation opens after the landing pause', (
@@ -521,34 +668,67 @@ void main() {
     expect(calls.opens, isEmpty);
     await tester.pump(const Duration(milliseconds: 700));
     expect(calls.opens, ['a1p1']);
-    // Run out the landed piece's step-away.
-    await tester.pump(const Duration(milliseconds: 400));
+    // Run out the landed piece's step-away:
+    // this harness pushes no route, so the
+    // piece steps away on the cover-wait's
+    // fallback (verdict 8187709150).
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('the Menu disc and the Archive line wait out the flight '
       '(verdict 8182449134)', (tester) async {
-    final calls = await _pump(tester, card: _card);
+    // The stub pushes the game route the moment
+    // it opens, the way the real shell does once
+    // its loads land: the piece's step-away then
+    // runs on the real cover, not the fallback.
+    final calls = await _pump(
+      tester,
+      card: _card,
+      continuePushDelay: Duration.zero,
+    );
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     // Mid-flight, neither the Menu nor the
-    // Archive line acts.
+    // Archive line acts: the Menu's handler
+    // turns the tap away while the flight
+    // stands, and the Archive line is unwired
+    // for as long as the flight stands (the
+    // classification's wording, corrected by
+    // verdict 8187709150, says exactly this).
     await tester.tap(find.byKey(const ValueKey('menu-hamburger-disc')));
     await tester.tap(find.textContaining('Collection Archive'));
     await tester.pump();
     expect(calls.menus, isEmpty);
     expect(calls.walls, isEmpty);
-    // The flight lands, the game opens, the
-    // piece steps away — then the line acts
-    // again. (The step-away's timer is set
-    // when the completion frame runs, so the
-    // clock runs past it and a frame builds
-    // before the line is tapped.)
-    await tester.pump(const Duration(milliseconds: 1400));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump();
+    // The flight lands, the game opens and
+    // covers Home, the piece steps away — then
+    // the line acts again. Pumped in small
+    // steps: the transition and the cover-wait
+    // both run on frames. (The wait holds while
+    // EITHER flight face stands — before the
+    // turn only the wood face exists.)
+    bool flightStands() =>
+        find
+            .byKey(const ValueKey('fox-flight-wood'), skipOffstage: false)
+            .evaluate()
+            .isNotEmpty ||
+        find
+            .byKey(const ValueKey('fox-flight-face'), skipOffstage: false)
+            .evaluate()
+            .isNotEmpty;
+    for (var i = 0; i < 60 && flightStands(); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(calls.continues, hasLength(1));
-    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
+      findsNothing,
+    );
+    // Back from the game, the Archive line acts.
+    calls.popPushedRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.textContaining('Collection Archive'));
     await tester.pump();
     expect(calls.walls, hasLength(1));
