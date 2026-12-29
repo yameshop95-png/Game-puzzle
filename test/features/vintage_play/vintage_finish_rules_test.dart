@@ -26,9 +26,26 @@
 // VFR-03, row 4.24, `spacing_min_dp` 12 in
 // harness/thresholds.yaml: "Back to themes" and "Play
 // again" are 12 apart, drawn and to the touch.
+//
+// VFR-04, the same 12 between the two rows: what is
+// drawn of the plank ("Next painting") and of the row of
+// ivory keys is 12 apart or more at every text size, and
+// their touch areas do not meet (2 apart). Without the
+// 2 the user chose in chat on 29 Dec 2026, large text
+// left 10 drawn and the touch areas abutting.
+//
+// VFR-01b to VFR-01f and VFR-02b were written by an
+// independent reader of the change, and read again here
+// before they were added. VFR-01g and VFR-04, like the
+// rest, by the session that wrote the change.
+//
+// The game's own fonts are loaded, so that what is drawn
+// is measured as on a phone.
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
@@ -117,6 +134,49 @@ Future<void> _pumpLive(
   await tester.pump();
 }
 
+/// The story's own scroll.
+ScrollPosition _story(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('vintage-story-scroll')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
+
+/// The screen with both motion settings live, as
+/// [_pumpLive] builds it; [screenReader] is on from the
+/// start when asked.
+Future<(ValueNotifier<bool>, ValueNotifier<bool>)> _up(
+  WidgetTester tester,
+  Device device, {
+  bool screenReader = false,
+}) async {
+  final reader = ValueNotifier<bool>(screenReader);
+  final motion = ValueNotifier<bool>(false);
+  addTearDown(reader.dispose);
+  addTearDown(motion.dispose);
+  await _pumpLive(
+    tester,
+    device: device,
+    screenReader: reader,
+    reduceMotion: motion,
+  );
+  return (reader, motion);
+}
+
+Future<void> _loadFamily(String family, List<String> files) async {
+  final loader = FontLoader(family);
+  for (final file in files) {
+    loader.addFont(
+      File(file).readAsBytes().then((bytes) => ByteData.view(bytes.buffer)),
+    );
+  }
+  await loader.load();
+}
+
 /// The finish at its last state: the board and tray have
 /// gone, the badge's run is over, the story is in full,
 /// and with a screen reader the time and the three
@@ -143,7 +203,18 @@ void _expectFinished(WidgetTester tester, {required bool screenReader}) {
 }
 
 void main() {
-  setUpAll(loadTestPicture);
+  setUpAll(() async {
+    await loadTestPicture();
+    await _loadFamily('Fraunces', <String>[
+      'assets/fonts/Fraunces-400.ttf',
+      'assets/fonts/Fraunces-600.ttf',
+      'assets/fonts/Fraunces-900.ttf',
+    ]);
+    await _loadFamily('Atkinson Hyperlegible', <String>[
+      'assets/fonts/AtkinsonHyperlegible-Regular.ttf',
+      'assets/fonts/AtkinsonHyperlegible-Bold.ttf',
+    ]);
+  });
 
   group('VFR-01 row 4.22 (UI-3 §2.3): with a screen reader the finish '
       'shows its last state at once', () {
@@ -239,6 +310,101 @@ void main() {
         _expectFinished(tester, screenReader: false);
         expect(tester.takeException(), isNull);
       });
+
+      testWidgets('VFR-01b ${device.name}: with a screen reader the last '
+          'piece is home in the first frame', (tester) async {
+        await _up(tester, device, screenReader: true);
+        await placeFirstHome(tester);
+        expect(boardOf(tester).isComplete, isTrue);
+        expect(motionOf(tester).gliding, isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('VFR-01c ${device.name}: turned on while the count runs, '
+          'the count is done at once', (tester) async {
+        final (reader, _) = await _up(tester, device);
+        await placeFirstHome(tester);
+        for (var i = 0; i < 300 && badge(tester).shown <= 8; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(badge(tester).shown, inExclusiveRange(8, 9));
+        reader.value = true;
+        await tester.pump();
+        expect(badge(tester).shown, 9);
+        expect(tester.takeException(), isNull);
+      });
+
+      for (final which in <String>['screen reader', 'reduce motion']) {
+        testWidgets('VFR-01d ${device.name}: $which turned on while the time '
+            'and the buttons come in: all of them in view', (tester) async {
+          final (reader, motion) = await _up(tester, device);
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          _story(tester).jumpTo(_story(tester).maxScrollExtent);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          (which == 'screen reader' ? reader : motion).value = true;
+          await tester.pump();
+          await tester.pump();
+          final view = tester.getRect(
+            find.byKey(const ValueKey('vintage-story-scroll')),
+          );
+          final time = tester.getRect(_timeLine().first);
+          expect(time.bottom, lessThanOrEqualTo(view.bottom + _eps));
+          for (final label in _buttons) {
+            expect(_fade(tester, label), 1, reason: label);
+          }
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets('VFR-01g ${device.name}: $which turned on while the last '
+            'piece is still in the air: it is home at once, with no '
+            'error', (tester) async {
+          final (reader, motion) = await _up(tester, device);
+          await placeFirstHome(tester);
+          expect(boardOf(tester).isComplete, isTrue);
+          expect(
+            motionOf(tester).gliding,
+            isNotEmpty,
+            reason: 'the last piece is still on its way',
+          );
+          final screenReader = which == 'screen reader';
+          (screenReader ? reader : motion).value = true;
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          expect(motionOf(tester).gliding, isEmpty);
+          _expectFinished(tester, screenReader: screenReader);
+          await frames(tester, 1000);
+          expect(motionOf(tester).gliding, isEmpty);
+          _expectFinished(tester, screenReader: screenReader);
+          expect(tester.takeException(), isNull);
+        });
+      }
+
+      testWidgets('VFR-01e ${device.name}: reduce motion turned on once the '
+          'story is up: nothing moves any more', (tester) async {
+        final (_, motion) = await _up(tester, device);
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        expect(tester.hasRunningAnimations, isTrue, reason: 'the chevron nods');
+        motion.value = true;
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.hasRunningAnimations, isFalse);
+      });
+
+      testWidgets('VFR-01f ${device.name}: screen reader turned on while the '
+          'finish runs: the buttons can be pressed', (tester) async {
+        final (reader, _) = await _up(tester, device);
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        reader.value = true;
+        await tester.pump();
+        await frames(tester, 1000);
+        await tester.tap(find.text('Play again'));
+        await tester.pump();
+        expect(boardOf(tester).isComplete, isFalse);
+      });
     }
   });
 
@@ -313,6 +479,33 @@ void main() {
         });
       }
     }
+
+    // Where the panel stops short of the safe area's
+    // edge, the buttons cannot come down to it: they keep
+    // to the panel, 16 from the edge or more (section 19
+    // of docs/proposals/VINTAGE-PLAY.md lists these).
+    for (final device in const <Device>[
+      Device('821x440', Size(821, 440)),
+      Device('640x360', Size(640, 360)),
+      Device('960x600', Size(960, 600)),
+      Device('841x673', Size(841, 673)),
+    ]) {
+      testWidgets('VFR-02b ${device.name}: the panel stops short of the safe '
+          'edge, the lowest button is 16 from it or more', (tester) async {
+        await pumpVintage(tester, device: device, save: almostSolved(3));
+        await placeFirstHome(tester);
+        await settleFinish(tester);
+        await skipToButtons(tester);
+        final lowest = _buttons
+            .map((l) => _touch(tester, l).bottom)
+            .reduce(max);
+        expect(
+          device.size.height - device.bottom - lowest,
+          greaterThanOrEqualTo(16 - _eps),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('VFR-03 row 4.24 (spacing_min_dp 12): "Back to themes" and '
@@ -344,6 +537,60 @@ void main() {
         );
         expect(back.center.dy, closeTo(again.center.dy, _eps), reason: 'row');
       });
+    }
+  });
+
+  group('VFR-04 (spacing_min_dp 12): the plank and the row of ivory keys '
+      'are 12 apart as drawn, and their touch areas do not meet', () {
+    for (final device in <Device>[
+      const Device('320x568', Size(320, 568)),
+      const Device('360x640', Size(360, 640)),
+      a23Portrait,
+      const Device('384x856 nav 48', Size(384, 856), top: 24, bottom: 48),
+      barsPortrait,
+      const Device('440x821', Size(440, 821)),
+      const Device('800x1280 bars', Size(800, 1280), top: 24, bottom: 48),
+      const Device('568x320', Size(568, 320)),
+      const Device('640x360', Size(640, 360)),
+      a23Landscape,
+      const Device('821x440', Size(821, 440)),
+      barsLandscape,
+      const Device('1280x800 bars', Size(1280, 800), top: 24, bottom: 48),
+    ]) {
+      for (final textScale in <double>[1, 1.35, 2]) {
+        testWidgets('VFR-04 ${device.name} at text size $textScale: 12 or '
+            'more as drawn, 2 to the touch', (tester) async {
+          await pumpVintage(
+            tester,
+            device: device,
+            save: almostSolved(3),
+            textScale: textScale,
+          );
+          await placeFirstHome(tester);
+          await settleFinish(tester);
+          await skipToButtons(tester);
+          final plank = _drawn(tester, 'Next painting');
+          final keysTop = min(
+            _drawn(tester, 'Back to themes').top,
+            _drawn(tester, 'Play again').top,
+          );
+          expect(
+            keysTop - plank.bottom,
+            greaterThanOrEqualTo(12 - 0.05),
+            reason: 'drawn',
+          );
+          final touchKeysTop = min(
+            _touch(tester, 'Back to themes').top,
+            _touch(tester, 'Play again').top,
+          );
+          expect(
+            touchKeysTop - _touch(tester, 'Next painting').bottom,
+            closeTo(2, 0.05),
+            reason: 'touch',
+          );
+          expect(tester.takeException(), isNull);
+        });
+      }
     }
   });
 }

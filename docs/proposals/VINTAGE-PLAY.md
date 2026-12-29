@@ -6,7 +6,7 @@ chỗ lệch để Paul quyết. File này là danh sách đó. Các commit củ
 PLAY-1 và MENU-1 do phòng build thêm ở commit `fbabf61` (D-07); phòng build sửa chúng và thêm các đoạn riêng cho màn vintage trong
 PLAY-1 ở các commit sau (`fc489c34`, `5a2d1fdc`, `ed0bf246`, `83ae8f45`, `0757e7e4`, `c57fae41`, `e0a18d4d`, `4c833264`, `d86548f8`, `141a5a59`, `d943353`, `112768a`, `7719f19`, `c8eae75`, `03ab232`, `0adaa69`, `c8b4b49`, `158a11b`), còn chờ soát và chờ §0 của Paul.
 
-**Trạng thái sau khi gộp.** PR #205 đã gộp vào `main` ở `1fdbc2e`, theo §0 của Paul ở head `7ac1446` (issue #2, `8110500152`, 22 mục). Các chỗ ghi "bản nháp", "chưa phải §0", "chờ §0" hay "chờ Paul" dưới đây là trạng thái lúc viết, trừ các câu có mốc "sau khi gộp #205", "sau khi gộp #214" hay "sau lời duyệt `8171071368`". PR #214 (nút menu màn dọc ở góc trên phải, mục 18) đã gộp ở `1116dc6`; chủ kho duyệt dòng 1.1b ở comment `8167531552` trên PR đó. Chủ kho duyệt dòng 1.8b (dòng B8 ở mục 3) ở comment `8171071368` trên PR #212, dẫn số đo trên A23 ở issue #2 `8170184570`. Dòng 4.22 tới 4.24 (mục 17.9 điểm 5): lời duyệt `8171071368` cho sửa mã; sửa ở PR riêng. Số dòng là của bảng A ở mô tả PR #205.
+**Trạng thái sau khi gộp.** PR #205 đã gộp vào `main` ở `1fdbc2e`, theo §0 của Paul ở head `7ac1446` (issue #2, `8110500152`, 22 mục). Các chỗ ghi "bản nháp", "chưa phải §0", "chờ §0" hay "chờ Paul" dưới đây là trạng thái lúc viết, trừ các câu có mốc "sau khi gộp #205", "sau khi gộp #214" hay "sau lời duyệt `8171071368`". PR #214 (nút menu màn dọc ở góc trên phải, mục 18) đã gộp ở `1116dc6`; chủ kho duyệt dòng 1.1b ở comment `8167531552` trên PR đó. Chủ kho duyệt dòng 1.8b (dòng B8 ở mục 3) ở comment `8171071368` trên PR #212, dẫn số đo trên A23 ở issue #2 `8170184570`. Dòng 4.22 tới 4.24 (mục 17.9 điểm 5): lời duyệt `8171071368` cho sửa mã; sửa ở PR riêng (mục 19). Số dòng là của bảng A ở mô tả PR #205.
 
 Code nằm sau một công tắc, **mặc định tắt**. Không bật thì app, các test đã khoá và bản build CI
 chạy y như trước.
@@ -1724,7 +1724,7 @@ một file test mới của đợt 13 (`vintage_tablet_side_test.dart`); các fi
    và 4.24 (khoảng cách 8) của bảng A ở mô tả PR #205. Trả lời trong chat ngày 29/12/2026 lúc đầu là nhận cả ba. *Sau lời
    duyệt `8171071368`:* comment đó, của chủ kho trên PR #212, ghi "dòng 4.22, 4.23, 4.24 cho sửa code theo mô tả trong PR
    này"; mô tả PR #212 không nêu ba dòng này. Cùng ngày, trong chat, chọn sửa cả ba trong mã, nên cả ba sửa cho đúng ba luật
-   trên, ở PR riêng.
+   trên, ở PR riêng (mục 19).
 6. Tranh co lại rồi mới nở ra ở cảnh mở tranh (17.3 điểm 11).
 7. Tên bị ngắt giữa chữ còn lại ở máy nhỏ và chữ to (17.8): lúc đợt 13 có hai cách để chọn, chữ của tên chạy hết bề rộng
    dưới huy hiệu, hoặc cho một chữ quá dài nhỏ hơn 18. *Đợt 15 dựng cách thứ hai (mục 17.11 dòng 03); đợt 16 người dùng giữ
@@ -2770,28 +2770,53 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
 
 ## 19. Màn hoàn thành theo UI-3 §2.3, INSET-1 §2.2(b) và `spacing_min_dp` (dòng 4.22 tới 4.24)
 
-- **Nguồn:** comment `8171071368` của chủ kho trên PR #212: "dòng 4.22, 4.23, 4.24 cho sửa code". Số dòng là của bảng A ở
-  mô tả PR #205. Ba chỗ lệch này kê ở mục 17.9 điểm 5.
+- **Nguồn:** comment `8171071368` của chủ kho trên PR #212: "dòng 4.22, 4.23, 4.24 cho sửa code theo mô tả trong PR này". Mô tả
+  PR #212 không nêu ba dòng này; cùng ngày, trong chat, chọn sửa cả ba trong mã. Số dòng là của bảng A ở mô tả PR #205. Ba chỗ
+  lệch này kê ở mục 17.9 điểm 5.
 - **Dòng 4.22, UI-3 §2.3:** khi `MediaQuery.disableAnimations` hoặc `MediaQuery.accessibleNavigation` bật thì không chạy
   controller, vẽ ngay trạng thái cuối từ khung đầu. Trước đây màn vintage chỉ bỏ cảnh mở khi bật giảm chuyển động; bật máy
-  đọc màn hình thì cảnh mở vẫn chạy, chỉ thời gian và ba nút hiện ngay. Nay `vintage_play_screen.dart` bỏ cảnh mở và đếm
-  xong ngay khi một trong hai bật. Bật một trong hai lúc cảnh mở đang chạy thì nhảy ngay tới trạng thái cuối; tắt trên màn
-  đã xong thì không chạy lại gì. Phần còn lại của ván (khay trượt, mảnh bay) vẫn theo giảm chuyển động như trước.
+  đọc màn hình thì cảnh mở vẫn chạy, chỉ thời gian và ba nút hiện ngay. Nay `vintage_play_screen.dart` bỏ cảnh mở, đếm xong
+  ngay và đặt mảnh cuối vào ô ngay khi một trong hai bật. Bật một trong hai lúc cảnh mở đang chạy thì nhảy ngay tới trạng thái
+  cuối, cả khi mảnh cuối còn đang bay về ô. Bật lúc thời gian và ba nút đang hiện dần thì truyện xuống tới cuối mới, "Time
+  played" và ba nút nằm trọn trong khung. Tắt trên màn đã xong thì không chạy lại gì. Phần còn lại của ván (khay trượt, mảnh
+  bay) vẫn theo giảm chuyển động như trước, trừ mảnh cuối: có máy đọc màn hình thì mảnh cuối về ô ngay.
 - **Dòng 4.23, INSET-1 §2.2(b):** đáy nút thấp nhất (vùng chạm 48) cách mép vùng an toàn (màn hình trừ `MediaQuery.padding`)
   đúng 24 khi cầm dọc, 16 khi cầm ngang, sai lệch 0,5. Trước đây là 14,5 tới 15 khi không có thanh hệ thống và 4,5 khi có
   thanh đáy. `vintage_story_panel.dart` nay nhận `footBottom`, khoảng dưới hàng nút trong khung truyện, do màn tính theo mép vùng
-  an toàn. Khung truyện, tranh và chỗ của chúng không đổi.
+  an toàn. Khung truyện, tranh và chỗ của chúng không đổi. Ngoại lệ, chưa sửa, bố cục giữ nguyên: ở vài cửa sổ ngang khung
+  truyện dừng trên mép vùng an toàn, nên nút thấp nhất cách mép xa hơn 16, và gần đáy khung hơn trước 3. Số sau khi sửa (trước
+  khi sửa trong ngoặc): 821 × 440 không thanh 42,5 (45,5); 640 × 360 không thanh 22,5 (25,5); 457 × 412 có thanh trạng thái 24
+  và thanh đáy 16 là 27,5 (30,5); 841 × 673 có thanh trạng thái 24 và thanh đáy 16 là 128 (131), có thanh đáy 48 là 112 (115);
+  960 × 600 không thanh 53 (56). Đây là chỗ lệch so với INSET-1 §2.2(b), để Paul thấy khi ký.
 - **Dòng 4.24, `spacing_min_dp` 12:** "Back to themes" và "Play again" nay cách nhau 12 (trước là 8), cả phần vẽ và vùng chạm.
-- **Test:** thêm `vintage_finish_rules_test.dart`, 59 ca: VFR-01 (dòng 4.22: máy đọc màn hình bật từ đầu, bật giữa cảnh mở,
-  tắt trên màn đã xong; giảm chuyển động bật giữa cảnh mở; 412 × 915 và 915 × 412 có thanh hệ thống), VFR-02 (dòng 4.23:
-  15 cửa sổ dọc và ngang, có và không có thanh hệ thống, thanh ở đáy, cạnh trái và cạnh phải, chữ máy 1, 1,35 và 2, ở cuối
-  cuộn của hàng nút), VFR-03 (dòng 4.24: sáu cửa sổ). Trên `main` `1116dc6` cả 59 ca hỏng; sau khi sửa cả 59 đạt. Không test
-  cũ nào ghim số 8 hay lề đáy cũ: 1385 ca vintage cũ vẫn đạt. Khoá test thêm một tệp. Test do chính phiên viết code viết và
-  khoá, không độc lập; cần code owner duyệt.
-- **Đo bằng test widget, trước và sau khi sửa** (13 cửa sổ dọc và ngang, chữ máy 1, 1,35 và 2): tranh ghép xong
-  không đổi cỡ ở cửa sổ nào; vùng chữ của truyện ngắn đi 1 tới 19,5; sau Skip cả ba nút vẫn nằm trọn trong khung truyện và
-  hàng nút không phải cuộn ở mọi cỡ đã đo.
-- **Cặp nút khác, chưa sửa, để Paul biết:** từ đáy tấm gỗ "Next painting" tới đỉnh hàng nút ngà, phần vẽ cách 13 ở hầu hết
-  các cửa sổ, 12,2 tới 12,3 ở 440 × 821 khi chữ máy 1,35 và 2, và 10 ở 800 × 1280 khi chữ máy 1,35 và 2 (dưới 12). Vùng chạm
-  48 của tấm gỗ và của hàng nút ngà nằm sát nhau, cách 0, ở mọi cửa sổ đã đo. Trước và sau khi sửa như nhau.
+- **Tấm gỗ "Next painting" và hàng nút ngà:** cùng luật 12. Trước khi sửa, phần vẽ của hai hàng cách 13 ở chữ máy 1 và 10 ở
+  hầu hết cửa sổ khi chữ máy 1,35 và 2; vùng chạm 48 của hai hàng sát nhau, cách 0, ở mọi cửa sổ đã đo. Người dùng chọn thêm
+  2 giữa hai hàng (chat, 29/12/2026); vùng chữ của truyện nhường 2, tranh, khung truyện, lề 24 và 16 và khoảng 12 giữa hai nút
+  ngà không đổi. Sau khi sửa, phần vẽ cách 15 ở chữ máy 1; ở chữ máy 1,35 và 2 cách 12 ở hầu hết cửa sổ, gồm A23, 412 × 915,
+  440 × 821, 360 × 640 và tablet, dọc và ngang, 12,2 ở bề rộng 320, 14 ở 640 × 360, 15 ở 568 × 320 và ở 457 × 412 có thanh
+  trạng thái 24 và thanh đáy 48. Vùng chạm 48 của hai hàng nay cách 2 ở mọi cửa sổ đã đo: dưới 12 nếu tính theo vùng chạm, để
+  Paul thấy khi ký.
+- **Test:** `vintage_finish_rules_test.dart`, 118 ca, nạp phông của game (Fraunces, Atkinson Hyperlegible). VFR-01 (dòng
+  4.22: máy đọc màn hình bật từ đầu, bật giữa cảnh mở, tắt trên màn đã xong; giảm chuyển động bật giữa cảnh mở; 412 × 915 và
+  915 × 412 có thanh hệ thống). VFR-01b tới VFR-01f: có máy đọc màn hình thì mảnh cuối về ô ngay; bật lúc đang đếm thì đếm
+  xong ngay; bật máy đọc hoặc giảm chuyển động lúc thời gian và ba nút đang hiện thì cả bốn trong khung; giảm chuyển động bật
+  khi truyện đã lên thì không gì chạy nữa; bật máy đọc giữa cảnh mở thì ba nút vẫn bấm được. VFR-01g: bật máy đọc hoặc giảm
+  chuyển động lúc mảnh cuối còn bay thì mảnh về ô ngay, không lỗi. VFR-02 (dòng 4.23: 15 cửa sổ dọc và ngang, có và không có
+  thanh hệ thống, thanh ở đáy, cạnh trái và cạnh phải, chữ máy 1, 1,35 và 2, ở cuối cuộn của hàng nút). VFR-02b: bốn cửa sổ
+  ngang có khung truyện dừng trên mép vùng an toàn, nút thấp nhất cách mép từ 16 trở lên. VFR-03 (dòng 4.24: sáu cửa sổ).
+  VFR-04 (tấm gỗ và hàng ngà: 13 cửa sổ dọc và ngang, chữ máy 1, 1,35 và 2; phần vẽ cách từ 12 trở lên, vùng chạm cách 2).
+  Người viết: VFR-01b tới VFR-01f và VFR-02b (16 ca) do một người đọc độc lập viết, phiên viết code đọc lại từng ca trước khi
+  thêm; 102 ca còn lại do chính phiên viết code viết và khoá, không độc lập. Cần code owner duyệt. Trên `main` `aa1ef43` 114
+  ca hỏng (bốn ca VFR-02b đạt, vì chỉ kiểm cận dưới 16); trên `7f35622`, commit trước của nhánh này, 49 ca hỏng; sau khi sửa
+  cả 118 đạt. Không test cũ nào ghim số 8, lề đáy cũ hay khoảng giữa hai hàng: 1326 ca vintage cũ vẫn đạt. Khoá test thêm
+  một tệp.
+- **Đo bằng test widget, với phông của game, trước và sau khi sửa** (28 cửa sổ dọc, ngang và tablet, có và không có thanh hệ
+  thống; tranh vuông, ngang và dọc; chữ máy 1, 1,35, 2 và 2 đậm): tranh ghép xong và khung truyện không đổi cỡ ở cửa sổ
+  nào. Vùng chữ của truyện ngắn đi 3 tới 21,5; dài thêm 1 ở 640 × 360, 821 × 440, 841 × 673 có thanh đáy 48 và 960 × 600
+  không thanh, nơi khung truyện dừng trên mép vùng an toàn, và ở 960 × 600 có thanh đáy 48, nơi nút trước cách mép 19, nay
+  16. Sau Skip cả ba nút và "Time played" nằm trọn trong khung truyện, hàng nút không phải cuộn, ba nút bấm được, không lỗi,
+  ở mọi cỡ đã đo. Ở 1280 × 800 có thanh, chữ máy 1, số truyện phải cuộn sau Skip tăng từ 73 lên 86 trên 125 (đếm trên màn,
+  mỗi tranh theo cỡ ảnh của nó); không thanh 86 cả trước và sau khi sửa (mục 17.2 ghi 90); 1024 × 768 có thanh vẫn cả 125;
+  1366 × 1024 có thanh vẫn không truyện nào. Dù cuộn, "Time played" và ba nút vẫn trong khung ở cả 125 truyện. Số 73 và 90
+  ở mục 17.2, 17.17, 17.23 và ở ghi chú đầu `vintage_tablet_side_test.dart` là trước khi sửa.
 - **Chưa kiểm:** chưa chạy trên máy thật, chưa thử TalkBack trên máy thật. Màn này không có bản web.

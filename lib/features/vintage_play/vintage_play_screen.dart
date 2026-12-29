@@ -1519,7 +1519,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     widget.onPlayingChanged?.call(false);
     _finaleCountDone = false;
     if (_finishAtOnce) {
-      _end.value = 1;
+      _finishNow();
     } else {
       _end.forward(from: 0);
     }
@@ -1528,6 +1528,8 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// The finish at its last state now: the screen's
   /// clock at its end and the count at its number.
   void _finishNow() {
+    // The last piece is home at once too.
+    _motion.landAll();
     if (_end.isAnimating || _end.value < 1) {
       _end.stop();
       _end.value = 1;

@@ -117,6 +117,15 @@ class VintageStoryPanel extends StatefulWidget {
   /// 4.24 of table A in PR #205's description; it was 8).
   static const double keyGap = 12;
 
+  /// Between the plank and the row of ivory keys, on top
+  /// of the room each leaves inside its 48 of touch: with
+  /// it, what is drawn of the two rows is 12 apart at
+  /// least (`spacing_min_dp`) at every text size; without
+  /// it, 10 once the device's text is large. The story
+  /// gives up the 2 (the user's choice in chat, 29 Dec
+  /// 2026; chat words, not §0).
+  static const double rowGap = 2;
+
   /// The story itself follows the device's text size
   /// all the way, and so does the painting's name in
   /// the head (review of 5262fa3, PR205C-03; issue #2
@@ -295,7 +304,12 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
       _readyTimer?.cancel();
       _nod.stop();
       _nod.value = 0;
-      if (_reveal.isAnimating) _reveal.value = 1;
+      if (_reveal.isAnimating) {
+        _reveal.value = 1;
+        // The time and the buttons are whole only after
+        // this frame: down to the new end then.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _stickToEnd());
+      }
       _ready = true;
     }
   }
@@ -887,6 +901,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
                     0.22,
                     0.80,
                   ),
+                  const SizedBox(height: VintageStoryPanel.rowGap),
                   rise(
                     // Always side by side, as drawn. In a
                     // narrow panel each key takes a share of
