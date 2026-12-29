@@ -34,6 +34,7 @@ class SoundScreen extends StatelessWidget {
     this.onSoundEnabledChanged,
     this.onSnapFeedbackChanged,
     this.hasVibrator = true,
+    this.snapJigsawOnly = true,
     this.onBack,
   });
 
@@ -48,6 +49,12 @@ class SoundScreen extends StatelessWidget {
   /// the Haptic segment and shows the no-motor
   /// note.
   final bool hasVibrator;
+
+  /// Whether the choice is the Jigsaw's alone, which the
+  /// line under its name says. False only in a build with
+  /// the Words screen that plays like the Jigsaw, where a
+  /// word in its place answers with it too.
+  final bool snapJigsawOnly;
 
   final VoidCallback? onBack;
 
@@ -91,12 +98,13 @@ class SoundScreen extends StatelessWidget {
                   'Piece Snap Feedback',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Text(
-                  'Jigsaw mode only',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: tokens.onSurfaceVariant,
+                if (snapJigsawOnly)
+                  Text(
+                    'Jigsaw mode only',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: tokens.onSurfaceVariant,
+                    ),
                   ),
-                ),
                 const SizedBox(height: 8),
                 _segmented(context, tokens),
                 const SizedBox(height: 8),
