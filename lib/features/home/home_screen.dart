@@ -1771,9 +1771,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       (1.0, 0.0),
     ];
     for (var i = 1; i < marks.length; i++) {
-      if (u <= marks[i].$1) {
+      final (u1, v1) = marks[i];
+      if (u <= u1) {
         final (u0, v0) = marks[i - 1];
-        final (u1, v1) = marks[i];
         return v0 + (v1 - v0) * (u - u0) / (u1 - u0);
       }
     }
