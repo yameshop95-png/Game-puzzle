@@ -2826,7 +2826,8 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
 - **Nguồn:** lời trong chat ngày 29/12/2026: tên tranh khi cầm dọc đứng sát nút menu, cần hạ xuống (nhắc lại lời ngày
   23/12, mục 17); lời chat, chưa phải §0. Comment issue #2 `8177558967` ghi việc này với hai điều: bàn không nhỏ đi, màn ngang
   giữ nguyên. Dòng "9 pieces · finished" ở đầu khung truyện: Paul thấy trên máy thật (`8178117360`), và trong chat cùng ngày
-  chọn viết hoa "9 PIECES · FINISHED"; lời chat, chưa phải §0.
+  chọn viết hoa "9 PIECES · FINISHED"; lời chat, chưa phải §0. Dòng dưới tên khi cầm ngang viết hoa "36 PIECES" theo cùng
+  lần trả lời trong chat (điểm 6 dưới đây).
 - **Mã, tên tranh:** `vintage_layout.dart`, bố cục dọc. Bàn vẫn tính đúng như trước, kể cả phần bàn nhường cho tên dài và
   phần tranh dọc cao thêm; sau đó tên chỉ lấy phần còn thừa quanh khung giấy, ngoài hai khe tối thiểu, và khung giấy đứng
   giữa phần còn lại. Thứ tự thử: (1) hạ hẳn xuống dưới nút: vùng tên bắt đầu cách mép trên vùng an toàn 52, chữ cách phần
@@ -2854,9 +2855,13 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   chữ máy 1,35 và 2. Ở những chỗ đó dòng nay nhỏ đi vừa đủ để nằm trọn một hàng (cỡ tính theo phần mười), không còn dấu ba
   chấm; chỗ đã vừa giữ 13. Cỡ nhỏ nhất đo được, tính cả chữ máy: 12,1 ở 568 × 320 khi chữ máy 1 (36 mảnh), 12,0 khi chữ máy
   1,35 và 2 (36 mảnh); ở 640 × 360 khi chữ máy 1,35 và 2 nhỏ nhất 15,4. Ở các cửa sổ khác đã đo (sáu cửa sổ dọc, gồm 600 × 960 và
-  800 × 1280; A23 cầm ngang, 732 × 412 có thanh, 821 × 440, 960 × 600, 841 × 673, 1280 × 800) dòng giữ 13. Dòng "9 pieces" ở cột tên khi
-  cầm ngang vẫn viết thường. Ở 568 × 320 khi chữ máy 1,35 và 2, cột tên chỉ rộng 68 nên dòng này xuống hàng sau con số và chỉ
-  còn hiện số; việc này đã có trước PR này và chưa sửa ở đây.
+  800 × 1280; A23 cầm ngang, 732 × 412 có thanh, 821 × 440, 960 × 600, 841 × 673, 1280 × 800) dòng giữ 13.
+- **Mã, dòng dưới tên khi cầm ngang:** `vintage_play_screen.dart`. Dòng đếm mảnh dưới chủ đề viết hoa, "36 PIECES", như dòng
+  đầu khung truyện; máy đọc màn hình vẫn được đưa chữ "36 pieces" để đọc thành chữ. Cỡ 13, độ đậm thường, như trước. Ở 568 ×
+  320 khi chữ máy 1,35 và 2, cột tên chỉ rộng 68: trước PR này, chữ thường không vừa, dòng xuống hàng sau con số và chỉ còn
+  hiện số. Nay ở đó dòng nhỏ đi vừa đủ để trọn một hàng (cách tìm cỡ dùng chung với dòng đầu khung truyện,
+  `VintageTextMeasure.sizeOnOneLine`); nhỏ nhất 13,5 tính cả chữ máy (36 mảnh; chữ thường thì 15,1). Ở sáu cửa sổ ngang khác
+  đã đo dòng giữ 13. Màn dọc không đổi: dòng "ANIMALS · 36 PIECES" vốn đã viết hoa.
 - **Test:** thêm `vintage_name_key_test.dart`, 98 ca. VNK-01: A23, 125 tranh: bàn đúng cỡ như `main`, mỗi tên dưới nút
   (cách mỗi bên 12) hoặc cách nút 12, trừ đúng hai tên Hokusai; tên đủ, không dưới 17; đếm 83 / 40 / 2. VNK-02: mười cửa sổ dọc
   khác, bảy tranh: bàn như `main`, chỗ của tên như đã đo. VNK-03: ba cửa sổ ngang, bảy tranh: tên và bàn như `main`. VKC-01:
@@ -2865,7 +2870,11 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   giữ 13 nơi vừa, nơi không vừa thì không nhỏ hơn mức cần (lớn thêm 0,1 là không vừa), máy đọc đọc chữ như trước. Năm bản
   hỏng của phần tên đều làm đỏ: không bao giờ hạ dưới nút, đứng cạnh nút cách 44, bàn nhường 20 cho tên, bỏ chữ hoa, bỏ chữ
   cho máy đọc. Ba bản hỏng của phần thu nhỏ đều làm đỏ: không bao giờ nhỏ đi (30 ca), luôn 12 (84 ca), nhỏ hơn mức cần 0,2
-  (30 ca). Sửa test cũ ghim chỗ tên cũ: VLS-01 (390 × 844), VRB-01 (bốn cửa sổ dọc ghim số, và tên không còn cùng chỗ
+  (30 ca). Thêm `vintage_side_count_test.dart` (VSC-01, 126 ca): bảy cửa sổ ngang (568 × 320, 640 × 360, A23, 732 × 412 có
+  thanh, 821 × 440, 960 × 600, 1280 × 800 có thanh trạng thái), 9, 16 và 36 mảnh, chữ máy 1, 1,35 và 2, sáng và tối: dòng
+  dưới tên viết hoa, máy đọc đọc chữ thường, trọn một hàng, giữ 13 nơi vừa và không nhỏ hơn mức cần nơi không vừa. Bản cũ làm
+  đỏ cả 126 ca, bản luôn 13 làm đỏ 12 ca, bản bỏ chữ cho máy đọc làm đỏ cả 126 ca. Hai nhóm VLN-17 tìm "9 PIECES" khi cầm
+  ngang. Sửa test cũ ghim chỗ tên cũ: VLS-01 (390 × 844), VRB-01 (bốn cửa sổ dọc ghim số, và tên không còn cùng chỗ
   với bàn vuông khi cầm dọc), VMC-01 tới 03 (dưới nút cách mỗi bên 12; bước cuối là 4, không phải 12), VPN-01 và VPN-05 (dùng
   "The Rocky Mountains, Lander's Peak", hai dòng; "Views of Rome: The Pantheon" nay một dòng dưới nút). Sửa các ca tìm dòng đầu
   khung truyện theo chữ hoa: `vintage_finish_test.dart`, `vintage_bugfix_test.dart`, `vintage_long_name_test.dart`,
@@ -2876,8 +2885,10 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dờ
   hoặc 19 xuống 17, để giữ 12; sàn 17 của erratum PLAY-1 §2.20 (VINTAGE) giữ nguyên. (4) Dòng đầu khung truyện: bảng so ở
   ALBUM-UI.md ghi PR #205 "16 pieces · finished", chữ thường; nay viết hoa. (5) Ở 568 × 320 và ở 640 × 360 khi chữ máy lớn,
   dòng đó nhỏ hơn 13, nhỏ nhất 12,0 tính cả chữ máy, để không bị cắt; chưa có lời của Paul hay của người dùng về cách sửa này.
-  Erratum PLAY-1 §2.20 (VINTAGE) không có câu nào về chỗ của tên so với nút hay về cách viết dòng này, nên không câu luật nào
-  phải đổi. Cả năm điểm đều chưa phải §0.
+  (6) Khi cầm ngang, dòng dưới tên viết hoa "36 PIECES": trong chat cùng ngày, gợi ý này được đưa ra cùng câu hỏi có đẩy cả
+  vào PR #216 không, và câu trả lời là đẩy; lời chat, chưa phải §0. (7) Ở 568 × 320 khi chữ máy
+  1,35 và 2, dòng đó nhỏ hơn 13, nhỏ nhất 13,5 tính cả chữ máy. Erratum PLAY-1 §2.20 (VINTAGE) không có câu nào về chỗ của tên
+  so với nút hay về cách viết các dòng này, nên không câu luật nào phải đổi. Cả bảy điểm đều chưa phải §0.
 - **Chưa kiểm:** chưa chạy trên máy thật. Màn này không có bản web. Phòng build ghi ở `8178163958` rằng khi tắt cả ba tỉ lệ
   hoạt ảnh của máy, thả mảnh cuối qua adb ba lần không ăn; test widget kéo mảnh cuối và mảnh thường về ô với giảm chuyển động
   bật từ đầu hay bật giữa ván, ở 384 × 729 và 412 × 915, đều ăn, nên chưa thấy đường nào trong mã gây ra.
