@@ -166,8 +166,18 @@ Offset vintageDragCentre(Offset finger, {required double bodyBottom}) => Offset(
 /// Cells are half-open; the right and bottom edges
 /// belong to the last cell. The row and the column are
 /// clamped as indices, not as coordinates.
-CellPos? vintageDropCell(Offset centre, Rect board, int gridSize) {
-  if (gridSize <= 0 || board.width <= 0 || board.height <= 0) return null;
+///
+/// [gridSize] is the number of rows, and of columns too
+/// unless [columns] gives another (the Words board).
+CellPos? vintageDropCell(
+  Offset centre,
+  Rect board,
+  int gridSize, {
+  int? columns,
+}) {
+  final across = columns ?? gridSize;
+  if (gridSize <= 0 || across <= 0) return null;
+  if (board.width <= 0 || board.height <= 0) return null;
   if (!centre.dx.isFinite || !centre.dy.isFinite) return null;
   final reach = board.inflate(kVintageTargetInflate);
   if (centre.dx < reach.left ||
@@ -176,7 +186,7 @@ CellPos? vintageDropCell(Offset centre, Rect board, int gridSize) {
       centre.dy > reach.bottom) {
     return null;
   }
-  final cellWidth = board.width / gridSize;
+  final cellWidth = board.width / across;
   final cellHeight = board.height / gridSize;
   final row = math.min(
     math.max(((centre.dy - board.top) / cellHeight).floor(), 0),
@@ -184,7 +194,7 @@ CellPos? vintageDropCell(Offset centre, Rect board, int gridSize) {
   );
   final col = math.min(
     math.max(((centre.dx - board.left) / cellWidth).floor(), 0),
-    gridSize - 1,
+    across - 1,
   );
   return CellPos(row, col);
 }

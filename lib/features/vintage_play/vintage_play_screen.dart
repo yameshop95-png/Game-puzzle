@@ -75,7 +75,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart' show VelocityTracker, kDoubleTapTimeout;
+import 'package:flutter/gestures.dart' show VelocityTracker;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart' show FrictionSimulation, Tolerance;
 import 'package:flutter/scheduler.dart' show Ticker;
@@ -93,15 +93,17 @@ import '../jigsaw_play/piece_shape.dart';
 import 'vintage_badge.dart';
 import 'vintage_board_painter.dart';
 import 'vintage_buttons.dart';
+import 'vintage_chrome.dart';
 import 'vintage_geometry.dart';
 import 'vintage_hint_count.dart';
 import 'vintage_motion.dart';
 import 'vintage_icons.dart';
 import 'vintage_layout.dart';
+import 'vintage_menu.dart';
+import 'vintage_name.dart';
 import 'vintage_piece_path.dart';
 import 'vintage_play_clock.dart';
 import 'vintage_story_panel.dart';
-import 'vintage_text_measure.dart';
 
 class VintagePlayScreen extends StatefulWidget {
   const VintagePlayScreen({
@@ -133,7 +135,7 @@ class VintagePlayScreen extends StatefulWidget {
   /// opened, changed what it shows or closed, counted
   /// from the last touch on it: a double-tap time, as
   /// for the spot where Skip was.
-  static const Duration menuSwapQuiet = kDoubleTapTimeout;
+  static const Duration menuSwapQuiet = vintageMenuSwapQuiet;
 
   /// Hints in one game (Paul's decision recorded in
   /// PLAY-1: three per game).
@@ -146,7 +148,7 @@ class VintagePlayScreen extends StatefulWidget {
   /// The chrome (title, labels, sheet) follows the
   /// system text size up to this factor; the story
   /// follows it all the way.
-  static const double chromeTextScaleCap = 1.35;
+  static const double chromeTextScaleCap = vintageChromeTextCap;
 
   /// When, after the last piece, the finished square
   /// opens out into the whole painting (milliseconds on
@@ -258,7 +260,10 @@ class VintagePlayScreen extends StatefulWidget {
 }
 
 class _VintagePlayScreenState extends State<VintagePlayScreen>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with
+        WidgetsBindingObserver,
+        TickerProviderStateMixin,
+        VintageMenuHost<VintagePlayScreen> {
   late Board _board;
   late TrayOrder _trayOrder;
   late final AssemblyClock _clock;
@@ -337,30 +342,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   int? _hintPieceId;
   Timer? _hintTimer;
   int _hintsLeft = VintagePlayScreen.hintsPerGame;
-
-  /// True while the menu box is open (until round 13
-  /// the Restart box).
-  bool _menuOpen = false;
-
-  /// True while the menu box shows its Settings in
-  /// place of its question. The box opens on the
-  /// question every time.
-  bool _menuSettings = false;
-
-  /// Restart was pressed in the menu, and the box asks
-  /// "Start this puzzle again?".
-  bool _menuConfirm = false;
-
-  /// The box has just changed what it shows in place
-  /// (the menu became the question, or the Settings):
-  /// its rows moved under the finger, so a second tap
-  /// of a double tap would land on whatever row is now
-  /// there, and "Restart" in the question would wipe
-  /// the game (review of the local round 13 build,
-  /// item 1.1). The box takes no touch until none has
-  /// come for [menuSwapQuiet].
-  bool _menuShielded = false;
-  Timer? _menuShieldTimer;
 
   // The pointer machine (PLAY-1 §2.6 and §2.12): at
   // most one pointer is tracked, and what it is doing
@@ -508,17 +489,17 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     _shownFrom = _shownTo = _board.correctlyPlacedCount.toDouble();
     _end.addListener(_onEndTick);
     _trayMotion.addListener(_onTrayMotion);
-    widget.soundOverlayOpen?.addListener(_syncMenuHold);
-    _applyMenuHold();
+    widget.soundOverlayOpen?.addListener(syncMenuHold);
+    applyMenuHold();
   }
 
   @override
   void didUpdateWidget(VintagePlayScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.soundOverlayOpen != widget.soundOverlayOpen) {
-      oldWidget.soundOverlayOpen?.removeListener(_syncMenuHold);
-      widget.soundOverlayOpen?.addListener(_syncMenuHold);
-      _syncMenuHold();
+      oldWidget.soundOverlayOpen?.removeListener(syncMenuHold);
+      widget.soundOverlayOpen?.addListener(syncMenuHold);
+      syncMenuHold();
     }
     // Keep screen on was changed in the box's Settings
     // (or anywhere else): the hold on the display
@@ -566,12 +547,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   @override
   void dispose() {
-    _menuShieldTimer?.cancel();
+    disposeMenu();
     // Leaving the screen is a save point (it catches
     // the clock). After a solve it is skipped.
     _enqueueSavePoint();
     WidgetsBinding.instance.removeObserver(this);
-    widget.soundOverlayOpen?.removeListener(_syncMenuHold);
+    widget.soundOverlayOpen?.removeListener(syncMenuHold);
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
@@ -775,7 +756,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   void _onArrow({required bool forward}) {
     final layout = _layout;
-    if (layout == null || _completed || _menuOpen || _awaitingPicture) {
+    if (layout == null || _completed || menuOpen || _awaitingPicture) {
       return;
     }
     _glideTrayTo(_trayScroll + (forward ? 1 : -1) * layout.arrowStep);
@@ -833,7 +814,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     final layout = _layout;
     if (layout == null ||
         _completed ||
-        _menuOpen ||
+        menuOpen ||
         !_dealt ||
         _awaitingPicture ||
         _activePointer != null) {
@@ -894,51 +875,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
   /// piece, the target outline and the drop.
   Offset _liftedCentre(VintageLayout layout, Offset finger) =>
       vintageDragCentre(finger, bodyBottom: layout.bodyRect.bottom);
-
-  /// Where the board's mat is drawn on the way to the
-  /// finish: from its place in play ([move] 0) to the
-  /// finished painting's place. The painter draws the
-  /// mat at one scale. While the square opens out into
-  /// the whole painting ([whole], round 12) that scale
-  /// changes with it, so that the mat as drawn always
-  /// fits [VintageLayout.doneMatRect], in its middle,
-  /// and fills it once the painting is whole: a wide
-  /// painting grows to the full width as it opens, with
-  /// nothing jumping.
-  Rect _matOnTheWay(VintageLayout layout, double move, double whole) {
-    final mat = layout.matRect;
-    final done = layout.doneMatRect;
-    final picture = _uiImage;
-    if (mat.isEmpty || done.isEmpty) return Rect.lerp(mat, done, move)!;
-    final open = picture == null ? 0.0 : whole.clamp(0.0, 1.0);
-    const seams = VintageBoardPainter.seamsGoneAt;
-    final widen = ((open - seams) / (1 - seams)).clamp(0.0, 1.0);
-    const pad = VintageLayout.matPadding;
-    final board = layout.boardRect.size;
-    final full = picture == null
-        ? Offset.zero & board
-        : VintageBoardPainter.wholeIn(
-            board,
-            picture.width.toDouble(),
-            picture.height.toDouble(),
-          );
-    // The mat as the painter draws it now, in its own
-    // units (as in [VintageBoardPainter.paint]).
-    final local = Rect.lerp(
-      Offset.zero & mat.size,
-      full.shift(const Offset(pad, pad)).inflate(pad),
-      widen,
-    )!;
-    if (local.isEmpty) return Rect.lerp(mat, done, move)!;
-    final scale = min(done.width / local.width, done.height / local.height);
-    final target = Rect.fromLTWH(
-      done.center.dx - local.center.dx * scale,
-      done.center.dy - local.center.dy * scale,
-      mat.width * scale,
-      mat.height * scale,
-    );
-    return Rect.lerp(mat, target, move)!;
-  }
 
   void _beginDrag(
     VintageLayout layout,
@@ -1401,7 +1337,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // not to a finger and not to a screen reader.
     if (layout == null ||
         _completed ||
-        _menuOpen ||
+        menuOpen ||
         !_dealt ||
         _awaitingPicture) {
       return;
@@ -1460,7 +1396,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
 
   void _onHint() {
     if (_completed ||
-        _menuOpen ||
+        menuOpen ||
         !_dealt ||
         _awaitingPicture ||
         _hintsLeft <= 0) {
@@ -1586,10 +1522,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       _slideOffsets = const <int, Offset>{};
       _trayScroll = 0;
       _showPreview = false;
-      _menuOpen = false;
-      _menuSettings = false;
-      _menuConfirm = false;
-      _endMenuShield();
+      resetMenu();
       _shownFrom = 0;
       _shownTo = 0;
     });
@@ -1600,101 +1533,57 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     // still on its way: then it starts when the board
     // appears, as at the first deal.
     _clock.restart(boardShown: _uiImage != null || _pictureFailed);
-    _syncMenuHold();
+    syncMenuHold();
     _enqueueDelete();
     if (wasSolved) widget.onPlayingChanged?.call(true);
   }
 
   // ---------------------------------------------------
-  // The menu box (until round 13 the Restart box).
+  // The menu box (vintage_menu.dart) on this screen.
 
-  /// The clock is held while the menu box, or the
-  /// Sound sheet opened from it, is on screen.
-  void _applyMenuHold() {
-    final sheetOpen = widget.soundOverlayOpen?.value ?? false;
-    if (_menuOpen || sheetOpen) {
-      _clock.hold(ClockHold.menu);
-    } else {
-      _clock.release(ClockHold.menu);
-    }
-  }
+  @override
+  AssemblyClock get menuClock => _clock;
 
-  void _syncMenuHold() {
-    _applyMenuHold();
-    // Build again with the sheets' new state.
-    if (mounted) setState(() {});
-  }
+  @override
+  ValueListenable<bool>? get menuSoundSheetOpen => widget.soundOverlayOpen;
 
-  void _openMenu() {
-    // Never over a finished game: a finger held on the
-    // key while another places the last piece would
-    // otherwise open the box over the story (review of
-    // the play logic of the local round 13 build, A.3).
-    if (_menuOpen || _completed) return;
-    // A finger still on a piece lets go of it.
+  @override
+  bool get menuBarred => _completed;
+
+  @override
+  void menuLetsGo() {
     _trayMotion.stop();
     _returnHeld();
-    setState(() {
-      _menuOpen = true;
-      _menuSettings = false;
-      _menuConfirm = false;
-      _showPreview = false;
-      _releasePointer();
-      _menuShielded = true;
-    });
-    _quietMenuShield();
-    _syncMenuHold();
   }
 
-  /// Closes the box. For a double-tap time after, until
-  /// no touch has come for [VintagePlayScreen.menuSwapQuiet],
-  /// the screen takes no touch: the second tap of a
-  /// double tap on "Keep Playing" or "Done" would
-  /// otherwise land on the board and place the piece
-  /// picked before (review of the play logic, A.4).
-  void _closeMenu() {
-    if (!_menuOpen) return;
-    setState(() {
-      _menuOpen = false;
-      _menuSettings = false;
-      _menuConfirm = false;
-      _menuShielded = true;
-    });
-    _quietMenuShield();
-    _syncMenuHold();
+  @override
+  void menuOpened() {
+    _showPreview = false;
+    _releasePointer();
   }
 
-  /// The box changes what it shows: [change] makes the
-  /// new state, and the box stays shut to touches
-  /// until none has come for [VintagePlayScreen.menuSwapQuiet].
-  void _swapMenu(VoidCallback change) {
-    setState(() {
-      change();
-      _menuShielded = true;
-    });
-    _quietMenuShield();
-  }
+  @override
+  void menuBackToHome() => _backToThemes();
 
-  /// A touch came on the shut box (or it has just
-  /// shut): it opens again only after a quiet spell.
-  void _quietMenuShield() {
-    _menuShieldTimer?.cancel();
-    _menuShieldTimer = Timer(VintagePlayScreen.menuSwapQuiet, () {
-      if (mounted) setState(() => _menuShielded = false);
-    });
-  }
+  @override
+  void menuRestart() => _restart();
 
-  void _endMenuShield() {
-    _menuShieldTimer?.cancel();
-    _menuShieldTimer = null;
-    _menuShielded = false;
-  }
+  @override
+  VoidCallback? get menuSoundAction => widget.onSoundAction;
 
-  /// Whether the box has a Settings to show.
-  bool get _hasSettings =>
-      widget.onSoundAction != null ||
-      (widget.themeMode != null && widget.onThemeModeChanged != null) ||
-      widget.onKeepScreenOnChanged != null;
+  @override
+  ThemeMode? get menuThemeMode => widget.themeMode;
+
+  @override
+  ValueChanged<ThemeMode>? get menuThemeModeChanged =>
+      widget.onThemeModeChanged;
+
+  @override
+  bool get menuKeepScreenOn => widget.keepScreenOn;
+
+  @override
+  ValueChanged<bool>? get menuKeepScreenOnChanged =>
+      widget.onKeepScreenOnChanged;
 
   void _backToThemes() {
     final handler = widget.onBackToThemes;
@@ -1746,7 +1635,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         kept.bold == bold) {
       return kept.width;
     }
-    final width = _LandscapeName.neededWidth(
+    final width = VintageLandscapeName.neededWidth(
       _title,
       scaler,
       height,
@@ -1785,9 +1674,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       VintagePlayScreen.chromeTextScaleCap,
     );
     return PopScope(
-      canPop: !_menuOpen,
+      canPop: !menuOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && _menuOpen) _closeMenu();
+        if (!didPop && menuOpen) closeMenu();
       },
       child: Scaffold(
         backgroundColor: palette.background,
@@ -1816,9 +1705,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               // room above the board; at 17 and still
               // too long, from the board (as far as
               // [nameBoardGive] at most).
-              portraitNameHeight: (width) => _PortraitName.areaHeight(
+              portraitNameHeight: (width) => VintagePortraitName.areaHeight(
                 title: _title,
-                kicker: _PortraitName.kickerFor(
+                kicker: VintagePortraitName.kickerFor(
                   widget.themeName,
                   widget.gridSize * widget.gridSize,
                 ),
@@ -1827,9 +1716,9 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 bold: nameBold,
                 scaler: nameScaler,
               ),
-              portraitNameLeast: (width) => _PortraitName.leastHeight(
+              portraitNameLeast: (width) => VintagePortraitName.leastHeight(
                 title: _title,
-                kicker: _PortraitName.kickerFor(
+                kicker: VintagePortraitName.kickerFor(
                   widget.themeName,
                   widget.gridSize * widget.gridSize,
                 ),
@@ -1842,7 +1731,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               // of 5262fa3, PR205C-01), for the labels under
               // Preview and Hint to make way (review of
               // 4032c41, D-01).
-              portraitNameBareLeast: (width) => _PortraitName.leastHeight(
+              portraitNameBareLeast: (width) => VintagePortraitName.leastHeight(
                 title: _title,
                 kicker: '',
                 width: width,
@@ -1903,28 +1792,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
     );
   }
 
-  Widget _chrome(Widget child) => MediaQuery.withClampedTextScaling(
-    maxScaleFactor: VintagePlayScreen.chromeTextScaleCap,
-    child: child,
-  );
-
-  /// The room under the finished screen's buttons, so
-  /// that the lowest one's bottom (its touch area) is
-  /// the design gap from the safe area's edge, the
-  /// screen less the device's own bottom inset: 24
-  /// upright, 16 on its side (INSET-1 §2.2(b); row 4.23
-  /// of table A in PR #205's description). Where the
-  /// story stops short of the safe edge by more than
-  /// that, the room is 0 and the gap is larger.
-  static double _footBottom(VintageLayout layout, double insetBottom) {
-    final design = layout.landscape
-        ? VintageStoryPanel.footGapOnItsSide
-        : VintageStoryPanel.footGapUpright;
-    final safeBottom = layout.size.height - insetBottom;
-    final below = safeBottom - layout.storyRect.bottom;
-    return max(0.0, design - below - VintageStoryPanel.edge);
-  }
-
   Widget _buildStack(
     BuildContext context,
     VintageLayout layout,
@@ -1967,7 +1834,14 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               .clamp(0.0, 1.0)
         : 0.0;
 
-    final matNow = _matOnTheWay(layout, move, whole);
+    final matNow = VintageSheet.matOnTheWay(
+      matRect: layout.matRect,
+      doneMatRect: layout.doneMatRect,
+      boardSize: layout.boardRect.size,
+      image: _uiImage,
+      move: move,
+      whole: whole,
+    );
     final badgeCentre = Offset.lerp(
       layout.badgeCenter,
       layout.doneBadgeCenter,
@@ -1985,7 +1859,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       children: [
         Positioned.fill(
           key: const ValueKey('vintage-layer-background'),
-          child: CustomPaint(painter: _BackgroundPainter(palette)),
+          child: CustomPaint(painter: VintageBackgroundPainter(palette)),
         ),
         Positioned.fill(
           key: const ValueKey('vintage-layer-board'),
@@ -2116,16 +1990,16 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               // the story.
               child: Opacity(
                 opacity: controlsAlpha,
-                child: _chrome(
+                child: vintageChromeText(
                   layout.landscape
-                      ? _LandscapeName(
+                      ? VintageLandscapeName(
                           palette: palette,
                           title: _title,
                           theme: widget.themeName,
                           pieces: pieces,
                           atFloor: layout.nameGapsClosed,
                         )
-                      : _PortraitName(
+                      : VintagePortraitName(
                           palette: palette,
                           title: _title,
                           theme: widget.themeName,
@@ -2143,7 +2017,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         // icons go): it leaves with the tray, and the
         // story's own buttons and Android's Back lead on.
         if (controlsAlpha > 0)
-          _centred(
+          vintageCentred(
             'menu',
             layout.backRect.center,
             ExcludeSemantics(
@@ -2159,7 +2033,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                     glyphSize: layout.landscape ? 26 : 24,
                     diameter: layout.backRect.width,
                     semanticsLabel: 'Menu',
-                    onPressed: _menuOpen ? _closeMenu : _openMenu,
+                    onPressed: menuOpen ? closeMenu : openMenu,
                   ),
                 ),
               ),
@@ -2167,10 +2041,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           ),
         // Preview and Hint, each with its label.
         if (controlsAlpha > 0) ...[
-          _centred(
+          vintageCentred(
             'preview',
             layout.previewCenter,
-            _fading(
+            vintageFading(
               controlsAlpha,
               playing,
               VintageRoundButton(
@@ -2179,25 +2053,27 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                 glyph: VintageGlyph.eye,
                 semanticsLabel: 'Preview',
                 onHoldChanged: (down) {
-                  if (!mounted || _completed || _menuOpen) return;
+                  if (!mounted || _completed || menuOpen) return;
                   if (down && _awaitingPicture) return;
                   setState(() => _showPreview = down);
                 },
               ),
             ),
           ),
-          _label(
+          vintageControlLabel(
             'preview',
-            layout,
             layout.previewCenter,
             'Preview',
-            palette,
-            controlsAlpha,
+            top: layout.labelTop,
+            width: layout.controlWidth,
+            height: layout.labelHeight,
+            palette: palette,
+            alpha: controlsAlpha,
           ),
-          _centred(
+          vintageCentred(
             'hint',
             layout.hintCenter,
-            _fading(
+            vintageFading(
               controlsAlpha,
               playing,
               VintageRoundButton(
@@ -2211,13 +2087,15 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
               ),
             ),
           ),
-          _label(
+          vintageControlLabel(
             'hint',
-            layout,
             layout.hintCenter,
             'Hint',
-            palette,
-            controlsAlpha,
+            top: layout.labelTop,
+            width: layout.controlWidth,
+            height: layout.labelHeight,
+            palette: palette,
+            alpha: controlsAlpha,
           ),
         ],
         // Tray arrows: the painter draws them and the
@@ -2229,7 +2107,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           Positioned.fromRect(
             key: const ValueKey('vintage-layer-arrow-back'),
             rect: layout.arrowTouchRect(layout.arrowBackRect),
-            child: _ArrowTarget(
+            child: VintageArrowTarget(
               key: const ValueKey('vintage-tray-back'),
               label: 'Earlier pieces',
               onPressed: () => _onArrow(forward: false),
@@ -2238,7 +2116,7 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
           Positioned.fromRect(
             key: const ValueKey('vintage-layer-arrow-forward'),
             rect: layout.arrowTouchRect(layout.arrowForwardRect),
-            child: _ArrowTarget(
+            child: VintageArrowTarget(
               key: const ValueKey('vintage-tray-forward'),
               label: 'More pieces',
               onPressed: () => _onArrow(forward: true),
@@ -2261,13 +2139,18 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
                   palette: palette,
                   kicker: '$pieces pieces \u00B7 finished',
                   title: _title,
-                  credit: _credit,
+                  credit: vintageCredit(widget.asset),
                   story: widget.asset.textEn,
                   timePlayed: formatPlayTime(_finalElapsed),
                   portrait: !layout.landscape,
                   revealAtOnce: media.accessibleNavigation,
                   reduceMotion: _finishAtOnce,
-                  footBottom: _footBottom(layout, media.padding.bottom),
+                  footBottom: vintageFootBottom(
+                    size: layout.size,
+                    storyRect: layout.storyRect,
+                    landscape: layout.landscape,
+                    insetBottom: media.padding.bottom,
+                  ),
                   chromeTextScaleCap: VintagePlayScreen.chromeTextScaleCap,
                   onNextPainting: widget.onNextPainting,
                   onBackToThemes: _backToThemes,
@@ -2339,119 +2222,18 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
             },
           ),
         ),
-        if (_menuOpen) ..._menuLayer(layout, palette),
-        // Just after the box has closed: touches wait for
-        // the quiet spell ([_closeMenu]).
-        if (!_menuOpen && _menuShielded)
-          Positioned.fill(
-            key: const ValueKey('vintage-layer-menu-after'),
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (_) => _quietMenuShield(),
-              child: const AbsorbPointer(child: SizedBox.expand()),
-            ),
-          ),
+        ...menuLayers(
+          key: layout.backRect,
+          safe: layout.safeRect,
+          landscape: layout.landscape,
+          palette: palette,
+        ),
       ],
     );
   }
 
   String get _title =>
       widget.asset.title.isNotEmpty ? widget.asset.title : widget.themeName;
-
-  String get _credit {
-    // The manifest writes a maker no one knows as
-    // "anonymous" (five paintings); the line starts with a
-    // capital there, as the other lines of the finished
-    // screen do (issue #2 8178117360, point 2). Other
-    // names are drawn as written: "van" and the like stay
-    // as they are.
-    final name = widget.asset.creator.trim();
-    final creator = name == 'anonymous' ? 'Anonymous' : name;
-    final year = widget.asset.creationYearText.trim();
-    if (creator.isEmpty) return year;
-    if (year.isEmpty) return creator;
-    return '$creator \u00B7 $year';
-  }
-
-  /// Places [child] — a button with a 48 touch box —
-  /// centred on [centre]. Every layer of the screen's
-  /// stack carries a key ([slot] names this one): the
-  /// layers come and go (the preview, the tray, the
-  /// story, the sheet), and without keys a layer
-  /// appearing would hand the buttons after it new
-  /// states — a held Preview would lose its release.
-  Widget _centred(String slot, Offset centre, Widget child) {
-    return Positioned(
-      key: ValueKey('vintage-layer-$slot'),
-      left: centre.dx - 24,
-      top: centre.dy - 24,
-      width: 48,
-      height: 48,
-      child: Center(child: child),
-    );
-  }
-
-  Widget _fading(double alpha, bool enabled, Widget child) {
-    return IgnorePointer(
-      ignoring: !enabled,
-      child: Opacity(opacity: alpha, child: child),
-    );
-  }
-
-  Widget _label(
-    String slot,
-    VintageLayout layout,
-    Offset centre,
-    String text,
-    VintagePalette palette,
-    double alpha,
-  ) {
-    // No room for the label (the smallest windows, where
-    // the name takes it): the key keeps its name for a
-    // screen reader all the same. Still placed, with no
-    // size: a box left unplaced in the layer would make
-    // the layer itself that size, and nothing on the
-    // screen would be drawn or take a touch.
-    if (layout.labelHeight <= 0) {
-      return Positioned(
-        key: ValueKey('vintage-layer-$slot-label'),
-        left: centre.dx,
-        top: layout.labelTop,
-        width: 0,
-        height: 0,
-        child: const SizedBox.shrink(),
-      );
-    }
-    return Positioned(
-      key: ValueKey('vintage-layer-$slot-label'),
-      left: centre.dx - layout.controlWidth / 2,
-      top: layout.labelTop,
-      width: layout.controlWidth,
-      height: layout.labelHeight,
-      child: IgnorePointer(
-        child: ExcludeSemantics(
-          child: Opacity(
-            opacity: alpha,
-            child: _chrome(
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  text,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    color: palette.ink,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   /// The accessibility layer: one transparent node per
   /// piece and per empty cell, labelled by its CURRENT
@@ -2525,1559 +2307,6 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       child: Stack(children: nodes),
     );
   }
-
-  /// The menu: a small box under the menu key (beside
-  /// it on a screen on its side), over a layer that
-  /// closes it on a touch outside. Round 13 (chat, 24
-  /// Dec 2026: "Back to Home / Keep Playing / Restart /
-  /// Settings", "settings bên trong vẫn như cũ"):
-  /// "Back to Home" leaves the game, saved; "Keep
-  /// Playing" only closes the box; "Restart" asks
-  /// "Start this puzzle again?" with "Keep Playing"
-  /// (where it stood) and "Restart", so a stray touch
-  /// loses nothing;
-  /// "Settings" shows, in the same box, Sound, Theme
-  /// and Keep screen on, as in round 11. The finished
-  /// screen has no menu. While the box is open the
-  /// clock is held.
-  List<Widget> _menuLayer(VintageLayout layout, VintagePalette palette) {
-    final settingsShown = _menuSettings && _hasSettings;
-    final label = settingsShown
-        ? 'Settings'
-        : _menuConfirm
-        ? 'Start this puzzle again?'
-        : 'Menu';
-    // The box opens from the menu key. Upright the key
-    // is top right (since 29 Dec 2026) and the box hangs
-    // under it, against the right edge; on its side the
-    // key is top left and the box stands to the right of
-    // it, from the top, so that it does not run off a
-    // short screen.
-    final key = layout.backRect;
-    final top = layout.landscape ? layout.safeRect.top : key.bottom + 4;
-    // The Settings are wider than the question, as in
-    // the draft of PR #208, and never run off the
-    // screen: a box taller than the room scrolls.
-    final width = settingsShown ? 260.0 : 210.0;
-    final room = max(48.0, layout.safeRect.bottom - top);
-    // A screen reader hears the box by its name (the
-    // question, or "Settings"), then its rows; the line
-    // itself is not read twice.
-    final sheet = _chrome(
-      Semantics(
-        container: true,
-        label: label,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: palette.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: palette.matLine, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: palette.softShadow,
-                blurRadius: 24,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: room),
-            // Shut for a double-tap time after the box has
-            // changed what it shows ([_menuShielded]); a
-            // screen reader's actions wait the same short
-            // spell.
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (_) {
-                if (_menuShielded) _quietMenuShield();
-              },
-              child: AbsorbPointer(
-                key: const ValueKey('vintage-menu-shield'),
-                absorbing: _menuShielded,
-                child: SingleChildScrollView(
-                  key: const ValueKey('vintage-menu-scroll'),
-                  padding: const EdgeInsets.all(6),
-                  child: Column(
-                    key: ValueKey(
-                      settingsShown
-                          ? 'vintage-menu-settings-view'
-                          : 'vintage-menu-ask',
-                    ),
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: settingsShown
-                        ? _settingsRows(palette)
-                        : _menuRows(palette),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    return [
-      Positioned.fill(
-        key: const ValueKey('vintage-layer-menu-barrier'),
-        // Everything under the box is out of a screen
-        // reader's reach too, as under any dialog.
-        child: BlockSemantics(
-          child: GestureDetector(
-            key: const ValueKey('vintage-menu-barrier'),
-            behavior: HitTestBehavior.opaque,
-            excludeFromSemantics: true,
-            onTap: _closeMenu,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
-      // The button stays reachable above the layer, so
-      // a second press closes the box.
-      _centred(
-        'menu-close',
-        key.center,
-        VintageRoundButton(
-          palette: palette,
-          glyph: VintageGlyph.menuLines,
-          glyphSize: layout.landscape ? 26 : 24,
-          diameter: key.width,
-          semanticsLabel: 'Close',
-          onPressed: _closeMenu,
-        ),
-      ),
-      Positioned(
-        key: const ValueKey('vintage-layer-menu-sheet'),
-        // Upright the key is top right and the box hangs
-        // under it, against the right edge; on its side
-        // the key is top left and the box stands beside it.
-        left: layout.landscape ? key.right + 8 : layout.safeRect.right - width,
-        top: top,
-        width: width,
-        child: sheet,
-      ),
-    ];
-  }
-
-  /// The menu: "Back to Home", "Keep Playing",
-  /// "Restart", "Settings", in the order of the chat
-  /// (24 Dec 2026, "Em draft cho anh 1 bản", then "Cỡ
-  /// 17 3 gạch"). Restart still asks first. Back to
-  /// Home leaves for the home shelf, the game saved on
-  /// the way out, as Back did.
-  List<Widget> _menuRows(VintagePalette palette) {
-    if (_menuConfirm) {
-      // "Keep Playing" first, where it stood in the menu:
-      // the question takes the place of "Back to Home",
-      // exactly as tall (measured as that row is laid
-      // out, at the same width and text size), so the
-      // rows under it stay where they were. A
-      // mistaken tap on Restart, then a tap where "Keep
-      // Playing" was, keeps the game; with "Restart"
-      // first that spot was the new "Restart" and wiped
-      // it, at every text size (review of the play logic
-      // of the local round 13 build, A.1). The order is
-      // ours: the chat sets none for the question's rows,
-      // and at 5bc1fc4 "Keep playing" came first too.
-      final rows = <Widget>[
-        LayoutBuilder(
-          builder: (context, box) => SizedBox(
-            height: _MenuRow.heightFor(context, 'Back to Home', box.maxWidth),
-            child: _MenuNote(
-              palette: palette,
-              text: 'Start this puzzle again?',
-              oneLine: true,
-            ),
-          ),
-        ),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-restart-no'),
-          palette: palette,
-          label: 'Keep Playing',
-          onPressed: _closeMenu,
-        ),
-        _MenuRow(
-          key: const ValueKey('vintage-menu-restart-yes'),
-          palette: palette,
-          label: 'Restart',
-          onPressed: _restart,
-        ),
-      ];
-      return [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Container(height: 1, color: palette.line),
-          rows[i],
-        ],
-      ];
-    }
-    final rows = <Widget>[
-      _MenuRow(
-        key: const ValueKey('vintage-menu-home'),
-        palette: palette,
-        label: 'Back to Home',
-        onPressed: () {
-          _closeMenu();
-          _backToThemes();
-        },
-      ),
-      _MenuRow(
-        key: const ValueKey('vintage-menu-keep'),
-        palette: palette,
-        label: 'Keep Playing',
-        onPressed: _closeMenu,
-      ),
-      _MenuRow(
-        key: const ValueKey('vintage-menu-restart'),
-        palette: palette,
-        label: 'Restart',
-        onPressed: () => _swapMenu(() => _menuConfirm = true),
-      ),
-      if (_hasSettings)
-        _MenuRow(
-          key: const ValueKey('vintage-menu-settings'),
-          palette: palette,
-          label: 'Settings',
-          onPressed: () => _swapMenu(() => _menuSettings = true),
-        ),
-    ];
-    return [
-      for (var i = 0; i < rows.length; i++) ...[
-        if (i > 0) Container(height: 1, color: palette.line),
-        rows[i],
-      ],
-    ];
-  }
-
-  /// The box's Settings (chat, 24 Dec 2026: "Dựng cả
-  /// ba mục"): Sound, Theme and Keep screen on, the
-  /// same settings as the main menu's, then "Done".
-  /// The game waits behind the box as it does behind
-  /// the question: nothing moves and the clock is
-  /// held. Theme and Keep screen on take effect at
-  /// once and stay chosen for the whole app; Sound
-  /// opens the shell's Sound sheet. Restore Purchases,
-  /// Support and About stay in the main menu.
-  List<Widget> _settingsRows(VintagePalette palette) {
-    final rows = <Widget>[];
-    if (widget.onSoundAction != null) {
-      rows.add(
-        _MenuRow(
-          key: const ValueKey('vintage-settings-sound'),
-          palette: palette,
-          label: 'Sound',
-          trailing: '\u203A',
-          onPressed: () {
-            _closeMenu();
-            widget.onSoundAction?.call();
-          },
-        ),
-      );
-    }
-    final mode = widget.themeMode;
-    final onMode = widget.onThemeModeChanged;
-    if (mode != null && onMode != null) {
-      rows.add(_ThemeChoice(palette: palette, mode: mode, onChanged: onMode));
-    }
-    final onKeep = widget.onKeepScreenOnChanged;
-    if (onKeep != null) {
-      rows.add(
-        _SwitchRow(
-          key: const ValueKey('vintage-settings-keep-screen-on'),
-          palette: palette,
-          label: 'Keep screen on',
-          value: widget.keepScreenOn,
-          onChanged: onKeep,
-        ),
-      );
-    }
-    return [
-      _MenuNote(palette: palette, text: 'Settings', title: true),
-      for (final row in rows) ...[
-        Container(height: 1, color: palette.line),
-        row,
-      ],
-      Container(height: 1.5, color: palette.matLine),
-      _MenuRow(
-        key: const ValueKey('vintage-settings-done'),
-        palette: palette,
-        label: 'Done',
-        onPressed: _closeMenu,
-      ),
-    ];
-  }
-}
-
-/// The plain cream background with a very soft pool of
-/// light in the middle and a faint warm edge (light
-/// theme); flat in the dark theme.
-class _BackgroundPainter extends CustomPainter {
-  _BackgroundPainter(this.palette);
-
-  final VintagePalette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = palette.background);
-    if (palette.isDark || size.isEmpty) return;
-    // The two soft gradients are ellipses: paint them
-    // as circles in a stretched space.
-    void ellipse(
-      Offset centre,
-      double radiusX,
-      double radiusY,
-      List<Color> colours,
-      List<double> stops,
-    ) {
-      canvas.save();
-      canvas.translate(centre.dx, centre.dy);
-      canvas.scale(1, radiusY / radiusX);
-      canvas.drawRect(
-        Rect.fromLTRB(
-          -centre.dx,
-          -centre.dy * radiusX / radiusY,
-          size.width - centre.dx,
-          (size.height - centre.dy) * radiusX / radiusY,
-        ),
-        Paint()
-          ..shader = ui.Gradient.radial(Offset.zero, radiusX, colours, stops),
-      );
-      canvas.restore();
-    }
-
-    ellipse(
-      Offset(size.width * 0.5, size.height * 0.4),
-      size.width * 1.2 / 2,
-      size.height * 1.4 / 2,
-      [palette.backgroundGlow, palette.backgroundGlow.withValues(alpha: 0)],
-      const [0, 0.6],
-    );
-    ellipse(
-      size.center(Offset.zero),
-      size.width * 1.4 / 2,
-      size.height * 1.6 / 2,
-      [palette.backgroundEdge.withValues(alpha: 0), palette.backgroundEdge],
-      const [0.55, 1],
-    );
-  }
-
-  @override
-  bool shouldRepaint(_BackgroundPainter oldDelegate) =>
-      oldDelegate.palette != palette;
-}
-
-/// The name block of the landscape left column: the
-/// painting's name (large serif), a small brass rule
-/// with a diamond, the theme in spaced capitals and
-/// the number of pieces.
-///
-/// The name starts at 25. A long name wraps; it only
-/// shrinks (not under what reads as 17) when a word is
-/// too wide or it needs more than three lines. When the
-/// column is too short for it at 17, it shrinks to its
-/// least size ([_nameLeast]: what reads as 17 at every
-/// text size, 12.6 at 1.35, 20 at 0.85), the board
-/// having given way first. With the board as small as it may
-/// be, the rule, theme and pieces under the name go
-/// and the name takes the whole column; a word too
-/// wide for it breaks inside itself rather than the
-/// name reading under 17 (review of 5262fa3,
-/// PR205C-01). Short of room even so, the gaps around
-/// the mat close up (review of 996fe3b, PR205F-04); only
-/// then does the name get smaller, down to what reads as
-/// 14 ([_nameLast]).
-/// The smallest size the painting's name takes on the
-/// play screen before the board gives way for it: 17
-/// as it reads at the usual text size. At a larger text
-/// size a long name gets smaller than 17 times that
-/// size, down to what reads as 17 ("Nếu v thì cho cỡ
-/// chữ nhỏ đi nhé", chat, 24 Dec 2026): the board then
-/// keeps nearly the size it has at the usual text size.
-/// So at a large text size such a name does not grow
-/// with the phone's text size, against the rule that
-/// text does; a short name with room to spare still
-/// does. At a text size below 1 it is larger than 17,
-/// so that it still reads as 17 (20 at 0.85; review of
-/// 586b21e, PR205E-05; issue #2 8058922266, answer 4:
-/// the user's answer in the main chat, 25 Dec 2026,
-/// 5:40 PM). The story panel keeps its own rule.
-double _nameLeast(TextScaler scaler) => _readingAs(17, scaler);
-
-/// The size at which a name of the play screen reads as
-/// [seen] at the phone's text size.
-double _readingAs(double seen, TextScaler scaler) {
-  final drawn = scaler.scale(seen);
-  return drawn <= 0 ? seen : seen * seen / drawn;
-}
-
-/// The very last size of the name on its side, when it
-/// is short of room even at what reads as 17 with the
-/// lines under it gone, the board as small as it may be
-/// and the gaps around the mat closed up: what reads as
-/// 14, at every text size (issue #2 8064528592, answer
-/// 3, and 8065008296, Q3: the user's answers, 25 Dec
-/// 2026, 10:00 and 10:44 PM). It was 12 at the size
-/// itself, which read as 16.2 at 1.35, so that a name
-/// was cut there rather than drawn smaller. The user
-/// keeps names under 17 to the windows spared by VLN-17
-/// (those whose board cannot be played, or that take
-/// 35% of the screen or less by area, the phone's bars
-/// left out), where any name may read as 14, and to larger
-/// windows on their side where the board is already at
-/// four tenths and the gaps closed, for the names of
-/// landscapes_1_10 and landscapes_1_13 only (review of
-/// 83ae8f4, PR205G-01; issue #2 8075652330, answers 1
-/// and 2; 8079404084, points 1 and 2). This floor is not
-/// tied to those two names: nothing here tells a spared
-/// window from a larger one, and tied to the names it
-/// would cut every other name in a spared window. The
-/// tests hold the rule by name instead: VLN-17 and VLN-25
-/// show that in every larger window they measure, no
-/// other name needs it, and a name that would turns
-/// VLN-17 red.
-double _nameLast(TextScaler scaler) => _readingAs(14, scaler);
-
-class _LandscapeName extends StatelessWidget {
-  const _LandscapeName({
-    required this.palette,
-    required this.title,
-    required this.theme,
-    required this.pieces,
-    this.atFloor = false,
-  });
-
-  final VintagePalette palette;
-  final String title;
-  final String theme;
-  final int pieces;
-
-  /// Whether the board is at its floor for this name and
-  /// the gaps around the mat have closed up
-  /// ([VintageLayout.nameGapsClosed]): the name then keeps
-  /// its least size, even where the closed gaps leave room
-  /// for it to draw larger (review of the board's geometry
-  /// at 4c83326, H-02).
-  final bool atFloor;
-
-  /// The name's style; [bare] is the last resort of a
-  /// name short of room, without the lines under it:
-  /// its lines close up too.
-  static TextStyle _style(double size, {bool bare = false}) => TextStyle(
-    fontFamily: 'Fraunces',
-    fontWeight: FontWeight.w600,
-    fontSize: size,
-    height: bare ? 1.0 : 1.12,
-  );
-
-  TextStyle _titleStyle(double size, {bool bare = false}) =>
-      _style(size, bare: bare).copyWith(color: palette.ink);
-
-  /// The count under the theme ("36 PIECES"), at [size].
-  static TextStyle _countStyle(double size) =>
-      TextStyle(fontSize: size, height: 1.3);
-
-  /// Its size where it has the room.
-  static const double _countSize = 13;
-
-  /// What goes under the name: gap 8, rule 5, gap 8,
-  /// theme and pieces (about 36 at scale 1).
-  static double _below(TextScaler scaler) =>
-      8 + 5 + 8 + scaler.scale(12) * 1.3 + 3 + scaler.scale(13) * 1.3;
-
-  /// The smallest width at which [title], at its least
-  /// size ([_nameLeast]: 17 at the usual text size),
-  /// fits a name column [height] tall: every word on a
-  /// line of its own at most, and all the lines above
-  /// what goes under the name. 400 when no width up to
-  /// it does.
-  /// The layout widens the column (the board giving
-  /// way) when it is narrower than this.
-  static double neededWidth(
-    String title,
-    TextScaler scaler,
-    double height, {
-    TextStyle base = const TextStyle(),
-    bool bold = false,
-    bool bare = false,
-  }) {
-    const most = 400.0;
-    // Measured as drawn: on the screen's own text style,
-    // in bold where the phone asks for bold text. With
-    // [bare], the name alone, its lines closed up, as it
-    // is drawn when the lines under it have gone.
-    final style = VintageTextMeasure.drawn(
-      base,
-      _style(_nameLeast(scaler), bare: bare),
-      bold: bold,
-    );
-    final room = bare ? height : height - _below(scaler);
-    var word = 0.0;
-    for (final part in VintageTextMeasure.unbreakable(title)) {
-      final m = VintageTextMeasure.of(part, style, scaler: scaler, maxLines: 1);
-      if (m.width > word) word = m.width;
-    }
-    bool fits(double width) =>
-        VintageTextMeasure.of(
-          title,
-          style,
-          scaler: scaler,
-          maxWidth: width,
-          textAlign: TextAlign.center,
-        ).height <=
-        room;
-    var lo = (word + 1).ceilToDouble();
-    if (lo >= most) return most;
-    if (fits(lo)) return lo;
-    if (!fits(most)) return most;
-    var hi = most;
-    while (hi - lo > 1) {
-      final mid = ((lo + hi) / 2).floorToDouble();
-      if (fits(mid)) {
-        hi = mid;
-      } else {
-        lo = mid;
-      }
-    }
-    return hi;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scaler = MediaQuery.textScalerOf(context);
-    // The name is measured on the style it is drawn
-    // with: the screen's own, under the name's.
-    final base = DefaultTextStyle.of(context).style;
-    final bold = MediaQuery.boldTextOf(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final column = constraints.maxWidth;
-        final room = constraints.maxHeight - _below(scaler);
-
-        // Measured once for each size and width: the
-        // column is built again on every frame of the
-        // finish.
-        // The pieces a line never breaks inside: words, and
-        // the parts of a word on each side of an em dash
-        // ([VintageTextMeasure.unbreakable]). Which of the
-        // two widths the name takes is still chosen on
-        // whole words, as before, so that no name is drawn
-        // smaller for it (PR205C-09).
-        final parts = VintageTextMeasure.unbreakable(title);
-        final words = <String>[
-          for (final word in title.split(RegExp(r'\s+')))
-            if (word.isNotEmpty) word,
-        ];
-        var bare = false;
-        ({double height, bool wordsFit, int lines}) measureAt(
-          double size,
-          double width, {
-          bool wholeWords = false,
-        }) {
-          final whole = VintageTextMeasure.of(
-            title,
-            VintageTextMeasure.drawn(
-              base,
-              _titleStyle(size, bare: bare),
-              bold: bold,
-            ),
-            scaler: scaler,
-            maxWidth: width,
-            textAlign: TextAlign.center,
-          );
-          var wordsFit = true;
-          for (final word in wholeWords ? words : parts) {
-            final single = VintageTextMeasure.of(
-              word,
-              VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
-              scaler: scaler,
-              maxLines: 1,
-            );
-            // A word as wide as the column to the pixel
-            // would still be broken by rounding: keep one
-            // pixel clear.
-            if (single.width > width - 1) {
-              wordsFit = false;
-              break;
-            }
-          }
-          return (height: whole.height, wordsFit: wordsFit, lines: whole.lines);
-        }
-
-        // 140 on a phone, as in the mock; a wide column
-        // (tablet) lets the name breathe. A name that
-        // does not fit there at 17 takes the whole
-        // column, before the board gives way for it.
-        final preferred = (column - 40 > 140 ? column - 40 : 140.0).clamp(
-          0.0,
-          column,
-        );
-        // Tried at 17 itself, not at the least size: at a
-        // large text size the least size is under 17
-        // ([_nameLeast]), and a name that fits the narrow
-        // width only there would be drawn under 17 with the
-        // column's room left unused (review of 5bc1fc4,
-        // PR205B-05).
-        final least = _nameLeast(scaler);
-        // At a text size below 1 the least size is over 17.
-        final top = max(17.0, least);
-        final atPreferred = measureAt(top, preferred, wholeWords: true);
-        final width = atPreferred.wordsFit && atPreferred.height <= room
-            ? preferred
-            : column;
-        ({double height, bool wordsFit, int lines}) measure(double size) =>
-            measureAt(size, width);
-
-        ({double size, ({double height, bool wordsFit, int lines}) m}) fitIn(
-          double room, {
-          double largest = 25,
-        }) {
-          var size = largest;
-          var m = measure(size);
-          while ((!m.wordsFit || m.lines > 3) && size > top + 0.001) {
-            size = max(top, size - 1);
-            m = measure(size);
-          }
-          // Smaller, to fit the room, down to its least
-          // size; the board has given way for that.
-          while ((m.height > room || !m.wordsFit) && size > least + 0.001) {
-            size = max(least, size - 1);
-            m = measure(size);
-          }
-          return (size: size, m: m);
-        }
-
-        var (:size, :m) = fitIn(room, largest: atFloor ? least : 25);
-        // With the board as small as it may be and the
-        // name still short of room at its least size, the
-        // rule, theme and pieces under it go, and the name
-        // takes the whole column (review of 5262fa3,
-        // PR205C-01; issue #2 8052005632, item 2, option
-        // (a): the user's answer in the main chat, 25 Dec
-        // 2026, 12:19 PM). A word still too wide for the
-        // column at the least size then breaks inside
-        // itself: the name does not read under 17 and is
-        // not cut (in a split window the column can be
-        // under 100 wide, the board being as small as it
-        // may be). Only a name too tall even so gets
-        // smaller still, down to what reads as 14
-        // ([_nameLast]): that happens only where the board
-        // cannot be played, the window is 35% of the
-        // screen or less by area, or, in a larger window,
-        // for the
-        // two names of landscapes_1_10 and landscapes_1_13
-        // with the board already at its floor and the gaps
-        // closed (issue #2 8075652330, answers 1 and 2;
-        // 8079404084; doc 17.14 to 17.16, VLN-17 and
-        // VLN-25). Why the floor is not tied to the names:
-        // see [_nameLast].
-        // The name then keeps its least size: the board is
-        // at its floor for it, so it does not draw larger
-        // into the room the lines leave (review of the
-        // board's geometry at 4c83326, H-02: at 568 x 320
-        // and text size 1.35 two names read as 20.3 with
-        // the board at its floor).
-        if (m.height > room || !m.wordsFit) {
-          bare = true;
-          (:size, :m) = fitIn(constraints.maxHeight, largest: least);
-        }
-        final last = min(_nameLast(scaler), least);
-        final roomNow = bare ? constraints.maxHeight : room;
-        while (m.height > roomNow && size > last + 0.001) {
-          size = max(last, size - 1);
-          m = measure(size);
-        }
-
-        return Center(
-          child: SizedBox(
-            width: width,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      key: const ValueKey('vintage-landscape-name'),
-                      textAlign: TextAlign.center,
-                      overflow: TextOverflow.fade,
-                      style: _titleStyle(size, bare: bare),
-                    ),
-                  ),
-                ),
-                if (!bare) ...[
-                  const SizedBox(height: 8),
-                  const _Ornament(),
-                  const SizedBox(height: 8),
-                  Text(
-                    theme.toUpperCase(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 12,
-                      height: 1.3,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.92,
-                      color: palette.sub,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  // In capitals, as the line at the head of the
-                  // finished story is (chat, 29 Dec 2026); a
-                  // screen reader is given the words, so it
-                  // reads them as words and does not spell
-                  // them out. Smaller only where it would not
-                  // otherwise keep to its one line: on a 568 x
-                  // 320 phone the column can be as narrow as
-                  // 62, and at the larger text sizes only the
-                  // number showed for many paintings.
-                  Text(
-                    '$pieces PIECES',
-                    key: const ValueKey('vintage-landscape-count'),
-                    semanticsLabel: '$pieces pieces',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    // As tall as at 13 however small it is
-                    // drawn, so the name above keeps its place.
-                    strutStyle: StrutStyle.fromTextStyle(
-                      base.merge(_countStyle(_countSize)),
-                      forceStrutHeight: true,
-                    ),
-                    style: _countStyle(
-                      VintageTextMeasure.sizeOnOneLine(
-                        '$pieces PIECES',
-                        _countStyle,
-                        largest: _countSize,
-                        maxWidth: width,
-                        scaler: scaler,
-                        base: base,
-                        bold: bold,
-                      ),
-                    ).copyWith(color: palette.sub),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// A short brass rule with a diamond in the middle.
-class _Ornament extends StatelessWidget {
-  const _Ornament();
-
-  @override
-  Widget build(BuildContext context) {
-    final line = VintagePalette.brass.withValues(alpha: 0.7);
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: 70,
-        height: 5,
-        child: Row(
-          children: [
-            Expanded(child: Container(height: 1, color: line)),
-            const SizedBox(width: 6),
-            Transform.rotate(
-              angle: pi / 4,
-              child: Container(
-                width: 5,
-                height: 5,
-                color: VintagePalette.brass,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(child: Container(height: 1, color: line)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The portrait top bar's middle: the painting's name,
-/// whole on as many lines as it needs, and "THEME · N
-/// PIECES" under it. On the smallest screens, with the
-/// board as small as it may be, the theme line goes so
-/// that the whole name shows (review of 5262fa3,
-/// PR205C-01).
-class _PortraitName extends StatelessWidget {
-  const _PortraitName({
-    required this.palette,
-    required this.title,
-    required this.theme,
-    required this.pieces,
-  });
-
-  final VintagePalette palette;
-  final String title;
-  final String theme;
-  final int pieces;
-
-  /// The sizes the name may take, largest first: a
-  /// long name first goes onto more lines at the
-  /// mock's size, and only gets smaller when the room
-  /// above the board runs out; at a large text size,
-  /// down to what reads as 17 ([_nameLeast]).
-  static List<double> _sizesFor(TextScaler scaler) {
-    final least = _nameLeast(scaler);
-    return <double>[
-      for (final size in const <double>[21, 19, 17])
-        if (size > least + 0.01) size,
-      for (var size = 15.0; size > least + 0.01; size -= 2) size,
-      least,
-    ];
-  }
-
-  /// Room kept above and below the two lines of text,
-  /// when there is room for it.
-  static const double _top = 7;
-  static const double _bottom = 6;
-  static const double _gap = 3;
-
-  static String kickerFor(String theme, int pieces) =>
-      '${theme.toUpperCase()} \u00B7 $pieces PIECES';
-
-  /// The name's style; [bare] is the last resort of a
-  /// name short of room, without its theme line: its
-  /// lines close up too.
-  static TextStyle _titleStyle(double size, {bool bare = false}) => TextStyle(
-    fontFamily: 'Fraunces',
-    fontWeight: FontWeight.w600,
-    fontSize: size,
-    height: bare ? 1.0 : 1.1,
-  );
-
-  static const TextStyle _kickerStyle = TextStyle(
-    fontSize: 11,
-    height: 1.1,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.76,
-  );
-
-  /// Measured once for each text, size and width: the
-  /// layout asks on every build, which is every frame
-  /// while the tray scrolls or the finish plays.
-  static double _textHeight(
-    String text,
-    TextStyle style,
-    double width,
-    TextScaler scaler, {
-    int? maxLines,
-  }) => VintageTextMeasure.of(
-    text,
-    style,
-    scaler: scaler,
-    maxWidth: width,
-    textAlign: TextAlign.center,
-    maxLines: maxLines,
-    ellipsis: maxLines == null ? null : '\u2026',
-  ).height;
-
-  /// How tall the name and the line under it are at
-  /// [size], the name on as many lines as it needs (or
-  /// at most [maxLines]). With [bare], the name alone,
-  /// its lines closed up: the last resort of a name
-  /// short of room (see [_titleStyle]).
-  static double _blockHeight({
-    required String title,
-    required String kicker,
-    required double width,
-    required TextStyle base,
-    required bool bold,
-    required TextScaler scaler,
-    required double size,
-    int? maxLines,
-    bool bare = false,
-  }) =>
-      _textHeight(
-        title,
-        VintageTextMeasure.drawn(
-          base,
-          _titleStyle(size, bare: bare),
-          bold: bold,
-        ),
-        width,
-        scaler,
-        maxLines: maxLines,
-      ) +
-      (bare
-          ? 0
-          : _gap +
-                _textHeight(
-                  kicker,
-                  VintageTextMeasure.drawn(base, _kickerStyle, bold: bold),
-                  width,
-                  scaler,
-                  maxLines: 1,
-                ));
-
-  /// Whether a word of [title] (a piece a line never
-  /// breaks inside) is wider than the line at [size],
-  /// so that it would be broken in the middle. One
-  /// layout, every piece on a line of its own, gives
-  /// the widest; a word as wide as the line to the
-  /// pixel would still be broken by rounding, so one is
-  /// kept clear, as on its side.
-  static bool _breaksAWord({
-    required String title,
-    required double width,
-    required TextStyle base,
-    required bool bold,
-    required TextScaler scaler,
-    required double size,
-  }) =>
-      VintageTextMeasure.of(
-        VintageTextMeasure.unbreakable(title).join('\n'),
-        VintageTextMeasure.drawn(base, _titleStyle(size), bold: bold),
-        scaler: scaler,
-      ).width >
-      width - 1;
-
-  /// The height the name area would like at [width]:
-  /// the whole name at the mock's size, with its room
-  /// above and below.
-  static double areaHeight({
-    required String title,
-    required String kicker,
-    required double width,
-    required TextStyle base,
-    required TextScaler scaler,
-    bool bold = false,
-  }) {
-    if (width <= 0) return 0;
-    return _top +
-        _blockHeight(
-          title: title,
-          kicker: kicker,
-          width: width,
-          base: base,
-          bold: bold,
-          scaler: scaler,
-          size: 21,
-        ) +
-        _bottom;
-  }
-
-  /// The height the name area needs at the least: the
-  /// whole name at its least size (17 as drawn, at any
-  /// text size) and the line under it (the room
-  /// below may go: the name is still whole without
-  /// it). The layout lets the board give way when the
-  /// room above it is less. With [bare], the name
-  /// alone, without the theme line: the layout asks
-  /// this to decide whether the labels under Preview
-  /// and Hint must make way too.
-  static double leastHeight({
-    required String title,
-    required String kicker,
-    required double width,
-    required TextStyle base,
-    required TextScaler scaler,
-    bool bold = false,
-    bool bare = false,
-  }) {
-    if (width <= 0) return 0;
-    return _blockHeight(
-      title: title,
-      kicker: kicker,
-      width: width,
-      base: base,
-      bold: bold,
-      scaler: scaler,
-      size: _sizesFor(scaler).last,
-      bare: bare,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final kicker = kickerFor(theme, pieces);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final base = DefaultTextStyle.of(context).style;
-        final bold = MediaQuery.boldTextOf(context);
-        final scaler = MediaQuery.textScalerOf(context);
-        final width = box.maxWidth;
-        final room = box.maxHeight;
-        // The largest size at which the whole name fits;
-        // failing that, the smallest size, cut after the
-        // lines that fit (only for a name too long for
-        // any room the screen has).
-        final sizes = _sizesFor(scaler);
-        var size = sizes.last;
-        int? maxLines;
-        var block = 0.0;
-        var fits = false;
-        // A size at which a word is wider than the line
-        // would break it in the middle, and so take fewer
-        // lines than it should: the next size down is
-        // tried first, down to the least size. Where the
-        // name stands beside the menu key its line is 16
-        // narrower than it was (52 in from each side, not
-        // 44), and at the larger text sizes a long word
-        // was broken there (an independent review of this
-        // change, 29 Dec 2026). The board is sized as before:
-        // only the size the name is drawn at changes.
-        bool breaks(double candidate) =>
-            candidate > sizes.last + 0.001 &&
-            _breaksAWord(
-              title: title,
-              width: width,
-              base: base,
-              bold: bold,
-              scaler: scaler,
-              size: candidate,
-            );
-        for (final candidate in sizes) {
-          if (breaks(candidate)) continue;
-          block = _blockHeight(
-            title: title,
-            kicker: kicker,
-            width: width,
-            base: base,
-            bold: bold,
-            scaler: scaler,
-            size: candidate,
-          );
-          if (block <= room - _bottom + 0.01) {
-            size = candidate;
-            fits = true;
-            break;
-          }
-        }
-        // Short of that, the whole name at its least size
-        // with the line under it may take the room kept
-        // below it ([leastHeight]: what the board gives
-        // way for).
-        if (!fits) {
-          final least = _blockHeight(
-            title: title,
-            kicker: kicker,
-            width: width,
-            base: base,
-            bold: bold,
-            scaler: scaler,
-            size: sizes.last,
-          );
-          if (least <= room + 0.01) {
-            size = sizes.last;
-            block = least;
-            fits = true;
-          }
-        }
-        // Still short at the least size, with the board as
-        // small as it may be: the theme line goes, and so
-        // does the room kept above and below, so that the
-        // whole name shows (review of 5262fa3, PR205C-01;
-        // issue #2 8052005632, item 2, option (a): the
-        // user's answer in the main chat, 25 Dec 2026,
-        // 12:19 PM). Still short even so, the labels
-        // under Preview and Hint go too (see
-        // [vintageLayoutFor]'s portraitNameBareLeast).
-        var bare = false;
-        if (!fits) {
-          bare = true;
-          for (final candidate in sizes) {
-            if (breaks(candidate)) continue;
-            block = _blockHeight(
-              title: title,
-              kicker: kicker,
-              width: width,
-              base: base,
-              bold: bold,
-              scaler: scaler,
-              size: candidate,
-              bare: true,
-            );
-            if (block <= room + 0.01) {
-              size = candidate;
-              fits = true;
-              break;
-            }
-          }
-        }
-        if (!fits) {
-          maxLines = 1;
-          for (var lines = 2; lines < 12; lines++) {
-            final tall = _blockHeight(
-              title: title,
-              kicker: kicker,
-              width: width,
-              base: base,
-              bold: bold,
-              scaler: scaler,
-              size: size,
-              maxLines: lines,
-              bare: bare,
-            );
-            if (tall > room + 0.01) break;
-            maxLines = lines;
-          }
-          block = _blockHeight(
-            title: title,
-            kicker: kicker,
-            width: width,
-            base: base,
-            bold: bold,
-            scaler: scaler,
-            size: size,
-            maxLines: maxLines,
-            bare: bare,
-          );
-        }
-        final top = ((room - block) / 2).clamp(0.0, _top).toDouble();
-        return Padding(
-          padding: EdgeInsets.only(top: top),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    key: const ValueKey('vintage-portrait-name'),
-                    maxLines: maxLines,
-                    overflow: maxLines == null
-                        ? TextOverflow.visible
-                        : TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: _titleStyle(
-                      size,
-                      bare: bare,
-                    ).copyWith(color: palette.ink),
-                  ),
-                ),
-                if (!bare) ...[
-                  const SizedBox(height: _gap),
-                  Text(
-                    kicker,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: _kickerStyle.copyWith(color: palette.sub),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// The touch and screen-reader target of a tray arrow.
-class _ArrowTarget extends StatelessWidget {
-  const _ArrowTarget({super.key, required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    // No gesture detector here: touches fall through to
-    // the play surface, which presses the arrow on a tap
-    // and lets a drag through to the tray.
-    return Semantics(
-      button: true,
-      label: label,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: const SizedBox.expand(),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    super.key,
-    required this.palette,
-    required this.label,
-    required this.onPressed,
-    this.trailing,
-  });
-
-  final VintagePalette palette;
-  final String label;
-  final VoidCallback onPressed;
-
-  /// A small mark at the row's end ("›" for a row
-  /// that opens something else).
-  final String? trailing;
-
-  static const TextStyle _labelStyle = TextStyle(
-    fontSize: 15,
-    height: 1.25,
-    fontWeight: FontWeight.w700,
-  );
-
-  /// How tall a row with [label] (and no mark) is in a
-  /// box [width] wide, as [build] lays it out: at least
-  /// 48, the words wrapped inside its 10 on each side
-  /// and 8 above and below.
-  static double heightFor(BuildContext context, String label, double width) {
-    final text = VintageTextMeasure.of(
-      label,
-      VintageTextMeasure.drawn(
-        DefaultTextStyle.of(context).style,
-        _labelStyle,
-        bold: MediaQuery.boldTextOf(context),
-      ),
-      scaler: MediaQuery.textScalerOf(context),
-      maxWidth: max(0.0, width - 20),
-    );
-    return max(48.0, text.height + 16);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final style = _labelStyle.copyWith(color: palette.ink);
-    final mark = trailing;
-    return Semantics(
-      button: true,
-      label: label,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(child: Text(label, style: style)),
-                if (mark != null)
-                  Text(mark, style: style.copyWith(color: palette.sub)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MenuNote extends StatelessWidget {
-  const _MenuNote({
-    required this.palette,
-    required this.text,
-    this.title = false,
-    this.oneLine = false,
-  });
-
-  final VintagePalette palette;
-  final String text;
-
-  /// On one line, smaller where it would not fit: the
-  /// question stands in a row's place.
-  final bool oneLine;
-
-  /// The Settings' own name, set like the painting's
-  /// name rather than as a question.
-  final bool title;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = title
-        ? TextStyle(
-            fontFamily: 'Fraunces',
-            fontWeight: FontWeight.w600,
-            fontSize: 18,
-            height: 1.2,
-            color: palette.ink,
-          )
-        : TextStyle(fontSize: 14, height: 1.3, color: palette.sub);
-    if (oneLine) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: ExcludeSemantics(
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(text, maxLines: 1, softWrap: false, style: style),
-            ),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      child: ExcludeSemantics(
-        child: Text(
-          text,
-          style: title
-              ? TextStyle(
-                  fontFamily: 'Fraunces',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 18,
-                  height: 1.2,
-                  color: palette.ink,
-                )
-              : TextStyle(fontSize: 14, height: 1.3, color: palette.sub),
-        ),
-      ),
-    );
-  }
-}
-
-/// "Theme" in the box's Settings: the main menu's
-/// three choices side by side, the one in force
-/// filled. Each is its own button for a screen reader,
-/// with its selected state.
-class _ThemeChoice extends StatelessWidget {
-  const _ThemeChoice({
-    required this.palette,
-    required this.mode,
-    required this.onChanged,
-  });
-
-  final VintagePalette palette;
-  final ThemeMode mode;
-  final ValueChanged<ThemeMode> onChanged;
-
-  /// The labels: the main menu says "Light mode",
-  /// "Dark mode" and "Default"; the box is narrow, so
-  /// the first two lose "mode" on screen, and keep it
-  /// for a screen reader.
-  static const List<({ThemeMode mode, String text, String spoken})> choices = [
-    (mode: ThemeMode.light, text: 'Light', spoken: 'Light mode'),
-    (mode: ThemeMode.dark, text: 'Dark', spoken: 'Dark mode'),
-    (mode: ThemeMode.system, text: 'Default', spoken: 'Default'),
-  ];
-
-  static String keyFor(ThemeMode mode) => switch (mode) {
-    ThemeMode.light => 'vintage-settings-theme-light',
-    ThemeMode.dark => 'vintage-settings-theme-dark',
-    ThemeMode.system => 'vintage-settings-theme-default',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ExcludeSemantics(
-            child: Text(
-              'Theme',
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.25,
-                fontWeight: FontWeight.w700,
-                color: palette.ink,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              for (var i = 0; i < choices.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: _ChoiceKey(
-                    key: ValueKey(keyFor(choices[i].mode)),
-                    palette: palette,
-                    text: choices[i].text,
-                    semanticsLabel: 'Theme: ${choices[i].spoken}',
-                    selected: mode == choices[i].mode,
-                    onPressed: () {
-                      if (mode != choices[i].mode) onChanged(choices[i].mode);
-                    },
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ChoiceKey extends StatelessWidget {
-  const _ChoiceKey({
-    super.key,
-    required this.palette,
-    required this.text,
-    required this.semanticsLabel,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final VintagePalette palette;
-  final String text;
-  final String semanticsLabel;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      inMutuallyExclusiveGroup: true,
-      label: semanticsLabel,
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        // At least 48 tall, the touch size of every other
-        // key here; the chosen key is filled with the deep
-        // brass, on which the cream words read at 6.3 to
-        // 1 (on the lighter brass they read at 3.6 to 1,
-        // under the 4.5 that words of this size need:
-        // review of the local round 13 build, section 3).
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: selected ? VintagePalette.brassDeep : null,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: selected ? VintagePalette.brass : palette.matLine,
-                width: 1.5,
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
-              child: Center(
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? VintagePalette.onBrass : palette.ink,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A row that turns a setting on and off: its name and
-/// a small brass switch; a tap anywhere on the row
-/// turns it.
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
-    super.key,
-    required this.palette,
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final VintagePalette palette;
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    void toggle() => onChanged(!value);
-    return Semantics(
-      toggled: value,
-      label: label,
-      onTap: toggle,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: toggle,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 15,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700,
-                      color: palette.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                CustomPaint(
-                  key: const ValueKey('vintage-settings-switch'),
-                  size: const Size(44, 26),
-                  painter: _SwitchPainter(on: value, palette: palette),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SwitchPainter extends CustomPainter {
-  _SwitchPainter({required this.on, required this.palette});
-
-  final bool on;
-  final VintagePalette palette;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final track = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      Radius.circular(size.height / 2),
-    );
-    canvas.drawRRect(
-      track,
-      Paint()..color = on ? VintagePalette.brass : palette.line,
-    );
-    canvas.drawRRect(
-      track.deflate(0.75),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = on ? VintagePalette.brassDeep : palette.matLine,
-    );
-    final r = size.height / 2 - 3;
-    final cx = on ? size.width - 3 - r : 3 + r;
-    canvas.drawCircle(
-      Offset(cx, size.height / 2),
-      r,
-      Paint()..color = on ? VintagePalette.onBrass : palette.card,
-    );
-    canvas.drawCircle(
-      Offset(cx, size.height / 2),
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = palette.matLine,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SwitchPainter old) =>
-      old.on != on || old.palette != palette;
 }
 
 /// What the one tracked pointer is doing.

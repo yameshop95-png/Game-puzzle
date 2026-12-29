@@ -89,12 +89,16 @@ class VintageCountBadge extends StatelessWidget {
     required this.total,
     required this.finish,
     this.diameter = 64,
+    this.unit = 'pieces',
   });
 
   final double shown;
   final int total;
   final double finish;
   final double diameter;
+
+  /// What is counted: the word under the count.
+  final String unit;
 
   /// Room around the disc for the halo and the swell.
   static const double bleed = 14;
@@ -106,7 +110,7 @@ class VintageCountBadge extends StatelessWidget {
     // already written for the badge: a plain label,
     // not a button and not a live region.
     return Semantics(
-      label: '$placed of $total pieces placed correctly',
+      label: '$placed of $total $unit placed correctly',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: diameter + 2 * bleed,
@@ -116,6 +120,7 @@ class VintageCountBadge extends StatelessWidget {
             total: total,
             finish: finish,
             diameter: diameter,
+            unit: unit,
           ),
         ),
       ),
@@ -129,12 +134,14 @@ class _BadgePainter extends CustomPainter {
     required this.total,
     required this.finish,
     required this.diameter,
+    required this.unit,
   });
 
   final double shown;
   final int total;
   final double finish;
   final double diameter;
+  final String unit;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -250,11 +257,12 @@ class _BadgePainter extends CustomPainter {
     _paintOnBaseline(canvas, count, -1);
     count.dispose();
 
-    // "pieces", fading out as the laurel fades in.
+    // The word ("pieces"), fading out as the laurel
+    // fades in.
     final wordAlpha = 1 - phase.laurel;
     if (wordAlpha > 0) {
       final word = _layout(
-        'pieces',
+        unit,
         diameter * 0.17,
         FontWeight.w400,
         VintagePalette.badgeSub.withValues(alpha: wordAlpha.clamp(0.0, 1.0)),
@@ -306,5 +314,6 @@ class _BadgePainter extends CustomPainter {
       oldDelegate.shown != shown ||
       oldDelegate.total != total ||
       oldDelegate.finish != finish ||
-      oldDelegate.diameter != diameter;
+      oldDelegate.diameter != diameter ||
+      oldDelegate.unit != unit;
 }

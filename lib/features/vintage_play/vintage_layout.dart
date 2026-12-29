@@ -822,86 +822,12 @@ VintageLayout _landscape(
     VintageLayout.arrowBand,
   );
 
-  // 100%: the story takes the right, where it stood
-  // beside the painting before round 12 (as wide as the
-  // painting's square of p, 13 apart, centred top to
-  // bottom; on a very short screen it keeps 320 of
-  // height so the text stays readable). The top bar
-  // leaves when the painting is done (chat, 24 Dec 2026:
-  // the two icons go), so the painting has all the room
-  // left of the story, up to the safe area's edges.
-  // On a large tablet the story's text is 21 (chat,
-  // 24 Dec 2026, 10:40 PM: "21 cho tablet lớn"), so
-  // there the story runs the whole safe height: a story
-  // of usual length then shows whole with its three
-  // buttons. Its width, and so the painting's room,
-  // stay as they were.
-  const left = 60.0;
-  // On an opened fold or a tablet (shortest side 600 or
-  // more), never smaller than the mat was in play, as
-  // long as the story keeps 360 (issue #2 8080221222,
-  // change 3: the finished painting on a tablet on its
-  // side as large as the board was; the story takes the
-  // rest). Phones keep the even split. On a large tablet
-  // a long story then scrolls at 21, as on a phone (the
-  // user kept the painting large; issue #2 8080860426,
-  // point 8).
-  // Round 21 (verdict 8084920012, point 2): the story
-  // keeps 360 first there, even where the even split
-  // would have left it less (a window 600 to about 820
-  // wide on its side); the painting takes the rest, up
-  // to the larger of the mat in play and the even split.
-  final half = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
-  final largeTablet = VintageLayout.isLargeTablet(size);
-  final wide = size.shortestSide >= 600;
-  final p = wide
-      ? _atLeast(math.min(math.max(half, matWidth), w - left - 13 - 360), 0)
-      : half;
-  final storyInset = largeTablet
-      ? 0.0
-      : _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
-  final extra = wide
-      ? 0.0
-      : _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
-  final storyRect = Rect.fromLTRB(
-    safe.left + left + extra + p + 13,
-    safe.top + storyInset,
-    safe.right - extra,
-    safe.bottom - storyInset,
-  );
-  // The finished painting at its own shape once it has
-  // opened out (round 12: the whole painting, not the
-  // board, sets the shape), as large as fits in the
-  // room left of the story, in its middle.
-  final whole = _wholeMat(
-    matWidth - 2 * VintageLayout.matPadding,
-    matHeight - 2 * VintageLayout.matPadding,
-    wholeAspect,
-  );
-  final room = Rect.fromLTRB(
-    safe.left,
-    safe.top,
-    _atLeast(storyRect.left - 13, safe.left),
-    safe.bottom,
-  );
-  final doneScale = whole.width <= 0 || whole.height <= 0
-      ? 0.0
-      : math.min(room.width / whole.width, room.height / whole.height);
-  final doneWidth = whole.width * doneScale;
-  final doneHeight = whole.height * doneScale;
-  final doneMatRect = Rect.fromLTWH(
-    room.left + (room.width - doneWidth) / 2,
-    room.top + (room.height - doneHeight) / 2,
-    doneWidth,
-    doneHeight,
-  );
-  final doneBadgeCenter = Offset(
-    storyRect.right -
-        VintageLayout.doneBadgeGap -
-        VintageLayout.badgeDiameter / 2,
-    storyRect.top +
-        VintageLayout.doneBadgeGap +
-        VintageLayout.badgeDiameter / 2,
+  // 100%: see [vintageDoneOnItsSide].
+  final done = vintageDoneOnItsSide(
+    size: size,
+    safe: safe,
+    matSize: Size(matWidth, matHeight),
+    wholeAspect: wholeAspect,
   );
 
   return VintageLayout._(
@@ -933,10 +859,10 @@ VintageLayout _landscape(
     arrowBackRect: arrowBack,
     arrowForwardRect: arrowForward,
     scrollBarRect: null,
-    doneMatRect: doneMatRect,
-    storyRect: storyRect,
-    doneBadgeCenter: doneBadgeCenter,
-    largeTablet: largeTablet,
+    doneMatRect: done.matRect,
+    storyRect: done.storyRect,
+    doneBadgeCenter: done.badgeCenter,
+    largeTablet: VintageLayout.isLargeTablet(size),
   );
 }
 
@@ -1351,6 +1277,171 @@ VintageLayout _portrait(
     arrowBack.center.dy + 3,
   );
 
+  // 100%: see [vintageDoneUpright].
+  final done = vintageDoneUpright(
+    size: size,
+    safe: safe,
+    matSize: Size(matWidth, matHeight),
+    wholeAspect: wholeAspect,
+  );
+
+  return VintageLayout._(
+    size: size,
+    landscape: false,
+    gridSize: gridSize,
+    bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
+    safeRect: safe,
+    backRect: backRect,
+    restartRect: restartRect,
+    titleRect: titleRect,
+    matRect: matRect,
+    boardRect: boardRect,
+    cellWidth: boardRect.width / gridSize,
+    cellHeight: boardRect.height / gridSize,
+    previewCenter: previewCenter,
+    badgeCenter: badgeCenter,
+    hintCenter: hintCenter,
+    labelTop: controlsTop + 8 + 48 + 3,
+    labelHeight: labelHeight,
+    controlWidth: 66,
+    trayRect: trayRect,
+    trayFrameRect: trayFrameRect,
+    wellRect: wellRect,
+    slotWidth: slotWidth,
+    slotHeight: wellHeight - 12,
+    pieceCore: core,
+    arrowBackRect: arrowBack,
+    arrowForwardRect: arrowForward,
+    scrollBarRect: scrollBarRect,
+    doneMatRect: done.matRect,
+    storyRect: done.storyRect,
+    doneBadgeCenter: done.badgeCenter,
+    largeTablet: VintageLayout.isLargeTablet(size),
+  );
+}
+
+/// The places of the finish: see [vintageDoneUpright] and
+/// [vintageDoneOnItsSide].
+typedef VintageDone = ({Rect matRect, Rect storyRect, Offset badgeCenter});
+
+/// Where everything stands once the painting is done, on
+/// a screen on its side: the finished painting's mat, the
+/// story and the count badge. [matSize] is the mat of
+/// play. The Jigsaw and the Words screens share it.
+VintageDone vintageDoneOnItsSide({
+  required Size size,
+  required Rect safe,
+  required Size matSize,
+  required double? wholeAspect,
+}) {
+  final w = _atLeast(safe.width, 0);
+  final h = _atLeast(safe.height, 0);
+  final matWidth = matSize.width;
+  final matHeight = matSize.height;
+  // 100%: the story takes the right, where it stood
+  // beside the painting before round 12 (as wide as the
+  // painting's square of p, 13 apart, centred top to
+  // bottom; on a very short screen it keeps 320 of
+  // height so the text stays readable). The top bar
+  // leaves when the painting is done (chat, 24 Dec 2026:
+  // the two icons go), so the painting has all the room
+  // left of the story, up to the safe area's edges.
+  // On a large tablet the story's text is 21 (chat,
+  // 24 Dec 2026, 10:40 PM: "21 cho tablet lớn"), so
+  // there the story runs the whole safe height: a story
+  // of usual length then shows whole with its three
+  // buttons. Its width, and so the painting's room,
+  // stay as they were.
+  const left = 60.0;
+  // On an opened fold or a tablet (shortest side 600 or
+  // more), never smaller than the mat was in play, as
+  // long as the story keeps 360 (issue #2 8080221222,
+  // change 3: the finished painting on a tablet on its
+  // side as large as the board was; the story takes the
+  // rest). Phones keep the even split. On a large tablet
+  // a long story then scrolls at 21, as on a phone (the
+  // user kept the painting large; issue #2 8080860426,
+  // point 8).
+  // Round 21 (verdict 8084920012, point 2): the story
+  // keeps 360 first there, even where the even split
+  // would have left it less (a window 600 to about 820
+  // wide on its side); the painting takes the rest, up
+  // to the larger of the mat in play and the even split.
+  final half = _atLeast(math.min(h, ((w - left - 13) / 2).floorToDouble()), 0);
+  final largeTablet = VintageLayout.isLargeTablet(size);
+  final wide = size.shortestSide >= 600;
+  final p = wide
+      ? _atLeast(math.min(math.max(half, matWidth), w - left - 13 - 360), 0)
+      : half;
+  final storyInset = largeTablet
+      ? 0.0
+      : _atLeast((h - math.max(p, math.min(h, 320.0))) / 2, 0);
+  final extra = wide
+      ? 0.0
+      : _atLeast(((w - left - 13 - 2 * p) / 2).floorToDouble(), 0);
+  final storyRect = Rect.fromLTRB(
+    safe.left + left + extra + p + 13,
+    safe.top + storyInset,
+    safe.right - extra,
+    safe.bottom - storyInset,
+  );
+  // The finished painting at its own shape once it has
+  // opened out (round 12: the whole painting, not the
+  // board, sets the shape), as large as fits in the
+  // room left of the story, in its middle.
+  final whole = _wholeMat(
+    matWidth - 2 * VintageLayout.matPadding,
+    matHeight - 2 * VintageLayout.matPadding,
+    wholeAspect,
+  );
+  final room = Rect.fromLTRB(
+    safe.left,
+    safe.top,
+    _atLeast(storyRect.left - 13, safe.left),
+    safe.bottom,
+  );
+  final doneScale = whole.width <= 0 || whole.height <= 0
+      ? 0.0
+      : math.min(room.width / whole.width, room.height / whole.height);
+  final doneWidth = whole.width * doneScale;
+  final doneHeight = whole.height * doneScale;
+  final doneMatRect = Rect.fromLTWH(
+    room.left + (room.width - doneWidth) / 2,
+    room.top + (room.height - doneHeight) / 2,
+    doneWidth,
+    doneHeight,
+  );
+  final doneBadgeCenter = Offset(
+    storyRect.right -
+        VintageLayout.doneBadgeGap -
+        VintageLayout.badgeDiameter / 2,
+    storyRect.top +
+        VintageLayout.doneBadgeGap +
+        VintageLayout.badgeDiameter / 2,
+  );
+
+  return (
+    matRect: doneMatRect,
+    storyRect: storyRect,
+    badgeCenter: doneBadgeCenter,
+  );
+}
+
+/// Where everything stands once the painting is done, on
+/// a screen held upright: the finished painting's mat, the
+/// story and the count badge. [matSize] is the mat of
+/// play. The Jigsaw and the Words screens share it.
+VintageDone vintageDoneUpright({
+  required Size size,
+  required Rect safe,
+  required Size matSize,
+  required double? wholeAspect,
+}) {
+  final w = _atLeast(safe.width, 0);
+  final h = _atLeast(safe.height, 0);
+  const g = 12.0;
+  final matWidth = matSize.width;
+  final matHeight = matSize.height;
   // 100%: the name and its line leave the top (chat,
   // 24 Dec 2026, 10:43 AM: "tên chủ đề ở trên bỏ đi",
   // the name shows only in the story), and so does the
@@ -1422,37 +1513,9 @@ VintageLayout _portrait(
         VintageLayout.badgeDiameter / 2,
   );
 
-  return VintageLayout._(
-    size: size,
-    landscape: false,
-    gridSize: gridSize,
-    bodyRect: _body(size, insetLeft, insetTop, insetRight, insetBottom),
-    safeRect: safe,
-    backRect: backRect,
-    restartRect: restartRect,
-    titleRect: titleRect,
-    matRect: matRect,
-    boardRect: boardRect,
-    cellWidth: boardRect.width / gridSize,
-    cellHeight: boardRect.height / gridSize,
-    previewCenter: previewCenter,
-    badgeCenter: badgeCenter,
-    hintCenter: hintCenter,
-    labelTop: controlsTop + 8 + 48 + 3,
-    labelHeight: labelHeight,
-    controlWidth: 66,
-    trayRect: trayRect,
-    trayFrameRect: trayFrameRect,
-    wellRect: wellRect,
-    slotWidth: slotWidth,
-    slotHeight: wellHeight - 12,
-    pieceCore: core,
-    arrowBackRect: arrowBack,
-    arrowForwardRect: arrowForward,
-    scrollBarRect: scrollBarRect,
-    doneMatRect: doneMatRect,
+  return (
+    matRect: doneMatRect,
     storyRect: storyRect,
-    doneBadgeCenter: doneBadgeCenter,
-    largeTablet: largeTablet,
+    badgeCenter: doneBadgeCenter,
   );
 }
