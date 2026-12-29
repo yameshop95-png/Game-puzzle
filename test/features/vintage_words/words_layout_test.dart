@@ -277,7 +277,7 @@ void main() {
             ]) {
               final touch = layout.arrowTouchRect(arrow);
               expect(touch.width, greaterThanOrEqualTo(48));
-              expect(touch.height, greaterThanOrEqualTo(43.99));
+              expect(touch.height, greaterThanOrEqualTo(48));
               expect(
                 layout.trayRect.inflate(0.01).contains(touch.topLeft),
                 isTrue,
