@@ -22,7 +22,7 @@
 ///   the right Preview, the brass count badge and Hint
 ///   above a two-column wooden tray that scrolls up and
 ///   down.
-/// * Portrait: the menu key at the top left and the
+/// * Portrait: the menu key at the top right and the
 ///   name centred at the top; the board; a row of
 ///   Preview, badge, Hint; a one-row tray that scrolls
 ///   sideways, with two arrow keys and a thin scroll
@@ -2510,11 +2510,12 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
         : _menuConfirm
         ? 'Start this puzzle again?'
         : 'Menu';
-    // The box opens from the menu key, top left: upright
-    // it hangs under the key, against the left edge; on
-    // its side it stands to the right of the key, from
-    // the top, so that it does not run off a short
-    // screen.
+    // The box opens from the menu key. Upright the key
+    // is top right (since 29 Dec 2026) and the box hangs
+    // under it, against the right edge; on its side the
+    // key is top left and the box stands to the right of
+    // it, from the top, so that it does not run off a
+    // short screen.
     final key = layout.backRect;
     final top = layout.landscape ? layout.safeRect.top : key.bottom + 4;
     // The Settings are wider than the question, as in
@@ -2609,9 +2610,10 @@ class _VintagePlayScreenState extends State<VintagePlayScreen>
       ),
       Positioned(
         key: const ValueKey('vintage-layer-menu-sheet'),
-        // The key is in the top left: upright the box
-        // hangs under it, against the left edge.
-        left: layout.landscape ? key.right + 8 : layout.safeRect.left,
+        // Upright the key is top right and the box hangs
+        // under it, against the right edge; on its side
+        // the key is top left and the box stands beside it.
+        left: layout.landscape ? key.right + 8 : layout.safeRect.right - width,
         top: top,
         width: width,
         child: sheet,

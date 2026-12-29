@@ -2,7 +2,9 @@
 // Back button and a Restart button (chat, 23/12/2026;
 // issue #2, comments 7985388092 and 7985480153). Round
 // 13 makes it one menu key, three lines, in the top
-// left, as the players chose in the chat on 24/12/2026
+// left (upright it is top right since the chat of
+// 29/12/2026: "Chỉ màn dọc góc phải, màn ngang giữ
+// nguyên"), as the players chose in the chat on 24/12/2026
 // ("Em draft cho anh 1 bản … Chỉ bỏ mũi tên quay lại và
 // nút restart thay bằng nút 3 gạch hoặc 3 chấm / Gồm :
 // Back to Home / Keep Playing / Restart / Settings", then
@@ -111,8 +113,15 @@ void main() {
         final touch = tester.getRect(find.byKey(menuKey));
         expect(touch.width, greaterThanOrEqualTo(48));
         expect(touch.height, greaterThanOrEqualTo(48));
-        // In the top left corner of the safe area.
-        expect(rect.left, layout.safeRect.left);
+        // In the top left corner of the safe area on its
+        // side; upright in the top right corner (chat, 29
+        // Dec 2026: "Chỉ màn dọc góc phải, màn ngang giữ
+        // nguyên"; VMC-01 checks the corner itself).
+        if (layout.landscape) {
+          expect(rect.left, layout.safeRect.left);
+        } else {
+          expect(rect.right, layout.safeRect.right);
+        }
         expect(
           layout.safeRect.inflate(0.01).contains(rect.topLeft) &&
               layout.safeRect.inflate(0.01).contains(rect.bottomRight),
@@ -325,9 +334,10 @@ void main() {
             expect(sheet.left, layout.backRect.right + 8);
             expect(sheet.top, layout.safeRect.top);
           } else {
-            // Under the key, against the left edge.
+            // Under the key, against the right edge (the key
+            // is top right upright since 29 Dec 2026).
             expect(sheet.top - layout.backRect.bottom, 4);
-            expect(sheet.left, closeTo(layout.safeRect.left, 0.01));
+            expect(sheet.right, closeTo(layout.safeRect.right, 0.01));
           }
           final safe = layout.safeRect.inflate(0.01);
           expect(safe.contains(sheet.topLeft), isTrue, reason: '$sheet');

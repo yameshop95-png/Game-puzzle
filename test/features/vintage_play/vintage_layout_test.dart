@@ -142,14 +142,11 @@ void main() {
       final l = layoutFor(mockPortrait, 6);
       expect(l.landscape, isFalse);
       _expectRect(l.safeRect, const Rect.fromLTRB(8, 10, 382, 834), 'safe');
-      // Back top left and Restart top right, the name
-      // between them (44 clear on each side).
-      _expectRect(l.backRect, const Rect.fromLTRB(8, 16, 48, 56), 'back');
-      _expectRect(
-        l.restartRect,
-        const Rect.fromLTRB(342, 16, 382, 56),
-        'restart',
-      );
+      // The menu key top right (chat, 29 Dec 2026; until
+      // then top left), the place kept clear top left, the
+      // name between them (44 clear on each side).
+      _expectRect(l.backRect, const Rect.fromLTRB(342, 16, 382, 56), 'back');
+      _expectRect(l.restartRect, const Rect.fromLTRB(8, 16, 48, 56), 'restart');
       // The name is 8 lower than the mock (asked for in
       // the chat on 23 Dec 2026: "cho thấp xuống xíu"),
       // out of the room above the board: the mat comes
