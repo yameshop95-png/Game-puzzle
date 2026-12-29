@@ -220,6 +220,26 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const double wallUnsolvedDimAlpha = 0.40;
   static const double wallLockedExtraDimAlpha = 0.22;
 
+  // The Home opening performance (8166379728
+  // item 4): the theatre dark that covers the
+  // hero board in the first phase, the warm tint
+  // of the two stage beams (a deeper tint on the
+  // dark set), and the black of the beams'
+  // vignette, its alpha applied at the painter.
+  static const Color stageDark = Color(0xFF0A0603);
+  static const Color beamTintLight = Color(0xFFFFF3D0);
+  static const Color beamTintDark = Color(0xFFFFE9B8);
+  static const Color beamShade = Color(0xFF000000);
+
+  // The beams' geometry, same ruling: the sweep
+  // lands at ±25 degrees; for good the left beam
+  // sways about a centre of 22.25 degrees (its
+  // swing of 2.75 reaches the 25 it landed at);
+  // a beam runs 1.25 times the frame's height.
+  static const double beamSweepEndDeg = 25;
+  static const double beamSwayCentreLeftDeg = 22.25;
+  static const double beamLengthFactor = 1.25;
+
   /// The tokens for [context]. Falls back to
   /// [light] when the tree carries no extension
   /// (contract D1b) — bare `MaterialApp(home:)`
@@ -311,11 +331,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
         other.selectInnerThemed,
         t,
       )!,
-      masterpieceGold: Color.lerp(
-        masterpieceGold,
-        other.masterpieceGold,
-        t,
-      )!,
+      masterpieceGold: Color.lerp(masterpieceGold, other.masterpieceGold, t)!,
     );
   }
 }

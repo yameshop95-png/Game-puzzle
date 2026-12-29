@@ -71,14 +71,7 @@ void main() {
     });
 
     test('the crop table is the comment\'s table (prep4.py numbers)', () {
-      void check(
-        String id,
-        double l,
-        double t,
-        double r,
-        double b,
-        double ax,
-      ) {
+      void check(String id, double l, double t, double r, double b, double ax) {
         final crop = homeFeaturedCrops[id]!;
         expect(crop.left, closeTo(l, 1e-9), reason: '$id left');
         expect(crop.top, closeTo(t, 1e-9), reason: '$id top');
@@ -179,10 +172,7 @@ void main() {
     // captureImage) are real-async: inside a
     // testWidgets body they must run under
     // runAsync or the fake zone starves them.
-    Future<Color> centrePixel(
-      WidgetTester tester,
-      Finder finder,
-    ) async {
+    Future<Color> centrePixel(WidgetTester tester, Finder finder) async {
       final element = tester.element(finder);
       final image = await tester.runAsync(() => captureImage(element));
       final data = await tester.runAsync(
@@ -217,27 +207,65 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets(
-      'the crop box decides what the frame shows: the right-hand '
-      'box paints the blue stripe, not the whole picture',
-      (tester) async {
-        final png = await tester.runAsync(stripesPng);
+    testWidgets('the crop box decides what the frame shows: the right-hand '
+        'box paints the blue stripe, not the whole picture', (tester) async {
+      final png = await tester.runAsync(stripesPng);
+      await pumpWithImage(
+        tester,
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 90,
+                height: 90,
+                child: HeroPaintingImage(
+                  playPath: 'unused.webp',
+                  crop: const HomeFeaturedCrop(
+                    left: 2 / 3,
+                    top: 0,
+                    right: 1,
+                    bottom: 1,
+                    alignmentX: 0,
+                  ),
+                  placeholderColor: const Color(0xFF333333),
+                  imageProviderOverride: MemoryImage(png!),
+                ),
+              ),
+            ),
+          ),
+        ),
+        png,
+      );
+      final centre = await centrePixel(tester, find.byType(HeroPaintingImage));
+      expect(
+        centre.b,
+        greaterThan(0.7),
+        reason: 'the frame shows the cropped blue stripe',
+      );
+      expect(centre.r, lessThan(0.3));
+    });
+
+    testWidgets('the alignment moves the window inside the box: -0.9 stands '
+        'on the red side, +1 on the blue side', (tester) async {
+      final png = await tester.runAsync(stripesPng);
+      Future<Color> probe(double alignmentX) async {
         await pumpWithImage(
           tester,
           MaterialApp(
             home: Scaffold(
               body: Center(
                 child: SizedBox(
-                  width: 90,
+                  key: ValueKey(alignmentX),
+                  width: 30,
                   height: 90,
                   child: HeroPaintingImage(
                     playPath: 'unused.webp',
-                    crop: const HomeFeaturedCrop(
-                      left: 2 / 3,
+                    crop: HomeFeaturedCrop(
+                      left: 0,
                       top: 0,
                       right: 1,
                       bottom: 1,
-                      alignmentX: 0,
+                      alignmentX: alignmentX,
                     ),
                     placeholderColor: const Color(0xFF333333),
                     imageProviderOverride: MemoryImage(png!),
@@ -246,61 +274,23 @@ void main() {
               ),
             ),
           ),
-          png!,
+          png,
         );
-        final centre = await centrePixel(
-          tester,
-          find.byType(HeroPaintingImage),
-        );
-        expect(centre.b, greaterThan(0.7),
-            reason: 'the frame shows the cropped blue stripe');
-        expect(centre.r, lessThan(0.3));
-      },
-    );
+        return centrePixel(tester, find.byType(HeroPaintingImage));
+      }
 
-    testWidgets(
-      'the alignment moves the window inside the box: -0.9 stands '
-      'on the red side, +1 on the blue side',
-      (tester) async {
-        final png = await tester.runAsync(stripesPng);
-        Future<Color> probe(double alignmentX) async {
-          await pumpWithImage(
-            tester,
-            MaterialApp(
-              home: Scaffold(
-                body: Center(
-                  child: SizedBox(
-                    key: ValueKey(alignmentX),
-                    width: 30,
-                    height: 90,
-                    child: HeroPaintingImage(
-                      playPath: 'unused.webp',
-                      crop: HomeFeaturedCrop(
-                        left: 0,
-                        top: 0,
-                        right: 1,
-                        bottom: 1,
-                        alignmentX: alignmentX,
-                      ),
-                      placeholderColor: const Color(0xFF333333),
-                      imageProviderOverride: MemoryImage(png!),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            png!,
-          );
-          return centrePixel(tester, find.byType(HeroPaintingImage));
-        }
-
-        final left = await probe(-1);
-        expect(left.r, greaterThan(0.7),
-            reason: 'alignment -1 shows the left of the picture');
-        final right = await probe(1);
-        expect(right.b, greaterThan(0.7),
-            reason: 'alignment +1 shows the right of the picture');
-      },
-    );
+      final left = await probe(-1);
+      expect(
+        left.r,
+        greaterThan(0.7),
+        reason: 'alignment -1 shows the left of the picture',
+      );
+      final right = await probe(1);
+      expect(
+        right.b,
+        greaterThan(0.7),
+        reason: 'alignment +1 shows the right of the picture',
+      );
+    });
   });
 }

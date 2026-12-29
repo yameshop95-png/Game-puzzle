@@ -508,7 +508,10 @@ void main() {
       await tester.runAsync(() => dao.saveInProgress(save8(0)));
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       await solveByTaps(tester);
       await _run(tester);
       await tester.tap(find.text('Skip \u203A'));
@@ -546,7 +549,10 @@ void main() {
       await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(_vintage(tester).asset.id, 'space_1_01');
       await solveByTaps(tester);
       await _run(tester);
@@ -625,7 +631,10 @@ void main() {
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       expect(wakelock.calls.where((on) => on), isEmpty);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(wakelock.calls, <bool>[true]);
       await solveByTaps(tester);
       await _run(tester, 500);
@@ -651,7 +660,10 @@ void main() {
       final wakelock = _Wakelock();
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       await solveByTaps(tester);
       await _run(tester);
       await tester.tap(find.text('Skip \u203A'));
@@ -670,7 +682,10 @@ void main() {
       dao.log.clear();
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(find.byType(JigsawPlayScreen), findsNothing);
       final screen = _vintage(tester);
@@ -720,7 +735,10 @@ void main() {
       );
       expect(find.text('New game'), findsOneWidget);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(boardOf(tester).correctlyPlacedCount, 8);
       expect(trayOf(tester), <int>[8]);
@@ -786,7 +804,10 @@ void main() {
       await _real(tester);
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       final board = boardOf(tester);
       expect(board.placedCount, 1);
@@ -819,6 +840,9 @@ void main() {
       for (var i = 0; i < 200; i++) {
         if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
         await _real(tester, 25);
+        // The flight runs on the fake clock: the
+        // wait must advance it, not only pump.
+        await tester.pump(const Duration(milliseconds: 25));
       }
       await _run(tester, 600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
@@ -1186,6 +1210,9 @@ void main() {
       for (var i = 0; i < 200; i++) {
         if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
         await _real(tester, 25);
+        // The flight runs on the fake clock: the
+        // wait must advance it, not only pump.
+        await tester.pump(const Duration(milliseconds: 25));
       }
       await intoGame(tester);
       expect(boardOf(tester).placedCount, 0);
@@ -1227,7 +1254,10 @@ void main() {
       final wakelock = _Wakelock();
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(wakelock.calls.where((on) => on), isEmpty, reason: 'off');
       final board = boardOf(tester);

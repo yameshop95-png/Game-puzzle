@@ -1419,8 +1419,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   angleRight: _beamAngle(s, left: false),
                   pool: _poolOpacity(s),
                   tint: tokens.isDark
-                      ? const Color(0xFFFFE9B8)
-                      : const Color(0xFFFFF3D0),
+                      ? PaperFoxTokens.beamTintDark
+                      : PaperFoxTokens.beamTintLight,
                 ),
               ),
             ),
@@ -1430,9 +1430,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 child: IgnorePointer(
                   child: Container(
                     key: const ValueKey('intro-dark'),
-                    color: const Color(
-                      0xFF0A0603,
-                    ).withValues(alpha: _darkOpacity(s)),
+                    color: PaperFoxTokens.stageDark.withValues(
+                      alpha: _darkOpacity(s),
+                    ),
                   ),
                 ),
               ),
@@ -1506,12 +1506,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final start = left ? 0.71 : 0.85;
       final p = ((s - start) / 1.15).clamp(0.0, 1.0);
       final from = left ? -68.0 : 68.0;
-      final to = left ? -25.0 : 25.0;
+      final to = left
+          ? -PaperFoxTokens.beamSweepEndDeg
+          : PaperFoxTokens.beamSweepEndDeg;
       return from + (to - from) * p;
     }
     final t = _swayController.value * 23;
     return left
-        ? -22.25 + 2.75 * math.sin(2 * math.pi * t / 9)
+        ? -PaperFoxTokens.beamSwayCentreLeftDeg +
+              2.75 * math.sin(2 * math.pi * t / 9)
         : 22.5 + 2.5 * math.sin(2 * math.pi * t / 11.5);
   }
 
@@ -1547,7 +1550,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         child: const IgnorePointer(
           child: ColoredBox(
             key: ValueKey('intro-hole'),
-            color: Color(0xFF0A0603),
+            color: PaperFoxTokens.stageDark,
           ),
         ),
       );
@@ -1582,9 +1585,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               boxShadow: p > 0 && p < 1
                   ? [
                       BoxShadow(
-                        color: const Color(
-                          0xFF000000,
-                        ).withValues(alpha: 0.35 * math.sin(math.pi * p)),
+                        color: PaperFoxTokens.beamShade.withValues(
+                          alpha: 0.35 * math.sin(math.pi * p),
+                        ),
                         blurRadius: 12 * math.sin(math.pi * p),
                         offset: const Offset(0, 4),
                       ),
@@ -2471,8 +2474,8 @@ class _BeamsPainter extends CustomPainter {
       ..shader =
           RadialGradient(
             colors: [
-              const Color(0xFF000000).withValues(alpha: 0),
-              const Color(0xFF000000).withValues(alpha: 0.16 * pool),
+              PaperFoxTokens.beamShade.withValues(alpha: 0),
+              PaperFoxTokens.beamShade.withValues(alpha: 0.16 * pool),
             ],
             stops: const [0.62, 1.0],
           ).createShader(
@@ -2488,7 +2491,7 @@ class _BeamsPainter extends CustomPainter {
     canvas.save();
     canvas.translate(anchor.dx, anchor.dy);
     canvas.rotate(degrees * math.pi / 180);
-    final length = size.height * 1.25;
+    final length = size.height * PaperFoxTokens.beamLengthFactor;
     final halfSpread = size.width * 0.17;
     final path = Path()
       ..moveTo(0, 0)

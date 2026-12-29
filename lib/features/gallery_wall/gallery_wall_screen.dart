@@ -1027,12 +1027,11 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                                     const Spacer(flex: 1),
                                     Expanded(
                                       flex: 8,
-                                      child: ColoredBox(
-                                        color:
-                                            data.themes[i].info.id == _themeId
-                                            ? tokens.masterpieceGold
-                                            : const Color(0x00000000),
-                                      ),
+                                      child: data.themes[i].info.id == _themeId
+                                          ? ColoredBox(
+                                              color: tokens.masterpieceGold,
+                                            )
+                                          : const SizedBox.shrink(),
                                     ),
                                     const Spacer(flex: 1),
                                   ],

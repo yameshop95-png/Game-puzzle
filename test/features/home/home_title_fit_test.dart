@@ -17,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
@@ -118,87 +117,79 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets(
-    'portrait: the long title stands whole at 100% text, never '
-    'under 17 as seen — inside two lines, or at the floor with '
-    'the panel grown to hold it',
-    (tester) async {
-      await _pump(tester, const Size(390, 844), 1.0, _card(_longTitle));
-      final facts = _titleFacts(tester, 1.0);
-      expect(facts.visibleSize, greaterThanOrEqualTo(17));
-      // The ruling's order: fit the two-line
-      // budget by stepping down; only when even
-      // the floor cannot fit may the panel grow.
-      // So either it fits the budget, or it
-      // stands AT the floor on the lines it
-      // needs — never cut, never smaller.
-      expect(
-        facts.lines <= 2 || facts.visibleSize <= 17.6,
-        isTrue,
-        reason:
-            'lines=${facts.lines} at ${facts.visibleSize} as seen: '
-            'it neither fit the budget nor stepped to the floor',
-      );
-      final archive = tester.getRect(find.textContaining('Collection Archive'));
-      expect(archive.bottom, lessThanOrEqualTo(844));
-    },
-  );
+  testWidgets('portrait: the long title stands whole at 100% text, never '
+      'under 17 as seen — inside two lines, or at the floor with '
+      'the panel grown to hold it', (tester) async {
+    await _pump(tester, const Size(390, 844), 1.0, _card(_longTitle));
+    final facts = _titleFacts(tester, 1.0);
+    expect(facts.visibleSize, greaterThanOrEqualTo(17));
+    // The ruling's order: fit the two-line
+    // budget by stepping down; only when even
+    // the floor cannot fit may the panel grow.
+    // So either it fits the budget, or it
+    // stands AT the floor on the lines it
+    // needs — never cut, never smaller.
+    expect(
+      facts.lines <= 2 || facts.visibleSize <= 17.6,
+      isTrue,
+      reason:
+          'lines=${facts.lines} at ${facts.visibleSize} as seen: '
+          'it neither fit the budget nor stepped to the floor',
+    );
+    final archive = tester.getRect(find.textContaining('Collection Archive'));
+    expect(archive.bottom, lessThanOrEqualTo(844));
+  });
 
-  testWidgets(
-    'portrait at 200% text: the long title still stands whole, '
-    'never under 17 as seen, and the Archive line stays on screen',
-    (tester) async {
-      await _pump(tester, const Size(390, 844), 2.0, _card(_longTitle));
-      final facts = _titleFacts(tester, 2.0);
-      expect(facts.visibleSize, greaterThanOrEqualTo(17));
-      final archive = tester.getRect(find.textContaining('Collection Archive'));
-      expect(archive.bottom, lessThanOrEqualTo(844));
-    },
-  );
+  testWidgets('portrait at 200% text: the long title still stands whole, '
+      'never under 17 as seen, and the Archive line stays on screen', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(390, 844), 2.0, _card(_longTitle));
+    final facts = _titleFacts(tester, 2.0);
+    expect(facts.visibleSize, greaterThanOrEqualTo(17));
+    final archive = tester.getRect(find.textContaining('Collection Archive'));
+    expect(archive.bottom, lessThanOrEqualTo(844));
+  });
 
-  testWidgets(
-    'the side column at 821x440: the long Continue title reads at '
-    '17 or more as seen (it stood at some 9dp before the fix)',
-    (tester) async {
-      await _pump(tester, const Size(821, 440), 1.0, _card(_longTitle));
-      final facts = _titleFacts(tester, 1.0);
-      expect(facts.visibleSize, greaterThanOrEqualTo(17));
-      // The painting stands on the LEFT, the
-      // words on the right (item 3): the title's
-      // left edge is past the screen's middle.
-      expect(facts.rect.left, greaterThan(821 * 0.5));
-    },
-  );
+  testWidgets('the side column at 821x440: the long Continue title reads at '
+      '17 or more as seen (it stood at some 9dp before the fix)', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(821, 440), 1.0, _card(_longTitle));
+    final facts = _titleFacts(tester, 1.0);
+    expect(facts.visibleSize, greaterThanOrEqualTo(17));
+    // The painting stands on the LEFT, the
+    // words on the right (item 3): the title's
+    // left edge is past the screen's middle.
+    expect(facts.rect.left, greaterThan(821 * 0.5));
+  });
 
-  testWidgets(
-    'a title too long for two lines at the floor makes the panel '
-    'grow: the hero gives up height and nothing is cut',
-    (tester) async {
-      const veryLong =
-          'The Great East River Suspension Bridge and the '
-          'City of Brooklyn Seen from the River at Dusk';
-      await _pump(tester, const Size(360, 740), 2.0, _card(veryLong));
-      final finder = find.text(veryLong);
-      expect(finder, findsOneWidget);
-      final widget = tester.widget<Text>(finder);
-      expect(widget.style?.fontSize, isNotNull);
-      // At the floor (17 as seen = 8.5 of style at
-      // x2), wrapped in the panel's column.
-      expect(
-        (widget.style!.fontSize! * 2.0),
-        closeTo(17, 0.6),
-        reason: 'the title stepped all the way down to the floor',
-      );
-      final board = tester.getRect(
-        find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is HeroBoardPainter,
-        ),
-      );
-      // The hero still stands (the panel grew
-      // into its space, it did not vanish).
-      expect(board.height, greaterThan(80));
-      final archive = tester.getRect(find.textContaining('Collection Archive'));
-      expect(archive.bottom, lessThanOrEqualTo(740));
-    },
-  );
+  testWidgets('a title too long for two lines at the floor makes the panel '
+      'grow: the hero gives up height and nothing is cut', (tester) async {
+    const veryLong =
+        'The Great East River Suspension Bridge and the '
+        'City of Brooklyn Seen from the River at Dusk';
+    await _pump(tester, const Size(360, 740), 2.0, _card(veryLong));
+    final finder = find.text(veryLong);
+    expect(finder, findsOneWidget);
+    final widget = tester.widget<Text>(finder);
+    expect(widget.style?.fontSize, isNotNull);
+    // At the floor (17 as seen = 8.5 of style at
+    // x2), wrapped in the panel's column.
+    expect(
+      (widget.style!.fontSize! * 2.0),
+      closeTo(17, 0.6),
+      reason: 'the title stepped all the way down to the floor',
+    );
+    final board = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is HeroBoardPainter,
+      ),
+    );
+    // The hero still stands (the panel grew
+    // into its space, it did not vanish).
+    expect(board.height, greaterThan(80));
+    final archive = tester.getRect(find.textContaining('Collection Archive'));
+    expect(archive.bottom, lessThanOrEqualTo(740));
+  });
 }
