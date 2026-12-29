@@ -6,7 +6,7 @@ chỗ lệch để Paul quyết. File này là danh sách đó. Các commit củ
 PLAY-1 và MENU-1 do phòng build thêm ở commit `fbabf61` (D-07); phòng build sửa chúng và thêm các đoạn riêng cho màn vintage trong
 PLAY-1 ở các commit sau (`fc489c34`, `5a2d1fdc`, `ed0bf246`, `83ae8f45`, `0757e7e4`, `c57fae41`, `e0a18d4d`, `4c833264`, `d86548f8`, `141a5a59`, `d943353`, `112768a`, `7719f19`, `c8eae75`, `03ab232`, `0adaa69`, `c8b4b49`, `158a11b`), còn chờ soát và chờ §0 của Paul.
 
-**Trạng thái sau khi gộp.** PR #205 đã gộp vào `main` ở `1fdbc2e`, theo §0 của Paul ở head `7ac1446` (issue #2, `8110500152`, 22 mục). Các chỗ ghi "bản nháp", "chưa phải §0", "chờ §0" hay "chờ Paul" dưới đây là trạng thái lúc viết, trừ các câu có mốc "sau khi gộp #205". Đã trả lời trong chat ngày 29/12/2026 và còn chờ Paul ký theo tên: dòng 1.8b (dòng B8 ở mục 3) và dòng 4.22 tới 4.24 (mục 17.9 điểm 5). Số dòng là của bảng A ở mô tả PR #205.
+**Trạng thái sau khi gộp.** PR #205 đã gộp vào `main` ở `1fdbc2e`, theo §0 của Paul ở head `7ac1446` (issue #2, `8110500152`, 22 mục). Các chỗ ghi "bản nháp", "chưa phải §0", "chờ §0" hay "chờ Paul" dưới đây là trạng thái lúc viết, trừ các câu có mốc "sau khi gộp #205" hay "sau khi gộp #214". PR #214 (nút menu màn dọc ở góc trên phải, mục 18) đã gộp ở `1116dc6`; chủ kho duyệt dòng 1.1b ở comment `8167531552` trên PR đó. Đã trả lời trong chat ngày 29/12/2026 và còn chờ Paul ký theo tên: dòng 1.8b (dòng B8 ở mục 3) và dòng 4.22 tới 4.24 (mục 17.9 điểm 5). Số dòng là của bảng A ở mô tả PR #205.
 
 Code nằm sau một công tắc, **mặc định tắt**. Không bật thì app, các test đã khoá và bản build CI
 chạy y như trước.
@@ -2742,11 +2742,12 @@ Chỉ sửa chữ của tệp này. Không đổi mã, test, `tests.lock` hay co
 
 ## 18. Sau khi gộp #205 (29/12/2026): nút menu màn dọc ở góc trên phải
 
-PR #205 đã gộp vào `main` ở `1fdbc2e`. Một PR nháp mới dời nút menu của màn chơi khi cầm dọc; màn ngang giữ nguyên.
+PR #205 đã gộp vào `main` ở `1fdbc2e`. PR #214 (gộp ở `1116dc6`) dời nút menu của màn chơi khi cầm dọc; màn ngang giữ nguyên.
 
-- **Nguồn:** trả lời trong chat ngày 29/12/2026 cho câu hỏi về góc đặt nút menu (dòng 1.1b của danh sách chờ §0): màn dọc
+- **Nguồn:** trả lời trong chat ngày 29/12/2026 cho câu hỏi về góc đặt nút menu (dòng 1.1b của bảng A ở mô tả PR #205): màn dọc
   góc phải, màn ngang giữ nguyên. Lời chat, chưa phải §0. Bản vẽ chốt ngày 22/12 có nút ở góc trái khi cầm ngang và góc phải
-  khi cầm dọc (mục 13.2 điểm 3), nên nay mã khớp bản vẽ ở cả hai chiều. §0 của Paul cho #205 (`8110500152`) không nêu góc.
+  khi cầm dọc (mục 13.2 điểm 3), nên nay mã khớp bản vẽ ở cả hai chiều. §0 của Paul cho #205 (`8110500152`) không nêu góc ở điểm 1; điểm 11 nhận chung
+  mục 3 của VINTAGE-PLAY, nơi dòng F1 lúc đó ghi góc trên trái. Chữ ký cho dòng 1.1b ở #214 thay phần góc đó cho màn dọc.
   PLAY-1 và MENU-1 không có câu nào nêu góc của nút; erratum PLAY-1 §2.20 (VINTAGE) chỉ ghi một nút menu ở thanh trên. Không
   câu luật nào phải đổi.
 - **Mã:** `vintage_layout.dart`, bố cục dọc: nút menu 40 ở góc trên phải của vùng an toàn, cách mép trên 6; chỗ để trống 40
@@ -2758,8 +2759,9 @@ PR #205 đã gộp vào `main` ở `1fdbc2e`. Một PR nháp mới dời nút me
   lưới 3 và 6; nút và hộp trên màn, sáng và tối; sáu tên dài nhất ở chữ máy 1, 1,35 và 2, có chữ đậm, không chạm vùng chạm
   của nút, nằm giữa chỗ của nó, và lấy chỗ xa nút ở hai cửa sổ cần bước cuối. Sửa bốn test ghim góc cũ: VLS-01 (390 × 844:
   nút 342, 16, 382, 56; chỗ để trống 8, 16, 48, 56), VTB-01, VTB-03 và VST-01 (màn dọc: nút ở góc phải, hộp sát mép phải).
-  Khoá test tính lại cho năm tệp. Test do chính phiên viết code viết và khoá, không độc lập; cần code owner duyệt.
+  Khoá test tính lại cho bốn tệp: một tệp mới và ba tệp sửa. Test do chính phiên viết code viết và khoá, không độc lập; cần code owner duyệt.
 - **Chưa kiểm:** chưa chạy trên máy thật. Bản tester `versionCode 8` dựng từ `1fdbc2e` (`8113594063`), nên vẫn có nút ở
-  góc trái khi cầm dọc. Màn này không có bản web.
-- **Còn chờ Paul:** dòng 1.1b đổi thành "nút menu ở góc trên phải khi cầm dọc, góc trên trái khi cầm ngang, như bản vẽ chốt";
-  lời chat ngày 29/12/2026, chờ §0.
+  góc trái khi cầm dọc. Màn này không có bản web. Ảnh `menu-dot-13.jpg` (mục 17.2) chụp trước ngày này nên màn dọc còn nút
+  ở góc trái. Cầm dọc, máy đọc màn hình nay đọc tên tranh trước nút Menu; chưa thử TalkBack trên máy thật.
+- **Dòng 1.1b:** nay là "nút menu ở góc trên phải khi cầm dọc, góc trên trái khi cầm ngang, như bản vẽ chốt"; lời chat
+  ngày 29/12/2026. *Sau khi gộp #214:* chủ kho duyệt dòng này ở `8167531552` (head `d544912`) và PR đã gộp ở `1116dc6`.
