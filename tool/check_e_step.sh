@@ -3034,7 +3034,7 @@ if [ "$STEP" = "RAMP-1" ]; then
   exit 0
 fi
 # UI-5 branch (contract UI-5 §7, as remapped by
-# ALBUM-1 — API Opus review round 2, verdict
+# ALBUM-1 — API review round 2, verdict
 # 8132397490 item 12): the Desk & Folios shelf is
 # gone; Home + the gallery wall stand in its
 # place. The mapping, assert by assert:

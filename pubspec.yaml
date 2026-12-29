@@ -267,7 +267,7 @@ flutter:
           weight: 400
         - asset: assets/fonts/AtkinsonHyperlegible-Bold.ttf
           weight: 700
-    # The Home plaque's logo face only (Paul's
+    # The Home plaque's logo face only (the
     # ruling, chat 29/12/2026): Berkshire Swash,
     # OFL 1.1, reserved name "Berkshire Swash" —
     # the TTF is bundled unmodified.

@@ -1,5 +1,5 @@
 // Home's numbers and memory must be HONEST
-// (API Opus review of the Duet Home rework,
+// (API review of the Home rework,
 // verdict 8151160070, the two KHÔNG CHẶN this
 // round closes):
 //

@@ -610,7 +610,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   /// item 9). The cap is the game's own settled
   /// number for text that must not outgrow its
   /// frame: the vintage screen's buttons and
-  /// painting name stop at 1.35 (PR #205, Paul's
+  /// painting name stop at 1.35 (PR #205, the
   /// §0, point H2).
   static const double wallTextScaleCap = 1.35;
 
@@ -888,7 +888,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
   }
 
   /// The five rooms' bar, at the draft's own
-  /// size (item 7 of 8166379728, Paul's ruling,
+  /// size (item 7 of 8166379728, the ruling,
   /// chat 29/12/2026 — the bar #212 drew was
   /// smaller than the draft's): on a portrait
   /// phone it stands 87 tall — 12 of air above
@@ -982,7 +982,14 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
           16 * k;
     }
 
-    final bar = MediaQuery(
+    // F9 (verdict 8175943450): the draft's bar
+    // stretches its cells across the whole bar —
+    // the name widths set the SHARES, not the
+    // final widths. When the natural widths fit,
+    // each cell is Expanded by its share; only a
+    // bar narrower than the names together keeps
+    // the natural widths and scales down whole.
+    Widget buildBar({required bool stretch}) => MediaQuery(
       data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -999,7 +1006,10 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
             child: Row(
               children: [
                 for (var i = 0; i < data.themes.length; i++)
-                  Semantics(
+                  _barCell(
+                    stretch: stretch,
+                    flex: (cellWidth(i) * 10).round(),
+                    child: Semantics(
                     container: true,
                     button: true,
                     label: data.themes[i].info.displayName,
@@ -1082,6 +1092,7 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
                         ),
                       ),
                     ),
+                    ),
                   ),
               ],
             ),
@@ -1089,27 +1100,39 @@ class _GalleryWallScreenState extends State<GalleryWallScreen>
         ],
       ),
     );
-    // The cells are as wide as their names; on a
-    // surface narrower than the five names
-    // together (a small phone, a fallback font)
-    // the whole bar scales down a breath rather
-    // than spilling — with the real faces at the
-    // §4 widths it never engages.
+    // The cells' name widths are their shares of
+    // the bar (F9 above): when they fit, the bar
+    // stands stretched end to end; on a surface
+    // narrower than the five names together (a
+    // small phone, a fallback font) the natural
+    // widths stand and the whole bar scales down
+    // a breath rather than spilling.
     return LayoutBuilder(
       builder: (context, constraints) {
         var total = 0.0;
         for (var i = 0; i < data.themes.length; i++) {
           total += cellWidth(i);
         }
-        if (total <= constraints.maxWidth) return bar;
+        if (total <= constraints.maxWidth) {
+          return buildBar(stretch: true);
+        }
         return FittedBox(
           fit: BoxFit.scaleDown,
-          child: SizedBox(width: total, child: bar),
+          child: SizedBox(width: total, child: buildBar(stretch: false)),
         );
       },
     );
   }
 }
+
+/// One theme-bar cell, stretched to its share of
+/// the bar when the bar has room (F9), or at its
+/// natural name width when it does not.
+Widget _barCell({
+  required bool stretch,
+  required int flex,
+  required Widget child,
+}) => stretch ? Expanded(flex: flex, child: child) : child;
 
 /// One painting on the wall (contract ALBUM-1
 /// §2/§3): the frame, the warm glow behind the
@@ -1165,7 +1188,7 @@ class _WallTile extends StatelessWidget {
       }
       if (card.inProgressPercent != null) {
         // T10: locked, in progress — 40%, no
-        // extra (Paul, chat 27/12/2026).
+        // extra (chat 27/12/2026).
         return const [
           (
             PaperFoxTokens.shelfLockedDimColor,

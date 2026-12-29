@@ -320,7 +320,7 @@ class ContinueCardViewModel {
   });
 
   /// The target record's number INSIDE its theme
-  /// and level (the Home panel's "No. N", Paul's
+  /// and level (the Home panel's "No. N", the
   /// ruling of 27/12/2026 — counted within the
   /// theme, never collection-wide), computed by
   /// [computeContinueCard] through the one

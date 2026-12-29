@@ -1,7 +1,7 @@
 // Contract ALBUM-1 — the Gallery wall, Home and
 // the light turn. Cases written for the feat PR
-// (Paul's order of 27/12/2026: code first, API
-// Opus review after); the IDs follow the
+// (the order of 27/12/2026: code first, API
+// review after); the IDs follow the
 // contract's ALB-T1 list, and each case names
 // what it does NOT cover — the pixel cases
 // (ALB-T1-01/03/05-pixel/07) belong to the
@@ -643,7 +643,7 @@ void main() {
           // 53.8dp; at 328x500, 48.8dp; at the
           // tightest area 343x324 only 34.2dp, a
           // height-bound wall where NO partition
-          // does better. The floor is Paul's to
+          // does better. The floor is still to
           // settle at step 1b with these numbers
           // in front of him (the full 5-theme x
           // §4-surface table is in the round-3
@@ -1706,7 +1706,7 @@ void main() {
           'en': 'A sample picture.',
           'en_word': 'Every calf in the picture has its own pose and mood.',
         },
-        'reviewed_by': 'James',
+        'reviewed_by': 'reviewer',
         'reviewed_on': '2026-11-28',
       },
       {
@@ -1755,7 +1755,7 @@ void main() {
           'en': 'A sample picture.',
           'en_word': 'Every calf in the picture has its own pose and mood.',
         },
-        'reviewed_by': 'James',
+        'reviewed_by': 'reviewer',
         'reviewed_on': '2026-11-28',
       },
     ]);
@@ -1781,7 +1781,7 @@ void main() {
         await pumpReal(tester);
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(find.byType(GalleryWallScreen), findsNothing);
-        // The Duet foot line (Paul's Home rework,
+        // The foot line (the Home rework,
         // 2026-12-28): name and count on ONE line.
         expect(
           find.text('Collection Archive · 0 of 2 Prints Restored'),
@@ -1836,7 +1836,7 @@ void main() {
       );
       await pumpReal(tester);
       expect(find.byType(HomeScreen), findsOneWidget);
-      // The Duet panel (Paul's Home rework,
+      // The panel (the Home rework,
       // 2026-12-28): the hero IS the in-progress
       // painting (guardrail: no rotation stands
       // beside it), and the panel under it carries
@@ -1919,7 +1919,7 @@ void main() {
             'en': 'A sample picture.',
             'en_word': 'Every calf in the picture has its own pose and mood.',
           },
-          'reviewed_by': 'James',
+          'reviewed_by': 'reviewer',
           'reviewed_on': '2026-11-28',
         },
       ]);
@@ -1979,7 +1979,7 @@ void main() {
           'phash': '4d1d169899908684',
         },
         'text': {'en': 'A story.', 'en_word': 'A word sentence.'},
-        'reviewed_by': 'James',
+        'reviewed_by': 'reviewer',
         'reviewed_on': '2026-11-28',
       };
       String twoThemeManifest() => jsonEncode([
@@ -2317,7 +2317,7 @@ void main() {
     testWidgets('ALB-T1-14 the wall achieves the layout optimum at '
         'every §4 surface', (tester) async {
       // The proposed 48dp floor (ALB-T1-14) is
-      // Paul's to settle at step 1b: at several §4
+      // Still to settle at step 1b: at several §4
       // surfaces the geometry cannot reach it
       // (at 375x667 the chrome leaves the grid
       // 343x420 measured on the real wall — the
@@ -2329,7 +2329,7 @@ void main() {
       // achieve the optimum: the measured
       // smallest tile equals the independent
       // Pareto search's best for the wall's own
-      // area. The measured values go to Paul with
+      // area. The measured values go up with
       // the step-1b list.
       for (final size in const [
         Size(360, 740),
@@ -2477,7 +2477,7 @@ void main() {
           'phash': '4d1d169899908684',
         },
         'text': {'en': 'A story.', 'en_word': 'A word sentence.'},
-        'reviewed_by': 'James',
+        'reviewed_by': 'reviewer',
         'reviewed_on': '2026-11-28',
         if (position == 24) 'masterpiece': true,
       };
@@ -2537,7 +2537,7 @@ void main() {
     });
   });
 
-  group('the Home rotation (Paul, chat 27/12/2026)', () {
+  group('the Home rotation (chat 27/12/2026)', () {
     PuzzleAsset homeAsset(String id, String theme, int level) => PuzzleAsset(
       id: id,
       theme: theme,
@@ -2579,7 +2579,7 @@ void main() {
         'phash': '4d1d169899908684',
       },
       'text': {'en': 'A story.', 'en_word': 'A word sentence.'},
-      'reviewed_by': 'James',
+      'reviewed_by': 'reviewer',
       'reviewed_on': '2026-11-28',
     };
 
@@ -2589,6 +2589,7 @@ void main() {
       required Set<String> granted,
       Random? random,
       Set<String> masterpieceIds = const {},
+      bool Function()? rotationAdvance,
     }) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
@@ -2609,6 +2610,7 @@ void main() {
           entitlementId: 'level1_pack',
           freeCount: 2,
           random: random ?? Random(7),
+          rotationAdvance: rotationAdvance,
         ),
         dao: dao,
       );
@@ -2646,7 +2648,7 @@ void main() {
         'landmarks_1_02',
         'landscapes_1_02',
       ]);
-      // Numbered WITHIN the theme (Paul,
+      // Numbered WITHIN the theme (the ruling,
       // 27/12/2026): each is its theme's No. 2.
       expect(data.paintings.map((view) => view.number).toList(), [2, 2]);
     });
@@ -2819,6 +2821,47 @@ void main() {
       await provider.noteRotationPaintingShown('landscapes_1_02');
       final third = await provider.loadHome();
       expect(third.paintings.first.asset.id, 'landmarks_1_02');
+    });
+
+    test('F8 (verdict 8175943450): a load that is NOT a fresh open '
+        'stands the remembered painting again — the rotation '
+        'advances per APP OPEN (the contract), not per return to '
+        'Home', () async {
+      final assets = [
+        homeAsset('landmarks_1_01', 'landmarks', 1),
+        homeAsset('landmarks_1_02', 'landmarks', 1),
+        homeAsset('landscapes_1_01', 'landscapes', 1),
+        homeAsset('landscapes_1_02', 'landscapes', 1),
+      ];
+      var advance = true;
+      final (:provider, :dao) = await homeProviderFor(
+        assets,
+        granted: const {},
+        random: _FixedRandom(),
+        rotationAdvance: () => advance,
+      );
+      // The first open stands the list's head and
+      // is noted as shown.
+      final first = await provider.loadHome();
+      expect(first.paintings.first.asset.id, 'landmarks_1_02');
+      await provider.noteRotationPaintingShown('landmarks_1_02');
+      // A return to Home within the same open:
+      // the shell reports no advance, and the
+      // SAME painting stands.
+      advance = false;
+      final back = await provider.loadHome();
+      expect(
+        back.paintings.first.asset.id,
+        'landmarks_1_02',
+        reason:
+            'coming back to Home inside one app open must not '
+            'deal the next painting — the advance belongs to '
+            'the open alone',
+      );
+      // A fresh open advances again.
+      advance = true;
+      final reopened = await provider.loadHome();
+      expect(reopened.paintings.first.asset.id, 'landscapes_1_02');
     });
 
     testWidgets('Swap painting walks the rotation, wraps back to '

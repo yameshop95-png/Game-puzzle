@@ -1,7 +1,7 @@
-// Item 4 of 8166379728 (Paul's ruling, chat
+// Item 4 of 8166379728 (the ruling, chat
 // 29/12/2026): the opening theatre on Home —
 // the stage lights and the turning cells, built
-// on the #212 surface from the Duet draft's
+// on the #212 surface from the draft's
 // prototype. It plays once per session, when
 // Home first stands after the splash (the shell
 // arms it); these cases pump Home armed and
@@ -12,7 +12,20 @@
 // staggered fades, the stop rules, and the
 // quiet life after (swaying beams, a lone cell
 // turning over now and then).
+//
+// Fix round for verdict 8175943450: F5 — in the
+// dark phase the un-turned cells stand UNDER the
+// stage dark (a pixel case samples a wood cell at
+// 0.3s: it must read as the dark's blend, not as
+// bare wood); F6 — the idle turn runs out and
+// back (0 to 90 and back), never past 90, so the
+// painting never stands mirrored (a case reads
+// the turn's cosine late in the flip).
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
@@ -140,6 +153,99 @@ void main() {
     // The Swap chip waits for the button's mark.
     expect(find.text('Swap painting'), findsNothing);
   });
+
+  // The F5 pixel proof, run in a theme: at 0.3s
+  // the dark stands at 0.9 and no cell has
+  // started its turn — read the red channel at
+  // the centre of cell (0,0) of the 3x3.
+  Future<int> darkPhaseCellRed(WidgetTester tester, {required bool dark}) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(
+          dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+        ),
+        home: RepaintBoundary(
+          key: const ValueKey('home-capture'),
+          child: HomeScreen(
+            continueProvider: _FakeContinueProvider(),
+            homeProvider: _FakeHomeProvider(),
+            playIntro: true,
+            onContinueSelected: (_) {},
+            onPaintingSelected: (_) {},
+            onOpenWall: () {},
+            onMenuSelected: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    final board = tester.getRect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is HeroBoardPainter,
+      ),
+    );
+    // The centre of cell (0,0) of the 3x3.
+    final sample = Offset(
+      board.left + board.width / 6,
+      board.top + board.height / 6,
+    );
+    late ByteData bytes;
+    late int width;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('home-capture')),
+      );
+      final image = await boundary.toImage(pixelRatio: 1);
+      width = image.width;
+      bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      image.dispose();
+    });
+    final i = (sample.dy.round() * width + sample.dx.round()) * 4;
+    return bytes.getUint8(i);
+  }
+
+  testWidgets(
+    'F5: in the dark phase a wood cell reads as the stage dark\'s '
+    'blend, not as bare wood (pixel proof, light)',
+    (tester) async {
+      final r = await darkPhaseCellRed(tester, dark: false);
+      // Bare wood (the light palette's 0xFF5A3F2B)
+      // reads r=90; under the 0.9 stage dark
+      // (0xFF0A0603) it blends to ~18. The pale
+      // beams pool under the cells cannot lift an
+      // opaque cell.
+      expect(
+        r,
+        lessThan(40),
+        reason:
+            'the wood cell at 0.3s is darkened by the stage '
+            'dark standing over it (r=$r) — the un-turned '
+            'cells stand under the dark, not over it',
+      );
+    },
+  );
+
+  testWidgets(
+    'F5 in dark: the same cell reads as the blend in the dark '
+    'theme too (pixel proof)',
+    (tester) async {
+      final r = await darkPhaseCellRed(tester, dark: true);
+      // The dark palette's wood (0xFF3E2A1E)
+      // reads r=62 bare; under the 0.9 stage dark
+      // it blends to ~15.
+      expect(
+        r,
+        lessThan(40),
+        reason:
+            'the wood cell at 0.3s is darkened by the stage '
+            'dark standing over it in dark too (r=$r)',
+      );
+    },
+  );
 
   testWidgets('the flicker: at 1.0s the dark has stepped down to 0.5, and '
       'by 1.9s it is gone and every cell has turned but not landed',
@@ -292,4 +398,65 @@ void main() {
     }
     expect(seen, isTrue, reason: 'a cell turned over in the idle hours');
   });
+
+  testWidgets(
+    'F6: the idle turn never passes the quarter — late in the flip '
+    'the face stands front-on, never mirrored',
+    (tester) async {
+      await _pump(tester);
+      await tester.pump(const Duration(milliseconds: 4400));
+      // Find the idle flip's wood face, work out
+      // its cell from its place on the board,
+      // then follow that cell's turn by its face
+      // key: the turn's cosine (the Transform
+      // matrix's first element) must stay
+      // positive — the old 0-to-180 sweep read
+      // cos = -0.89 at 85% of the turn.
+      final board = tester.getRect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is HeroBoardPainter,
+        ),
+      );
+      String? faceKey;
+      var sawLateFront = false;
+      for (var i = 0; i < 200 && !sawLateFront; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        final woodNow = find.byKey(const ValueKey('intro-cell-wood-idle'));
+        if (woodNow.evaluate().isNotEmpty) {
+          final centre = tester.getRect(woodNow).center;
+          final col = ((centre.dx - board.left) / (board.width / 3)).floor();
+          final row = ((centre.dy - board.top) / (board.height / 3)).floor();
+          faceKey = 'intro-cell-face-$row-$col';
+          final t = tester.widget<Transform>(
+            find.ancestor(of: woodNow, matching: find.byType(Transform)).first,
+          );
+          final cos = t.transform.storage[0];
+          expect(
+            cos,
+            greaterThan(-0.05),
+            reason:
+                'the idle turn\'s cosine stays at or past '
+                'front-on (cos=$cos) — the face never stands '
+                'mirrored',
+          );
+          continue;
+        }
+        if (faceKey == null) continue;
+        final face = find.byKey(ValueKey(faceKey));
+        if (face.evaluate().isEmpty) continue;
+        final t = tester.widget<Transform>(
+          find.ancestor(of: face, matching: find.byType(Transform)).first,
+        );
+        if (t.transform.storage[0] > 0.3) sawLateFront = true;
+      }
+      expect(
+        sawLateFront,
+        isTrue,
+        reason:
+            'late in the idle flip the painting face stands '
+            'front-on (cos > 0.3) — the turn ran out and back '
+            'instead of sweeping through to the mirror side',
+      );
+    },
+  );
 }

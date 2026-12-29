@@ -274,7 +274,7 @@ void main() {
   /// Gallery wall (Animals first), the painting,
   /// its mode select. (ALBUM-1 port.)
   Future<void> openModeSelect(WidgetTester tester, String id) async {
-    // Home is one unscrolling screen (the Duet
+    // Home is one unscrolling screen (the approved
     // layout): the Archive line stands at its foot.
     await _settle(tester);
     await tester.tap(find.textContaining('Collection Archive'));

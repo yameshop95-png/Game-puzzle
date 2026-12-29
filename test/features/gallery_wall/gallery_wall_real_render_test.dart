@@ -1,5 +1,5 @@
 // Real-render evidence for the gallery wall
-// (API Opus review round 2, verdict 8132397490
+// (API review round 2, verdict 8132397490
 // item 26; rebuilt at round 3's verdict
 // 8134166383, items 9, 13, 14, 17): the round-1/2
 // goldens were three 390x844 dark shots over a
@@ -542,10 +542,10 @@ void main() {
   );
 
   testWidgets(
-    'real render: Home (the Duet layout) stands on every section 4 '
+    'real render: Home (the approved layout) stands on every section 4 '
     'surface, and at 200% text on the two low landscape surfaces',
     (tester) async {
-      // Paul's Home rework (2026-12-28): Home is
+      // the Home rework (2026-12-28): Home is
       // one unscrolling screen — hero, panel,
       // Archive line — so every section 4 surface
       // must stand it whole, with no overflow and

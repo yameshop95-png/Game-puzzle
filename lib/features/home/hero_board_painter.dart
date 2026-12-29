@@ -1,5 +1,5 @@
-// The Home hero's jigsaw-board dress (Paul's
-// ruling, chat 28/12/2026 — the Duet Home layout):
+// The Home hero's jigsaw-board dress (the
+// ruling, chat 28/12/2026 — the approved Home layout):
 // the hero painting stands as a board, its piece
 // lines drawn over the picture, with ONE piece
 // missing.
@@ -21,7 +21,7 @@ import '../jigsaw_play/piece_shape.dart';
 
 /// The hero board's missing-piece cell for a
 /// [gridSize] board: bottom row, second from the
-/// right (the Duet draft's hole). Pure in the
+/// right (the draft's hole). Pure in the
 /// grid — progress never moves it.
 (int, int) heroMissingPieceCell(int gridSize) =>
     (gridSize - 1, gridSize >= 2 ? gridSize - 2 : 0);
@@ -180,7 +180,7 @@ class HeroBoardPainter extends CustomPainter {
     );
     // The hole first: the missing piece's own
     // silhouette in the near-black, its tab
-    // reaching into the cell above as the Duet
+    // reaching into the cell above as the approved
     // draft draws it.
     canvas.drawPath(
       heroPiecePath(

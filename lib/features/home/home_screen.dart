@@ -10,6 +10,7 @@ import '../../theme/vintage_palette.dart';
 import '../menu/menu_disc_button.dart';
 import '../puzzle_select/puzzle_progress.dart';
 import '../puzzle_select/puzzle_tile.dart';
+import '../jigsaw_play/piece_shape.dart';
 import '../theme_select/theme_progress.dart';
 import 'hero_board_painter.dart';
 import 'hero_painting_image.dart';
@@ -21,7 +22,7 @@ class HomeData {
   final int restoredCount;
   final int totalCount;
 
-  /// The rotating paintings (Paul's ruling, chat
+  /// The rotating paintings (the ruling, chat
   /// 29/12/2026, issue #2 comment 8166379728 item
   /// 1 — a RULE CHANGE replacing the random pools
   /// of 27/12/2026): two FIXED lists, dealt in
@@ -46,9 +47,9 @@ class HomeData {
 }
 
 /// One painting of Home's rotation, with the
-/// caption the Duet draft prints under it: the
+/// caption the draft prints under it: the
 /// theme's name and the painting's number INSIDE
-/// its theme (Paul's ruling, chat 27/12/2026 —
+/// its theme (the ruling, chat 27/12/2026 —
 /// "No. 2", not the draft's collection-wide
 /// "No. 27").
 class HomePaintingView {
@@ -82,6 +83,22 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// The shuffle's randomness; tests pin it.
   final math.Random? random;
 
+  /// Whether THIS load may advance the rotation
+  /// past the remembered painting (F8, verdict
+  /// 8175943450). The contract deals the next
+  /// painting per APP OPEN, but loadHome also
+  /// runs when the player merely comes BACK to
+  /// Home inside one open (the shell rebuilds
+  /// the root on every return), and advancing
+  /// there dealt a new painting on every return.
+  /// The shell answers true only until the first
+  /// rotation painting of the open has stood;
+  /// later loads of the same open stand the
+  /// remembered painting again. Null (unit rigs,
+  /// other hosts) keeps the plain per-load
+  /// advance.
+  final bool Function()? rotationAdvance;
+
   const AssetHomeProgressProvider({
     required this.assetLoader,
     required this.progressDao,
@@ -89,6 +106,7 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
     this.entitlementId = '',
     this.freeCount = 2,
     this.random,
+    this.rotationAdvance,
   });
 
   /// Notes the painting Home now STANDS on — the
@@ -132,13 +150,13 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
   /// The settings-table key holding the id of the
   /// painting the last Home open stood first, so
   /// the next open can stand a DIFFERENT one
-  /// (Paul's "another on each open"; review round
+  /// (the "another on each open" rule; review round
   /// 2, item 19 — a bare shuffle repeats the last
   /// painting about one time in ten).
   static const String lastRotationPaintingSettingKey = 'home_rotation_last_id';
 
   /// Builds the rotation of [HomeData.paintings]
-  /// under the FIXED-LIST law (Paul's ruling, chat
+  /// under the FIXED-LIST law (the ruling, chat
   /// 29/12/2026, issue #2 comment 8166379728 item
   /// 1 — replacing the sampled pools of
   /// 27/12/2026): the list is chosen by the pack
@@ -190,11 +208,15 @@ class AssetHomeProgressProvider implements HomeProgressProvider {
       final lastIndex = lastId == null
           ? -1
           : picked.indexWhere((asset) => asset.id == lastId);
-      // The next painting stands first; with no
-      // memory to follow, the first open ever
-      // deals a random start.
+      // The next painting stands first — on a
+      // fresh open. A load that is not a fresh
+      // open (F8: a return to Home inside the
+      // same open) stands the remembered painting
+      // again instead. With no memory to follow,
+      // the first open ever deals a random start.
+      final advance = rotationAdvance?.call() ?? true;
       final start = lastIndex >= 0
-          ? (lastIndex + 1) % picked.length
+          ? (advance ? (lastIndex + 1) % picked.length : lastIndex)
           : rng.nextInt(picked.length);
       if (start > 0) {
         picked.addAll(picked.sublist(0, start));
@@ -256,7 +278,7 @@ class _HomeModel {
 /// What the hero and its panel describe: ONE
 /// painting — the game in progress when there is
 /// one, otherwise the rotation's standing
-/// painting (Paul's ruling, chat 28/12/2026,
+/// painting (the ruling, chat 28/12/2026,
 /// guardrail 2). Every display field is resolved
 /// once, here; [onAct] is the subject's own
 /// action (Continue into the board, or opening
@@ -347,8 +369,8 @@ String _creatorLine(String creator, String year) {
 }
 
 /// Home (contract ALBUM-1 §1, the M1 ruling of
-/// round 6; layout redone to the Duet draft by
-/// Paul's ruling, chat 28/12/2026): the app's root
+/// round 6; layout redone to the draft by
+/// the ruling, chat 28/12/2026): the app's root
 /// screen, ONE screen that never scrolls.
 ///
 /// The hero takes most of the screen: the
@@ -363,7 +385,7 @@ String _creatorLine(String creator, String year) {
 /// at the hero's top-right, mirroring it. Under
 /// the hero, a panel describes
 /// the hero painting — theme and "No. N" (counted
-/// inside the theme, Paul's ruling of 27/12/2026),
+/// inside the theme, the ruling of 27/12/2026),
 /// the title, the creator and year, the REAL
 /// piece progress, the action button, and the
 /// sleeping fox at the panel's right. The foot of
@@ -399,9 +421,9 @@ String _creatorLine(String creator, String year) {
 /// line still closes the screen. Portrait and
 /// tall surfaces keep the draft's column.
 ///
-/// The disc's place is Paul's ruling of
-/// 28/12/2026 ("Menu sang góc phải như Duet"):
-/// the hero's top RIGHT corner, as the Duet
+/// The disc's place is the ruling of
+/// 28/12/2026 ("the menu disc to the top right"):
+/// the hero's top RIGHT corner, as the approved
 /// draft draws it — an erratum to MENU-1
 /// §2.2's position A (the end of the wordmark
 /// row) for THIS surface only. MENU-T1-01/05
@@ -470,7 +492,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 /// The panel's painting title, which ALWAYS
-/// stands whole (Paul's ruling, chat 29/12/2026,
+/// stands whole (the ruling, chat 29/12/2026,
 /// item 2 of 8166379728): no ellipsis, no cut
 /// line. It wraps, and its size steps DOWN until
 /// the whole title fits the line budget — never
@@ -568,15 +590,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   final GlobalKey _foxKey = GlobalKey();
   final GlobalKey _boardKey = GlobalKey();
 
+  /// The screen's root Stack, keyed so the fox
+  /// flight can measure in its coordinates.
+  final GlobalKey _rootKey = GlobalKey();
+
   /// The fox flight in progress, if any: the
   /// subject acted on (named by its flightKey —
   /// a fresh _HeroSubject is built every build),
-  /// and the piece's start (the fox disc) and
-  /// landing (the board's missing cell) rects in
-  /// BOARD-LOCAL coordinates (the flight is drawn
-  /// as an overlay of the board's own Stack, free
-  /// to travel outside it).
-  ({_HeroSubject subject, String key, Rect from, Rect to, Size boardSize})?
+  /// and the piece's start (the piece the fox
+  /// holds) and landing (the board's missing
+  /// cell) rects in ROOT coordinates. The flight
+  /// rides the root Stack, over hero and panel
+  /// alike (F1, verdict 8175943450): drawn inside
+  /// the board's own Stack it was not only cut by
+  /// the frame's clip where its path left the
+  /// board — the panel, painted after the hero,
+  /// covered it where it crossed the panel, the
+  /// fox disc itself included. [cellInBoard]
+  /// keeps the landing cell in board coordinates
+  /// for the face's slicing.
+  ({
+    _HeroSubject subject,
+    String key,
+    Rect from,
+    Rect to,
+    Rect cellInBoard,
+    Size boardSize,
+  })?
   _flight;
   late final AnimationController _flightController;
 
@@ -866,7 +906,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   /// Enters the subject's game through the fox
-  /// flight (item 5 of 8166379728, Paul's ruling,
+  /// flight (item 5 of 8166379728, the ruling,
   /// chat 29/12/2026 — flown with the card fox as
   /// it stands today, its drawn piece still on
   /// the card; a fox holding no piece is a
@@ -887,13 +927,26 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
     final foxBox = _foxKey.currentContext?.findRenderObject() as RenderBox?;
     final boardBox = _boardKey.currentContext?.findRenderObject() as RenderBox?;
-    if (foxBox == null || boardBox == null) {
+    final rootBox = _rootKey.currentContext?.findRenderObject() as RenderBox?;
+    if (foxBox == null || boardBox == null || rootBox == null) {
       subject.actDirectly();
       return;
     }
+    final rootTopLeft = rootBox.localToGlobal(Offset.zero);
     final boardTopLeft = boardBox.localToGlobal(Offset.zero);
     final boardSize = boardBox.size;
     final foxRect = foxBox.localToGlobal(Offset.zero) & foxBox.size;
+    // F2 (verdict 8175943450): the piece lifts
+    // off the piece the card's fox HOLDS, not the
+    // whole disc — measured on the card art, the
+    // drawn piece stands at fractions .64/.53 to
+    // .92/.78 of the disc.
+    final pieceFrom = Rect.fromLTRB(
+      foxRect.left + 0.64 * foxRect.width,
+      foxRect.top + 0.53 * foxRect.height,
+      foxRect.left + 0.92 * foxRect.width,
+      foxRect.top + 0.78 * foxRect.height,
+    );
     final (row, col) = heroMissingPieceCell(subject.gridSize);
     final cell = Size(
       boardSize.width / subject.gridSize,
@@ -903,8 +956,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final flight = (
       subject: subject,
       key: subject.flightKey,
-      from: (foxRect.topLeft - boardTopLeft) & foxRect.size,
-      to: cellRect,
+      from: (pieceFrom.topLeft - rootTopLeft) & pieceFrom.size,
+      to: (boardTopLeft - rootTopLeft + cellRect.topLeft) & cell,
+      cellInBoard: cellRect,
       boardSize: boardSize,
     );
     setState(() => _flight = flight);
@@ -989,7 +1043,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 if (mounted) _stopIntro();
               });
             }
-            return LayoutBuilder(
+            final content = LayoutBuilder(
               builder: (context, constraints) {
                 // Compact spacing is the short-
                 // surface guard: under 500dp of
@@ -1025,7 +1079,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             // The painting stands on
                             // the LEFT, the words and
                             // the fox on the RIGHT
-                            // (Paul's ruling, chat
+                            // (the ruling, chat
                             // 29/12/2026, item 3 of
                             // 8166379728 — the draft's
                             // landscape-tablet sketch;
@@ -1066,6 +1120,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ],
                 );
               },
+            );
+            // The flight rides the root Stack,
+            // over the hero and the panel alike
+            // (F1) — in root coordinates, which
+            // is what _beginAct measures.
+            return Stack(
+              key: _rootKey,
+              fit: StackFit.expand,
+              children: [
+                content,
+                if (_flight != null &&
+                    subject != null &&
+                    _flight!.key == subject.flightKey)
+                  _flightOverlay(context, subject),
+              ],
             );
           },
         ),
@@ -1242,10 +1311,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       borderRadius: BorderRadius.circular(5),
                     ),
                     padding: const EdgeInsets.all(2),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: _heroBoard(context, subject),
-                    ),
+                    // No clip at this frame (F1,
+                    // verdict 8175943450): the
+                    // frame's rounded clip used to
+                    // cut the flying piece wherever
+                    // its path left the board. The
+                    // board clips its own picture
+                    // inside _heroBoard; the flight
+                    // overlay rides outside it.
+                    child: _heroBoard(context, subject),
                   ),
                 ),
               ),
@@ -1354,17 +1428,33 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       // the board; the board does not clip it.
       clipBehavior: Clip.none,
       children: [
-        Positioned.fill(child: _boardImage(context, subject)),
+        // The picture, its piece lines and the
+        // opening theatre clip to the frame's
+        // inner rounding HERE (F1, verdict
+        // 8175943450) — the flight overlay below
+        // stands outside this clip, so the piece
+        // shows whole along its whole path.
         Positioned.fill(
-          child: CustomPaint(
-            painter: HeroBoardPainter(
-              gridSize: subject.gridSize,
-              lineColor: PaperFoxTokens.pieceOutline,
-              holeColor: PaperFoxTokens.masterpieceVeilColor,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned.fill(child: _boardImage(context, subject)),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: HeroBoardPainter(
+                      gridSize: subject.gridSize,
+                      lineColor: PaperFoxTokens.pieceOutline,
+                      holeColor: PaperFoxTokens.masterpieceVeilColor,
+                    ),
+                  ),
+                ),
+                if (_introArmed) _introOverlay(context, subject),
+              ],
             ),
           ),
         ),
-        if (_introArmed) _introOverlay(context, subject),
         Semantics(
           container: true,
           button: true,
@@ -1374,8 +1464,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             child: InkWell(onTap: () => _actOrStop(subject)),
           ),
         ),
-        if (_flight != null && _flight!.key == subject.flightKey)
-          _flightOverlay(context, subject),
+        // The fox flight no longer rides this
+        // Stack (F1): it stands on the screen's
+        // root Stack, over hero and panel alike —
+        // see _flight's note.
       ],
     );
   }
@@ -1425,6 +1517,36 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
             ),
             if (_introActive) ...[
+              // The cells whose turn has not
+              // started — the missing cell among
+              // them — stand UNDER the dark (F5,
+              // verdict 8175943450): in the draft's
+              // dark phase the dark covers the
+              // whole board, wood included. They
+              // used to stand in one layer OVER
+              // the dark, so the 0.9 dark never
+              // showed on them at all.
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, constraints) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (var r = 0; r < subject.gridSize; r++)
+                        for (var c = 0; c < subject.gridSize; c++)
+                          if (_introCellProgress(subject, r, c, s) <= 0)
+                            _introCell(
+                              context,
+                              subject,
+                              r,
+                              c,
+                              Size(constraints.maxWidth, constraints.maxHeight),
+                              s,
+                              palette,
+                            ),
+                    ],
+                  ),
+                ),
+              ),
               // The flickering dark.
               Positioned.fill(
                 child: IgnorePointer(
@@ -1436,7 +1558,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 ),
               ),
-              // The turning cells.
+              // The turning cells stand over the
+              // dark as they turn.
               Positioned.fill(
                 child: LayoutBuilder(
                   builder: (context, constraints) => Stack(
@@ -1444,15 +1567,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                     children: [
                       for (var r = 0; r < subject.gridSize; r++)
                         for (var c = 0; c < subject.gridSize; c++)
-                          _introCell(
-                            context,
-                            subject,
-                            r,
-                            c,
-                            Size(constraints.maxWidth, constraints.maxHeight),
-                            s,
-                            palette,
-                          ),
+                          if (_introCellProgress(subject, r, c, s) > 0)
+                            _introCell(
+                              context,
+                              subject,
+                              r,
+                              c,
+                              Size(constraints.maxWidth, constraints.maxHeight),
+                              s,
+                              palette,
+                            ),
                     ],
                   ),
                 ),
@@ -1518,6 +1642,32 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         : 22.5 + 2.5 * math.sin(2 * math.pi * t / 11.5);
   }
 
+  /// A cell's turn progress at [s] seconds of
+  /// the theatre: 0 until its delay runs out
+  /// (430ms after the dark's end + 210ms per
+  /// step of distance from the board's heart at
+  /// ((N−1)/2, N×0.42 − 0.5) + a fixed jitter),
+  /// then 0→1 across the 0.78s turn; −1 for the
+  /// missing cell, which never turns. The
+  /// overlay's two cell layers split on this
+  /// (F5): a cell at 0 stands under the dark,
+  /// a cell past 0 stands over it.
+  double _introCellProgress(
+    _HeroSubject subject,
+    int row,
+    int col,
+    double s,
+  ) {
+    final n = subject.gridSize;
+    if ((row, col) == heroMissingPieceCell(n)) return -1;
+    final fx = (n - 1) / 2;
+    final fy = n * 0.42 - 0.5;
+    final dist = math.sqrt((col - fx) * (col - fx) + (row - fy) * (row - fy));
+    final jitter = ((col * 7 + row * 13) % 5) * 0.013;
+    final start = 0.65 + 0.43 + 0.21 * dist + jitter;
+    return ((s - start) / 0.78).clamp(0.0, 1.0);
+  }
+
   /// One cell of the theatre: the missing cell
   /// stands solid black and never turns; every
   /// other cell stands wood-side up until its
@@ -1555,12 +1705,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         ),
       );
     }
-    final fx = (n - 1) / 2;
-    final fy = n * 0.42 - 0.5;
-    final dist = math.sqrt((col - fx) * (col - fx) + (row - fy) * (row - fy));
-    final jitter = ((col * 7 + row * 13) % 5) * 0.013;
-    final start = 0.65 + 0.43 + 0.21 * dist + jitter;
-    final p = ((s - start) / 0.78).clamp(0.0, 1.0);
+    final p = _introCellProgress(subject, row, col, s);
     if (p >= 1) return const SizedBox.shrink();
     final dir = (row + col).isEven ? 1.0 : -1.0;
     final lift = 1 + 0.26 * math.sin(math.pi * p);
@@ -1610,6 +1755,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// the theatre): it turns over 1.7s — painting
   /// face, wood face through the middle of the
   /// turn (p in [0.321, 0.681]), painting again.
+  /// The turn runs OUT AND BACK (F6, verdict
+  /// 8175943450): the angle rises to the quarter
+  /// turn at p = 0.5 and falls back, so the
+  /// painting face never sweeps past edge-on
+  /// into the mirrored half — a plain 0→180°
+  /// sweep showed the face reversed through the
+  /// turn's second half. The theatre's own cells
+  /// and the fox flight already turn this way
+  /// (two half-turns meeting at the wood).
   Widget _idleCellTile(
     BuildContext context,
     _HeroSubject subject,
@@ -1621,7 +1775,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final cell = Size(board.width / n, board.height / n);
     final p = _idleFlip.value;
     final wood = p >= 0.321 && p <= 0.681;
-    final angle = math.pi * p;
+    final angle = p <= 0.5 ? math.pi * p : -math.pi * (1 - p);
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -1722,6 +1876,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         final angle = turning
             ? (tp / flightFlipAt) * math.pi / 2
             : -((1 - (tp - flightFlipAt) / (1 - flightFlipAt))) * math.pi / 2;
+        // F3 (verdict 8175943450): the flying
+        // piece is the missing cell's own piece —
+        // its silhouette, tab and blank and all,
+        // the same path the board's hole is cut
+        // by. A rounded rectangle never matched
+        // the hole it lands in.
+        final (mRow, mCol) = heroMissingPieceCell(subject.gridSize);
+        final shape = heroPieceShape(mRow, mCol, subject.gridSize);
+        final piecePath = heroPiecePath(shape, Offset.zero & rect.size);
         return Positioned(
           left: rect.left,
           top: rect.top,
@@ -1734,24 +1897,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ..setEntry(3, 2, 0.001)
                 ..rotateY(angle),
               child: turning
-                  ? Container(
+                  ? CustomPaint(
                       key: const ValueKey('fox-flight-wood'),
-                      decoration: BoxDecoration(
-                        color: palette.wood,
-                        border: Border.all(color: PaperFoxTokens.pieceOutline),
-                        borderRadius: BorderRadius.circular(3),
+                      painter: _FlightPiecePainter(
+                        path: piecePath,
+                        fill: palette.wood,
+                        edge: PaperFoxTokens.pieceOutline,
                       ),
                     )
-                  : Container(
+                  : Stack(
                       key: const ValueKey('fox-flight-face'),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: PaperFoxTokens.pieceOutline),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: _flightFace(context, subject, flight, rect),
-                      ),
+                      fit: StackFit.expand,
+                      children: [
+                        ClipPath(
+                          clipper: _PieceSilhouetteClipper(shape),
+                          child: _flightFace(context, subject, flight, rect),
+                        ),
+                        CustomPaint(
+                          painter: _FlightPiecePainter(
+                            path: piecePath,
+                            edge: PaperFoxTokens.pieceOutline,
+                          ),
+                        ),
+                      ],
                     ),
             ),
           ),
@@ -1769,7 +1937,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Widget _flightFace(
     BuildContext context,
     _HeroSubject subject,
-    ({_HeroSubject subject, String key, Rect from, Rect to, Size boardSize})
+    ({
+      _HeroSubject subject,
+      String key,
+      Rect from,
+      Rect to,
+      Rect cellInBoard,
+      Size boardSize,
+    })
     flight,
     Rect rect,
   ) {
@@ -1778,8 +1953,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       clipBehavior: Clip.hardEdge,
       children: [
         Positioned(
-          left: -flight.to.left * k,
-          top: -flight.to.top * k,
+          left: -flight.cellInBoard.left * k,
+          top: -flight.cellInBoard.top * k,
           width: flight.boardSize.width * k,
           height: flight.boardSize.height * k,
           child: _boardImage(context, subject),
@@ -1788,7 +1963,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// The plaque's fixed size (Paul's ruling, chat
+  /// The plaque's fixed size (the ruling, chat
   /// 29/12/2026): the sign #212 measured, 156x60dp
   /// — it never grows or stretches with the new
   /// lettering; on a surface too narrow for it the
@@ -1812,10 +1987,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   static const double plaqueSubSize = 10.1;
 
   /// The "PaperFox / JIGSAW PUZZLES" plaque over
-  /// the hero's top-left (the Duet draft's sign):
+  /// the hero's top-left (the draft's sign):
   /// the wordmark on the vintage wood, two lines
   /// and nothing else. The wordmark is Berkshire
-  /// Swash (Paul's ruling, chat 29/12/2026 — the
+  /// Swash (the ruling, chat 29/12/2026 — the
   /// draft's "Kiểu 3"); the sub-line is Atkinson
   /// Hyperlegible Bold, spaced 0.14em. Both lines
   /// are placed BY THEIR INK, as the draft's
@@ -2087,7 +2262,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   ),
                 // The action button spans the info
                 // column (capped at 300dp) — the
-                // Duet draft's wide dark button.
+                // draft's wide dark button.
                 // Its label scales down to fit as
                 // the last resort: measured at
                 // 320dp, 200% text, "Continue"
@@ -2129,7 +2304,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// The panel's action button (the Duet draft's
+  /// The panel's action button (the draft's
   /// wide dark button), shared by the column panel
   /// and the side panel: "Continue" for the game
   /// in progress, "Play" for the rotation. Its
@@ -2367,7 +2542,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
-  /// The foot of the screen (the Duet draft's
+  /// The foot of the screen (the draft's
   /// bottom line): "Collection Archive · N of M
   /// Prints Restored", opening the Gallery wall.
   /// When the totals could not be loaded the line
@@ -2404,7 +2579,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
             child: Row(
               children: [
-                // The Duet line is ONE line: it
+                // The line is ONE line: it
                 // scales down to fit (the wordmark's
                 // WID-FS rule) instead of wrapping
                 // into a tall block at 200% text.
@@ -2517,4 +2692,54 @@ class _BeamsPainter extends CustomPainter {
       oldDelegate.angleRight != angleRight ||
       oldDelegate.pool != pool ||
       oldDelegate.tint != tint;
+}
+
+/// The flying piece's silhouette painter (F3):
+/// fills the piece path with the wood tone when
+/// [fill] is given, and always strokes its edge —
+/// the piece is the missing cell's own shape, so
+/// its outline is the hole's outline.
+class _FlightPiecePainter extends CustomPainter {
+  _FlightPiecePainter({required this.path, this.fill, required this.edge});
+
+  final Path path;
+  final Color? fill;
+  final Color edge;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final fillColor = fill;
+    if (fillColor != null) {
+      canvas.drawPath(path, Paint()..color = fillColor);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = edge
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_FlightPiecePainter oldDelegate) =>
+      oldDelegate.path != path ||
+      oldDelegate.fill != fill ||
+      oldDelegate.edge != edge;
+}
+
+/// Clips the flying piece's painting face to the
+/// missing cell's silhouette (F3) at whatever
+/// size the flight has reached.
+class _PieceSilhouetteClipper extends CustomClipper<Path> {
+  const _PieceSilhouetteClipper(this.shape);
+
+  final PieceShape shape;
+
+  @override
+  Path getClip(Size size) => heroPiecePath(shape, Offset.zero & size);
+
+  @override
+  bool shouldReclip(_PieceSilhouetteClipper oldClipper) =>
+      oldClipper.shape != shape;
 }

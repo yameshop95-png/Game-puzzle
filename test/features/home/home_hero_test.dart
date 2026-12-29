@@ -1,11 +1,11 @@
-// The Duet Home layout (Paul's ruling, chat
+// The approved Home layout (the ruling, chat
 // 28/12/2026): one non-scrolling screen — a framed
 // jigsaw-board HERO carrying the PaperFox plaque,
 // a panel under it describing the hero painting
 // with the REAL piece progress, and the
 // Collection Archive line at the foot.
 //
-// Two guardrails Paul pinned with the ruling:
+// Two guardrails pinned with the ruling:
 //  1. The hero's missing piece is an identity
 //     MOTIF, fixed by the grid alone — never the
 //     game's real progress. The panel prints the
@@ -19,6 +19,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
+import 'package:game_puzzle/features/home/hero_painting_image.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -121,6 +122,31 @@ void main() {
   );
 
   testWidgets(
+    'the featured hero is fed the painting\'s play.webp, not its '
+    'thumb (the nit of verdict 8175943450: the choice of master '
+    'was untested at the Home seam)',
+    (tester) async {
+      // a1p5 stands in the featured lists and
+      // carries a crop box — the featured seam
+      // only engages for a painting with one.
+      final featured = HomeData(
+        restoredCount: 11,
+        totalCount: 125,
+        paintings: [_view('a1p5', 'Animals', 5, 'The Fifth')],
+      );
+      await tester.pumpWidget(
+        _themed(_home(card: null, data: featured)),
+      );
+      await tester.pumpAndSettle();
+      final hero = tester.widget<HeroPaintingImage>(
+        find.byType(HeroPaintingImage),
+      );
+      expect(hero.playPath, 'packs/x/play.webp');
+      expect(hero.playPath, isNot(contains('thumb')));
+    },
+  );
+
+  testWidgets(
     'guardrail 2: a game in progress IS the hero — no Swap, no '
     'rotation painting, the panel carries the hero game',
     (tester) async {
@@ -219,7 +245,7 @@ void main() {
   });
 
   testWidgets(
-    'the foot of the screen is the one Duet line: Collection '
+    'the foot of the screen is the one line: Collection '
     'Archive · N of M Prints Restored',
     (tester) async {
       await tester.pumpWidget(_themed(_home(card: null, data: rotation)));

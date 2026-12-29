@@ -30,7 +30,7 @@ void registerFontLicenses() {
     yield LicenseEntryWithLineBreaks(const [
       'Atkinson Hyperlegible',
     ], 'Atkinson Hyperlegible\n$atkinson');
-    // The logo face of the Home plaque (Paul's
+    // The logo face of the Home plaque (the
     // ruling, chat 29/12/2026): Berkshire Swash,
     // OFL 1.1 with the reserved name "Berkshire
     // Swash" — the license text is bundled

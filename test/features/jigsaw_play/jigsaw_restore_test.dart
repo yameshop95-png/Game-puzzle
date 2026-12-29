@@ -355,7 +355,7 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
 /// Gallery wall → the painting's tile → mode
 /// select (ALBUM-1 port).
 Future<void> _openModeSelect(WidgetTester tester, String imageId) async {
-  // Home is one unscrolling screen (the Duet
+  // Home is one unscrolling screen (the approved
   // layout): the Archive line stands at its foot.
   await _pumpReal(tester);
   await tester.tap(find.textContaining('Collection Archive'));

@@ -1,7 +1,7 @@
-// The Home plaque's logo face (Paul's ruling,
+// The Home plaque's logo face (the ruling,
 // chat 29/12/2026, issue #2 comment 8166379728,
 // item 6): the wordmark is set in Berkshire Swash
-// — the Duet draft's "Kiểu 3" — on the plaque of
+// — the draft's "Kiểu 3" — on the plaque of
 // #212, which keeps its measured size, 156x60dp.
 // The lettering is placed by its INK, from the
 // draft's fitMark rule: "PaperFox" at 28.1 (its

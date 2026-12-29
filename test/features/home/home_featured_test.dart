@@ -1,4 +1,4 @@
-// The Home rotation's FIXED lists (Paul's ruling,
+// The Home rotation's FIXED lists (the ruling,
 // chat 29/12/2026, issue #2 comment 8166379728,
 // item 1 — a RULE CHANGE replacing the random
 // pools of 27/12/2026): before the Level 1 Pack
@@ -96,7 +96,7 @@ void main() {
 
   group('the crop geometry', () {
     test('the visible window covers the frame from inside the box, '
-        'y pinned to the box top, x placed by the alignment', () {
+        'y centred in the box, x placed by the alignment', () {
       // A 1000x800 painting; the box of space_1_12
       // (13.3-87.5% x, 12.4-85.2% y): 133..875 x
       // 99.2..681.6. A portrait frame 200x300:
@@ -113,6 +113,31 @@ void main() {
       expect(rect.height, closeTo(582.4, 0.5));
       expect(rect.left, closeTo(133 + (742 - rect.width) / 2, 0.5));
       expect(rect.width, closeTo(388.2, 1));
+    });
+
+    test('a wide frame keeps the box\'s vertical middle: the window '
+        'is centred in the box, not pinned to its top (the prep4 '
+        'convention, hy = .5 for every pick)', () {
+      // The same 1000x800 painting and space_1_12
+      // box (y 99.2..681.6, height 582.4), in a
+      // wide 400x200 frame: cover scale =
+      // max(400/742, 200/582.4) = 0.5391 ->
+      // visible height 371.0, centred: top =
+      // 99.2 + (582.4 - 371.0) / 2 = 204.9. The
+      // old top-pinned window read top = 99.2 and
+      // showed only the painting's upper band.
+      final rect = homeFeaturedSourceRect(
+        imageSize: const Size(1000, 800),
+        crop: homeFeaturedCrops['space_1_12']!,
+        frameSize: const Size(400, 200),
+      );
+      expect(rect.height, closeTo(371.0, 1));
+      expect(rect.top, closeTo(204.9, 1));
+      expect(
+        rect.top + rect.height / 2,
+        closeTo(99.2 + 582.4 / 2, 1),
+        reason: 'the window centre is the box centre',
+      );
     });
 
     test('alignment -1 hugs the box\'s left edge, +1 its right', () {

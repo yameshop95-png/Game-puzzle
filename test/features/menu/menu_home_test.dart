@@ -14,13 +14,13 @@
 // (Menu over the wall keeps the room) is covered
 // by the ALBUM-1 cases.
 //
-// ERRATUM (Paul's ruling, chat 28/12/2026 —
-// "Menu sang góc phải như Duet"): the disc no
+// ERRATUM (the ruling, chat 28/12/2026 —
+// "the menu disc to the top right"): the disc no
 // longer stands at MENU-1 §2.2's position A
 // (beside the wordmark, at the masthead's end).
 // On Home it stands at the hero's top RIGHT
 // corner, mirroring the plaque at the top-left,
-// as the Duet draft draws it. T1-01 and T1-05
+// as the draft draws it. T1-01 and T1-05
 // are re-pinned to the new place under that
 // ruling; every other surface keeps its disc
 // where its own contract puts it.
@@ -178,7 +178,7 @@ void main() {
 
       expect(find.bySemanticsLabel('Menu'), findsOneWidget);
       expect(find.byIcon(Icons.menu), findsOneWidget);
-      // Paul's ruling of 28/12/2026 (erratum to
+      // the ruling of 28/12/2026 (erratum to
       // MENU-1 §2.2 for Home): the disc stands at
       // the hero's top RIGHT corner — right of the
       // "PaperFox" wordmark, in its band, with its
@@ -284,7 +284,7 @@ void main() {
 
       final hamburger = find.bySemanticsLabel('Menu');
       expect(hamburger, findsOneWidget);
-      // Paul's ruling of 28/12/2026: at landscape
+      // the ruling of 28/12/2026: at landscape
       // the disc stands at the hero's top right.
       // RE-PINNED by item 3 of 8166379728 (chat
       // 29/12/2026): the side layout turned

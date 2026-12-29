@@ -1,5 +1,5 @@
 // Geometry of Home on the low landscape surfaces
-// (API Opus review of the Duet Home rework,
+// (API review of the Home rework,
 // verdict 8151160070, the two CHẶN): with the
 // rotation standing (two or more paintings, so
 // the Swap chip stands) and the Menu disc wired,
@@ -23,7 +23,7 @@
 // The fix is a side layout on low landscape
 // surfaces (panel column beside the hero, the
 // Archive line under both); portrait keeps the
-// Duet column. These cases pin the OUTCOME —
+// draft column. These cases pin the OUTCOME —
 // hero height, every overlay whole inside the
 // hero, no two overlays touching, and taps
 // landing on what they name — not the layout

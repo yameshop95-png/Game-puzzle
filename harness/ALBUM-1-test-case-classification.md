@@ -24,7 +24,7 @@ silently. Classes:
 
 | Case | Class | Replacement / note |
 | --- | --- | --- |
-| WID-MP-01 masterpiece pill + semantics | SUPERSEDED-BY-ALB | ALB-T1-05/06. The pill itself is gone by Paul's decision (gold border, no pill, both states); the semantics live on the wall tile. |
+| WID-MP-01 masterpiece pill + semantics | SUPERSEDED-BY-ALB | ALB-T1-05/06. The pill itself is gone by the decision (gold border, no pill, both states); the semantics live on the wall tile. |
 | WID-MP-02 ordinary cards: no pill, no suffix | SUPERSEDED-BY-ALB | ALB-T1-06 (wall tiles carry no forbidden furniture). |
 | GLD-MP-01 golden: puzzle select with masterpiece | GOLDEN-RETIRED | Dark coverage: UI2-T5-04 adapted (`gallery_wall_masterpiece_dark.png`). |
 
@@ -74,7 +74,7 @@ Restored as test/features/home/home_continue_test.dart.
 ## test/features/theme_select/shelf_desk_test.dart (deleted)
 
 UI5-T1-01…11 — all REMOVED-WITH-SURFACE: the Desk is
-removed by Paul's decision (the Suggested card went
+removed by the decision (the Suggested card went
 with it). The Continue behaviour the Desk carried is
 pinned by the restored UI4 cases on Home; the
 "suggestion" role is taken by Home's rotating painting
@@ -111,7 +111,7 @@ as ALB-T1-02/03 on the wall.
 | SHV-T1-02 locked triptych cell | SUPERSEDED-BY-ALB | ALB-T1-01/02 (the wall's locked tile). |
 | SHV-T1-03 accessible is truly clear | SUPERSEDED-BY-ALB | ALB-T1-01. |
 | SHV-T1-04 unsolved masterpiece veil | SUPERSEDED-BY-ALB | ALB-T1-05. |
-| SHV-T1-05 lock disc 36dp | SUPERSEDED-BY-ALB | ALB-T1-04. The fixed 36dp is superseded by Paul's X3 decision: the icon is 56% of a disc of 0.36 × the tile's short side, clamped 18–34dp. |
+| SHV-T1-05 lock disc 36dp | SUPERSEDED-BY-ALB | ALB-T1-04. The fixed 36dp is superseded by the X3 decision: the icon is 56% of a disc of 0.36 × the tile's short side, clamped 18–34dp. |
 | SHV-T1-06 constants both directions | SUPERSEDED-BY-ALB | ALB-T1-01 + ALB-T1-04 (the dim and disc constants, both directions). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-07 matrix T1–T9 × light/dark | SUPERSEDED-BY-ALB | ALB-T1-01/05/07 (pixel matrix). |
 | SHV-T1-09 semantics T1–T9 | SUPERSEDED-BY-ALB | ALB-T1-13. |
@@ -126,7 +126,7 @@ as ALB-T1-02/03 on the wall.
 | Case | Class | Replacement / note |
 | --- | --- | --- |
 | WID-TS-04 tap a card reports its theme | SUPERSEDED-BY-ALB | ALB-T1-16 (theme switching on the wall's theme bar). |
-| WID-TS-06 labeled tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 measures the real tiles. Note (round 3, measured with the DP layout over the REAL aspects): the tightest room is Space — 53.8dp at the 358×590 wall area, 48.8dp at 328×500, and 34.2dp at the wide-short 343×324 area (height-bound even at the optimum). The touch-target floor is Paul's to settle at step 1b with this table in hand. |
+| WID-TS-06 labeled tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 measures the real tiles. Note (round 3, measured with the DP layout over the REAL aspects): the tightest room is Space — 53.8dp at the 358×590 wall area, 48.8dp at 328×500, and 34.2dp at the wide-short 343×324 area (height-bound even at the optimum). The touch-target floor is still to settle at step 1b with this table in hand. |
 | WID-TS-07 Android tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 (same note as WID-TS-06). |
 | WID-TS-10 golden: theme select | GOLDEN-RETIRED | UI2-T5-01 adapted (`home_dark.png`). |
 | WID-TS-11 text contrast guideline | SUPERSEDED-BY-ALB | UI2-T2 invariance suite (untouched) + ALB-T1-19. |
@@ -158,9 +158,9 @@ round 3 with the UI-5 gate rewrite (verdict 8132397490
 item 25): no test read them, and they leave
 harness/tests.lock at the same re-pinning.
 
-## Home rework — the Duet layout (Paul's decision, 2026-12-28)
+## Home rework — the approved layout (the decision, 2026-12-28)
 
-Home was rebuilt to the approved Duet Draft 4
+Home was rebuilt to the approved Draft 4
 layout: one unscrolling screen — the gold-framed
 hero board with its fixed missing-piece motif,
 the panel under it (theme line with "No. N", the
@@ -171,24 +171,24 @@ Prints Restored". Cases changed by the rework:
 
 | Case / site | Class | Note |
 | --- | --- | --- |
-| test/features/home/home_hero_test.dart | NEW | The rework's own red-first cases: guardrail 2 both ways (a game in progress IS the hero and shows no Swap; no game → the rotation stands and Swap shows), guardrail 1 (the missing piece is a fixed motif cell — the same cell at 0 and at 20 placed, set by the grid alone), the pure cell/shape functions, the one Duet foot line. |
+| test/features/home/home_hero_test.dart | NEW | The rework's own red-first cases: guardrail 2 both ways (a game in progress IS the hero and shows no Swap; no game → the rotation stands and Swap shows), guardrail 1 (the missing piece is a fixed motif cell — the same cell at 0 and at 20 placed, set by the grid alone), the pure cell/shape functions, the one foot line. |
 | UI4-T1-03 (home_continue_test.dart) | RESTORED-ADAPTED | The card's combined line "Animals · 1 of 9 pieces" is gone: the panel now asserts "ANIMALS · NO. 1" and "1 of 9 pieces" as its two lines (the fixture card gained `number: 1`). Same assertion intent — the card stands, with its theme, number and true count. |
 | UI1-OVF-01 (ui1_overflow_test.dart) | RESTORED-AS-IS | No case change: the new layout itself was fixed until the case passed (the stacked count/bar, the scale-to-fit short lines). |
 | UI2-T5-01 (ui2_dark_goldens_test.dart) | RESTORED-ADAPTED | `home_dark.png` regenerated on Linux for the new Home (two captures, one sha256). |
-| gallery_wall_test.dart — "the app opens on Home…" | RESTORED-ADAPTED | The two old foot texts ("COLLECTION ARCHIVE", "0 of 1 Prints Restored") are one Duet line now, asserted whole: "Collection Archive · 0 of 1 Prints Restored". |
+| gallery_wall_test.dart — "the app opens on Home…" | RESTORED-ADAPTED | The two old foot texts ("COLLECTION ARCHIVE", "0 of 1 Prints Restored") are one line now, asserted whole: "Collection Archive · 0 of 1 Prints Restored". |
 | gallery_wall_test.dart — "a game in progress puts its Continue card on Home" | RESTORED-ADAPTED | The combined line "Animals · 2 of 9 pieces" → the panel's two lines "ANIMALS · NO. 1" + "2 of 9 pieces". |
 | gallery_wall_test.dart — Swap case (item 21) | RESTORED-ADAPTED | The caption assert "Animals · No. 2" → the panel's upper-case theme line "ANIMALS · NO. 2". The Swap tap target keeps its exact label "Swap painting" (it stands as a chip on the hero now — see the feat note in progress.md). |
-| gallery_wall_test.dart — Home navigation taps (4 sites) + gallery_wall_real_render_test.dart (2 sites) | RESTORED-ADAPTED | The foot line's finder: exact "COLLECTION ARCHIVE" → the Duet line (`find.textContaining('Collection Archive')` / `' · NO. '` for the panel's upper-case theme line). The wall's own header sites keep the exact text — the wall did not change. |
+| gallery_wall_test.dart — Home navigation taps (4 sites) + gallery_wall_real_render_test.dart (2 sites) | RESTORED-ADAPTED | The foot line's finder: exact "COLLECTION ARCHIVE" → the line (`find.textContaining('Collection Archive')` / `' · NO. '` for the panel's upper-case theme line). The wall's own header sites keep the exact text — the wall did not change. |
 | 15 shell/flow files (menu_shell, completion_flow, masterpiece_flow, nav_guard, ramp_shell, shelf_vis_navigation, unlock_flow, word_completion_flow, sound_chime, jigsaw_play, jigsaw_restore, snap_feedback, vintage_shell, sound_hook, word_play_artwork) | RESTORED-ADAPTED | The same finder swap at every Home site (31 taps/asserts); the `scrollUntilVisible` wrappers at Home sites (5) are deleted — Home no longer scrolls. unlock_flow's solved-count pair of asserts became the one combined line "Collection Archive · 1 of 1 Prints Restored". No assertion intent changed anywhere: every site still opens the wall from Home or asserts the foot line stands. |
 | gallery_wall_real_render_test.dart — Home section 4 matrix | NEW | Home rendered from the real manifest and thumbs on all 11 section 4 surfaces plus 200% text on the two low landscape surfaces: no exception, Home stands, the foot line and the hero's semantics label stand. Light throughout (dark at 390x844 stands in the Home case above it). |
 
-## Menu disc erratum — the hero's top right (Paul's ruling, 2026-12-28)
+## Menu disc erratum — the hero's top right (the ruling, 2026-12-28)
 
-Paul ruled in chat on 28/12/2026: "Menu sang góc phải
-như Duet" — Home's hamburger disc moves from MENU-1
+The chat ruling of 28/12/2026 (the menu disc to the
+top right of the hero) — Home's hamburger disc moves from MENU-1
 §2.2's position A (beside the wordmark, at the
 masthead's end) to the hero's top RIGHT corner,
-mirroring the plaque at the top-left, as the Duet
+mirroring the plaque at the top-left, as the approved
 draft draws it. This is a RULE CHANGE for the Home
 surface only, recorded here as the erratum to
 MENU-1's Home part: the wall's header disc, the
@@ -206,9 +206,9 @@ unchanged (UI2-T3-09 and MENU-T1-06 re-verified).
 | UI2-T5-01 (ui2_dark_goldens_test.dart) | UNCHANGED | The `home_dark` shot pumps HomeScreen with no menu callback, so no disc stands in the golden; the golden file is byte-identical and was NOT regenerated. |
 | lib/features/home/home_screen.dart + lib/app.dart | CODE | The disc is a separate `Positioned(right: 20, top: 20)`; the plaque stands alone at the top-left. Doc comments in both files record the ruling and its scope. |
 
-## Home fix round — verdict 8151160070 (API Opus review of the Home rework)
+## Home fix round — verdict 8151160070 (API review of the Home rework)
 
-The review of the Duet Home rework (head `cb171b9`)
+The review of the Home rework (head `cb171b9`)
 returned CHỈNH with two CHẶN, both on the low
 landscape surfaces, plus two KHÔNG CHẶN taken in
 the same round. Measured with the real fonts
@@ -235,13 +235,13 @@ right inset still 32 (MENU-T1-05 unchanged).
 | home_continue_test.dart — Masterpiece card case | NEW | Pins the corrected record of SHV-T1-10 above: computeContinueCard CAN pick a Masterpiece (the newest save wins), and the card carries the save's real placedCount and the masterpiece flag. |
 | gallery_wall_real_render_test.dart — Home section 4 matrix | EXTENDED | The Home matrix now asserts GEOMETRY, not only "no exception": on all 11 surfaces at 100% and on the two low landscapes at 200% — hero at least 180dp, disc target / plaque / Swap chip whole inside the hero, no overlaps. (Before this round the matrix could not see a collapsed hero: the two 200% landscape captures were byte-identical across the disc move because the disc was clipped out of both.) |
 | lib/features/home/home_screen.dart | CODE | Side layout + `_sidePanel`; `_HomeModel.cardFailed` threaded from `_loadCard` so a failed Continue load prints no count; HomeScreen reports the standing rotation painting after the loads land; the provider's `_rotationPool` no longer writes the rotation memory. Doc corrections: the bought pool is drawn from each theme's OPENABLE paintings (Level 1 only at S3-01 — "across every level" was the draft's plan, never the fact); the Swap stands as a chip on the hero (the class doc said "in the panel"); the plaque doc no longer claims a gold hairline the code does not draw. |
-| Panel title on portrait | NOTED, NOT CHANGED | The wide panel still wraps the title to two lines with an ellipsis (the review's KHÔNG CHẶN 3): §2.5 names the mode-select screen for the always-full rule, so this is Paul's call, not a defect fixed here. In the SIDE panel the title follows the one-line fit rule like its neighbours (the column is narrow) — no ellipsis there. Kê for Paul at 1b/§0. |
+| Panel title on portrait | NOTED, NOT CHANGED | The wide panel still wraps the title to two lines with an ellipsis (the review's KHÔNG CHẶN 3): §2.5 names the mode-select screen for the always-full rule, so this is a 1b call, not a defect fixed here. In the SIDE panel the title follows the one-line fit rule like its neighbours (the column is narrow) — no ellipsis there. Left open for 1b/§0. |
 
-## The 8166379728 round — Paul's nine items (chat rulings, 29/12/2026)
+## The 8166379728 round — the nine items (chat rulings, 29/12/2026)
 
-Comment 8166379728 (the Duet side transcribing Paul's
+Comment 8166379728 (the design side transcribing the
 chat rulings of 29/12/2026 — NOT §0) set nine build
-items on this PR; a correction from Paul the same
+items on this PR; a correction the same
 day put item 5 IN this round, flown with the
 `card_fox.png` the card already carries (the
 not-yet-existing fox-without-the-piece picture is
@@ -252,7 +252,7 @@ are coded here.
 | --- | --- | --- |
 | Item 1 — Home featured lists (theme_progress.dart, home_screen.dart, hero_painting_image.dart) | RULE-CHANGED | The rotation law CHANGED: no more random draw from the openable pool, no solved-Masterpiece branch (deleted). Bought: the fixed ten in list order (landscapes_1_19, a1p5, landmarks_1_19, maps_1_21, space_1_12, landscapes_1_21, a1p13, landmarks_1_02, maps_1_16, space_1_23); unowned: the fixed pair (landmarks_1_02, landscapes_1_02). Each open stands the NEXT after `home_rotation_last_id`; Swap walks the same list; the first ever stand is random. Hero featured paintings render from play.webp inside the ruling's per-painting crop window + alignment (numbers from tools/prep4.py in the comment, encoded in `homeFeaturedCrops`). New file home_featured_test.dart pins the lists, the crop table, the window geometry and the rendered pixels; the rotation group in gallery_wall_test.dart was rewritten to the fixed law. A live defect the pixel case caught: a cache-hit image delivered synchronously left the hero on its placeholder for good (a Swap back to a seen painting) — the decode listener now always setStates. |
 | Item 2 — panel title (home_screen.dart `_FittingTitle`) | RULE-CHANGED, settles the 1b point | The panel title NEVER ellipsises now: it wraps and steps down by 0.5 to a floor of 17 AS READ (style floor 17/scale); the portrait panel grows with the text (the hero yields height); the side panel picks the largest size whose wrapped height fits its measured remainder. This settles the standing 1b point "portrait panel title truncates with …". New file home_title_fit_test.dart (portrait 100%/200%, side at 821×440 with a long name reading ≥17 — it read ~9 before, portrait very-long-name at the floor with the panel grown). The earlier "Panel title on portrait: NOTED, NOT CHANGED" row above is superseded by this ruling. |
-| Item 3 — low landscape REVERSED (home_screen.dart) | RULE-CHANGED | The side layout Paul approved in the 8151160070 fix round stood the painting on the RIGHT; this ruling reverses it: painting LEFT, text column + fox RIGHT (the landscape-tablet sketch). MENU-T1-05 re-locked to the hero's own right half (the disc no longer hugs the screen's right edge); MENU-T1-01's wordmark assert now measures the plaque BOX (new key `home-plaque`) because the wordmark is ink-centred on the plaque since item 6. |
+| Item 3 — low landscape REVERSED (home_screen.dart) | RULE-CHANGED | The side layout approved in the 8151160070 fix round stood the painting on the RIGHT; this ruling reverses it: painting LEFT, text column + fox RIGHT (the landscape-tablet sketch). MENU-T1-05 re-locked to the hero's own right half (the disc no longer hugs the screen's right edge); MENU-T1-01's wordmark assert now measures the plaque BOX (new key `home-plaque`) because the wordmark is ink-centred on the plaque since item 6. |
 | Item 4 — opening performance (home_screen.dart, app.dart) | NEW | The stage-lights intro on the standing Home, armed once per session by app.dart for the first Home after the splash only. Dark phase 0–0.65s (#0A0603 at 0.9, every cell wood, the hole solid black, nothing flips); the dark lifts in flicker steps to 1.8s; two beams sweep ±68° → ±25° over 1.15s and then sway for good; cells flip wood→painting over 0.78s staggered by distance from the warm point, alternating direction, lifting to 1.26× at mid-flip; the panel fades in part by part (theme 2.55, title 2.63, creator 2.72, count 2.80, button 2.88, Archive 3.01); the fox hops at 3.40s. After: an idle flip every 7.6–10.8s (first rest 5.6s), never the missing cell. A tap or a resize stops it at once (the stopping tap is swallowed); Reduce Motion never arms it. New file home_intro_test.dart pins the phases on the fake clock. |
 | Item 5 — the last piece flies (home_screen.dart) | NEW | On Continue/Play the wooden piece leaves the fox card, flies 0.94s, turns over at 56% of the way (wood face, then the painting's own missing cell), lands in the hole, and the game opens 0.3s after the fit. One 1240ms controller runs travel + wait (a Future.delayed born in a ticker callback lands in the real zone and never fires under the fake clock). A second tap mid-flight does nothing; Swap waits out a flight; Reduce Motion opens at once. New file home_flight_test.dart. Downstream timing adaptations, declared: gallery_wall_test.dart item-21 walk waits the flight out before expecting the open; vintage_shell_test.dart — the eight Continue tap sites now run 1600ms (was 600) and the two wait-loops advance the fake clock 25ms a step (they only pumped, so the flight never progressed). |
 | Item 6 — Berkshire Swash plaque (assets/fonts/, pubspec.yaml, font_licenses.dart, home_screen.dart) | NEW + EXTENDED | BerkshireSwash-Regular.ttf (sha256 f0c80837…) and its OFL copied from docs/proposals/ALBUM-UI/prototype/fonts/ into assets/fonts/; the family joins pubspec and the licence list (UI1-LIC-01 extended to assert it). The plaque is a fixed 156×60: "PaperFox" in Berkshire Swash 400 at 28.1, "JIGSAW PUZZLES" in Atkinson Bold at 10.1 with 0.14em tracking pulled back half a space to ink-centre; baselines at 31.9 and 48.6 from the plaque's top (Baseline widgets; the plaque width is forced — a Baseline sizes to its child). The plaque is text-scaler-neutral (at 200% the lettering used to swell off the 156×60 board — caught by the landscape geometry cases). New file home_plaque_test.dart. No other PaperFox/PaperFoxtail lettering touched. |
@@ -260,3 +260,29 @@ are coded here.
 | Item 8 — no little lock (gallery_wall_screen.dart) | RULE-CHANGED, settles X10(ii) | X10(ii) is settled as DROP: the size-11 Icons.lock beside a room's numeral is deleted in every state; the data flag stays (only its rendering went). The purchase line and ShelfLockDisc (X3 Sample A) are untouched; no 19/25 gate badge replaces it. Asserted by gallery_theme_bar_test.dart (no lock icon stands in the bar's band, next level locked included). |
 | Item 9 — the glow's rounding (gallery_wall_screen.dart) | CHANGED | The glow's BoxDecoration gains borderRadius 7, hugging the frame; asserted in gallery_theme_bar_test.dart. |
 | gallery_wall_test.dart — shell fixture | EXTENDED | manifest() gains landmarks_1_02 (item 1's fixed unowned pair must exist in the catalog for Home to stand a rotation painting; it carries the standing painting's title so the cases' words hold) and the Archive count follows: "0 of 2 Prints Restored". |
+
+## Fix round — verdict 8175943450 (review of head 9c6b6b1, 29/12/2026)
+
+The review of the nine-item head returned CHỈNH
+with nine findings (F1–F9), a pass of wording
+hygiene (names of models, of people, and one
+personal folder path standing in this PR's added
+lines), and nits. Every finding was re-checked
+against the code before it was touched; the
+dispositions:
+
+| Case / site | Class | Note |
+| --- | --- | --- |
+| Wording hygiene — the whole PR diff | CLEANED | Every added line of the PR was re-scanned (89 files): names of models (15 lines: the review's 12, plus one each in tool/check_e_step.sh and test/features/gallery_wall/gallery_wall_test.dart it could not read, plus one more in progress.md), the design tool's name (42 lines), people's names (76 lines in 23 files — the review's own count, confirmed line for line), and personal folder paths (progress.md and the test files' evidence notes) are all gone from the added lines; the re-scan reads zero. Replacement wording is neutral ("the review", "the draft", "the ruling"). The seven review fixtures that named a person now read `'reviewer'` (no assertion read the string). |
+| F1 — the flight cut and covered outside the board (home_screen.dart) | FIXED, two causes | (a) The hero frame's ClipRRect clipped the flight: the clip now lives INSIDE the board, around the picture, its lines and the theatre only. (b) The flight's own pixel case then caught a second cover the review had not named: the overlay rode the BOARD's Stack, and the panel — painted after the hero — covered the piece where its path crossed the panel, fox disc included. The overlay now rides the screen's ROOT Stack, over hero and panel, in root coordinates (the flight record gains `cellInBoard` for the face's slicing). home_flight_test.dart gains the pixel proof in BOTH themes: mid-flight, the pixel at the piece's centre over the panel reads as the piece's wood (light r=90 against the panel's ~250; dark |r−62|<12 against the panel's ≤36) — red before in both themes, green after. |
+| F2 — the flight left from the whole fox disc (home_screen.dart `_beginAct`) | FIXED | The drawn piece on the card art was measured (visual grounding + pixel sampling of card_fox.png): it stands at fractions .64/.53 to .92/.78 of the disc. `flight.from` is now that sub-rect. The first case of home_flight_test.dart is REWRITTEN to pin it (the piece's rect equals the drawn piece's rect within 6dp) — declared here because the old assert pinned the disc, which was the defect. |
+| F3 — the flying piece was a rounded rectangle (home_screen.dart `_flightOverlay`) | FIXED | Both faces now carry the missing cell's own silhouette: the wood face is painted by `_FlightPiecePainter` from `heroPiecePath(heroPieceShape(missing))`; the painting face is clipped by `_PieceSilhouetteClipper` on the same path, with the outline stroked over it. home_flight_test.dart gains the silhouette case: for both faces, the path reaches past the cell's right edge by the tab (contains the point at +0.5 depth) and notches in at the top middle (excludes the point at 4% depth), and its bounds are wider than its rect. |
+| F4 — a tap during the theatre only stops it (home_screen.dart `_actOrStop`) | REBUTTED, no code change | The behaviour the finding questions is the settled law of item 4, recorded in this file's item-4 row: "A tap or a resize stops it at once (the stopping tap is swallowed)". The code matches the law, and home_intro_test.dart already pins the swallowing. Changing it would break the contract, not fix a defect. |
+| F5 — the stage dark stood under the wood cells (home_screen.dart `_introOverlay`) | FIXED | The cells split into two layers on the shared `_introCellProgress` (extracted from `_introCell`, one source of truth): cells whose turn has not started — the missing cell among them — stand UNDER the dark; turning cells stand over it. home_intro_test.dart gains the pixel proof in BOTH themes: at 0.3s (dark at 0.9, no turn begun) the centre of cell (0,0) reads r<40 (the blend) instead of bare wood (light 90, dark 62). |
+| F6 — the idle turn swept 0→180° (home_screen.dart `_idleCellTile`) | FIXED | The angle now runs out and back (π·p to the quarter at p=0.5, then −π·(1−p)); the wood band [0.321, 0.681] is unchanged (it straddles the quarter symmetrically), and the theatre's cells and the flight already turned this way. home_intro_test.dart gains the cosine case: it follows one idle cell by its face key and asserts the turn's cosine never drops below −0.05 in the wood band and reads >0.3 front-on late in the flip (the old sweep read −0.89 at 85%). |
+| F7 — the featured crop pinned to the box's top (hero_painting_image.dart `homeFeaturedSourceRect`) | FIXED | The window is CENTRED vertically in the crop box. Grounds: the item-1 table fixes an Alignment x per painting and no y; the crop script's own convention (the prep tool's `cover(...)`) runs hy = .5 for every pick — the centre. The doc comment's "y = 0" claim is corrected. home_featured_test.dart: the first geometry case is renamed to the centred law (its portrait numbers are unchanged — a full-height window centres to the same top), and a wide-frame case is added (space_1_12 in 400×200: top 204.9, the window's centre on the box's centre; the pinned law read 99.2). |
+| F8 — the rotation advanced on every return to Home (app.dart, home_screen.dart provider) | FIXED | The contract deals the next painting per APP OPEN; the shell rebuilt the root on every return and each load advanced. The provider gains `rotationAdvance`: when the shell answers false, the load stands the REMEMBERED painting again. The shell holds the open's advance in `_rotationAdvancePending`, spent by the wrapped onRotationPaintingShown the moment a rotation painting stands. gallery_wall_test.dart's rotation group gains the provider case (advance=false stands the remembered painting; advance=true advances), and the new home_return_test.dart drives the real shell — Home, to the wall, system back — and reads the same title standing after the trip. |
+| F9 — the rooms' bar cells huddled at the left (gallery_wall_screen.dart `_themeBar`) | FIXED | The name widths are now the cells' SHARES: when they fit, each cell is Expanded by its share and the bar stands stretched end to end (the draft's bar); the natural widths and the whole-bar scale-down remain for a surface narrower than the names together. gallery_theme_bar_test.dart gains the end-to-end case at 390×844 and 800×1280 (first cell at the bar's left edge, last at its right). |
+| Nit — the missing test coverage | ADDED | The four named gaps: per-open advance (the F8 cases above), the play.webp choice at the Home seam (home_hero_test.dart: the standing HeroPaintingImage carries the asset's playPath, never the thumb), the painting standing after a return (home_return_test.dart), and pixel checks of the theatre and the flight (the F5 and F1 cases). |
+| Nit — the beam and wood details at home_screen.dart:1487–1514 against the draft | CHECKED, no change | Read against the draft's numbers one by one: the stage dark is #0A0603 at 0.9 held 0–0.65s; the flicker steps end at 1.8s (0.65 + 1.15); the beams sweep ±68° → ±25° over 1.15s; the sway runs −25°→−19.5° (centre −22.25, amplitude 2.75, 9s) and 25°→20° (centre 22.5, amplitude 2.5, 11.5s); the cell wood is the palette's wood, the same tone the flying piece carries. Every value matches the draft's prototype constants; nothing to fix. |
+| Golden files | REGENERATED (4) | Four dark goldens moved for this round's own reasons and were regenerated on the VM (Flutter 3.50.1, name-filtered update, two captures byte-identical): home_dark (28px, 0.01% — the F1 clip's new corner), gallery_wall_owned/unowned/masterpiece_dark (4950px, 1.50% each — the F9 bar stretch, the same bar in all three). word_play_dark failed once in a loaded cluster run (its 1-pixel image had not decoded by capture time) and passes standalone and in the file's own run — a local timing flake, its golden untouched. tests.lock re-locked for the changed test and golden files. |

@@ -1,4 +1,4 @@
-// Item 5 of 8166379728 (Paul's ruling, chat
+// Item 5 of 8166379728 (the ruling, chat
 // 29/12/2026, as corrected the same morning: the
 // flight IS built this round, with the card fox
 // as it stands today — its drawn piece still on
@@ -12,9 +12,26 @@
 // game at once. These cases drive the fake
 // clock and measure the piece: where it stands,
 // which face it shows, and when the game opens.
+//
+// Fix round for verdict 8175943450: F2 — the
+// piece leaves from the piece DRAWN ON the card
+// (measured on card_fox.png: the piece stands at
+// fractions .64/.53 to .92/.78 of the disc), not
+// from the whole fox disc; F1 — the flight is
+// not clipped by the hero frame's rounded clip
+// (a pixel case below samples the piece where it
+// crosses the panel, outside the board); F3 —
+// the flying piece carries the missing cell's
+// own silhouette (tab and blank of
+// heroPieceShape), not a rounded rectangle.
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
+import 'package:game_puzzle/features/jigsaw_play/piece_path.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -141,13 +158,25 @@ void main() {
 
     await tester.tap(find.text('Continue'));
     await tester.pump();
-    // The piece stands on the fox, wood side up.
+    // The piece stands on the fox, wood side up —
+    // F2: on the piece the card's fox HOLDS (the
+    // drawn piece measured on card_fox.png at
+    // fractions .64/.53 to .92/.78 of the disc),
+    // not spread over the whole disc.
     final wood = find.byKey(const ValueKey('fox-flight-wood'));
     expect(wood, findsOneWidget);
+    final drawnPiece = Rect.fromLTRB(
+      fox.left + 0.64 * fox.width,
+      fox.top + 0.53 * fox.height,
+      fox.left + 0.92 * fox.width,
+      fox.top + 0.78 * fox.height,
+    );
     expect(
-      tester.getRect(wood).center,
-      offsetMoreOrLessEquals(fox.center, 26),
-      reason: 'the piece leaves from the fox disc',
+      tester.getRect(wood),
+      rectMoreOrLessEquals(drawnPiece, epsilon: 6),
+      reason:
+          'the piece leaves from the piece drawn in the fox\'s '
+          'paws, at the drawn piece\'s size',
     );
     expect(calls.continues, isEmpty);
 
@@ -177,6 +206,176 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2));
     expect(calls.continues, hasLength(1));
   });
+
+  // The F1 pixel proof, run in a theme: pump the
+  // flight, stop it over the panel, and read the
+  // pixel at the piece's centre.
+  Future<(int, int, int)> flightCentrePixel(
+    WidgetTester tester, {
+    required bool dark,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(
+          dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+        ),
+        home: RepaintBoundary(
+          key: const ValueKey('home-capture'),
+          child: HomeScreen(
+            continueProvider: _FakeContinueProvider(_card),
+            homeProvider: _FakeHomeProvider(_rotation),
+            onMenuSelected: () {},
+            onContinueSelected: (_) {},
+            onOpenWall: () {},
+            onPaintingSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    // A third of the way in, the piece stands
+    // over the panel, clear of the board.
+    await tester.pump(const Duration(milliseconds: 300));
+    final wood = find.byKey(const ValueKey('fox-flight-wood'));
+    expect(wood, findsOneWidget);
+    final piece = tester.getRect(wood);
+    final board = _boardRect(tester);
+    expect(
+      board.contains(piece.center),
+      isFalse,
+      reason:
+          'the sampled point stands outside the board, over '
+          'the panel — where the frame clip used to cut',
+    );
+    late ByteData bytes;
+    late int width;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('home-capture')),
+      );
+      final image = await boundary.toImage(pixelRatio: 1);
+      width = image.width;
+      bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      image.dispose();
+    });
+    final x = piece.center.dx.round();
+    final y = piece.center.dy.round();
+    final i = (y * width + x) * 4;
+    return (bytes.getUint8(i), bytes.getUint8(i + 1), bytes.getUint8(i + 2));
+  }
+
+  testWidgets(
+    'F1: mid-flight the piece shows whole where it crosses the '
+    'panel below the board — the hero frame\'s clip does not cut '
+    'it (pixel proof, light)',
+    (tester) async {
+      final (r, g, b) = await flightCentrePixel(tester, dark: false);
+      // The piece's wood (the light palette's
+      // 0xFF5A3F2B) over the panel's pale surface:
+      // the red channel alone separates them
+      // (90 against ~250).
+      expect(
+        r,
+        lessThan(130),
+        reason:
+            'the pixel at the piece\'s centre is the piece\'s '
+            'wood (r=$r g=$g b=$b), not the panel behind it — '
+            'the flight is not clipped to the board',
+      );
+    },
+  );
+
+  testWidgets(
+    'F1 in dark: the same crossing reads as the dark palette\'s '
+    'wood, not the dark panel behind it (pixel proof)',
+    (tester) async {
+      final (r, g, b) = await flightCentrePixel(tester, dark: true);
+      // The dark palette's wood is 0xFF3E2A1E
+      // (r=62); the dark panel behind the flight
+      // reads r=36 or less. The centre pixel must
+      // sit on the wood.
+      expect(
+        (r - 62).abs(),
+        lessThan(12),
+        reason:
+            'the pixel at the piece\'s centre is the piece\'s '
+            'dark wood (r=$r g=$g b=$b) — the flight is not '
+            'clipped to the board in dark either',
+      );
+    },
+  );
+
+  testWidgets(
+    'F3: the flying piece carries the missing cell\'s silhouette — '
+    'its tab reaches past the cell edge and its blank notches in',
+    (tester) async {
+      final calls = await _pump(tester, card: _card);
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      // Wood side: the painter's path is the
+      // piece's silhouette at the drawn size.
+      final woodPaint = tester.widget<CustomPaint>(
+        find.byKey(const ValueKey('fox-flight-wood')),
+      );
+      final woodPath = (woodPaint.painter as dynamic).path as Path;
+      final woodRect = tester.getRect(
+        find.byKey(const ValueKey('fox-flight-wood')),
+      );
+      // Past the turn: the face is clipped by the
+      // same silhouette at its current size.
+      await tester.pump(const Duration(milliseconds: 600));
+      final faceSize = tester
+          .getRect(find.byKey(const ValueKey('fox-flight-face')))
+          .size;
+      final clip = tester.widget<ClipPath>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is ClipPath &&
+              w.clipper.runtimeType.toString().contains('Piece'),
+        ),
+      );
+      final facePath = clip.clipper!.getClip(faceSize);
+      final (mRow, mCol) = heroMissingPieceCell(6);
+      final shape = heroPieceShape(mRow, mCol, 6);
+      for (final (name, path, size) in [
+        ('wood', woodPath, woodRect.size),
+        ('face', facePath, faceSize),
+      ]) {
+        final depth = kTabDepth * size.height;
+        if (shape.right > 0) {
+          expect(
+            path.contains(
+              Offset(size.width + depth * 0.5, size.height / 2),
+            ),
+            isTrue,
+            reason:
+                'the $name silhouette reaches past the right '
+                'edge — the tab is drawn, not a plain rectangle',
+          );
+        }
+        if (shape.top < 0) {
+          expect(
+            path.contains(Offset(size.width / 2, size.height * 0.04)),
+            isFalse,
+            reason:
+                'the $name silhouette notches in at the top '
+                'middle — the blank is cut, not filled',
+          );
+        }
+        expect(
+          path.getBounds().width,
+          greaterThan(size.width),
+          reason: 'the $name silhouette is wider than its rect (a tab)',
+        );
+      }
+      expect(calls.continues, isEmpty);
+    },
+  );
 
   testWidgets('a second tap while the piece is in the air does nothing', (
     tester,

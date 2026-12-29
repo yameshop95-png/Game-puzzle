@@ -621,7 +621,7 @@ class _MyAppState extends State<MyApp> {
   /// The room the wall stands in. On a cold start
   /// it is only a placeholder — entering the wall
   /// from Home resolves the real first room by
-  /// Paul's rule (the in-progress painting's theme
+  /// the rule (the in-progress painting's theme
   /// wins, then the last room seen, then I
   /// Animals); the wall keeps it in sync through
   /// onThemeChanged as the player moves rooms.
@@ -685,6 +685,18 @@ class _MyAppState extends State<MyApp> {
       setState(() => _rootVersion++);
     }
   }
+
+  /// F8 (verdict 8175943450): the Home rotation
+  /// may advance only until the first rotation
+  /// painting of THIS app open has stood. The
+  /// root rebuilds on every return to Home, and
+  /// each rebuild loads Home again — without
+  /// this flag every return dealt the next
+  /// painting, though the contract deals one per
+  /// open. The flag is spent by the wrapped
+  /// onRotationPaintingShown below, the moment a
+  /// rotation painting actually stands.
+  bool _rotationAdvancePending = true;
 
   /// The settings-table key for the last room the
   /// wall stood in (contract ALBUM-1 §1: the
@@ -906,6 +918,7 @@ class _MyAppState extends State<MyApp> {
                   entitlementService: _entitlementService,
                   entitlementId: _storeConfig.basePackEntitlementId,
                   freeCount: _gameConfig.freePuzzlesPerTheme,
+                  rotationAdvance: () => _rotationAdvancePending,
                 );
             // The theatre arms only for the first
             // Home behind the splash (item 4 of
@@ -931,10 +944,18 @@ class _MyAppState extends State<MyApp> {
               // on — Swaps included — to the asset
               // provider's rotation memory.
               onRotationPaintingShown: homeProvider is AssetHomeProgressProvider
-                  ? homeProvider.noteRotationPaintingShown
+                  ? (id) {
+                      // A rotation painting has stood:
+                      // this open's advance is spent
+                      // (F8) — and the standing
+                      // painting is the one the
+                      // rotation memory keeps.
+                      _rotationAdvancePending = false;
+                      homeProvider.noteRotationPaintingShown(id);
+                    }
                   : null,
               // MENU-1 (§2.2, as errata'd for Home by
-              // Paul's ruling of 28/12/2026): the shell
+              // the ruling of 28/12/2026): the shell
               // always wires the one home entry — the
               // hamburger at the hero's top-right
               // opens the Menu page.

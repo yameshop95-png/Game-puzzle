@@ -1,4 +1,4 @@
-// Item 2 of 8166379728 (Paul's ruling, chat
+// Item 2 of 8166379728 (the ruling, chat
 // 29/12/2026): the panel's painting title ALWAYS
 // stands whole — no ellipsis, no cut line. It
 // wraps and steps down, never below 17dp AS SEEN

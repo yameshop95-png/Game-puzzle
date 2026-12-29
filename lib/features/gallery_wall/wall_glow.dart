@@ -4,14 +4,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 /// The "self-lighting painting" cycle (contract
-/// ALBUM-1 §2.2, the Duet wall's lượt sáng): one
+/// ALBUM-1 §2.2, the wall's lượt sáng): one
 /// dimmed painting at a time lights up to its true
 /// colours, holds, and dims again, and the next
 /// one follows. This controller owns only the
 /// schedule and the current pick; the tiles render
 /// the fades themselves off [phase].
 ///
-/// Schedule (contract §2.2, the numbers Paul has
+/// Schedule (contract §2.2, the numbers the ruling has
 /// NOT re-opened): the first pick waits
 /// [initialDelay]; a pick fades in over [fadeIn],
 /// holds lit for [hold], fades out over [fadeOut];

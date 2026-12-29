@@ -1,4 +1,4 @@
-// Items 7, 8 and 9 of 8166379728 (Paul's
+// Items 7, 8 and 9 of 8166379728 (the
 // ruling, chat 29/12/2026): the five rooms' bar
 // at the draft's own size — 87 tall on a
 // portrait phone (1 of rule + a cell of 78 + 8
@@ -188,6 +188,32 @@ void main() {
       final animals = _cellRect(tester, 'Animals');
       expect(landscapes.width, greaterThan(maps.width + 10));
       expect(animals.width, isNot(closeTo(maps.width, 1)));
+    },
+  );
+
+  testWidgets(
+    'the cells fill the bar end to end (the draft stretches them '
+    'across the whole bar; they do not huddle at the left)',
+    (tester) async {
+      for (final size in const [Size(390, 844), Size(800, 1280)]) {
+        await _pumpWall(tester, size);
+        final bar = _barRect(tester);
+        final first = _cellRect(tester, 'Animals');
+        final last = _cellRect(tester, 'Landmarks');
+        expect(
+          first.left,
+          closeTo(bar.left, 1),
+          reason: 'the first cell starts at the bar\'s left edge',
+        );
+        expect(
+          last.right,
+          closeTo(bar.right, 1),
+          reason:
+              'the last cell ends at the bar\'s right edge at $size — '
+              'the name-width shares are stretched across the bar, '
+              'not left at their natural sum',
+        );
+      }
     },
   );
 

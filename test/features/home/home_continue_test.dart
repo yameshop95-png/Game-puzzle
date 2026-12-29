@@ -106,7 +106,7 @@ Map<String, dynamic> _record(String id, String theme, {int level = 1}) => {
     'phash': '4d1d169899908684',
   },
   'text': {'en': 'A story.', 'en_word': 'A word sentence.'},
-  'reviewed_by': 'James',
+  'reviewed_by': 'reviewer',
   'reviewed_on': '2026-11-28',
 };
 
@@ -404,7 +404,7 @@ void main() {
     );
     expect(find.text('Continue'), findsOneWidget);
     expect(find.text('Red Fox'), findsOneWidget);
-    // The Duet panel (Paul's Home rework,
+    // The panel (the Home rework,
     // 2026-12-28): the theme line carries the
     // "No. N" and the count stands on its own
     // line — the one combined line is gone.

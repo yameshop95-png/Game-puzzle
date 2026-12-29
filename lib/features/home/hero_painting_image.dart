@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 // The Home rotation's FIXED lists and their
-// framing (Paul's ruling, chat 29/12/2026, issue
+// framing (the ruling, chat 29/12/2026, issue
 // #2 comment 8166379728, item 1 — a RULE CHANGE:
 // the random pools of 27/12/2026 are replaced by
 // two fixed lists, dealt in order).
@@ -49,7 +49,7 @@ const List<String> homeFeaturedUnownedIds = [
 
 /// One featured painting's crop box for Home's
 /// portrait frame: the box edges as fractions of
-/// the picture (from the Duet draft's
+/// the picture (from the draft's
 /// tools/prep4.py, in the ruling's table), and
 /// the horizontal alignment of the cover window
 /// inside the box (y is pinned to the box's top).
@@ -162,10 +162,17 @@ const Map<String, HomeFeaturedCrop> homeFeaturedCrops = {
 
 /// The window of the picture that stands in a
 /// frame of [frameSize]: the part of the crop box
-/// that covers the frame, its top pinned to the
-/// box's top (the ruling's y = 0) and its left
-/// placed by the box's Alignment x (-1 at the
-/// box's left edge, +1 at its right).
+/// that covers the frame, CENTRED vertically in
+/// the box and placed horizontally by the box's
+/// Alignment x (-1 at the box's left edge, +1 at
+/// its right). The vertical centre is the crop
+/// script's own convention (the prep tool's
+/// cover() runs with hy = .5 for every pick in
+/// the item-1 table, which fixes an Alignment x
+/// per painting and no y); the first cut pinned
+/// the window to the box's top instead, and in a
+/// wide frame only the painting's upper band
+/// stood (verdict 8175943450, F7).
 Rect homeFeaturedSourceRect({
   required Size imageSize,
   required HomeFeaturedCrop crop,
@@ -187,7 +194,8 @@ Rect homeFeaturedSourceRect({
   final visibleWidth = frameSize.width / scale;
   final visibleHeight = frameSize.height / scale;
   final dx = box.left + (box.width - visibleWidth) * (crop.alignmentX + 1) / 2;
-  return Rect.fromLTWH(dx, box.top, visibleWidth, visibleHeight);
+  final dy = box.top + (box.height - visibleHeight) / 2;
+  return Rect.fromLTWH(dx, dy, visibleWidth, visibleHeight);
 }
 
 /// The hero's painting for a featured (rotation)

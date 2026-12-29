@@ -1,7 +1,7 @@
 // Contract UI-1 §2 D3 / §5 — the shared font
 // license registration must put the OFL texts
 // (Fraunces, Atkinson Hyperlegible — and, since
-// Paul's ruling of 29/12/2026 brought the logo
+// the ruling of 29/12/2026 brought the logo
 // face into the game, Berkshire Swash) into the
 // license registry; both entrypoints
 // (lib/main.dart and lib/main_fake_store.dart)
