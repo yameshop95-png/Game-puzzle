@@ -3,7 +3,7 @@
    Puts the longest name of the collection on each of the ten home paintings in turn, then reports the home label
    (size, whole, inside its band between the frame and the archive strip, rows the painting gave up) and, after Continue, the play header
    (size, whole, above the board's frame) and how much the board gave way (more than 10% allowed by the answer of 24/12, 9:50, and reported).
-   Run on ?still=1&pick=1&pack=1 at each phone size. The test window closes after 30 s, so run7.sh sets T14A and T14B
+   Run on ?still=1&pick=landscapes_1_19&pack=1 at each phone size. The test window closes after 30 s, so run7.sh sets T14A and T14B
    to take three paintings a run; without them it walks all ten. */
 (function () {
   var $ = function (id) { return document.getElementById(id); }, D = window.PF_DATA, out = [];
