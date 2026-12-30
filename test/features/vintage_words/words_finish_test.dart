@@ -355,6 +355,79 @@ void main() {
     );
   }
 
+  for (final masterpiece in [true, false]) {
+    testWidgets(
+      'WID-WJA-62 the chime of ${masterpiece ? 'a masterpiece' : 'any '
+                'other painting'} is asked for, once',
+      (tester) async {
+        final sound = ChimeRecorder();
+        await pumpWords(
+          tester,
+          asset: masterpiece ? wordsMasterpiece : wordsAsset,
+          sound: sound,
+          reduceMotion: true,
+        );
+        await _solve(tester);
+        await rest(tester, 3000);
+        expect(sound.masterpieces, [masterpiece]);
+        await leaveScreen(tester);
+      },
+    );
+  }
+
+  testWidgets('WID-WJA-63 the finish as a screen reader has it: the '
+      'painting\'s name and the time are read, an hour as 1:02:05; the three '
+      'ways on are there at once, and Next painting is taken only after 0.8 '
+      'seconds', (tester) async {
+    final handle = tester.ensureSemantics();
+    var now = Duration.zero;
+    var next = 0;
+    await pumpWords(
+      tester,
+      accessibleNavigation: true,
+      clock: () => now,
+      onNext: () => next++,
+      onBack: () {},
+    );
+    now = const Duration(hours: 1, minutes: 2, seconds: 5);
+    await _solve(tester);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Completed'), findsOneWidget);
+    expect(find.semantics.byLabel('Niagara'), findsOne);
+    expect(find.bySemanticsLabel('Time played 1:02:05'), findsOneWidget);
+    final button = find.bySemanticsLabel('Next painting');
+    expect(button, findsOneWidget);
+    expect(find.bySemanticsLabel('Back to themes'), findsOneWidget);
+    expect(find.bySemanticsLabel('Play again'), findsOneWidget);
+    await rest(tester, 640);
+    await tester.tap(find.text('Next painting'), warnIfMissed: false);
+    await tester.pump();
+    expect(next, 0);
+    await rest(tester, 320);
+    await tester.tap(find.text('Next painting'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(next, 1);
+    await leaveScreen(tester);
+    handle.dispose();
+  });
+
+  testWidgets('WID-WJA-64 without a screen reader "Completed" and the story '
+      'join what is read 0.3 seconds after the last word', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pumpWords(tester);
+    await _solve(tester);
+    final story = RegExp('Frederic Edwin Church painted Niagara');
+    await rest(tester, 240);
+    expect(find.semantics.byLabel('Completed'), findsNothing);
+    expect(find.semantics.byLabel(story), findsNothing);
+    await rest(tester, 160);
+    expect(find.semantics.byLabel('Completed'), findsOne);
+    expect(find.semantics.byLabel(story), findsOne);
+    await rest(tester, 2600);
+    await leaveScreen(tester);
+    handle.dispose();
+  });
+
   testWidgets('WID-WJA-34 a phone turned while the words fly: they are in the '
       'story at once, on the turned screen', (tester) async {
     await pumpWords(tester);

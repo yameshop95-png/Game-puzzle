@@ -68,7 +68,7 @@ Map<String, Object?> _record(String id, String title, String sentence) => {
   'focal': const [-0.15, -0.1],
   'jigsaw_framing': 'focal_crop',
   'text': {'en': '$sentence It is a sample.', 'en_word': sentence},
-  'reviewed_by': 'James',
+  'reviewed_by': 'reviewer',
   'reviewed_on': '2026-11-28',
 };
 

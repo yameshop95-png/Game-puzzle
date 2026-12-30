@@ -42,10 +42,16 @@ int _furthest(Uint8List a, Uint8List b) {
 }
 
 void main() {
-  test('UNIT-WJA-34 no filter that blurs, and no shader, in the code of '
-      'the screen', () {
+  // What a painter fills a shape with is no filter: the
+  // screen does use gradients, one of them to fade a layer
+  // while the painting soaks in, and the grain of its paper
+  // (`ImageShader`). Nor is the soft shadow of a box
+  // (`BoxShadow`), as the document's row 29 says.
+  test('UNIT-WJA-34 no filter that blurs, no ShaderMask and no program for '
+      'the graphics chip in the code of the screen', () {
     final filters = RegExp(
-      'MaskFilter|ImageFilter|BackdropFilter|ShaderMask|FragmentShader',
+      'MaskFilter|ImageFilter|ImageFiltered|BackdropFilter|ShaderMask|'
+      'FragmentShader|FragmentProgram|BlurStyle',
     );
     final files = Directory('lib/features/vintage_words')
         .listSync(recursive: true)

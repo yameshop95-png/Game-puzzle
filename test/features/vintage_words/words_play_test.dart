@@ -489,6 +489,9 @@ void main() {
           ),
         );
         expect(image.fit, BoxFit.contain);
+        // Read as the painting (S2-04 §6), and only here.
+        expect(image.semanticLabel, 'Artwork: Niagara');
+        expect(find.bySemanticsLabel('Artwork: Niagara'), findsOneWidget);
         final before = trayWords(tester);
         await tester.tapAt(slotsOf(tester).first.center, pointer: 9);
         await tester.pump();
@@ -497,6 +500,7 @@ void main() {
         await gesture.up();
         await tester.pump();
         expect(_key('words-preview'), findsNothing);
+        expect(find.bySemanticsLabel('Artwork: Niagara'), findsNothing);
         // Nor does a finger that lay on a word before it.
         final resting = await tester.startGesture(
           slotsOf(tester).first.center,
@@ -945,6 +949,62 @@ void main() {
     now += const Duration(seconds: 5);
     await solveTo(tester, 0);
     expect(solves, [const Duration(seconds: 15)]);
+    await rest(tester, 3000);
+    await leaveScreen(tester);
+  });
+
+  testWidgets('WID-WJA-61 the minutes of the Sound sheet over the game, and '
+      'of the app in the background, are not time played', (tester) async {
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    var now = Duration.zero;
+    final solves = <Duration>[];
+    final sheet = ValueNotifier<bool>(false);
+    addTearDown(sheet.dispose);
+    await pumpWords(
+      tester,
+      clock: () => now,
+      onSolved: solves.add,
+      settings: true,
+      soundSheet: sheet,
+    );
+    now = const Duration(seconds: 10);
+    await tester.tap(_key('vintage-menu-button'));
+    await rest(tester, 500);
+    await tester.tap(find.text('Settings'));
+    await rest(tester, 500);
+    await tester.tap(find.text('Sound'));
+    await rest(tester, 500);
+    // The box has gone and the sheet stands in its place.
+    expect(sheet.value, isTrue);
+    expect(_key('vintage-settings-sound'), findsNothing);
+    now += const Duration(minutes: 4);
+    sheet.value = false;
+    await rest(tester, 500);
+    now += const Duration(seconds: 7);
+    for (final state in const [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    now += const Duration(minutes: 30);
+    for (final state in const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await rest(tester, 100);
+    now += const Duration(seconds: 5);
+    await solveTo(tester, 0);
+    expect(solves, [const Duration(seconds: 22)]);
     await rest(tester, 3000);
     await leaveScreen(tester);
   });

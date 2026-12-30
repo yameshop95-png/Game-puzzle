@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/word/sentence.dart';
+import 'package:game_puzzle/engine/word/validator.dart';
 import 'package:game_puzzle/features/vintage_words/words_game.dart';
 
 import 'words_test_harness.dart';
@@ -32,6 +33,30 @@ void main() {
       expect(game.placedCount, 0);
       expect(game.rightCount, 0);
       expect(game.wordOn(game.tray.first), isNot('The'), reason: 'seed $seed');
+    }
+  });
+
+  test('UNIT-WJA-41 a new game is shuffled again while too many words follow '
+      'each other in the tray as in the sentence: one pair in six words at '
+      'most, where one shuffle alone can leave more', () {
+    for (final text in [_text, wordsLongAsset.textEnWord!]) {
+      final sentence = Sentence.parse(text);
+      final most = sentence.length ~/ 6;
+      var once = 0;
+      for (var seed = 0; seed < 300; seed++) {
+        // Before a word has moved, a piece's number is its
+        // word's place in the sentence.
+        int pairs(List<int> tray) => [
+          for (var i = 1; i < tray.length; i++)
+            if (tray[i] == tray[i - 1] + 1) i,
+        ].length;
+        final tray = _deal(text, seed).tray;
+        expect(pairs(tray), lessThanOrEqualTo(most), reason: 'seed $seed');
+        expect(tray.first, isNot(0), reason: 'seed $seed');
+        final plain = AnswerValidator(sentence).scramble(Random(seed));
+        if (pairs(plain) > most) once++;
+      }
+      expect(once, greaterThan(0), reason: 'one shuffle is not enough');
     }
   });
 

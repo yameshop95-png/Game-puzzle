@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -109,6 +110,24 @@ const PuzzleAsset wordsFullAsset = PuzzleAsset(
   creationYearText: '1857',
 );
 
+/// The same painting with the mark of a masterpiece, which
+/// it is in the game's own manifest, one of five.
+const PuzzleAsset wordsMasterpiece = PuzzleAsset(
+  id: 'landmarks_1_24',
+  theme: 'landmarks',
+  level: 1,
+  title: 'Niagara',
+  textEn: 'The river bends at the last lip. Church painted it in 1857.',
+  textEnWord: 'The river bends at the last lip.',
+  playPath: 'packs/landmarks/1/landmarks_1_24/play.webp',
+  thumbPath: 'packs/landmarks/1/landmarks_1_24/thumb.webp',
+  creator: 'Frederic Edwin Church',
+  institution: 'National Gallery of Art',
+  creationYearText: '1857',
+  jigsawFraming: JigsawFraming.focalCrop,
+  masterpiece: true,
+);
+
 /// Twenty-two words, as many as the longest sentence of the
 /// game has: they never all fit in the tray at once.
 const PuzzleAsset wordsLongAsset = PuzzleAsset(
@@ -161,6 +180,18 @@ class WordsFakeDao extends FakeDao {
       games.remove(imageId);
 }
 
+/// A [SoundRecorder] that also writes down which of the two
+/// chimes a finished puzzle asked for.
+class ChimeRecorder extends SoundRecorder {
+  final List<bool> masterpieces = <bool>[];
+
+  @override
+  void playCompletion({required bool masterpiece}) {
+    masterpieces.add(masterpiece);
+    super.playCompletion(masterpiece: masterpiece);
+  }
+}
+
 /// The 125 paintings of the game's own manifest.
 Future<List<PuzzleAsset>> gamePaintings() => AssetLoader(
   loadString: (path) async => File(path).readAsStringSync(),
@@ -206,6 +237,8 @@ Future<void> loadGameFonts() async {
 
 /// Shows the screen on [device]; with [settings], the menu has
 /// the app's three settings in it, as from the shell.
+/// [soundSheet] is true while the shell's Sound sheet stands
+/// over the game; the menu's Sound opens it.
 Future<void> pumpWords(
   WidgetTester tester, {
   Device device = a23Up,
@@ -227,6 +260,7 @@ Future<void> pumpWords(
   VoidCallback? onBack,
   ValueChanged<bool>? onPlayingChanged,
   bool settings = false,
+  ValueNotifier<bool>? soundSheet,
   int seed = 7,
 }) async {
   useDevice(tester, device);
@@ -261,7 +295,8 @@ Future<void> pumpWords(
           onBackToThemes: onBack,
           onPlayingChanged: onPlayingChanged,
           clockSource: clock,
-          onSoundAction: settings ? () {} : null,
+          onSoundAction: settings ? () => soundSheet?.value = true : null,
+          soundOverlayOpen: soundSheet,
           themeMode: settings ? ThemeMode.system : null,
           onThemeModeChanged: settings ? (_) {} : null,
           onKeepScreenOnChanged: settings ? (_) {} : null,
