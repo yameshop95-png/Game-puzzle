@@ -697,16 +697,22 @@ void main() {
           // summary; struck on verdict 8222260268,
           // blocker 6 — round 3's table was
           // superseded by round 4's.) The floor is
-          // still to settle at step 1b with the
-          // round-4 table in hand; the case records
-          // the layout fact instead of asserting the
-          // unsettled floor. (Wording corrected on
-          // verdict 8228899771, nit 4: an earlier
-          // wording promised a fresh measurement at
-          // the current head, which the WID-TS-06
-          // row of the classification table does not
-          // say — the settlement reads the standing
-          // round-4 table.)
+          // still to settle at step 1b — and NOT on
+          // this table: contract ALBUM-1 ALB-T1-14
+          // keeps the round-4 table as a pre-task-7
+          // magnitude reference only and states the
+          // floor settled at step 1b must rest on a
+          // fresh measurement at this PR's
+          // then-current head. The case records the
+          // layout fact instead of asserting the
+          // unsettled floor. (Wording history:
+          // corrected on verdict 8228899771, nit 4
+          // to say the settlement reads the standing
+          // round-4 table — the opposite of the
+          // contract's basis; corrected again on
+          // verdict 8233699609, blocker 8, here and
+          // in the WID-TS-06 row of the
+          // classification table.)
           final optimum = paretoOptimumMinShort(entry.value, area);
           expect(
             minShort,

@@ -286,11 +286,17 @@ void main() {
     // The five names standing inside the bar,
     // read left to right by their cells' left
     // edges. (Added on verdict 8228899771,
-    // blocker 5: the WID-TS-01 row cited the
-    // bar's style cases, and no case read the
-    // full set of labels in order — the first
-    // and last cells stood, the middle three
-    // were never read together.)
+    // blocker 5: the WID-TS-01 row cited
+    // ALB-T1-13 (the theme bar's labels
+    // verbatim), but the bar's own cases read
+    // the names one at a time and the first
+    // and last cells only — no case read the
+    // full set of labels in order, the middle
+    // three never together. The first wording
+    // of this comment said the row cited 'the
+    // bar's style cases', which misstates the
+    // row's history — corrected on verdict
+    // 8233699609, blocker 5.)
     const names = ['Animals', 'Landscapes', 'Space', 'Maps', 'Landmarks'];
     const numerals = ['I', 'II', 'III', 'IV', 'V'];
     final cells = <String, Rect>{};
