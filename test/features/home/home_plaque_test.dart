@@ -70,9 +70,7 @@ Rect _plaqueBox(WidgetTester tester) {
   // walk up from the wordmark to the wood box.
   final boxes = find.ancestor(
     of: find.text('PaperFox'),
-    matching: find.byWidgetPredicate(
-      (w) => w is Container && w.color != null,
-    ),
+    matching: find.byWidgetPredicate((w) => w is Container && w.color != null),
   );
   expect(boxes, findsWidgets);
   final box = tester.getRect(boxes.first);
@@ -117,82 +115,86 @@ void main() {
     ]);
   });
 
-  testWidgets(
-    'the plaque keeps its 156x60 box and the wordmark is Berkshire '
-    'Swash at 28.1 over Atkinson Bold at 10.1, baselines placed by ink',
-    (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: buildPaperFoxTheme(PaperFoxTokens.light),
-          home: HomeScreen(
-            continueProvider: _FakeContinueProvider(),
-            homeProvider: _FakeHomeProvider(),
-            onContinueSelected: (_) {},
-            onOpenWall: () {},
-          ),
+  testWidgets('ALB-T1-24 the plaque keeps its 156x60 box and the wordmark is '
+      'Berkshire Swash at 28.1 over Atkinson Bold at 10.1, baselines '
+      'placed by ink', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(PaperFoxTokens.light),
+        home: HomeScreen(
+          continueProvider: _FakeContinueProvider(),
+          homeProvider: _FakeHomeProvider(),
+          onContinueSelected: (_) {},
+          onOpenWall: () {},
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
-      final box = _plaqueBox(tester);
-      expect(box.width, closeTo(156, 0.6),
-          reason: 'the plaque keeps the size #212 measured');
-      expect(box.height, closeTo(60, 0.6),
-          reason: 'the plaque keeps the size #212 measured');
+    final box = _plaqueBox(tester);
+    expect(
+      box.width,
+      closeTo(156, 0.6),
+      reason: 'the plaque keeps the size #212 measured',
+    );
+    expect(
+      box.height,
+      closeTo(60, 0.6),
+      reason: 'the plaque keeps the size #212 measured',
+    );
 
-      final wordmark = tester.widget<Text>(find.text('PaperFox'));
-      expect(wordmark.style?.fontFamily, 'Berkshire Swash');
-      expect(wordmark.style?.fontSize, closeTo(28.1, 0.15));
-      expect(wordmark.style?.fontWeight, FontWeight.w400);
+    final wordmark = tester.widget<Text>(find.text('PaperFox'));
+    expect(wordmark.style?.fontFamily, 'Berkshire Swash');
+    expect(wordmark.style?.fontSize, closeTo(28.1, 0.15));
+    expect(wordmark.style?.fontWeight, FontWeight.w400);
 
-      final sub = tester.widget<Text>(find.text('JIGSAW PUZZLES'));
-      expect(sub.style?.fontFamily, 'Atkinson Hyperlegible');
-      expect(sub.style?.fontWeight, FontWeight.w700);
-      expect(sub.style?.fontSize, closeTo(10.1, 0.15));
-      expect(
-        sub.style?.letterSpacing,
-        closeTo(0.14 * 10.1, 0.05),
-        reason: 'the sub-line is spaced 0.14em',
-      );
+    final sub = tester.widget<Text>(find.text('JIGSAW PUZZLES'));
+    expect(sub.style?.fontFamily, 'Atkinson Hyperlegible');
+    expect(sub.style?.fontWeight, FontWeight.w700);
+    expect(sub.style?.fontSize, closeTo(10.1, 0.15));
+    expect(
+      sub.style?.letterSpacing,
+      closeTo(0.14 * 10.1, 0.05),
+      reason: 'the sub-line is spaced 0.14em',
+    );
 
-      // Placed by ink: the two baselines stand at
-      // 31.9 and 48.6dp from the plaque's top.
-      expect(
-        _baselineFromPlaqueTop(tester, 'PaperFox', box),
-        closeTo(31.9, 1.2),
-        reason: 'the wordmark baseline stands at 31.9',
-      );
-      expect(
-        _baselineFromPlaqueTop(tester, 'JIGSAW PUZZLES', box),
-        closeTo(48.6, 1.2),
-        reason: 'the sub-line baseline stands at 48.6',
-      );
+    // Placed by ink: the two baselines stand at
+    // 31.9 and 48.6dp from the plaque's top.
+    expect(
+      _baselineFromPlaqueTop(tester, 'PaperFox', box),
+      closeTo(31.9, 1.2),
+      reason: 'the wordmark baseline stands at 31.9',
+    );
+    expect(
+      _baselineFromPlaqueTop(tester, 'JIGSAW PUZZLES', box),
+      closeTo(48.6, 1.2),
+      reason: 'the sub-line baseline stands at 48.6',
+    );
 
-      // Each line is centred by its ink: the clear
-      // room at the two sides of the wordmark
-      // differs by no more than a few dp (the
-      // swash reaches a little left of the box).
-      // The paragraph box spans the plaque's whole
-      // width, so the ink is read off the glyph
-      // run's own selection box.
-      final paragraph = tester.renderObject<RenderParagraph>(
-        find.text('PaperFox'),
-      );
-      final run = paragraph
-          .getBoxesForSelection(
-            const TextSelection(baseOffset: 0, extentOffset: 8),
-          )
-          .single
-          .toRect();
-      final ink = paragraph.localToGlobal(run.topLeft) & run.size;
-      final leftClear = ink.left - box.left;
-      final rightClear = box.right - ink.right;
-      expect(leftClear, closeTo(18.7, 6));
-      expect(rightClear, closeTo(18.7, 6));
-    },
-  );
+    // Each line is centred by its ink: the clear
+    // room at the two sides of the wordmark
+    // differs by no more than a few dp (the
+    // swash reaches a little left of the box).
+    // The paragraph box spans the plaque's whole
+    // width, so the ink is read off the glyph
+    // run's own selection box.
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.text('PaperFox'),
+    );
+    final run = paragraph
+        .getBoxesForSelection(
+          const TextSelection(baseOffset: 0, extentOffset: 8),
+        )
+        .single
+        .toRect();
+    final ink = paragraph.localToGlobal(run.topLeft) & run.size;
+    final leftClear = ink.left - box.left;
+    final rightClear = box.right - ink.right;
+    expect(leftClear, closeTo(18.7, 6));
+    expect(rightClear, closeTo(18.7, 6));
+  });
 }

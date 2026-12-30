@@ -284,8 +284,11 @@ void main() {
     var minShort = double.infinity;
     for (final asset in themeAssets) {
       final tileFinder = find.byKey(ValueKey('wall-tile-${asset.id}'));
-      expect(tileFinder, findsOneWidget,
-          reason: '${asset.id} stands at $surface, text x$textScale');
+      expect(
+        tileFinder,
+        findsOneWidget,
+        reason: '${asset.id} stands at $surface, text x$textScale',
+      );
       final rect = tester.getRect(tileFinder);
       expect(
         rect.left >= grid.left - 0.6 &&
@@ -301,7 +304,8 @@ void main() {
       expect(
         (rect.width / rect.height - realAspects[asset.id]!).abs(),
         lessThan(0.03),
-        reason: '${asset.id} hangs at its real aspect '
+        reason:
+            '${asset.id} hangs at its real aspect '
             '${realAspects[asset.id]} at $surface',
       );
       final short = rect.width < rect.height ? rect.width : rect.height;
@@ -329,7 +333,8 @@ void main() {
       expect(
         banner.top >= grid.bottom - 0.5 && banner.bottom <= bar.top + 0.5,
         isTrue,
-        reason: '$themeId at $surface, text x$textScale: the banner '
+        reason:
+            '$themeId at $surface, text x$textScale: the banner '
             'stands between the grid and the theme bar',
       );
       expect(banner.overlaps(grid), isFalse, reason: '$surface');
@@ -345,205 +350,186 @@ void main() {
     if (captureName != null) await saveCapture(tester, captureName);
   }
 
-  testWidgets(
-    'real render: Space and Landmarks on every section-4 surface, '
-    'light and dark, real thumbs',
-    (tester) async {
-      for (final themeId in ['space', 'landmarks']) {
-        for (final surface in _surfaces) {
-          for (final dark in [false, true]) {
-            await checkWall(
-              tester,
-              themeId: themeId,
-              surface: surface,
-              dark: dark,
-              owned: const {},
-              captureName:
-                  'wall_${themeId}_${surface.width.toInt()}x'
-                  '${surface.height.toInt()}_${dark ? 'dark' : 'light'}.png',
-            );
-          }
-        }
-      }
-    },
-    timeout: const Timeout(Duration(minutes: 20)),
-  );
-
-  testWidgets(
-    'touch-area table: every theme on every section-4 surface, '
-    'with the lock banner standing (round 3, item 17)',
-    (tester) async {
-      for (final themeId in _themes) {
-        for (final surface in _surfaces) {
+  testWidgets('real render: Space and Landmarks on every section-4 surface, '
+      'light and dark, real thumbs', (tester) async {
+    for (final themeId in ['space', 'landmarks']) {
+      for (final surface in _surfaces) {
+        for (final dark in [false, true]) {
           await checkWall(
             tester,
             themeId: themeId,
             surface: surface,
-            dark: false,
+            dark: dark,
             owned: const {},
-          );
-        }
-      }
-    },
-    timeout: const Timeout(Duration(minutes: 20)),
-  );
-
-  testWidgets(
-    'large text: 200% WITH the lock banner on every section-4 '
-    'surface, real aspects, Space and Landmarks (round 3, item 9)',
-    (tester) async {
-      for (final themeId in ['space', 'landmarks']) {
-        for (final surface in _surfaces) {
-          await checkWall(
-            tester,
-            themeId: themeId,
-            surface: surface,
-            dark: false,
-            owned: const {},
-            textScale: 2,
             captureName:
                 'wall_${themeId}_${surface.width.toInt()}x'
-                '${surface.height.toInt()}_light_text200.png',
+                '${surface.height.toInt()}_${dark ? 'dark' : 'light'}.png',
           );
         }
       }
-    },
-    timeout: const Timeout(Duration(minutes: 20)),
-  );
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
-  testWidgets(
-    'real render: every theme at 390x844, light and dark',
-    (tester) async {
-      for (final themeId in _themes) {
-        for (final dark in [false, true]) {
-          await checkWall(
-            tester,
-            themeId: themeId,
-            surface: const Size(390, 844),
-            dark: dark,
-            owned: const {'level1_pack'},
-            captureName:
-                'wall_${themeId}_390x844_${dark ? 'dark' : 'light'}_owned.png',
-          );
-        }
+  testWidgets('touch-area table: every theme on every section-4 surface, '
+      'with the lock banner standing (round 3, item 17)', (tester) async {
+    for (final themeId in _themes) {
+      for (final surface in _surfaces) {
+        await checkWall(
+          tester,
+          themeId: themeId,
+          surface: surface,
+          dark: false,
+          owned: const {},
+        );
       }
-    },
-    timeout: const Timeout(Duration(minutes: 10)),
-  );
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
 
-  testWidgets(
-    'real render: Home stands its rotating painting, unowned and '
-    'owned, light and dark',
-    (tester) async {
-      for (final owned in [false, true]) {
-        for (final dark in [false, true]) {
-          final dao = ProgressDao(AppDatabase(NativeDatabase.memory()));
-          // The entitlement the app actually asks
-          // for is 'level1' (StoreConfig /
-          // config/game_config.json) — NOT the
-          // product id 'level1_pack'. The round-4
-          // shots granted 'level1_pack', so their
-          // "owned" runs were really unowned, and
-          // the dark owned/unowned pair could (and
-          // did) stand the same first painting and
-          // hash identically (review round 4,
-          // item 5). The fake now grants the id the
-          // app asks for, the provider's Random is
-          // pinned per ownership, and the standing
-          // painting's id is printed at capture so
-          // a repeated hash is explainable from the
-          // log, not a mystery.
-          final entitlement = FakeEntitlementService(
-            owned ? const {'level1'} : const <String>{},
-          );
-          await pumpAt(
-            tester,
-            MyApp(
-              dao: dao,
+  testWidgets('large text: 200% WITH the lock banner on every section-4 '
+      'surface, real aspects, Space and Landmarks (round 3, item 9)', (
+    tester,
+  ) async {
+    for (final themeId in ['space', 'landmarks']) {
+      for (final surface in _surfaces) {
+        await checkWall(
+          tester,
+          themeId: themeId,
+          surface: surface,
+          dark: false,
+          owned: const {},
+          textScale: 2,
+          captureName:
+              'wall_${themeId}_${surface.width.toInt()}x'
+              '${surface.height.toInt()}_light_text200.png',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  testWidgets('real render: every theme at 390x844, light and dark', (
+    tester,
+  ) async {
+    for (final themeId in _themes) {
+      for (final dark in [false, true]) {
+        await checkWall(
+          tester,
+          themeId: themeId,
+          surface: const Size(390, 844),
+          dark: dark,
+          owned: const {'level1_pack'},
+          captureName:
+              'wall_${themeId}_390x844_${dark ? 'dark' : 'light'}_owned.png',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  testWidgets('real render: Home stands its rotating painting, unowned and '
+      'owned, light and dark', (tester) async {
+    for (final owned in [false, true]) {
+      for (final dark in [false, true]) {
+        final dao = ProgressDao(AppDatabase(NativeDatabase.memory()));
+        // The entitlement the app actually asks
+        // for is 'level1' (StoreConfig /
+        // config/game_config.json) — NOT the
+        // product id 'level1_pack'. The round-4
+        // shots granted 'level1_pack', so their
+        // "owned" runs were really unowned, and
+        // the dark owned/unowned pair could (and
+        // did) stand the same first painting and
+        // hash identically (review round 4,
+        // item 5). The fake now grants the id the
+        // app asks for, the provider's Random is
+        // pinned per ownership, and the standing
+        // painting's id is printed at capture so
+        // a repeated hash is explainable from the
+        // log, not a mystery.
+        final entitlement = FakeEntitlementService(
+          owned ? const {'level1'} : const <String>{},
+        );
+        await pumpAt(
+          tester,
+          MyApp(
+            dao: dao,
+            assetLoader: AssetLoader(),
+            entitlementService: entitlement,
+            homeProvider: AssetHomeProgressProvider(
               assetLoader: AssetLoader(),
+              progressDao: dao,
               entitlementService: entitlement,
-              homeProvider: AssetHomeProgressProvider(
-                assetLoader: AssetLoader(),
-                progressDao: dao,
-                entitlementService: entitlement,
-                entitlementId: 'level1',
-                freeCount: 2,
-                random: math.Random(owned ? 4202 : 4201),
-              ),
-              // The theme goes INTO the app (round
-              // 3, item 14): MyApp builds its own
-              // theme from initialThemeMode, and
-              // the round-3 shots — wrapped in a
-              // dark MaterialApp the app ignores —
-              // were light pictures filed as dark.
-              initialThemeMode: dark ? ThemeMode.dark : ThemeMode.light,
+              entitlementId: 'level1',
+              freeCount: 2,
+              random: math.Random(owned ? 4202 : 4201),
             ),
-            const Size(390, 844),
-            dark: dark,
-          );
-          expect(tester.takeException(), isNull);
-          expect(
-            find.textContaining('Collection Archive ·'),
-            findsOneWidget,
-          );
-          // The rotating painting stands with its
-          // caption (theme, "No. N") — a text the
-          // fox mark cannot fake (round 3, item
-          // 14: find.byType(Image) was satisfied
-          // by the fox alone) — and every Image on
-          // screen has decoded (pumpAt waited for
-          // exactly that before this capture).
-          expect(
-            find.textContaining(' · NO. '),
-            findsOneWidget,
-            reason: 'Home stands its rotating painting and caption',
-          );
-          expect(find.byType(Image), findsWidgets);
-          // Name the standing painting in the log:
-          // its Semantics label carries theme, No.
-          // and title; the manifest turns that back
-          // into the asset id. The title itself may
-          // contain ", ", so it is taken as
-          // everything after the "No. N, " prefix,
-          // never a naive split.
-          final label = tester
-              .widget<Semantics>(
-                find.bySemanticsLabel(RegExp(r', No\. \d+, ')),
-              )
-              .properties
-              .label!;
-          final noIndex = label.indexOf(', No. ');
-          final title = label.substring(
-            label.indexOf(', ', noIndex + 5) + 2,
-          );
-          final matches = [
-            for (final asset in manifest)
-              if (asset.title == title) asset,
-          ];
-          expect(matches, hasLength(1),
-              reason: 'the standing title names one painting');
-          final standing = matches.single;
-          // ignore: avoid_print
-          print(
-            'HOME CAPTURE '
-            'home_390x844_${dark ? 'dark' : 'light'}_'
-            '${owned ? 'owned' : 'unowned'}: '
-            'standing painting ${standing.id} ("$label")',
-          );
-          await saveCapture(
-            tester,
-            'home_390x844_${dark ? 'dark' : 'light'}_'
-            '${owned ? 'owned' : 'unowned'}.png',
-          );
-        }
+            // The theme goes INTO the app (round
+            // 3, item 14): MyApp builds its own
+            // theme from initialThemeMode, and
+            // the round-3 shots — wrapped in a
+            // dark MaterialApp the app ignores —
+            // were light pictures filed as dark.
+            initialThemeMode: dark ? ThemeMode.dark : ThemeMode.light,
+          ),
+          const Size(390, 844),
+          dark: dark,
+        );
+        expect(tester.takeException(), isNull);
+        expect(find.textContaining('Collection Archive ·'), findsOneWidget);
+        // The rotating painting stands with its
+        // caption (theme, "No. N") — a text the
+        // fox mark cannot fake (round 3, item
+        // 14: find.byType(Image) was satisfied
+        // by the fox alone) — and every Image on
+        // screen has decoded (pumpAt waited for
+        // exactly that before this capture).
+        expect(
+          find.textContaining(' · NO. '),
+          findsOneWidget,
+          reason: 'Home stands its rotating painting and caption',
+        );
+        expect(find.byType(Image), findsWidgets);
+        // Name the standing painting in the log:
+        // its Semantics label carries theme, No.
+        // and title; the manifest turns that back
+        // into the asset id. The title itself may
+        // contain ", ", so it is taken as
+        // everything after the "No. N, " prefix,
+        // never a naive split.
+        final label = tester
+            .widget<Semantics>(find.bySemanticsLabel(RegExp(r', No\. \d+, ')))
+            .properties
+            .label!;
+        final noIndex = label.indexOf(', No. ');
+        final title = label.substring(label.indexOf(', ', noIndex + 5) + 2);
+        final matches = [
+          for (final asset in manifest)
+            if (asset.title == title) asset,
+        ];
+        expect(
+          matches,
+          hasLength(1),
+          reason: 'the standing title names one painting',
+        );
+        final standing = matches.single;
+        // ignore: avoid_print
+        print(
+          'HOME CAPTURE '
+          'home_390x844_${dark ? 'dark' : 'light'}_'
+          '${owned ? 'owned' : 'unowned'}: '
+          'standing painting ${standing.id} ("$label")',
+        );
+        await saveCapture(
+          tester,
+          'home_390x844_${dark ? 'dark' : 'light'}_'
+          '${owned ? 'owned' : 'unowned'}.png',
+        );
       }
-    },
-    timeout: const Timeout(Duration(minutes: 10)),
-  );
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
 
   testWidgets(
-    'real render: Home (the approved layout) stands on every section 4 '
-    'surface, and at 200% text on the two low landscape surfaces',
+    'ALB-T1-26 real render: Home (the approved layout) stands on every '
+    'section 4 surface, and at 200% text on the two low landscape '
+    'surfaces',
     (tester) async {
       // the Home rework (2026-12-28): Home is
       // one unscrolling screen — hero, panel,
@@ -635,10 +621,7 @@ void main() {
         );
       }
 
-      Future<void> pumpHome(
-        Size surface, {
-        double textScale = 1,
-      }) async {
+      Future<void> pumpHome(Size surface, {double textScale = 1}) async {
         final dao = ProgressDao(AppDatabase(NativeDatabase.memory()));
         final entitlement = FakeEntitlementService(const <String>{});
         await pumpAt(
@@ -669,14 +652,8 @@ void main() {
               '${surface.height.toInt()}, text $textScale',
         );
         expect(find.byType(HomeScreen), findsOneWidget);
-        expect(
-          find.textContaining('Collection Archive ·'),
-          findsOneWidget,
-        );
-        expect(
-          find.bySemanticsLabel(RegExp(r', No\. \d+, ')),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Collection Archive ·'), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(r', No\. \d+, ')), findsOneWidget);
         checkHomeGeometry(surface, textScale);
       }
 

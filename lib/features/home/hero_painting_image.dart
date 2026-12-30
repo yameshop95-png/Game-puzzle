@@ -276,7 +276,15 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
     if (oldWidget.playPath != widget.playPath ||
         oldWidget.imageProviderOverride != widget.imageProviderOverride) {
       _stopListening();
+      // The standing image is this state's own
+      // clone (the decode listener clones it): a
+      // swap disposes it like every other hand-off
+      // in this class — dropping the reference
+      // alone would leave the clone undisposed
+      // (verdict 8213672357, code-reading note).
+      final old = _image;
       _image = null;
+      old?.dispose();
       _sourceSize = null;
       _decodeWidth = 0;
       _resolveSource();

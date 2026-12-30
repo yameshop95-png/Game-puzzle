@@ -28,7 +28,7 @@ import 'package:game_puzzle/features/home/hero_painting_image.dart';
 
 void main() {
   group('the fixed lists (item 1)', () {
-    test('the bought list is the comment\'s ten, in order', () {
+    test('ALB-T1-20 the bought list is the comment\'s ten, in order', () {
       expect(homeFeaturedOwnedIds, [
         'landscapes_1_19',
         'a1p5',
@@ -43,11 +43,11 @@ void main() {
       ]);
     });
 
-    test('the un-bought list is the comment\'s two, in order', () {
+    test('ALB-T1-20 the un-bought list is the comment\'s two, in order', () {
       expect(homeFeaturedUnownedIds, ['landmarks_1_02', 'landscapes_1_02']);
     });
 
-    test('no Masterpiece stands in either list', () {
+    test('ALB-T1-20 no Masterpiece stands in either list', () {
       // The masterpiece positions of the catalog
       // (24 in each theme) appear in neither list.
       for (final id in [...homeFeaturedOwnedIds, ...homeFeaturedUnownedIds]) {

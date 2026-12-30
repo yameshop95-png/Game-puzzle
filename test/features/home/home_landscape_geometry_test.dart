@@ -122,7 +122,10 @@ Rect _plaqueRect(WidgetTester tester) {
 Rect _swapRect(WidgetTester tester) {
   return tester.getRect(
     find
-        .ancestor(of: find.text('Swap painting'), matching: find.byType(InkWell))
+        .ancestor(
+          of: find.text('Swap painting'),
+          matching: find.byType(InkWell),
+        )
         .first,
   );
 }
@@ -240,7 +243,7 @@ void main() {
       final where =
           '${surface.width.toInt()}x${surface.height.toInt()} text x$scale';
       testWidgets(
-        'Home geometry on low landscape: $where — hero stands, '
+        'ALB-T1-23 Home geometry on low landscape: $where — hero stands, '
         'overlays whole and separate, taps land true',
         (tester) async {
           final menuCalls = await pumpHome(tester, surface, scale);
@@ -276,62 +279,58 @@ void main() {
     }
   }
 
-  testWidgets(
-    'Home geometry on low landscape, dark: 740x360 text x2.0 — '
-    'the side layout stands in dark too',
-    (tester) async {
-      tester.view.physicalSize = const Size(740, 360);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: buildPaperFoxTheme(PaperFoxTokens.dark),
-          home: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(
-                context,
-              ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: HomeScreen(
-                continueProvider: _FakeContinueProvider(null),
-                homeProvider: _FakeHomeProvider(_rotation),
-                onMenuSelected: () {},
-                onContinueSelected: (_) {},
-                onOpenWall: () {},
-                onPaintingSelected: (_) {},
-              ),
+  testWidgets('Home geometry on low landscape, dark: 740x360 text x2.0 — '
+      'the side layout stands in dark too', (tester) async {
+    tester.view.physicalSize = const Size(740, 360);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(PaperFoxTokens.dark),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2.0)),
+            child: HomeScreen(
+              continueProvider: _FakeContinueProvider(null),
+              homeProvider: _FakeHomeProvider(_rotation),
+              onMenuSelected: () {},
+              onContinueSelected: (_) {},
+              onOpenWall: () {},
+              onPaintingSelected: (_) {},
             ),
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.text('Weaning the Calves'), findsOneWidget);
-      expectOverlaysWholeAndSeparate(tester, '740x360 text x2.0 dark');
-    },
-  );
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Weaning the Calves'), findsOneWidget);
+    expectOverlaysWholeAndSeparate(tester, '740x360 text x2.0 dark');
+  });
 
-  testWidgets(
-    'Home geometry on low landscape, 740x360 text x2.0, a game in '
-    'progress: no Swap, the disc and plaque whole and separate',
-    (tester) async {
-      const card = ContinueCardViewModel(
-        imageId: 'landmarks_1_07',
-        title: 'Niagara',
-        themeId: 'landmarks',
-        themeName: 'Landmarks',
-        gridSize: 6,
-        percent: 0,
-        placedCount: 0,
-        thumbPath: 'packs/landmarks_1_07/thumb.webp',
-        creatorName: 'Frederic Edwin Church',
-        creationYearText: '1857',
-      );
-      await pumpHome(tester, const Size(740, 360), 2.0, card: card);
-      expect(find.text('Swap painting'), findsNothing);
-      expect(find.text('0 of 36 pieces'), findsOneWidget);
-      expectOverlaysWholeAndSeparate(tester, '740x360 text x2.0 Continue');
-    },
-  );
+  testWidgets('Home geometry on low landscape, 740x360 text x2.0, a game in '
+      'progress: no Swap, the disc and plaque whole and separate', (
+    tester,
+  ) async {
+    const card = ContinueCardViewModel(
+      imageId: 'landmarks_1_07',
+      title: 'Niagara',
+      themeId: 'landmarks',
+      themeName: 'Landmarks',
+      gridSize: 6,
+      percent: 0,
+      placedCount: 0,
+      thumbPath: 'packs/landmarks_1_07/thumb.webp',
+      creatorName: 'Frederic Edwin Church',
+      creationYearText: '1857',
+    );
+    await pumpHome(tester, const Size(740, 360), 2.0, card: card);
+    expect(find.text('Swap painting'), findsNothing);
+    expect(find.text('0 of 36 pieces'), findsOneWidget);
+    expectOverlaysWholeAndSeparate(tester, '740x360 text x2.0 Continue');
+  });
 
   // The geometry above runs with no system insets;
   // a real low landscape phone hands Home a
@@ -405,28 +404,27 @@ void main() {
   // x1.0 (the x2.0 case above covers 200%): the
   // hero IS the game in progress, there is no Swap,
   // and the panel carries the true placed count.
-  testWidgets(
-    'Home on low landscape, 740x360 text x1.0, a game in progress: '
-    'the hero is that game, no Swap, the true piece count stands',
-    (tester) async {
-      const card = ContinueCardViewModel(
-        imageId: 'landmarks_1_07',
-        title: 'Niagara',
-        themeId: 'landmarks',
-        themeName: 'Landmarks',
-        gridSize: 6,
-        percent: 14,
-        placedCount: 5,
-        thumbPath: 'packs/landmarks_1_07/thumb.webp',
-        creatorName: 'Frederic Edwin Church',
-        creationYearText: '1857',
-      );
-      await pumpHome(tester, const Size(740, 360), 1.0, card: card);
-      expect(find.text('Niagara'), findsOneWidget);
-      expect(find.text('Swap painting'), findsNothing);
-      expect(find.text('5 of 36 pieces'), findsOneWidget);
-      expect(find.text('Continue'), findsOneWidget);
-      expectOverlaysWholeAndSeparate(tester, '740x360 text x1.0 Continue');
-    },
-  );
+  testWidgets('Home on low landscape, 740x360 text x1.0, a game in progress: '
+      'the hero is that game, no Swap, the true piece count stands', (
+    tester,
+  ) async {
+    const card = ContinueCardViewModel(
+      imageId: 'landmarks_1_07',
+      title: 'Niagara',
+      themeId: 'landmarks',
+      themeName: 'Landmarks',
+      gridSize: 6,
+      percent: 14,
+      placedCount: 5,
+      thumbPath: 'packs/landmarks_1_07/thumb.webp',
+      creatorName: 'Frederic Edwin Church',
+      creationYearText: '1857',
+    );
+    await pumpHome(tester, const Size(740, 360), 1.0, card: card);
+    expect(find.text('Niagara'), findsOneWidget);
+    expect(find.text('Swap painting'), findsNothing);
+    expect(find.text('5 of 36 pieces'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expectOverlaysWholeAndSeparate(tester, '740x360 text x1.0 Continue');
+  });
 }

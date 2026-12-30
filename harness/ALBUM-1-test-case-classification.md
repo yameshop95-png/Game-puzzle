@@ -1,10 +1,14 @@
-# ALBUM-1 — classification of the 11 deleted/changed test files
+# ALBUM-1 — classification of the 12 deleted/changed test files
 
 PR #212 (feat/album-1), written for review round 1 of the
 feat (verdict 8120412121, items 3 and 20). Every test
-case that stood in the 11 files the feat deleted or
+case that stood in the 12 files the feat deleted or
 changed is classified here — nothing was dropped
-silently. Classes:
+silently. (The twelfth file,
+test/features/completion/completion_masterpiece_test.dart,
+joined the count on verdict 8213672357: it is changed,
+not deleted, and two of its cases lost a Shelf half.)
+Classes:
 
 - **RESTORED-AS-IS** — the case stands again, unchanged
   in substance.
@@ -16,6 +20,11 @@ silently. Classes:
   ALBUM-1 deletes (the Shelf, the Desk, the folios,
   PuzzleSelect, ThemeSelect). Where the underlying
   behaviour still exists, the covering case is named.
+- **NOT-REPLACED** — the surface is gone AND the
+  behaviour the case pinned is not pinned anywhere on
+  the new surfaces: a named gap, carried in the
+  still-missing list of the round that records it,
+  not a replacement.
 - **GOLDEN-RETIRED** — a golden of a deleted surface;
   dark-mode coverage continues in the adapted
   UI2-T5 cases.
@@ -43,7 +52,7 @@ silently. Classes:
 | WID-PS-01 cards, progress line, semantics | SUPERSEDED-BY-ALB | ALB-T1-15 (the counts) + ALB-T1-13 (tile semantics). |
 | WID-PS-02 tap open/locked reports the asset | SUPERSEDED-BY-ALB | ALB-T1-10 (wall taps; locked goes to the store path). |
 | WID-PS-03 badges: lock / check | SUPERSEDED-BY-ALB | ALB-T1-06 + ALB-T1-13. |
-| WID-PS-04 accessibility guidelines at 200% text | SUPERSEDED-BY-ALB | ALB-T1-19 (section 4 surfaces + 200% text). |
+| WID-PS-04 accessibility guidelines at 200% text | NOT-REPLACED | The case ran the platform accessibility guideline (meetsGuideline) over PuzzleSelect at 200% text. ALB-T1-19 pins the wall's LAYOUT at the section 4 surfaces + 200% text, but no case on the new surfaces runs a guideline check — the guideline half is a named gap (the still-missing list in the verdict 8213672357 round section below). |
 | WID-PS-05 refresh signal reloads the cards | REMOVED-WITH-SURFACE | The select screen's refresh seam is gone; the wall reloads on route return (ALB-T1-18 flows). |
 | WID-PS-06 empty list renders the zero line | SUPERSEDED-BY-ALB | ALB-T1-15 (an untouched theme reads 0 of 25 from data). |
 | GLD-PS-01 golden: unowned | GOLDEN-RETIRED | UI2-T5-03 adapted (`gallery_wall_unowned_dark.png`). |
@@ -64,7 +73,7 @@ Restored as test/features/home/home_continue_test.dart.
 | UI4-T1-06 (widget half) "19 of 25" on the theme card | SUPERSEDED-BY-ALB | ALB-T1-15 (the wall heading counts solved from data). |
 | UI4-T1-07 the Shelf renders | REMOVED-WITH-SURFACE | The Shelf itself. |
 | UI4-T1-08 (a)/(b) Shelf surfaces | REMOVED-WITH-SURFACE | Surfaces now pinned by ALB-T1-19. |
-| UI4-T1-09 brightening route | REMOVED-WITH-SURFACE | The solved brightening on the wall is ALB-T1-01/14. |
+| UI4-T1-09 brightening route | REMOVED-WITH-SURFACE | The wall's brightening is its glow cycle: ALB-T1-02/11 (the cycle's marks) and ALB-T1-03 (a lit turn in true colours, as pixels). (An earlier draft pointed at ALB-T1-01/14 — the dim matrix and the surface set, not the brightening; corrected on verdict 8213672357.) |
 | UI4-T1-10 (unit half) badge percent | RESTORED-AS-IS | Unit case (newest save only). |
 | UI4-T1-10 (widget half) badge % on tiles | REMOVED-BY-DESIGN | Wall tiles show no percent (Draft 4); in-progress is the wooden piece mark (ALB-T1-06/13). |
 | UI4-T1-11 tile date = earliest solve | REMOVED-WITH-SURFACE | Wall tiles carry no date, by design. |
@@ -75,7 +84,11 @@ Restored as test/features/home/home_continue_test.dart.
 
 UI5-T1-01…11 — all REMOVED-WITH-SURFACE: the Desk is
 removed by the decision (the Suggested card went
-with it). The Continue behaviour the Desk carried is
+with it). UI5-T1-10's "Masterpiece" pill is named in
+the SHV-T1-10 row above: the Desk card's pill died
+with the Desk, and a pill on Home's Continue card
+awaits the owner's 1b ruling — not a settled drop.
+The Continue behaviour the Desk carried is
 pinned by the restored UI4 cases on Home; the
 "suggestion" role is taken by Home's rotating painting
 (ALB-T1-18 shell rotation cases in
@@ -89,8 +102,12 @@ open folio closes its drawer", among them — round
 REMOVED-WITH-SURFACE: the folios and the drawer are
 gone with the Shelf. Focal cropping still applies in
 AdaptiveThumbImage (test/services/focal_asset_test.dart
-untouched); the lock-disc contrast subject continues
-as ALB-T1-02/03 on the wall.
+untouched — byte-identical to main, re-verified this
+round); the lock-disc subject continues on the wall
+as ALB-T1-04 (the disc's geometry and turns) with
+ALB-T1-03 (the disc as painted in a lit turn).
+(ALB-T1-02, named here before, is the glow cycle,
+not the disc; corrected on verdict 8213672357.)
 
 ## test/features/theme_select/shelf_layout_test.dart (deleted)
 
@@ -108,28 +125,28 @@ as ALB-T1-02/03 on the wall.
 | Case | Class | Replacement / note |
 | --- | --- | --- |
 | SHV-T1-01 locked dim 40% | SUPERSEDED-BY-ALB | ALB-T1-01, painted-pixel half in gallery_wall_pixel_test.dart. |
-| SHV-T1-02 locked triptych cell | SUPERSEDED-BY-ALB | ALB-T1-01/02 (the wall's locked tile). |
+| SHV-T1-02 locked triptych cell | SUPERSEDED-BY-ALB | ALB-T1-01 (the locked tile's dim, as painted pixels) + ALB-T1-04 (its disc). (ALB-T1-02, named here before, is the glow cycle, not the locked tile; corrected on verdict 8213672357.) |
 | SHV-T1-03 accessible is truly clear | SUPERSEDED-BY-ALB | ALB-T1-01. |
 | SHV-T1-04 unsolved masterpiece veil | SUPERSEDED-BY-ALB | ALB-T1-05. |
 | SHV-T1-05 lock disc 36dp | SUPERSEDED-BY-ALB | ALB-T1-04. The fixed 36dp is superseded by the X3 decision: the icon is 56% of a disc of 0.36 × the tile's short side, clamped 18–34dp. |
 | SHV-T1-06 constants both directions | SUPERSEDED-BY-ALB | ALB-T1-01 + ALB-T1-04 (the dim and disc constants, both directions). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-07 matrix T1–T9 × light/dark | SUPERSEDED-BY-ALB | ALB-T1-01/05/07 (pixel matrix). |
 | SHV-T1-09 semantics T1–T9 | SUPERSEDED-BY-ALB | ALB-T1-13. |
-| SHV-T1-10 Desk rules | REMOVED-WITH-SURFACE | The Desk; "Continue never picks a masterpiece" stands in computeSuggestedPrint (the Desk's suggestion), NOT in computeContinueCard — this row said the wrong function until verdict 8151160070 checked: computeContinueCard filters by validity, access and recency only (UI-4 §2.1), so a Masterpiece with the newest save IS the card, with its real placed count — pinned by the Masterpiece case in home_continue_test.dart. No secrecy is lost: the wall opens only a SOLVED Masterpiece, so an unsolved one can never hold a save. |
+| SHV-T1-10 Desk rules | REMOVED-WITH-SURFACE | The Desk; "Continue never picks a masterpiece" stands in computeSuggestedPrint (the Desk's suggestion), NOT in computeContinueCard — this row said the wrong function until verdict 8151160070 checked: computeContinueCard filters by validity, access and recency only (UI-4 §2.1), so a Masterpiece with the newest save IS the card, with its real placed count — pinned by the Masterpiece case in home_continue_test.dart. No secrecy is lost, but NOT for the reason an earlier draft of this row gave: "the wall opens only a SOLVED Masterpiece, so an unsolved one can never hold a save" was FALSE and is struck (verdict 8213672357). An owner opens EVERY Level 1 painting from the wall, solved or not (lib/services/accessible_puzzles.dart: ownsBasePack returns the whole Level 1 set), and this PR's own shell case opens an UNSOLVED Masterpiece off the wall's T6 cell (the ALB-T1-08 through-the-shell case in gallery_wall_test.dart) — an unsolved Masterpiece can hold a save and can be the card. The secrecy holds because the pick is filtered by the same access law as the wall (UI4-T1-02's filter): the card never names a painting the player could not open from the wall themselves. This case's PILL half is named here so it is not dropped silently: the "Masterpiece" pill the Desk's Continue card carried (this case's pill assert, and UI5-T1-10's on the Desk) died with the Desk (REMOVED-WITH-SURFACE); a pill on HOME's Continue card is NOT settled law — the contract carries it as a point awaiting the owner's ruling (contract ALBUM-1 §8, step 1b, round 13), and ALB-T1-18 pins the Masterpiece Continue case without a pill (thumb, real name, no dim) until that ruling lands. |
 | SHV-T1-11 text scale 2.0 + surfaces | SUPERSEDED-BY-ALB | ALB-T1-19. |
 | SHV-T1-12 re-lock inventory | SUPERSEDED-BY-ALB | ALB-T1-06/13 (the tile marks and semantics inventory). ALB-T1-16 is theme switching — round 1's pointer was wrong (verdict 8132397490 item 15). |
 | SHV-T1-13 platform hygiene | RESTORED-AS-IS | Same ID, in gallery_wall_test.dart (verdict item 3). |
-| SHV-T1-08 | (not in this file) | Stands untouched in test/features/app_shell/shelf_vis_navigation_test.dart. |
+| SHV-T1-08 | (not in this file) | Stands in test/features/app_shell/shelf_vis_navigation_test.dart, ADAPTED by this PR (the Home-site finder swaps of the Home rework). An earlier draft said "untouched" — the file IS in this PR's diff; corrected on verdict 8213672357. |
 
 ## test/features/theme_select/theme_select_test.dart (deleted)
 
 | Case | Class | Replacement / note |
 | --- | --- | --- |
 | WID-TS-04 tap a card reports its theme | SUPERSEDED-BY-ALB | ALB-T1-16 (theme switching on the wall's theme bar). |
-| WID-TS-06 labeled tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 measures the real tiles. Note (round 3, measured with the DP layout over the REAL aspects): the tightest room is Space — 53.8dp at the 358×590 wall area, 48.8dp at 328×500, and 34.2dp at the wide-short 343×324 area (height-bound even at the optimum). The touch-target floor is still to settle at step 1b with this table in hand. |
-| WID-TS-07 Android tap target guideline | SUPERSEDED-BY-ALB | ALB-T1-19 (same note as WID-TS-06). |
+| WID-TS-06 labeled tap target guideline | NOT-REPLACED | Split the case in two (verdict 8213672357): the SIZE half is measured by ALB-T1-19 (the real tiles at the section 4 surfaces) and the round 3 table stands — measured with the DP layout over the REAL aspects: the tightest room is Space — 53.8dp at the 358×590 wall area, 48.8dp at 328×500, and 34.2dp at the wide-short 343×324 area (height-bound even at the optimum); the touch-target floor is still to settle at step 1b with this table in hand. The GUIDELINE half — the case's meetsGuideline(labeledTapTargetGuideline) check — has NO case on the new surfaces: a named gap (the still-missing list in the verdict 8213672357 round section below). |
+| WID-TS-07 Android tap target guideline | NOT-REPLACED | Same split as WID-TS-06: the size half is measured by ALB-T1-19; the meetsGuideline(androidTapTargetGuideline) half has no case on the new surfaces — a named gap (the still-missing list below). |
 | WID-TS-10 golden: theme select | GOLDEN-RETIRED | UI2-T5-01 adapted (`home_dark.png`). |
-| WID-TS-11 text contrast guideline | SUPERSEDED-BY-ALB | UI2-T2 invariance suite (untouched) + ALB-T1-19. |
+| WID-TS-11 text contrast guideline | NOT-REPLACED | The case ran meetsGuideline(textContrastGuideline). Neither citation replaced it: UI2-T2 (test/theme/theme_invariance_test.dart) pins light/dark invariance of the semantics tree and the control geometry — it does not measure text contrast, and this PR CHANGED that file (it was not "untouched", as an earlier draft said); ALB-T1-19 pins layout and tile sizes, not contrast. No case measures text contrast on Home or the wall — a named gap (the still-missing list below). Corrected on verdict 8213672357. |
 
 ## test/theme/ui1_overflow_test.dart (restored)
 
@@ -137,7 +154,7 @@ as ALB-T1-02/03 on the wall.
 | --- | --- | --- |
 | UI1-OVF-01 | RESTORED-ADAPTED | Home carries the longest real artwork name (was ThemeSelect). |
 | UI1-OVF-02, 03, 04, 05 | RESTORED-AS-IS | Mode select / completion / theme resolution / real font families — untouched subjects. |
-| UI1-OVF-06 | MOVED | The deleted puzzle-select surface → the wall at 320dp / 200% text is ALB-T1-19. The ID stays named in the restored file's header so the move is on the record. |
+| UI1-OVF-06 | MOVED | The deleted puzzle-select surface → the wall at the section 4 surfaces (from 360×740) / 200% text is ALB-T1-19. No wall case stands at 320dp — an earlier draft's "320dp" belonged to the restored overflow cases' own width and to the menu masthead's fit (MENU-T1-06); corrected on verdict 8213672357. The ID stays named in the restored file's header so the move is on the record. |
 
 ## test/theme/ui2_dark_goldens_test.dart (restored)
 
@@ -157,6 +174,18 @@ and `puzzle_select_masterpiece*.png` were deleted in
 round 3 with the UI-5 gate rewrite (verdict 8132397490
 item 25): no test read them, and they leave
 harness/tests.lock at the same re-pinning.
+
+## test/features/completion/completion_masterpiece_test.dart (changed)
+
+The file stands (the completion screen is #205's surface,
+kept by this step); two of its cases lost a Shelf half to
+this PR, recorded here on verdict 8213672357 so neither
+half drops silently:
+
+| Case | Class | Replacement / note |
+| --- | --- | --- |
+| UI31-T1-12 text at 200% on 320dp | COMPLETION HALF STANDS; SHELF HALF REMOVED-WITH-SURFACE | The completion half stands as written (text at 200% on 320dp: no overflow, all reachable). The case's Shelf-tile pill tail is removed — the pill died with the Shelf (erratum E5); the file's own comment at the case records the removal. |
+| UI31-T1-13 two themes, one geometry | COMPLETION HALF STANDS; SHELF HALF REMOVED-WITH-SURFACE | The completion half stands (the two themes share one geometry). The case's Shelf-tile geometry half is removed with the Shelf; the file's own comment at the case records it. |
 
 ## Home rework — the approved layout (the decision, 2026-12-28)
 
@@ -202,7 +231,9 @@ unchanged (UI2-T3-09 and MENU-T1-06 re-verified).
 | Case / site | Class | Note |
 | --- | --- | --- |
 | MENU-T1-01 (menu_home_test.dart) | RULE-CHANGED | Was: exactly one disc at position A, right of the wordmark. Now: exactly one disc at the hero's top right — centre right of the wordmark and in the surface's right half, same band as the wordmark, 40×40; the touch target's right inset mirrors the plaque's left inset (both 32 = 12 page + 20 hero; the painted disc sits centred in its 48dp target, 4dp in from its edge). The wordmark-height part (disc must not squeeze "PaperFox" taller at 390×844) is unchanged. Red-first verified: the new geometry asserts failed on the old layout (disc centre at the left), passed after the move. |
+| MENU-T1-02 (menu_home_test.dart) | RESTORED-AS-IS | Home no longer carries Store, Privacy Policy or the gear, portrait or landscape — the case stands as written in menu_home_test.dart; the surface's content changed around it, its asserts did not. (Row added on verdict 8213672357 — the case stood in the file but had no row in this table.) |
 | MENU-T1-05 (menu_home_test.dart) | RULE-CHANGED | Was: landscape two-column — the disc ends the left masthead column (centre in the left half). The two-column masthead died with the old Home; now: landscape 856×384 — the disc stands at the hero's top right (centre in the right half, target right inset 32), and the tap still opens the Menu page. |
+| MENU-T1-06 (menu_home_test.dart) | RESTORED-AS-IS | The masthead with the hamburger fits 320dp at 200% text. The case stood through the disc's move to the hero's top right and was re-verified after the move (the MENU-1 erratum record above); its asserts did not change. (Row added on verdict 8213672357.) |
 | UI2-T5-01 (ui2_dark_goldens_test.dart) | UNCHANGED | The `home_dark` shot pumps HomeScreen with no menu callback, so no disc stands in the golden; the golden file is byte-identical and was NOT regenerated. |
 | lib/features/home/home_screen.dart + lib/app.dart | CODE | The disc is a separate `Positioned(right: 20, top: 20)`; the plaque stands alone at the top-left. Doc comments in both files record the ruling and its scope. |
 
@@ -339,7 +370,7 @@ The verdict first corrects one of its own earlier readings: verdict 8187709150 s
 | Case / site | Class | Note |
 | --- | --- | --- |
 | 1 — the light pool lit at 0.15s, 650ms early (home_screen.dart `_poolOpacity`) | FIXED | The first build read the prototype's 150ms fadein delay as an offset from the theatre's own start, so the pool began climbing at 0.15s and stood risen as the dark lifted at 0.65s. The prototype starts the fadein only when its second phase begins (app.css `#stage.intro-1 .light .pool`: `fadein 1000ms 150ms both`; app.js `INTRO_DARK = 650`), so the pool climbs 0.80s → 1.80s. `_poolOpacity` now stands at 0 until 0.80s and climbs over the same second; its doc says so. home_intro_test.dart gains a case reading the beams painter's pool at the marks — 0 at 0.79s, 0.5 at 1.30s, 1 at 1.80s: RED on the old code (0.64 standing at 0.79s), green now. (The row's title first read "lit 150ms early" — the first build lit the pool at 0.15s, 650ms before the mark; corrected at 8201312965. The case's 1.30s reading moved to the draft's ease-out, ~0.68, in the 8201228560 round below.) The mid-flicker pixel case is recalibrated for the half-risen pool at 1.30s (reads 63, measured; its (45, 85) window stands), and the 0.3s cases' note now says the pool has not begun. |
-| 2 — the play screen's credit routed through the ALBUM-1 helper (vintage_play_screen.dart `_credit`) | REVERTED — out of scope | The 8187709150 round routed the vintage play screen's credit through `displayCreatorName` together with Home's lines (item 1 of that round's section above). The contract (ALBUM-1 lines 36 and 90) puts the play screen in #205's keeping and this step does not modify it, and the verdict rules the routing outside ALBUM-1's scope. `_credit` is back to `widget.asset.creator.trim()` — the exact line shipped before that round. The helper stays for Home's own lines (the panel and the rotation line through `_creatorLine`), which the contract does cover. Dropping the parenthetical from the PLAY screen's credit belongs to a play-screen step (the #205/#216 line), not to ALBUM-1; the room records the revert plainly, so the earlier section's row is not left standing as if nothing had changed. The revert itself was Paul's ruling in the coordination chat (30/12/2026) — not §0. |
+| 2 — the play screen's credit routed through the ALBUM-1 helper (vintage_play_screen.dart `_credit`) | REVERTED — out of scope | The 8187709150 round routed the vintage play screen's credit through `displayCreatorName` together with Home's lines (item 1 of that round's section above). The contract (the ALBUM-1 contract's section 1 scope list — the play screen stands in #205's keeping, out of this step — and section 2.5's closing rule, names in play and on the completion screen follow #205's law) puts the play screen in #205's keeping and this step does not modify it, and the verdict rules the routing outside ALBUM-1's scope. `_credit` is back to `widget.asset.creator.trim()` — the exact line shipped before that round. The helper stays for Home's own lines (the panel and the rotation line through `_creatorLine`), which the contract does cover. Dropping the parenthetical from the PLAY screen's credit belongs to a play-screen step (the #205/#216 line), not to ALBUM-1; the room records the revert plainly, so the earlier section's row is not left standing as if nothing had changed. The revert itself was Paul's ruling in the coordination chat (30/12/2026) — not §0. |
 | 3 — this file's Menu/Archive row (line 306) said the flight case "pins both, mid-flight and after" | FIXED by completing the case | After the flight the case re-tapped only the Archive line; the Menu disc was never re-tapped, so the sentence outran the test. The case in home_flight_test.dart now re-taps the Menu disc after the return from the game and holds `calls.menus` at one — the sentence stands true as written, so the row's wording is unchanged. The completed case is green on the pre-round code too: the behaviour was already right, only its pin was missing. |
 | 4 — the PR description contradicted the code and the contract (lines 29 and 35), with stale facts at lines 3, 20, 22, 40 | FIXED through the GitHub API | Line 29 said the rotation, Swap and the opening logo stood outside the feat — they were built by the later rounds on Paul's chat ruling (8166379728, the nine-task round); it now says so. Line 35 said a 19/25 gate badge stands on the theme bar under proposal X10 — task 8 of the nine-task round removed the theme bar's small lock and closed X10(ii) as remove-with-no-replacement; it now says so. Line 3 carries the contract's current head; line 20 the lock as it stands (189 entries); lines 22–25 the suite as it now runs at this feat's heads (full suite on the Linux VM, all passing — the first round's Windows numbers and their 17 environmental reds are retired); line 40 the static gates as they stand (green on CI at head `f867c87`, run 52588368044 — the gate paragraph's old failure list is retired). Line 1 no longer lists the static gates among what is pending. |
 | Nit — progress.md's 8187709150 entry carried "[FILL]" and a mutant count that outran its own list | CORRECTED in place | The "[FILL]" is replaced by the measured count it stood for (2,264 at `26b242f`: 190 + 1,352 + 261 + 461). The mutant line now reads what was true: six cases red on the old code (the six names it always listed) plus creator_name_test.dart failing to load (the helper did not exist there) — not "7 cases". The correction is declared inside the entry itself. |
@@ -366,9 +397,35 @@ The verdict is OK on the code/test scope at `9780eb2` (CI 5/5), with pre-squash 
 | Nit 1 — the PR description's stale base/head/counts (GitHub API) | FIXED | Line 3 now carries the current base — main as it stands after the `82c5530` merge (#216) — and this round's head; the lock reads 192 entries; the suite reads 2,804 cases; the pending section names the merge conditions in order: PR #211 merges first, then §5.2 (A23 acceptance) and §5.3 (the X7 confusion test) still stand open, with the 1b rulings. The code review no longer stands in the pending list: it closed OK on the code/test scope at this verdict. |
 | Nit 2 — unlabelled rulings: progress.md's branch-update entry read "đúng quyết hoàn nguyên" and the PR description's line 3 read the draft "đã chốt", neither labelled | FIXED | Both now carry the label where they stand: the revert was Paul's ruling in the coordination chat (chưa phải §0), and Draft 4 was settled in chat (chưa phải §0). The same label is added to this file's 8198147952 revert row. The branch-update entry's tail also still read "Chưa push" two heads after the branch had been pushed; it and the Static-gates entry now record the push (`9780eb2`, CI 5/5) as it stands. |
 | Nit — the beams' sweep ANGLE ran linear while the draft eases it (home_screen.dart `_beamAngle`) | FIXED | Checked against the prototype before touching: `beam-in1`/`beam-in2` run `1150ms … cubic-bezier(.2,.8,.25,1)` over the whole animation, the transform included (app.css lines 250–251, 266–267), so at 1.00s the left beam's eased angle is −68 + 43 × 0.746 = −35.9°; the code's linear interpolation stood at −57.2° — the reviewer's ~22° is right (measured difference 21.2°). `_beamAngle` now applies the same `Cubic(0.2, 0.8, 1 / 4, 1.0)` as `_beamOpacity`. home_intro_test.dart gains a case pinning both beams at 1.00s (−35.93° / 47.37°): on the linear mutant it stands red at exactly −57.16°. The sway and the hand-over are untouched (at p = 1 the eased value is 1, so the sweep still lands at ±25°). |
-| Nit — the beam cases read the painter's fields, never a pixel: a return to drawing at the pool's strength would stay green (home_intro_test.dart) | FIXED | A new pixel case samples ON the left beam's axis at 1.00s (the point rides the painter's own angle, 20% of the layer's height down, over an un-turned wood cell): the glass reads 85 with the beam at its own brightness, 69 on the pool-strength mutant — the case stands red on that mutant (69 < 77) while the field cases stay green, as the verdict said. (A first sample at 15% depth read 90 on both: it stood on the bright frame at the theatre's top, outside the cone's reach — the probe that found this is recorded in progress.md.) |
+| Nit — the beam cases read the painter's fields, never a pixel: a return to drawing at the pool's strength would stay green (home_intro_test.dart) | FIXED | A new pixel case samples ON the left beam's axis at 1.00s (the point rides the painter's own angle, 20% of the layer's height down, over an un-turned wood cell): the glass reads 85 with the beam at its own brightness, 69 on the pool-strength mutant — the case stands red on that mutant (69 < 77) while the field cases stay green, as the verdict said. (A first sample at 15% depth read 90 on both builds — not because the point lay outside the cone: a sample on the beam's axis is inside the cone by construction. It stood on the bright frame at the theatre's top, whose own brightness masks the beam's contribution at that point, so the beam-strength difference does not show there; the beam formula at that point reads ~86/~68, not 90. The case as pinned is unaffected. The probe that found this is recorded in progress.md.) |
 | Nit — `beamSwayCentreLeftDeg` (paper_fox_tokens.dart) no longer read anywhere | FIXED — removed | Verified repo-wide first: the name occurred only at its own definition (lib, test, tool, harness). The constant is deleted and its comment block rewritten; the sway is computed from the sweep's end in `_beamAngle`, which never read it. |
 | Not touched, per the round's orders | — | The Home "anonymous" vs play-screen "Anonymous" casing stands as it is (the owner rules on it separately); `ci.yml` untouched (the ALBUM-1 step of `check_e_step.sh` stands hand-verified at 19 IDs, as the verdict itself records). |
 | Supplement — verdict 8211808501 (review of PR #211 at its head `e5f9655`) named three MENU cases missing from this file: MENU-T1-03 (menu_home_test.dart) | RESTORED-ADAPTED; the drawer circumstance REMOVED-WITH-SURFACE | The no-back rule stands on the new Home as the case pins it: no `BackButton`, no "Back" semantics label, no `arrow_back` icon on Home (the file's header records T1-03 among the cases that keep their assertions on the new surface). MENU-1's old circumstance — "even while the folio drawer stands open", closed by tapping the folio head or by system Back — has no surface left: the folio drawer was removed with the Shelf, so that circumstance leaves with the surface instead of being carried silently. |
 | Supplement — MENU-T1-04 (menu_home_test.dart) | RESTORED-ADAPTED; the drawer-kept clause REMOVED-WITH-SURFACE | The standing case pins the surviving behaviour: one tap on the hamburger opens the Menu page once, and the Menu's back disc returns to Home. The contract's second clause — an open folio drawer stays as it was across the round trip — died with the drawer itself, exactly as the test file's own header records ("T1-04's drawer-kept clause died with the drawer: the case now pins the Menu round trip back to Home itself"); the wall-side return is covered by the ALB-T1 cases, as that header also records. |
 | Supplement — MENU-T1-52 (menu_shell_test.dart) | RESTORED-ADAPTED; the analytics assert REMOVED (NO-ANALYTICS-1); the drawer clause REMOVED-WITH-SURFACE | The standing case: from Home, open the Animals wall (a1p3 stands locked, read by its Semantics label); Menu → Store; buy → "Owned"; back by the discs twice → the trip ends on the WALL, a1p3's label stands unlocked and the locked label is gone. Two parts of the contract's old wording do not stand: the `paywall_view` exactly-once assert left when analytics was dropped (NO-ANALYTICS-1's menu_shell_test item), and "the drawer stays" became "the wall survives the round trip" — the case's own title carries that ALBUM-1 substitution in its parenthetical. |
+
+## Fix round — verdict 8213672357 (review of head cd933f0, 30/12/2026)
+
+The verdict is CHỈNH: four blockers, all in this file,
+plus nits. Every finding was re-checked against the
+code before it was touched; the dispositions:
+
+| Case / site | Class | Note |
+| --- | --- | --- |
+| Blocker 1 — the SHV-T1-10 row's "the wall opens only a SOLVED Masterpiece" | CORRECTED | False as written: an owner opens EVERY Level 1 painting from the wall (lib/services/accessible_puzzles.dart — ownsBasePack returns the whole Level 1 set), and this PR's own ALB-T1-08 through-the-shell case opens an UNSOLVED Masterpiece off the wall's T6 cell. The row now gives the true ground: the pick is filtered by the same access law as the wall (UI4-T1-02's filter), so the card never names a painting the player could not open themselves. |
+| Blocker 2 — the "Masterpiece" pill on Home's Continue card, dropped unnamed | NAMED | The pill assert belonged to the Desk's card (SHV-T1-10, UI5-T1-10): the pill died with the Desk (REMOVED-WITH-SURFACE, named in both rows). A pill on HOME's card is not settled law — the contract carries it as a point awaiting the owner's ruling (§8, step 1b, round 13), and ALB-T1-18 pins the Masterpiece Continue case without a pill until that ruling lands. |
+| Blocker 3 — WID-PS-04, WID-TS-06, WID-TS-07, WID-TS-11 "replaced by ALB-T1-19" | NOT-REPLACED | No wall or Home case calls meetsGuideline (grep over the wall, Home and theme tests: 0 calls) and no case measures text contrast on the new surfaces; ALB-T1-19 pins layout and tile sizes only, and UI2-T2 pins light/dark invariance (and was changed by this PR, not untouched). The four rows now say so, and the gaps stand in the still-missing list at the end of this section. |
+| Blocker 4 — UI31-T1-12 / UI31-T1-13 lost halves unrecorded | RECORDED | New section above for test/features/completion/completion_masterpiece_test.dart: both completion halves stand; the Shelf-tile pill tail (T1-12) and the Shelf-tile geometry half (T1-13) are REMOVED-WITH-SURFACE. This file's count of covered files rises 11 → 12. |
+| The duplicate ALB-T1-08 pair (gallery_wall_test.dart) | MERGED | The two bodies were byte-identical (same masterpiece asset, same ModeSelectScreen wiring, same three asserts); the mode select screen takes no solved flag, so nothing on that surface can distinguish the pair. They stand as ONE case whose name carries both states ("solved or unsolved"); the unsolved ENTRY keeps its own case (the through-the-shell case). Suite delta of this round: −1 for the merge, +2 for the new ALB-T1-06 cases below. |
+| ALB-T1-06 gaps named by the contract (rounds 12–13): a solved painting whose save remains; an in-progress Masterpiece (T6) | NEW CASES | Two new ALB-T1-06 cases in gallery_wall_test.dart: the solved-with-save cell carries NO wooden piece and reads "…, solved"; the in-progress Masterpiece cell carries the piece, keeps its "?" and reads "Puzzle 24, masterpiece, in progress". Mutants verified at this machine: dropping `!card.solved` from the marker condition turns the first case red (the second stays green); excluding masterpiece cells turns the second red. |
+| ALB-T1-20…26 declarations + the ALBUM-1 gate (check_e_step.sh) | DECLARED + GATE WIDENED | The contract's ALB-T1-20…26 cases stood undeclared under their IDs; the prefixes now stand on the rotation cases (ALB-T1-20: gallery_wall_test.dart + home_featured_test.dart), the theatre and flight cases (ALB-T1-21/22: home_intro_test.dart, home_flight_test.dart), the low-landscape case (ALB-T1-23), the plaque case (ALB-T1-24), the panel-name case (ALB-T1-25) and the Home real-render case (ALB-T1-26). The gate's ALBUM-1 branch now reads the ten pinned files (the wall/shell three plus the seven files the new IDs live in — all in tests.lock, none skipped) and loops 01…26; run by hand with the contract file present from the contract branch: OK. Mutant: striking the ALB-T1-26 prefix makes the gate FAIL on exactly ALB-T1-26. ci.yml still carries no ALBUM-1 line — the gate's preamble requires harness/contracts/ALBUM-1.md in the tree, which lands with PR #211; the ci.yml line belongs to the post-#211 update round, through the ci.yml process. Until then the gate is run by hand each round, as here. |
+| Code note — hero_painting_image.dart: didUpdateWidget dropped the held clone undisposed | FIXED | On a painting change the widget set `_image = null` without disposing the clone it held, against the class's own discipline on every other path (the listener path and dispose() both dispose). It now disposes the old clone. A disposed clone renders identically, so no widget test can observe the fix; the existing swap cases pin the behaviour and stand green. |
+| Code note — PuzzleTile (puzzle_tile.dart) | REMOVED | Zero Dart references outside its own definition (grep over lib/, test/, tool/, harness/); its last surface (the Shelf's folio drawers) was deleted by this step. Its private seals went with it, and the puzzle_progress.dart import it orphaned is removed; puzzle_select_screen.dart's stale doc is rewritten. What stays in puzzle_tile.dart is what living code still reads: shelfDecodeWidth, AdaptiveThumbImage and ShelfLockDisc (the wall's disc). |
+| Code note — Reduce Motion read once at arm time (home_screen.dart) | RECORDED, no change | The flag is read where the contract pins behaviour: at arm time (the first Home after the splash) and again at tap time on the flight path. The sway and the resting flips run on their own clocks once armed; no contract case pins a mid-session settings change, so there is no pinned behaviour to fix against. |
+| Code note — app.dart "Next painting" may lose a step | RECORDED, no change | Re-read at this head: _openNextPainting reads _wallSession at call time, after popUntil and the settle delay; _openPuzzleFromWall re-checks session.alive and context.mounted after every await and releases _navInFlight on every exit (the S3-09b pattern). No interleaving that loses the step could be constructed from the code as it stands. (In this tree the verdict's cited lines are _openHome's flag-off tail; the Next-painting path stands at _openNextPainting.) |
+| Code note — nextLevelLocked | RECORDED, no change | Computed into ThemeViewModel/GalleryWallData and asserted by another step's locked test (theme_view_model_test.dart), but read by no behaviour since item 8 removed the theme-bar lock. Removing it means changing that step's locked test — outside this PR. |
+| Code note — AssetSuggestedProgressProvider / computeSuggestedPrint | RECORDED, no change | No consumer remains in lib/ or test/, but the UI-5/SHELF-VIS contracts name computeSuggestedPrint as the home of the Desk's suggestion law (the SHV-T1-10 row above cites it as the standing record of that law) and theme_progress.dart is a shared file. Recorded; not removed here. |
+| Code note — MyApp.themeProvider | RECORDED, no change | A constructor seam no lib code reads (other steps' tests pass overrides into it). Removing it touches those steps' tests — outside this PR. |
+| Code note — the Berkshire Swash OFL file | CHECKED, no change | assets/fonts/OFL-BerkshireSwash.txt opens with the font project's own contact line: third-party licence text, not the owner's personal data, and the OFL requires the licence to travel unmodified with the font. (The scan's "/home/" matches are the repo's own features/home paths, as the verdict itself notes.) |
+| Citations and labels | CORRECTED | UI4-T1-09 (brightening = ALB-T1-02/11 + ALB-T1-03, not ALB-T1-01/14); the folio paragraph (the disc = ALB-T1-04 + ALB-T1-03, not ALB-T1-02/03; the focal file re-verified byte-identical to main); SHV-T1-02 (ALB-T1-01 + ALB-T1-04, not /02); SHV-T1-08 (its file is ADAPTED by this PR, not untouched); UI1-OVF-06 (the wall's surfaces run from 360×740, not 320dp); the 8198147952 revert row (the contract cited by section — §1 scope list and §2.5 — not by line); the beam pixel note in the 8207694370 section (the 15% sample stood on the bright frame, whose brightness masks the beam there — not "outside the cone's reach"; the formula at that point reads ~86/~68, not 90). MENU-T1-02 and MENU-T1-06 rows added to the menu table. progress.md: the 8175943450 entry's two unlabelled citations and the 8198147952/8201228560 entries' "(chỉ đạo Paul)" now carry the chat label (decisions in the coordination chat, not §0); the 8207694370 entry's stale "Chưa push" tail now records head cd933f0 as pushed, CI 5/5. The PR description is re-synced (Home's plaque/disc line, the full list of 15 new test files, the 1b wording for the Home→wall path, the chat label on the 19/25 badge line, this round's figures). |
+| Still missing (named gaps — NOT replaced, NOT closed by this round) | OPEN | (i) A meetsGuideline case (labelled + Android tap target) over the wall/Home surfaces — the guideline halves of WID-PS-04 and WID-TS-06/07. (ii) A text-contrast measurement on Home or the wall — WID-TS-11. Both need new harness work on the new surfaces; this round records them instead of claiming replacements that do not exist. |

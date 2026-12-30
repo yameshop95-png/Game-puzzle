@@ -211,10 +211,9 @@ Rect _cellRect(WidgetTester tester, int gridSize) {
 }
 
 void main() {
-  testWidgets('Continue: the piece flies from the fox to the missing cell '
-      'in 0.94s, turns at 56%, and the game opens 0.3s after it lands', (
-    tester,
-  ) async {
+  testWidgets('ALB-T1-22 Continue: the piece flies from the fox to the '
+      'missing cell in 0.94s, turns at 56%, and the game opens 0.3s '
+      'after it lands', (tester) async {
     final calls = await _pump(
       tester,
       card: _card,
@@ -332,10 +331,7 @@ void main() {
       var i = 0;
       i < 40 &&
           find
-              .byKey(
-                const ValueKey('fox-flight-face'),
-                skipOffstage: false,
-              )
+              .byKey(const ValueKey('fox-flight-face'), skipOffstage: false)
               .evaluate()
               .isNotEmpty;
       i++
@@ -345,7 +341,8 @@ void main() {
     expect(
       find.byKey(const ValueKey('fox-flight-face'), skipOffstage: false),
       findsNothing,
-      reason: 'once the game covers Home and the cover has '
+      reason:
+          'once the game covers Home and the cover has '
           'settled, the piece is gone',
     );
     expect(
@@ -416,145 +413,138 @@ void main() {
     return (bytes.getUint8(i), bytes.getUint8(i + 1), bytes.getUint8(i + 2));
   }
 
-  testWidgets(
-    'F1: mid-flight the piece shows whole where it crosses the '
-    'panel below the board — the hero frame\'s clip does not cut '
-    'it (pixel proof, light)',
-    (tester) async {
-      final (r, g, b) = await flightCentrePixel(tester, dark: false);
-      // The piece's wood (the light palette's
-      // 0xFF5A3F2B) over the panel's pale surface:
-      // the red channel alone separates them
-      // (90 against ~250).
-      expect(
-        r,
-        lessThan(130),
-        reason:
-            'the pixel at the piece\'s centre is the piece\'s '
-            'wood (r=$r g=$g b=$b), not the panel behind it — '
-            'the flight is not clipped to the board',
-      );
-    },
-  );
+  testWidgets('F1: mid-flight the piece shows whole where it crosses the '
+      'panel below the board — the hero frame\'s clip does not cut '
+      'it (pixel proof, light)', (tester) async {
+    final (r, g, b) = await flightCentrePixel(tester, dark: false);
+    // The piece's wood (the light palette's
+    // 0xFF5A3F2B) over the panel's pale surface:
+    // the red channel alone separates them
+    // (90 against ~250).
+    expect(
+      r,
+      lessThan(130),
+      reason:
+          'the pixel at the piece\'s centre is the piece\'s '
+          'wood (r=$r g=$g b=$b), not the panel behind it — '
+          'the flight is not clipped to the board',
+    );
+  });
 
-  testWidgets(
-    'F1 in dark: the same crossing reads as the dark palette\'s '
-    'wood, not the dark panel behind it (pixel proof)',
-    (tester) async {
-      final (r, g, b) = await flightCentrePixel(tester, dark: true);
-      // The dark palette's wood is 0xFF3E2A1E
-      // (r=62); the dark panel behind the flight
-      // reads r=36 or less. The centre pixel must
-      // sit on the wood.
-      expect(
-        (r - 62).abs(),
-        lessThan(12),
-        reason:
-            'the pixel at the piece\'s centre is the piece\'s '
-            'dark wood (r=$r g=$g b=$b) — the flight is not '
-            'clipped to the board in dark either',
-      );
-    },
-  );
+  testWidgets('F1 in dark: the same crossing reads as the dark palette\'s '
+      'wood, not the dark panel behind it (pixel proof)', (tester) async {
+    final (r, g, b) = await flightCentrePixel(tester, dark: true);
+    // The dark palette's wood is 0xFF3E2A1E
+    // (r=62); the dark panel behind the flight
+    // reads r=36 or less. The centre pixel must
+    // sit on the wood.
+    expect(
+      (r - 62).abs(),
+      lessThan(12),
+      reason:
+          'the pixel at the piece\'s centre is the piece\'s '
+          'dark wood (r=$r g=$g b=$b) — the flight is not '
+          'clipped to the board in dark either',
+    );
+  });
 
-  testWidgets(
-    'F3: the flying piece carries the missing cell\'s silhouette — '
-    'its tab reaches past the cell edge and its blank notches in',
-    (tester) async {
-      final calls = await _pump(tester, card: _card);
-      await tester.tap(find.text('Continue'));
-      await tester.pump();
-      // Wood side: the painter's path is the
-      // piece's silhouette at the drawn size.
-      final woodPaint = tester.widget<CustomPaint>(
-        find.byKey(const ValueKey('fox-flight-wood')),
-      );
-      final woodPath = (woodPaint.painter as dynamic).path as Path;
-      final woodRect = tester.getRect(
-        find.byKey(const ValueKey('fox-flight-wood')),
-      );
-      // Landed: the face is clipped by the same
-      // silhouette at the piece's true size. (The
-      // read waits for the landing on purpose:
-      // mid-turn the face stands near edge-on and
-      // its bounding box is a sliver — a path
-      // re-derived at that aspect says nothing
-      // about the silhouette. The 3x3 case below
-      // reads its face landed for the same
-      // reason.)
-      await tester.pump(const Duration(milliseconds: 1000));
-      final faceSize = tester
-          .getRect(find.byKey(const ValueKey('fox-flight-face')))
-          .size;
-      final clip = tester.widget<ClipPath>(
-        find.byWidgetPredicate(
-          (w) =>
-              w is ClipPath &&
-              w.clipper.runtimeType.toString().contains('Piece'),
-        ),
-      );
-      final facePath = clip.clipper!.getClip(faceSize);
-      final (mRow, mCol) = heroMissingPieceCell(6);
-      final shape = heroPieceShape(mRow, mCol, 6);
-      // The 6x6 missing cell's right edge is a
-      // BLANK (right = −1): the branch that used
-      // to stand here was gated on a right tab
-      // and so never ran (verdict 8187709150).
-      // Pin the premise, then hold the blank's
-      // own shape: nothing past the right edge,
-      // and the notch cut into the edge's middle.
-      // (A right TAB on the flight is held by
-      // the 3x3 case below.)
+  testWidgets('F3: the flying piece carries the missing cell\'s silhouette — '
+      'its tab reaches past the cell edge and its blank notches in', (
+    tester,
+  ) async {
+    final calls = await _pump(tester, card: _card);
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    // Wood side: the painter's path is the
+    // piece's silhouette at the drawn size.
+    final woodPaint = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('fox-flight-wood')),
+    );
+    final woodPath = (woodPaint.painter as dynamic).path as Path;
+    final woodRect = tester.getRect(
+      find.byKey(const ValueKey('fox-flight-wood')),
+    );
+    // Landed: the face is clipped by the same
+    // silhouette at the piece's true size. (The
+    // read waits for the landing on purpose:
+    // mid-turn the face stands near edge-on and
+    // its bounding box is a sliver — a path
+    // re-derived at that aspect says nothing
+    // about the silhouette. The 3x3 case below
+    // reads its face landed for the same
+    // reason.)
+    await tester.pump(const Duration(milliseconds: 1000));
+    final faceSize = tester
+        .getRect(find.byKey(const ValueKey('fox-flight-face')))
+        .size;
+    final clip = tester.widget<ClipPath>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ClipPath && w.clipper.runtimeType.toString().contains('Piece'),
+      ),
+    );
+    final facePath = clip.clipper!.getClip(faceSize);
+    final (mRow, mCol) = heroMissingPieceCell(6);
+    final shape = heroPieceShape(mRow, mCol, 6);
+    // The 6x6 missing cell's right edge is a
+    // BLANK (right = −1): the branch that used
+    // to stand here was gated on a right tab
+    // and so never ran (verdict 8187709150).
+    // Pin the premise, then hold the blank's
+    // own shape: nothing past the right edge,
+    // and the notch cut into the edge's middle.
+    // (A right TAB on the flight is held by
+    // the 3x3 case below.)
+    expect(
+      shape.right,
+      -1,
+      reason:
+          'the 6x6 missing cell carries a right blank — '
+          'if this premise ever changes, this case must be '
+          're-pointed, not silently re-gated',
+    );
+    for (final (name, path, size) in [
+      ('wood', woodPath, woodRect.size),
+      ('face', facePath, faceSize),
+    ]) {
+      final depth = kTabDepth * size.height;
       expect(
-        shape.right,
-        -1,
-        reason: 'the 6x6 missing cell carries a right blank — '
-            'if this premise ever changes, this case must be '
-            're-pointed, not silently re-gated',
+        path.contains(Offset(size.width + depth * 0.5, size.height / 2)),
+        isFalse,
+        reason:
+            'the $name silhouette does NOT reach past the '
+            'right edge — that edge is a blank, not a tab',
       );
-      for (final (name, path, size) in [
-        ('wood', woodPath, woodRect.size),
-        ('face', facePath, faceSize),
-      ]) {
-        final depth = kTabDepth * size.height;
+      expect(
+        path.contains(Offset(size.width - depth * 0.25, size.height / 2)),
+        isFalse,
+        reason:
+            'the $name silhouette notches in at the right '
+            'middle — the blank is cut, not filled (the probe '
+            'point stands just inside the edge, in the '
+            'notch\'s mouth, clear of the filled body)',
+      );
+      if (shape.top < 0) {
         expect(
-          path.contains(Offset(size.width + depth * 0.5, size.height / 2)),
+          path.contains(Offset(size.width / 2, size.height * 0.04)),
           isFalse,
           reason:
-              'the $name silhouette does NOT reach past the '
-              'right edge — that edge is a blank, not a tab',
-        );
-        expect(
-          path.contains(Offset(size.width - depth * 0.25, size.height / 2)),
-          isFalse,
-          reason:
-              'the $name silhouette notches in at the right '
-              'middle — the blank is cut, not filled (the probe '
-              'point stands just inside the edge, in the '
-              'notch\'s mouth, clear of the filled body)',
-        );
-        if (shape.top < 0) {
-          expect(
-            path.contains(Offset(size.width / 2, size.height * 0.04)),
-            isFalse,
-            reason:
-                'the $name silhouette notches in at the top '
-                'middle — the blank is cut, not filled',
-          );
-        }
-        expect(
-          path.getBounds().width,
-          greaterThan(size.width),
-          reason: 'the $name silhouette is wider than its rect (a tab)',
+              'the $name silhouette notches in at the top '
+              'middle — the blank is cut, not filled',
         );
       }
-      expect(calls.continues, isEmpty);
-      // Run out the flight's open and the landed
-      // piece's step-away (this harness pushes no
-      // route: the cover-wait's fallback).
-      await tester.pump(const Duration(seconds: 6));
-    },
-  );
+      expect(
+        path.getBounds().width,
+        greaterThan(size.width),
+        reason: 'the $name silhouette is wider than its rect (a tab)',
+      );
+    }
+    expect(calls.continues, isEmpty);
+    // Run out the flight's open and the landed
+    // piece's step-away (this harness pushes no
+    // route: the cover-wait's fallback).
+    await tester.pump(const Duration(seconds: 6));
+  });
 
   // The 6x6's missing cell carries a BLANK on
   // its right edge, so the case above never
@@ -564,84 +554,76 @@ void main() {
   // edge, and the face's picture must not be
   // cut to the rectangle on its way there
   // (verdict 8182449134).
-  testWidgets(
-    'F3 on the 3x3: the right tab is carried whole — the face\'s '
-    'picture is not clipped to the cell\'s rectangle',
-    (tester) async {
-      final calls = await _pump(tester);
-      final (mRow, mCol) = heroMissingPieceCell(3);
-      final shape = heroPieceShape(mRow, mCol, 3);
-      expect(
-        shape.right,
-        1,
-        reason: 'the 3x3 missing cell carries a right tab',
-      );
-      await tester.tap(find.text('Play'));
-      await tester.pump();
-      final woodPaint = tester.widget<CustomPaint>(
-        find.byKey(const ValueKey('fox-flight-wood')),
-      );
-      final woodPath = (woodPaint.painter as dynamic).path as Path;
-      final woodSize = tester
-          .getRect(find.byKey(const ValueKey('fox-flight-wood')))
-          .size;
-      final depth = kTabDepth * woodSize.height;
-      expect(
-        woodPath.contains(
-          Offset(woodSize.width + depth * 0.5, woodSize.height / 2),
-        ),
-        isTrue,
-        reason: 'the wood face reaches past the right edge by its tab',
-      );
-      // Landed (the turn is done, the piece
-      // stands unrotated over the cell — a
-      // mid-turn rect would be the rotated
-      // bounding box, not the piece's size):
-      // the face's silhouette reaches the same
-      // way, and the picture stack inside it
-      // carries no rectangular clip — the
-      // silhouette ClipPath is the only clip,
-      // so the tab keeps its painting.
-      await tester.pump(const Duration(milliseconds: 1000));
-      final face = find.byKey(const ValueKey('fox-flight-face'));
-      expect(face, findsOneWidget);
-      final faceSize = tester.getRect(face).size;
-      final clip = tester.widget<ClipPath>(
-        find.byWidgetPredicate(
-          (w) =>
-              w is ClipPath &&
-              w.clipper.runtimeType.toString().contains('Piece'),
-        ),
-      );
-      final facePath = clip.clipper!.getClip(faceSize);
-      final faceDepth = kTabDepth * faceSize.height;
-      expect(
-        facePath.contains(
-          Offset(faceSize.width + faceDepth * 0.5, faceSize.height / 2),
-        ),
-        isTrue,
-        reason: 'the face silhouette reaches past the right edge',
-      );
-      final pictureStack = tester.widget<Stack>(
-        find.descendant(of: face, matching: find.byType(Stack)).first,
-      );
-      expect(
-        pictureStack.clipBehavior,
-        Clip.none,
-        reason:
-            'the face\'s picture is clipped by the silhouette '
-            'alone, never by the cell\'s rectangle',
-      );
-      expect(calls.opens, isEmpty);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(calls.opens, ['a1p1']);
-      // Run out the landed piece's step-away:
-      // this harness pushes no route, so the
-      // piece steps away on the cover-wait's
-      // fallback (verdict 8187709150).
-      await tester.pump(const Duration(seconds: 6));
-    },
-  );
+  testWidgets('F3 on the 3x3: the right tab is carried whole — the face\'s '
+      'picture is not clipped to the cell\'s rectangle', (tester) async {
+    final calls = await _pump(tester);
+    final (mRow, mCol) = heroMissingPieceCell(3);
+    final shape = heroPieceShape(mRow, mCol, 3);
+    expect(shape.right, 1, reason: 'the 3x3 missing cell carries a right tab');
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    final woodPaint = tester.widget<CustomPaint>(
+      find.byKey(const ValueKey('fox-flight-wood')),
+    );
+    final woodPath = (woodPaint.painter as dynamic).path as Path;
+    final woodSize = tester
+        .getRect(find.byKey(const ValueKey('fox-flight-wood')))
+        .size;
+    final depth = kTabDepth * woodSize.height;
+    expect(
+      woodPath.contains(
+        Offset(woodSize.width + depth * 0.5, woodSize.height / 2),
+      ),
+      isTrue,
+      reason: 'the wood face reaches past the right edge by its tab',
+    );
+    // Landed (the turn is done, the piece
+    // stands unrotated over the cell — a
+    // mid-turn rect would be the rotated
+    // bounding box, not the piece's size):
+    // the face's silhouette reaches the same
+    // way, and the picture stack inside it
+    // carries no rectangular clip — the
+    // silhouette ClipPath is the only clip,
+    // so the tab keeps its painting.
+    await tester.pump(const Duration(milliseconds: 1000));
+    final face = find.byKey(const ValueKey('fox-flight-face'));
+    expect(face, findsOneWidget);
+    final faceSize = tester.getRect(face).size;
+    final clip = tester.widget<ClipPath>(
+      find.byWidgetPredicate(
+        (w) =>
+            w is ClipPath && w.clipper.runtimeType.toString().contains('Piece'),
+      ),
+    );
+    final facePath = clip.clipper!.getClip(faceSize);
+    final faceDepth = kTabDepth * faceSize.height;
+    expect(
+      facePath.contains(
+        Offset(faceSize.width + faceDepth * 0.5, faceSize.height / 2),
+      ),
+      isTrue,
+      reason: 'the face silhouette reaches past the right edge',
+    );
+    final pictureStack = tester.widget<Stack>(
+      find.descendant(of: face, matching: find.byType(Stack)).first,
+    );
+    expect(
+      pictureStack.clipBehavior,
+      Clip.none,
+      reason:
+          'the face\'s picture is clipped by the silhouette '
+          'alone, never by the cell\'s rectangle',
+    );
+    expect(calls.opens, isEmpty);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(calls.opens, ['a1p1']);
+    // Run out the landed piece's step-away:
+    // this harness pushes no route, so the
+    // piece steps away on the cover-wait's
+    // fallback (verdict 8187709150).
+    await tester.pump(const Duration(seconds: 6));
+  });
 
   testWidgets('a second tap while the piece is in the air does nothing', (
     tester,

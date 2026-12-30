@@ -117,7 +117,8 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('portrait: the long title stands whole at 100% text, never '
+  testWidgets('ALB-T1-25 portrait: the long title stands whole at 100% '
+      'text, never '
       'under 17 as seen — inside two lines, or at the floor with '
       'the panel grown to hold it', (tester) async {
     await _pump(tester, const Size(390, 844), 1.0, _card(_longTitle));

@@ -1370,6 +1370,96 @@ void main() {
       expect(goldFrame, isTrue);
     });
 
+    testWidgets('ALB-T1-06 a solved painting whose save remains '
+        'carries no wooden piece (the solved state wins)', (tester) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          2,
+          title: 'Done But Saved',
+          solved: true,
+          inProgressPercent: 40,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 2)
+            _card('animals', pos, solved: true, masterpiece: pos == 24),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // The card model still reports the save's
+      // percent for a solved painting (the newest
+      // save stands in the model), but the wall's
+      // marker law reads solved first: no piece
+      // rides the tile, and the label speaks
+      // solved, not in progress. (The marker
+      // condition's !card.solved half is what this
+      // case pins — dropping it turns this red.
+      // Added on verdict 8213672357: no wall case
+      // held a solved painting with a save.)
+      expect(
+        find.descendant(
+          of: tile('animals_1_02'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel('Puzzle 2, Done But Saved, solved'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ALB-T1-06 an in-progress Masterpiece (T6) carries '
+        'the wooden piece on its cell', (tester) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          24,
+          title: 'Hidden Gem',
+          masterpiece: true,
+          inProgressPercent: 30,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 24) _card('animals', pos, solved: true),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // T6 is neither locked nor solved and its
+      // save stands, so the marker law draws the
+      // wooden piece on the masterpiece cell too
+      // (contract §3, the T6 row — the marker half
+      // the matrix case above never held, added
+      // on verdict 8213672357). The cell still
+      // hides the painting: the '?' stands, no
+      // thumb inside, the name stays hidden.
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: tile('animals_1_24'), matching: find.text('?')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(AdaptiveThumbImage),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.bySemanticsLabel('Puzzle 24, masterpiece, in progress'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('ALB-T1-04 the disc lives only inside a locked pick\'s turn', (
       tester,
     ) async {
@@ -1556,35 +1646,8 @@ void main() {
       );
     });
 
-    testWidgets('ALB-T1-08 a solved Masterpiece shows its real name '
-        'and No. 24 on its mode select', (tester) async {
-      await tester.pumpWidget(
-        _themed(
-          ModeSelectScreen(
-            asset: _asset(
-              'landscapes_1_24',
-              'landscapes',
-              24,
-              masterpiece: true,
-              title: 'The Rocky Mountains',
-            ),
-            image: MemoryImage(onePixel),
-            gridSizes: const [3, 4, 6],
-            isMasterpiece: true,
-            catalogueNumber: 24,
-            onJigsawSelected: (_) {},
-            onWordsSelected: () {},
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('The Rocky Mountains'), findsOneWidget);
-      expect(find.text('No. 24'), findsOneWidget);
-      expect(find.byType(Image), findsWidgets);
-    });
-
-    testWidgets('ALB-T1-08 an unsolved Masterpiece, wired as the '
-        'shell wires it, shows name, thumb and No. 24', (tester) async {
+    testWidgets('ALB-T1-08 a Masterpiece shows its real name '
+        'and No. 24 on its mode select, solved or unsolved', (tester) async {
       // Wired the way the SHELL wires it (review
       // round 2, item 10: the first draft passed
       // no number by hand and asserted the screen
@@ -1596,8 +1659,13 @@ void main() {
       // an unsolved Masterpiece opened from the
       // wall keeps the current mode-select
       // behaviour — real name and thumb (§2.5, the
-      // T6 row). The through-the-shell half of
-      // this case stands in the shell group below.
+      // T6 row). The screen takes no solved flag,
+      // so one body pins both states: the two
+      // bodies that stood here were identical
+      // until verdict 8213672357 merged them. The
+      // unsolved ROAD to this screen stands apart
+      // in the shell group below (through the
+      // shell, off the wall's T6 cell).
       await tester.pumpWidget(
         _themed(
           ModeSelectScreen(
@@ -2623,7 +2691,7 @@ void main() {
     // The three cases below pin the new law where
     // the old ones pinned the pools of 27/12/2026;
     // the classification doc carries the change.
-    test('the un-bought rotation is the fixed list of two, in '
+    test('ALB-T1-20 the un-bought rotation is the fixed list of two, in '
         'the list\'s order: landmarks_1_02, landscapes_1_02', () async {
       final assets = [
         homeAsset('landmarks_1_01', 'landmarks', 1),
@@ -2653,7 +2721,7 @@ void main() {
       expect(data.paintings.map((view) => view.number).toList(), [2, 2]);
     });
 
-    test('the bought rotation is the fixed list of ten, in the '
+    test('ALB-T1-20 the bought rotation is the fixed list of ten, in the '
         'list\'s order, numbered within their themes', () async {
       // The catalog the lists name: every theme's
       // Level 1 filled to position 23, animals
