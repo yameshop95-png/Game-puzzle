@@ -386,6 +386,11 @@ void main() {
     ),
     (Device('640x360', Size(640, 360)), (9.8, 10.7), (9.8, 10.6)),
     (Device('568x320', Size(568, 320)), (6.0, 9.8), (6.0, 9.2)),
+    (
+      Device('fold 841x673', Size(841, 673), top: 24),
+      (17.5, 11.9),
+      (17.5, 11.9),
+    ),
   ]) {
     test('UNIT-WJA-15 ${device.name}: no word is drawn smaller than '
         '${plain.$1} on the board or ${plain.$2} in the tray; ${larger.$1} '

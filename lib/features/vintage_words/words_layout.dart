@@ -12,15 +12,13 @@
 /// * The board has as many places as the sentence has
 ///   words, in rows and columns that need not be the same
 ///   number ([wordsGridFor]).
-/// * Upright, the name stands wholly under the menu key,
-///   and the pieces of the tray's one row are as wide as
-///   their words. The words in the tray grow into height
-///   the board has no use for, and with the phone's text
-///   size only while the words on the board stay easy to
-///   read.
-/// * On its side, the two columns of the tray grow wider
-///   for a sentence with long words, as far as leaves the
-///   words on the board easy to read too.
+/// * Upright, the name stands wholly under the menu key.
+///   The pieces of the tray grow with the phone's text size
+///   only while the words on the board stay easy to read.
+/// * The pieces of the tray are one size, as the Jigsaw's
+///   are ([WordsPieceSize]), and half as high as wide. On
+///   its side, a sentence with a very long word has a wider
+///   tray.
 ///
 /// The finish stands where the Jigsaw's does
 /// ([vintageDoneUpright], [vintageDoneOnItsSide]).
@@ -364,12 +362,12 @@ WordsLayout wordsLayoutFor(
     ? _onItsSide(screen, nameWidth)
     : _upright(screen, nameHeight);
 
-/// The one size of the pieces in the tray, whatever the
-/// sentence: [base] wide and half as high, on a tablet and
-/// at a large text size larger. A little smaller than the
-/// places of this board ([share] of one), so that a piece
-/// always grows in the hand; wider only where the longest
-/// word would be set under [least] in it, and never over
+/// The one size of the pieces in the tray: [base] wide and
+/// half as high, larger on a tablet and at a large text
+/// size. Where the places on the board are small, so are
+/// the pieces ([share] of a place, [lowest] at the least),
+/// for a piece is to grow in the hand; where the longest
+/// word would be set under [least] they are wider, up to
 /// [cap].
 abstract final class WordsPieceSize {
   static const double base = 96;

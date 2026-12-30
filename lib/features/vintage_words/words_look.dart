@@ -5,8 +5,8 @@
 /// Where a piece is and how high it floats is the
 /// Jigsaw's ([PieceLook], `vintage_motion.dart`): both
 /// screens move their pieces with the same code. A Words
-/// piece changes its shape on the way as well: as wide as
-/// its word in the tray, the size of a place in the hand
+/// piece changes its shape on the way as well: the tray's
+/// one size in the tray, the size of a place in the hand
 /// and on the board. How far it is from one to the other
 /// is read off the Jigsaw's look: only a piece in the
 /// tray wears the tray's pale edge, and only a piece in
