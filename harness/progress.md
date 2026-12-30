@@ -2,6 +2,14 @@
 
 Định dạng: ngày, giai đoạn, ai làm, đã xong gì, kiểm chứng bằng gì, còn treo gì.
 
+## 2026-12-31 — Erratum SAVE-1 cho PR #219: cập nhật 3 kiểm tra đã khóa của popup OP-3(a) (phòng build)
+
+- Bối cảnh: chủ dự án bác commit 2 của PR #219 (ghi nhận ở issue #2 comment `8235201036`) rồi quyết mở mục erratum riêng (quyết qua chat ngày 31/12/2026) để cập nhật đúng ba kiểm tra đã khóa đỏ trên head `23834d3` của #219: SAV1-T1-10(a), SAV1-G-01, SAV1-G-02. Luật SAVE-1 không đổi chữ nào; khối erratum ở đầu `harness/contracts/SAVE-1.md` là thay đổi duy nhất trong contract.
+- Đã làm: nhánh erratum riêng xếp chồng lên head `23834d3` của #219 — khối erratum trong `harness/contracts/SAVE-1.md` (Cũ → Mới từng ca); `test/features/jigsaw_play/jigsaw_restore_test.dart` đổi khẳng định % của SAV1-T1-10(a) từ chữ nhìn thấy "33%" sang `ProgressPiece` có `percent` = 33 + nhãn semantics "33%" đúng một nút; hai golden `test/goldens/mode_select_continue.png` (SAV1-G-01) và `test/goldens/mode_select_continue_dark.png` (SAV1-G-02) là byte đã sinh cho hộp mới; `harness/tests.lock` đổi đúng ba dòng tương ứng, giữ 197 mục.
+- Môi trường sinh golden: worktree Linux của phòng build, Flutter 3.50.1 (framework revision `ae9b586f34`, engine hash `51379e6df48ea8ee7205623b90fe66491cad8df3`, Dart 3.14.0, DevTools 2.61.0); sinh lại hai lần bằng `flutter test --update-goldens` riêng tệp, cả hai lần byte giống hệt. sha256: `mode_select_continue.png` `f49fcccb15bc6a57e6556f829a6e9a45fdb9c59fe0b42c720b52d8103e26791a`, `mode_select_continue_dark.png` `5c47791599523bc388c5d03c32a67349691a8e0c16161165dfa77705d390fddc`. Kê khai mở: trước khi sinh lại, chỉ hai ca golden này được chạy trong môi trường đó; bước chạy toàn bộ ca golden hiện có trước khi sinh lại chưa làm.
+- Kiểm chứng: ba ca cập nhật chạy trên code của #219 (chi tiết lượt chạy và mutant ở tổng kết erratum trên issue #2).
+- Còn treo: phía soát soát gói erratum + §0 của chủ dự án trên head cuối của PR erratum; đạt đủ cổng mới gộp vào nhánh của #219, sau đó #219 mới xanh job Unit tests và đi tiếp đường gộp của nó.
+
 ## 2026-12-18 — MENU-TITLE-1: PR feat (James)
 
 - Nền: head test `b4bd5a3f501c6b78ab48aae08ea735c2fc869b40` (Opus OK issue #2 comment `7830376606`; test `menu_title_test.dart` sha256 `57183980e8952dbf9ed07fd8e4391d33250f93c019316deca1d356cfe016287a` không đụng), main `118761602a0b8530fb74799704b7ecc3ca9e4a06` (erratum #168). Chỉ `lib/features/menu/menu_screen.dart`: `s = Theme.of(context).textTheme.titleLarge!.copyWith(fontSize: 30, fontWeight: FontWeight.w600)` cho đúng `Text('Menu')`, và `toolbarHeight = max(kToolbarHeight, (MediaQuery.textScalerOf(context).scale(s.fontSize!) * s.height!).ceilToDouble())` — 56dp ở scale 1,0/1,3, 77dp ở scale 2,0. Màu ink/Fraunces/letterSpacing/height là của chính titleLarge đã resolve; không đổi TextTheme/AppBarTheme, nhãn, tóm tắt, footer, hàng 76dp hay bất kỳ mục nào khác (Paul 17/12/2026 21:28 AEDT).
