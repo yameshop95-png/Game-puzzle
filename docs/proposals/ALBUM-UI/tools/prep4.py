@@ -21,6 +21,15 @@ PICKS = {
  # thì em random 2 tấm free thôi"); landmarks_1_02 is the one free painting of the ten, this is the second. The game's
  # file has a thin pale frame edge, about 16 to 22 px of 1600x1216, so the cut stays 2% inside it on every side.
  'landscapes_1_02': dict(hx=.50, hy=.5, hero=(2.0, 97.8, 45, 1.8, 98.2)),
+ # 29 Dec: on the home screen only short or middling names ("chỉ chọn tên ngắn hoặc vừa thôi"), so five of the ten
+ # were replaced ("1 B còn lại A"); the five they replace stay above, for the tests of a game in progress with a long
+ # name, and take no turn. Indian Summer is upright: the cut keeps it whole inside its thin gold frame edge; the two
+ # Cellarius plates are cut square inside the plate's ruled border.
+ 'landscapes_1_19': dict(hx=.45, hy=.5, rect=(1.0, 0.9, 99.0, 99.2)),
+ 'landmarks_1_19':  dict(hx=.12, hy=.5, hero=(1.9, 98.4, 30, 1.6, 98.6)),
+ 'space_1_12':      dict(hx=.50, hy=.5, hero=(12.4, 85.2, 50, 13.3, 87.5)),
+ 'a1p13':           dict(hx=.45, hy=.5, hero=(0.6, 99.4, 55, 0.4, 99.6)),
+ 'space_1_23':      dict(hx=.50, hy=.5, hero=(12.6, 85.0, 50, 12.9, 86.6)),
 }
 # James's rule (23 Dec): a Masterpiece never takes a turn on the home screen
 for _i in PICKS: assert not by[_i].get('masterpiece'), 'Masterpiece not allowed on the home screen: ' + _i
@@ -82,5 +91,5 @@ for i, spec in PICKS.items():
     r['crop'] = [round(x0 / w, 5), round(y0 / h, 5), round(x1 / w, 5), round(y1 / h, 5)]   # where the board sits in the print, for the whole painting at 100%
     if spec.get('short'): r['short'] = spec['short']
     rows.append(r)
-open(out + '/js/picks.js', 'w').write("/* The paintings that take turns on the home screen, one per fresh open: with the Level 1 Pack, ten, two from each of the game's five themes;\n   without it, the two free ones (landmarks_1_02 and landscapes_1_02).\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
+open(out + '/js/picks.js', 'w').write("/* The paintings of the home screen. One per fresh open takes its turn there: with the Level 1 Pack, the ten of TURN in app.js, two from\n   each of the game's five themes; without it, the two free ones (landmarks_1_02 and landscapes_1_02). The five long names that the ten had\n   before 29 Dec stay here for the tests of a game in progress with a long name (?pick=id), and take no turn.\n   img/h-<id>.webp is the picture cut inside its paper margin; hx, hy say which part of it the tall home frame keeps;\n   short is the title cut at a natural break for the narrow home label. Stories come from content/manifest.json (text.en). */\nwindow.PF_PICKS = " + json.dumps(rows, ensure_ascii=False, indent=1) + ";\n")
 print('wrote', len(rows))

@@ -97,6 +97,34 @@ class VintageLayout {
   /// thấp xuống xíu"). The board never shrinks for it.
   static const double portraitNameDrop = 8;
 
+  /// In portrait, where the name's area starts once it
+  /// stands under the menu key: the key is drawn 40 high,
+  /// 6 from the top of the safe area, and the name's text
+  /// stands about 6.5 into its area, so the text is at
+  /// least [portraitNameKeyGap] below the key's drawing.
+  /// The name came down only [portraitNameDrop] and
+  /// stood beside the key, too close to it (chat, 29 Dec
+  /// 2026); it comes down this far only out of the room
+  /// left over around the mat, so the board never
+  /// shrinks for it (see [_portrait]).
+  static const double portraitNameUnderKey = 52;
+
+  /// In portrait, the least gap between the name and the
+  /// drawing of the menu key, beside it or under it:
+  /// `spacing_min_dp` of `harness/thresholds.yaml`. Beside
+  /// the key the name keeps it where its smallest size
+  /// still fits without the board giving way; elsewhere it
+  /// keeps 4, as before.
+  static const double portraitNameKeyGap = 12;
+
+  /// In portrait, how far in from each side of the safe
+  /// area the name stands once it is under the menu key:
+  /// beside the key it keeps 52 clear on each side
+  /// (12 from the key's drawing) where its least size
+  /// still fits, 44 otherwise; under it nothing stands
+  /// beside it.
+  static const double portraitNameUnderKeyInset = 12;
+
   /// In portrait, the least gap kept between the name
   /// and the mat when the name takes more than one line.
   static const double portraitNameGap = 12;
@@ -169,14 +197,21 @@ class VintageLayout {
 
   /// The menu key, the top bar's one key since round
   /// 13 (it was the Back button): 48 in landscape (top
-  /// left), 40 in portrait (top left; it is touched in
+  /// left), 40 in portrait (top right; it is touched in
   /// a box of at least 48). The menu opens under it.
+  /// Upright it was top left too until the chat of 29
+  /// Dec 2026 moved it to the top right, as the final
+  /// drawing of 22 Dec had it ("Chỉ màn dọc góc phải,
+  /// màn ngang giữ nguyên"; chat words, not a §0).
   final Rect backRect;
 
-  /// Where the Restart button was until round 13, top
-  /// right in portrait (40): nothing is drawn there now,
-  /// and the name keeps its place, centred between it
-  /// and the menu key. In landscape the place under the
+  /// The place kept clear on the other side of the top
+  /// bar from the menu key, in portrait (40): the top
+  /// left since 29 Dec 2026 (until then the top right,
+  /// where the Restart button was until round 13).
+  /// Nothing is drawn there, and the name keeps its
+  /// place, centred between it and the menu key. In
+  /// landscape the place under the
   /// menu key is given back to the name (review of the
   /// local round 13 build, item 1.8; chat, 24 Dec 2026,
   /// 11:27 AM: "khi bỏ tên chủ đề và 2 icon đi thì khoảng
@@ -990,11 +1025,15 @@ VintageLayout _portrait(
   );
   const minGap = VintageLayout.portraitNameGap;
   var nameWidth = _atLeast(w - 88, 0);
-  // The right side of the name, kept clear so that the
-  // name stays centred between the menu key and where
-  // Restart was: given to the name as the very last
-  // resort (see below).
-  var nameRightInset = 44.0;
+  // The side of the name away from the menu key (the
+  // left since the key went top right, 29 Dec 2026),
+  // kept clear so that the name stays centred between
+  // the key and the place kept clear: given to the name
+  // as the very last resort (see below). The key's own
+  // side always keeps 44. This sizes the board; where
+  // the name is drawn is settled further down (29 Dec
+  // 2026).
+  var nameFarInset = 44.0;
   // A wide board of the painting's own shape is as wide
   // as the square may be and less tall: what it leaves
   // above and below is the name's room too, so the name
@@ -1018,7 +1057,9 @@ VintageLayout _portrait(
   // The name comes down as far as it does over the
   // square board, so it stands in the same place
   // whatever the painting's shape; a wide board's room
-  // only lets it grow taller.
+  // only lets it grow taller. This sizes the board;
+  // where the name is drawn is settled further down (29
+  // Dec 2026).
   double nameAreaFor(double side) {
     final base =
         h -
@@ -1097,13 +1138,14 @@ VintageLayout _portrait(
       // PR205E-11).
       controlsHeight =
           VintageLayout.badgeDiameter - 8 + VintageLayout.portraitBadgeTrayGap;
-      // Still short, the name takes the place on the
-      // right that is kept clear for it to stay centred
-      // (review of 586b21e, PR205E-01 and 02: the A23's
-      // lower half a little lower, or with bold text).
+      // Still short, the name takes the place, away from
+      // the key, that is kept clear for it to stay
+      // centred (review of 586b21e, PR205E-01 and 02: the
+      // A23's lower half a little lower, or with bold
+      // text).
       if (portraitNameBareLeast(nameWidth) > tightArea(controlsHeight) + 0.01) {
-        nameRightInset = 4;
-        nameWidth = _atLeast(w - 44 - nameRightInset, 0);
+        nameFarInset = 4;
+        nameWidth = _atLeast(w - 44 - nameFarInset, 0);
       }
     }
   }
@@ -1129,7 +1171,8 @@ VintageLayout _portrait(
   // above and below the mat only. Each of those two
   // gaps keeps at least [VintageLayout.portraitNameGap].
   // It comes down as over the square board (see
-  // [nameAreaFor]).
+  // [nameAreaFor]). This sizes the board; where the name
+  // is drawn is settled further down (29 Dec 2026).
   final room = _atLeast(spare - 2 * gap, 0);
   final drop = tight
       ? 0.0
@@ -1160,9 +1203,10 @@ VintageLayout _portrait(
     final most = math.max(leastGrow, room - drop - extra);
     if (grow > most) grow = most;
   }
-  final nameTop = safe.top + drop;
-  final nameBottom = nameTop + topBar + grow;
-  final taken = drop + grow;
+  // What the board below is sized with: the name as it
+  // stood before it came down under the menu key. The
+  // board keeps that size whatever the name does next.
+  final boardTaken = drop + grow;
   // A board of the painting's own shape: never wider
   // than the square may be, and never taller than the
   // square plus the room the name has left. A wide
@@ -1175,7 +1219,7 @@ VintageLayout _portrait(
     final board = _fit(
       aspect,
       math.max(boardSide, (w - 12).floorToDouble()),
-      boardSide + _atLeast(room - taken, 0),
+      boardSide + _atLeast(room - boardTaken, 0),
     );
     matWidth = board.width + 2 * pad;
     matHeight = board.height + 2 * pad;
@@ -1184,6 +1228,67 @@ VintageLayout _portrait(
     h - topBar - matHeight - controlsHeight - 8 - trayHeight,
     0,
   );
+  // The name and the menu key (chat, 29 Dec 2026: the
+  // name stood beside the key, too close to it). With
+  // the board sized as above, the name takes only what
+  // is left over around the mat beyond the two least
+  // gaps; the mat stays centred in what is left, and the
+  // board never shrinks for the name. In the order tried:
+  // - Wholly under the key, out of what this board
+  //   leaves, whatever the painting's shape: its area
+  //   starts [VintageLayout.portraitNameUnderKey] down,
+  //   so its text stands at least
+  //   [VintageLayout.portraitNameKeyGap] below the key's
+  //   drawing. Nothing stands beside it then, so it
+  //   keeps [VintageLayout.portraitNameUnderKeyInset]
+  //   clear on each side instead of 44, and takes no
+  //   more height than it did beside the key.
+  // - Beside the key, at least
+  //   [VintageLayout.portraitNameKeyGap] clear of the
+  //   key's drawing on each side, where its smallest size
+  //   fits in the height it may take there: it gets
+  //   smaller, or takes another line out of what is left
+  //   over, never out of the board. What is still left
+  //   brings it down a little.
+  // - Otherwise beside the key as before, 44 clear on
+  //   each side (4 from the key's drawing).
+  var under = 0.0;
+  var nameGrow = grow;
+  double? nameInset;
+  final underWanted = _atLeast(VintageLayout.portraitNameUnderKey - drop, 0);
+  if (!tight && !matGone) {
+    double leftWith(double growOf, double underOf) =>
+        spareNow - drop - underOf - growOf - 2 * gap;
+    final underWidth = _atLeast(
+      w - 2 * VintageLayout.portraitNameUnderKeyInset,
+      0,
+    );
+    final wantedUnder = portraitNameHeight == null
+        ? topBar
+        : portraitNameHeight(underWidth);
+    final growUnder = (wantedUnder - topBar).clamp(0.0, grow).toDouble();
+    if (underWanted > 0 && leftWith(growUnder, underWanted) >= -0.01) {
+      under = underWanted;
+      nameGrow = growUnder;
+      nameInset = VintageLayout.portraitNameUnderKeyInset;
+    } else {
+      const besideInset = 40 + VintageLayout.portraitNameKeyGap;
+      final besideWidth = _atLeast(w - 2 * besideInset, 0);
+      final most = grow + _atLeast(leftWith(grow, 0), 0);
+      final leastBeside = portraitNameLeast?.call(besideWidth);
+      if (leastBeside == null || leastBeside <= topBar + most + 0.01) {
+        final wantedBeside = portraitNameHeight == null
+            ? topBar
+            : portraitNameHeight(besideWidth);
+        nameGrow = (wantedBeside - topBar).clamp(0.0, most).toDouble();
+        nameInset = besideInset;
+      }
+      under = leftWith(nameGrow, 0).clamp(0.0, underWanted).toDouble();
+    }
+  }
+  final nameTop = safe.top + drop + under;
+  final nameBottom = nameTop + topBar + nameGrow;
+  final taken = drop + under + nameGrow;
   final matRect = Rect.fromLTWH(
     safe.left + (w - matWidth) / 2,
     safe.top + topBar + taken + (spareNow - taken) / 2,
@@ -1194,21 +1299,25 @@ VintageLayout _portrait(
       ? Rect.fromLTWH(matRect.center.dx, matRect.center.dy, 0, 0)
       : matRect.deflate(VintageLayout.matPadding);
 
-  // The menu key top left. Top right, where Restart
-  // was until round 13, nothing is drawn; that place
-  // is kept clear so the name stays centred between
-  // the two (44 kept clear on each side).
-  final backRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
-  final restartRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  // The menu key top right (chat, 29 Dec 2026: "Chỉ màn
+  // dọc góc phải, màn ngang giữ nguyên", as the final
+  // drawing of 22 Dec had it; until then top left). Top
+  // left nothing is drawn; that place is kept clear so
+  // the name stays centred between the two (44 kept
+  // clear on each side). This sizes the board; where
+  // the name is drawn is settled further down (29 Dec
+  // 2026).
+  final backRect = Rect.fromLTWH(safe.right - 40, safe.top + 6, 40, 40);
+  final restartRect = Rect.fromLTWH(safe.left, safe.top + 6, 40, 40);
   // The name never reaches into the row of the controls:
   // in a window too short for the top bar, the controls
   // and the tray, its area ends where they begin (review
   // of 996fe3b, PR205F-06).
   final controlsTopNow = safe.bottom - trayHeight - 8 - controlsHeight;
   final titleRect = Rect.fromLTRB(
-    safe.left + 44,
+    safe.left + (nameInset ?? nameFarInset),
     nameTop,
-    safe.right - nameRightInset,
+    safe.right - (nameInset ?? 44),
     math.max(nameTop, math.min(nameBottom, controlsTopNow)),
   );
 

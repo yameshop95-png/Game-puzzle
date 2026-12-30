@@ -10,14 +10,14 @@ run() { # name url wait script [width height]   (default 440x821; 440x767 gives 
 }
 S5="$(cat seam5.js; echo ';')"
 for wh in "600 960" "800 1280" "1024 1366"; do set -- $wh
-  run "tlong$1x$2" "$B?still=1&pick=1&pack=1" 13000 "$(cat t8_long.js)" $1 $2
-  run "tlongd$1x$2" "$B?still=1&pick=1&pack=1&skin=dark" 13000 "$(cat t8_long.js)" $1 $2
+  run "tlong$1x$2" "$B?still=1&pick=landscapes_1_13&pack=1" 13000 "$(cat t8_long.js)" $1 $2
+  run "tlongd$1x$2" "$B?still=1&pick=landscapes_1_13&pack=1&skin=dark" 13000 "$(cat t8_long.js)" $1 $2
   run "tnames$1x$2" "$B?s=done&still=1&pack=1" 3500 "$(cat t15_names.js)" $1 $2
-  for k in 1 5 8; do run "tdone$1x$2-$k" "$B?still=1&pick=$k&pack=1" 12000 "window.T15LONG=0;$(cat t15_done.js)" $1 $2; done
-  run "tdonelong$1x$2" "$B?still=1&pick=1&pack=1" 14000 "window.T15LONG=1;$(cat t15_done.js)" $1 $2
-  run "tdonelongd$1x$2" "$B?still=1&pick=1&pack=1&skin=dark" 14000 "window.T15LONG=1;$(cat t15_done.js)" $1 $2
-  for k in 1 5; do run "tscroll$1x$2-$k" "$B?still=1&pick=$k&pack=1" 6000 "window.T15LONG=0;$(cat t19_scroll.js)" $1 $2; done
-  run "tscrolllong$1x$2" "$B?still=1&pick=1&pack=1" 8000 "window.T15LONG=1;$(cat t19_scroll.js)" $1 $2
+  for k in 1:landscapes_1_13 5:space_1_11 8:landmarks_1_02; do id=${k#*:}; k=${k%%:*}; run "tdone$1x$2-$k" "$B?still=1&pick=$id&pack=1" 12000 "window.T15LONG=0;$(cat t15_done.js)" $1 $2; done
+  run "tdonelong$1x$2" "$B?still=1&pick=landscapes_1_13&pack=1" 14000 "window.T15LONG=1;$(cat t15_done.js)" $1 $2
+  run "tdonelongd$1x$2" "$B?still=1&pick=landscapes_1_13&pack=1&skin=dark" 14000 "window.T15LONG=1;$(cat t15_done.js)" $1 $2
+  for k in 1:landscapes_1_13 5:space_1_11; do id=${k#*:}; k=${k%%:*}; run "tscroll$1x$2-$k" "$B?still=1&pick=$id&pack=1" 6000 "window.T15LONG=0;$(cat t19_scroll.js)" $1 $2; done
+  run "tscrolllong$1x$2" "$B?still=1&pick=landscapes_1_13&pack=1" 8000 "window.T15LONG=1;$(cat t19_scroll.js)" $1 $2
   run "tmark$1x$2" "$B?still=1&pick=8" 600 "$(cat t21_mark.js)" $1 $2
-  for k in 1 3 5 8 10; do run "thome$1x$2-$k" "$B?still=1&pick=$k" 2600 "$(cat t8_home.js)" $1 $2; done
+  for k in 1:landscapes_1_13 3:landmarks_1_11 5:space_1_11 8:landmarks_1_02 10:space_1_25; do id=${k#*:}; k=${k%%:*}; run "thome$1x$2-$k" "$B?still=1&pick=$id" 2600 "$(cat t8_home.js)" $1 $2; done
 done
