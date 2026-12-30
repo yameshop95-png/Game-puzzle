@@ -1,6 +1,6 @@
 # ERRATUM LỌC CỔNG `tool/check_e_step.sh` — CHO PHÉP ĐÚNG CÁC PATH PACKS CỦA 7 VỊ TRÍ THAY TRANH LEVEL 1
 
-**Trạng thái:** văn bản erratum soạn ở bước 1 của kế hoạch thay tranh panorama Level 1 (PR #213), theo đường đã chốt ở mục 4 điểm 3 của `KE-HOACH-THAY-TRANH-V9.md` và việc đã gán ở bước 0 của mục 7 trong cùng kế hoạch. File này đính kèm PR #213 để soát và để Paul đăng §0 cho phần văn bản này trong phạm vi §0 của PR đó. Việc áp khối Cũ→Mới dưới đây vào `tool/check_e_step.sh` trên repo thi công ở **PR feat dữ liệu (bước 3 của kế hoạch)** — PR đầu tiên chạm `content/packs` — trong cùng PR đó. Đây là văn bản erratum, chưa phải §0.
+**Trạng thái:** văn bản erratum soạn ở bước 1 của kế hoạch thay tranh panorama Level 1 (PR #213), theo đường đã chốt ở mục 4 điểm 3 của `KE-HOACH-THAY-TRANH-V9.md` và việc đã gán ở bước 0 của mục 7 trong cùng kế hoạch. File này đính kèm PR #213 để soát và để Paul đăng §0 cho phần văn bản này trong phạm vi §0 của PR đó. Việc áp khối Cũ→Mới dưới đây vào `tool/check_e_step.sh` trên repo thi công ở **PR feat dữ liệu (bước 3 của kế hoạch)** — PR đầu tiên chạm `content/packs` — trong cùng PR đó. Đây là văn bản erratum, chưa phải §0. Sửa theo nit 9 của verdict soát PR #213 `8225320513`: chú thích tiếng Anh trong khối Mới dưới đây dẫn kế hoạch thay tranh theo dạng cũ "plan section 4.3" — sửa thành "plan section 4, item 3" (điểm chứa việc này trong kế hoạch là mục 4 điểm 3). Chú thích ở khối Cũ ghi "MENU-1 §4.3 item 9" là dẫn mục của contract MENU-1 trong mã cổng gốc, chép nguyên văn — KHÔNG đổi.
 
 **Vấn đề:** nhánh SAVE-1 của cổng `tool/check_e_step.sh` cấm mọi path thuộc `content/` trong diff của nhánh, chỉ trừ hai ngoại lệ đã có (`.maestro/store_fake_purchase.yaml` của MENU-1 và `content/manifest.json` của CROP-1 §6). Đợt thay tranh chạm **15 file trong `content/packs`** (14 file webp `play.webp`/`thumb.webp` của 7 vị trí + `content/packs/SHA256SUMS`), nên cổng sẽ báo FAIL ở nhánh SAVE-1 nếu không có erratum này. Phương án tách phần packs thành PR riêng đã bị bác ở mục 4 điểm 3 của kế hoạch: PR đó vẫn chạm `content/packs` và vẫn FAIL ở cùng nhánh cổng.
 
@@ -38,7 +38,7 @@
     # focal_crop paintings from the locked table;
     # every other content/ path stays forbidden.
     # Erratum (Level 1 painting swap, plan section
-    # 4.3): content/packs/SHA256SUMS and the
+    # 4, item 3): content/packs/SHA256SUMS and the
     # play/thumb webp files of exactly the 7
     # swapped or reprocessed paintings are allowed
     # through — the data PR that replaces those
