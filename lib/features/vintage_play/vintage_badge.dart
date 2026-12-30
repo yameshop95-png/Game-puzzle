@@ -17,6 +17,7 @@ library;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/vintage_palette.dart';
@@ -89,12 +90,16 @@ class VintageCountBadge extends StatelessWidget {
     required this.total,
     required this.finish,
     this.diameter = 64,
+    this.unit = 'pieces',
   });
 
   final double shown;
   final int total;
   final double finish;
   final double diameter;
+
+  /// What is counted: the word under the count.
+  final String unit;
 
   /// Room around the disc for the halo and the swell.
   static const double bleed = 14;
@@ -106,7 +111,7 @@ class VintageCountBadge extends StatelessWidget {
     // already written for the badge: a plain label,
     // not a button and not a live region.
     return Semantics(
-      label: '$placed of $total pieces placed correctly',
+      label: '$placed of $total $unit placed correctly',
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: diameter + 2 * bleed,
@@ -116,6 +121,7 @@ class VintageCountBadge extends StatelessWidget {
             total: total,
             finish: finish,
             diameter: diameter,
+            unit: unit,
           ),
         ),
       ),
@@ -129,12 +135,14 @@ class _BadgePainter extends CustomPainter {
     required this.total,
     required this.finish,
     required this.diameter,
+    required this.unit,
   });
 
   final double shown;
   final int total;
   final double finish;
   final double diameter;
+  final String unit;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -250,11 +258,12 @@ class _BadgePainter extends CustomPainter {
     _paintOnBaseline(canvas, count, -1);
     count.dispose();
 
-    // "pieces", fading out as the laurel fades in.
+    // The word ("pieces"), fading out as the laurel
+    // fades in.
     final wordAlpha = 1 - phase.laurel;
     if (wordAlpha > 0) {
       final word = _layout(
-        'pieces',
+        unit,
         diameter * 0.17,
         FontWeight.w400,
         VintagePalette.badgeSub.withValues(alpha: wordAlpha.clamp(0.0, 1.0)),
@@ -306,5 +315,83 @@ class _BadgePainter extends CustomPainter {
       oldDelegate.shown != shown ||
       oldDelegate.total != total ||
       oldDelegate.finish != finish ||
-      oldDelegate.diameter != diameter;
+      oldDelegate.diameter != diameter ||
+      oldDelegate.unit != unit;
+}
+
+/// The count badge where a play screen shows it: at
+/// [centre] while playing, and on the corner of the story
+/// panel once the game is done.
+///
+/// Where the panel's head scrolls with the story (round
+/// 13) the badge goes up with it by [shift], and is cut
+/// where the panel's border is, as the story is. [panel] is
+/// the finished screen's story panel, null while playing.
+///
+/// The count runs on its own ([count]): the badge alone is
+/// rebuilt for it, not the screen.
+class VintageBadgeOnPanel extends StatelessWidget {
+  const VintageBadgeOnPanel({
+    super.key,
+    required this.centre,
+    required this.shift,
+    required this.panel,
+    required this.count,
+    required this.badge,
+  });
+
+  final Offset centre;
+  final ValueListenable<double> shift;
+  final Rect? panel;
+  final Listenable count;
+  final VintageCountBadge Function() badge;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<double>(
+    valueListenable: shift,
+    builder: (context, up, _) {
+      final drawn = IgnorePointer(
+        child: ListenableBuilder(
+          listenable: count,
+          builder: (context, _) => badge(),
+        ),
+      );
+      const reach = 32 + VintageCountBadge.bleed;
+      final story = panel;
+      if (up <= 0 || story == null) {
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: centre.dx - reach,
+              top: centre.dy - reach,
+              child: drawn,
+            ),
+          ],
+        );
+      }
+      final inside = story.deflate(1.5);
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fromRect(
+            rect: inside,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16.5),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: centre.dx - reach - inside.left,
+                    top: centre.dy - reach - up - inside.top,
+                    child: drawn,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

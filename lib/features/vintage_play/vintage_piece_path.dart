@@ -45,7 +45,7 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
   }
   final knob = vintageKnobUnit(cell);
   final path = Path()..moveTo(0, 0);
-  _edge(
+  vintageEdge(
     path,
     Offset.zero,
     const Offset(1, 0),
@@ -54,7 +54,7 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
     knob,
     shape.top,
   );
-  _edge(
+  vintageEdge(
     path,
     Offset(cell.width, 0),
     const Offset(0, 1),
@@ -63,7 +63,7 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
     knob,
     shape.right,
   );
-  _edge(
+  vintageEdge(
     path,
     Offset(cell.width, cell.height),
     const Offset(-1, 0),
@@ -72,7 +72,7 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
     knob,
     shape.bottom,
   );
-  _edge(
+  vintageEdge(
     path,
     Offset(0, cell.height),
     const Offset(0, -1),
@@ -88,15 +88,18 @@ Path vintagePiecePath(PieceShape shape, Size cell) {
 /// One edge of [length] from [start] along [dir], with
 /// [normal] pointing out and [sign] +1 (knob), -1
 /// (blank) or 0 (flat). The knob is drawn as S3-08 §4.2
-/// draws it on a cell of side [knob].
-void _edge(
+/// draws it on a cell of side [knob]. A sign between those
+/// (the Words screen, where a loose piece takes the shape
+/// of its place as it lands) draws a knob or a blank that
+/// much less deep.
+void vintageEdge(
   Path path,
   Offset start,
   Offset dir,
   Offset normal,
   double length,
   double knob,
-  int sign,
+  num sign,
 ) {
   final end = start + dir * length;
   if (sign == 0) {

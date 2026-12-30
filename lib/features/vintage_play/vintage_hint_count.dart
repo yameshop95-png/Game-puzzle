@@ -19,9 +19,12 @@ import '../../data/progress_dao.dart';
 /// settings table (key, value) per game, under the same
 /// (image id, grid size) as its save.
 /// When PR #196 lands its `hints_used` column on the
-/// in-progress table (schema 3), the count of a saved
-/// game moves there: that migration reads these rows into
-/// the column of the saves that exist. A game with
+/// in-progress table (a schema version of its own, after
+/// the 3 of the Words table: chat, 30 Dec 2026, not
+/// section 0; docs/proposals/WORDS-JIGSAW-APP.md, section
+/// 3.1), the count of a saved game moves there: that
+/// migration reads these rows into the column of the saves
+/// that exist. A game with
 /// nothing placed has no save, so its row is kept and
 /// still read (issue #2 8089185606, point 3).
 String vintageHintsKey(String imageId, int gridSize) =>

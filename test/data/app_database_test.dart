@@ -317,10 +317,13 @@ void main() {
   // SAVE-1 controlled edit (contract SAVE-1 §2.8,
   // OP-6(a)): the pinned schema version rises 1 → 2 with
   // the in-progress table; no other UNIT-DB case changes.
-  test('UNIT-DB-15 schemaVersion is 2', () async {
+  // WORDS-JIGSAW-APP controlled edit (row 40 of that
+  // document): 2 → 3 with the table of unfinished Words
+  // games; only the literal changes.
+  test('UNIT-DB-15 schemaVersion is 3', () async {
     final db = openDb();
     addTearDown(db.close);
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 3);
   });
 
   test('UNIT-DB-16 the dumped v1 schema matches both tables', () {

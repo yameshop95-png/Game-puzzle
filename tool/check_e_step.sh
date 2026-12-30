@@ -2398,7 +2398,8 @@ fi
 #     once, in the §4 file the contract pins it to
 #     (01/05/06/07/11 in the DAO file, the rest in
 #     the restore file);
-#   - schemaVersion is 2, with MigrationStrategy,
+#   - schemaVersion is 3 (controlled edit below), with
+#     MigrationStrategy,
 #     onUpgrade and createTable in app_database.dart;
 #     no deleteTable / DROP TABLE there;
 #   - harness/tests.lock carries every new test
@@ -2452,8 +2453,13 @@ if [ "$STEP" = "SAVE-1" ]; then
       exit 1
     fi
   done
-  if ! grep -qE "schemaVersion => 2" lib/data/app_database.dart; then
-    echo "FAIL: schemaVersion is not 2 in app_database.dart (contract SAVE-1 §8)"
+  # Controlled edit (docs/proposals/WORDS-JIGSAW-APP.md,
+  # row 40; its erratum still waits for the owner): the
+  # table of unfinished Words games raises the schema
+  # 2 -> 3 by one more additive table; every other SAVE-1
+  # assert is unchanged.
+  if ! grep -qE "schemaVersion => 3" lib/data/app_database.dart; then
+    echo "FAIL: schemaVersion is not 3 in app_database.dart (contract SAVE-1 §8, controlled edit above)"
     exit 1
   fi
   for sv_sign in MigrationStrategy onUpgrade createTable; do

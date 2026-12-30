@@ -62,6 +62,9 @@ class VintageStoryPanel extends StatefulWidget {
     this.chromeTextScaleCap = 1.35,
     this.onHeadShift,
     this.largeTablet = false,
+    this.lead,
+    this.storyMark,
+    this.onSkip,
   });
 
   final VintagePalette palette;
@@ -78,6 +81,20 @@ class VintageStoryPanel extends StatefulWidget {
 
   /// The painting's story.
   final String story;
+
+  /// What opens the story, on top of it and scrolling with
+  /// it: the Words screen's finished sentence. Null: the
+  /// story opens itself, as on the Jigsaw screen.
+  final Widget? lead;
+
+  /// The part of [story] underlined in brass: the Words
+  /// screen's sentence where the story holds it further
+  /// on. Null marks nothing.
+  final TextRange? storyMark;
+
+  /// Told when "Skip" is pressed, before the time line and
+  /// the buttons come.
+  final VoidCallback? onSkip;
 
   /// The assembly time, already formatted ("12:34").
   final String timePlayed;
@@ -496,6 +513,7 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
     // [VintageStoryPanel.skipSpotQuiet]).
     if (_revealed || _skipping) return;
     _skipping = true;
+    widget.onSkip?.call();
     final box = _skipKey.currentContext?.findRenderObject();
     if (box is RenderBox && box.hasSize && box.attached) {
       // A finger is wider than the drawn key.
@@ -844,7 +862,11 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(widget.story, style: storyStyle),
+              if (widget.lead case final lead?) ...[
+                lead,
+                const SizedBox(height: 9),
+              ],
+              _story(storyStyle),
               // The time line is a small aside: like the
               // head and the buttons it stops growing at
               // the cap.
@@ -941,6 +963,33 @@ class _VintageStoryPanelState extends State<VintageStoryPanel>
           ],
         );
       },
+    );
+  }
+
+  /// The story's text, with [VintageStoryPanel.storyMark]
+  /// underlined where there is one.
+  Widget _story(TextStyle style) {
+    final story = widget.story;
+    final mark = widget.storyMark;
+    if (mark == null || !mark.isValid || mark.end > story.length) {
+      return Text(story, style: style);
+    }
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: mark.textBefore(story)),
+          TextSpan(
+            text: mark.textInside(story),
+            style: const TextStyle(
+              decoration: TextDecoration.underline,
+              decorationColor: VintagePalette.brass,
+              decorationThickness: 1.5,
+            ),
+          ),
+          TextSpan(text: mark.textAfter(story)),
+        ],
+      ),
+      style: style,
     );
   }
 

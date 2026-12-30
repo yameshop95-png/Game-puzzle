@@ -25,6 +25,9 @@ import 'features/vintage_play/vintage_colour_order.dart';
 import 'features/vintage_play/vintage_flag.dart';
 import 'features/vintage_play/vintage_hint_count.dart';
 import 'features/vintage_play/vintage_play_screen.dart';
+import 'features/vintage_words/words_flag.dart';
+import 'features/vintage_words/words_play_screen.dart';
+import 'features/vintage_words/words_save.dart';
 import 'services/accessible_puzzles.dart';
 import 'services/app_info_service.dart';
 import 'services/asset_loader.dart';
@@ -235,6 +238,16 @@ class MyApp extends StatefulWidget {
   /// tests and the CI build behave exactly as before.
   final bool vintagePlay;
 
+  /// The switch of the Words screen that plays like the
+  /// Jigsaw (web draft settled in the chat, 29 Dec
+  /// 2026; chat words, not section 0): when true,
+  /// "Words" opens that screen, which also shows the
+  /// finish itself, in place of today's Words screen
+  /// and completion screen. Off by default (see
+  /// `words_flag.dart`), and apart from [vintagePlay]:
+  /// either may be on without the other.
+  final bool vintageWords;
+
   const MyApp({
     super.key,
     this.themeProvider,
@@ -261,6 +274,7 @@ class MyApp extends StatefulWidget {
     this.splashSeenBefore = false,
     this.splashBundle,
     this.vintagePlay = kVintagePlayDefault,
+    this.vintageWords = kVintageWordsDefault,
   });
 
   @override
@@ -986,6 +1000,7 @@ class _MyAppState extends State<MyApp> {
               _onSnapFeedbackChanged(mode);
               setRouteState(() {});
             },
+            snapJigsawOnly: !widget.vintageWords,
           ),
         ),
       ),
@@ -1020,6 +1035,7 @@ class _MyAppState extends State<MyApp> {
               onMusicEnabledChanged: _onMusicEnabledChanged,
               onSoundEnabledChanged: _onSoundEnabledChanged,
               onSnapFeedbackChanged: _onSnapFeedbackChanged,
+              snapJigsawOnly: !widget.vintageWords,
               onBack: onClose,
             ),
           ),
@@ -1231,6 +1247,19 @@ class _MyAppState extends State<MyApp> {
             vintage: _vintageShell(context, loader),
           ),
           onWordsSelected: () {
+            final vintage = _vintageShell(context, loader, words: true);
+            if (vintage != null) {
+              _startVintageWords(
+                context,
+                _dao,
+                asset,
+                vintage,
+                soundService: _soundService,
+                soundOverlayBuilder: _soundOverlaySurface,
+                wakelockService: _wakelockService,
+              );
+              return;
+            }
             Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => _wordScreen(
@@ -1261,8 +1290,15 @@ class _MyAppState extends State<MyApp> {
   /// null when the vintage switch is off — and with
   /// null every caller below builds the current play
   /// screen exactly as before.
-  _VintageShell? _vintageShell(BuildContext context, AssetLoader loader) {
-    if (!widget.vintagePlay) return null;
+  ///
+  /// [words]: for the Words screen, behind a switch of its
+  /// own.
+  _VintageShell? _vintageShell(
+    BuildContext context,
+    AssetLoader loader, {
+    bool words = false,
+  }) {
+    if (!(words ? widget.vintageWords : widget.vintagePlay)) return null;
     return _VintageShell(
       onNextPainting: (current) => _openNextPainting(context, loader, current),
       // The Restart box's Settings show and change the
@@ -2095,5 +2131,139 @@ class JigsawEmptyScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// True while a Words game is being opened: a second tap
+/// on "Words" in that time is ignored, as for the Jigsaw
+/// ([_jigsawStartInFlight]).
+bool _wordsStartInFlight = false;
+
+/// Opens the Words screen that plays like the Jigsaw
+/// (behind [MyApp.vintageWords]). A sentence left with
+/// words on its board asks first, as [_startJigsaw] does
+/// and with the same dialog: Continue goes on where it was,
+/// New game deletes that one save and deals a new game with
+/// all its hints, and closing the dialog deletes nothing
+/// and opens nothing.
+Future<void> _startVintageWords(
+  BuildContext context,
+  ProgressDao dao,
+  PuzzleAsset asset,
+  _VintageShell vintage, {
+  SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+}) async {
+  if (_wordsStartInFlight) return;
+  _wordsStartInFlight = true;
+  try {
+    var start = await readWordsStart(dao, asset);
+    if (!context.mounted) return;
+    if (start.percent case final percent?) {
+      final restore = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => ContinueGameDialog(
+          puzzleTitle: asset.title.isNotEmpty ? asset.title : asset.theme,
+          image: _thumbImage(asset),
+          percent: percent,
+          onContinue: () => Navigator.of(dialogContext).pop(true),
+          onNewGame: () => Navigator.of(dialogContext).pop(false),
+        ),
+      );
+      if (restore == null) return;
+      if (!restore) {
+        await deleteWordsGame(dao, asset.id);
+        start = (saved: null, percent: null, told: start.told);
+      }
+      if (!context.mounted) return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _vintageWordsScreen(
+          dao,
+          asset,
+          vintage,
+          start,
+          soundService: soundService,
+          soundOverlayBuilder: soundOverlayBuilder,
+          wakelockService: wakelockService,
+        ),
+      ),
+    );
+  } finally {
+    _wordsStartInFlight = false;
+  }
+}
+
+/// Builds that screen with the wiring of
+/// [_vintagePlayScreen]: the sound service, the in-game
+/// Sound sheet, the keep-screen-on hold and the box's
+/// Settings. It shows the finish itself, so there is no
+/// completion route.
+Widget _vintageWordsScreen(
+  ProgressDao dao,
+  PuzzleAsset asset,
+  _VintageShell vintage,
+  WordsStart start, {
+  SoundService? soundService,
+  Widget Function(VoidCallback onClose)? soundOverlayBuilder,
+  WakelockService? wakelockService,
+}) {
+  WordsPlayScreen screen(ValueNotifier<bool>? overlayOpen) => WordsPlayScreen(
+    asset: asset,
+    image: ResizeImage(AssetImage('content/${asset.playPath}'), width: 1080),
+    themeName: _themeDisplayName(asset.theme),
+    rng: _seededRng(),
+    saved: start.saved,
+    told: start.told,
+    progressDao: dao,
+    soundService: soundService,
+    onSoundAction: overlayOpen == null ? null : () => overlayOpen.value = true,
+    soundOverlayOpen: overlayOpen,
+    onSolved: (elapsed) => _onVintageWordsSolved(dao, asset, elapsed),
+    onPlayingChanged: wakelockService == null
+        ? null
+        : (playing) => wakelockService.setKeepScreenOn(
+            playing && vintage.keepScreenOn(),
+          ),
+    onNextPainting: () => vintage.onNextPainting(asset),
+    themeMode: vintage.themeMode(),
+    onThemeModeChanged: vintage.onThemeModeChanged,
+    keepScreenOn: vintage.keepScreenOn(),
+    onKeepScreenOnChanged: vintage.onKeepScreenOnChanged,
+  );
+  Widget result = soundOverlayBuilder == null
+      ? screen(null)
+      : _InGameSoundScope(
+          childBuilder: screen,
+          overlayBuilder: soundOverlayBuilder,
+        );
+  if (wakelockService == null) return result;
+  return _KeepScreenOnScope(
+    service: wakelockService,
+    enabled: vintage.keepScreenOn(),
+    child: result,
+  );
+}
+
+/// Records the solve as [_onWordCompleted] does (mode
+/// `word`, a failure only debug-logged), and goes nowhere:
+/// the screen is already showing the story. The game's own
+/// row is ended by the screen.
+Future<void> _onVintageWordsSolved(
+  ProgressDao dao,
+  PuzzleAsset asset,
+  Duration elapsed,
+) async {
+  try {
+    await dao.markSolved(
+      asset.id,
+      ProgressModes.word,
+      solvedAt: DateTime.now(),
+      timeSeconds: elapsed.inSeconds,
+    );
+  } catch (e) {
+    debugPrint('markSolved failed for ${asset.id}: $e');
   }
 }
