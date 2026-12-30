@@ -36,3 +36,10 @@ Số hiệu, họa sĩ hoặc nhà xuất bản, và năm của cả 5 tranh đ�
 3. **Năm của tranh bồ nông:** trang ghi "c. 1680" (khoảng 1680). Record ghi 1680, truyện ghi "around 1680".
 4. **Nơi vẽ tranh Sierra Nevada:** trang có hai nhãn không khớp nhau. Nhãn 2015 ghi Rome, nhãn 2006 ghi London. Truyện đã duyệt theo Rome.
 5. **Tác giả bản in cầu Brooklyn:** trang chỉ ghi nhà xuất bản A. Major, không ghi họa sĩ. Khớp với `creator.name` = "anonymous" trong record.
+
+## Xác nhận của chủ dự án (30/12/2026, qua chat điều phối — chưa phải §0)
+
+Hai điểm của verdict soát PR #213 `8216351738` liên quan tới bộ ảnh này đã có xác nhận của Paul:
+
+1. **Nguồn của 8 ảnh PNG (điểm 3 của verdict) — ĐÃ ĐÓNG theo xác nhận của người chụp:** tám ảnh PNG (`a1p2` ×2, `landmarks_1_24` ×3, `landscapes_1_08` ×3) là ảnh Paul chụp thẳng từ trang bảo tàng, KHÔNG qua chỉnh sửa. Khối siêu dữ liệu C2PA trong các file PNG (có dòng "may have created or modified the file contents" và một trường công cụ tạo) là do công cụ chụp/trình duyệt tự gắn khi chụp, không phải dấu vết sửa ảnh. Câu "không chỉnh sửa" ở đầu file này nay có lời xác nhận của chính chủ dự án/người chụp; bốn ảnh JPG không có khối C2PA này.
+2. **Nơi vẽ Sierra Nevada (điểm 4 của verdict) — ĐÃ ĐÓNG theo xác nhận của Paul:** giữ nguyên truyện đã duyệt với chữ "in Rome". Hai nhãn của Smithsonian khác nhau: nhãn 2015 ghi Rome, nhãn 2006 ghi London (ảnh `landscapes_1_08-1` ở bộ này hiện nhãn "made in London"); truyện đi theo nhãn 2015 (Rome). Ghi chú về sự khác nhau của hai nhãn nằm ở phần truy vết của truyện `landscapes_1_08` trong `TRUYEN-5-TRANH-THAY.md` và ở (R5) mục 7 của kế hoạch; chữ truyện không sửa.

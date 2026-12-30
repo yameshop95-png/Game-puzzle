@@ -4,11 +4,11 @@
 
 **Vấn đề:** nhánh SAVE-1 của cổng `tool/check_e_step.sh` cấm mọi path thuộc `content/` trong diff của nhánh, chỉ trừ hai ngoại lệ đã có (`.maestro/store_fake_purchase.yaml` của MENU-1 và `content/manifest.json` của CROP-1 §6). Đợt thay tranh chạm **15 file trong `content/packs`** (14 file webp `play.webp`/`thumb.webp` của 7 vị trí + `content/packs/SHA256SUMS`), nên cổng sẽ báo FAIL ở nhánh SAVE-1 nếu không có erratum này. Phương án tách phần packs thành PR riêng đã bị bác ở mục 4.3 của kế hoạch: PR đó vẫn chạm `content/packs` và vẫn FAIL ở cùng nhánh cổng.
 
-**Cơ sở đối chiếu:** mã cổng thật trên main `82c553019cea6092aa948570875c3f83c22c8a20` — khối Cũ dưới đây chép nguyên văn đoạn lọc của nhánh SAVE-1 (dòng `sv_bad`, dòng 2487 trên main đó, cùng khối chú thích hai ngoại lệ ngay trên nó).
+**Cơ sở đối chiếu:** mã cổng thật trên main `82c553019cea6092aa948570875c3f83c22c8a20` — khối Cũ dưới đây chép đoạn lọc của nhánh SAVE-1 (chép nguyên văn, chỉ lược một từ trong dòng chú thích đầu của khối — chỗ lược đánh dấu bằng "…" ngay trong khối, theo mẫu erratum) (dòng `sv_bad`, dòng 2487 trên main đó, cùng khối chú thích hai ngoại lệ ngay trên nó).
 
 ## Khối Cũ→Mới
 
-**Cũ** (trên main `82c5530`, nhánh SAVE-1 của `tool/check_e_step.sh`):
+**Cũ** (trên main `82c5530`, nhánh SAVE-1 của `tool/check_e_step.sh`; khối chép nguyên văn, chỉ lược một từ ở dòng chú thích đầu, đánh dấu "…"):
 
 ```sh
     # Erratum (MENU-1 §4.3 item 9, … ruling P1):
