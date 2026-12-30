@@ -201,10 +201,10 @@ nhất, đa số chữ to hơn. Ở cỡ chữ máy thường, trên mọi cỡ 
 
 ## 7. Chồng với PR đang mở
 
-Xây trên `main` ở `82c5530`, đã có PR #216. Gộp thử ngày 30/12/2026, sau khi có hộp "Continue / New game", với đúng các head ghi kèm; PR nào còn
+Xây trên `main` ở `82c5530`, đã có PR #216. Gộp thử ngày 30/12/2026, khi đã có khay một cỡ và cách chạm mới, với đúng các head ghi kèm; PR nào còn
 đổi thì gộp thử lại:
 
-- **#212 (`9780eb2`):** đụng ở `harness/tests.lock` và một chỗ ở `vintage_play_screen.dart`: dòng "Back to Home" của menu, nay nằm ở
+- **#212 (`cd933f0`):** đụng ở `harness/tests.lock` và một chỗ ở `vintage_play_screen.dart`: dòng "Back to Home" của menu, nay nằm ở
   `vintage_menu.dart`. Sửa bằng `menuBackToHome() => _backToHome();`. #212 có hai lối ra (về Home, về Gallery) thì màn Words cũng nên dùng.
   `words_shell_test.dart` phải đổi đường vào tranh: mở "Collection Archive" rồi chạm `wall-tile-<id>`, thay cho `puzzle-card-<id>`. Làm vậy
   thì `dart analyze` sạch, test của màn Words, của `test/data/` và `vintage_shell_test.dart` đạt; chưa chạy cả bộ test trên bản gộp thử đó.
@@ -217,7 +217,7 @@ Xây trên `main` ở `82c5530`, đã có PR #216. Gộp thử ngày 30/12/2026,
   hay cột của mình. Cài bản kia xong thì xoá dữ liệu của app trong Cài đặt của máy rồi mới mở (mất hết tiến độ trên máy đó). Chỉ gỡ rồi cài lại
   có thể chưa đủ: app để sao lưu của Android ở mức mặc định, tệp cũ có thể được trả về.
 - **#192 (`92dfa31`):** ngoài `harness/tests.lock`, nay đụng thêm `app_database_test.dart` và `in_progress_dao_test.dart`, cùng lý do.
-- **#211 (`8aa0144`), #213 (`d460e82`), #217 (`e2f1ec0`):** không đụng. #213 mới chỉ là tài liệu; khi năm bức thay ở đó vào
+- **#211 (`5874cc4`), #213 (`5d7f909`), #217 (`e2f1ec0`):** không đụng. #213 mới chỉ là tài liệu; khi năm bức thay ở đó vào
   `content/manifest.json` thì câu, truyện và hình dạng tranh đổi, nên phải chạy lại test của màn này và đếm lại các con số theo bức trong tệp này.
 
 ## 8. Để PR sau
