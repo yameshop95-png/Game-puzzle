@@ -301,11 +301,11 @@ class WordsFlightPainter extends CustomPainter {
       );
       final high = math.sin(math.pi * t);
       const shadow = VintageWordsPalette.stripShadow;
-      canvas.drawRRect(
+      WordsArt.paintSoftShadow(
+        canvas,
         shape.shift(Offset(0, 1 + 3 * high)),
-        Paint()
-          ..color = shadow.withValues(alpha: shadow.a * strip)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.5 + 3 * high),
+        shadow.withValues(alpha: shadow.a * strip),
+        1.5 + 3 * high,
       );
       canvas.drawRRect(
         shape,

@@ -191,13 +191,49 @@ class WordsArt {
     );
   }
 
+  /// A shadow of [shape] in [color] with a soft edge, as a
+  /// blur of [spread] would make it, in plain shapes one
+  /// inside the other: from [_shadowOut] spreads outside
+  /// the shape to [_shadowIn] inside it, none further from
+  /// the next than 1. A blur is worked out again for every
+  /// word in every frame in which the tray or a word moves;
+  /// these are only filled.
+  static void paintSoftShadow(
+    Canvas canvas,
+    RRect shape,
+    Color color,
+    double spread,
+  ) {
+    const band = _shadowOut + _shadowIn;
+    final steps = math.max(6, (band * spread).ceil());
+    var there = 0.0;
+    for (var i = 0; i < steps; i++) {
+      final reach = _shadowOut - band * i / steps;
+      final step = shape.inflate(reach * spread);
+      if (step.width <= 0 || step.height <= 0) return;
+      // How much of the shadow a blur leaves this far out
+      // (close to the edge of a Gauss blur), and what of it
+      // is missing on top of the steps under this one.
+      final share = 1 / (1 + math.exp(1.7 * (reach - band / steps / 2)));
+      final want = color.a * share;
+      canvas.drawRRect(
+        step,
+        Paint()..color = color.withValues(alpha: (want - there) / (1 - there)),
+      );
+      there = want;
+    }
+  }
+
+  static const double _shadowOut = 2.1;
+  static const double _shadowIn = 1.8;
+
   void paintStrip(Canvas canvas, Rect rect, double radius) {
     final shape = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    canvas.drawRRect(
+    paintSoftShadow(
+      canvas,
       shape.shift(const Offset(0, 1)),
-      Paint()
-        ..color = VintageWordsPalette.stripShadow
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
+      VintageWordsPalette.stripShadow,
+      1.5,
     );
     canvas.drawRRect(shape, Paint()..color = words.strip);
     canvas.drawRRect(
