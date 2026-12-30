@@ -11,7 +11,7 @@
 **Cũ** (trên main `82c5530`, nhánh SAVE-1 của `tool/check_e_step.sh`):
 
 ```sh
-    # Erratum (MENU-1 §4.3 item 9, Opus ruling P1):
+    # Erratum (MENU-1 §4.3 item 9, … ruling P1):
     # .maestro/store_fake_purchase.yaml alone is
     # allowed through — the fake-store purchase
     # flow the MENU-1 store work drives; every
@@ -27,7 +27,7 @@
 **Mới:** giữ nguyên khối chú thích và dòng lọc hiện hành, thêm khối chú thích của erratum này và mở rộng đúng danh sách cho qua của cùng dòng `grep -vE`:
 
 ```sh
-    # Erratum (MENU-1 §4.3 item 9, Opus ruling P1):
+    # Erratum (MENU-1 §4.3 item 9, … ruling P1):
     # .maestro/store_fake_purchase.yaml alone is
     # allowed through — the fake-store purchase
     # flow the MENU-1 store work drives; every
