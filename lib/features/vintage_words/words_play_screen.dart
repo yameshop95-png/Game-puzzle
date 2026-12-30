@@ -7,7 +7,7 @@
 /// completion screen are not touched, so every locked test
 /// keeps describing the game as it ships. This screen is
 /// here so the design can be played in the game, and so
-/// Paul can decide which of its differences from the
+/// the owner can decide which of its differences from the
 /// contracts to take (`docs/proposals/WORDS-JIGSAW-APP.md`).
 ///
 /// The painting is cut into as many pieces as the sentence

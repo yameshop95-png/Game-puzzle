@@ -268,7 +268,7 @@ mixin VintageHandHost<W extends StatefulWidget>
     // It may scroll on from there, but it selects
     // nothing and lifts nothing. That holds on the
     // arrows too, and on a piece under an arrow band:
-    // the touch presses no arrow (Paul's choice 4a,
+    // the touch presses no arrow (the owner's choice 4a,
     // passed on in the chat of 23 Dec 2026; issue #2,
     // comment 7977156314). The tray is gliding after a
     // fling and also in the 260 ms it runs after an
