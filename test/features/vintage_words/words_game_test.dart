@@ -95,26 +95,6 @@ void main() {
     expect(game.wordOn(game.pieceAt(0)!), 'The');
   });
 
-  test('UNIT-WJA-05 the next word goes to the place picked, or to the first '
-      'empty one', () {
-    final game = _deal();
-    expect(game.nextPlace, 0);
-    game.pick(4);
-    expect(game.nextPlace, 4);
-    game.put(_piece(game, 'river'), 4);
-    expect(game.nextPlace, 0);
-    game.pick(4);
-    expect(game.picked, isNull, reason: 'a taken place is not picked');
-    var place = 0;
-    for (final piece in game.tray) {
-      while (game.pieceAt(place) != null) {
-        place++;
-      }
-      game.put(piece, place);
-    }
-    expect(game.nextPlace, isNull);
-  });
-
   test('UNIT-WJA-06 Hint: the first place that is not right yet, and a word '
       'that belongs there, in the tray or on the board', () {
     final game = _deal();

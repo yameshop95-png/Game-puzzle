@@ -24,6 +24,14 @@
 ///   (`vintage_hand.dart`, `vintage_motion.dart`).
 /// * The menu box, the round keys, the count badge, the
 ///   wooden tray, the paper mat, the clock no one sees.
+///
+/// And what works as on the Jigsaw's screen:
+///
+/// * The taps: a word is chosen, let go of or switched to,
+///   and an empty place takes the chosen one (chat, 30 Dec
+///   2026).
+/// * The pieces in the tray are one size, and as large as a
+///   place from the moment they are lifted.
 /// * The finish: the board moves up, opens out into the
 ///   whole painting, and the story comes in; the time only
 ///   at its end.
@@ -34,12 +42,11 @@
 ///
 /// * A word is told right at once, and then stays. A wrong
 ///   word says nothing: its piece keeps its plain back.
-/// * One tap sends a word to the place with the brass mark
-///   (the first empty one, or the one tapped before); a tap
-///   on a word that is not right takes it back.
-/// * Pieces are as wide as their words in the upright tray
-///   (`words_layout.dart`), with round corners that close
-///   as they land (`words_look.dart`).
+/// * With every place taken, the chosen word and the one
+///   tapped next change places: there is no empty place to
+///   go by, and a game must not need a drag to be finished.
+/// * Pieces have round corners that close as they land
+///   (`words_look.dart`).
 /// * Preview shows the whole painting, not a veil of it.
 /// * At the finish the words leave the painting and open
 ///   its story (`words_finish.dart`).
@@ -51,7 +58,6 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart';
@@ -209,6 +215,9 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   int _hintsLeft = WordsPlayScreen.hintsPerGame;
   ({int piece, int place})? _hint;
   Timer? _hintTimer;
+
+  /// The word chosen by a tap.
+  int? _selected;
 
   bool _showPreview = false;
   bool _completed = false;
@@ -395,7 +404,6 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
-    _tappedTimer?.cancel();
     disposeHand();
     _soakTicker.dispose();
     _soak.dispose();
@@ -531,8 +539,13 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     _ways = {..._ways, piece: (place: place, from: from)};
   }
 
+  /// A word lifted by a finger is no longer the chosen one,
+  /// nor is any other.
   @override
-  void handLifted(int pieceId) => _way(pieceId, place: _game.placeOf(pieceId));
+  void handLifted(int pieceId) {
+    _selected = null;
+    _way(pieceId, place: _game.placeOf(pieceId));
+  }
 
   @override
   void handDrop(int pieceId, CellPos target, PieceLook from) =>
@@ -542,31 +555,17 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   void handBackToTray(int pieceId, PieceLook from) =>
       _takeBack(pieceId, from: from);
 
+  /// A tap acts on the thing tapped, as on the Jigsaw's
+  /// screen.
   @override
   void handTap(Offset pos) {
-    final layout = _layout!;
-    if (layout.boardRect.contains(pos)) {
-      final place = layout.placeAt(pos);
-      if (place != null) _tapPlace(place);
-      return;
-    }
     final hit = handHit(pos);
-    if (hit == null) return;
-    // The second tap of a double tap is not meant for the
-    // word that has slid under the finger since.
-    final last = _tapped;
-    if (last != null && (last - pos).distance < _doubleTapSlop) return;
-    _tapped = pos;
-    _tappedTimer?.cancel();
-    _tappedTimer = Timer(kDoubleTapTimeout, () => _tapped = null);
-    _tapWord(hit.pieceId);
+    if (hit != null) {
+      _tapWord(hit.pieceId);
+    } else if (_layout!.placeAt(pos) case final place?) {
+      _tapPlace(place);
+    }
   }
-
-  /// Where a word of the tray was last tapped, for as long
-  /// as a second tap there makes a double tap of it.
-  Offset? _tapped;
-  Timer? _tappedTimer;
-  static const double _doubleTapSlop = 30;
 
   @override
   void handLanded() => _startSoaks();
@@ -574,37 +573,39 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   // ---------------------------------------------------
   // Playing.
 
-  /// A tap on a word in the tray sends it to the next
-  /// place; the word Hint is showing goes where Hint says,
-  /// also when a wrong word lies there.
+  /// A tap on a word that is not in its place, in the tray
+  /// or on the board: it is chosen, let go of if it was, or
+  /// switched to.
   void _tapWord(int piece) {
     if (_layout == null || handBarred) return;
-    final hint = _hint;
-    final place = hint != null && hint.piece == piece
-        ? hint.place
-        : _game.nextPlace;
-    if (place != null) _put(piece, place);
-  }
-
-  /// A tap on the board: an empty place is the next word's;
-  /// a word that is not in its place comes back to the
-  /// tray, or goes where Hint says while Hint shows it; a
-  /// word in its place stays.
-  void _tapPlace(int place) {
-    if (_layout == null || handBarred || _game.isRight(place)) return;
-    final piece = _game.pieceAt(place);
-    if (piece != null) {
-      if (_hint?.piece == piece) {
-        _tapWord(piece);
-      } else {
-        _takeBack(piece);
-      }
+    final selected = _selected;
+    if (selected != null && _changesPlaces(piece)) {
+      _putSelected(selected, _game.placeOf(piece)!);
       return;
     }
-    setState(() {
-      _game.pick(place);
-      _version++;
-    });
+    setState(() => _selected = selected == piece ? null : piece);
+  }
+
+  /// Whether a tap on [piece] sends the chosen word to its
+  /// place: only once every place is taken. On the way there
+  /// an empty place takes a word, as on the Jigsaw's screen;
+  /// here none is left, and without this only a drag could
+  /// finish the game.
+  bool _changesPlaces(int piece) {
+    final selected = _selected;
+    return selected != null && selected != piece && _game.isFullButWrong;
+  }
+
+  /// A tap on a place: an empty one takes the chosen word.
+  void _tapPlace(int place) {
+    final selected = _selected;
+    if (_layout == null || handBarred || selected == null) return;
+    if (_game.pieceAt(place) == null) _putSelected(selected, place);
+  }
+
+  void _putSelected(int piece, int place) {
+    setState(() => _selected = null);
+    _put(piece, place);
   }
 
   /// Puts [piece] down in [place]: the one way there, for
@@ -796,9 +797,6 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     setState(() {
       _hintsLeft--;
       _hint = hint;
-      // The next word goes there too, if it is empty.
-      _game.pick(hint.place);
-      _version++;
     });
     _keep();
     _announce('${_game.wordOn(hint.piece)} goes in place ${hint.place + 1}');
@@ -820,6 +818,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     _finalElapsed = _clock.elapsed;
     _hintTimer?.cancel();
     _hint = null;
+    _selected = null;
     _showPreview = false;
     _finished = _game.inPlaces;
     _wordKeys = [for (final _ in _finished) GlobalKey()];
@@ -963,6 +962,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
       _finaleCountDone = false;
       _hintsLeft = WordsPlayScreen.hintsPerGame;
       _hint = null;
+      _selected = null;
       _ways = const <int, WordsWay>{};
       _flight = null;
       _finished = const <String>[];
@@ -1246,6 +1246,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final tray = _game.tray;
     final done = layout.done;
     final flight = _flight;
+    final selectInner = PaperFoxTokens.of(context).selectInnerThemed;
 
     return Stack(
       children: [
@@ -1268,9 +1269,10 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                   version: _version,
                   aloft: aloft,
                   soaking: _soak.places,
-                  next: playing ? _game.nextPlace : null,
                   hintPlace: _hint?.place,
                   hintPiece: _hint?.piece,
+                  selected: _selected,
+                  selectInner: selectInner,
                   labels: playing,
                   whole: whole,
                 ),
@@ -1297,6 +1299,8 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                       version: _version,
                       aloft: aloft,
                       hintPiece: _hint?.piece,
+                      selected: _selected,
+                      selectInner: selectInner,
                       slide: closeRun,
                       slideOffsets: slideOffsets,
                       piecesShown: !_awaitingPicture,
@@ -1759,7 +1763,8 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
 
     final board = layout.boardRect;
     final well = layout.wellRect;
-    final next = _game.nextPlace;
+    final selected = _selected;
+    String chosen(int piece) => selected == piece ? ', selected' : '';
     final tray = _game.tray;
     final slots = layout.slots(_game.tray.length, trayScroll);
     final before = <Widget>[];
@@ -1776,7 +1781,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
         node(
           shown ? seen : _edgeOf(well, slot),
           well.topLeft,
-          '${_game.wordOn(piece)}, in word bank',
+          '${_game.wordOn(piece)}, in word bank${chosen(piece)}',
           key: ValueKey(piece),
           order: index.toDouble(),
           onTap: () => _tapWord(piece),
@@ -1796,20 +1801,23 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                     layout.placeRect(place),
                     board.topLeft,
                     '${_game.wordOn(piece)}, in your sentence, '
-                    'position ${place + 1} of $_count',
+                    'position ${place + 1} of $_count${chosen(piece)}',
                     value: _game.isRight(place)
                         ? 'in its place'
                         : 'not in its place',
-                    hint: _game.isRight(place) ? null : 'take it back',
-                    onTap: _game.isRight(place) ? null : () => _tapPlace(place),
+                    hint: _changesPlaces(piece)
+                        ? 'change places with ${_game.wordOn(selected!)}'
+                        : null,
+                    onTap: _game.isRight(place) ? null : () => _tapWord(piece),
                   )
                 else
                   node(
                     layout.placeRect(place),
                     board.topLeft,
                     'Position ${place + 1} of $_count, empty',
-                    value: place == next ? 'the next word goes here' : null,
-                    hint: place == next ? null : 'put the next word here',
+                    hint: selected == null
+                        ? null
+                        : 'put ${_game.wordOn(selected)} here',
                     onTap: () => _tapPlace(place),
                   ),
             ]),

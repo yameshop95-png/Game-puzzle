@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/widgets.dart';
 
 import '../../theme/paper_fox_tokens.dart';
-import '../../theme/vintage_palette.dart';
 import '../vintage_play/vintage_board_painter.dart';
 import '../vintage_play/vintage_motion.dart';
 import 'words_art.dart';
@@ -28,6 +27,15 @@ void _light(Canvas canvas, Path path) => strokeVintageTwoLayer(
   inner: PaperFoxTokens.hintInner,
 );
 
+/// The outline of the word chosen by a tap: the Jigsaw's,
+/// white under the theme's blue [inner].
+void _choose(Canvas canvas, Path path, Color inner) => strokeVintageTwoLayer(
+  canvas,
+  path,
+  outer: PaperFoxTokens.selectOuter,
+  inner: inner,
+);
+
 /// Paints the paper mat, the board with a writing line in
 /// every empty place, and the pieces lying on it.
 class WordsBoardPainter extends CustomPainter {
@@ -39,9 +47,10 @@ class WordsBoardPainter extends CustomPainter {
     required this.version,
     required this.aloft,
     required this.soaking,
-    required this.next,
     required this.hintPlace,
     required this.hintPiece,
+    required this.selected,
+    required this.selectInner,
     required this.labels,
     this.whole = 0,
   });
@@ -63,12 +72,13 @@ class WordsBoardPainter extends CustomPainter {
   /// The right places that are not wholly painting yet.
   final Set<int> soaking;
 
-  /// The place a tapped word goes to: a brass mark on its
-  /// writing line.
-  final int? next;
-
   final int? hintPlace;
   final int? hintPiece;
+
+  /// The word chosen by a tap, and the blue it is outlined
+  /// in.
+  final int? selected;
+  final Color selectInner;
 
   /// Whether the words are drawn here. At the finish they
   /// are not: they leave the board, and another sheet
@@ -142,7 +152,7 @@ class WordsBoardPainter extends CustomPainter {
       }
       final piece = game.pieceAt(place);
       if (piece == null || aloft.contains(piece)) {
-        if (whole <= 0) _paintBlank(canvas, rectOf(place), place, piece);
+        if (whole <= 0) _paintBlank(canvas, rectOf(place));
       } else if (game.isRight(place) && !soaking.contains(place)) {
         up.add(place);
       } else {
@@ -178,36 +188,24 @@ class WordsBoardPainter extends CustomPainter {
         _light(canvas, outline(place));
       }
     }
+    if (selected case final piece? when !aloft.contains(piece)) {
+      if (game.placeOf(piece) case final place?) {
+        _choose(canvas, outline(place), selectInner);
+      }
+    }
     sheet.end(canvas);
   }
 
-  /// A line to write on in an empty place; the next word's
-  /// has a brass mark.
-  void _paintBlank(Canvas canvas, Rect rect, int place, int? piece) {
-    final marked = piece == null && place == next;
+  /// A line to write on in an empty place.
+  void _paintBlank(Canvas canvas, Rect rect) {
     final width = math.min(rect.width * 0.5, 64.0);
     final y = rect.center.dy + layout.boardFont * 0.42;
     canvas.drawLine(
       Offset(rect.center.dx - width / 2, y),
       Offset(rect.center.dx + width / 2, y),
       Paint()
-        ..strokeWidth = marked ? 2 : 1.2
-        ..color = marked ? VintagePalette.brass : art.words.blankLine,
-    );
-    if (!marked) return;
-    final mark = Path()
-      ..moveTo(rect.center.dx, y - 5)
-      ..lineTo(rect.center.dx + 5, y)
-      ..lineTo(rect.center.dx, y + 5)
-      ..lineTo(rect.center.dx - 5, y)
-      ..close();
-    canvas.drawPath(mark, Paint()..color = VintagePalette.brass);
-    canvas.drawPath(
-      mark,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = art.palette.boardBed,
+        ..strokeWidth = 1.2
+        ..color = art.words.blankLine,
     );
   }
 
@@ -220,9 +218,10 @@ class WordsBoardPainter extends CustomPainter {
       old.version != version ||
       !setEquals(old.aloft, aloft) ||
       !setEquals(old.soaking, soaking) ||
-      old.next != next ||
       old.hintPlace != hintPlace ||
       old.hintPiece != hintPiece ||
+      old.selected != selected ||
+      old.selectInner != selectInner ||
       old.labels != labels ||
       old.whole != whole;
 }
@@ -238,6 +237,8 @@ class WordsTrayPainter extends CustomPainter {
     required this.version,
     required this.aloft,
     required this.hintPiece,
+    required this.selected,
+    required this.selectInner,
     required this.slide,
     required this.slideOffsets,
     required this.piecesShown,
@@ -254,6 +255,10 @@ class WordsTrayPainter extends CustomPainter {
   final int version;
   final Set<int> aloft;
   final int? hintPiece;
+
+  /// See [WordsBoardPainter.selected].
+  final int? selected;
+  final Color selectInner;
 
   /// The tray closing up, or opening, as the Jigsaw's: see
   /// [VintageTrayPainter.slide].
@@ -299,6 +304,7 @@ class WordsTrayPainter extends CustomPainter {
         if (!slot.inflate(layout.trayKnob * 0.3 + 6).overlaps(well)) continue;
         final look = WordsLook.inTray(layout, slot, ems[index]);
         art.paintCard(canvas, look, word: words[index]);
+        if (piece == selected) _choose(canvas, look.path, selectInner);
         if (piece == hintPiece) _light(canvas, look.path);
       }
     }
@@ -334,6 +340,8 @@ class WordsTrayPainter extends CustomPainter {
       old.scroll != scroll ||
       !setEquals(old.aloft, aloft) ||
       old.hintPiece != hintPiece ||
+      old.selected != selected ||
+      old.selectInner != selectInner ||
       old.slide != slide ||
       old.slideOffsets != slideOffsets ||
       old.piecesShown != piecesShown;

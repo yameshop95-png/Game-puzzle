@@ -122,7 +122,6 @@ class WordsGame {
   final List<int?> _placeOf;
   final List<int?> _pieceAt;
   final List<bool> _right;
-  int? _picked;
 
   static List<List<String>> _keysOf(AnswerValidator validator) => [
     for (final answer in validator.answers) Sentence.normalizeWords(answer),
@@ -167,25 +166,6 @@ class WordsGame {
       if (_placeOf[piece] == null) piece,
   ];
 
-  /// The place the player picked for the next word, while
-  /// it is empty.
-  int? get picked {
-    final place = _picked;
-    return place != null && _pieceAt[place] == null ? place : null;
-  }
-
-  /// Picks [place], if it is empty, for the next word.
-  void pick(int place) {
-    if (_pieceAt[place] == null) _picked = place;
-  }
-
-  /// Where a tapped word goes: the place picked, or the
-  /// first empty one. Null when every place is taken.
-  int? get nextPlace {
-    final place = picked ?? _pieceAt.indexOf(null);
-    return place < 0 ? null : place;
-  }
-
   /// The answers that still agree with every word in its
   /// place. The sentence itself in all of today's data;
   /// more only for a painting with alternates.
@@ -226,7 +206,6 @@ class WordsGame {
     _placeOf[piece] = place;
     if (from != null) _pieceAt[from] = pushed;
     if (pushed != null) _placeOf[pushed] = from;
-    if (_picked == place) _picked = null;
     return WordsPut(
       changed: true,
       pushed: pushed,

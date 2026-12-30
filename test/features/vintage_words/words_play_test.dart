@@ -17,6 +17,7 @@ import 'package:game_puzzle/features/vintage_words/words_layout.dart';
 import 'package:game_puzzle/features/vintage_words/words_look.dart';
 import 'package:game_puzzle/features/vintage_words/words_play_screen.dart';
 import 'package:game_puzzle/features/vintage_words/words_save.dart';
+import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 import 'package:game_puzzle/theme/vintage_palette.dart';
 import 'package:game_puzzle/theme/vintage_words_palette.dart';
 
@@ -52,10 +53,9 @@ void main() {
 
   for (final device in _both) {
     group(device.name, () {
-      testWidgets('WID-WJA-03 one tap sends a word to the next place: right, '
-          'it stays, sounds and is told; the painting comes up through it', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-03 a word is chosen by a tap and put down by one on '
+          'an empty place: right, it stays, sounds and is told; the painting '
+          'comes up through it', (tester) async {
         final sound = SoundRecorder();
         final said = recordAnnouncements(tester);
         await pumpWords(tester, device: device, sound: sound);
@@ -77,9 +77,10 @@ void main() {
         expect(rising.single.$2, inExclusiveRange(0, 1));
         await rest(tester, 460);
         expect(boardOf(tester).soaking, isEmpty);
-        // A right word is not taken back by a tap, nor lifted.
+        // A right word is not chosen by a tap, nor lifted.
         await tester.tapAt(placeOf(tester, 0).center);
         await tester.pump();
+        expect(boardOf(tester).selected, isNull);
         expect(gameOf(tester).isRight(0), isTrue);
         await dragTo(
           tester,
@@ -93,43 +94,104 @@ void main() {
       });
 
       testWidgets('WID-WJA-04 a wrong word makes no sound and keeps its plain '
-          'back; a tap takes it back to its spot in the tray', (tester) async {
+          'back; a tap chooses it where it lies, and another empty place '
+          'takes it', (tester) async {
         final sound = SoundRecorder();
         final said = recordAnnouncements(tester);
         await pumpWords(tester, device: device, sound: sound);
-        final before = trayWords(tester);
-        final slot = await bringIn(tester, () => slotFor(tester, 1));
-        await tester.tapAt(slot.center);
-        await tester.pump();
+        await tapInto(tester, 1, 0, land: false);
         expect(_wordIn(tester, 0), 'river');
         expect(gameOf(tester).isRight(0), isFalse);
         expect(sound.places, 0);
         expect(said, ['river, put in place 1']);
         await rest(tester);
+        final river = gameOf(tester).pieceAt(0);
         await tester.tapAt(placeOf(tester, 0).center);
         await tester.pump();
-        expect(_wordIn(tester, 0), '-');
-        expect(trayWords(tester), before);
-        expect(said.last, 'river, back in the tray');
+        expect(_wordIn(tester, 0), 'river');
+        expect(boardOf(tester).selected, river);
+        await tester.tapAt(placeOf(tester, 1).center);
         await rest(tester);
+        expect(_wordIn(tester, 0), '-');
+        expect(gameOf(tester).isRight(1), isTrue);
+        expect(sound.places, 1);
+        expect(boardOf(tester).selected, isNull);
         await leaveScreen(tester);
       });
 
-      testWidgets('WID-WJA-05 a tap on an empty place makes it the next one', (
-        tester,
-      ) async {
-        await pumpWords(tester, device: device);
-        expect(boardOf(tester).next, 0);
-        await tester.tapAt(placeOf(tester, 4).center);
-        await tester.pump();
-        expect(boardOf(tester).next, 4);
-        final slot = await bringIn(tester, () => slotFor(tester, 1));
-        await tester.tapAt(slot.center);
-        await rest(tester);
-        expect(_wordIn(tester, 4), 'river');
-        expect(boardOf(tester).next, 0);
-        await leaveScreen(tester);
-      });
+      testWidgets(
+        'WID-WJA-05 the taps are the Jigsaw\'s: a word is chosen, let '
+        'go of by a second tap, or switched to, also from the tray to the '
+        'board; nothing else changes the choice, and a place takes nothing '
+        'when none is chosen',
+        (tester) async {
+          await pumpWords(tester, device: device);
+          int? chosen() {
+            expect(boardOf(tester).selected, trayOf(tester).selected);
+            return boardOf(tester).selected;
+          }
+
+          Future<void> tap(Offset at) async {
+            await tester.tapAt(at);
+            await tester.pump();
+          }
+
+          // Nothing is chosen: a place takes nothing.
+          expect(chosen(), isNull);
+          await tap(placeOf(tester, 4).center);
+          expect(gameOf(tester).placedCount, 0);
+          expect(chosen(), isNull);
+          // Chosen, and let go of.
+          final first = trayOf(tester).pieces[0];
+          final second = trayOf(tester).pieces[1];
+          final before = trayWords(tester);
+          await tap(slotsOf(tester)[0].center);
+          expect(chosen(), first);
+          await tap(slotsOf(tester)[0].center);
+          expect(chosen(), isNull);
+          // Switched to. Nothing moves for it.
+          await tap(slotsOf(tester)[0].center);
+          await tap(slotsOf(tester)[1].center);
+          expect(chosen(), second);
+          expect(trayWords(tester), before);
+          expect(motionOf(tester).motion.gliding, isEmpty);
+          // The name, the wood and the empty tray beside the
+          // pieces are not places.
+          await tap(layoutOf(tester).nameRect.center);
+          await tap(layoutOf(tester).trayRect.topLeft + const Offset(3, 3));
+          expect(chosen(), second);
+          // Down in a wrong place, and the choice is over.
+          final game = gameOf(tester);
+          final word = game.wordOn(second).toLowerCase();
+          final other = game.sentence.tokens.indexWhere(
+            (token) => token.text.toLowerCase() != word,
+          );
+          await tap(placeOf(tester, other).center);
+          await rest(tester);
+          expect(gameOf(tester).pieceAt(other), second);
+          expect(chosen(), isNull);
+          // A tray word is chosen, then the one on the board:
+          // the choice goes over, and the two do not change
+          // places.
+          await tap(slotsOf(tester)[0].center);
+          expect(chosen(), first);
+          await tap(placeOf(tester, other).center);
+          expect(chosen(), second);
+          expect(gameOf(tester).placeOf(second), other);
+          expect(gameOf(tester).placeOf(first), isNull);
+          // A drag that has begun ends it.
+          final finger = await dragTo(
+            tester,
+            slotsOf(tester)[0].center,
+            layoutOf(tester).boardRect.center,
+            drop: false,
+          );
+          expect(chosen(), isNull);
+          await finger.up();
+          await rest(tester);
+          await leaveScreen(tester);
+        },
+      );
 
       testWidgets('WID-WJA-06 a word is dragged from the tray over a place, '
           'outlined there, and drops into it; dropped off the board it glides '
@@ -214,11 +276,7 @@ void main() {
           await pumpWords(tester, device: device, sound: sound);
           // `lip.` in place 6 and `last` in place 7.
           for (final (word, place) in [(6, 5), (5, 6)]) {
-            await tester.tapAt(placeOf(tester, place).center);
-            await tester.pump();
-            final slot = await bringIn(tester, () => slotFor(tester, word));
-            await tester.tapAt(slot.center);
-            await rest(tester);
+            await tapInto(tester, word, place);
           }
           expect(_wordIn(tester, 5), 'lip.');
           expect(sound.places, 0);
@@ -241,9 +299,7 @@ void main() {
           'in it', (tester) async {
         await pumpWords(tester, device: device);
         final before = trayWords(tester);
-        final slot = await bringIn(tester, () => slotFor(tester, 2));
-        await tester.tapAt(slot.center);
-        await rest(tester);
+        await tapInto(tester, 2, 0);
         expect(_wordIn(tester, 0), 'bends');
         await dragTo(
           tester,
@@ -286,9 +342,9 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('WID-WJA-10 Hint lights the next place and its word for 1.6 '
-          's, brings the word into view, and a tap on the word uses that '
-          'place', (tester) async {
+      testWidgets('WID-WJA-10 Hint lights the first place that is not right '
+          'and its word for 1.6 s, and brings the word into view; it is '
+          'chosen and put down like any other', (tester) async {
         final said = recordAnnouncements(tester);
         await pumpWords(tester, device: device);
         await tapRight(tester, 0);
@@ -311,6 +367,10 @@ void main() {
         await tester.pump();
         expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
         await tester.tapAt(slotsOf(tester)[index].center);
+        await tester.pump();
+        expect(gameOf(tester).placedCount, 1);
+        expect(trayOf(tester).selected, piece);
+        await tester.tapAt(placeOf(tester, 1).center);
         await rest(tester);
         expect(gameOf(tester).isRight(1), isTrue);
         await rest(tester, 1000);
@@ -350,14 +410,11 @@ void main() {
         expect(tried, greaterThan(0));
       });
 
-      testWidgets('WID-WJA-12 the lit word goes to the lit place, also when a '
-          'wrong word lies there: that one goes where the lit one '
-          'was', (tester) async {
+      testWidgets('WID-WJA-12 a wrong word in the lit place is chosen by a tap '
+          'there, as on the Jigsaw\'s, and makes room in an empty '
+          'one', (tester) async {
         await pumpWords(tester, device: device);
-        // `river` in place 1.
-        var slot = await bringIn(tester, () => slotFor(tester, 1));
-        await tester.tapAt(slot.center);
-        await rest(tester);
+        await tapInto(tester, 1, 0);
         await tester.tap(_key('vintage-hint-button'));
         await rest(tester, 400);
         expect(boardOf(tester).hintPlace, 0);
@@ -365,55 +422,37 @@ void main() {
         final lit = tray.pieces.indexOf(tray.hintPiece!);
         expect(tray.words[lit], 'The');
         await tester.tapAt(slotsOf(tester)[lit].center);
-        await rest(tester);
-        expect(_wordIn(tester, 0), 'The');
-        expect(gameOf(tester).isRight(0), isTrue);
-        expect(trayWords(tester), contains('river'));
-        await rest(tester, 1700);
-
-        // The lit word lies on the board, in a wrong place: a
-        // tap on it there takes it to the lit one.
-        await tester.tapAt(placeOf(tester, 4).center);
         await tester.pump();
-        slot = await bringIn(tester, () => slotFor(tester, 1));
-        await tester.tapAt(slot.center);
+        expect(boardOf(tester).selected, tray.hintPiece);
+        final river = gameOf(tester).pieceAt(0);
+        await tester.tapAt(placeOf(tester, 0).center);
+        await tester.pump();
+        expect(boardOf(tester).selected, river);
+        expect(_wordIn(tester, 0), 'river');
+        await tester.tapAt(placeOf(tester, 1).center);
         await rest(tester);
-        expect(_wordIn(tester, 4), 'river');
-        await tester.tap(_key('vintage-hint-button'));
-        await rest(tester, 400);
-        expect(boardOf(tester).hintPlace, 1);
-        await tester.tapAt(placeOf(tester, 4).center);
-        await rest(tester);
-        expect(_wordIn(tester, 4), '-');
         expect(gameOf(tester).isRight(1), isTrue);
+        await tapRight(tester, 0);
+        expect(gameOf(tester).isRight(0), isTrue);
+        await rest(tester, 1700);
         await leaveScreen(tester);
       });
 
-      testWidgets('WID-WJA-13 a double tap on a word puts that word down, and '
-          'not the one that slides into its spot; two taps on two words put '
-          'down two', (tester) async {
-        await pumpWords(tester, device: device);
-        final at = slotsOf(tester).first.center;
-        await tester.tapAt(at);
-        await tester.pump(const Duration(milliseconds: 90));
-        await tester.tapAt(at);
-        await rest(tester, 200);
-        expect(gameOf(tester).placedCount, 1);
-        await rest(tester);
-        await tester.tapAt(at);
-        await tester.pump(const Duration(milliseconds: 60));
-        final slots = slotsOf(tester);
-        final next = slots.firstWhere(
-          (slot) =>
-              (slot.center - at).distance > 40 &&
-              layoutOf(tester).wellRect.deflate(46).overlaps(slot),
-          orElse: () => slots.first,
-        );
-        await tester.tapAt(next.center);
-        await rest(tester);
-        expect(gameOf(tester).placedCount, 3);
-        await leaveScreen(tester);
-      });
+      testWidgets(
+        'WID-WJA-13 a double tap on a word chooses it and lets it go: '
+        'nothing is put down',
+        (tester) async {
+          await pumpWords(tester, device: device);
+          final at = slotsOf(tester).first.center;
+          await tester.tapAt(at);
+          await tester.pump(const Duration(milliseconds: 90));
+          await tester.tapAt(at);
+          await rest(tester);
+          expect(gameOf(tester).placedCount, 0);
+          expect(boardOf(tester).selected, isNull);
+          await leaveScreen(tester);
+        },
+      );
 
       testWidgets('WID-WJA-14 Preview shows the whole painting while it is '
           'held, and nothing moves under it', (tester) async {
@@ -448,11 +487,9 @@ void main() {
     final said = recordAnnouncements(tester);
     await pumpWords(tester);
     // `lip.` before `last`.
-    for (final word in [0, 1, 2, 3, 4, 6, 5]) {
+    for (final (place, word) in [0, 1, 2, 3, 4, 6, 5].indexed) {
       said.clear();
-      final slot = await bringIn(tester, () => slotFor(tester, word));
-      await tester.tapAt(slot.center);
-      await rest(tester);
+      await tapInto(tester, word, place);
       // The word that fills the row is not announced: the
       // line that comes up is read by itself (S2-04 §6).
       expect(said, hasLength(word == 5 ? 0 : 1), reason: '$said');
@@ -473,8 +510,13 @@ void main() {
       ).wellRect.contains(tester.getCenter(_key('words-almost'))),
       isTrue,
     );
-    await tester.tapAt(placeOf(tester, 5).center);
+    await dragTo(
+      tester,
+      placeOf(tester, 5).center,
+      layoutOf(tester).trayRect.center,
+    );
     await rest(tester);
+    expect(_wordIn(tester, 5), '-');
     expect(find.text(WordsPlayScreen.almostNote), findsNothing);
     await leaveScreen(tester);
     handle.dispose();
@@ -493,11 +535,7 @@ void main() {
     await tapRight(tester, 3);
     // `lip.` in the place of `last`, and `last` in the last.
     for (final (word, place) in [(6, 5), (5, 6)]) {
-      final slot = await bringIn(tester, () => slotFor(tester, word));
-      await tester.tapAt(placeOf(tester, place).center);
-      await tester.pump();
-      await tester.tapAt(slot.center);
-      await rest(tester);
+      await tapInto(tester, word, place);
     }
     said.clear();
     final before = sound.places;
@@ -510,10 +548,9 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('WID-WJA-50 on a full board the word Hint shows goes to its '
-      'place by a tap, and that is said: the line in the tray has not moved', (
-    tester,
-  ) async {
+  testWidgets('WID-WJA-50 on a full board the chosen word and the one tapped '
+      'next change places, so that a game can be finished without a drag; '
+      'that is said, and the line in the tray has not moved', (tester) async {
     final said = recordAnnouncements(tester);
     await pumpWords(tester);
     for (final place in [0, 1, 2, 3]) {
@@ -521,23 +558,42 @@ void main() {
     }
     // `last` and `lip.` one place too early, `the` two too late.
     for (final (word, place) in [(5, 4), (6, 5), (4, 6)]) {
-      final slot = await bringIn(tester, () => slotFor(tester, word));
-      await tester.tapAt(placeOf(tester, place).center);
-      await tester.pump();
-      await tester.tapAt(slot.center);
-      await rest(tester);
+      await tapInto(tester, word, place);
     }
     expect(gameOf(tester).isFullButWrong, isTrue);
     await tester.tap(_key('vintage-hint-button'));
     await rest(tester, 400);
     expect(boardOf(tester).hintPlace, 4);
     said.clear();
+    // The lit word, and then the lit place.
     await tester.tapAt(placeOf(tester, 6).center);
+    await tester.pump();
+    expect(boardOf(tester).selected, gameOf(tester).pieceAt(6));
+    // A word in its place takes no part.
+    await tester.tapAt(placeOf(tester, 2).center);
+    await tester.pump();
+    expect(boardOf(tester).selected, gameOf(tester).pieceAt(6));
+    await tester.tapAt(placeOf(tester, 4).center);
     await rest(tester);
+    expect(boardOf(tester).selected, isNull);
     expect(gameOf(tester).isRight(4), isTrue);
     expect(gameOf(tester).isFullButWrong, isTrue);
     expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
     expect(said, ['the is in its place']);
+    // Chosen and let go of, as anywhere.
+    await tester.tapAt(placeOf(tester, 5).center);
+    await tester.pump();
+    await tester.tapAt(placeOf(tester, 5).center);
+    await tester.pump();
+    expect(boardOf(tester).selected, isNull);
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    // The last two change places, and it is done.
+    await tester.tapAt(placeOf(tester, 5).center);
+    await tester.pump();
+    await tester.tapAt(placeOf(tester, 6).center);
+    await tester.pump();
+    expect(gameOf(tester).isSolved, isTrue);
+    await rest(tester, 3000);
     await leaveScreen(tester);
   });
 
@@ -552,11 +608,7 @@ void main() {
     }
     // `last` and `lip.` one place too early, `the` two too late.
     for (final (word, place) in [(5, 4), (6, 5), (4, 6)]) {
-      final slot = await bringIn(tester, () => slotFor(tester, word));
-      await tester.tapAt(placeOf(tester, place).center);
-      await tester.pump();
-      await tester.tapAt(slot.center);
-      await rest(tester);
+      await tapInto(tester, word, place);
     }
     expect(gameOf(tester).isFullButWrong, isTrue);
     expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
@@ -664,11 +716,13 @@ void main() {
       expect(kept(), isNull, reason: 'nothing done, nothing kept');
       await tapRight(tester, 0);
       expect(kept()!.game.rightCount, 1);
-      final slot = await bringIn(tester, () => slotFor(tester, 2));
-      await tester.tapAt(slot.center);
-      await rest(tester);
+      await tapInto(tester, 2, 1);
       expect(kept()!.game.placedCount, 2);
-      await tester.tapAt(placeOf(tester, 1).center);
+      await dragTo(
+        tester,
+        placeOf(tester, 1).center,
+        layoutOf(tester).trayRect.center,
+      );
       await rest(tester);
       expect(kept()!.game.placedCount, 1);
       await tester.tap(_key('vintage-hint-button'));
@@ -842,18 +896,37 @@ void main() {
         find.semantics.byLabel(label),
         SemanticsAction.tap,
       );
-      expect(node('Position 1 of 7, empty').value, 'the next word goes here');
-      expect(node('Position 2 of 7, empty').value, isEmpty);
+      String? hint(String label) => node(label)
+          .getSemanticsData()
+          .customSemanticsActionIds
+          ?.map((id) => CustomSemanticsAction.getAction(id)!)
+          .where((action) => action.action == SemanticsAction.tap)
+          .map((action) => action.hint)
+          .firstOrNull;
+      // Nothing chosen: a place takes nothing.
+      expect(hint('Position 1 of 7, empty'), isNull);
+      press('Position 1 of 7, empty');
+      await tester.pump();
+      expect(gameOf(tester).placedCount, 0);
+      // Chosen, let go of, chosen again: told as the Jigsaw
+      // tells it.
       press('river, in word bank');
+      await tester.pump();
+      expect(find.bySemanticsLabel('river, in word bank'), findsNothing);
+      press('river, in word bank, selected');
+      await tester.pump();
+      press('river, in word bank');
+      await tester.pump();
+      expect(hint('Position 1 of 7, empty'), 'put river here');
+      press('Position 1 of 7, empty');
       await rest(tester);
       const wrong = 'river, in your sentence, position 1 of 7';
       expect(node(wrong).value, 'not in its place');
       expect(find.bySemanticsLabel('river, in word bank'), findsNothing);
       press(wrong);
-      await rest(tester);
-      press('Position 2 of 7, empty');
       await tester.pump();
-      press('river, in word bank');
+      expect(node('$wrong, selected').value, 'not in its place');
+      press('Position 2 of 7, empty');
       await rest(tester);
       const right = 'river, in your sentence, position 2 of 7';
       expect(node(right).value, 'in its place');
@@ -861,22 +934,31 @@ void main() {
         node(right).getSemanticsData().hasAction(SemanticsAction.tap),
         isFalse,
       );
-      // All of it, to the end.
+      // Every place taken, the last two the wrong way round:
+      // the two words change places.
       for (final (word, place) in const [
         ('The', 1),
         ('bends', 3),
         ('at', 4),
         ('the', 5),
-        ('last', 6),
-        ('lip.', 7),
+        ('lip.', 6),
+        ('last', 7),
       ]) {
-        expect(
-          node('Position $place of 7, empty').value,
-          'the next word goes here',
-        );
         press('$word, in word bank');
+        await tester.pump();
+        press('Position $place of 7, empty');
         await rest(tester, 400);
       }
+      expect(find.bySemanticsLabel('Word bank'), findsOneWidget);
+      const lip = 'lip., in your sentence, position 6 of 7';
+      const last = 'last, in your sentence, position 7 of 7';
+      expect(hint(last), isNull);
+      press(lip);
+      await tester.pump();
+      expect(hint('$lip, selected'), isNull);
+      expect(hint(last), 'change places with lip.');
+      press(last);
+      await rest(tester, 400);
       expect(find.bySemanticsLabel('Word bank'), findsNothing);
       await rest(tester, 3000);
       await leaveScreen(tester);
@@ -1037,16 +1119,28 @@ void main() {
     });
   }
 
-  testWidgets('WID-WJA-28 an empty place shows its writing line in its own '
-      'colour', (tester) async {
+  testWidgets('WID-WJA-28 every empty place shows the same writing line: none '
+      'of them is marked', (tester) async {
     for (final dark in [false, true]) {
       await pumpWords(tester, dark: dark);
       final words = VintageWordsPalette.of(isDark: dark);
       expect(
         tester.renderObject(_key('words-board-painter')),
         paints
-          ..line(color: VintagePalette.brass)
+          ..line(color: words.blankLine)
+          ..line(color: words.blankLine)
           ..line(color: words.blankLine),
+      );
+      expect(
+        tester.renderObject(_key('words-board-painter')),
+        isNot(
+          paints..something(
+            (method, arguments) => arguments.whereType<Paint>().any(
+              (paint) =>
+                  paint.color.toARGB32() == VintagePalette.brass.toARGB32(),
+            ),
+          ),
+        ),
       );
       await leaveScreen(tester);
     }
@@ -1076,12 +1170,62 @@ void main() {
         ),
         greaterThanOrEqualTo(3),
       );
-      expect(
-        contrast(VintagePalette.brass, palette.boardBed),
-        greaterThanOrEqualTo(3),
-      );
     }
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('WID-WJA-56 ${dark ? 'dark' : 'light'}: the chosen word is '
+        'outlined as the Jigsaw outlines its own, white under the theme\'s '
+        'blue, in the tray and on the board; the hint\'s outline lies over it '
+        'in the tray', (tester) async {
+      await pumpWords(tester, dark: dark);
+      final inner =
+          (dark ? PaperFoxTokens.dark : PaperFoxTokens.light).selectInnerThemed;
+      RenderObject board() => tester.renderObject(_key('words-board-painter'));
+      RenderObject tray() => tester.renderObject(_key('words-tray-painter'));
+      PaintPattern outlined(PaintPattern on, Color outer, Color inner) {
+        for (final (color, width) in [(outer, 6.0), (inner, 3.0)]) {
+          on.something(
+            (method, arguments) =>
+                method == #drawPath &&
+                (arguments[1] as Paint).strokeWidth == width &&
+                (arguments[1] as Paint).color.toARGB32() == color.toARGB32(),
+          );
+        }
+        return on;
+      }
+
+      PaintPattern chosen() =>
+          outlined(paints, PaperFoxTokens.selectOuter, inner);
+      expect(board(), isNot(chosen()));
+      expect(tray(), isNot(chosen()));
+      await tester.tapAt(slotsOf(tester).first.center);
+      await tester.pump();
+      expect(tray(), chosen());
+      expect(board(), isNot(chosen()));
+      await tester.tapAt(slotsOf(tester).first.center);
+      await tester.pump();
+      expect(tray(), isNot(chosen()));
+      // A wrong word on the board.
+      await tapInto(tester, 1, 0);
+      await tester.tapAt(placeOf(tester, 0).center);
+      await tester.pump();
+      expect(board(), chosen());
+      expect(tray(), isNot(chosen()));
+      // The word a hint shows.
+      await tester.tap(_key('vintage-hint-button'));
+      await rest(tester, 400);
+      final lit = trayOf(tester).pieces.indexOf(trayOf(tester).hintPiece!);
+      await tester.tapAt(slotsOf(tester)[lit].center);
+      await tester.pump();
+      expect(
+        tray(),
+        outlined(chosen(), PaperFoxTokens.hintOuter, PaperFoxTokens.hintInner),
+      );
+      await rest(tester, 1700);
+      await leaveScreen(tester);
+    });
+  }
 
   test('UNIT-WJA-18 a piece is the size of its place in the hand, has round '
       'corners while it is loose, and fits its neighbours once it lies', () {

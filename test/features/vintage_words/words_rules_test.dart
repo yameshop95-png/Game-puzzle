@@ -72,18 +72,16 @@ Future<void> _everyState(
   await tester.tap(_key('vintage-settings-done'));
   await rest(tester, 500);
   // `lip.` before `last`.
-  for (final word in [1, 2, 3, 4, 6, 5]) {
-    final slot = await bringIn(tester, () => slotFor(tester, word));
-    await tester.tapAt(slot.center);
-    await rest(tester);
+  for (final (index, word) in [1, 2, 3, 4, 6, 5].indexed) {
+    await tapInto(tester, word, index + 1);
   }
   expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
   await look('almost');
-  for (final place in [5, 6]) {
-    await tester.tapAt(placeOf(tester, place).center);
-    await rest(tester);
-  }
-  await solveTo(tester, 0);
+  await tester.tapAt(placeOf(tester, 5).center);
+  await tester.pump();
+  await look('one chosen');
+  await tester.tapAt(placeOf(tester, 6).center);
+  await rest(tester);
   await look('finishing');
   await rest(tester, 2600);
   await tester.tap(find.text('Skip \u203A'));
@@ -204,15 +202,14 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets('WID-WJA-48 ${dark ? 'dark' : 'light'}, measured on the '
-        'pixels drawn: the line of an empty place and the brass one of the '
-        'next, and what the empty tray says', (tester) async {
+        'pixels drawn: the line of an empty place, the same for all, and '
+        'what the empty tray says', (tester) async {
       await pumpWords(tester, dark: dark);
       await rest(tester);
       final layout = layoutOf(tester);
       var shot = await _shot(tester);
       for (final place in [0, 1]) {
-        // The middle of the line, away from the brass mark,
-        // and the bed a little above it.
+        // A bit of the line, and the bed a little above it.
         final at = layout
             .placeRect(place)
             .center
@@ -236,10 +233,8 @@ void main() {
         );
       }
       // `lip.` before `last`.
-      for (final word in [0, 1, 2, 3, 4, 6, 5]) {
-        final slot = await bringIn(tester, () => slotFor(tester, word));
-        await tester.tapAt(slot.center);
-        await rest(tester);
+      for (final (place, word) in [0, 1, 2, 3, 4, 6, 5].indexed) {
+        await tapInto(tester, word, place);
       }
       shot = await _shot(tester);
       final words = tester.getRect(_key('words-almost'));

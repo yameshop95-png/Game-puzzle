@@ -341,22 +341,25 @@ Future<Rect> bringIn(WidgetTester tester, Rect Function() slot) async {
   fail('the tray never showed the word');
 }
 
-/// Taps the word that belongs in [place], with the place
-/// chosen first when it is not the next one.
-Future<void> tapRight(
+/// Taps the word that belongs in [word], lying in the tray,
+/// and then the empty [place].
+Future<void> tapInto(
   WidgetTester tester,
+  int word,
   int place, {
   bool land = true,
 }) async {
-  final slot = await bringIn(tester, () => slotFor(tester, place));
-  if (gameOf(tester).nextPlace != place) {
-    await tester.tapAt(placeOf(tester, place).center);
-    await tester.pump();
-  }
+  final slot = await bringIn(tester, () => slotFor(tester, word));
   await tester.tapAt(slot.center);
+  await tester.pump();
+  await tester.tapAt(placeOf(tester, place).center);
   await tester.pump();
   if (land) await rest(tester);
 }
+
+/// Taps the word that belongs in [place] into it.
+Future<void> tapRight(WidgetTester tester, int place, {bool land = true}) =>
+    tapInto(tester, place, place, land: land);
 
 /// Puts every word but the last [left] in its place.
 Future<void> solveTo(WidgetTester tester, int left) async {
