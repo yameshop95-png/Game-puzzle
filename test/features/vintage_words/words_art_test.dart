@@ -42,8 +42,8 @@ int _furthest(Uint8List a, Uint8List b) {
 }
 
 void main() {
-  test('UNIT-WJA-34 nothing on the screen is blurred while it plays: no '
-      'filter in its code', () {
+  test('UNIT-WJA-34 no filter that blurs, and no shader, in the code of '
+      'the screen', () {
     final filters = RegExp(
       'MaskFilter|ImageFilter|BackdropFilter|ShaderMask|FragmentShader',
     );

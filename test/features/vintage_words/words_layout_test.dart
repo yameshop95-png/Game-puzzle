@@ -17,7 +17,8 @@ import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'words_test_harness.dart';
 
-const _type = WordsType();
+const _base = wordsTestBase;
+const _type = WordsType(base: _base);
 final Map<String, double> _ems = <String, double>{};
 double _em(String word) => _ems.putIfAbsent(word, () => _type.em(word));
 
@@ -43,10 +44,6 @@ const _devices = <Device>[
   Device('600x960', Size(600, 960), top: 24),
   Device('960x600', Size(960, 600), top: 24),
 ];
-
-/// The type of everything that names none of its own, as
-/// the app sets it.
-const _base = TextStyle(fontFamily: 'Atkinson Hyperlegible');
 
 WordsLayout _layout(
   PuzzleAsset painting,
@@ -370,26 +367,26 @@ void main() {
   // gives today, rounded down to a tenth. First at the
   // phone's own text size, then at larger ones.
   for (final (device, plain, larger) in const [
-    (a23Up, (15.4, 13.0), (15.4, 16.9)),
-    (a23Side, (13.7, 13.0), (13.7, 13.6)),
-    (a23Portrait, (15.1, 13.0), (14.0, 16.4)),
-    (a23Landscape, (13.3, 13.0), (13.3, 13.6)),
-    (mockPortrait, (15.7, 13.0), (15.7, 16.9)),
-    (mockLandscape, (14.7, 13.0), (14.7, 14.0)),
-    (tabletPortrait, (27.0, 20.8), (35.1, 27.0)),
-    (tabletLandscape, (27.0, 16.3), (33.0, 21.1)),
-    (Device('360x640', Size(360, 640), top: 24), (10.4, 13.0), (10.0, 13.0)),
+    (a23Up, (15.3, 13.0), (15.3, 16.3)),
+    (a23Side, (13.6, 13.0), (13.6, 13.5)),
+    (a23Portrait, (15.0, 13.0), (14.0, 14.9)),
+    (a23Landscape, (13.3, 13.0), (13.3, 13.5)),
+    (mockPortrait, (15.6, 13.0), (15.6, 16.6)),
+    (mockLandscape, (14.6, 13.0), (14.6, 14.0)),
+    (tabletPortrait, (27.0, 20.8), (35.0, 27.1)),
+    (tabletLandscape, (27.0, 16.2), (32.8, 21.1)),
+    (Device('360x640', Size(360, 640), top: 24), (10.4, 13.0), (10.2, 13.0)),
     (
       Device('360x640 bars', Size(360, 640), top: 24, bottom: 48),
-      (10.2, 13.0),
+      (10.1, 13.0),
       (10.0, 13.0),
     ),
-    (Device('640x360', Size(640, 360)), (9.8, 10.7), (9.8, 10.6)),
+    (Device('640x360', Size(640, 360)), (9.5, 10.7), (9.5, 10.6)),
     (Device('568x320', Size(568, 320)), (6.0, 9.8), (6.0, 9.2)),
     (
       Device('fold 841x673', Size(841, 673), top: 24),
-      (17.5, 11.9),
-      (17.5, 11.9),
+      (17.4, 11.9),
+      (17.4, 11.9),
     ),
   ]) {
     test('UNIT-WJA-15 ${device.name}: no word is drawn smaller than '
@@ -502,6 +499,34 @@ void main() {
       expect(plain, greaterThanOrEqualTo(most));
     });
   }
+
+  test('UNIT-WJA-39 on every phone, at every text size: a piece of the tray '
+      'is wider than a place only as far as sets its longest word at 13, and '
+      'a text size never makes it so', () {
+    for (final device in const [
+      a23Up,
+      a23Side,
+      Device('360x640', Size(360, 640), top: 24),
+      Device('640x360', Size(640, 360)),
+      Device('320x568', Size(320, 568)),
+      Device('568x320', Size(568, 320)),
+    ]) {
+      for (final text in const [1.0, 1.3, 2.0]) {
+        for (final painting in paintings) {
+          final layout = realLayout(painting, device, text: text);
+          final piece = layout.piece.width;
+          if (piece <= layout.cell.width) continue;
+          final longest = layout.screen.widths.reduce(math.max);
+          expect(
+            // Less the part of a pixel the width is rounded by.
+            WordsPieceSize.longestIn(piece - 1, longest),
+            lessThanOrEqualTo(13),
+            reason: '${device.name} x$text ${painting.id}',
+          );
+        }
+      }
+    }
+  });
 
   for (final device in const [
     a23Side,

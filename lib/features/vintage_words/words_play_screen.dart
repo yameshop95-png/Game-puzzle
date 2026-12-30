@@ -58,6 +58,7 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/semantics.dart';
@@ -404,6 +405,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final listener = _imageListener;
     if (listener != null) _imageStream?.removeListener(listener);
     _hintTimer?.cancel();
+    _justPutTimer?.cancel();
     disposeHand();
     _soakTicker.dispose();
     _soak.dispose();
@@ -559,13 +561,23 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   /// screen.
   @override
   void handTap(Offset pos) {
+    final place = _layout!.placeAt(pos);
+    if (place != null && place == _justPut) return;
     final hit = handHit(pos);
     if (hit != null) {
       _tapWord(hit.pieceId);
-    } else if (_layout!.placeAt(pos) case final place?) {
+    } else if (place != null) {
       _tapPlace(place);
     }
   }
+
+  /// Every place taken and some words wrong: where a tap has
+  /// just put a word down, for as long as a second tap there
+  /// makes a double tap of it. That one would choose the
+  /// word again, and the next tap on another word would
+  /// make the two change places, unasked.
+  int? _justPut;
+  Timer? _justPutTimer;
 
   @override
   void handLanded() => _startSoaks();
@@ -606,6 +618,10 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   void _putSelected(int piece, int place) {
     setState(() => _selected = null);
     _put(piece, place);
+    if (!_game.isFullButWrong) return;
+    _justPut = place;
+    _justPutTimer?.cancel();
+    _justPutTimer = Timer(kDoubleTapTimeout, () => _justPut = null);
   }
 
   /// Puts [piece] down in [place]: the one way there, for
@@ -1435,7 +1451,12 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                 onHoldChanged: (down) {
                   if (!mounted || _completed || menuOpen) return;
                   if (down && (_awaitingPicture || handPiece != null)) return;
-                  setState(() => _showPreview = down);
+                  setState(() {
+                    _showPreview = down;
+                    // A finger that rests on a word lifts
+                    // nothing under the picture.
+                    if (down) releaseHand();
+                  });
                 },
               ),
             ),
@@ -1628,14 +1649,15 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   );
 
   /// The first game's note, on the board until a word is
-  /// put down; out of the way while one is held.
+  /// put down; out of the way while one is held, or chosen
+  /// and waiting for its place.
   Widget _first(WordsLayout layout) {
     final width = min(layout.boardRect.width - 24, 330.0);
     return Positioned.fromRect(
       key: const ValueKey('words-layer-first-note'),
       rect: layout.boardRect,
       child: _advice(
-        _noteShown && handPiece == null && width > 80
+        _noteShown && handPiece == null && _selected == null && width > 80
             ? Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -1805,7 +1827,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
                     value: _game.isRight(place)
                         ? 'in its place'
                         : 'not in its place',
-                    hint: _changesPlaces(piece)
+                    hint: _changesPlaces(piece) && !_game.isRight(place)
                         ? 'change places with ${_game.wordOn(selected!)}'
                         : null,
                     onTap: _game.isRight(place) ? null : () => _tapWord(piece),

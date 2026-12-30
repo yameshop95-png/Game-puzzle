@@ -241,6 +241,17 @@ void main() {
         expect(await letters(slot.center, small), plain);
         await tester.tapAt(slot.center);
         await tester.pump();
+        // Lit by a hint, and then not any more.
+        await tapRight(tester, 0);
+        await tester.tap(_key('vintage-hint-button'));
+        await rest(tester, 400);
+        final piece = trayOf(tester).hintPiece!;
+        final lit = slotsOf(tester)[trayOf(tester).pieces.indexOf(piece)];
+        expect(gameOf(tester).wordOn(piece), 'storytelling');
+        final shown = await letters(lit.center, small);
+        await rest(tester, 1700);
+        expect(trayOf(tester).hintPiece, isNull);
+        expect(shown, await letters(lit.center, small));
 
         // On the board, in a wrong place: chosen, and lit.
         await tapInto(tester, 1, 2);
@@ -252,7 +263,6 @@ void main() {
         expect(boardOf(tester).selected, isNotNull);
         expect(await letters(at, large), lying);
         await tester.tapAt(at);
-        await tapRight(tester, 0);
         await tester.tap(_key('vintage-hint-button'));
         await rest(tester, 400);
         expect(gameOf(tester).placeOf(boardOf(tester).hintPiece!), 2);

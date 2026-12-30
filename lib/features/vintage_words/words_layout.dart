@@ -16,8 +16,8 @@
 ///   The pieces of the tray grow with the phone's text size
 ///   only while the words on the board stay easy to read.
 /// * The pieces of the tray are one size, as the Jigsaw's
-///   are ([WordsPieceSize]), and half as high as wide. On
-///   its side, a sentence with a very long word has a wider
+///   are ([WordsPieceSize]), and lower than wide. On its
+///   side, a sentence with a very long word has a wider
 ///   tray.
 ///
 /// The finish stands where the Jigsaw's does
@@ -362,13 +362,16 @@ WordsLayout wordsLayoutFor(
     ? _onItsSide(screen, nameWidth)
     : _upright(screen, nameHeight);
 
-/// The one size of the pieces in the tray: [base] wide and
-/// half as high, larger on a tablet and at a large text
-/// size. Where the places on the board are small, so are
-/// the pieces ([share] of a place, [lowest] at the least),
-/// for a piece is to grow in the hand; where the longest
-/// word would be set under [least] they are wider, up to
-/// [cap].
+/// The one size of the pieces in the tray: upright [base]
+/// wide, on its side as wide as the Jigsaw's column, and
+/// half of [base] high; larger on a tablet and at a large
+/// text size. Where the places on the board are small, so
+/// are the pieces ([share] of a place, [lowest] high at the
+/// least), for a piece is to grow in the hand. Where the
+/// longest word would be set small they are wider, up to
+/// [cap]: as wide as a place at the most, or as wide as
+/// sets it at [least], which on a very small phone is wider
+/// than a place.
 abstract final class WordsPieceSize {
   static const double base = 96;
   static const double share = 0.84;
@@ -384,6 +387,10 @@ abstract final class WordsPieceSize {
   static double longestIn(double wide, double em) =>
       (wide - edge) / (em + WordsType.trayStripPad);
 
+  /// How wide a piece is that sets a word [em] wide at [size].
+  static double _wideFor(double size, double em) =>
+      size * (em + WordsType.trayStripPad) + edge;
+
   static Size of({
     required Size cell,
     required double widest,
@@ -395,7 +402,10 @@ abstract final class WordsPieceSize {
           cap * grow,
           math.max(
             math.min(wide, share * cell.width),
-            least * grow * (widest + WordsType.trayStripPad) + edge,
+            math.min(
+              _wideFor(least * grow, widest),
+              math.max(cell.width.floorToDouble(), _wideFor(least, widest)),
+            ),
           ),
         )
         .ceilToDouble(),

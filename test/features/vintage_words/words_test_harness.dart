@@ -45,7 +45,16 @@ export '../vintage_play/vintage_test_harness.dart'
         testPicture,
         useDevice;
 
-/// Paul's Galaxy A23, as the app gets its window there:
+/// The type of everything on the screen that names none of
+/// its own, as the app's theme gives it to the Scaffold
+/// there: what words and names are measured on. WID-WJA-60
+/// holds it to the screen's.
+const TextStyle wordsTestBase = TextStyle(
+  fontFamily: 'Atkinson Hyperlegible',
+  letterSpacing: 0.25,
+);
+
+/// A Galaxy A23, as the app gets its window there:
 /// 1080 x 2408 pixels at 2.8125 to one, the status bar 24.2
 /// over the window, the three keys outside it. Upright this
 /// is the window that puts the Jigsaw's board where a
