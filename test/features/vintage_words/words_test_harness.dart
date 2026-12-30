@@ -26,7 +26,6 @@ import '../vintage_play/vintage_test_harness.dart';
 export '../vintage_play/vintage_test_harness.dart'
     show
         Device,
-        FakeDao,
         SoundRecorder,
         TestImage,
         a23Landscape,
@@ -107,6 +106,39 @@ const PuzzleAsset wordsLongAsset = PuzzleAsset(
   jigsawFraming: JigsawFraming.focalCrop,
 );
 
+/// A store without a database, as [FakeDao] is, that also
+/// keeps the unfinished games of Words.
+class WordsFakeDao extends FakeDao {
+  /// The rows, by painting.
+  final Map<String, WordsInProgressSave> games =
+      <String, WordsInProgressSave>{};
+
+  /// The game kept of [imageId], as the shell reads it.
+  WordsSave? kept(String imageId) {
+    final row = games[imageId];
+    if (row == null) return null;
+    return (
+      sentence: row.sentenceHash,
+      order: row.trayOrder,
+      places: row.placed,
+      hints: row.hintsUsed,
+      elapsedMs: row.elapsedMs,
+    );
+  }
+
+  @override
+  Future<void> saveWordsInProgress(WordsInProgressSave save) async =>
+      games[save.imageId] = save;
+
+  @override
+  Future<WordsInProgressSave?> wordsInProgressFor(String imageId) async =>
+      games[imageId];
+
+  @override
+  Future<void> deleteWordsInProgress(String imageId) async =>
+      games.remove(imageId);
+}
+
 /// The 125 paintings of the game's own manifest.
 Future<List<PuzzleAsset>> gamePaintings() => AssetLoader(
   loadString: (path) async => File(path).readAsStringSync(),
@@ -158,7 +190,7 @@ Future<void> pumpWords(
   ImageProvider? image,
   PuzzleAsset asset = wordsAsset,
   bool dark = false,
-  String? saved,
+  WordsSave? saved,
   String themeName = 'Landmarks',
   bool told = true,
   ProgressDao? dao,
@@ -325,8 +357,9 @@ Future<void> solveTo(WidgetTester tester, int left) async {
 }
 
 /// Lifts what lies at [from], carries it so that its
-/// middle is over [to], and lets go.
-Future<void> dragTo(
+/// middle is over [to], and lets go, unless [drop] is
+/// false: the finger is given back either way.
+Future<TestGesture> dragTo(
   WidgetTester tester,
   Offset from,
   Offset to, {
@@ -346,7 +379,8 @@ Future<void> dragTo(
   if (bottom - finger < 96) finger = (to.dy + bottom * 0.5) / 1.5;
   await gesture.moveTo(Offset(to.dx, finger));
   await tester.pump(const Duration(milliseconds: 16));
-  if (!drop) return;
+  if (!drop) return gesture;
   await gesture.up();
   await tester.pump();
+  return gesture;
 }

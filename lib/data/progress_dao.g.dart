@@ -7,6 +7,7 @@ mixin _$ProgressDaoMixin on DatabaseAccessor<AppDatabase> {
   $ProgressTable get progress => attachedDatabase.progress;
   $SettingsTable get settings => attachedDatabase.settings;
   $InProgressTable get inProgress => attachedDatabase.inProgress;
+  $WordsInProgressTable get wordsInProgress => attachedDatabase.wordsInProgress;
   ProgressDaoManager get managers => ProgressDaoManager(this);
 }
 
@@ -19,4 +20,9 @@ class ProgressDaoManager {
       $$SettingsTableTableManager(_db.attachedDatabase, _db.settings);
   $$InProgressTableTableManager get inProgress =>
       $$InProgressTableTableManager(_db.attachedDatabase, _db.inProgress);
+  $$WordsInProgressTableTableManager get wordsInProgress =>
+      $$WordsInProgressTableTableManager(
+        _db.attachedDatabase,
+        _db.wordsInProgress,
+      );
 }

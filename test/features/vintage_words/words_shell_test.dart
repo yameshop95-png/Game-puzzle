@@ -25,7 +25,6 @@ import 'package:game_puzzle/features/vintage_play/vintage_flag.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/features/vintage_words/words_flag.dart';
 import 'package:game_puzzle/features/vintage_words/words_play_screen.dart';
-import 'package:game_puzzle/features/vintage_words/words_save.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/menu_settings_store.dart';
@@ -101,7 +100,7 @@ class _ShellDao extends ProgressDao {
   }
 }
 
-/// A database that cannot read its settings of Words.
+/// A database that can read nothing of Words.
 class _UnreadableDao extends _ShellDao {
   _UnreadableDao(super.db);
 
@@ -109,6 +108,10 @@ class _UnreadableDao extends _ShellDao {
   Future<String?> getSetting(String key) => key.startsWith('vintage_words')
       ? Future<String?>.error(StateError('the row is unreadable'))
       : super.getSetting(key);
+
+  @override
+  Future<WordsInProgressSave?> wordsInProgressFor(String imageId) =>
+      Future<WordsInProgressSave?>.error(StateError('the row is unreadable'));
 }
 
 class _Wakelock implements WakelockService {
@@ -248,7 +251,7 @@ void main() {
         expect(find.byType(WordPlayScreen), findsOneWidget);
         expect(find.byType(WordsPlayScreen), findsNothing);
         expect(
-          await tester.runAsync(() => dao.getSetting(wordsGameKey('a1p1'))),
+          await tester.runAsync(() => dao.wordsInProgressFor('a1p1')),
           isNull,
         );
         await tester.pumpWidget(const SizedBox());
@@ -378,12 +381,15 @@ void main() {
       await startWords(tester);
       await tapRight(tester, 0);
       await tapRight(tester, 1);
+      await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
+      await rest(tester, 1700);
       await tester.binding.handlePopRoute();
       await _settle(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startWords(tester);
       expect(gameOf(tester).rightCount, 2);
       expect(gameOf(tester).isRight(0), isTrue);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
       await _real(tester);
@@ -392,6 +398,18 @@ void main() {
       await openModeSelect(tester, 'a1p1');
       await startWords(tester);
       expect(gameOf(tester).rightCount, 2);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      // What the screen was given is the row, all of it.
+      final row = (await tester.runAsync(
+        () => again.wordsInProgressFor('a1p1'),
+      ))!;
+      final given = _screen(tester).saved!;
+      expect(given.sentence, row.sentenceHash);
+      expect(given.order, row.trayOrder);
+      expect(given.places, row.placed);
+      expect(given.hints, 1);
+      expect(given.elapsedMs, row.elapsedMs);
+      expect(given.elapsedMs, greaterThan(0));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-button')));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));

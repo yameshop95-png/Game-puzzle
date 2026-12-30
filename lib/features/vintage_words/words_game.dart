@@ -55,6 +55,22 @@ class WordsPut {
   final bool solved;
 }
 
+/// What is kept of a game that is not finished, enough to
+/// lay it out again as it was.
+///
+/// `sentence` says which sentence it is a game of. `order`
+/// is the tray, the words that lie on the board included,
+/// and `places` goes over the board place by place, with -1
+/// for an empty one; a word is told by its place in the
+/// sentence.
+typedef WordsSave = ({
+  String sentence,
+  List<int> order,
+  List<int> places,
+  int hints,
+  int elapsedMs,
+});
+
 class WordsGame {
   WordsGame._({
     required this.sentence,
@@ -255,9 +271,9 @@ class WordsGame {
   ];
 
   // ---------------------------------------------------
-  // Saving. One line of text, kept until the game ends.
+  // Keeping a game until it ends.
 
-  /// The sentence's words as one short number: a save of
+  /// The sentence's words as one short number: a game of
   /// another sentence is told from this one's by it.
   static String _fingerprint(Sentence sentence) {
     // FNV-1a, 32 bits: the same on every platform, which
@@ -269,76 +285,59 @@ class WordsGame {
     return hash.toRadixString(16);
   }
 
-  /// This game as text, with the [hints] used and the time
-  /// played so far.
-  String save({required int hints, required int elapsedMs}) => jsonEncode({
-    'v': 1,
-    'sentence': _fingerprint(sentence),
-    'order': [for (final piece in _order) _tokenOf[piece]],
-    'places': [
+  /// This game as it stands, with the [hints] used and the
+  /// time played so far.
+  WordsSave save({required int hints, required int elapsedMs}) => (
+    sentence: _fingerprint(sentence),
+    order: [for (final piece in _order) _tokenOf[piece]],
+    places: [
       for (final piece in _pieceAt) piece == null ? -1 : _tokenOf[piece],
     ],
-    'hints': hints,
-    'ms': elapsedMs,
-  });
+    hints: hints,
+    elapsedMs: elapsedMs,
+  );
 
   /// The game [saved] tells of, or null when it cannot be
-  /// this sentence's game: nothing there, text that is not
-  /// a save, a save of a sentence that has changed since,
-  /// words that are missing or twice, or a game that was
-  /// over. The caller then deals a new one.
+  /// this sentence's game: nothing there, a game of a
+  /// sentence that has changed since, words that are
+  /// missing or twice, or a game that was over. The caller
+  /// then deals a new one.
   static ({WordsGame game, int hints, Duration elapsed})? restore(
-    String? saved,
+    WordsSave? saved,
     Sentence sentence, {
     List<String> alternates = const [],
   }) {
-    if (saved == null || saved.isEmpty) return null;
-    try {
-      final map = jsonDecode(saved);
-      if (map is! Map || map['v'] != 1) return null;
-      if (map['sentence'] != _fingerprint(sentence)) return null;
-      final n = sentence.length;
-      final order = _ints(map['order']);
-      final places = _ints(map['places']);
-      final hints = map['hints'];
-      final ms = map['ms'];
-      if (order == null || places == null) return null;
-      if (hints is! int || ms is! int || hints < 0 || ms < 0) return null;
-      if (order.length != n || places.length != n) return null;
-      if (order.toSet().length != n || order.any((t) => t < 0 || t >= n)) {
-        return null;
-      }
-      final laid = places.where((t) => t >= 0).toList();
-      if (laid.toSet().length != laid.length) return null;
-      if (places.any((t) => t < -1 || t >= n)) return null;
-      final game = WordsGame._(
-        sentence: sentence,
-        answers: _keysOf(AnswerValidator(sentence, alternates: alternates)),
-        order: order,
-        tokenOf: List<int>.generate(n, (i) => i),
-      );
-      for (var place = 0; place < n; place++) {
-        if (places[place] < 0) continue;
-        game._pieceAt[place] = places[place];
-        game._placeOf[places[place]] = place;
-      }
-      for (var place = 0; place < n; place++) {
-        game._settle(place);
-      }
-      if (game.isSolved) return null;
-      return (game: game, hints: hints, elapsed: Duration(milliseconds: ms));
-    } on FormatException {
+    if (saved == null || saved.sentence != _fingerprint(sentence)) return null;
+    final n = sentence.length;
+    final order = saved.order;
+    final places = saved.places;
+    if (saved.hints < 0 || saved.elapsedMs < 0) return null;
+    if (order.length != n || places.length != n) return null;
+    if (order.toSet().length != n || order.any((t) => t < 0 || t >= n)) {
       return null;
     }
-  }
-
-  static List<int>? _ints(Object? value) {
-    if (value is! List) return null;
-    final ints = <int>[];
-    for (final item in value) {
-      if (item is! int) return null;
-      ints.add(item);
+    final laid = places.where((t) => t >= 0).toList();
+    if (laid.toSet().length != laid.length) return null;
+    if (places.any((t) => t < -1 || t >= n)) return null;
+    final game = WordsGame._(
+      sentence: sentence,
+      answers: _keysOf(AnswerValidator(sentence, alternates: alternates)),
+      order: order,
+      tokenOf: List<int>.generate(n, (i) => i),
+    );
+    for (var place = 0; place < n; place++) {
+      if (places[place] < 0) continue;
+      game._pieceAt[place] = places[place];
+      game._placeOf[places[place]] = place;
     }
-    return ints;
+    for (var place = 0; place < n; place++) {
+      game._settle(place);
+    }
+    if (game.isSolved) return null;
+    return (
+      game: game,
+      hints: saved.hints,
+      elapsed: Duration(milliseconds: saved.elapsedMs),
+    );
   }
 }

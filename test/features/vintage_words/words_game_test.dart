@@ -1,6 +1,5 @@
 // The rules of a Words game played like the Jigsaw
 // (lib/features/vintage_words/words_game.dart).
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -189,8 +188,8 @@ void main() {
     test('UNIT-WJA-10 it comes back as it was: the places, the words in them, '
         'the order of the tray, the hints and the time', () {
       final game = played();
-      final text = game.save(hints: 2, elapsedMs: 61500);
-      final back = WordsGame.restore(text, Sentence.parse(_text))!;
+      final row = game.save(hints: 2, elapsedMs: 61500);
+      final back = WordsGame.restore(row, Sentence.parse(_text))!;
       expect(back.hints, 2);
       expect(back.elapsed, const Duration(milliseconds: 61500));
       String at(WordsGame g, int place) =>
@@ -206,52 +205,54 @@ void main() {
     });
 
     test('UNIT-WJA-11 a sentence that has changed since is a new game', () {
-      final text = played().save(hints: 0, elapsedMs: 0);
+      final row = played().save(hints: 0, elapsedMs: 0);
       expect(
-        WordsGame.restore(text, Sentence.parse('The river bends at the lip.')),
+        WordsGame.restore(row, Sentence.parse('The river bends at the lip.')),
         isNull,
       );
       expect(
         WordsGame.restore(
-          text,
+          row,
           Sentence.parse('A river bends at the last lip.'),
         ),
         isNull,
       );
     });
 
-    test('UNIT-WJA-12 text that is no game is a new game, whatever it is', () {
+    test('UNIT-WJA-12 a row that is no game is a new game, whatever is in '
+        'it', () {
       final sentence = Sentence.parse(_text);
-      final good =
-          jsonDecode(played().save(hints: 1, elapsedMs: 5))
-              as Map<String, dynamic>;
-      expect(WordsGame.restore(jsonEncode(good), sentence), isNotNull);
-      String changed(String key, Object? value) =>
-          jsonEncode({...good, key: value});
-      for (final broken in <String?>[
+      final good = played().save(hints: 1, elapsedMs: 5);
+      expect(WordsGame.restore(good, sentence), isNotNull);
+      WordsSave changed({
+        String? sentence,
+        List<int>? order,
+        List<int>? places,
+        int? hints,
+        int? elapsedMs,
+      }) => (
+        sentence: sentence ?? good.sentence,
+        order: order ?? good.order,
+        places: places ?? good.places,
+        hints: hints ?? good.hints,
+        elapsedMs: elapsedMs ?? good.elapsedMs,
+      );
+      for (final broken in <WordsSave?>[
         null,
-        '',
-        'x',
-        '{',
-        '[]',
-        'null',
-        '7',
-        changed('v', 2),
-        changed('order', null),
-        changed('order', [0, 1, 2]),
-        changed('order', [0, 0, 1, 2, 3, 4, 5]),
-        changed('order', [0, 1, 2, 3, 4, 5, 7]),
-        changed('order', [0, 1, 2, 3, 4, 5, '6']),
-        changed('places', [0, 0, -1, -1, -1, -1, -1]),
-        changed('places', [9, -1, -1, -1, -1, -1, -1]),
-        changed('places', [-2, -1, -1, -1, -1, -1, -1]),
-        changed('places', 'here'),
-        changed('hints', -1),
-        changed('hints', '1'),
-        changed('ms', -5),
-        changed('ms', null),
+        changed(sentence: ''),
+        changed(order: []),
+        changed(order: [0, 1, 2]),
+        changed(order: [0, 0, 1, 2, 3, 4, 5]),
+        changed(order: [0, 1, 2, 3, 4, 5, 7]),
+        changed(order: [0, 1, 2, 3, 4, 5, -1]),
+        changed(places: []),
+        changed(places: [0, 0, -1, -1, -1, -1, -1]),
+        changed(places: [9, -1, -1, -1, -1, -1, -1]),
+        changed(places: [-2, -1, -1, -1, -1, -1, -1]),
+        changed(hints: -1),
+        changed(elapsedMs: -5),
         // Over already: nothing to go on with.
-        changed('places', [0, 1, 2, 3, 4, 5, 6]),
+        changed(places: [0, 1, 2, 3, 4, 5, 6]),
       ]) {
         expect(WordsGame.restore(broken, sentence), isNull, reason: '$broken');
       }

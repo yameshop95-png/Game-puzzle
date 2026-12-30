@@ -943,12 +943,496 @@ class InProgressCompanion extends UpdateCompanion<InProgressData> {
   }
 }
 
+class $WordsInProgressTable extends WordsInProgress
+    with TableInfo<$WordsInProgressTable, WordsInProgressData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WordsInProgressTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _imageIdMeta = const VerificationMeta(
+    'imageId',
+  );
+  @override
+  late final GeneratedColumn<String> imageId = GeneratedColumn<String>(
+    'image_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sentenceHashMeta = const VerificationMeta(
+    'sentenceHash',
+  );
+  @override
+  late final GeneratedColumn<String> sentenceHash = GeneratedColumn<String>(
+    'sentence_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _trayOrderMeta = const VerificationMeta(
+    'trayOrder',
+  );
+  @override
+  late final GeneratedColumn<String> trayOrder = GeneratedColumn<String>(
+    'tray_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placedMeta = const VerificationMeta('placed');
+  @override
+  late final GeneratedColumn<String> placed = GeneratedColumn<String>(
+    'placed',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hintsUsedMeta = const VerificationMeta(
+    'hintsUsed',
+  );
+  @override
+  late final GeneratedColumn<int> hintsUsed = GeneratedColumn<int>(
+    'hints_used',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _elapsedMsMeta = const VerificationMeta(
+    'elapsedMs',
+  );
+  @override
+  late final GeneratedColumn<int> elapsedMs = GeneratedColumn<int>(
+    'elapsed_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    imageId,
+    sentenceHash,
+    trayOrder,
+    placed,
+    hintsUsed,
+    elapsedMs,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'words_in_progress';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<WordsInProgressData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('image_id')) {
+      context.handle(
+        _imageIdMeta,
+        imageId.isAcceptableOrUnknown(data['image_id']!, _imageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_imageIdMeta);
+    }
+    if (data.containsKey('sentence_hash')) {
+      context.handle(
+        _sentenceHashMeta,
+        sentenceHash.isAcceptableOrUnknown(
+          data['sentence_hash']!,
+          _sentenceHashMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sentenceHashMeta);
+    }
+    if (data.containsKey('tray_order')) {
+      context.handle(
+        _trayOrderMeta,
+        trayOrder.isAcceptableOrUnknown(data['tray_order']!, _trayOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_trayOrderMeta);
+    }
+    if (data.containsKey('placed')) {
+      context.handle(
+        _placedMeta,
+        placed.isAcceptableOrUnknown(data['placed']!, _placedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_placedMeta);
+    }
+    if (data.containsKey('hints_used')) {
+      context.handle(
+        _hintsUsedMeta,
+        hintsUsed.isAcceptableOrUnknown(data['hints_used']!, _hintsUsedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hintsUsedMeta);
+    }
+    if (data.containsKey('elapsed_ms')) {
+      context.handle(
+        _elapsedMsMeta,
+        elapsedMs.isAcceptableOrUnknown(data['elapsed_ms']!, _elapsedMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_elapsedMsMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {imageId};
+  @override
+  WordsInProgressData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WordsInProgressData(
+      imageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_id'],
+      )!,
+      sentenceHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sentence_hash'],
+      )!,
+      trayOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tray_order'],
+      )!,
+      placed: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}placed'],
+      )!,
+      hintsUsed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hints_used'],
+      )!,
+      elapsedMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}elapsed_ms'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $WordsInProgressTable createAlias(String alias) {
+    return $WordsInProgressTable(attachedDatabase, alias);
+  }
+}
+
+class WordsInProgressData extends DataClass
+    implements Insertable<WordsInProgressData> {
+  final String imageId;
+
+  /// Which sentence it is a game of, as a short number: a
+  /// sentence that has changed since is a new game.
+  final String sentenceHash;
+
+  /// JSON: the words in the order of the tray, placed
+  /// ones too, each as its place in the sentence.
+  final String trayOrder;
+
+  /// JSON: place by place the word that lies there, or -1.
+  final String placed;
+  final int hintsUsed;
+  final int elapsedMs;
+  final DateTime updatedAt;
+  const WordsInProgressData({
+    required this.imageId,
+    required this.sentenceHash,
+    required this.trayOrder,
+    required this.placed,
+    required this.hintsUsed,
+    required this.elapsedMs,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['image_id'] = Variable<String>(imageId);
+    map['sentence_hash'] = Variable<String>(sentenceHash);
+    map['tray_order'] = Variable<String>(trayOrder);
+    map['placed'] = Variable<String>(placed);
+    map['hints_used'] = Variable<int>(hintsUsed);
+    map['elapsed_ms'] = Variable<int>(elapsedMs);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  WordsInProgressCompanion toCompanion(bool nullToAbsent) {
+    return WordsInProgressCompanion(
+      imageId: Value(imageId),
+      sentenceHash: Value(sentenceHash),
+      trayOrder: Value(trayOrder),
+      placed: Value(placed),
+      hintsUsed: Value(hintsUsed),
+      elapsedMs: Value(elapsedMs),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory WordsInProgressData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WordsInProgressData(
+      imageId: serializer.fromJson<String>(json['imageId']),
+      sentenceHash: serializer.fromJson<String>(json['sentenceHash']),
+      trayOrder: serializer.fromJson<String>(json['trayOrder']),
+      placed: serializer.fromJson<String>(json['placed']),
+      hintsUsed: serializer.fromJson<int>(json['hintsUsed']),
+      elapsedMs: serializer.fromJson<int>(json['elapsedMs']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'imageId': serializer.toJson<String>(imageId),
+      'sentenceHash': serializer.toJson<String>(sentenceHash),
+      'trayOrder': serializer.toJson<String>(trayOrder),
+      'placed': serializer.toJson<String>(placed),
+      'hintsUsed': serializer.toJson<int>(hintsUsed),
+      'elapsedMs': serializer.toJson<int>(elapsedMs),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  WordsInProgressData copyWith({
+    String? imageId,
+    String? sentenceHash,
+    String? trayOrder,
+    String? placed,
+    int? hintsUsed,
+    int? elapsedMs,
+    DateTime? updatedAt,
+  }) => WordsInProgressData(
+    imageId: imageId ?? this.imageId,
+    sentenceHash: sentenceHash ?? this.sentenceHash,
+    trayOrder: trayOrder ?? this.trayOrder,
+    placed: placed ?? this.placed,
+    hintsUsed: hintsUsed ?? this.hintsUsed,
+    elapsedMs: elapsedMs ?? this.elapsedMs,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  WordsInProgressData copyWithCompanion(WordsInProgressCompanion data) {
+    return WordsInProgressData(
+      imageId: data.imageId.present ? data.imageId.value : this.imageId,
+      sentenceHash: data.sentenceHash.present
+          ? data.sentenceHash.value
+          : this.sentenceHash,
+      trayOrder: data.trayOrder.present ? data.trayOrder.value : this.trayOrder,
+      placed: data.placed.present ? data.placed.value : this.placed,
+      hintsUsed: data.hintsUsed.present ? data.hintsUsed.value : this.hintsUsed,
+      elapsedMs: data.elapsedMs.present ? data.elapsedMs.value : this.elapsedMs,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordsInProgressData(')
+          ..write('imageId: $imageId, ')
+          ..write('sentenceHash: $sentenceHash, ')
+          ..write('trayOrder: $trayOrder, ')
+          ..write('placed: $placed, ')
+          ..write('hintsUsed: $hintsUsed, ')
+          ..write('elapsedMs: $elapsedMs, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    imageId,
+    sentenceHash,
+    trayOrder,
+    placed,
+    hintsUsed,
+    elapsedMs,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WordsInProgressData &&
+          other.imageId == this.imageId &&
+          other.sentenceHash == this.sentenceHash &&
+          other.trayOrder == this.trayOrder &&
+          other.placed == this.placed &&
+          other.hintsUsed == this.hintsUsed &&
+          other.elapsedMs == this.elapsedMs &&
+          other.updatedAt == this.updatedAt);
+}
+
+class WordsInProgressCompanion extends UpdateCompanion<WordsInProgressData> {
+  final Value<String> imageId;
+  final Value<String> sentenceHash;
+  final Value<String> trayOrder;
+  final Value<String> placed;
+  final Value<int> hintsUsed;
+  final Value<int> elapsedMs;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const WordsInProgressCompanion({
+    this.imageId = const Value.absent(),
+    this.sentenceHash = const Value.absent(),
+    this.trayOrder = const Value.absent(),
+    this.placed = const Value.absent(),
+    this.hintsUsed = const Value.absent(),
+    this.elapsedMs = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  WordsInProgressCompanion.insert({
+    required String imageId,
+    required String sentenceHash,
+    required String trayOrder,
+    required String placed,
+    required int hintsUsed,
+    required int elapsedMs,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : imageId = Value(imageId),
+       sentenceHash = Value(sentenceHash),
+       trayOrder = Value(trayOrder),
+       placed = Value(placed),
+       hintsUsed = Value(hintsUsed),
+       elapsedMs = Value(elapsedMs),
+       updatedAt = Value(updatedAt);
+  static Insertable<WordsInProgressData> custom({
+    Expression<String>? imageId,
+    Expression<String>? sentenceHash,
+    Expression<String>? trayOrder,
+    Expression<String>? placed,
+    Expression<int>? hintsUsed,
+    Expression<int>? elapsedMs,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (imageId != null) 'image_id': imageId,
+      if (sentenceHash != null) 'sentence_hash': sentenceHash,
+      if (trayOrder != null) 'tray_order': trayOrder,
+      if (placed != null) 'placed': placed,
+      if (hintsUsed != null) 'hints_used': hintsUsed,
+      if (elapsedMs != null) 'elapsed_ms': elapsedMs,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  WordsInProgressCompanion copyWith({
+    Value<String>? imageId,
+    Value<String>? sentenceHash,
+    Value<String>? trayOrder,
+    Value<String>? placed,
+    Value<int>? hintsUsed,
+    Value<int>? elapsedMs,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return WordsInProgressCompanion(
+      imageId: imageId ?? this.imageId,
+      sentenceHash: sentenceHash ?? this.sentenceHash,
+      trayOrder: trayOrder ?? this.trayOrder,
+      placed: placed ?? this.placed,
+      hintsUsed: hintsUsed ?? this.hintsUsed,
+      elapsedMs: elapsedMs ?? this.elapsedMs,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (imageId.present) {
+      map['image_id'] = Variable<String>(imageId.value);
+    }
+    if (sentenceHash.present) {
+      map['sentence_hash'] = Variable<String>(sentenceHash.value);
+    }
+    if (trayOrder.present) {
+      map['tray_order'] = Variable<String>(trayOrder.value);
+    }
+    if (placed.present) {
+      map['placed'] = Variable<String>(placed.value);
+    }
+    if (hintsUsed.present) {
+      map['hints_used'] = Variable<int>(hintsUsed.value);
+    }
+    if (elapsedMs.present) {
+      map['elapsed_ms'] = Variable<int>(elapsedMs.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WordsInProgressCompanion(')
+          ..write('imageId: $imageId, ')
+          ..write('sentenceHash: $sentenceHash, ')
+          ..write('trayOrder: $trayOrder, ')
+          ..write('placed: $placed, ')
+          ..write('hintsUsed: $hintsUsed, ')
+          ..write('elapsedMs: $elapsedMs, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $ProgressTable progress = $ProgressTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $InProgressTable inProgress = $InProgressTable(this);
+  late final $WordsInProgressTable wordsInProgress = $WordsInProgressTable(
+    this,
+  );
   late final ProgressDao progressDao = ProgressDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -958,6 +1442,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     progress,
     settings,
     inProgress,
+    wordsInProgress,
   ];
 }
 
@@ -1521,6 +2006,267 @@ typedef $$InProgressTableProcessedTableManager =
       InProgressData,
       PrefetchHooks Function()
     >;
+typedef $$WordsInProgressTableCreateCompanionBuilder =
+    WordsInProgressCompanion Function({
+      required String imageId,
+      required String sentenceHash,
+      required String trayOrder,
+      required String placed,
+      required int hintsUsed,
+      required int elapsedMs,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$WordsInProgressTableUpdateCompanionBuilder =
+    WordsInProgressCompanion Function({
+      Value<String> imageId,
+      Value<String> sentenceHash,
+      Value<String> trayOrder,
+      Value<String> placed,
+      Value<int> hintsUsed,
+      Value<int> elapsedMs,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$WordsInProgressTableFilterComposer
+    extends Composer<_$AppDatabase, $WordsInProgressTable> {
+  $$WordsInProgressTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get imageId => $composableBuilder(
+    column: $table.imageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sentenceHash => $composableBuilder(
+    column: $table.sentenceHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trayOrder => $composableBuilder(
+    column: $table.trayOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placed => $composableBuilder(
+    column: $table.placed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hintsUsed => $composableBuilder(
+    column: $table.hintsUsed,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get elapsedMs => $composableBuilder(
+    column: $table.elapsedMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$WordsInProgressTableOrderingComposer
+    extends Composer<_$AppDatabase, $WordsInProgressTable> {
+  $$WordsInProgressTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get imageId => $composableBuilder(
+    column: $table.imageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sentenceHash => $composableBuilder(
+    column: $table.sentenceHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trayOrder => $composableBuilder(
+    column: $table.trayOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placed => $composableBuilder(
+    column: $table.placed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hintsUsed => $composableBuilder(
+    column: $table.hintsUsed,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get elapsedMs => $composableBuilder(
+    column: $table.elapsedMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$WordsInProgressTableAnnotationComposer
+    extends Composer<_$AppDatabase, $WordsInProgressTable> {
+  $$WordsInProgressTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get imageId =>
+      $composableBuilder(column: $table.imageId, builder: (column) => column);
+
+  GeneratedColumn<String> get sentenceHash => $composableBuilder(
+    column: $table.sentenceHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get trayOrder =>
+      $composableBuilder(column: $table.trayOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get placed =>
+      $composableBuilder(column: $table.placed, builder: (column) => column);
+
+  GeneratedColumn<int> get hintsUsed =>
+      $composableBuilder(column: $table.hintsUsed, builder: (column) => column);
+
+  GeneratedColumn<int> get elapsedMs =>
+      $composableBuilder(column: $table.elapsedMs, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$WordsInProgressTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $WordsInProgressTable,
+          WordsInProgressData,
+          $$WordsInProgressTableFilterComposer,
+          $$WordsInProgressTableOrderingComposer,
+          $$WordsInProgressTableAnnotationComposer,
+          $$WordsInProgressTableCreateCompanionBuilder,
+          $$WordsInProgressTableUpdateCompanionBuilder,
+          (
+            WordsInProgressData,
+            BaseReferences<
+              _$AppDatabase,
+              $WordsInProgressTable,
+              WordsInProgressData
+            >,
+          ),
+          WordsInProgressData,
+          PrefetchHooks Function()
+        > {
+  $$WordsInProgressTableTableManager(
+    _$AppDatabase db,
+    $WordsInProgressTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$WordsInProgressTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$WordsInProgressTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$WordsInProgressTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> imageId = const Value.absent(),
+                Value<String> sentenceHash = const Value.absent(),
+                Value<String> trayOrder = const Value.absent(),
+                Value<String> placed = const Value.absent(),
+                Value<int> hintsUsed = const Value.absent(),
+                Value<int> elapsedMs = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => WordsInProgressCompanion(
+                imageId: imageId,
+                sentenceHash: sentenceHash,
+                trayOrder: trayOrder,
+                placed: placed,
+                hintsUsed: hintsUsed,
+                elapsedMs: elapsedMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String imageId,
+                required String sentenceHash,
+                required String trayOrder,
+                required String placed,
+                required int hintsUsed,
+                required int elapsedMs,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => WordsInProgressCompanion.insert(
+                imageId: imageId,
+                sentenceHash: sentenceHash,
+                trayOrder: trayOrder,
+                placed: placed,
+                hintsUsed: hintsUsed,
+                elapsedMs: elapsedMs,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$WordsInProgressTable, WordsInProgressData>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $WordsInProgressTable,
+                    WordsInProgressData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$WordsInProgressTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $WordsInProgressTable,
+      WordsInProgressData,
+      $$WordsInProgressTableFilterComposer,
+      $$WordsInProgressTableOrderingComposer,
+      $$WordsInProgressTableAnnotationComposer,
+      $$WordsInProgressTableCreateCompanionBuilder,
+      $$WordsInProgressTableUpdateCompanionBuilder,
+      (
+        WordsInProgressData,
+        BaseReferences<
+          _$AppDatabase,
+          $WordsInProgressTable,
+          WordsInProgressData
+        >,
+      ),
+      WordsInProgressData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1531,4 +2277,6 @@ class $AppDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$InProgressTableTableManager get inProgress =>
       $$InProgressTableTableManager(_db, _db.inProgress);
+  $$WordsInProgressTableTableManager get wordsInProgress =>
+      $$WordsInProgressTableTableManager(_db, _db.wordsInProgress);
 }

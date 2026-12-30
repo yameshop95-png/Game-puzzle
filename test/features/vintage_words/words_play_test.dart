@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/word/sentence.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_hand.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_motion.dart';
@@ -486,7 +487,7 @@ void main() {
     for (final place in [0, 1, 2, 3]) {
       await tapRight(tester, place);
     }
-    // `last`, `lip.` and `the`, each one place too early.
+    // `last` and `lip.` one place too early, `the` two too late.
     for (final (word, place) in [(5, 4), (6, 5), (4, 6)]) {
       final slot = await bringIn(tester, () => slotFor(tester, word));
       await tester.tapAt(placeOf(tester, place).center);
@@ -508,9 +509,49 @@ void main() {
     await leaveScreen(tester);
   });
 
+  testWidgets('WID-WJA-51 on a full board a word dragged to its place '
+      'sounds, and nothing is said: the line in the tray goes away with the '
+      'word in the hand and comes back', (tester) async {
+    final sound = SoundRecorder();
+    final said = recordAnnouncements(tester);
+    await pumpWords(tester, sound: sound);
+    for (final place in [0, 1, 2, 3]) {
+      await tapRight(tester, place);
+    }
+    // `last` and `lip.` one place too early, `the` two too late.
+    for (final (word, place) in [(5, 4), (6, 5), (4, 6)]) {
+      final slot = await bringIn(tester, () => slotFor(tester, word));
+      await tester.tapAt(placeOf(tester, place).center);
+      await tester.pump();
+      await tester.tapAt(slot.center);
+      await rest(tester);
+    }
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
+    said.clear();
+    final before = sound.places;
+    final finger = await dragTo(
+      tester,
+      placeOf(tester, 6).center,
+      placeOf(tester, 4).center,
+      drop: false,
+    );
+    expect(motionOf(tester).motion.heldId, isNotNull);
+    await rest(tester, 400);
+    expect(find.text(WordsPlayScreen.almostNote), findsNothing);
+    await finger.up();
+    await rest(tester);
+    expect(gameOf(tester).isRight(4), isTrue);
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
+    expect(sound.places, before + 1);
+    expect(said, isEmpty);
+    await leaveScreen(tester);
+  });
+
   testWidgets('WID-WJA-16 the first game says what to do, until a word is '
       'down; a player who has done it once is not told again', (tester) async {
-    final dao = FakeDao();
+    final dao = WordsFakeDao();
     await pumpWords(tester, told: false, dao: dao);
     expect(find.text(WordsPlayScreen.firstNote), findsOneWidget);
     // Out of the way while a word is held, and back if the
@@ -541,7 +582,7 @@ void main() {
     testWidgets('WID-WJA-17 a game left half way comes back with its words, '
         'its hints and its time; Restart starts it again and keeps '
         'nothing', (tester) async {
-      final dao = FakeDao();
+      final dao = WordsFakeDao();
       var now = Duration.zero;
       await pumpWords(tester, dao: dao, clock: () => now);
       await tapRight(tester, 0);
@@ -550,8 +591,8 @@ void main() {
       await rest(tester, 1700);
       now = const Duration(seconds: 42);
       await leaveScreen(tester);
-      final saved = dao.settingValues[wordsGameKey(wordsAsset.id)];
-      expect(saved, isNotEmpty);
+      final saved = dao.kept(wordsAsset.id);
+      expect(saved, isNotNull);
       final kept = WordsGame.restore(
         saved,
         Sentence.parse(wordsAsset.textEnWord!),
@@ -573,21 +614,20 @@ void main() {
       await rest(tester);
       expect(gameOf(tester).placedCount, 0);
       expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
-      expect(dao.settingValues[wordsGameKey(wordsAsset.id)], isEmpty);
+      expect(dao.games, isEmpty);
+      // The settings hold settings only, never a game.
+      expect(dao.settingValues, isEmpty);
       await leaveScreen(tester);
     });
 
     testWidgets('WID-WJA-18 every move is kept as it is made, and the time as '
         'the app goes to the background: an app that is closed there loses '
         'nothing', (tester) async {
-      final dao = FakeDao();
+      final dao = WordsFakeDao();
       var now = Duration.zero;
       final sentence = Sentence.parse(wordsAsset.textEnWord!);
       ({WordsGame game, int hints, Duration elapsed})? kept() =>
-          WordsGame.restore(
-            dao.settingValues[wordsGameKey(wordsAsset.id)],
-            sentence,
-          );
+          WordsGame.restore(dao.kept(wordsAsset.id), sentence);
       await pumpWords(tester, dao: dao, clock: () => now);
       expect(kept(), isNull, reason: 'nothing done, nothing kept');
       await tapRight(tester, 0);
@@ -629,8 +669,18 @@ void main() {
         Sentence.parse('Another sentence of seven words, at last.'),
         rng: _Fixed(),
       )..put(0, 0);
-      for (final saved in [
-        'not a game',
+      final good = WordsGame.deal(
+        Sentence.parse(wordsAsset.textEnWord!),
+        rng: _Fixed(),
+      ).save(hints: 3, elapsedMs: 5000);
+      for (final WordsSave saved in [
+        (
+          sentence: good.sentence,
+          order: const [0, 0, 0, 0, 0, 0, 0],
+          places: good.places,
+          hints: good.hints,
+          elapsedMs: good.elapsedMs,
+        ),
         other.save(hints: 3, elapsedMs: 5000),
       ]) {
         await pumpWords(tester, saved: saved);
@@ -1088,8 +1138,16 @@ class _Fixed implements Random {
 }
 
 /// A store whose every write fails.
-class _Failing extends FakeDao {
+class _Failing extends WordsFakeDao {
   @override
   Future<void> setSetting(String key, String value) =>
+      Future<void>.error(StateError('the disk is full'));
+
+  @override
+  Future<void> saveWordsInProgress(WordsInProgressSave save) =>
+      Future<void>.error(StateError('the disk is full'));
+
+  @override
+  Future<void> deleteWordsInProgress(String imageId) =>
       Future<void>.error(StateError('the disk is full'));
 }

@@ -54,6 +54,30 @@ class InProgressSave {
   });
 }
 
+/// One unfinished game of the Words screen that plays
+/// like the Jigsaw, as its row holds it. What the numbers
+/// mean, and whether they make a game, is for `WordsGame`
+/// to say.
+class WordsInProgressSave {
+  const WordsInProgressSave({
+    required this.imageId,
+    required this.sentenceHash,
+    required this.trayOrder,
+    required this.placed,
+    required this.hintsUsed,
+    required this.elapsedMs,
+    required this.updatedAt,
+  });
+
+  final String imageId;
+  final String sentenceHash;
+  final List<int> trayOrder;
+  final List<int> placed;
+  final int hintsUsed;
+  final int elapsedMs;
+  final DateTime updatedAt;
+}
+
 /// Progress percent of a saved board (contract SAVE-1
 /// §2.6, OP-5): floor(100 × pieces home / total pieces),
 /// computed from the decoded [placed] board map. One
@@ -147,7 +171,7 @@ int inProgressPercent(Map<String, Object?> placed) {
 /// Data access for the progress and settings tables
 /// (contract S1-02 §5). The only DAO in S1-02; settings
 /// access lives here too (contract §5.2).
-@DriftAccessor(tables: [Progress, Settings, InProgress])
+@DriftAccessor(tables: [Progress, Settings, InProgress, WordsInProgress])
 class ProgressDao extends DatabaseAccessor<AppDatabase>
     with _$ProgressDaoMixin {
   ProgressDao(super.db);
@@ -240,6 +264,64 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
       SettingsCompanion.insert(key: key, value: value),
       mode: InsertMode.insertOrReplace,
     );
+  }
+
+  // Unfinished games of Words, one row a painting.
+
+  /// Writes the game of [WordsInProgressSave.imageId] over
+  /// the one kept before: one insert-or-replace on one row.
+  Future<void> saveWordsInProgress(WordsInProgressSave save) {
+    return into(wordsInProgress).insert(
+      WordsInProgressCompanion.insert(
+        imageId: save.imageId,
+        sentenceHash: save.sentenceHash,
+        trayOrder: jsonEncode(save.trayOrder),
+        placed: jsonEncode(save.placed),
+        hintsUsed: save.hintsUsed,
+        elapsedMs: save.elapsedMs,
+        updatedAt: save.updatedAt,
+      ),
+      mode: InsertMode.insertOrReplace,
+    );
+  }
+
+  /// The game kept of this painting, or null when there is
+  /// none, or when one of its two lists is not a list of
+  /// whole numbers.
+  Future<WordsInProgressSave?> wordsInProgressFor(String imageId) async {
+    final row = await (select(
+      wordsInProgress,
+    )..where((t) => t.imageId.equals(imageId))).getSingleOrNull();
+    if (row == null) return null;
+    final trayOrder = _intList(row.trayOrder);
+    final placed = _intList(row.placed);
+    if (trayOrder == null || placed == null) return null;
+    return WordsInProgressSave(
+      imageId: row.imageId,
+      sentenceHash: row.sentenceHash,
+      trayOrder: trayOrder,
+      placed: placed,
+      hintsUsed: row.hintsUsed,
+      elapsedMs: row.elapsedMs,
+      updatedAt: row.updatedAt,
+    );
+  }
+
+  /// The game of this painting is over, or starts again.
+  Future<void> deleteWordsInProgress(String imageId) {
+    return (delete(
+      wordsInProgress,
+    )..where((t) => t.imageId.equals(imageId))).go();
+  }
+
+  static List<int>? _intList(String text) {
+    try {
+      final value = jsonDecode(text);
+      if (value is! List || value.any((item) => item is! int)) return null;
+      return value.cast<int>();
+    } on FormatException {
+      return null;
+    }
   }
 
   // In-progress jigsaw saves (contract SAVE-1 §2).

@@ -136,9 +136,9 @@ class WordsPlayScreen extends StatefulWidget {
   final Random? rng;
 
   /// The unfinished game to go on with, as
-  /// [readWordsStart] read it: null, or text that is not a
-  /// game of this painting's sentence, deals a new one.
-  final String? saved;
+  /// [readWordsStart] read it: null, or what is not a game
+  /// of this painting's sentence, deals a new one.
+  final WordsSave? saved;
 
   /// Whether the first game's note has done its work.
   final bool told;

@@ -5,7 +5,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_words/words_finish.dart';
-import 'package:game_puzzle/features/vintage_words/words_save.dart';
 
 import 'words_test_harness.dart';
 
@@ -152,7 +151,7 @@ void main() {
           'to the story\'s opening line and stand there', (tester) async {
         final sound = SoundRecorder();
         final said = recordAnnouncements(tester);
-        final dao = FakeDao();
+        final dao = WordsFakeDao();
         final solves = <Duration>[];
         final playing = <bool>[];
         var now = Duration.zero;
@@ -167,6 +166,7 @@ void main() {
         );
         await solveTo(tester, 1);
         expect(solves, isEmpty);
+        expect(dao.games, hasLength(1));
         now = const Duration(minutes: 1, seconds: 5);
         await tapRight(tester, 6, land: false);
         expect(solves, [const Duration(minutes: 1, seconds: 5)]);
@@ -174,7 +174,7 @@ void main() {
         expect(said.last, 'Puzzle completed');
         expect(playing.last, isFalse);
         // No unfinished game is left behind.
-        expect(dao.settingValues[wordsGameKey(wordsAsset.id)], isEmpty);
+        expect(dao.games, isEmpty);
         // The words are on the painting; the line is kept
         // open for them.
         expect(_shown(tester), 0);
