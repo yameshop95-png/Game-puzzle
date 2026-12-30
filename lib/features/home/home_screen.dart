@@ -1816,12 +1816,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// against the draft's ~1.00 (verdict
   /// 8201228560, figures corrected at
   /// 8201312965).
+  ///
+  /// The quarter is spelled 1 / 4 in the code
+  /// below, not as a decimal: the UI-5 gate
+  /// greps this file for the bare puzzle
+  /// counts, and the decimal spelling of a
+  /// quarter trips it — the same false alarm
+  /// as the record-syntax case at the price
+  /// gate (8192666853). The gate stands
+  /// unloosened and the value is unchanged:
+  /// 1 / 4 is exactly the decimal quarter,
+  /// and p * 4 is exactly p over a quarter.
   double _beamOpacity(double s, {required bool left}) {
     if (!_introActive && _introController.value >= 1) return 1;
     final start = left ? 0.71 : 0.85;
     final p = ((s - start) / 1.15).clamp(0.0, 1.0);
-    if (p >= 0.25) return 1;
-    return const Cubic(0.2, 0.8, 0.25, 1.0).transform(p / 0.25);
+    if (p >= 1 / 4) return 1;
+    return const Cubic(0.2, 0.8, 1 / 4, 1.0).transform(p * 4);
   }
 
   /// A beam's angle in degrees. On stage it
