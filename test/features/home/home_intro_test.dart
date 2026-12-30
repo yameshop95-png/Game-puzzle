@@ -38,6 +38,19 @@
 // theatre's end), and the wood faces carry the
 // pieces' silhouettes (a case reads the wood
 // painter's path).
+//
+// Fix round for verdict 8207694370: the sweep's
+// ANGLE now runs on the draft's beam-in easing
+// too — the linear interpolation stood ~22°
+// behind the draft at 1.00s (a case pins both
+// beams' angles at that mark) — and a PIXEL
+// case reads inside the left beam at 1.00s, so
+// the drawn brightness is measured on the
+// glass, not only in the painter's fields: if
+// the painter ever drew the beams at the pool's
+// strength again, the field cases would stay
+// green and this one would not.
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -453,6 +466,151 @@ void main() {
       reason: 'at 1.15s the left beam still stands full',
     );
   });
+
+  testWidgets('the beams sweep in on the draft\'s beam-in easing, '
+      'not on a straight line: at 1.00s the left beam stands at '
+      '-35.9°, where the linear sweep stood at -57.2° (verdict '
+      '8207694370)', (tester) async {
+    await _pump(tester);
+    final beams = find.byKey(const ValueKey('intro-beams'));
+    double angleLeft() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleLeft
+            as double;
+    double angleRight() =>
+        (tester.widget<CustomPaint>(beams).painter as dynamic).angleRight
+            as double;
+    await tester.pump(const Duration(milliseconds: 1000));
+    // Left: p = (1.00 - 0.71) / 1.15 = 0.252 up
+    // its beam-in; the draft's cubic-bezier
+    // (.2,.8,.25,1) — the animation's own
+    // timing function, the transform included —
+    // stands at 0.746 there, so the beam stands
+    // at -68 + 43 x 0.746 = -35.9°. The linear
+    // interpolation this replaces stood at
+    // -68 + 43 x 0.252 = -57.2°: the ~22° lag
+    // the verdict measured at this mark.
+    expect(
+      angleLeft(),
+      closeTo(-35.93, 0.75),
+      reason: 'at 1.00s the left beam stands at the beam-in '
+          'easing\'s -35.9°, not the linear sweep\'s -57.2°',
+    );
+    // Right: p = (1.00 - 0.85) / 1.15 = 0.130,
+    // eased to 0.480 — 68 - 43 x 0.480 = 47.4°,
+    // where the linear reading stood at 62.4°.
+    expect(
+      angleRight(),
+      closeTo(47.37, 0.75),
+      reason: 'at 1.00s the right beam stands at the beam-in '
+          'easing\'s 47.4°, not the linear sweep\'s 62.4°',
+    );
+  });
+
+  // The beam in PIXELS, run once at 1.00s: the
+  // left beam stands full on its own clock
+  // while the pool beside it stands at ~0.31.
+  // The sample rides the beam's own axis — read
+  // from the painter's angle, so the point is
+  // inside the cone wherever the sweep stands —
+  // over an un-turned wood cell.
+  Future<int> beamAxisRed(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildPaperFoxTheme(PaperFoxTokens.light),
+        home: RepaintBoundary(
+          key: const ValueKey('home-capture'),
+          child: HomeScreen(
+            continueProvider: _FakeContinueProvider(),
+            homeProvider: _FakeHomeProvider(),
+            playIntro: true,
+            onContinueSelected: (_) {},
+            onPaintingSelected: (_) {},
+            onOpenWall: () {},
+            onMenuSelected: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1000));
+    final beamsRect = tester.getRect(
+      find.byKey(const ValueKey('intro-beams')),
+    );
+    final painter =
+        tester
+                .widget<CustomPaint>(
+                  find.byKey(const ValueKey('intro-beams')),
+                )
+                .painter
+            as dynamic;
+    final angle = (painter.angleLeft as double) * math.pi / 180;
+    // The canvas rotation carries the beam's
+    // local (0, d) to (-d sin, d cos) about its
+    // anchor at (0.18W, 0). The sample stands
+    // where the axis has fallen 20% of the
+    // layer's height — deep enough to clear the
+    // bright frame at the top, shallow enough
+    // that the beam's gradient still stands at
+    // ~0.27 of the tint there.
+    final d = beamsRect.height * 0.20 / math.cos(angle);
+    final sample = Offset(
+      beamsRect.left + beamsRect.width * 0.18 - d * math.sin(angle),
+      beamsRect.top + beamsRect.height * 0.20,
+    );
+    late ByteData bytes;
+    late int width;
+    await tester.runAsync(() async {
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(const ValueKey('home-capture')),
+      );
+      final image = await boundary.toImage(pixelRatio: 1);
+      width = image.width;
+      bytes = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+      image.dispose();
+    });
+    final i = (sample.dy.round() * width + sample.dx.round()) * 4;
+    return bytes.getUint8(i);
+  }
+
+  testWidgets(
+    'inside the left beam at 1.00s the glass reads the beam\'s '
+    'own brightness, not the pool\'s (pixel proof, verdict '
+    '8207694370)',
+    (tester) async {
+      final r = await beamAxisRed(tester);
+      // On the beam's axis at 1.00s the wood
+      // under the flickering dark reads ~60
+      // bare; the beam at its OWN brightness
+      // (full — its 25% mark fell at 0.9975s)
+      // lifts the point to 85 (measured). Drawn
+      // at the POOL's strength instead — the
+      // regression verdict 8201228560 fixed in
+      // the painter's fields and this case now
+      // guards on the glass — the same point
+      // reads 69 (measured on the mutant): the
+      // field-reading cases above cannot see
+      // that swap, this one can.
+      expect(
+        r,
+        greaterThan(77),
+        reason:
+            'inside the beam the glass reads the beam\'s own '
+            'brightness (r=$r) — at the pool\'s strength it '
+            'would read ~69',
+      );
+      expect(
+        r,
+        lessThan(95),
+        reason:
+            'inside the beam the point is lifted, not washed '
+            'out (r=$r) — the beam tints the wood, it does not '
+            'paint over it',
+      );
+    },
+  );
 
   testWidgets('the flicker follows the draft\'s keyframes — linear '
       'between their marks, the last leg running to gone — and by '

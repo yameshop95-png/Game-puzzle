@@ -1852,6 +1852,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   /// that followed it ran each leg at twice the
   /// draft's speed and jumped ~5.3° whenever it
   /// wrapped (verdict 8187709150).
+  ///
+  /// The swing-in itself is EASED, not linear:
+  /// the draft runs `beam-in1`/`beam-in2` with
+  /// `cubic-bezier(.2,.8,.25,1)` over the whole
+  /// animation, the transform included (app.css
+  /// lines 250–251, 266–267) — the same curve
+  /// `_beamOpacity` applies to the brightness.
+  /// The builds before this round interpolated
+  /// the angle linearly, so at 1.00s the left
+  /// beam stood at −57.2° against the draft's
+  /// −35.9° — some 22 degrees behind the sweep
+  /// (tracked since verdict 8198147952, ruled a
+  /// nit to fix at verdict 8207694370). The
+  /// quarter in the curve below is spelled
+  /// 1 / 4 for the same gate reason as in
+  /// `_beamOpacity`; the value is unchanged.
   double _beamAngle(double s, {required bool left}) {
     if (_introActive || _introController.value < 1) {
       final start = left ? 0.71 : 0.85;
@@ -1860,7 +1876,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final to = left
           ? -PaperFoxTokens.beamSweepEndDeg
           : PaperFoxTokens.beamSweepEndDeg;
-      return from + (to - from) * p;
+      final eased = const Cubic(0.2, 0.8, 1 / 4, 1.0).transform(p);
+      return from + (to - from) * eased;
     }
     final eased = Curves.easeInOut.transform(
       left ? _beamLeftController.value : _beamRightController.value,

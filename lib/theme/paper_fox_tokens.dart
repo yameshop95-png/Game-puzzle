@@ -232,12 +232,13 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const Color beamShade = Color(0xFF000000);
 
   // The beams' geometry, same ruling: the sweep
-  // lands at ±25 degrees; for good the left beam
-  // sways about a centre of 22.25 degrees (its
-  // swing of 2.75 reaches the 25 it landed at);
-  // a beam runs 1.25 times the frame's height.
+  // lands at ±25 degrees; a beam runs 1.25 times
+  // the frame's height. (A sway-centre constant
+  // for the left beam stood here until verdict
+  // 8207694370: nothing read it — the sway is
+  // computed from the sweep's end in
+  // home_screen.dart — so it is gone.)
   static const double beamSweepEndDeg = 25;
-  static const double beamSwayCentreLeftDeg = 22.25;
   static const double beamLengthFactor = 1.25;
 
   /// The tokens for [context]. Falls back to
