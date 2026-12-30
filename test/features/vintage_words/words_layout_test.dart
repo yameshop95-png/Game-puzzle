@@ -129,9 +129,13 @@ const _windows = <Device>[
 void main() {
   late List<PuzzleAsset> paintings;
 
+  /// The shape of every painting's picture.
+  late Map<String, double> shapes;
+
   setUpAll(() async {
     await loadGameFonts();
     paintings = await gamePaintings();
+    shapes = await paintingShapes(paintings);
   });
 
   /// The shapes a painting's board can take: the square of
@@ -265,19 +269,40 @@ void main() {
                 lessThanOrEqualTo(layout.cell.height),
               );
               expect(
-                (em + WordsType.stripPad) * tray,
-                lessThanOrEqualTo(layout.pieceWidth(em) - 9.99),
+                (em + WordsType.trayStripPad) * tray,
+                lessThanOrEqualTo(layout.piece.width - 7.99),
                 reason: why,
               );
-              expect(layout.pieceWidth(em), greaterThanOrEqualTo(48));
+              expect(
+                tray * WordsType.stripTall,
+                lessThanOrEqualTo(layout.piece.height - 5.99),
+              );
             }
-            expect(layout.pieceHeight, greaterThanOrEqualTo(48));
 
             // The tray: a piece and its knob stand clear of
             // the keys under the row, and the arrows are
             // touched on 48 at least, inside the tray.
             final well = layout.wellRect;
-            final slots = layout.slots(ems, 0);
+            final slots = layout.slots(ems.length, 0);
+            // One size for every word, and 48 at least for a
+            // finger, no two on the same spot.
+            for (final slot in slots) {
+              expect(slot.width, closeTo(layout.piece.width, 1e-6));
+              expect(slot.height, closeTo(layout.piece.height, 1e-6));
+              final touch = layout.touchOf(slot);
+              expect(touch.width, greaterThanOrEqualTo(47.99));
+              expect(touch.height, greaterThanOrEqualTo(47.99));
+            }
+            for (var i = 1; i < slots.length; i++) {
+              expect(
+                layout
+                    .touchOf(slots[i - 1])
+                    .deflate(0.01)
+                    .overlaps(layout.touchOf(slots[i]).deflate(0.01)),
+                isFalse,
+                reason: why,
+              );
+            }
             if (!layout.landscape) {
               expect(slots.first.top, greaterThanOrEqualTo(well.top));
               expect(
@@ -309,7 +334,9 @@ void main() {
             }
             // Scrolled to its end, the last piece is in full
             // view.
-            final end = layout.slots(ems, layout.maxTrayScroll(ems)).last;
+            final end = layout
+                .slots(ems.length, layout.maxTrayScroll(ems.length))
+                .last;
             if (layout.landscape) {
               expect(end.bottom, lessThanOrEqualTo(well.bottom - 43.99));
             } else {
@@ -343,27 +370,26 @@ void main() {
   // gives today, rounded down to a tenth. First at the
   // phone's own text size, then at larger ones.
   for (final (device, plain, larger) in const [
-    (a23Up, (15.4, 17.5), (15.4, 22.7)),
-    (a23Side, (13.7, 13.4), (13.7, 12.9)),
-    (a23Portrait, (14.8, 17.5), (14.0, 22.7)),
-    (a23Landscape, (13.3, 13.4), (13.3, 12.9)),
-    (mockPortrait, (15.7, 17.5), (15.7, 22.7)),
-    (mockLandscape, (14.7, 15.7), (14.7, 15.7)),
-    (tabletPortrait, (27.0, 24.8), (35.1, 32.2)),
-    (tabletLandscape, (27.0, 14.7), (33.0, 14.7)),
-    (Device('360x640', Size(360, 640), top: 24), (10.2, 17.5), (10.5, 17.5)),
+    (a23Up, (15.4, 13.0), (15.4, 16.9)),
+    (a23Side, (13.7, 13.0), (13.7, 13.6)),
+    (a23Portrait, (15.1, 13.0), (14.0, 16.4)),
+    (a23Landscape, (13.3, 13.0), (13.3, 13.6)),
+    (mockPortrait, (15.7, 13.0), (15.7, 16.9)),
+    (mockLandscape, (14.7, 13.0), (14.7, 14.0)),
+    (tabletPortrait, (27.0, 20.8), (35.1, 27.0)),
+    (tabletLandscape, (27.0, 16.3), (33.0, 21.1)),
+    (Device('360x640', Size(360, 640), top: 24), (10.4, 13.0), (10.0, 13.0)),
     (
       Device('360x640 bars', Size(360, 640), top: 24, bottom: 48),
-      (10.2, 18.5),
-      (10.0, 18.5),
+      (10.2, 13.0),
+      (10.0, 13.0),
     ),
-    (Device('640x360', Size(640, 360)), (9.4, 10.7), (9.8, 9.2)),
-    (Device('568x320', Size(568, 320)), (6.0, 7.9), (6.0, 7.9)),
+    (Device('640x360', Size(640, 360)), (9.8, 10.7), (9.8, 10.6)),
+    (Device('568x320', Size(568, 320)), (6.0, 9.8), (6.0, 9.2)),
   ]) {
     test('UNIT-WJA-15 ${device.name}: no word is drawn smaller than '
         '${plain.$1} on the board or ${plain.$2} in the tray; ${larger.$1} '
         'and ${larger.$2} at a larger text size', () async {
-      final shapes = await paintingShapes(paintings);
       for (final (text, (onBoard, inTray)) in [
         (1.0, plain),
         (1.3, larger),
@@ -396,11 +422,118 @@ void main() {
     });
   }
 
+  /// The layout of [painting] at the shape its picture has,
+  /// or, with [short], of the same grid with words that all
+  /// fit the plainest tray.
+  WordsLayout realLayout(
+    PuzzleAsset painting,
+    Device device, {
+    double text = 1,
+    bool short = false,
+  }) {
+    final whole = shapes[painting.id]!;
+    final layout = _layout(
+      painting,
+      painting.jigsawFraming == JigsawFraming.focalCrop
+          ? 1
+          : whole.clamp(1 / kVintageMaxBoardRatio, kVintageMaxBoardRatio),
+      whole,
+      device,
+      text: text,
+    );
+    if (!short) return layout;
+    final screen = layout.screen;
+    return wordsLayoutFor(
+      WordsScreen(
+        size: screen.size,
+        insets: screen.insets,
+        rows: screen.rows,
+        columns: screen.columns,
+        widths: [for (final _ in screen.widths) 1],
+        aspect: screen.aspect,
+        wholeAspect: screen.wholeAspect,
+        textScale: screen.textScale,
+        labelScale: screen.labelScale,
+      ),
+      nameHeight: (_) => layout.nameRect.height,
+      nameWidth: (_) => layout.nameRect.width,
+    );
+  }
+
+  for (final (device, wide, most) in const [
+    (a23Up, 96.0, 110),
+    (a23Side, 79.0, 80),
+    (mockPortrait, 96.0, 110),
+    (mockLandscape, 79.0, 80),
+    (Device('440x821', Size(440, 821)), 96.0, 110),
+  ]) {
+    test('UNIT-WJA-37 ${device.name}: the pieces in the tray are one size, '
+        '$wide wide and never larger than a place, so that a piece only '
+        'grows in the hand; other than that only under a place too small, or '
+        'for a word that would be set under 13', () {
+      var plain = 0;
+      for (final painting in paintings) {
+        final layout = realLayout(painting, device);
+        final piece = layout.piece;
+        final cell = layout.cell;
+        final why = '${painting.id}: $piece in $cell';
+        expect(piece.width, lessThanOrEqualTo(cell.width), reason: why);
+        expect(piece.height, lessThanOrEqualTo(cell.height), reason: why);
+        expect(piece.height, inInclusiveRange(32, 48), reason: why);
+        if (piece.width == wide) plain++;
+        if (piece.width < wide) {
+          expect(cell.width * 0.84, lessThan(wide), reason: why);
+        }
+        if (piece.width > wide) {
+          final longest = layout.screen.widths.reduce(math.max);
+          expect(
+            (wide - 8) / (longest + WordsType.trayStripPad),
+            lessThan(13),
+            reason: why,
+          );
+          expect(piece.width, lessThanOrEqualTo(112), reason: why);
+        }
+      }
+      expect(plain, greaterThanOrEqualTo(most));
+    });
+  }
+
+  for (final device in const [
+    a23Side,
+    mockLandscape,
+    tabletLandscape,
+    Device('640x360', Size(640, 360)),
+    Device('568x320', Size(568, 320)),
+    Device('fold 841x673', Size(841, 673), top: 24),
+  ]) {
+    for (final text in const [1.0, 1.3, 2.0]) {
+      test('UNIT-WJA-38 ${device.name}, text x$text: a long word costs the '
+          'board a tenth of its width at most, and only as long as it is set '
+          'smaller in the tray than on the board', () {
+        for (final painting in paintings) {
+          final layout = realLayout(painting, device, text: text);
+          final plain = realLayout(painting, device, text: text, short: true);
+          final board = layout.boardRect.width;
+          final most = plain.boardRect.width;
+          final why = '${painting.id}: $board of $most';
+          expect(board, greaterThanOrEqualTo(most * 0.9 - 0.5), reason: why);
+          if (board < most - 1) {
+            final longest = layout.screen.widths.reduce(math.max);
+            expect(
+              layout.trayFontOf(longest),
+              lessThanOrEqualTo(layout.boardFontOf(longest) + 0.5),
+              reason: why,
+            );
+          }
+        }
+      });
+    }
+  }
+
   test(
     'UNIT-WJA-16 the name goes beside the menu key only where the words on '
     'the board would be too small under it: never on the A23 or a usual phone',
     () async {
-      final shapes = await paintingShapes(paintings);
       for (final (device, most) in const [
         (a23Up, 0),
         (mockPortrait, 0),

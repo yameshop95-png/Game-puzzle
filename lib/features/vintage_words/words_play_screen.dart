@@ -438,10 +438,6 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   // ---------------------------------------------------
   // The hand (vintage_hand.dart) on this screen.
 
-  double _em(int piece) => _art!.em(_game.wordOn(piece));
-
-  List<double> _trayEms() => [for (final piece in _game.tray) _em(piece)];
-
   @override
   WordsLayout? get handTable => _layout;
 
@@ -457,12 +453,12 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
 
   @override
   Rect handSlot(int index, double scroll) {
-    final slots = _layout!.slots(_trayEms(), scroll);
+    final slots = _layout!.slots(_game.tray.length, scroll);
     return index < slots.length ? slots[index] : _layout!.wellRect;
   }
 
   @override
-  double handMaxScroll() => _layout!.maxTrayScroll(_trayEms());
+  double handMaxScroll() => _layout!.maxTrayScroll(_game.tray.length);
 
   /// Sizes are the layout's: a Words piece changes its
   /// shape on the way (see [WordsLook]), not its scale.
@@ -495,16 +491,12 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     }
     if (!layout.wellRect.contains(pos)) return null;
     final tray = _game.tray;
-    final slots = layout.slots(_trayEms(), trayScroll);
+    final slots = layout.slots(_game.tray.length, trayScroll);
     for (var index = 0; index < tray.length; index++) {
       final slot = slots[index];
-      final reach = Rect.fromLTRB(
-        slot.left - WordsLayout.gapAcross / 2,
-        slot.top - WordsLayout.gapDown / 2,
-        slot.right + WordsLayout.gapAcross / 2,
-        slot.bottom + WordsLayout.gapDown / 2,
-      );
-      if (reach.contains(pos)) return (pieceId: tray[index], fromTray: true);
+      if (layout.touchOf(slot).contains(pos)) {
+        return (pieceId: tray[index], fromTray: true);
+      }
     }
     return null;
   }
@@ -1769,13 +1761,13 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     final well = layout.wellRect;
     final next = _game.nextPlace;
     final tray = _game.tray;
-    final slots = layout.slots(_trayEms(), trayScroll);
+    final slots = layout.slots(_game.tray.length, trayScroll);
     final before = <Widget>[];
     final inView = <Widget>[];
     final after = <Widget>[];
     for (final (index, piece) in tray.indexed) {
       final slot = slots[index];
-      final seen = slot.intersect(well);
+      final seen = layout.nodeOf(slot).intersect(well);
       final shown = seen.width > 8 && seen.height > 8;
       final past = layout.landscape
           ? slot.center.dy > well.center.dy

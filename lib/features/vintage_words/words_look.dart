@@ -19,6 +19,7 @@ import 'dart:ui';
 import '../vintage_play/vintage_motion.dart';
 import '../vintage_play/vintage_piece_path.dart';
 import 'words_layout.dart';
+import 'words_type.dart';
 
 /// The outline of a loose piece, the same for every word,
 /// so that it tells nothing: a blank above and on the
@@ -139,6 +140,11 @@ class WordsLook {
   /// The size its word is set in.
   final double font;
 
+  /// How much wider than the word its strip is, in the
+  /// word's own size: tighter in the tray.
+  double get stripPad =>
+      lerpDouble(WordsType.stripPad, WordsType.trayStripPad, trayEdge)!;
+
   /// The height of its shadow, and how much of the tray's
   /// pale edge it wears: the Jigsaw's.
   final double lift;
@@ -202,7 +208,7 @@ class WordsLook {
         );
     final board = 1 - tray - hand;
     final cell = layout.cell;
-    final slot = Size(layout.pieceWidth(em), layout.pieceHeight);
+    final slot = layout.piece;
     double mix(double inTray, double off) => inTray * tray + off * (1 - tray);
     var landed = kWordsLooseSides;
     if (place != null) {

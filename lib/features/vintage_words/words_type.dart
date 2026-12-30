@@ -23,6 +23,10 @@ class WordsType {
   /// the word, in the word's own size.
   static const double stripPad = 0.95;
 
+  /// The same in the tray, where every piece is one size and
+  /// a long word needs the room.
+  static const double trayStripPad = 0.6;
+
   /// The strip's height, in the word's own size, and its
   /// corners, in the strip's height.
   static const double stripTall = 1.5;

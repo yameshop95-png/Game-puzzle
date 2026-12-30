@@ -119,7 +119,7 @@ class WordsLayout implements VintageTable {
     required this.trayRect,
     required this.wellRect,
     required this.trayTop,
-    required this.pieceHeight,
+    required this.piece,
     required this.boardFont,
     required this.trayFont,
     required this.arrowBackRect,
@@ -181,8 +181,10 @@ class WordsLayout implements VintageTable {
   /// Upright, how far under the bed's top the pieces lie.
   final double trayTop;
 
-  /// The height of a piece in the tray.
-  final double pieceHeight;
+  /// The size of a piece in the tray: one for every word of
+  /// the sentence, as the Jigsaw's tray has one for every
+  /// piece (chat, 30 Dec 2026).
+  final Size piece;
 
   /// The size of the words on the board and in the tray,
   /// where a word has the room (see [boardFontOf] and
@@ -221,7 +223,7 @@ class WordsLayout implements VintageTable {
   /// the tray.
   double get boardKnob =>
       math.min(math.sqrt(cell.width * cell.height), cell.shortestSide * 0.95);
-  double get trayKnob => math.min(pieceHeight * 0.9, 62);
+  double get trayKnob => math.min(piece.height * 0.9, 62);
 
   /// The rect of [place] on the board.
   Rect placeRect(int place) => Rect.fromLTWH(
@@ -247,74 +249,84 @@ class WordsLayout implements VintageTable {
   double boardFontOf(double em) =>
       math.min(boardFont, (cell.width - 10) / (em + WordsType.stripPad));
 
-  /// The same in the tray. Upright a piece is as wide as
-  /// its word; on its side the columns set the width.
-  double trayFontOf(double em) => landscape
-      ? math.min(trayFont, (_columnWidth - 14) / (em + WordsType.stripPad))
-      : trayFont;
+  /// The same in the tray, where the piece is one size and
+  /// the word is set to fit it.
+  double trayFontOf(double em) => math.min(
+    trayFont,
+    math.min(
+      (piece.height - 6) / WordsType.stripTall,
+      WordsPieceSize.longestIn(piece.width, em),
+    ),
+  );
 
-  double get _columnWidth => _columnIn(trayRect.width);
-
+  /// On its side, the width of one of the two columns of a
+  /// tray, and the tray two such columns make.
   static double _columnIn(double trayWidth) =>
       (trayWidth - 17 - 22 - gapAcross) / 2;
+  static double _trayFor(double column) => column * 2 + 17 + 22 + gapAcross;
 
-  /// The width of a piece with a word [em] wide in the
-  /// tray.
-  double pieceWidth(double em) => landscape
-      ? _columnWidth
-      : math.max(
-          pieceHeight,
-          ((em + WordsType.stripPad) * trayFont + 26).roundToDouble(),
-        );
+  /// From the top of one row of pieces to the next, on its
+  /// side: a finger has 48 for each at least.
+  double get _rowPitch =>
+      math.max(VintageLayout.touchFloor, piece.height + gapDown);
 
   /// Where the pieces of the tray lie, packed together from
-  /// its start, for words of these [ems] at [scroll].
-  List<Rect> slots(List<double> ems, double scroll) {
-    final slots = <Rect>[];
+  /// its start, for [count] of them at [scroll].
+  List<Rect> slots(int count, double scroll) {
     if (landscape) {
-      final width = _columnWidth;
-      for (var index = 0; index < ems.length; index++) {
-        slots.add(
-          Rect.fromLTWH(
-            wellRect.left + 10 + (index % 2) * (width + gapAcross),
-            wellRect.top +
-                VintageLayout.arrowBand +
-                (index ~/ 2) * (pieceHeight + gapDown) -
-                scroll,
-            width,
-            pieceHeight,
-          ),
-        );
-      }
-      return slots;
+      final left = wellRect.center.dx - gapAcross / 2 - piece.width;
+      return [
+        for (var index = 0; index < count; index++)
+          Offset(
+                left + (index % 2) * (piece.width + gapAcross),
+                wellRect.top +
+                    VintageLayout.arrowBand +
+                    (index ~/ 2) * _rowPitch -
+                    scroll,
+              ) &
+              piece,
+      ];
     }
-    var left = wellRect.left + 8 - scroll;
-    for (final em in ems) {
-      final width = pieceWidth(em);
-      slots.add(
-        Rect.fromLTWH(left, wellRect.top + trayTop, width, pieceHeight),
-      );
-      left += width + gapAcross;
-    }
-    return slots;
+    return [
+      for (var index = 0; index < count; index++)
+        Offset(
+              wellRect.left + 8 - scroll + index * (piece.width + gapAcross),
+              wellRect.top + trayTop,
+            ) &
+            piece,
+    ];
   }
 
-  /// The furthest the tray may scroll with words of these
-  /// [ems] in it.
-  double maxTrayScroll(List<double> ems) {
-    if (ems.isEmpty) return 0;
+  /// Where a touch counts for the piece lying at [slot]: half
+  /// of the gaps beside it, and 48 at least.
+  Rect touchOf(Rect slot) => Rect.fromCenter(
+    center: slot.center,
+    width: slot.width + gapAcross,
+    height: landscape
+        ? _rowPitch
+        : math.max(VintageLayout.touchFloor, slot.height + gapDown),
+  );
+
+  /// The piece lying at [slot] as a screen reader finds it:
+  /// the piece, 48 high at least.
+  Rect nodeOf(Rect slot) => Rect.fromCenter(
+    center: slot.center,
+    width: slot.width,
+    height: math.max(VintageLayout.touchFloor, slot.height),
+  );
+
+  /// The furthest the tray may scroll with [count] words in
+  /// it.
+  double maxTrayScroll(int count) {
+    if (count == 0) return 0;
     if (landscape) {
-      final rows = (ems.length + 1) ~/ 2;
       final content =
           2 * VintageLayout.arrowBand +
-          rows * (pieceHeight + gapDown) -
-          gapDown;
+          ((count + 1) ~/ 2 - 1) * _rowPitch +
+          piece.height;
       return math.max(0, content - wellRect.height);
     }
-    var content = 8.0 + 4;
-    for (final em in ems) {
-      content += pieceWidth(em) + gapAcross;
-    }
+    final content = 8 + 4 + count * (piece.width + gapAcross);
     return math.max(0, content - wellRect.width);
   }
 
@@ -351,6 +363,49 @@ WordsLayout wordsLayoutFor(
 }) => screen.size.width > screen.size.height
     ? _onItsSide(screen, nameWidth)
     : _upright(screen, nameHeight);
+
+/// The one size of the pieces in the tray, whatever the
+/// sentence: [base] wide and half as high, on a tablet and
+/// at a large text size larger. A little smaller than the
+/// places of this board ([share] of one), so that a piece
+/// always grows in the hand; wider only where the longest
+/// word would be set under [least] in it, and never over
+/// [cap].
+abstract final class WordsPieceSize {
+  static const double base = 96;
+  static const double share = 0.84;
+  static const double least = 13;
+  static const double cap = 112;
+  static const double lowest = 32;
+
+  /// What is left of a piece's width beside its strip.
+  static const double edge = 8;
+
+  /// The largest a word [em] wide can be in a piece this
+  /// [wide].
+  static double longestIn(double wide, double em) =>
+      (wide - edge) / (em + WordsType.trayStripPad);
+
+  static Size of({
+    required Size cell,
+    required double widest,
+    required double grow,
+    required double wide,
+  }) => Size(
+    math
+        .min(
+          cap * grow,
+          math.max(
+            math.min(wide, share * cell.width),
+            least * grow * (widest + WordsType.trayStripPad) + edge,
+          ),
+        )
+        .ceilToDouble(),
+    (share * cell.height)
+        .clamp(lowest, math.max(lowest, base / 2 * grow))
+        .roundToDouble(),
+  );
+}
 
 /// The numbers both ways share.
 class _Common {
@@ -427,25 +482,23 @@ WordsLayout _upright(
   final low = h < 600;
   final navHeight = low ? 42.0 : 52.0;
 
-  // The tray for words of [font]: a piece, room over it
-  // for a knob and under it for one, and the row of keys.
-  ({double font, double piece, double top, double height}) trayOf(double font) {
-    final piece = _pieceHeight(font, low ? 20 : 26);
+  // The tray for pieces [grow] times their plain size: a
+  // piece, room over it for a knob and under it for one,
+  // and the row of keys.
+  ({double grow, double piece, double top, double height}) trayOf(double grow) {
+    final piece = (WordsPieceSize.base / 2 * grow).roundToDouble();
     final top = low ? 6.0 : 9.0;
     final knob = (math.min(piece * 0.9, 62) * 0.2).ceilToDouble();
     return (
-      font: font,
+      grow: grow,
       piece: piece,
       top: top,
       height: 17 + top + piece + knob + (low ? 5 : 8) + navHeight,
     );
   }
 
-  final plain = math.max(16.0, c.most / text * 0.92);
-  final wanted = math.max(
-    16.0 * math.min(text, 1.2),
-    c.most / text * 0.92 * math.min(text, 1.35),
-  );
+  final plain = c.large ? 1.6 : (c.tablet ? 1.3 : 1.0);
+  final wanted = plain * text.clamp(1.0, 1.35);
 
   final labelHeight = (16 * screen.labelScale).ceilToDouble();
   final controls = 8 + 48 + 3 + labelHeight;
@@ -474,7 +527,7 @@ WordsLayout _upright(
   // only as far as leaves those on the board easy to read.
   var least = wanted;
   while (least > plain && smallest(trayOf(least).height) < _easyToRead) {
-    least = math.max(plain, least - 0.5);
+    least = math.max(plain, least - 0.03);
   }
   // In a window too low for all that (half a screen, a very
   // small phone) the name goes beside the key, as it does on
@@ -484,19 +537,7 @@ WordsLayout _upright(
     nameTop = safe.top;
     name = math.max(nameHeight(nameWide), menu.height);
   }
-  final leastTray = trayOf(least);
-  final full = boardWidth(leastTray.height);
-  // The words in the tray are as large as leaves the board
-  // its size: larger than on the board where there is
-  // height to spare, smaller where there is not.
-  var tray = leastTray;
-  for (var font = c.most * (c.tablet ? 1 : 1.16); font > least; font -= 0.5) {
-    final wider = trayOf((font * 2).roundToDouble() / 2);
-    if (boardWidth(wider.height) >= full - 0.5) {
-      tray = wider;
-      break;
-    }
-  }
+  final tray = trayOf(least);
 
   final trayRect = Rect.fromLTWH(
     safe.left,
@@ -520,6 +561,13 @@ WordsLayout _upright(
           board,
           boardTall,
         );
+
+  final piece = WordsPieceSize.of(
+    cell: Size(board / screen.columns, boardTall / screen.rows),
+    widest: c.widest,
+    grow: tray.grow,
+    wide: WordsPieceSize.base * tray.grow,
+  );
 
   final middle = safe.left + w / 2;
   final reach = w >= 480 ? 170.0 : w / 2 - 46;
@@ -556,10 +604,10 @@ WordsLayout _upright(
     controlWidth: 70,
     trayRect: trayRect,
     wellRect: well,
-    trayTop: tray.top,
-    pieceHeight: tray.piece,
+    trayTop: tray.top + (tray.piece - piece.height) / 2,
+    piece: piece,
     boardFont: c.fontIn(board / screen.columns, boardTall / screen.rows),
-    trayFont: tray.font,
+    trayFont: c.most / text * 0.9 * tray.grow / plain,
     arrowBackRect: back,
     arrowForwardRect: forward,
     scrollBarRect: Rect.fromLTRB(
@@ -576,11 +624,6 @@ WordsLayout _upright(
 /// the first on it is easy to read, under the second hard.
 const double _easyToRead = 14;
 const double _hardToRead = 10;
-
-/// The height of a loose piece whose word is set at
-/// [font], with [pad] around the strip.
-double _pieceHeight(double font, double pad) =>
-    math.max(48, (font * WordsType.stripTall).roundToDouble() + pad);
 
 WordsLayout _onItsSide(
   WordsScreen screen,
@@ -622,54 +665,54 @@ WordsLayout _onItsSide(
       .toDouble();
   final widestBoard = boardMost(column);
 
-  // The width between the board and the tray is settled by
-  // trying: the best of the sizes of the words on the
-  // board, of those in the tray, and of the board.
-  final low = 15.5 * math.min(text, 1.2);
-  final high = math.max(low, c.most / text * math.min(text, 1.35));
-  final widths = screen.widths;
-
-  var best = (board: widestBoard, tray: trayLeast, font: low);
-  var most = double.negativeInfinity;
-  for (var tray = trayLeast; tray <= trayMost; tray += 7) {
-    final board = math.min(widestBoard, avail - column - tray - 2 * pad);
-    if (board < math.min(widestBoard, 60)) break;
+  // The tray is as wide as the Jigsaw's. A long word makes
+  // the pieces wider and the tray with them, as long as it
+  // is set smaller there than on the board, and never at
+  // more than a tenth of the board's width.
+  final plain = c.large ? 1.25 : (c.tablet ? 1.15 : 1.0);
+  final grow = plain * text.clamp(1.0, 1.35);
+  final jigsaws = WordsLayout._columnIn(trayLeast);
+  Size pieceAt(double board) => WordsPieceSize.of(
+    cell: Size(board / screen.columns, board / aspect / screen.rows),
+    widest: c.widest,
+    grow: grow,
+    wide: jigsaws,
+  );
+  final shared = avail - column - 2 * pad;
+  final least = widestBoard * (1 - _trayTakes);
+  // The longest word on a board that wide.
+  double longestAt(double board) {
     final cw = board / screen.columns;
-    final onBoard = c.fontIn(cw, board / aspect / screen.rows);
-    // The longest word is the smallest set, on the board
-    // and in the tray.
-    final leastOnBoard = math.min(onBoard, c.longestIn(cw));
-    final pieceWide = WordsLayout._columnIn(tray);
-    final longest =
-        (pieceWide - 14) / (widths.reduce(math.max) + WordsType.stripPad);
-    for (var font = low; font <= high + 0.01; font += 0.5) {
-      final leastInTray = math.min(font, longest);
-      double short(double size) {
-        final under = math.max(0.0, 14 - size);
-        return under * under;
-      }
-
-      final score =
-          2.7 * ((onBoard - 8) / 10.5).clamp(0.0, 1.0) +
-          (c.tablet ? 1.6 : 0.75) *
-              (widestBoard <= 0 ? 0 : board / widestBoard) +
-          1.3 *
-              ((leastInTray - 10) / ((c.tablet ? 14.5 : low + 1) - 10)).clamp(
-                0.0,
-                1.0,
-              ) -
-          0.05 * (short(leastInTray) + short(leastOnBoard)) +
-          0.35 * ((font - low) / (high > low ? high - low : 1)).clamp(0.0, 1.0);
-      if (score > most + 1e-6) {
-        most = score;
-        best = (board: board, tray: tray, font: font);
-      }
-    }
+    return math.min(
+      c.fontIn(cw, board / aspect / screen.rows),
+      c.longestIn(cw),
+    );
   }
 
-  final board = best.board;
+  var board = widestBoard;
+  var tray = trayLeast;
+  while (true) {
+    final left = shared - board;
+    final wanted = WordsLayout._trayFor(
+      pieceAt(board).width,
+    ).clamp(trayLeast, trayMost).toDouble();
+    tray = math.max(trayLeast, math.min(wanted, left));
+    if (wanted <= left + 0.01 ||
+        board <= least ||
+        WordsPieceSize.longestIn(WordsLayout._columnIn(tray), c.widest) >=
+            longestAt(board)) {
+      break;
+    }
+    board = math.max(least, board - 0.5);
+  }
+  final fits = pieceAt(board);
+  final piece = Size(
+    math.min(fits.width, WordsLayout._columnIn(tray).floorToDouble()),
+    fits.height,
+  );
+
   final boardTall = board / aspect;
-  final columnNow = _atLeast(avail - best.tray - board - 2 * pad, 0);
+  final columnNow = _atLeast(avail - tray - board - 2 * pad, 0);
   final boardLeft = safe.left + columnNow + 13 + pad;
   final boardRect = board <= 0
       ? Rect.fromLTWH(boardLeft, safe.top + h / 2, 0, 0)
@@ -680,14 +723,9 @@ WordsLayout _onItsSide(
           boardTall,
         );
   final trayLeft = safe.left + columnNow + 26 + board + 2 * pad;
-  final trayRect = Rect.fromLTWH(
-    trayLeft,
-    safe.top + trayTop,
-    best.tray,
-    trayTall,
-  );
+  final trayRect = Rect.fromLTWH(trayLeft, safe.top + trayTop, tray, trayTall);
   final well = trayRect.deflate(8.5);
-  final edge = math.max(37.0, best.tray / 2 - 118);
+  final edge = math.max(37.0, tray / 2 - 118);
   final discY = safe.top + 8 + 24;
   const band = VintageLayout.arrowBand;
 
@@ -705,17 +743,17 @@ WordsLayout _onItsSide(
     ),
     boardRect: boardRect,
     previewCenter: Offset(trayLeft + edge, discY),
-    badgeCenter: Offset(trayLeft + best.tray / 2, safe.top + 32),
-    hintCenter: Offset(trayLeft + best.tray - edge, discY),
+    badgeCenter: Offset(trayLeft + tray / 2, safe.top + 32),
+    hintCenter: Offset(trayLeft + tray - edge, discY),
     labelTop: safe.top + 8 + 48 + 3,
     labelHeight: labelHeight,
     controlWidth: 70,
     trayRect: trayRect,
     wellRect: well,
     trayTop: 0,
-    pieceHeight: _pieceHeight(best.font, 20),
+    piece: piece,
     boardFont: c.fontIn(board / screen.columns, boardTall / screen.rows),
-    trayFont: best.font,
+    trayFont: c.most / text * 0.9 * grow / plain,
     arrowBackRect: Rect.fromLTWH(well.left, well.top, well.width, band),
     arrowForwardRect: Rect.fromLTWH(
       well.left,
@@ -727,6 +765,10 @@ WordsLayout _onItsSide(
     leadFont: c.large ? 26 : (c.tablet ? 23 : 18),
   );
 }
+
+/// On its side, the most of its width the board gives up
+/// to a tray made wider by a long word.
+const double _trayTakes = 0.1;
 
 /// On its side, the most of its width the board gives up
 /// to a long name's column. Past it the name gets smaller,

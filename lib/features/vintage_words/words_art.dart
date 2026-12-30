@@ -170,10 +170,16 @@ class WordsArt {
 
   /// A word on its strip of paper, in the middle of
   /// [centre].
-  void paintLabel(Canvas canvas, String word, Offset centre, double font) {
+  void paintLabel(
+    Canvas canvas,
+    String word,
+    Offset centre,
+    double font, {
+    double pad = WordsType.stripPad,
+  }) {
     if (font < 1) return;
     final size = Size(
-      (em(word) + WordsType.stripPad) * font,
+      (em(word) + pad) * font,
       font >= 6 ? (font * WordsType.stripTall).roundToDouble() : font * 1.5,
     );
     paintStrip(
@@ -299,7 +305,9 @@ class WordsArt {
       );
     }
     paintSeam(canvas, path);
-    if (word != null) paintLabel(canvas, word, rect.center, look.font);
+    if (word != null) {
+      paintLabel(canvas, word, rect.center, look.font, pad: look.stripPad);
+    }
   }
 
   void paintSeam(Canvas canvas, Path path, {double width = 1}) {

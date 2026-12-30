@@ -290,9 +290,7 @@ List<String> trayWords(WidgetTester tester) => trayOf(tester).words;
 /// Where the pieces of the tray lie now.
 List<Rect> slotsOf(WidgetTester tester) {
   final tray = trayOf(tester);
-  return tray.layout.slots([
-    for (final word in tray.words) tray.art.em(word),
-  ], tray.scroll);
+  return tray.layout.slots(tray.words.length, tray.scroll);
 }
 
 /// Where a piece whose word belongs in [place] lies in the

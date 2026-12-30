@@ -174,6 +174,38 @@ void main() {
         await leaveScreen(tester);
       });
 
+      testWidgets('WID-WJA-55 every piece in the tray is one size, and a '
+          'piece lifted out of it has the size of a place at once, wherever '
+          'the finger is', (tester) async {
+        await pumpWords(tester, device: device);
+        final layout = layoutOf(tester);
+        for (final slot in slotsOf(tester)) {
+          expect(slot.width, closeTo(layout.piece.width, 1e-6));
+          expect(slot.height, closeTo(layout.piece.height, 1e-6));
+        }
+        final slot = await bringIn(tester, () => slotFor(tester, 3));
+        final finger = await tester.startGesture(slot.center);
+        // Held still until it is lifted, not yet moved: over
+        // the tray.
+        await tester.pump(const Duration(milliseconds: 500));
+        if (motionOf(tester).motion.heldId == null) {
+          await finger.moveBy(
+            layout.landscape ? const Offset(-24, 0) : const Offset(0, -24),
+          );
+          await tester.pump();
+        }
+        await rest(tester, VintageFeel.rise.inMilliseconds + 32);
+        final painter = motionOf(tester);
+        final held = painter.motion.heldId!;
+        expect(layout.boardRect.contains(painter.motion.heldCentre!), isFalse);
+        final look = painter.lookOf(held, painter.motion.heldLook!);
+        expect(look.rect.width, closeTo(layout.cell.width, 0.01));
+        expect(look.rect.height, closeTo(layout.cell.height, 0.01));
+        await finger.up();
+        await rest(tester);
+        await leaveScreen(tester);
+      });
+
       testWidgets(
         'WID-WJA-07 a word on the board is dragged to another place, and the '
         'one that lay there takes its old one',
@@ -886,7 +918,7 @@ void main() {
         node.rect,
       ).shift(well.topLeft);
       bool inView(Rect slot) {
-        final seen = slot.intersect(well);
+        final seen = layout.nodeOf(slot).intersect(well);
         return seen.width > 8 && seen.height > 8;
       }
 
@@ -916,7 +948,7 @@ void main() {
         // be reached; that of a word out of view is a strip at
         // the edge the word lies past.
         for (final (at, node) in bank().indexed) {
-          final slot = slotsOf(tester)[at];
+          final slot = layout.nodeOf(slotsOf(tester)[at]);
           final rect = lies(node);
           expect(well.inflate(0.01).contains(rect.topLeft), isTrue);
           expect(
@@ -1060,8 +1092,8 @@ void main() {
     final slot = Rect.fromLTWH(
       20,
       500,
-      layout.pieceWidth(em),
-      layout.pieceHeight,
+      layout.piece.width,
+      layout.piece.height,
     );
     const middle = Offset(200, 300);
     WordsLook at(double tray, double lift) => WordsLook.inTheAir(

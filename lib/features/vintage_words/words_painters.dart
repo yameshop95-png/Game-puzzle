@@ -273,7 +273,7 @@ class WordsTrayPainter extends CustomPainter {
       frame: layout.trayFrameRect,
     );
     final ems = [for (final word in words) art.em(word)];
-    final maxScroll = layout.maxTrayScroll(ems);
+    final maxScroll = layout.maxTrayScroll(pieces.length);
 
     canvas.save();
     canvas.clipRRect(
@@ -286,7 +286,7 @@ class WordsTrayPainter extends CustomPainter {
             ),
     );
     if (piecesShown) {
-      final slots = layout.slots(ems, scroll);
+      final slots = layout.slots(pieces.length, scroll);
       final left = slide.value >= 1
           ? 0.0
           : 1 - VintageFeel.closeCurve.transform(slide.value);
