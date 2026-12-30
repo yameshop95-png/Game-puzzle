@@ -18,7 +18,7 @@ Smoke rolls from Mount Vesuvius while glowing lava runs down its dark slopes abo
 
 Glowing lava pours down Mount Vesuvius past tiny watchers on the rocks below.
 
-Câu này thay câu cũ có "while" ("Glowing lava pours down Mount Vesuvius while tiny watchers stand on the rocks below.", 14 token — Paul đã duyệt giữ nguyên ngày 24/12/2026 rồi MỞ LẠI cùng ngày vì luật mỗi câu một thứ tự đúng của WORDS-2). Bản thay thế là một mệnh đề duy nhất, không dùng "while" — **chưa khóa, chờ Paul duyệt**.
+Câu này thay câu cũ có "while" ("Glowing lava pours down Mount Vesuvius while tiny watchers stand on the rocks below.", 14 token — Paul đã duyệt giữ nguyên ngày 24/12/2026 (quyết qua chat, chưa phải §0) rồi MỞ LẠI cùng ngày (cũng qua chat, chưa phải §0) vì luật mỗi câu một thứ tự đúng của WORDS-2). Bản thay thế là một mệnh đề duy nhất, không dùng "while" — **chưa khóa, chờ Paul duyệt**.
 
 **Nguồn truy vết:** The Met 2019.167.1 (trang record ở trên: tiêu đề/họa sĩ/năm); tư liệu Met qua Dickinson: Dahl thăm Vesuvius ngay trước Giáng sinh 1820, phác thảo dầu tại chỗ, hoàn thành bản lớn bốn năm sau cho Hoàng tử Christian Frederik.
 
@@ -35,7 +35,7 @@ A ruined cathedral rises above palms and a quiet river plain in Olinda, on the c
 
 An anteater and a monkey hide in the greenery around a ruined cathedral among palms.
 
-Câu này thay câu Paul tự sửa có "while" ("A ruined cathedral stands among palms, while an anteater and a monkey hide in the greenery.", 16 token — MỞ LẠI ngày 24/12/2026 vì luật WORDS-2). **Cờ soát PLAN8-08 giữ nguyên để Paul thấy khi duyệt: câu thay thế còn cặp đổi chỗ được ("An anteater and a monkey" / "A monkey and an anteater") và đặt hai con vật quanh nhà thờ trong khi tranh vẽ chúng ở bụi cây cận cảnh, xa nhà thờ trên đồi — phải sửa khi Paul duyệt từng câu (D2); phòng không tự sửa chữ.**
+Câu này thay câu Paul tự sửa (qua chat, chưa phải §0) có "while" ("A ruined cathedral stands among palms, while an anteater and a monkey hide in the greenery.", 16 token — MỞ LẠI ngày 24/12/2026 (qua chat, chưa phải §0) vì luật WORDS-2). **Cờ soát PLAN8-08 giữ nguyên để Paul thấy khi duyệt: câu thay thế còn cặp đổi chỗ được ("An anteater and a monkey" / "A monkey and an anteater") và đặt hai con vật quanh nhà thờ trong khi tranh vẽ chúng ở bụi cây cận cảnh, xa nhà thờ trên đồi — phải sửa khi Paul duyệt từng câu (D2); phòng không tự sửa chữ.**
 
 **Nguồn truy vết:** Rijksmuseum SK-A-742 — https://www.rijksmuseum.nl/en/collection/object/View-of-Olinda-Brazil--10e90773f58752273e0118fe83c3dc16 (nhà thờ, khỉ/lười/thú ăn kiến ở tiền cảnh); vẽ 1662, 18 năm sau khi Post rời Brazil; nhà thờ hư hại khi người Hà Lan chiếm vùng này từ người Bồ Đào Nha thập niên 1630 (Google Arts & Culture / truyện Rijksmuseum).
 
@@ -61,11 +61,11 @@ A big white pelican stands by the pool, with ducks, a flamingo and a crowned cra
 
 Sunlight breaks through clouds over snowy peaks, a still lake and a waterfall deep in California's Sierra Nevada. German-American painter Albert Bierstadt painted this huge view in his Rome studio in 1868, building an ideal western valley from sketches and memory rather than one real place. He then showed it in Berlin and London before sending it to the United States, unveiling it behind drapes in a darkened room like a theatre curtain rising. Deer and ducks rest calmly at the shore, small against the mountains. Look for the deer standing quietly at the edge of the lake.
 
-**text.en_word (13 token) — BẢN THAY THẾ NHÁP, THUỘC NHÓM D2 CHỜ PAUL DUYỆT TỪNG CÂU**
+**text.en_word (13 token) — BẢN THAY THẾ NHÁP, THUỘC NHÓM D2 CHỜ PAUL DUYỆT TỪNG CÂU, CÓ CẢNH BÁO D2 CỦA VERDICT `8012769416`**
 
 Deer gather beside a still mountain lake under sunlight breaking over snowy peaks.
 
-Câu này thay câu cũ có "while" ("Sunlight breaks over snowy peaks while deer gather beside a still mountain lake.", 13 token — MỞ LẠI ngày 24/12/2026 vì luật WORDS-2). Bản thay thế là một mệnh đề duy nhất, không dùng "while" — **chưa khóa, chờ Paul duyệt**.
+Câu này thay câu cũ có "while" ("Sunlight breaks over snowy peaks while deer gather beside a still mountain lake.", 13 token — MỞ LẠI ngày 24/12/2026 vì luật WORDS-2). Bản thay thế là một mệnh đề duy nhất, không dùng "while" — **chưa khóa, chờ Paul duyệt**. **Cảnh báo theo verdict `8012769416` (ghi chú D2): với câu Sierra Nevada này, bỏ "while" CHƯA ĐỦ để đạt luật mỗi câu một thứ tự đúng — hai cụm "beside a still mountain lake" và "under sunlight breaking over snowy peaks" có thể đổi chỗ cho nhau mà vẫn đúng nghĩa và dùng cùng một bộ từ, nên bản đảo cụm đó sẽ bị game chấm sai; phải nói rõ và sửa khi Paul duyệt từng câu (D2) — phòng không tự sửa chữ câu, giữ nguyên nháp kèm cảnh báo này (như cờ PLAN8-08 của câu Olinda ở mục 2).**
 
 **Nguồn truy vết:** Smithsonian SAAM 1977.107.1, CC0 (trang record ở trên: vẽ ở studio Rome, trưng ở Berlin và London trước khi về Mỹ, vén màn trong phòng tối, đề tài hươu/vịt/thác nước). Điểm "ghép từ phác thảo và trí nhớ" theo hồ sơ mạch truyện của ứng viên, nhất quán với tư liệu Smithsonian về studio Rome.
 
@@ -84,4 +84,4 @@ Fireworks burst above the crowded Brooklyn Bridge on its opening night.
 
 Câu viết riêng theo phương án (B): một mệnh đề duy nhất, không dùng "while" — không thuộc nhóm 3 câu "while" của D2.
 
-**Nguồn truy vết:** The Met, Object Number 54.90.709 (record 341751): tiêu đề, nhà xuất bản A. Major, năm 1883, in thạch bản màu — trang record ở trên. Smithsonian National Postal Museum: cầu mở 24/5/1883, là cầu treo dài nhất thế giới khi mở, cầu đầu tiên nối Manhattan–Brooklyn — https://postalmuseum.si.edu/exhibition/america%E2%80%99s-mailing-industry-industry-segments-financial-services-industry/jpmorgan-chase. Smithsonian: John A. Roebling thiết kế, con trai Washington phụ trách thi công với sự giúp sức của vợ Emily Warren Roebling — https://postalmuseum.si.edu/object/npm_1999.2004.295 và https://www.si.edu/object/siris_sil_1081702. Số người qua cầu ngày đầu (hơn 150.000) và pháo hoa đêm khai trương: ghi nhận trong hồ sơ kế hoạch thay tranh v9 / bản in cùng sự kiện của The Met (54.90.779).
+**Nguồn truy vết:** The Met, Object Number 54.90.709 (record 341751): tiêu đề, nhà xuất bản A. Major, năm 1883, in thạch bản màu — trang record ở trên. Smithsonian National Postal Museum: cầu mở 24/5/1883, là cầu treo dài nhất thế giới khi mở, cầu đầu tiên nối Manhattan–Brooklyn — https://postalmuseum.si.edu/exhibition/america%E2%80%99s-mailing-industry-industry-segments-financial-services-industry/jpmorgan-chase. Smithsonian: John A. Roebling thiết kế, con trai Washington phụ trách thi công với sự giúp sức của vợ Emily Warren Roebling — https://postalmuseum.si.edu/object/npm_1999.2004.295 và https://www.si.edu/object/siris_sil_1081702. Số người qua cầu ngày đầu: Wikipedia, bài "Brooklyn Bridge" — ngày đầu có 1.800 xe và 150.300 người qua cầu (https://en.wikipedia.org/wiki/Brooklyn_Bridge); HISTORY, "10 Things You May Not Know About the Brooklyn Bridge" — hơn 150.000 người qua cầu trong 24 giờ đầu sau khi cầu mở cho công chúng (https://www.History.Com/news/10-things-you-may-not-know-about-the-brooklyn-bridge). Pháo hoa đêm khai trương: chính bản in của The Met (Object 54.90.709) vẽ cảnh pháo hoa đêm mở cầu. (Đính chính theo verdict `8210574136`: câu truy vết trước ghi nguồn của con số này là "hồ sơ kế hoạch thay tranh v9" là sai — kế hoạch v9 không có chuỗi "150.000"; nguồn đúng là hai nguồn trên.)
