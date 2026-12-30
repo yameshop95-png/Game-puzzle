@@ -22,6 +22,8 @@ final Map<String, double> _ems = <String, double>{};
 double _em(String word) => _ems.putIfAbsent(word, () => _type.em(word));
 
 const _devices = <Device>[
+  a23Up,
+  a23Side,
   a23Portrait,
   a23Landscape,
   mockPortrait,
@@ -341,6 +343,8 @@ void main() {
   // gives today, rounded down to a tenth. First at the
   // phone's own text size, then at larger ones.
   for (final (device, plain, larger) in const [
+    (a23Up, (15.4, 17.5), (15.4, 22.7)),
+    (a23Side, (13.7, 13.4), (13.7, 12.9)),
     (a23Portrait, (14.8, 17.5), (14.0, 22.7)),
     (a23Landscape, (13.3, 13.4), (13.3, 12.9)),
     (mockPortrait, (15.7, 17.5), (15.7, 22.7)),
@@ -398,7 +402,7 @@ void main() {
     () async {
       final shapes = await paintingShapes(paintings);
       for (final (device, most) in const [
-        (a23Portrait, 0),
+        (a23Up, 0),
         (mockPortrait, 0),
         (barsPortrait, 0),
         (Device('360x640', Size(360, 640), top: 24), 5),

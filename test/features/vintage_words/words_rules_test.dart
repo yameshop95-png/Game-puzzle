@@ -162,8 +162,8 @@ void main() {
   for (final device in const [
     Device('320x568', Size(320, 568)),
     Device('568x320', Size(568, 320)),
-    a23Portrait,
-    a23Landscape,
+    a23Up,
+    a23Side,
   ]) {
     testWidgets('WID-WJA-45 ${device.name}, text x2: no state of the screen '
         'runs over', (tester) async {
@@ -173,7 +173,7 @@ void main() {
     });
   }
 
-  for (final device in const [a23Portrait, a23Landscape, tabletPortrait]) {
+  for (final device in const [a23Up, a23Side, tabletPortrait]) {
     testWidgets('WID-WJA-46 ${device.name}: whatever can be tapped has a '
         'name, in every state', (tester) async {
       final handle = tester.ensureSemantics();

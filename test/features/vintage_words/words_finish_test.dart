@@ -138,8 +138,8 @@ void main() {
   });
 
   for (final device in const [
-    a23Portrait,
-    a23Landscape,
+    a23Up,
+    a23Side,
     mockPortrait,
     mockLandscape,
     tabletPortrait,
@@ -361,7 +361,7 @@ void main() {
     await _solve(tester);
     await rest(tester, 700);
     expect(flightOf(tester), isNotNull);
-    useDevice(tester, a23Landscape);
+    useDevice(tester, a23Side);
     await tester.pump();
     await tester.pump();
     expect(flightOf(tester), isNull);

@@ -45,6 +45,19 @@ export '../vintage_play/vintage_test_harness.dart'
         testPicture,
         useDevice;
 
+/// Paul's Galaxy A23, as the app gets its window there:
+/// 1080 x 2408 pixels at 2.8125 to one, the status bar 24.2
+/// over the window, the three keys outside it. Upright this
+/// is the window that puts the Jigsaw's board where a
+/// photograph of the phone has it (issue #2, comment
+/// 8170184570: from 359 to 1360 pixels down). On its side the
+/// camera's strip is outside too, as in PLAY-1's 784.7.
+///
+/// [a23Portrait] and [a23Landscape] are smaller: what the
+/// old play screen had left, upright under its app bar.
+const Device a23Up = Device('A23 384x808.2', Size(384, 808.2), top: 24.2);
+const Device a23Side = Device('A23 784.7x384', Size(784.7, 384), top: 24.2);
+
 /// Seven words, one of them twice ("The", "the"), which
 /// open the painting's story.
 const PuzzleAsset wordsAsset = PuzzleAsset(
@@ -186,7 +199,7 @@ Future<void> loadGameFonts() async {
 /// the app's three settings in it, as from the shell.
 Future<void> pumpWords(
   WidgetTester tester, {
-  Device device = a23Portrait,
+  Device device = a23Up,
   ImageProvider? image,
   PuzzleAsset asset = wordsAsset,
   bool dark = false,

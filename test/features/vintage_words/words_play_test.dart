@@ -22,7 +22,7 @@ import 'package:game_puzzle/theme/vintage_words_palette.dart';
 
 import 'words_test_harness.dart';
 
-const _both = <Device>[a23Portrait, a23Landscape];
+const _both = <Device>[a23Up, a23Side];
 
 Finder _key(String key) => find.byKey(ValueKey<String>(key));
 
@@ -749,7 +749,7 @@ void main() {
     await pumpWords(tester);
     await tapRight(tester, 0, land: false);
     expect(motionOf(tester).motion.gliding, isNotEmpty);
-    useDevice(tester, a23Landscape);
+    useDevice(tester, a23Side);
     await tester.pump();
     expect(layoutOf(tester).landscape, isTrue);
     expect(motionOf(tester).motion.gliding, isEmpty);
@@ -792,8 +792,8 @@ void main() {
 
   for (final (name, device) in const [
     ('a tablet', tabletPortrait),
-    ('an upright phone', a23Portrait),
-    ('a phone on its side', a23Landscape),
+    ('an upright phone', a23Up),
+    ('a phone on its side', a23Side),
   ]) {
     testWidgets('WID-WJA-26 a screen reader plays the whole game on $name: '
         'every place and every word is named, and a tap on it does what a '
@@ -853,8 +853,8 @@ void main() {
   }
 
   for (final (name, device) in const [
-    ('upright', a23Portrait),
-    ('on its side', a23Landscape),
+    ('upright', a23Up),
+    ('on its side', a23Side),
   ]) {
     testWidgets('WID-WJA-27 a screen reader comes to every word of a long '
         'tray, phone $name: in the order they lie in, and the tray shows the '

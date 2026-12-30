@@ -45,10 +45,10 @@ void main() {
   });
 
   for (final (device, text) in const [
-    (a23Portrait, 1.0),
-    (a23Portrait, 1.3),
-    (a23Landscape, 1.0),
-    (a23Landscape, 1.3),
+    (a23Up, 1.0),
+    (a23Up, 1.3),
+    (a23Side, 1.0),
+    (a23Side, 1.3),
     (mockLandscape, 1.0),
     (Device('360x640', Size(360, 640), top: 24), 1.0),
     (Device('640x360', Size(640, 360)), 1.0),
