@@ -2,6 +2,8 @@
 
 > **Ghi chú hết hiệu lực (cập nhật 29/12/2026):** bảng này là bản lịch sử — bộ ảnh trình Paul ngày 24/12/2026. Hàng 4 (Brooklyn Bridge cũ, 5031×3354) **ĐÃ HẾT HIỆU LỰC**: `landmarks_1_23` đã thay bằng "Bird's-Eye View of the Great New York and Brooklyn Bridge, and Grand Display of Fireworks on Opening Night...May 24, 1883", The Metropolitan Museum of Art (Object Number 54.90.709, CC0) theo quyết của Paul 29/12/2026 (qua chat, chưa phải §0; ghi nhận `8170011484`); bản thay Currier & Ives (ghi nhận `8118234023`) cũng đã hết hiệu lực. Tỉ lệ a1p23 ở hàng 3 (1,4665) là số tại thời điểm trình — **đặc tả khóa D3 chốt 3332×2270 (1,4678)** (ghi nhận `8167684677`).
 
+> **Ghi chú xoá ảnh khỏi PR (30/12/2026):** theo quyết BỎ bộ ảnh V6 của điều phối (`8213053981` trên issue #2; Paul ủy quyền cho James điều phối quyết tại `8213010958`; quyết của điều phối, không phải §0), 6 file ảnh của bộ này (5 ảnh kê trong bảng dưới + contact sheet `00-contact-sheet-5-anh-cuoi.jpg`) đã XOÁ khỏi PR #213. **Bảng này GIỮ NGUYÊN trong PR** theo điều kiện 2 của quyết, làm hồ sơ trình và hồ sơ đo. Bản lưu đầy đủ của bộ ảnh (cả 6 ảnh khớp từng byte với bản đã xoá khỏi PR — đã đối chiếu blob SHA từng file trên nhánh) cất ở máy phòng tại `~/workspace/puzze-game/thay-tranh-v8-v9-2026-12-29/ban-luu-v6-anh-cuoi-2026-12-24/` — đó là căn cứ đo của các số trong bảng này, gồm tọa độ cắt của tranh Harmonia (`space_1_02`) đo trên ảnh V6.
+
 Chuẩn bị 24/12/2026 theo quyết K5 của Paul: gửi lại **năm ảnh cuối** để Paul xem trước khi khóa đặc tả cắt. Trạng thái: **chờ Paul xem và phán** — chưa khóa đặc tả, chưa phải §0.
 
 | # | File | Nội dung | Kích thước | Tỉ lệ |
@@ -12,7 +14,7 @@ Chuẩn bị 24/12/2026 theo quyết K5 của Paul: gửi lại **năm ảnh cu�
 | 4 | `04-landmarks_1_23-brooklyn-bridge-150.jpg` | Brooklyn Bridge — cắt sản xuất về 1,50 | 5031×3354 | 1,5000 |
 | 5 | `05-space_1_02-harmonia-150.jpg` | Harmonia Macrocosmica (tranh dọc) — cắt sản xuất về 1,50 | 2928×4392 | 1,5000 (dài/ngắn) |
 
-Contact sheet: `00-contact-sheet-5-anh-cuoi.jpg`.
+Contact sheet: `00-contact-sheet-5-anh-cuoi.jpg` (đã xoá khỏi PR — chỉ còn ở bản lưu ở máy theo ghi chú xoá ảnh ở đầu bảng).
 
 ## Số đo a1p23 trên file gốc Met (quyết K1 — qua chat, chưa phải §0; phòng đo lại trước khi làm)
 
