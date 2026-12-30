@@ -6,7 +6,7 @@ File đính kèm của PR contract/data-spec #213 theo yêu cầu bước 1 ở 
 
 **Ghi chú giấy phép (đối chiếu bộ ảnh trang record (R4) do Paul gửi 30/12/2026):** chữ giấy phép ở từng mục dưới đây ghi theo đúng chữ trên trang record của bảo tàng: The Met và Rijksmuseum ghi "Public Domain", Smithsonian ghi CC0. Trường `license_text` của record trong manifest giữ "CC0 1.0" (validator bắt trường này có chữ CC0; căn cứ chính sách của The Met là Open Access/CC0 và của Rijksmuseum là Public Domain/CC0 dedication — xem mục 1 của kế hoạch thay tranh).
 
-**Lưu ý về câu Word mode:** file nháp 23/12/2026 ghi kèm mỗi truyện một câu trích "Look for…" — đó KHÔNG phải câu Word mode chốt. Theo quyết phương án (B) (Paul, 23/12/2026, qua điều phối, chưa phải §0), câu Word mode VIẾT RIÊNG theo mẫu mô tả cảnh; các câu ở file này là 5 câu chốt do Paul duyệt tại `8213063796`/`8213207120`, đã ghi ở mục 5.3 và mục 4.6 của kế hoạch. Đếm token = tách theo khoảng trắng, cùng cách của `words_final_125.json`.
+**Lưu ý về câu Word mode:** file nháp 23/12/2026 ghi kèm mỗi truyện một câu trích "Look for…" — đó KHÔNG phải câu Word mode chốt. Theo quyết phương án (B) (Paul, 23/12/2026, qua điều phối, chưa phải §0), câu Word mode VIẾT RIÊNG theo mẫu mô tả cảnh; các câu ở file này là 5 câu chốt do Paul duyệt tại `8213063796`/`8213207120`, đã ghi ở mục 5.3 và mục 4 điểm 6 của kế hoạch. Đếm token = tách theo khoảng trắng, cùng cách của `words_final_125.json`.
 
 ## 1. `landmarks_1_08` — An Eruption of Vesuvius
 
