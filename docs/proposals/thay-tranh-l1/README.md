@@ -1,8 +1,6 @@
 # Ảnh 4 tranh thay thế Level 1 (bỏ panorama) — bản xem trước
 
-Nhánh tài liệu này chỉ chứa ảnh xem trước (preview, cạnh dài 1600px) của 4 tranh
-Paul đã duyệt thay 4 tranh panorama Level 1 (quyết 14:41 23/12/2026, truyện
-đã duyệt 15:58 23/12/2026) (qua chat, chưa phải §0). Không đụng main, lib/, test/ hay dữ liệu game.
+Thư mục này chứa bộ tài liệu của đợt thay tranh panorama Level 1: kế hoạch thay tranh, erratum PLAY-1 §2.11, erratum lọc cổng `check_e_step.sh`, toàn văn 5 truyện + 5 câu Word mode của 5 tranh thay, ảnh xem trước (preview, cạnh dài 1600px) của 4 tranh thay ở thư mục gốc, và 2 bảng trình ở các thư mục con. Paul đã duyệt thay các tranh panorama Level 1 (quyết 23/12/2026, truyện đã duyệt 23/12/2026) (qua chat, chưa phải §0). Không đụng main, lib/, test/ hay dữ liệu game.
 File gốc đầy đủ nằm ở kho nội dung (content-staging), không nằm trong repo.
 
 **Phạm vi của bảng dưới đây:** bảng chỉ kê 4 ảnh xem trước của 4 tranh thay ở thư mục gốc này. Vị trí thay thứ 5 `landmarks_1_23` KHÔNG có ảnh xem trước hiện hành trong thư mục này — ảnh `landmarks_1_23` trong hai bộ trình V6/V7 đi kèm là tranh Brooklyn cũ, đã hết hiệu lực theo quyết 29/12/2026 (qua chat, chưa phải §0); tranh hiện hành là tranh của The Metropolitan Museum of Art, Object 54.90.709 (đặc tả ở kế hoạch mục 1 và 5.2). Hai tranh xử lý lại (`a1p23`, `space_1_02`) cũng không có ảnh xem trước riêng ở thư mục gốc; ảnh của chúng nằm trong hai bộ trình V6/V7 đi kèm.
