@@ -150,7 +150,8 @@ Future<void> loadGameFonts() async {
   ]);
 }
 
-/// Shows the screen on [device].
+/// Shows the screen on [device]; with [settings], the menu has
+/// the app's three settings in it, as from the shell.
 Future<void> pumpWords(
   WidgetTester tester, {
   Device device = a23Portrait,
@@ -171,6 +172,7 @@ Future<void> pumpWords(
   VoidCallback? onNext,
   VoidCallback? onBack,
   ValueChanged<bool>? onPlayingChanged,
+  bool settings = false,
   int seed = 7,
 }) async {
   useDevice(tester, device);
@@ -205,6 +207,10 @@ Future<void> pumpWords(
           onBackToThemes: onBack,
           onPlayingChanged: onPlayingChanged,
           clockSource: clock,
+          onSoundAction: settings ? () {} : null,
+          themeMode: settings ? ThemeMode.system : null,
+          onThemeModeChanged: settings ? (_) {} : null,
+          onKeepScreenOnChanged: settings ? (_) {} : null,
         ),
       ),
     ),

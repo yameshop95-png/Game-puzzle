@@ -35,9 +35,16 @@ const _devices = <Device>[
   Device('360x640', Size(360, 640), top: 24),
   Device('fold 673x841', Size(673, 841), top: 24),
   Device('fold 841x673', Size(841, 673), top: 24),
+  // The two tablet widths of harness/thresholds.yaml.
+  Device('834x1112', Size(834, 1112), top: 24),
+  Device('1112x834', Size(1112, 834), top: 24),
   Device('600x960', Size(600, 960), top: 24),
   Device('960x600', Size(960, 600), top: 24),
 ];
+
+/// The type of everything that names none of its own, as
+/// the app sets it.
+const _base = TextStyle(fontFamily: 'Atkinson Hyperlegible');
 
 WordsLayout _layout(
   PuzzleAsset painting,
@@ -83,13 +90,23 @@ WordsLayout _layout(
         unit: 'words',
       ),
       width: width,
-      base: const TextStyle(),
+      base: _base,
       scaler: scaler,
       largest: tablet ? 26 : 21,
     ),
     nameWidth: (height) => math.max(
-      VintageLandscapeName.neededWidth(painting.title, scaler, height),
-      VintageLandscapeName.themeWidth(painting.theme, scaler),
+      VintageLandscapeName.neededWidth(
+        painting.title,
+        scaler,
+        height,
+        base: _base,
+      ),
+      VintageLandscapeName.themeWidth(
+            painting.theme,
+            scaler,
+            base: _base,
+          ).ceilToDouble() +
+          1,
     ),
   );
 }
@@ -126,7 +143,7 @@ void main() {
   for (final text in const [1.0, 1.3, 2.0]) {
     for (final device in [..._devices, ..._windows]) {
       final window = _windows.contains(device);
-      test('${device.name}, text x$text: every painting', () {
+      test('UNIT-WJA-14 ${device.name}, text x$text: every painting', () {
         final screen = Offset.zero & device.size;
         for (final painting in paintings) {
           for (final aspect in shapesOf(painting)) {
@@ -324,11 +341,11 @@ void main() {
   // gives today, rounded down to a tenth. First at the
   // phone's own text size, then at larger ones.
   for (final (device, plain, larger) in const [
-    (a23Portrait, (14.8, 17.5), (14.0, 17.5)),
-    (a23Landscape, (13.3, 13.4), (13.3, 12.3)),
+    (a23Portrait, (14.8, 17.5), (14.0, 22.7)),
+    (a23Landscape, (13.3, 13.4), (13.3, 12.9)),
     (mockPortrait, (15.7, 17.5), (15.7, 22.7)),
-    (mockLandscape, (14.7, 15.7), (14.7, 14.7)),
-    (tabletPortrait, (27.0, 24.8), (35.0, 32.2)),
+    (mockLandscape, (14.7, 15.7), (14.7, 15.7)),
+    (tabletPortrait, (27.0, 24.8), (35.1, 32.2)),
     (tabletLandscape, (27.0, 14.7), (33.0, 14.7)),
     (Device('360x640', Size(360, 640), top: 24), (10.2, 17.5), (10.5, 17.5)),
     (
@@ -336,12 +353,12 @@ void main() {
       (10.2, 18.5),
       (10.0, 18.5),
     ),
-    (Device('640x360', Size(640, 360)), (9.4, 8.8), (8.8, 7.9)),
-    (Device('568x320', Size(568, 320)), (6.0, 7.9), (5.9, 7.9)),
+    (Device('640x360', Size(640, 360)), (9.4, 10.7), (9.8, 9.2)),
+    (Device('568x320', Size(568, 320)), (6.0, 7.9), (6.0, 7.9)),
   ]) {
-    test('${device.name}: no word is drawn smaller than ${plain.$1} on the '
-        'board or ${plain.$2} in the tray; ${larger.$1} and ${larger.$2} at a '
-        'larger text size', () async {
+    test('UNIT-WJA-15 ${device.name}: no word is drawn smaller than '
+        '${plain.$1} on the board or ${plain.$2} in the tray; ${larger.$1} '
+        'and ${larger.$2} at a larger text size', () async {
       final shapes = await paintingShapes(paintings);
       for (final (text, (onBoard, inTray)) in [
         (1.0, plain),
@@ -376,8 +393,8 @@ void main() {
   }
 
   test(
-    'the name goes beside the menu key only where the words on the board '
-    'would be too small under it: never on the A23 or a usual phone',
+    'UNIT-WJA-16 the name goes beside the menu key only where the words on '
+    'the board would be too small under it: never on the A23 or a usual phone',
     () async {
       final shapes = await paintingShapes(paintings);
       for (final (device, most) in const [

@@ -37,9 +37,8 @@ void main() {
     await loadTestPicture();
   });
 
-  testWidgets('the hand is the Jigsaw\'s own: both screens run the same code', (
-    tester,
-  ) async {
+  testWidgets('WID-WJA-02 the hand is the Jigsaw\'s own: both screens run the '
+      'same code', (tester) async {
     await pumpWords(tester);
     expect(
       tester.state(find.byType(WordsPlayScreen)),
@@ -52,8 +51,8 @@ void main() {
 
   for (final device in _both) {
     group(device.name, () {
-      testWidgets('one tap sends a word to the next place: right, it stays, '
-          'sounds and is told; the painting comes up through it', (
+      testWidgets('WID-WJA-03 one tap sends a word to the next place: right, '
+          'it stays, sounds and is told; the painting comes up through it', (
         tester,
       ) async {
         final sound = SoundRecorder();
@@ -92,8 +91,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a wrong word makes no sound and keeps its plain back; a tap '
-          'takes it back to its spot in the tray', (tester) async {
+      testWidgets('WID-WJA-04 a wrong word makes no sound and keeps its plain '
+          'back; a tap takes it back to its spot in the tray', (tester) async {
         final sound = SoundRecorder();
         final said = recordAnnouncements(tester);
         await pumpWords(tester, device: device, sound: sound);
@@ -115,7 +114,7 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a tap on an empty place makes it the next one', (
+      testWidgets('WID-WJA-05 a tap on an empty place makes it the next one', (
         tester,
       ) async {
         await pumpWords(tester, device: device);
@@ -131,10 +130,9 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a word is dragged from the tray over a place, outlined '
-          'there, and drops into it; dropped off the board it glides back', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-06 a word is dragged from the tray over a place, '
+          'outlined there, and drops into it; dropped off the board it glides '
+          'back', (tester) async {
         await pumpWords(tester, device: device);
         final before = trayWords(tester);
         final slot = await bringIn(tester, () => slotFor(tester, 3));
@@ -176,8 +174,8 @@ void main() {
       });
 
       testWidgets(
-        'a word on the board is dragged to another place, and the one '
-        'that lay there takes its old one',
+        'WID-WJA-07 a word on the board is dragged to another place, and the '
+        'one that lay there takes its old one',
         (tester) async {
           final sound = SoundRecorder();
           await pumpWords(tester, device: device, sound: sound);
@@ -206,9 +204,8 @@ void main() {
         },
       );
 
-      testWidgets('a word on the board dropped on the tray is back in it', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-08 a word on the board dropped on the tray is back '
+          'in it', (tester) async {
         await pumpWords(tester, device: device);
         final before = trayWords(tester);
         final slot = await bringIn(tester, () => slotFor(tester, 2));
@@ -226,8 +223,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a drop on a right word, or on the painting left over after '
-          'the last word, puts nothing down', (tester) async {
+      testWidgets('WID-WJA-09 a drop on a right word, or on the painting left '
+          'over after the last word, puts nothing down', (tester) async {
         await pumpWords(tester, device: device);
         await tapRight(tester, 0);
         final layout = layoutOf(tester);
@@ -256,10 +253,9 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('Hint lights the next place and its word for 1.6 s, brings '
-          'the word into view, and a tap on the word uses that place', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-10 Hint lights the next place and its word for 1.6 '
+          's, brings the word into view, and a tap on the word uses that '
+          'place', (tester) async {
         final said = recordAnnouncements(tester);
         await pumpWords(tester, device: device);
         await tapRight(tester, 0);
@@ -296,9 +292,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a word out of view is brought into view by Hint', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-11 a word out of view is brought into view by '
+          'Hint', (tester) async {
         // A deal in which the first word starts out of view.
         var tried = 0;
         for (var seed = 1; seed <= 30 && tried < 2; seed++) {
@@ -322,8 +317,9 @@ void main() {
         expect(tried, greaterThan(0));
       });
 
-      testWidgets('the lit word goes to the lit place, also when a wrong word '
-          'lies there: that one goes where the lit one was', (tester) async {
+      testWidgets('WID-WJA-12 the lit word goes to the lit place, also when a '
+          'wrong word lies there: that one goes where the lit one '
+          'was', (tester) async {
         await pumpWords(tester, device: device);
         // `river` in place 1.
         var slot = await bringIn(tester, () => slotFor(tester, 1));
@@ -360,10 +356,9 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('a double tap on a word puts that word down, and not the one '
-          'that slides into its spot; two taps on two words put down two', (
-        tester,
-      ) async {
+      testWidgets('WID-WJA-13 a double tap on a word puts that word down, and '
+          'not the one that slides into its spot; two taps on two words put '
+          'down two', (tester) async {
         await pumpWords(tester, device: device);
         final at = slotsOf(tester).first.center;
         await tester.tapAt(at);
@@ -387,8 +382,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('Preview shows the whole painting while it is held, and '
-          'nothing moves under it', (tester) async {
+      testWidgets('WID-WJA-14 Preview shows the whole painting while it is '
+          'held, and nothing moves under it', (tester) async {
         await pumpWords(tester, device: device);
         final gesture = await tester.startGesture(
           tester.getCenter(_key('vintage-preview-button')),
@@ -414,15 +409,20 @@ void main() {
     });
   }
 
-  testWidgets('every place taken and some words wrong: the tray says so, and '
-      'stops saying so once a word is lifted out', (tester) async {
+  testWidgets('WID-WJA-15 every place taken and some words wrong: the tray '
+      'says so, and stops saying so once a word is lifted out', (tester) async {
     final handle = tester.ensureSemantics();
+    final said = recordAnnouncements(tester);
     await pumpWords(tester);
     // `lip.` before `last`.
     for (final word in [0, 1, 2, 3, 4, 6, 5]) {
+      said.clear();
       final slot = await bringIn(tester, () => slotFor(tester, word));
       await tester.tapAt(slot.center);
       await rest(tester);
+      // The word that fills the row is not announced: the
+      // line that comes up is read by itself (S2-04 §6).
+      expect(said, hasLength(word == 5 ? 0 : 1), reason: '$said');
     }
     expect(gameOf(tester).isFullButWrong, isTrue);
     expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
@@ -447,8 +447,69 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the first game says what to do, until a word is down; a player '
-      'who has done it once is not told again', (tester) async {
+  testWidgets('WID-WJA-49 the last word in its place and others wrong: it '
+      'sounds, and nothing is said over the line that comes up', (
+    tester,
+  ) async {
+    final sound = SoundRecorder();
+    final said = recordAnnouncements(tester);
+    await pumpWords(tester, sound: sound);
+    await tapRight(tester, 0);
+    await tapRight(tester, 1);
+    await tapRight(tester, 2);
+    await tapRight(tester, 3);
+    // `lip.` in the place of `last`, and `last` in the last.
+    for (final (word, place) in [(6, 5), (5, 6)]) {
+      final slot = await bringIn(tester, () => slotFor(tester, word));
+      await tester.tapAt(placeOf(tester, place).center);
+      await tester.pump();
+      await tester.tapAt(slot.center);
+      await rest(tester);
+    }
+    said.clear();
+    final before = sound.places;
+    await tapRight(tester, 4);
+    expect(gameOf(tester).isRight(4), isTrue);
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
+    expect(sound.places, before + 1);
+    expect(said, isEmpty);
+    await leaveScreen(tester);
+  });
+
+  testWidgets('WID-WJA-50 on a full board the word Hint shows goes to its '
+      'place by a tap, and that is said: the line in the tray has not moved', (
+    tester,
+  ) async {
+    final said = recordAnnouncements(tester);
+    await pumpWords(tester);
+    for (final place in [0, 1, 2, 3]) {
+      await tapRight(tester, place);
+    }
+    // `last`, `lip.` and `the`, each one place too early.
+    for (final (word, place) in [(5, 4), (6, 5), (4, 6)]) {
+      final slot = await bringIn(tester, () => slotFor(tester, word));
+      await tester.tapAt(placeOf(tester, place).center);
+      await tester.pump();
+      await tester.tapAt(slot.center);
+      await rest(tester);
+    }
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    await tester.tap(_key('vintage-hint-button'));
+    await rest(tester, 400);
+    expect(boardOf(tester).hintPlace, 4);
+    said.clear();
+    await tester.tapAt(placeOf(tester, 6).center);
+    await rest(tester);
+    expect(gameOf(tester).isRight(4), isTrue);
+    expect(gameOf(tester).isFullButWrong, isTrue);
+    expect(find.text(WordsPlayScreen.almostNote), findsOneWidget);
+    expect(said, ['the is in its place']);
+    await leaveScreen(tester);
+  });
+
+  testWidgets('WID-WJA-16 the first game says what to do, until a word is '
+      'down; a player who has done it once is not told again', (tester) async {
     final dao = FakeDao();
     await pumpWords(tester, told: false, dao: dao);
     expect(find.text(WordsPlayScreen.firstNote), findsOneWidget);
@@ -477,8 +538,9 @@ void main() {
   });
 
   group('kept', () {
-    testWidgets('a game left half way comes back with its words, its hints and '
-        'its time; Restart starts it again and keeps nothing', (tester) async {
+    testWidgets('WID-WJA-17 a game left half way comes back with its words, '
+        'its hints and its time; Restart starts it again and keeps '
+        'nothing', (tester) async {
       final dao = FakeDao();
       var now = Duration.zero;
       await pumpWords(tester, dao: dao, clock: () => now);
@@ -515,10 +577,9 @@ void main() {
       await leaveScreen(tester);
     });
 
-    testWidgets('every move is kept as it is made, and the time as the app '
-        'goes to the background: an app that is closed there loses nothing', (
-      tester,
-    ) async {
+    testWidgets('WID-WJA-18 every move is kept as it is made, and the time as '
+        'the app goes to the background: an app that is closed there loses '
+        'nothing', (tester) async {
       final dao = FakeDao();
       var now = Duration.zero;
       final sentence = Sentence.parse(wordsAsset.textEnWord!);
@@ -562,8 +623,8 @@ void main() {
       await leaveScreen(tester);
     });
 
-    testWidgets('a kept game that is broken, or of another sentence, is a new '
-        'game', (tester) async {
+    testWidgets('WID-WJA-19 a kept game that is broken, or of another '
+        'sentence, is a new game', (tester) async {
       final other = WordsGame.deal(
         Sentence.parse('Another sentence of seven words, at last.'),
         rng: _Fixed(),
@@ -580,7 +641,7 @@ void main() {
       }
     });
 
-    testWidgets('a store that fails stops nothing', (tester) async {
+    testWidgets('WID-WJA-20 a store that fails stops nothing', (tester) async {
       await pumpWords(tester, dao: _Failing());
       await tapRight(tester, 0);
       await tapRight(tester, 1);
@@ -590,8 +651,8 @@ void main() {
     });
   });
 
-  testWidgets('system Back closes the menu first; the menu holds the clock and '
-      'the board', (tester) async {
+  testWidgets('WID-WJA-21 system Back closes the menu first; the menu holds '
+      'the clock and the board', (tester) async {
     var now = Duration.zero;
     final solves = <Duration>[];
     await pumpWords(tester, clock: () => now, onSolved: solves.add);
@@ -623,8 +684,8 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('reduced motion: a word is in its place at once, wholly '
-      'painting', (tester) async {
+  testWidgets('WID-WJA-22 reduced motion: a word is in its place at once, '
+      'wholly painting', (tester) async {
     await pumpWords(tester, reduceMotion: true);
     await tapRight(tester, 0, land: false);
     expect(motionOf(tester).motion.gliding, isEmpty);
@@ -633,8 +694,8 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('a phone turned while a word is in the air: everything is where '
-      'it belongs', (tester) async {
+  testWidgets('WID-WJA-23 a phone turned while a word is in the air: '
+      'everything is where it belongs', (tester) async {
     await pumpWords(tester);
     await tapRight(tester, 0, land: false);
     expect(motionOf(tester).motion.gliding, isNotEmpty);
@@ -648,8 +709,8 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('a picture that cannot be loaded leaves a game that can be '
-      'played', (tester) async {
+  testWidgets('WID-WJA-24 a picture that cannot be loaded leaves a game that '
+      'can be played', (tester) async {
     await pumpWords(tester, asset: wordsFullAsset, image: TestImage.failing());
     await tester.pump();
     await tapRight(tester, 0);
@@ -658,8 +719,8 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('until the picture of a painting played at its own shape is '
-      'there, nothing answers but the menu', (tester) async {
+  testWidgets('WID-WJA-25 until the picture of a painting played at its own '
+      'shape is there, nothing answers but the menu', (tester) async {
     final image = TestImage.pending();
     await pumpWords(tester, asset: wordsFullAsset, image: image);
     expect(trayOf(tester).piecesShown, isFalse);
@@ -684,10 +745,9 @@ void main() {
     ('an upright phone', a23Portrait),
     ('a phone on its side', a23Landscape),
   ]) {
-    testWidgets('a screen reader plays the whole game on $name: every place '
-        'and every word is named, and a tap on it does what a finger does', (
-      tester,
-    ) async {
+    testWidgets('WID-WJA-26 a screen reader plays the whole game on $name: '
+        'every place and every word is named, and a tap on it does what a '
+        'finger does', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpWords(tester, device: device);
       expect(find.bySemanticsLabel('Your sentence'), findsOneWidget);
@@ -746,9 +806,9 @@ void main() {
     ('upright', a23Portrait),
     ('on its side', a23Landscape),
   ]) {
-    testWidgets('a screen reader comes to every word of a long tray, phone '
-        '$name: in the order they lie in, and the tray shows the whole word '
-        'it has come to', (tester) async {
+    testWidgets('WID-WJA-27 a screen reader comes to every word of a long '
+        'tray, phone $name: in the order they lie in, and the tray shows the '
+        'whole word it has come to', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpWords(tester, device: device, asset: wordsLongAsset);
       SemanticsNode group() =>
@@ -895,9 +955,8 @@ void main() {
     });
   }
 
-  testWidgets('an empty place shows its writing line in its own colour', (
-    tester,
-  ) async {
+  testWidgets('WID-WJA-28 an empty place shows its writing line in its own '
+      'colour', (tester) async {
     for (final dark in [false, true]) {
       await pumpWords(tester, dark: dark);
       final words = VintageWordsPalette.of(isDark: dark);
@@ -911,8 +970,8 @@ void main() {
     }
   });
 
-  test('what the empty tray says can be read on its wood, and an empty place '
-      'can be told by its line, light and dark', () {
+  test('UNIT-WJA-17 what the empty tray says can be read on its wood, and an '
+      'empty place can be told by its line, light and dark', () {
     // The floors of harness/thresholds.yaml: contrast_body
     // and contrast_ui.
     double contrast(Color a, Color b) {
@@ -942,8 +1001,8 @@ void main() {
     }
   });
 
-  test('a piece is the size of its place in the hand, has round corners while '
-      'it is loose, and fits its neighbours once it lies', () {
+  test('UNIT-WJA-18 a piece is the size of its place in the hand, has round '
+      'corners while it is loose, and fits its neighbours once it lies', () {
     // Between the tray and the hand, and between the hand and
     // a place, nothing jumps.
     final layout = _anyLayout();

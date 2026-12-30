@@ -624,6 +624,7 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
     if (layout == null) return;
     final start = from ?? lookNow(piece);
     final drawn = trayDrawn();
+    final wasFull = _game.isFullButWrong;
     final put = _game.put(piece, place);
     if (!put.changed) {
       // Put back where it lay.
@@ -651,10 +652,18 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
       glideToRest(pushed, _placeLook(layout, place), GlideKind.back);
     }
     glideToRest(piece, start, GlideKind.pull);
+    // The last empty place filled, and not all is right: the
+    // line in the tray says so itself, and nothing is said
+    // over it (S2-04 §6). Two words that change places by a
+    // tap leave that line as it stands, so the move is told;
+    // a drag takes it away and brings it back.
+    final quiet = _game.isFullButWrong && (from != null || !wasFull);
     if (put.right.isEmpty) {
-      _announce('${_game.wordOn(piece)}, put in place ${place + 1}');
+      if (!quiet) {
+        _announce('${_game.wordOn(piece)}, put in place ${place + 1}');
+      }
     } else {
-      for (final right in put.right) {
+      for (final right in quiet ? const <int>[] : put.right) {
         _announce('${_game.wordOn(_game.pieceAt(right)!)} is in its place');
       }
       widget.soundService?.playPlace();
@@ -1712,10 +1721,13 @@ class _WordsPlayScreenState extends State<WordsPlayScreen>
   /// value. A node does what a tap there does.
   ///
   /// Every word of the tray has a node, in the tray's
-  /// order (WORDS-1 §2.1 R4). One that is scrolled out of
-  /// view has a strip at the edge it lies past, under the
-  /// words in view, the nearest one on top. The tray shows
-  /// the whole word when the reader comes to it ([_reach]).
+  /// order. That is our reading of WORDS-1 §2.1 R4, which
+  /// speaks of the scrolling part: every word is built, not
+  /// lazily, and a reader finds them in the same order.
+  /// One that is scrolled out of view has a strip at the
+  /// edge it lies past, under the words in view, the nearest
+  /// one on top. The tray shows the whole word when the
+  /// reader comes to it ([_reach]).
   Widget _semanticsOverlay(WordsLayout layout) {
     Widget node(
       Rect rect,

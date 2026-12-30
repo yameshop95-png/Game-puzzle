@@ -229,17 +229,16 @@ void main() {
     await _run(tester, 3000);
   }
 
-  test('both switches are off unless the build turns them on', () {
+  test('UNIT-WJA-26 both switches are off unless the build turns them on', () {
     expect(kVintageWordsDefault, isFalse);
     expect(kVintagePlayDefault, isFalse);
     expect(const MyApp().vintageWords, isFalse);
   });
 
   group('switched off', () {
-    testWidgets('"Words" opens the screen the game ships with, whatever the '
-        'Jigsaw\'s switch says, and the Sound page says what it says', (
-      tester,
-    ) async {
+    testWidgets('WID-WJA-38 "Words" opens the screen the game ships with, '
+        'whatever the Jigsaw\'s switch says, and the Sound page says what it '
+        'says', (tester) async {
       for (final play in [false, true]) {
         final dao = _ShellDao(openDb());
         await startApp(tester, dao, vintageWords: false, vintagePlay: play);
@@ -264,8 +263,8 @@ void main() {
   });
 
   group('switched on', () {
-    testWidgets('"Words" opens the new screen, wired to the shell; the '
-        'Jigsaw keeps its own switch', (tester) async {
+    testWidgets('WID-WJA-39 "Words" opens the new screen, wired to the shell; '
+        'the Jigsaw keeps its own switch', (tester) async {
       final dao = _ShellDao(openDb());
       await tester.runAsync(
         () => dao.setSetting(keepScreenOnSettingKey, menuSettingOn),
@@ -326,8 +325,8 @@ void main() {
       expect(find.byType(VintagePlayScreen), findsNothing);
     });
 
-    testWidgets('a solve is recorded once, as Words, with its time; no '
-        'completion screen; Play again and "Next painting" go on', (
+    testWidgets('WID-WJA-40 a solve is recorded once, as Words, with its '
+        'time; no completion screen; Play again and "Next painting" go on', (
       tester,
     ) async {
       final dao = _ShellDao(openDb());
@@ -370,8 +369,9 @@ void main() {
       expect(_screen(tester).told, isTrue);
     });
 
-    testWidgets('a sentence left by Back goes on where it was, in the app and '
-        'after the app was closed; each painting has its own', (tester) async {
+    testWidgets('WID-WJA-41 a sentence left by Back goes on where it was, in '
+        'the app and after the app was closed; each painting has its '
+        'own', (tester) async {
       final dao = _ShellDao(openDb());
       await startApp(tester, dao, vintageWords: true);
       await openModeSelect(tester, 'a1p1');
@@ -402,15 +402,15 @@ void main() {
       expect(gameOf(tester).placedCount, 0);
     });
 
-    testWidgets('the Sound page of the menu no longer says "Jigsaw mode '
-        'only"', (tester) async {
+    testWidgets('WID-WJA-42 the Sound page of the menu no longer says "Jigsaw '
+        'mode only"', (tester) async {
       await startApp(tester, _ShellDao(openDb()), vintageWords: true);
       await openSound(tester);
       expect(find.text('Piece Snap Feedback'), findsOneWidget);
       expect(find.text('Jigsaw mode only'), findsNothing);
     });
 
-    testWidgets('a database that cannot be read opens a new game', (
+    testWidgets('WID-WJA-43 a database that cannot be read opens a new game', (
       tester,
     ) async {
       final dao = _UnreadableDao(openDb());
@@ -421,7 +421,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('two quick taps on "Words" open one game', (tester) async {
+    testWidgets('WID-WJA-44 two quick taps on "Words" open one '
+        'game', (tester) async {
       final dao = _ShellDao(openDb());
       await startApp(tester, dao, vintageWords: true);
       await openModeSelect(tester, 'a1p1');

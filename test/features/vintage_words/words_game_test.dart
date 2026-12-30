@@ -21,8 +21,8 @@ int _piece(WordsGame game, String word) => List<int>.generate(
 ).firstWhere((piece) => game.wordOn(piece) == word);
 
 void main() {
-  test('a new game: every word once in the tray, in an order that is no '
-      'answer and does not begin with the first word', () {
+  test('UNIT-WJA-01 a new game: every word once in the tray, in an order that '
+      'is no answer and does not begin with the first word', () {
     for (var seed = 0; seed < 200; seed++) {
       final game = _deal(_text, seed);
       final words = [for (final piece in game.tray) game.wordOn(piece)];
@@ -36,8 +36,8 @@ void main() {
     }
   });
 
-  test('a word in its place is right at once and stays; a wrong one is only '
-      'put down', () {
+  test('UNIT-WJA-02 a word in its place is right at once and stays; a wrong '
+      'one is only put down', () {
     final game = _deal();
     final river = _piece(game, 'river');
     final wrong = game.put(river, 0);
@@ -56,8 +56,8 @@ void main() {
     expect(game.pieceAt(1), river);
   });
 
-  test('a word put where another lies takes its place: the other goes to '
-      'where the first came from, the tray or a place', () {
+  test('UNIT-WJA-03 a word put where another lies takes its place: the other '
+      'goes to where the first came from, the tray or a place', () {
     final game = _deal();
     final river = _piece(game, 'river');
     final bends = _piece(game, 'bends');
@@ -82,8 +82,8 @@ void main() {
     expect(game.rightCount, 2);
   });
 
-  test('two words that read the same are the same word, and each place keeps '
-      'its own spelling', () {
+  test('UNIT-WJA-04 two words that read the same are the same word, and each '
+      'place keeps its own spelling', () {
     final game = _deal();
     final capital = _piece(game, 'The');
     final small = _piece(game, 'the');
@@ -96,7 +96,8 @@ void main() {
     expect(game.wordOn(game.pieceAt(0)!), 'The');
   });
 
-  test('the next word goes to the place picked, or to the first empty one', () {
+  test('UNIT-WJA-05 the next word goes to the place picked, or to the first '
+      'empty one', () {
     final game = _deal();
     expect(game.nextPlace, 0);
     game.pick(4);
@@ -115,8 +116,8 @@ void main() {
     expect(game.nextPlace, isNull);
   });
 
-  test('Hint: the first place that is not right yet, and a word that belongs '
-      'there, in the tray or on the board', () {
+  test('UNIT-WJA-06 Hint: the first place that is not right yet, and a word '
+      'that belongs there, in the tray or on the board', () {
     final game = _deal();
     expect(game.hint!.place, 0);
     expect(game.wordOn(game.hint!.piece).toLowerCase(), 'the');
@@ -127,8 +128,8 @@ void main() {
     expect(game.hint, (piece: river, place: 1));
   });
 
-  test('Hint shows "The" for the start of the sentence, never its twin '
-      '"the", as long as it is there to show', () {
+  test('UNIT-WJA-07 Hint shows "The" for the start of the sentence, never its '
+      'twin "the", as long as it is there to show', () {
     for (var seed = 0; seed < 200; seed++) {
       final game = _deal(_text, seed);
       expect(game.wordOn(game.hint!.piece), 'The', reason: 'seed $seed');
@@ -140,7 +141,7 @@ void main() {
     }
   });
 
-  test('full but wrong, and solved', () {
+  test('UNIT-WJA-08 full but wrong, and solved', () {
     final game = _deal();
     final pieces = [
       for (final word in ['The', 'river', 'bends', 'at', 'the', 'lip.', 'last'])
@@ -159,8 +160,8 @@ void main() {
     expect(game.hint, isNull);
   });
 
-  test('an accepted other order is told right too, and rules the sentence out '
-      'once a word is only right in it', () {
+  test('UNIT-WJA-09 an accepted other order is told right too, and rules the '
+      'sentence out once a word is only right in it', () {
     final sentence = Sentence.parse('slowly the river bends');
     final game = WordsGame.deal(
       sentence,
@@ -185,8 +186,8 @@ void main() {
       return game;
     }
 
-    test('it comes back as it was: the places, the words in them, the order of '
-        'the tray, the hints and the time', () {
+    test('UNIT-WJA-10 it comes back as it was: the places, the words in them, '
+        'the order of the tray, the hints and the time', () {
       final game = played();
       final text = game.save(hints: 2, elapsedMs: 61500);
       final back = WordsGame.restore(text, Sentence.parse(_text))!;
@@ -204,7 +205,7 @@ void main() {
       );
     });
 
-    test('a sentence that has changed since is a new game', () {
+    test('UNIT-WJA-11 a sentence that has changed since is a new game', () {
       final text = played().save(hints: 0, elapsedMs: 0);
       expect(
         WordsGame.restore(text, Sentence.parse('The river bends at the lip.')),
@@ -219,7 +220,7 @@ void main() {
       );
     });
 
-    test('text that is no game is a new game, whatever it is', () {
+    test('UNIT-WJA-12 text that is no game is a new game, whatever it is', () {
       final sentence = Sentence.parse(_text);
       final good =
           jsonDecode(played().save(hints: 1, elapsedMs: 5))
@@ -257,8 +258,8 @@ void main() {
     });
   });
 
-  test("every sentence of the game's own data can be dealt, finished by "
-      'following Hint, and kept half way', () async {
+  test("UNIT-WJA-13 every sentence of the game's own data can be dealt, "
+      "finished by following Hint, and kept half way", () async {
     final paintings = await gamePaintings();
     expect(paintings, hasLength(125));
     for (final painting in paintings) {

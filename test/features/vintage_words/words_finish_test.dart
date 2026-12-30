@@ -32,8 +32,8 @@ void main() {
   });
 
   group('the words\' times', () {
-    test('they leave one after another from 330 ms, 46 apart, and are home '
-        'when their strip is gone', () {
+    test('UNIT-WJA-19 they leave one after another from 330 ms, 46 apart, and '
+        'are home when their strip is gone', () {
       final flight = WordsFlight(7)
         ..landings = List<WordsLanding>.filled(
           7,
@@ -65,8 +65,8 @@ void main() {
       flight.dispose();
     });
 
-    test('a long sentence is no slower: every word of 22 is home before the '
-        'finish ends, at 2450 ms', () {
+    test('UNIT-WJA-20 a long sentence is no slower: every word of 22 is home '
+        'before the finish ends, at 2450 ms', () {
       final flight = WordsFlight(22)
         ..landings = List<WordsLanding>.filled(
           22,
@@ -83,8 +83,8 @@ void main() {
       flight.dispose();
     });
 
-    test('until the story is laid out no word leaves; landed, all are home '
-        'and stay', () {
+    test('UNIT-WJA-21 until the story is laid out no word leaves; landed, all '
+        'are home and stay', () {
       final flight = WordsFlight(3)..advanceTo(1000);
       expect(flight.at(0), lessThan(0));
       expect(flight.home.value, 0);
@@ -98,23 +98,26 @@ void main() {
   });
 
   group('the story does not say its opening line twice', () {
-    test('it opens with the sentence: the rest goes on after it', () {
+    test('UNIT-WJA-22 it opens with the sentence: the rest goes on after '
+        'it', () {
       final after = wordsStoryAfter('A b c. Then d.', 'A b c.');
       expect(after.rest, 'Then d.');
       expect(after.mark, isNull);
     });
-    test('it holds the sentence further on: whole, and marked there', () {
+    test('UNIT-WJA-23 it holds the sentence further on: whole, and marked '
+        'there', () {
       final after = wordsStoryAfter('First. A b c. Then d.', 'A b c.');
       expect(after.rest, 'First. A b c. Then d.');
       expect(after.mark!.textInside(after.rest), 'A b c.');
     });
-    test('it does not hold it: as it is', () {
+    test('UNIT-WJA-24 it does not hold it: as it is', () {
       final after = wordsStoryAfter('Another story.', 'A b c.');
       expect(after.rest, 'Another story.');
       expect(after.mark, isNull);
       expect(wordsStoryAfter('A story.', '').rest, 'A story.');
     });
-    test('the game\'s 125 paintings: 13, 76 and 36 of each', () async {
+    test('UNIT-WJA-25 the game\'s 125 paintings: 13, 76 and 36 of '
+        'each', () async {
       var opens = 0, holds = 0, neither = 0;
       for (final painting in await gamePaintings()) {
         final sentence = painting.textEnWord!;
@@ -144,9 +147,9 @@ void main() {
     tabletLandscape,
   ]) {
     group(device.name, () {
-      testWidgets('the last word in: the solve is told once, with the chime of '
-          'a finished puzzle; the board opens out, the words fly to the '
-          'story\'s opening line and stand there', (tester) async {
+      testWidgets('WID-WJA-29 the last word in: the solve is told once, with '
+          'the chime of a finished puzzle; the board opens out, the words fly '
+          'to the story\'s opening line and stand there', (tester) async {
         final sound = SoundRecorder();
         final said = recordAnnouncements(tester);
         final dao = FakeDao();
@@ -221,8 +224,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('the time is shown nowhere but at the story\'s end; Skip '
-          'shows it, and the three ways on, at once', (tester) async {
+      testWidgets('WID-WJA-30 the time is shown nowhere but at the story\'s '
+          'end; Skip shows it, and the three ways on, at once', (tester) async {
         var next = 0, back = 0;
         var now = Duration.zero;
         await pumpWords(
@@ -256,8 +259,8 @@ void main() {
         await leaveScreen(tester);
       });
 
-      testWidgets('the words still on the painting stay on it, however it '
-          'opens out', (tester) async {
+      testWidgets('WID-WJA-31 the words still on the painting stay on it, '
+          'however it opens out', (tester) async {
         await pumpWords(tester, device: device, asset: wordsFullAsset);
         await tester.pump();
         await _solve(tester);
@@ -300,8 +303,8 @@ void main() {
     });
   }
 
-  testWidgets('Play again deals a new game on the same screen, and it can be '
-      'solved again', (tester) async {
+  testWidgets('WID-WJA-32 Play again deals a new game on the same screen, and '
+      'it can be solved again', (tester) async {
     final solves = <Duration>[];
     final playing = <bool>[];
     await pumpWords(
@@ -330,9 +333,9 @@ void main() {
   for (final reader in [false, true]) {
     testWidgets(
       reader
-          ? 'with a screen reader the finish is at its end at once, and the '
-                'opening line is read as one sentence'
-          : 'reduced motion: the finish is at its end at once',
+          ? 'WID-WJA-33 with a screen reader the finish is at its end at '
+                'once, and the opening line is read as one sentence'
+          : 'WID-WJA-33 reduced motion: the finish is at its end at once',
       (tester) async {
         final handle = tester.ensureSemantics();
         await pumpWords(
@@ -352,8 +355,8 @@ void main() {
     );
   }
 
-  testWidgets('a phone turned while the words fly: they are in the story at '
-      'once, on the turned screen', (tester) async {
+  testWidgets('WID-WJA-34 a phone turned while the words fly: they are in the '
+      'story at once, on the turned screen', (tester) async {
     await pumpWords(tester);
     await _solve(tester);
     await rest(tester, 700);
@@ -372,9 +375,8 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('a story moved by a finger while the words fly has them all', (
-    tester,
-  ) async {
+  testWidgets('WID-WJA-35 a story moved by a finger while the words fly has '
+      'them all', (tester) async {
     await pumpWords(tester);
     await _solve(tester);
     await rest(tester, 800);
@@ -392,7 +394,7 @@ void main() {
     await leaveScreen(tester);
   });
 
-  testWidgets('leaving while the words fly leaves nothing running', (
+  testWidgets('WID-WJA-36 leaving while the words fly leaves nothing running', (
     tester,
   ) async {
     await pumpWords(tester);
@@ -402,8 +404,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('the sentence of a story that holds it further on is underlined '
-      'where it stands', (tester) async {
+  testWidgets('WID-WJA-37 the sentence of a story that holds it further on is '
+      'underlined where it stands', (tester) async {
     await pumpWords(tester, asset: wordsFullAsset, reduceMotion: true);
     await tester.pump();
     await _solve(tester);

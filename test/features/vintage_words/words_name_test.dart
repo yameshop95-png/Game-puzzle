@@ -56,8 +56,8 @@ void main() {
     (Device('841x673', Size(841, 673), top: 24), 1.0),
     (tabletPortrait, 1.0),
   ]) {
-    testWidgets('${device.name}, text x$text: every name whole, with its two '
-        'lines', (tester) async {
+    testWidgets('WID-WJA-01 ${device.name}, text x$text: every name whole, '
+        'with its two lines', (tester) async {
       for (final painting in paintings) {
         final shape = shapes[painting.id]!;
         final recorder = ui.PictureRecorder();
