@@ -153,6 +153,11 @@ class WordsGame {
   bool get isSolved => rightCount == length;
   int get placedCount => _placeOf.where((place) => place != null).length;
 
+  /// How much is done: words in their place, of all of
+  /// them, rounded down. The Jigsaw's percent (SAVE-1
+  /// §2.6), with words for pieces.
+  int get percent => rightCount * 100 ~/ length;
+
   /// Every place taken, and some of them wrongly.
   bool get isFullButWrong => placedCount == length && !isSolved;
 

@@ -259,6 +259,24 @@ void main() {
     });
   });
 
+  test('UNIT-WJA-36 the percent counts words in their place only, rounded '
+      'down, as the Jigsaw\'s counts pieces at home', () {
+    final sentence = Sentence.parse(_text);
+    final game = WordsGame.deal(sentence, rng: Random(3));
+    expect(game.percent, 0);
+    // A word in the wrong place earns nothing.
+    final wrong = game.hint!;
+    game.put(wrong.piece, wrong.place + 1);
+    expect(game.placedCount, 1);
+    expect(game.percent, 0);
+    game.takeBack(wrong.piece);
+    for (final percent in [14, 28, 42, 57, 71, 85, 100]) {
+      final next = game.hint!;
+      game.put(next.piece, next.place);
+      expect(game.percent, percent);
+    }
+  });
+
   test("UNIT-WJA-13 every sentence of the game's own data can be dealt, "
       "finished by following Hint, and kept half way", () async {
     final paintings = await gamePaintings();

@@ -6,12 +6,15 @@
 /// games have a table of theirs (SAVE-1 OP-6(a)). The row
 /// is read back by [WordsGame.restore], which answers null
 /// for anything that is not a game of the painting's
-/// sentence as it is today; a new game is dealt then.
+/// sentence as it is today. Such a row is deleted and a new
+/// game dealt, as the Jigsaw's is (SAVE-1 §2.5).
 library;
 
 import 'package:flutter/foundation.dart';
 
 import '../../data/progress_dao.dart';
+import '../../engine/word/sentence.dart';
+import '../../services/asset_loader.dart';
 import 'words_game.dart';
 
 /// Set once a player has put a word on the board: the
@@ -19,35 +22,64 @@ import 'words_game.dart';
 /// game, so it lives in `settings`.
 const String wordsToldKey = 'vintage_words_told';
 
-/// What the shell reads before a Words game opens.
-typedef WordsStart = ({WordsSave? saved, bool told});
+/// What the shell reads before a Words game opens: the
+/// unfinished game, how much of it is done, and whether the
+/// first game's note has been read.
+///
+/// `percent` is what the "Continue / New game" question
+/// shows. Null asks nothing: there is no unfinished game,
+/// or no word lies on its board and all it keeps is the
+/// hints used (SAVE-1 OP-7(a), PLAY-1 §2.12).
+typedef WordsStart = ({WordsSave? saved, int? percent, bool told});
 
-/// Reads the unfinished game of [imageId], if there is one,
-/// and whether the note has been read. A read that fails
-/// counts as nothing kept, and leaves the other alone.
-Future<WordsStart> readWordsStart(ProgressDao dao, String imageId) async {
+/// Reads the start of a game of [asset]. A row that cannot
+/// be read, or is not a game of today's sentence, is
+/// deleted and counts as none.
+Future<WordsStart> readWordsStart(ProgressDao dao, PuzzleAsset asset) async {
   WordsSave? saved;
+  int? percent;
   var told = false;
   try {
-    final row = await dao.wordsInProgressFor(imageId);
+    final row = await dao.wordsInProgressFor(asset.id);
     if (row != null) {
-      saved = (
+      final save = (
         sentence: row.sentenceHash,
         order: row.trayOrder,
         places: row.placed,
         hints: row.hintsUsed,
         elapsedMs: row.elapsedMs,
       );
+      final kept = WordsGame.restore(
+        save,
+        Sentence.parse(asset.textEnWord!),
+        alternates: asset.textEnAlt,
+      );
+      if (kept == null) {
+        throw const FormatException('not a game of this sentence');
+      }
+      saved = save;
+      if (kept.game.placedCount > 0) percent = kept.game.percent;
     }
   } catch (e) {
-    debugPrint('Words game read failed for $imageId: $e');
+    debugPrint('Words game read failed for ${asset.id}: $e');
+    await deleteWordsGame(dao, asset.id);
   }
   try {
     told = await dao.getSetting(wordsToldKey) != null;
   } catch (e) {
     debugPrint('Words note read failed: $e');
   }
-  return (saved: saved, told: told);
+  return (saved: saved, percent: percent, told: told);
+}
+
+/// Deletes the unfinished game of [imageId], before a new
+/// one is dealt. The new game stands either way.
+Future<void> deleteWordsGame(ProgressDao dao, String imageId) async {
+  try {
+    await dao.deleteWordsInProgress(imageId);
+  } catch (e) {
+    debugPrint('Words game delete failed for $imageId: $e');
+  }
 }
 
 /// Writes one Words game's row, in order: a write is added

@@ -256,8 +256,8 @@ void main() {
     await dao.deleteWordsInProgress('animals_1_01');
   });
 
-  test('UNIT-WJA-29 a row that cannot be read back counts as none, and the '
-      'next write puts it right', () async {
+  test('UNIT-WJA-29 a row that cannot be read back throws, for the shell to '
+      'delete it; the next write puts it right', () async {
     final db = openDb();
     final dao = db.progressDao;
     for (final column in ['tray_order', 'placed']) {
@@ -266,9 +266,9 @@ void main() {
         await db.customStatement('UPDATE words_in_progress SET $column = ?', [
           broken,
         ]);
-        expect(
-          await dao.wordsInProgressFor('animals_1_01'),
-          isNull,
+        await expectLater(
+          dao.wordsInProgressFor('animals_1_01'),
+          throwsFormatException,
           reason: '$column = $broken',
         );
       }

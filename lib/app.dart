@@ -2140,10 +2140,12 @@ class JigsawEmptyScreen extends StatelessWidget {
 bool _wordsStartInFlight = false;
 
 /// Opens the Words screen that plays like the Jigsaw
-/// (behind [MyApp.vintageWords]). A sentence left
-/// unfinished goes on where it was: there is one a
-/// painting, so there is nothing to choose, and "Restart"
-/// in the game's menu starts it again.
+/// (behind [MyApp.vintageWords]). A sentence left with
+/// words on its board asks first, as [_startJigsaw] does
+/// and with the same dialog: Continue goes on where it was,
+/// New game deletes that one save and deals a new game with
+/// all its hints, and closing the dialog deletes nothing
+/// and opens nothing.
 Future<void> _startVintageWords(
   BuildContext context,
   ProgressDao dao,
@@ -2156,8 +2158,26 @@ Future<void> _startVintageWords(
   if (_wordsStartInFlight) return;
   _wordsStartInFlight = true;
   try {
-    final start = await readWordsStart(dao, asset.id);
+    var start = await readWordsStart(dao, asset);
     if (!context.mounted) return;
+    if (start.percent case final percent?) {
+      final restore = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => ContinueGameDialog(
+          puzzleTitle: asset.title.isNotEmpty ? asset.title : asset.theme,
+          image: _thumbImage(asset),
+          percent: percent,
+          onContinue: () => Navigator.of(dialogContext).pop(true),
+          onNewGame: () => Navigator.of(dialogContext).pop(false),
+        ),
+      );
+      if (restore == null) return;
+      if (!restore) {
+        await deleteWordsGame(dao, asset.id);
+        start = (saved: null, percent: null, told: start.told);
+      }
+      if (!context.mounted) return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _vintageWordsScreen(

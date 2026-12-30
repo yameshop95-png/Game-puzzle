@@ -286,21 +286,18 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// The game kept of this painting, or null when there is
-  /// none, or when one of its two lists is not a list of
-  /// whole numbers.
+  /// none. Throws a [FormatException] when one of its two
+  /// lists is not a list of whole numbers.
   Future<WordsInProgressSave?> wordsInProgressFor(String imageId) async {
     final row = await (select(
       wordsInProgress,
     )..where((t) => t.imageId.equals(imageId))).getSingleOrNull();
     if (row == null) return null;
-    final trayOrder = _intList(row.trayOrder);
-    final placed = _intList(row.placed);
-    if (trayOrder == null || placed == null) return null;
     return WordsInProgressSave(
       imageId: row.imageId,
       sentenceHash: row.sentenceHash,
-      trayOrder: trayOrder,
-      placed: placed,
+      trayOrder: _intList(row.trayOrder),
+      placed: _intList(row.placed),
       hintsUsed: row.hintsUsed,
       elapsedMs: row.elapsedMs,
       updatedAt: row.updatedAt,
@@ -314,14 +311,12 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
     )..where((t) => t.imageId.equals(imageId))).go();
   }
 
-  static List<int>? _intList(String text) {
-    try {
-      final value = jsonDecode(text);
-      if (value is! List || value.any((item) => item is! int)) return null;
-      return value.cast<int>();
-    } on FormatException {
-      return null;
+  static List<int> _intList(String text) {
+    final value = jsonDecode(text);
+    if (value is! List || value.any((item) => item is! int)) {
+      throw FormatException('not a list of whole numbers', text);
     }
+    return value.cast<int>();
   }
 
   // In-progress jigsaw saves (contract SAVE-1 §2).

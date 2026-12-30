@@ -10,6 +10,7 @@
 // sets from PAPERFOX_VINTAGE_WORDS.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -17,13 +18,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/engine/word/sentence.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/menu/sound_screen.dart';
+import 'package:game_puzzle/features/mode_select/continue_game_dialog.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_flag.dart';
 import 'package:game_puzzle/features/vintage_play/vintage_play_screen.dart';
 import 'package:game_puzzle/features/vintage_words/words_flag.dart';
+import 'package:game_puzzle/features/vintage_words/words_game.dart';
 import 'package:game_puzzle/features/vintage_words/words_play_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -141,6 +145,27 @@ Future<void> _run(WidgetTester tester, [int ms = 1000]) async {
   await _real(tester);
 }
 
+/// A game of "The calves wait here." with its first word in
+/// place, unless told otherwise.
+WordsInProgressSave _row({
+  String? sentence,
+  List<int> placed = const [0, -1, -1, -1],
+}) => WordsInProgressSave(
+  imageId: 'a1p1',
+  sentenceHash: sentence ?? _calves,
+  trayOrder: const [2, 0, 3, 1],
+  placed: placed,
+  hintsUsed: 2,
+  elapsedMs: 12000,
+  updatedAt: DateTime.fromMillisecondsSinceEpoch(1764316800000),
+);
+
+/// What a game of that sentence is marked with.
+final String _calves = WordsGame.deal(
+  Sentence.parse('The calves wait here.'),
+  rng: Random(1),
+).save(hints: 0, elapsedMs: 0).sentence;
+
 WordsPlayScreen _screen(WidgetTester tester) =>
     tester.widget<WordsPlayScreen>(find.byType(WordsPlayScreen));
 
@@ -225,6 +250,42 @@ void main() {
     await _run(tester, 600);
     expect(find.byType(WordsPlayScreen), findsOneWidget);
   }
+
+  /// Presses "Words" on a painting with an unfinished
+  /// sentence, and waits for the question.
+  Future<ContinueGameDialog> askWords(WidgetTester tester) async {
+    await tester.tap(find.text('Words'));
+    await _settle(tester);
+    expect(find.byType(WordsPlayScreen), findsNothing, reason: 'asked first');
+    return tester.widget<ContinueGameDialog>(find.byType(ContinueGameDialog));
+  }
+
+  /// Answers it and waits for the screen.
+  Future<void> answer(WidgetTester tester, String key) async {
+    await tester.tap(find.text(key));
+    await _run(tester, 600);
+    expect(find.byType(ContinueGameDialog), findsNothing);
+    expect(find.byType(WordsPlayScreen), findsOneWidget);
+  }
+
+  Future<void> goBack(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.byType(ModeSelectScreen), findsOneWidget);
+  }
+
+  /// From the mode select back to the first screen.
+  Future<void> goHome(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.byType(ModeSelectScreen), findsNothing);
+  }
+
+  Future<WordsInProgressSave?> rowOf(
+    WidgetTester tester,
+    ProgressDao dao,
+    String id,
+  ) => tester.runAsync<WordsInProgressSave?>(() => dao.wordsInProgressFor(id));
 
   Future<void> solve(WidgetTester tester) async {
     await solveTo(tester, 1);
@@ -372,9 +433,9 @@ void main() {
       expect(_screen(tester).told, isTrue);
     });
 
-    testWidgets('WID-WJA-41 a sentence left by Back goes on where it was, in '
-        'the app and after the app was closed; each painting has its '
-        'own', (tester) async {
+    testWidgets('WID-WJA-41 a sentence left by Back asks as the Jigsaw does, '
+        'and "Continue" goes on where it was, in the app and after the app '
+        'was closed; each painting has its own', (tester) async {
       final dao = _ShellDao(openDb());
       await startApp(tester, dao, vintageWords: true);
       await openModeSelect(tester, 'a1p1');
@@ -383,10 +444,13 @@ void main() {
       await tapRight(tester, 1);
       await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
       await rest(tester, 1700);
-      await tester.binding.handlePopRoute();
-      await _settle(tester);
-      expect(find.byType(ModeSelectScreen), findsOneWidget);
-      await startWords(tester);
+      await goBack(tester);
+      final asked = await askWords(tester);
+      expect(asked.puzzleTitle, 'Weaning the Calves');
+      expect(asked.percent, 50);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('New game'), findsOneWidget);
+      await answer(tester, 'Continue');
       expect(gameOf(tester).rightCount, 2);
       expect(gameOf(tester).isRight(0), isTrue);
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
@@ -396,13 +460,12 @@ void main() {
       final again = _ShellDao(openDb());
       await startApp(tester, again, vintageWords: true);
       await openModeSelect(tester, 'a1p1');
-      await startWords(tester);
+      await askWords(tester);
+      await answer(tester, 'Continue');
       expect(gameOf(tester).rightCount, 2);
       expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
       // What the screen was given is the row, all of it.
-      final row = (await tester.runAsync(
-        () => again.wordsInProgressFor('a1p1'),
-      ))!;
+      final row = (await rowOf(tester, again, 'a1p1'))!;
       final given = _screen(tester).saved!;
       expect(given.sentence, row.sentenceHash);
       expect(given.order, row.trayOrder);
@@ -428,15 +491,53 @@ void main() {
       expect(find.text('Jigsaw mode only'), findsNothing);
     });
 
-    testWidgets('WID-WJA-43 a database that cannot be read opens a new game', (
-      tester,
-    ) async {
-      final dao = _UnreadableDao(openDb());
+    testWidgets('WID-WJA-43 a game that cannot be read, or is not one of '
+        'today\'s sentence, is deleted without a word: no question, a new '
+        'game with three hints', (tester) async {
+      final unreadable = _UnreadableDao(openDb());
+      final dao = _ShellDao(openDb());
+      Future<int> rows() async => (await tester.runAsync(
+        () => dao.select(dao.wordsInProgress).get(),
+      ))!.length;
+      final broken =
+          <({String name, ProgressDao dao, WordsInProgressSave row})>[
+            (name: 'unreadable', dao: unreadable, row: _row()),
+            (
+              name: 'another sentence',
+              dao: dao,
+              row: _row(sentence: 'deadbeef'),
+            ),
+            (
+              name: 'a word twice',
+              dao: dao,
+              row: _row(placed: const [0, 0, -1, -1]),
+            ),
+            (name: 'solved', dao: dao, row: _row(placed: const [0, 1, 2, 3])),
+          ];
+      for (final bad in broken) {
+        await tester.runAsync(() => dao.saveWordsInProgress(bad.row));
+        expect(await rows(), 1, reason: bad.name);
+        await startApp(tester, bad.dao, vintageWords: true);
+        await openModeSelect(tester, 'a1p1');
+        await startWords(tester);
+        expect(find.byType(ContinueGameDialog), findsNothing, reason: bad.name);
+        expect(await rows(), 0, reason: '${bad.name}: deleted at once');
+        expect(_screen(tester).saved, isNull, reason: bad.name);
+        expect(gameOf(tester).placedCount, 0, reason: bad.name);
+        expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: bad.name);
+        await tester.pumpWidget(const SizedBox());
+        await _real(tester);
+      }
+      // The same row with today's sentence is a game.
+      await tester.runAsync(() => dao.saveWordsInProgress(_row()));
       await startApp(tester, dao, vintageWords: true);
       await openModeSelect(tester, 'a1p1');
-      await startWords(tester);
-      expect(gameOf(tester).placedCount, 0);
-      expect(tester.takeException(), isNull);
+      expect((await askWords(tester)).percent, 25);
+      // The question is answered before a test ends: until
+      // then "Words" opens nothing, here and in the next.
+      await answer(tester, 'Continue');
+      expect(gameOf(tester).rightCount, 1);
     });
 
     testWidgets('WID-WJA-44 two quick taps on "Words" open one '
@@ -448,9 +549,111 @@ void main() {
       await tester.tap(find.text('Words'), warnIfMissed: false);
       await _run(tester, 1200);
       expect(find.byType(WordsPlayScreen, skipOffstage: false), findsOneWidget);
-      await tester.binding.handlePopRoute();
+      await tapRight(tester, 0);
+      await goBack(tester);
+      // And one question.
+      await tester.tap(find.text('Words'));
+      await tester.tap(find.text('Words'), warnIfMissed: false);
       await _settle(tester);
-      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      expect(find.byType(ContinueGameDialog), findsOneWidget);
+      await answer(tester, 'Continue');
+    });
+
+    testWidgets('WID-WJA-52 "New game" deletes that one save and deals a new '
+        'game with three hints; the painting next to it, and the Jigsaw of '
+        'the same one, keep theirs', (tester) async {
+      final dao = _ShellDao(openDb());
+      final jigsaw = InProgressSave(
+        imageId: 'a1p1',
+        gridSize: 3,
+        placed: const {
+          'gridSize': 3,
+          'placed': {
+            '0': [0, 0],
+          },
+        },
+        trayOrder: const [0, 1, 2, 3, 4, 5, 6, 7, 8],
+        elapsedMs: 5000,
+        updatedAt: DateTime.fromMillisecondsSinceEpoch(1764316800000),
+      );
+      await tester.runAsync(() => dao.saveInProgress(jigsaw));
+      await startApp(tester, dao, vintageWords: true);
+      await openModeSelect(tester, 'a1p2');
+      await startWords(tester);
+      await tapRight(tester, 0);
+      await goBack(tester);
+      await goHome(tester);
+      await openModeSelect(tester, 'a1p1');
+      await startWords(tester);
+      await tapRight(tester, 0);
+      await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
+      await rest(tester, 1700);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
+      await goBack(tester);
+      expect((await rowOf(tester, dao, 'a1p1'))!.hintsUsed, 1);
+
+      await askWords(tester);
+      await answer(tester, 'New game');
+      expect(_screen(tester).saved, isNull);
+      expect(_screen(tester).told, isTrue);
+      expect(gameOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 3 left'), findsOneWidget);
+      expect(await rowOf(tester, dao, 'a1p1'), isNull);
+      expect(await rowOf(tester, dao, 'a1p2'), isNotNull);
+      expect(
+        await tester.runAsync(() => dao.inProgressFor('a1p1', 3)),
+        isNotNull,
+      );
+      // Left untouched, the new game leaves nothing behind.
+      await goBack(tester);
+      expect(await rowOf(tester, dao, 'a1p1'), isNull);
+      await startWords(tester);
+    });
+
+    testWidgets('WID-WJA-53 the question closed by Back or by a touch beside '
+        'it opens nothing and deletes nothing, and is asked again', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintageWords: true);
+      await openModeSelect(tester, 'a1p1');
+      await startWords(tester);
+      await tapRight(tester, 0);
+      await goBack(tester);
+      final before = (await rowOf(tester, dao, 'a1p1'))!;
+      for (final close in [
+        () => tester.binding.handlePopRoute(),
+        () => tester.tapAt(const Offset(8, 400)),
+      ]) {
+        await askWords(tester);
+        await close();
+        await _settle(tester);
+        expect(find.byType(ContinueGameDialog), findsNothing);
+        expect(find.byType(WordsPlayScreen), findsNothing);
+        expect(find.byType(ModeSelectScreen), findsOneWidget);
+        final after = (await rowOf(tester, dao, 'a1p1'))!;
+        expect(after.placed, before.placed);
+        expect(after.trayOrder, before.trayOrder);
+        expect(after.elapsedMs, before.elapsedMs);
+      }
+      await askWords(tester);
+      await answer(tester, 'Continue');
+      expect(gameOf(tester).rightCount, 1);
+    });
+
+    testWidgets('WID-WJA-54 a hint used and no word on the board: no '
+        'question, and the hint is not given back', (tester) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintageWords: true);
+      await openModeSelect(tester, 'a1p1');
+      await startWords(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-hint-button')));
+      await rest(tester, 1700);
+      await goBack(tester);
+      expect(await rowOf(tester, dao, 'a1p1'), isNotNull);
+      await startWords(tester);
+      expect(gameOf(tester).placedCount, 0);
+      expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
     });
   });
 }
