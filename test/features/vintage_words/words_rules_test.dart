@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/vintage_words/words_play_screen.dart';
+import 'package:game_puzzle/services/asset_loader.dart';
 
 import 'words_test_harness.dart';
 
@@ -198,6 +199,68 @@ void main() {
       });
       handle.dispose();
     });
+  }
+
+  for (final device in const [a23Up, a23Side]) {
+    testWidgets(
+      'WID-WJA-57 ${device.name}: the outline of a chosen word, or of '
+      'one a hint shows, covers no letter of the longest word, in the tray '
+      'and on the board',
+      (tester) async {
+        const asset = PuzzleAsset(
+          id: 'landmarks_1_24',
+          theme: 'landmarks',
+          level: 1,
+          title: 'Niagara',
+          textEn: 'The storytelling peak is far.',
+          textEnWord: 'The storytelling peak is far.',
+          playPath: 'packs/landmarks/1/landmarks_1_24/play.webp',
+          thumbPath: 'packs/landmarks/1/landmarks_1_24/thumb.webp',
+          creator: 'Frederic Edwin Church',
+          institution: 'National Gallery of Art',
+          creationYearText: '1857',
+          jigsawFraming: JigsawFraming.focalCrop,
+        );
+        await pumpWords(tester, device: device, asset: asset);
+        final em = trayOf(tester).art.em('storytelling');
+        Future<List<double>> letters(Offset middle, double font) async =>
+            _lights(
+              await _shot(tester),
+              Rect.fromCenter(center: middle, width: em * font, height: font),
+            );
+
+        // In the tray.
+        final layout = layoutOf(tester);
+        final small = layout.trayFontOf(em);
+        final slot = await bringIn(tester, () => slotFor(tester, 1));
+        await rest(tester);
+        final plain = await letters(slot.center, small);
+        await tester.tapAt(slot.center);
+        await tester.pump();
+        expect(trayOf(tester).selected, isNotNull);
+        expect(await letters(slot.center, small), plain);
+        await tester.tapAt(slot.center);
+        await tester.pump();
+
+        // On the board, in a wrong place: chosen, and lit.
+        await tapInto(tester, 1, 2);
+        final at = placeOf(tester, 2).center;
+        final large = layout.boardFontOf(em);
+        final lying = await letters(at, large);
+        await tester.tapAt(at);
+        await tester.pump();
+        expect(boardOf(tester).selected, isNotNull);
+        expect(await letters(at, large), lying);
+        await tester.tapAt(at);
+        await tapRight(tester, 0);
+        await tester.tap(_key('vintage-hint-button'));
+        await rest(tester, 400);
+        expect(gameOf(tester).placeOf(boardOf(tester).hintPiece!), 2);
+        expect(await letters(at, large), lying);
+        await rest(tester, 1700);
+        await leaveScreen(tester);
+      },
+    );
   }
 
   for (final dark in [false, true]) {

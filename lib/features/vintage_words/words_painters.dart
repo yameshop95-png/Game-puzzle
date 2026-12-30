@@ -168,19 +168,6 @@ class WordsBoardPainter extends CustomPainter {
     for (final place in plain) {
       art.paintCard(canvas, WordsLook.atPlace(layout, place, rectOf(place), 1));
     }
-    if (labels) {
-      for (final place in [...up, ...plain]) {
-        if (place >= layout.count) continue;
-        final word = game.wordOn(game.pieceAt(place)!);
-        art.paintLabel(
-          canvas,
-          word,
-          rectOf(place).center,
-          layout.boardFontOf(art.em(word)),
-        );
-      }
-    }
-
     if (hintPlace case final place?) _light(canvas, outline(place));
     // A word lying in a wrong place is lit where it lies.
     if (hintPiece case final piece? when !aloft.contains(piece)) {
@@ -191,6 +178,20 @@ class WordsBoardPainter extends CustomPainter {
     if (selected case final piece? when !aloft.contains(piece)) {
       if (game.placeOf(piece) case final place?) {
         _choose(canvas, outline(place), selectInner);
+      }
+    }
+    // The words last: a knob's outline reaches over the paper
+    // of a long one, and must not cover a letter.
+    if (labels) {
+      for (final place in [...up, ...plain]) {
+        if (place >= layout.count) continue;
+        final word = game.wordOn(game.pieceAt(place)!);
+        art.paintLabel(
+          canvas,
+          word,
+          rectOf(place).center,
+          layout.boardFontOf(art.em(word)),
+        );
       }
     }
     sheet.end(canvas);
@@ -303,9 +304,17 @@ class WordsTrayPainter extends CustomPainter {
         );
         if (!slot.inflate(layout.trayKnob * 0.3 + 6).overlaps(well)) continue;
         final look = WordsLook.inTray(layout, slot, ems[index]);
-        art.paintCard(canvas, look, word: words[index]);
+        art.paintCard(canvas, look);
         if (piece == selected) _choose(canvas, look.path, selectInner);
         if (piece == hintPiece) _light(canvas, look.path);
+        // Over the outlines, as on the board.
+        art.paintLabel(
+          canvas,
+          words[index],
+          look.rect.center,
+          look.font,
+          pad: look.stripPad,
+        );
       }
     }
     if (layout.landscape && pieces.isNotEmpty) {
