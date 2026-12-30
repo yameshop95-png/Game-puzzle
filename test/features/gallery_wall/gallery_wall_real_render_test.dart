@@ -27,13 +27,19 @@
 //
 // The touch-area table this file writes covers
 // every theme on every §4 surface WITH the lock
-// banner standing, at 100% and at 200% text
-// (round 3, item 17). The numbers are measured
-// on the full test surface: system areas (the
-// status bar, the navigation bar, a notch) are
-// NOT subtracted — a real phone leaves the wall
-// less room than these rows, by exactly those
-// areas. The CSV says so on its first line.
+// banner standing, at 100% text (round 3,
+// item 17); at 200% text the table covers Space
+// and Landmarks only — the two rooms the
+// large-text case below runs. (Scope corrected
+// on verdict 8228899771, nit 3: an earlier
+// wording said the table covered every theme at
+// 200% as well; only the 100% table does.) The
+// numbers are measured on the full test surface:
+// system areas (the status bar, the navigation
+// bar, a notch) are NOT subtracted — a real
+// phone leaves the wall less room than these
+// rows, by exactly those areas. The CSV says so
+// on its first line.
 //
 // The wall cases in this file carry no ALB-T1
 // IDs: they are evidence, not contract

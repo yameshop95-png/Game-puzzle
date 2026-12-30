@@ -81,7 +81,9 @@ Future<void> _pumpWall(
     MaterialApp(
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
       home: GalleryWallScreen(
-        provider: _FakeWallProvider(_wallData(nextLevelLocked: nextLevelLocked)),
+        provider: _FakeWallProvider(
+          _wallData(nextLevelLocked: nextLevelLocked),
+        ),
         initialThemeId: 'animals',
         onPuzzleSelected: (_) {},
         onBack: () {},
@@ -110,7 +112,10 @@ Rect _barRect(WidgetTester tester) {
 }
 
 Rect _cellRect(WidgetTester tester, String name) {
-  final ink = find.ancestor(of: find.text(name), matching: find.byType(InkWell));
+  final ink = find.ancestor(
+    of: find.text(name),
+    matching: find.byType(InkWell),
+  );
   expect(ink, findsOneWidget, reason: 'the $name cell stands');
   return tester.getRect(ink);
 }
@@ -152,123 +157,98 @@ void main() {
     ]);
   });
 
-  testWidgets(
-    'portrait phone: the bar stands 87 with its rule, the numeral '
-    'Fraunces 600 at 31, the name Atkinson Bold at 12.5',
-    (tester) async {
-      await _pumpWall(tester, const Size(390, 844));
-      expect(_barRect(tester).height, closeTo(87, 0.6));
-      final numeral = _styleOf(tester, 'I');
-      expect(numeral.fontFamily, 'Fraunces');
-      expect(numeral.fontWeight, FontWeight.w600);
-      expect(numeral.fontSize, closeTo(31, 0.1));
-      final name = _styleOf(tester, 'Animals');
-      expect(name.fontFamily, 'Atkinson Hyperlegible');
-      expect(name.fontWeight, FontWeight.w700);
-      expect(name.fontSize, closeTo(12.5, 0.1));
-    },
-  );
+  testWidgets('portrait phone: the bar stands 87 with its rule, the numeral '
+      'Fraunces 600 at 31, the name Atkinson Bold at 12.5', (tester) async {
+    await _pumpWall(tester, const Size(390, 844));
+    expect(_barRect(tester).height, closeTo(87, 0.6));
+    final numeral = _styleOf(tester, 'I');
+    expect(numeral.fontFamily, 'Fraunces');
+    expect(numeral.fontWeight, FontWeight.w600);
+    expect(numeral.fontSize, closeTo(31, 0.1));
+    final name = _styleOf(tester, 'Animals');
+    expect(name.fontFamily, 'Atkinson Hyperlegible');
+    expect(name.fontWeight, FontWeight.w700);
+    expect(name.fontSize, closeTo(12.5, 0.1));
+  });
 
-  testWidgets(
-    'the name is capped at 3.3% of the width: at 360 the name '
-    'stands at 11.9, not 12.5',
-    (tester) async {
-      await _pumpWall(tester, const Size(360, 740));
-      expect(_styleOf(tester, 'Animals').fontSize, closeTo(11.88, 0.1));
-    },
-  );
+  testWidgets('the name is capped at 3.3% of the width: at 360 the name '
+      'stands at 11.9, not 12.5', (tester) async {
+    await _pumpWall(tester, const Size(360, 740));
+    expect(_styleOf(tester, 'Animals').fontSize, closeTo(11.88, 0.1));
+  });
 
-  testWidgets(
-    'a cell is as wide as its name: Landscapes stands wider '
-    'than Maps, and the five cells are not equal shares',
-    (tester) async {
-      await _pumpWall(tester, const Size(390, 844));
-      final landscapes = _cellRect(tester, 'Landscapes');
-      final maps = _cellRect(tester, 'Maps');
-      final animals = _cellRect(tester, 'Animals');
-      expect(landscapes.width, greaterThan(maps.width + 10));
-      expect(animals.width, isNot(closeTo(maps.width, 1)));
-    },
-  );
+  testWidgets('a cell is as wide as its name: Landscapes stands wider '
+      'than Maps, and the five cells are not equal shares', (tester) async {
+    await _pumpWall(tester, const Size(390, 844));
+    final landscapes = _cellRect(tester, 'Landscapes');
+    final maps = _cellRect(tester, 'Maps');
+    final animals = _cellRect(tester, 'Animals');
+    expect(landscapes.width, greaterThan(maps.width + 10));
+    expect(animals.width, isNot(closeTo(maps.width, 1)));
+  });
 
-  testWidgets(
-    'the cells fill the bar end to end (the draft stretches them '
-    'across the whole bar; they do not huddle at the left)',
-    (tester) async {
-      for (final size in const [Size(390, 844), Size(800, 1280)]) {
-        await _pumpWall(tester, size);
-        final bar = _barRect(tester);
-        final first = _cellRect(tester, 'Animals');
-        final last = _cellRect(tester, 'Landmarks');
-        expect(
-          first.left,
-          closeTo(bar.left, 1),
-          reason: 'the first cell starts at the bar\'s left edge',
-        );
-        expect(
-          last.right,
-          closeTo(bar.right, 1),
-          reason:
-              'the last cell ends at the bar\'s right edge at $size — '
-              'the name-width shares are stretched across the bar, '
-              'not left at their natural sum',
-        );
-      }
-    },
-  );
-
-  testWidgets(
-    'the selected rule is 3 thick and spans the middle 80% of '
-    'its cell',
-    (tester) async {
-      await _pumpWall(tester, const Size(390, 844));
-      final tokens = PaperFoxTokens.light;
-      final cell = _cellRect(tester, 'Animals');
-      final rules = find.byWidgetPredicate(
-        (w) => w is ColoredBox && w.color == tokens.masterpieceGold,
-      );
-      expect(rules, findsOneWidget);
-      final rule = tester.getRect(rules);
-      expect(rule.height, closeTo(3, 0.3));
-      expect(rule.width, closeTo(cell.width * 0.8, 1.5));
-      expect(rule.center.dx, closeTo(cell.center.dx, 1.5));
-    },
-  );
-
-  testWidgets(
-    'item 8: no lock stands on the bar in any state — even with '
-    'the next level locked, the bar carries none',
-    (tester) async {
-      await _pumpWall(
-        tester,
-        const Size(390, 844),
-        nextLevelLocked: true,
-      );
+  testWidgets('the cells fill the bar end to end (the draft stretches them '
+      'across the whole bar; they do not huddle at the left)', (tester) async {
+    for (final size in const [Size(390, 844), Size(800, 1280)]) {
+      await _pumpWall(tester, size);
       final bar = _barRect(tester);
-      final locksInBar = find.byWidgetPredicate((w) {
-        if (w is! Icon || w.icon != Icons.lock) return false;
-        return true;
-      });
-      for (final element in locksInBar.evaluate()) {
-        final rect = tester.getRect(find.byWidget(element.widget));
-        expect(
-          rect.top >= bar.top && rect.bottom <= bar.bottom + 100,
-          isFalse,
-          reason: 'no lock icon stands in the theme bar',
-        );
-      }
-      // Directly: the bar's own band holds no
-      // lock at all.
-      final barLocks = find
-          .byIcon(Icons.lock)
-          .evaluate()
-          .where((element) {
-            final rect = tester.getRect(find.byWidget(element.widget));
-            return rect.center.dy > bar.top;
-          });
-      expect(barLocks, isEmpty);
-    },
-  );
+      final first = _cellRect(tester, 'Animals');
+      final last = _cellRect(tester, 'Landmarks');
+      expect(
+        first.left,
+        closeTo(bar.left, 1),
+        reason: 'the first cell starts at the bar\'s left edge',
+      );
+      expect(
+        last.right,
+        closeTo(bar.right, 1),
+        reason:
+            'the last cell ends at the bar\'s right edge at $size — '
+            'the name-width shares are stretched across the bar, '
+            'not left at their natural sum',
+      );
+    }
+  });
+
+  testWidgets('the selected rule is 3 thick and spans the middle 80% of '
+      'its cell', (tester) async {
+    await _pumpWall(tester, const Size(390, 844));
+    final tokens = PaperFoxTokens.light;
+    final cell = _cellRect(tester, 'Animals');
+    final rules = find.byWidgetPredicate(
+      (w) => w is ColoredBox && w.color == tokens.masterpieceGold,
+    );
+    expect(rules, findsOneWidget);
+    final rule = tester.getRect(rules);
+    expect(rule.height, closeTo(3, 0.3));
+    expect(rule.width, closeTo(cell.width * 0.8, 1.5));
+    expect(rule.center.dx, closeTo(cell.center.dx, 1.5));
+  });
+
+  testWidgets('item 8: no lock stands on the bar in any state — even with '
+      'the next level locked, the bar carries none', (tester) async {
+    await _pumpWall(tester, const Size(390, 844), nextLevelLocked: true);
+    final bar = _barRect(tester);
+    final locksInBar = find.byWidgetPredicate((w) {
+      if (w is! Icon || w.icon != Icons.lock) return false;
+      return true;
+    });
+    for (final element in locksInBar.evaluate()) {
+      final rect = tester.getRect(find.byWidget(element.widget));
+      expect(
+        rect.top >= bar.top && rect.bottom <= bar.bottom + 100,
+        isFalse,
+        reason: 'no lock icon stands in the theme bar',
+      );
+    }
+    // Directly: the bar's own band holds no
+    // lock at all.
+    final barLocks = find.byIcon(Icons.lock).evaluate().where((element) {
+      final rect = tester.getRect(find.byWidget(element.widget));
+      return rect.center.dy > bar.top;
+    });
+    expect(barLocks, isEmpty);
+  });
 
   testWidgets('landscape phone: the bar keeps its 62', (tester) async {
     await _pumpWall(tester, const Size(740, 360));
@@ -277,31 +257,65 @@ void main() {
     expect(_styleOf(tester, 'Animals').fontSize, closeTo(12.5, 0.1));
   });
 
-  testWidgets(
-    'tablet portrait scales by k: at 800x1280 the numeral stands '
-    'at 50.6 and the name at 20.4, the cap lifted',
-    (tester) async {
-      await _pumpWall(tester, const Size(800, 1280));
-      // k = min(1.7, max(1, min(800/384, 1280/783))) = 1.635
-      expect(_styleOf(tester, 'I').fontSize, closeTo(50.7, 0.6));
-      expect(_styleOf(tester, 'Animals').fontSize, closeTo(20.4, 0.4));
-      expect(_barRect(tester).height, closeTo(1 + 86 * 1.635, 2));
-    },
-  );
+  testWidgets('tablet portrait scales by k: at 800x1280 the numeral stands '
+      'at 50.6 and the name at 20.4, the cap lifted', (tester) async {
+    await _pumpWall(tester, const Size(800, 1280));
+    // k = min(1.7, max(1, min(800/384, 1280/783))) = 1.635
+    expect(_styleOf(tester, 'I').fontSize, closeTo(50.7, 0.6));
+    expect(_styleOf(tester, 'Animals').fontSize, closeTo(20.4, 0.4));
+    expect(_barRect(tester).height, closeTo(1 + 86 * 1.635, 2));
+  });
 
-  testWidgets(
-    'item 9: the glow behind an open painting hugs the frame '
-    'with a 7 rounding',
-    (tester) async {
-      await _pumpWall(tester, const Size(390, 844));
-      final glows = find.byWidgetPredicate((w) {
-        if (w is! DecoratedBox) return false;
-        final decoration = w.decoration;
-        return decoration is BoxDecoration &&
-            decoration.borderRadius == BorderRadius.circular(7) &&
-            (decoration.boxShadow?.isNotEmpty ?? false);
-      });
-      expect(glows, findsWidgets);
-    },
-  );
+  testWidgets('item 9: the glow behind an open painting hugs the frame '
+      'with a 7 rounding', (tester) async {
+    await _pumpWall(tester, const Size(390, 844));
+    final glows = find.byWidgetPredicate((w) {
+      if (w is! DecoratedBox) return false;
+      final decoration = w.decoration;
+      return decoration is BoxDecoration &&
+          decoration.borderRadius == BorderRadius.circular(7) &&
+          (decoration.boxShadow?.isNotEmpty ?? false);
+    });
+    expect(glows, findsWidgets);
+  });
+
+  testWidgets('the bar carries all five room names in catalogue order, each '
+      'under its own roman numeral (WID-TS-01)', (tester) async {
+    await _pumpWall(tester, const Size(390, 844));
+    final bar = _barRect(tester);
+    // The five names standing inside the bar,
+    // read left to right by their cells' left
+    // edges. (Added on verdict 8228899771,
+    // blocker 5: the WID-TS-01 row cited the
+    // bar's style cases, and no case read the
+    // full set of labels in order — the first
+    // and last cells stood, the middle three
+    // were never read together.)
+    const names = ['Animals', 'Landscapes', 'Space', 'Maps', 'Landmarks'];
+    const numerals = ['I', 'II', 'III', 'IV', 'V'];
+    final cells = <String, Rect>{};
+    for (final name in names) {
+      cells[name] = _cellRect(tester, name);
+    }
+    final ordered = [...names]
+      ..sort((a, b) => cells[a]!.left.compareTo(cells[b]!.left));
+    expect(ordered, names, reason: 'the rooms stand in catalogue order');
+    // Each name's own cell carries its own
+    // numeral: the numeral text standing inside
+    // the cell's horizontal span, inside the bar.
+    for (var i = 0; i < names.length; i++) {
+      final cell = cells[names[i]]!;
+      final inCell = find.text(numerals[i]).evaluate().where((element) {
+        final rect = tester.getRect(find.byWidget(element.widget));
+        return rect.top >= bar.top &&
+            rect.center.dx >= cell.left &&
+            rect.center.dx <= cell.right;
+      }).toList();
+      expect(
+        inCell,
+        hasLength(1),
+        reason: '${names[i]} carries the numeral ${numerals[i]}',
+      );
+    }
+  });
 }

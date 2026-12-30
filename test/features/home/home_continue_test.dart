@@ -501,7 +501,7 @@ void main() {
   });
 
   testWidgets('ALB-T1-18 a Masterpiece Continue card on Home: the '
-      'thumb stands, the real name stands, no pill, and the '
+      'thumb stands, the real name stands, and the '
       'painting stands undimmed (the SHV-T1-10 assert carried to '
       'Home; verdict 8222260268, blocker 5)', (tester) async {
     final stripes = await tester.runAsync(_stripesPng);
@@ -566,12 +566,16 @@ void main() {
       expect(find.text('ANIMALS · NO. 24'), findsOneWidget);
       expect(find.text('3 of 36 pieces'), findsOneWidget);
       expect(find.text('Edward Hicks, 1830'), findsOneWidget);
-      // No pill: the word stands nowhere on Home.
-      expect(
-        find.text('Masterpiece'),
-        findsNothing,
-        reason: 'no pill on Home\'s Continue card',
-      );
+      // The pill is NOT pinned by this case: the
+      // contract carries the pill on Home's Continue
+      // card as a point awaiting the owner's ruling
+      // (ALBUM-1 §5.1, case ALB-T1-18: the pill half is
+      // measured by the outcome settled at step 1b;
+      // correction on verdict 8228899771, blocker 7 —
+      // an earlier version of this case asserted the
+      // word 'Masterpiece' stood nowhere on Home,
+      // which pinned the pill's absence while the
+      // ruling is open).
       // The thumb itself stands as the board's
       // picture.
       final thumb = tester.widget<AdaptiveThumbImage>(

@@ -697,10 +697,16 @@ void main() {
           // summary; struck on verdict 8222260268,
           // blocker 6 — round 3's table was
           // superseded by round 4's.) The floor is
-          // still to settle at step 1b on a fresh
-          // measurement at the current head; the
-          // case records the layout fact instead of
-          // asserting the unsettled floor.
+          // still to settle at step 1b with the
+          // round-4 table in hand; the case records
+          // the layout fact instead of asserting the
+          // unsettled floor. (Wording corrected on
+          // verdict 8228899771, nit 4: an earlier
+          // wording promised a fresh measurement at
+          // the current head, which the WID-TS-06
+          // row of the classification table does not
+          // say — the settlement reads the standing
+          // round-4 table.)
           final optimum = paretoOptimumMinShort(entry.value, area);
           expect(
             minShort,
@@ -1702,6 +1708,112 @@ void main() {
         find.bySemanticsLabel('Puzzle 24, Hidden Gem, masterpiece, locked'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('ALB-T1-06 a locked unsolved Masterpiece whose save '
+        'remains (T7) keeps the black cell, the question mark and the '
+        'gold frame, and carries no marker at all', (tester) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          24,
+          title: 'Hidden Gem',
+          masterpiece: true,
+          locked: true,
+          inProgressPercent: 40,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 24) _card('animals', pos, solved: true),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // The T7 row — the matrix's last cell to gain
+      // a case (verdict 8228899771, blocker 1: the
+      // row stood in the matrix with no case at
+      // all). Locked AND unsolved AND a save
+      // standing: the cell is the black cell with
+      // the '?' standing, no thumb inside, the real
+      // name hidden, and the gold frame — and the
+      // save buys NO marker here: no wooden piece
+      // rides a locked cell (the marker law reads
+      // locked first), no fox seal (unsolved), and
+      // no lock disc at rest. The label speaks
+      // 'masterpiece, locked' and never the name.
+      expect(
+        find.descendant(of: tile('animals_1_24'), matching: find.text('?')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(AdaptiveThumbImage),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(ShelfLockDisc),
+        ),
+        findsNothing,
+      );
+      var foxSeal = false;
+      for (final image in tester.widgetList<Image>(
+        find.descendant(of: tile('animals_1_24'), matching: find.byType(Image)),
+      )) {
+        final provider = image.image;
+        if (provider is AssetImage &&
+            provider.assetName == 'assets/splash/card_fox.png') {
+          foxSeal = true;
+        }
+      }
+      expect(foxSeal, isFalse);
+      var goldFrame = false;
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(DecoratedBox),
+        ),
+      )) {
+        final decoration = box.decoration;
+        if (decoration is BoxDecoration) {
+          final border = decoration.border;
+          if (border is Border &&
+              border.top.color == PaperFoxTokens.light.masterpieceGold) {
+            goldFrame = true;
+          }
+        }
+      }
+      expect(goldFrame, isTrue);
+      // The black cell itself is the ColoredBox the
+      // masterpiece cell paints in the veil colour
+      // (#050505, PaperFoxTokens.masterpieceVeilColor).
+      var blackCell = false;
+      for (final box in tester.widgetList<ColoredBox>(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(ColoredBox),
+        ),
+      )) {
+        if (box.color == PaperFoxTokens.masterpieceVeilColor) {
+          blackCell = true;
+        }
+      }
+      expect(blackCell, isTrue);
+      expect(
+        find.bySemanticsLabel('Puzzle 24, masterpiece, locked'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('Hidden Gem')), findsNothing);
     });
 
     testWidgets('ALB-T1-04 the disc lives only inside a locked pick\'s turn', (
