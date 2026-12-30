@@ -35,10 +35,17 @@
 // less room than these rows, by exactly those
 // areas. The CSV says so on its first line.
 //
-// These cases carry no ALB-T1 IDs: they are
-// evidence, not contract declarations (the ALB
-// IDs stand in gallery_wall_test.dart and
-// gallery_wall_pixel_test.dart only).
+// The wall cases in this file carry no ALB-T1
+// IDs: they are evidence, not contract
+// declarations. The one exception stands below:
+// the Home real-render case carries ALB-T1-26 and
+// IS a contract declaration — an earlier wording
+// of this header denied any ID stood in the file
+// while that case's name carried one (struck on
+// verdict 8222260268, blocker 10). The remaining
+// ALB-T1 IDs stand across the wall, pixel, shell
+// and Home test files, as the classification
+// records.
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -654,6 +661,20 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
         expect(find.textContaining('Collection Archive ·'), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp(r', No\. \d+, ')), findsOneWidget);
+        // The Archive line's own semantics label,
+        // at 200% text too (verdict 8222260268,
+        // nit 12: the case measured the hero's
+        // label and the line's text, never the
+        // line's label). Unanchored: the line's
+        // node merges with the hero's in this
+        // tree, so the label stands as one clause
+        // of the merged node's label.
+        expect(
+          find.bySemanticsLabel(
+            RegExp(r'Collection Archive, \d+ of \d+ Prints Restored'),
+          ),
+          findsOneWidget,
+        );
         checkHomeGeometry(surface, textScale);
       }
 

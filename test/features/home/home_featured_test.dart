@@ -317,5 +317,88 @@ void main() {
         reason: 'alignment +1 shows the right of the picture',
       );
     });
+
+    testWidgets('a painting swap disposes the held clone of the '
+        'painting left behind (the 8213672357 fix, pinned on '
+        'verdict 8222260268, blocker 7)', (tester) async {
+      final pngA = await tester.runAsync(stripesPng);
+      // The incoming painting: the same stripes in
+      // another order — a different image, so the
+      // swap's resolve cannot be a cache no-op.
+      Future<Uint8List> stripesB() async {
+        final recorder = ui.PictureRecorder();
+        final canvas = ui.Canvas(recorder);
+        canvas.drawRect(
+          const ui.Rect.fromLTWH(0, 0, 100, 100),
+          ui.Paint()..color = const ui.Color(0xFF0000FF),
+        );
+        canvas.drawRect(
+          const ui.Rect.fromLTWH(100, 0, 100, 100),
+          ui.Paint()..color = const ui.Color(0xFF00FF00),
+        );
+        canvas.drawRect(
+          const ui.Rect.fromLTWH(200, 0, 100, 100),
+          ui.Paint()..color = const ui.Color(0xFFFF0000),
+        );
+        final image = await recorder.endRecording().toImage(300, 100);
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        return bytes!.buffer.asUint8List();
+      }
+
+      final pngB = await tester.runAsync(stripesB);
+
+      // The image the painter currently holds: the
+      // state's own clone, read off the painter
+      // (its type is private; its image field is
+      // the held clone by construction).
+      ui.Image? heldImage() {
+        final paint = tester.widget<CustomPaint>(
+          find.descendant(
+            of: find.byType(HeroPaintingImage),
+            matching: find.byType(CustomPaint),
+          ),
+        );
+        return (paint.painter as dynamic).image as ui.Image?;
+      }
+
+      Widget tree(String path, Uint8List png) => MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 90,
+              height: 90,
+              child: HeroPaintingImage(
+                playPath: path,
+                crop: const HomeFeaturedCrop(
+                  left: 0,
+                  top: 0,
+                  right: 1,
+                  bottom: 1,
+                  alignmentX: 0,
+                ),
+                placeholderColor: const Color(0xFF333333),
+                imageProviderOverride: MemoryImage(png),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await pumpWithImage(tester, tree('a.webp', pngA!), pngA);
+      final first = heldImage();
+      expect(first, isNotNull);
+      expect(first!.debugDisposed, isFalse);
+
+      await pumpWithImage(tester, tree('b.webp', pngB!), pngB);
+      final second = heldImage();
+      expect(second, isNotNull);
+      expect(identical(first, second), isFalse);
+      expect(
+        first.debugDisposed,
+        isTrue,
+        reason: 'the clone of the painting left behind is disposed',
+      );
+      expect(second!.debugDisposed, isFalse);
+    });
   });
 }

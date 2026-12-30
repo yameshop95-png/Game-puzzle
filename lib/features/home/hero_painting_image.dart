@@ -257,6 +257,8 @@ class HeroPaintingImage extends StatefulWidget {
 class _HeroPaintingImageState extends State<HeroPaintingImage> {
   ui.Image? _image;
   Size? _sourceSize;
+  ImageStream? _sourceStream;
+  ImageStreamListener? _sourceListener;
   ImageStream? _stream;
   ImageStreamListener? _listener;
   int _decodeWidth = 0;
@@ -275,6 +277,7 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.playPath != widget.playPath ||
         oldWidget.imageProviderOverride != widget.imageProviderOverride) {
+      _dropSourceListener();
       _stopListening();
       // The standing image is this state's own
       // clone (the decode listener clones it): a
@@ -289,6 +292,25 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
       _decodeWidth = 0;
       _resolveSource();
     }
+  }
+
+  /// Drops the size listener of the painting being
+  /// left (verdict 8222260268, nit 6): the listener
+  /// is retained in a field precisely so a painting
+  /// change — or the widget's own end — can remove
+  /// it while its frame is still in flight; before,
+  /// it was a local that removed only itself when
+  /// it fired, so a pending listener of the OLD
+  /// painting outlived the change (and an errored
+  /// one was never removed at all).
+  void _dropSourceListener() {
+    final stream = _sourceStream;
+    final listener = _sourceListener;
+    if (stream != null && listener != null) {
+      stream.removeListener(listener);
+    }
+    _sourceStream = null;
+    _sourceListener = null;
   }
 
   /// Reads the master's own size once (the
@@ -306,6 +328,10 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
         final size = Size(image.width.toDouble(), image.height.toDouble());
         info.dispose();
         stream.removeListener(listener);
+        if (_sourceListener == listener) {
+          _sourceStream = null;
+          _sourceListener = null;
+        }
         if (!mounted || _sourceSize != null) return;
         if (synchronousCall) {
           _sourceSize = size;
@@ -316,8 +342,15 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
       onError: (_, _) {
         // The placeholder stands; there is no
         // size to learn.
+        stream.removeListener(listener);
+        if (_sourceListener == listener) {
+          _sourceStream = null;
+          _sourceListener = null;
+        }
       },
     );
+    _sourceStream = stream;
+    _sourceListener = listener;
     stream.addListener(listener);
   }
 
@@ -376,6 +409,7 @@ class _HeroPaintingImageState extends State<HeroPaintingImage> {
 
   @override
   void dispose() {
+    _dropSourceListener();
     _stopListening();
     _image?.dispose();
     super.dispose();

@@ -171,23 +171,29 @@ class _AdaptiveThumbImageState extends State<AdaptiveThumbImage> {
   }
 }
 
-/// The PuzzleTile widget that stood here (the old
-/// puzzle select screen's card, extracted by UI-5)
-/// is REMOVED (verdict 8213672357, code-reading
-/// note): its last surface — the Shelf's folio
-/// drawers — was deleted by ALBUM-1, and no code in
-/// lib/ or test/ referenced the class any more.
-/// Its private seals (_TileSeal,
-/// _TileSealMasterpiece) went with it. What stays
-/// in this file is what living code still reads:
-/// shelfDecodeWidth, AdaptiveThumbImage and
-/// ShelfLockDisc (the wall's lock disc).
+// The PuzzleTile widget that stood here (the old
+// puzzle select screen's card, extracted by UI-5)
+// is REMOVED (verdict 8213672357, code-reading
+// note): its last surface — the Shelf's folio
+// drawers — was deleted by ALBUM-1, and no code in
+// lib/ or test/ referenced the class any more.
+// Its private seals (_TileSeal,
+// _TileSealMasterpiece) went with it. What stays
+// in this file is what living code still reads:
+// shelfDecodeWidth, AdaptiveThumbImage and
+// ShelfLockDisc (the wall's lock disc). (This note
+// stands as a plain comment since verdict
+// 8222260268, nit 5: as a doc comment it read as
+// ShelfLockDisc's own documentation.)
 
-/// SHELF-VIS-1 §2.1: đĩa khoá dùng chung tile + ô
-/// triptych — kem 36dp, viền mực 1.5dp, icon mực 20dp,
-/// cố định giống hệt light/dark. Dấu hiệu thị giác,
-/// không nút, không semantics riêng (nơi gọi bọc
-/// ExcludeSemantics).
+/// The lock disc (SHELF-VIS-1 §2.1's widget, kept
+/// for the gallery wall by ALBUM-1): a visual sign,
+/// not a button, with no semantics of its own (the
+/// caller wraps it in ExcludeSemantics). At its
+/// SHELF-VIS-1 defaults it is the cream disc of
+/// 36dp with an ink border of 1.5dp and an ink lock
+/// glyph of 20dp, identical in light and dark; the
+/// wall passes its own parameters (below).
 class ShelfLockDisc extends StatelessWidget {
   /// Contract ALBUM-1 §2.3: the wall hangs the SAME
   /// disc widget with its own parameters (side

@@ -3824,7 +3824,8 @@ fi
 #     declarations joined across wrapped lines,
 #     as elsewhere);
 #   - no skipped tests in those files;
-#   - harness/tests.lock carries all three;
+#   - harness/tests.lock carries all ten pinned
+#     test files;
 #   - no filter/shader under home/ or
 #     gallery_wall/ (the UI-3 C4 rule);
 #   - no raw colour literals under lib/features/

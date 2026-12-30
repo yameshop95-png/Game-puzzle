@@ -6,11 +6,16 @@
 /// (verdict 8213672357 — its last surface, the
 /// Shelf's folio drawers, was deleted by ALBUM-1
 /// and nothing referenced the class). This file
-/// remains as the step gates' pinned path and
-/// re-exports the tile library, which still
-/// carries shelfDecodeWidth, AdaptiveThumbImage
-/// and ShelfLockDisc; nothing here defines a
-/// screen.
+/// remains only as a re-export of the tile
+/// library, which still carries shelfDecodeWidth,
+/// AdaptiveThumbImage and ShelfLockDisc; nothing
+/// here defines a screen. (An earlier sentence
+/// here called the file "the step gates' pinned
+/// path" — no gate names it; struck on verdict
+/// 8222260268, blocker 9. The file is kept rather
+/// than deleted: the re-export is the smaller
+/// change, and the classification records the
+/// choice.)
 library;
 
 export 'puzzle_tile.dart';

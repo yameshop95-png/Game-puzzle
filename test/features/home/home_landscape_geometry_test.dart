@@ -250,6 +250,28 @@ void main() {
           expectOverlaysWholeAndSeparate(tester, where);
           expect(find.text('Weaning the Calves'), findsOneWidget);
 
+          // The reversed side layout itself (item 3
+          // of 8166379728; contract ALB-T1-23): the
+          // painting stands LEFT, the words RIGHT —
+          // the panel's title begins at or past the
+          // hero's right edge. (This half stood
+          // before only in an unnamed case at
+          // 821x440 in home_title_fit_test.dart and
+          // in MENU-T1-05's disc half; pinned here
+          // on verdict 8222260268, nit 12.)
+          final hero = _heroRect(tester);
+          final title = tester.getRect(find.text('Weaning the Calves'));
+          expect(
+            title.left,
+            greaterThanOrEqualTo(hero.right - 1),
+            reason: '$where: the words stand right of the painting',
+          );
+          expect(
+            title.center.dx,
+            greaterThan(hero.center.dx),
+            reason: '$where: the word column is the right half',
+          );
+
           // A tap on the disc's own centre opens
           // the Menu — it does not swap the
           // painting (the pre-fix overlap at

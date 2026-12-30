@@ -897,9 +897,29 @@ class _MyAppState extends State<MyApp> {
                 // is remembered for the first-room
                 // rule.
                 onThemeChanged: (themeId) {
+                  // The room is remembered on EVERY
+                  // report — written when the room is
+                  // SEEN, not only on a tab tap (the
+                  // in-progress-rule case: the wall
+                  // can open already standing in the
+                  // room _openWall resolved, and that
+                  // sighting is what the first-room
+                  // rule reads back). But the session
+                  // rotates only on a REAL room change
+                  // (verdict 8222260268, blocker 1):
+                  // a remount's report of the SAME
+                  // room — the wall rebuilt behind a
+                  // returning game, on the "Next
+                  // painting" road — used to kill the
+                  // session a slow entitlement answer
+                  // was still out for, so the guard
+                  // stood down and the painting never
+                  // opened. Reloads keep their own
+                  // rotation in _reloadRoot.
+                  final changed = themeId != _wallThemeId;
                   _wallThemeId = themeId;
                   _persistLastWallTheme(themeId);
-                  _rotateWallSession();
+                  if (changed) _rotateWallSession();
                 },
                 // The lock banner opens the Store;
                 // the wall reloads on return, still

@@ -18,14 +18,18 @@
 // the card reaches the restored board.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
+import 'package:game_puzzle/features/puzzle_select/puzzle_tile.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
@@ -164,6 +168,56 @@ class _FakeHomeProvider implements HomeProgressProvider {
       const HomeData(restoredCount: 0, totalCount: 125, paintings: []);
 }
 
+/// A PNG in three vertical stripes: white, black,
+/// rgb(200, 50, 50) — painted and encoded by the
+/// engine itself (the gallery pixel tests'
+/// pattern), so a dim over the painting would read
+/// as a known wrong pixel.
+Future<Uint8List> _stripesPng() async {
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  canvas.drawRect(
+    const Rect.fromLTWH(0, 0, 200, 600),
+    Paint()..color = const Color(0xFFFFFFFF),
+  );
+  canvas.drawRect(
+    const Rect.fromLTWH(200, 0, 200, 600),
+    Paint()..color = const Color(0xFF000000),
+  );
+  canvas.drawRect(
+    const Rect.fromLTWH(400, 0, 200, 600),
+    Paint()..color = const Color(0xFFC83232),
+  );
+  final image = await recorder.endRecording().toImage(600, 600);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return data!.buffer.asUint8List();
+}
+
+/// Serves the stripes as the Masterpiece's thumb
+/// (the SHELF-VIS-1 pixel technique): a real
+/// AssetManifest for the one key, the same bytes
+/// for anything else (the panel's fox card), so no
+/// image on the screen can fail to load.
+class _ThumbBundle extends CachingAssetBundle {
+  _ThumbBundle(this.binaries);
+
+  final Map<String, List<int>> binaries;
+
+  @override
+  Future<ByteData> load(String key) async {
+    if (key == 'AssetManifest.bin') {
+      return const StandardMessageCodec().encodeMessage({
+        for (final k in binaries.keys)
+          k: [
+            {'asset': k},
+          ],
+      })!;
+    }
+    final bytes = binaries[key] ?? binaries.values.first;
+    return ByteData.view(Uint8List.fromList(bytes).buffer);
+  }
+}
+
 /// drift answers from a background isolate; give
 /// the real event loop a turn so pending DB work
 /// lands, then settle.
@@ -183,9 +237,7 @@ void main() {
   });
 
   AppDatabase openDb() {
-    final db = AppDatabase(
-      NativeDatabase(File('${dir.path}/progress.sqlite')),
-    );
+    final db = AppDatabase(NativeDatabase(File('${dir.path}/progress.sqlite')));
     opened.add(db);
     return db;
   }
@@ -217,9 +269,18 @@ void main() {
     final card = computeContinueCard(
       assets: assets,
       saves: [
-        _save('animals_1_02', 3, {0: [0, 0], 1: [1, 0]}, _t2),
-        _save('animals_1_01', 4, {0: [0, 0], 5: [1, 1], 6: [2, 2]}, _t3),
-        _save('space_1_01', 3, {0: [0, 0]}, _t1),
+        _save('animals_1_02', 3, {
+          0: [0, 0],
+          1: [1, 0],
+        }, _t2),
+        _save('animals_1_01', 4, {
+          0: [0, 0],
+          5: [1, 1],
+          6: [2, 2],
+        }, _t3),
+        _save('space_1_01', 3, {
+          0: [0, 0],
+        }, _t1),
       ],
       accessibleIds: accessible,
     );
@@ -236,8 +297,12 @@ void main() {
     // ascending decides — imageId first, in BOTH
     // list orders.
     final imageTieSaves = [
-      _save('animals_1_02', 3, {0: [0, 0]}, _t2),
-      _save('animals_1_01', 4, {0: [0, 0]}, _t2),
+      _save('animals_1_02', 3, {
+        0: [0, 0],
+      }, _t2),
+      _save('animals_1_01', 4, {
+        0: [0, 0],
+      }, _t2),
     ];
     for (final saves in [imageTieSaves, imageTieSaves.reversed.toList()]) {
       final tieImage = computeContinueCard(
@@ -252,8 +317,12 @@ void main() {
     // Same image, same moment, two grids: the
     // smaller grid wins, in both list orders.
     final gridTieSaves = [
-      _save('animals_1_01', 4, {0: [0, 0]}, _t2),
-      _save('animals_1_01', 3, {0: [0, 0]}, _t2),
+      _save('animals_1_01', 4, {
+        0: [0, 0],
+      }, _t2),
+      _save('animals_1_01', 3, {
+        0: [0, 0],
+      }, _t2),
     ];
     for (final saves in [gridTieSaves, gridTieSaves.reversed.toList()]) {
       final tieGrid = computeContinueCard(
@@ -275,8 +344,12 @@ void main() {
     final card = computeContinueCard(
       assets: assets,
       saves: [
-        _save('space_1_01', 3, {0: [0, 0]}, _t3),
-        _save('animals_1_01', 3, {0: [0, 0]}, _t1),
+        _save('space_1_01', 3, {
+          0: [0, 0],
+        }, _t3),
+        _save('animals_1_01', 3, {
+          0: [0, 0],
+        }, _t1),
       ],
       accessibleIds: const {'animals_1_01', 'animals_1_02'},
     );
@@ -287,8 +360,12 @@ void main() {
     final ghost = computeContinueCard(
       assets: assets,
       saves: [
-        _save('ghost_1_01', 3, {0: [0, 0]}, _t3),
-        _save('animals_1_01', 3, {0: [0, 0]}, _t1),
+        _save('ghost_1_01', 3, {
+          0: [0, 0],
+        }, _t3),
+        _save('animals_1_01', 3, {
+          0: [0, 0],
+        }, _t1),
       ],
       accessibleIds: const {'ghost_1_01', 'animals_1_01'},
     );
@@ -298,7 +375,9 @@ void main() {
     final none = computeContinueCard(
       assets: assets,
       saves: [
-        _save('space_1_01', 3, {0: [0, 0]}, _t3),
+        _save('space_1_01', 3, {
+          0: [0, 0],
+        }, _t3),
       ],
       accessibleIds: const {'animals_1_01', 'animals_1_02'},
     );
@@ -306,8 +385,7 @@ void main() {
   });
 
   test('a Masterpiece save CAN be the Continue card, with its '
-      'real placed count (verdict 8151160070, record corrected)',
-      () {
+      'real placed count (verdict 8151160070, record corrected)', () {
     // The classification table once said "Continue
     // never picks a masterpiece" stands in
     // computeContinueCard. It does not: the
@@ -318,11 +396,17 @@ void main() {
     // solved state never filters it. A Masterpiece
     // with the newest save IS the card, and the
     // card carries the save's own placed count.
-    // (No secrecy is lost: the wall opens only a
-    // SOLVED Masterpiece — an unsolved one cannot
-    // be played, so it can never hold a save; a
-    // Masterpiece on the card is a solved one
-    // being played again, already revealed.)
+    // (No secrecy is lost, but not for the reason
+    // an earlier wording here gave — "the wall
+    // opens only a SOLVED Masterpiece" was false
+    // and is struck, verdict 8222260268, blocker
+    // 8: an owner opens EVERY Level 1 painting
+    // from the wall, solved or not, so an unsolved
+    // Masterpiece CAN hold a save. The secrecy
+    // holds because the pick is filtered by the
+    // same access law as the wall (UI4-T1-02):
+    // the card never names a painting the player
+    // could not open from the wall themselves.)
     final masterpiece = PuzzleAsset(
       id: 'animals_1_24',
       theme: 'animals',
@@ -339,8 +423,14 @@ void main() {
     final card = computeContinueCard(
       assets: [plain, masterpiece],
       saves: [
-        _save('animals_1_01', 3, {0: [0, 0]}, _t1),
-        _save('animals_1_24', 6, {0: [0, 0], 1: [0, 1], 2: [0, 2]}, _t3),
+        _save('animals_1_01', 3, {
+          0: [0, 0],
+        }, _t1),
+        _save('animals_1_24', 6, {
+          0: [0, 0],
+          1: [0, 1],
+          2: [0, 2],
+        }, _t3),
       ],
       accessibleIds: const {'animals_1_01', 'animals_1_24'},
     );
@@ -352,9 +442,7 @@ void main() {
   });
 
   testWidgets('UI4-T1-03 (adapted to Home) both edges: no valid save '
-      '→ no card; one valid save → the card shows on Home', (
-    tester,
-  ) async {
+      '→ no card; one valid save → the card shows on Home', (tester) async {
     // Unit half: an empty save list yields null.
     expect(
       computeContinueCard(
@@ -412,10 +500,197 @@ void main() {
     expect(find.text('1 of 9 pieces'), findsOneWidget);
   });
 
+  testWidgets('ALB-T1-18 a Masterpiece Continue card on Home: the '
+      'thumb stands, the real name stands, no pill, and the '
+      'painting stands undimmed (the SHV-T1-10 assert carried to '
+      'Home; verdict 8222260268, blocker 5)', (tester) async {
+    final stripes = await tester.runAsync(_stripesPng);
+    // The shipped Masterpiece of Animals (the
+    // manifest's own record): a game in progress
+    // on it, three pieces home of its 6x6.
+    const card = ContinueCardViewModel(
+      imageId: 'a1p24',
+      title: 'Peaceable Kingdom',
+      themeId: 'animals',
+      themeName: 'Animals',
+      gridSize: 6,
+      percent: 8,
+      placedCount: 3,
+      thumbPath: 'packs/a1p24/thumb.webp',
+      creatorName: 'Edward Hicks',
+      creationYearText: '1830',
+      masterpiece: true,
+      number: 24,
+    );
+
+    Future<void> pumpCard(bool dark) async {
+      await tester.pumpWidget(
+        DefaultAssetBundle(
+          bundle: _ThumbBundle({'content/packs/a1p24/thumb.webp': stripes!}),
+          child: MaterialApp(
+            theme: buildPaperFoxTheme(
+              dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+            ),
+            home: Builder(
+              builder: (context) => MediaQuery(
+                // The contract's clean state (i):
+                // Reduce Motion on, so no theatre
+                // layer stands over the painting
+                // while it is measured.
+                data: MediaQuery.of(context).copyWith(disableAnimations: true),
+                child: HomeScreen(
+                  key: UniqueKey(),
+                  continueProvider: _FakeContinueProvider(card),
+                  homeProvider: _FakeHomeProvider(),
+                  onContinueSelected: (_) {},
+                  onOpenWall: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The thumb's decode is real-async: give the
+      // real loop a turn, then settle again.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final dark in [false, true]) {
+      await pumpCard(dark);
+      // The real name and the card's own lines.
+      expect(find.text('Peaceable Kingdom'), findsOneWidget);
+      expect(find.text('ANIMALS · NO. 24'), findsOneWidget);
+      expect(find.text('3 of 36 pieces'), findsOneWidget);
+      expect(find.text('Edward Hicks, 1830'), findsOneWidget);
+      // No pill: the word stands nowhere on Home.
+      expect(
+        find.text('Masterpiece'),
+        findsNothing,
+        reason: 'no pill on Home\'s Continue card',
+      );
+      // The thumb itself stands as the board's
+      // picture.
+      final thumb = tester.widget<AdaptiveThumbImage>(
+        find.byType(AdaptiveThumbImage),
+      );
+      expect(thumb.thumbPath, 'packs/a1p24/thumb.webp');
+
+      // No dim: a cell centre of the board reads
+      // the source pixel, ±2 of 255 (the contract's
+      // own tolerance), in both themes. The sample
+      // avoids the piece lines (a cell centre), the
+      // missing cell, the plaque and the disc (the
+      // middle rows), and the stripe boundaries
+      // (the source point must stand well inside a
+      // stripe).
+      final board = tester.getRect(find.byType(AdaptiveThumbImage));
+      final missing = heroMissingPieceCell(6);
+      Offset? sample;
+      (int, int, int)? expected;
+      final scale = board.width > board.height
+          ? board.width / 600
+          : board.height / 600;
+      final visibleW = board.width / scale;
+      final visibleH = board.height / scale;
+      for (var row = 2; row <= 4 && sample == null; row++) {
+        for (var col = 1; col <= 4 && sample == null; col++) {
+          if ((row, col) == missing) continue;
+          final centre = Offset(
+            board.left + (col + 0.5) * board.width / 6,
+            board.top + (row + 0.5) * board.height / 6,
+          );
+          final srcX = (600 - visibleW) / 2 + (centre.dx - board.left) / scale;
+          final srcY = (600 - visibleH) / 2 + (centre.dy - board.top) / scale;
+          if (srcX < 40 || srcX > 560 || srcY < 40 || srcY > 560) continue;
+          if ((srcX - 200).abs() < 40 || (srcX - 400).abs() < 40) continue;
+          sample = centre;
+          expected = srcX < 200
+              ? (255, 255, 255)
+              : srcX < 400
+              ? (0, 0, 0)
+              : (200, 50, 50);
+        }
+      }
+      expect(sample, isNotNull, reason: 'a measurable cell centre exists');
+      // The thumb's decode is real-async: a capture
+      // taken before it lands reads the hero frame's
+      // gold container through the board, not the
+      // painting. Wait — real delay, then a timed
+      // pump — until the sample point reads as one
+      // of the stripe colours (the painting
+      // standing) before measuring. (A plain pump()
+      // or a settle does not land the frame; the
+      // timed pump does — measured on this case.)
+      final element = tester.element(find.byType(HomeScreen));
+      // captureImage returns the surface at logical
+      // resolution (the real-render tests' own
+      // convention): logical points index it 1:1 —
+      // scaling by the view's devicePixelRatio
+      // (3.0 in the test binding) reads a different
+      // part of the screen entirely.
+      final px = sample!.dx.round();
+      final py = sample.dy.round();
+      ui.Image? shot;
+      ByteData? data;
+      var standing = false;
+      for (var attempt = 0; attempt < 12 && !standing; attempt++) {
+        final captured = await tester.runAsync(() => captureImage(element));
+        if (captured == null) continue;
+        shot = captured;
+        data = await tester.runAsync<ByteData>(() async {
+          final bytes = await captured.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          );
+          return bytes!;
+        });
+        final i = (py * captured.width + px) * 4;
+        final r = data!.getUint8(i);
+        final g = data.getUint8(i + 1);
+        final b = data.getUint8(i + 2);
+        standing =
+            (r > 250 && g > 250 && b > 250) ||
+            (r < 5 && g < 5 && b < 5) ||
+            ((r - 200).abs() <= 2 &&
+                (g - 50).abs() <= 2 &&
+                (b - 50).abs() <= 2);
+        if (!standing) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+      }
+      expect(
+        standing,
+        isTrue,
+        reason: 'the thumb decoded and the painting stands',
+      );
+      final i = (py * shot!.width + px) * 4;
+      final (er, eg, eb) = expected!;
+      expect(
+        (data!.getUint8(i) - er).abs(),
+        lessThanOrEqualTo(2),
+        reason: 'red channel at $sample (${dark ? 'dark' : 'light'})',
+      );
+      expect(
+        (data.getUint8(i + 1) - eg).abs(),
+        lessThanOrEqualTo(2),
+        reason: 'green channel at $sample (${dark ? 'dark' : 'light'})',
+      );
+      expect(
+        (data.getUint8(i + 2) - eb).abs(),
+        lessThanOrEqualTo(2),
+        reason: 'blue channel at $sample (${dark ? 'dark' : 'light'})',
+      );
+    }
+  });
+
   testWidgets('UI4-T1-04 (adapted to Home) one tap from the app root '
-      'reaches the restored board — no mode select, no popup', (
-    tester,
-  ) async {
+      'reaches the restored board — no mode select, no popup', (tester) async {
     final dao = ProgressDao(openDb());
     // The save the tap must restore: piece 0 home,
     // piece 1 wrong at (1,0), the tray the full
@@ -423,7 +698,10 @@ void main() {
     final save = InProgressSave(
       imageId: 'a1p1',
       gridSize: 3,
-      placed: _placedMap(3, {0: [0, 0], 1: [1, 0]}),
+      placed: _placedMap(3, {
+        0: [0, 0],
+        1: [1, 0],
+      }),
       trayOrder: const [8, 7, 6, 5, 4, 3, 2, 1, 0],
       elapsedMs: 61000,
       updatedAt: _t1,
@@ -488,7 +766,11 @@ void main() {
       for (var i = 1; i <= 13; i++)
         _record('animals_1_${i.toString().padLeft(2, '0')}', 'animals'),
       for (var i = 1; i <= 12; i++)
-        _record('animals_2_${i.toString().padLeft(2, '0')}', 'animals', level: 2),
+        _record(
+          'animals_2_${i.toString().padLeft(2, '0')}',
+          'animals',
+          level: 2,
+        ),
     ];
     final dao = ProgressDao(openDb());
     for (var i = 1; i <= 12; i++) {
@@ -537,7 +819,10 @@ void main() {
         // animals_1_01, NEWER save (grid 3), listed
         // FIRST: piece 1 wrong at (1,0) — home pieces
         // only → 1/9 = 11.
-        _save('animals_1_01', 3, {0: [0, 0], 1: [1, 0]}, _t2),
+        _save('animals_1_01', 3, {
+          0: [0, 0],
+          1: [1, 0],
+        }, _t2),
         // animals_1_01, older save (grid 4), listed
         // LAST: four home pieces → 4/16 = 25.
         _save('animals_1_01', 4, {
@@ -546,7 +831,11 @@ void main() {
           2: [0, 2],
           3: [0, 3],
         }, _t1),
-        _save('animals_1_03', 3, {0: [0, 0], 1: [0, 1], 2: [0, 2]}, _t1),
+        _save('animals_1_03', 3, {
+          0: [0, 0],
+          1: [0, 1],
+          2: [0, 2],
+        }, _t1),
       ],
     );
     expect(

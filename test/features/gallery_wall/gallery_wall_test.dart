@@ -6,6 +6,7 @@
 // what it does NOT cover — the pixel cases
 // (ALB-T1-01/03/05-pixel/07) belong to the
 // harness-fixture step and are not claimed here.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -29,6 +30,7 @@ import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import 'package:game_puzzle/services/entitlement_service.dart';
 
 PuzzleAsset _asset(
   String id,
@@ -126,6 +128,38 @@ class _FakeHomeProvider implements HomeProgressProvider {
 
   @override
   Future<HomeData> loadHome() async => data;
+}
+
+/// An entitlement service whose answers stand
+/// until the case releases them (verdict
+/// 8222260268, blocker 1): every ask is answered
+/// at once until [holdNext] arms the gate; the
+/// next ask then waits on [release].
+class _GatedEntitlement implements EntitlementService {
+  int calls = 0;
+  bool _hold = false;
+  Completer<bool>? _pending;
+
+  void holdNext() => _hold = true;
+
+  bool get waiting => _pending != null;
+
+  void release(bool value) {
+    final pending = _pending;
+    _pending = null;
+    pending?.complete(value);
+  }
+
+  @override
+  Future<bool> hasEntitlement(String id) {
+    calls++;
+    if (_hold) {
+      _hold = false;
+      _pending = Completer<bool>();
+      return _pending!.future;
+    }
+    return Future<bool>.value(false);
+  }
 }
 
 Widget _themed(Widget home, {bool dark = false}) {
@@ -590,12 +624,20 @@ void main() {
           1.3953,
         ],
       };
-      // Three wall areas: of a 390x844 phone once
-      // the header, heading, banner and theme bar
-      // are paid for (358x590), of the 360x740
-      // phone (328x500), and the tightest of all —
-      // the 375x667 phone's wall at 343x324, where
-      // the chrome leaves barely half the screen.
+      // Three wall areas as pure layout inputs:
+      // the areas the old chrome math left on a
+      // 390x844 phone once the header, heading,
+      // banner and theme bar were paid for
+      // (358x590) and on a 360x740 phone (328x500),
+      // plus a wide-short stress area (343x324).
+      // These are layout-function fixtures, NOT
+      // the measured wall areas: the standing
+      // measured table is contract ALBUM-1
+      // ALB-T1-14's round-4 table, where the real
+      // grid area at 375x667 is 343x420 (an earlier
+      // wording here called 343x324 that phone's
+      // wall and the tightest of all — struck on
+      // verdict 8222260268, blocker 6).
       for (final area in const [
         Size(358, 590),
         Size(328, 500),
@@ -637,19 +679,28 @@ void main() {
           // smallest painting larger (review item
           // 1, rounds 1-2). The proposed 48dp floor
           // of ALB-T1-14 is NOT met everywhere even
-          // at the optimum — measured smallest
-          // paintings at the optimum: at 358x590,
-          // Space (the binding theme) reaches
-          // 53.8dp; at 328x500, 48.8dp; at the
-          // tightest area 343x324 only 34.2dp, a
-          // height-bound wall where NO partition
-          // does better. The floor is still to
-          // settle at step 1b with these numbers
-          // in front of him (the full 5-theme x
-          // §4-surface table is in the round-3
-          // summary); the case records the fact
-          // instead of asserting the unsettled
-          // floor.
+          // at the optimum — but the standing
+          // numbers for that judgement are the
+          // MEASURED ones of contract ALBUM-1
+          // ALB-T1-14's round-4 table (measured on
+          // the app at commit b6e59be, BEFORE task
+          // 7 of 8166379728 enlarged the theme
+          // bar): at 360x740 the tightest room is
+          // Landscapes at 41.05dp and Space stands
+          // at 48.75dp; at 375x667 the grid area is
+          // 343x420 and Space measures 41.34dp
+          // there. (An earlier wording here quoted
+          // this fixture's own layout optima —
+          // 53.8/48.8dp and 34.2dp at 343x324 —
+          // as the measurement, named Space the
+          // binding theme and pointed at a round-3
+          // summary; struck on verdict 8222260268,
+          // blocker 6 — round 3's table was
+          // superseded by round 4's.) The floor is
+          // still to settle at step 1b on a fresh
+          // measurement at the current head; the
+          // case records the layout fact instead of
+          // asserting the unsettled floor.
           final optimum = paretoOptimumMinShort(entry.value, area);
           expect(
             minShort,
@@ -1460,6 +1511,199 @@ void main() {
       );
     });
 
+    testWidgets('ALB-T1-06 a solved Masterpiece whose save remains '
+        '(T8) carries the fox seal and the gold frame, no wooden piece', (
+      tester,
+    ) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          24,
+          title: 'Hidden Gem',
+          masterpiece: true,
+          solved: true,
+          inProgressPercent: 40,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 24) _card('animals', pos, solved: true),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // Contract ALB-T1-06, the solved-with-save
+      // fixtures: the solved state wins over the
+      // standing save on the T8 row too — no
+      // wooden piece — while the row's own marks
+      // stand: the fox seal at the corner and the
+      // gold frame, and the label speaks the real
+      // name with "masterpiece, solved" (the T8
+      // half of SHV-T1-09's old matrix). Added on
+      // verdict 8222260268, nit 11: the contract
+      // named T8, T5 and T9 beside the T3 case
+      // above, and only T3 stood.
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsNothing,
+      );
+      var foxSeal = false;
+      for (final image in tester.widgetList<Image>(
+        find.descendant(of: tile('animals_1_24'), matching: find.byType(Image)),
+      )) {
+        final provider = image.image;
+        if (provider is AssetImage &&
+            provider.assetName == 'assets/splash/card_fox.png') {
+          foxSeal = true;
+        }
+      }
+      expect(foxSeal, isTrue);
+      var goldFrame = false;
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(DecoratedBox),
+        ),
+      )) {
+        final border = box.decoration is BoxDecoration
+            ? (box.decoration as BoxDecoration).border
+            : null;
+        if (border is Border &&
+            border.top.color == PaperFoxTokens.light.masterpieceGold) {
+          goldFrame = true;
+        }
+      }
+      expect(goldFrame, isTrue);
+      expect(
+        find.bySemanticsLabel('Puzzle 24, Hidden Gem, masterpiece, solved'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ALB-T1-06 a locked solved painting whose save remains '
+        '(T5) carries the fox seal, no wooden piece', (tester) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          5,
+          title: 'Shut Five',
+          solved: true,
+          locked: true,
+          inProgressPercent: 40,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 5)
+            _card('animals', pos, solved: true, masterpiece: pos == 24),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // The T5 row with a save standing (verdict
+      // 8222260268, nit 11): locked beats the save
+      // as it beats in-progress — the fox seal
+      // stands, no wooden piece rides, and the
+      // label speaks "locked" (the matrix's own
+      // order: locked is read before solved).
+      expect(
+        find.descendant(
+          of: tile('animals_1_05'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsNothing,
+      );
+      var foxSeal = false;
+      for (final image in tester.widgetList<Image>(
+        find.descendant(of: tile('animals_1_05'), matching: find.byType(Image)),
+      )) {
+        final provider = image.image;
+        if (provider is AssetImage &&
+            provider.assetName == 'assets/splash/card_fox.png') {
+          foxSeal = true;
+        }
+      }
+      expect(foxSeal, isTrue);
+      expect(
+        find.bySemanticsLabel('Puzzle 5, Shut Five, locked'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('ALB-T1-06 a locked solved Masterpiece whose save '
+        'remains (T9) carries the fox seal and the gold frame, no '
+        'wooden piece', (tester) async {
+      final animals = <PuzzleCardViewModel>[
+        _card(
+          'animals',
+          24,
+          title: 'Hidden Gem',
+          masterpiece: true,
+          solved: true,
+          locked: true,
+          inProgressPercent: 40,
+        ),
+        for (var pos = 1; pos <= 25; pos++)
+          if (pos != 24) _card('animals', pos, solved: true),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+      // The T9 row with a save standing (verdict
+      // 8222260268, nit 11): fox seal + gold frame,
+      // no disc at rest, no wooden piece, and the
+      // label keeps the real name — a SOLVED
+      // Masterpiece is never hidden — with
+      // "masterpiece, locked".
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byIcon(Icons.extension),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(ShelfLockDisc),
+        ),
+        findsNothing,
+      );
+      var foxSeal = false;
+      for (final image in tester.widgetList<Image>(
+        find.descendant(of: tile('animals_1_24'), matching: find.byType(Image)),
+      )) {
+        final provider = image.image;
+        if (provider is AssetImage &&
+            provider.assetName == 'assets/splash/card_fox.png') {
+          foxSeal = true;
+        }
+      }
+      expect(foxSeal, isTrue);
+      var goldFrame = false;
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: tile('animals_1_24'),
+          matching: find.byType(DecoratedBox),
+        ),
+      )) {
+        final border = box.decoration is BoxDecoration
+            ? (box.decoration as BoxDecoration).border
+            : null;
+        if (border is Border &&
+            border.top.color == PaperFoxTokens.light.masterpieceGold) {
+          goldFrame = true;
+        }
+      }
+      expect(goldFrame, isTrue);
+      expect(
+        find.bySemanticsLabel('Puzzle 24, Hidden Gem, masterpiece, locked'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('ALB-T1-04 the disc lives only inside a locked pick\'s turn', (
       tester,
     ) async {
@@ -1872,6 +2116,66 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
       },
     );
+
+    testWidgets('ALB-T1-18 a slow entitlement answer still opens the '
+        'tapped painting when the wall reports the same room again '
+        'mid-guard (verdict 8222260268, blocker 1)', (tester) async {
+      final dao = ProgressDao(openDb());
+      final gate = _GatedEntitlement();
+      await tester.pumpWidget(
+        MyApp(
+          dao: dao,
+          assetLoader: AssetLoader(loadString: (_) async => manifest()),
+          entitlementService: gate,
+        ),
+      );
+      await pumpReal(tester);
+      await tester.tap(find.textContaining('Collection Archive'));
+      await pumpReal(tester);
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+
+      // The tap's guard asks the entitlement at tap
+      // time; hold that answer back.
+      gate.holdNext();
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
+      await tester.pump();
+      await tester.pump();
+      expect(
+        gate.waiting,
+        isTrue,
+        reason: 'the guard is standing on the held answer',
+      );
+      expect(find.byType(ModeSelectScreen), findsNothing);
+
+      // While the answer is out, the wall reports
+      // the room it already stands in — the report
+      // a REMOUNTED wall makes once per screen life
+      // (its data lands and the build reports the
+      // standing room), which is what reaches the
+      // shell on the "Next painting" road: the game
+      // folds, the wall is rebuilt behind it, and
+      // its report lands while the next painting's
+      // guard still waits on a slow answer. The
+      // report is delivered through the wall's own
+      // callback, exactly as the wall delivers it.
+      // Before the fix the shell rotated the
+      // session on EVERY report, the guard's
+      // session died here, and the answer below
+      // opened nothing.
+      final wall = tester.widget<GalleryWallScreen>(
+        find.byType(GalleryWallScreen),
+      );
+      wall.onThemeChanged!('animals');
+      await tester.pump();
+
+      gate.release(false);
+      await pumpReal(tester);
+      expect(
+        find.byType(ModeSelectScreen),
+        findsOneWidget,
+        reason: 'the tapped painting opens once the answer lands',
+      );
+    });
 
     testWidgets('a game in progress puts its Continue card on Home', (
       tester,
