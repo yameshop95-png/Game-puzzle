@@ -49,6 +49,7 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/continue_game_dialog.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
+import 'package:game_puzzle/features/mode_select/progress_piece.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import '../../helpers/fake_entitlement.dart';
@@ -893,7 +894,16 @@ void main() {
     expect(inDialog('Continue'), findsOneWidget);
     expect(inDialog('New game'), findsOneWidget);
     expect(inDialog('Weaning the Calves'), findsOneWidget);
-    expect(inDialog('33%'), findsOneWidget);
+    // Drawn as a piece, read aloud as the percent.
+    final piece = find.descendant(
+      of: dialog,
+      matching: find.byType(ProgressPiece),
+    );
+    expect(tester.widget<ProgressPiece>(piece).percent, 33);
+    expect(
+      find.descendant(of: dialog, matching: find.bySemanticsLabel('33%')),
+      findsOneWidget,
+    );
 
     // (a-back) Dismiss by system back: nothing is
     // deleted and no board opens.
