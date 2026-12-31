@@ -18,7 +18,7 @@
 // scrolls. Only in the tiniest windows does everything
 // above the buttons scroll.
 //
-// The two locked goldens (SAV1-G-01/02) hold the look;
+// The two locked goldens (SAV1-G-01/02) hold the old look;
 // this file holds the fit, and progress_piece_test.dart
 // how the piece shows the percent.
 import 'dart:convert';
@@ -623,5 +623,18 @@ void main() {
     expect(tester.getSize(_button('Continue')).height, greaterThan(70));
     await _expectSound(tester, window, '$window');
     _expectEven(tester, '$window');
+  });
+
+  testWidgets('CDF-13 at 7% a screen reader reads that percent', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _open(tester, _upright.first, name: _short, percent: 7);
+    expect(find.textContaining('%'), findsNothing);
+    final labels = tester.semantics
+        .simulatedAccessibilityTraversal(start: find.text(_short))
+        .map((node) => node.label)
+        .toList();
+    // "Dismiss" is the shade around the popup.
+    expect(labels, [_short, '7%', 'New game', 'Continue', 'Dismiss']);
+    handle.dispose();
   });
 }
