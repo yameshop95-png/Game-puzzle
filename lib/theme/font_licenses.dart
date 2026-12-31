@@ -16,6 +16,23 @@ bool _registered = false;
 /// copyright line names the Braille Institute
 /// only), and the registry must identify which
 /// font each license covers.
+///
+/// The bundled Atkinson Hyperlegible is a
+/// MODIFIED version of the upstream font (owner
+/// decision recorded on issue #2, comment
+/// 8249676609): the digit zero glyph was redrawn
+/// as a plain oval without its slash in both
+/// Regular and Bold, keeping the original
+/// advance widths (648 and 652 units) so no
+/// text layout shifts; zero.tf is a composite
+/// of zero and follows automatically. Every
+/// other glyph is unchanged. The bundled TTF
+/// files and the OFL text otherwise match the
+/// Google Fonts copies, and the OFL text
+/// declares no Reserved Font Name. The same
+/// notice is appended to the Atkinson license
+/// entry below so it appears on the app's
+/// license page.
 void registerFontLicenses() {
   if (_registered) return;
   _registered = true;
@@ -29,6 +46,13 @@ void registerFontLicenses() {
     );
     yield LicenseEntryWithLineBreaks(const [
       'Atkinson Hyperlegible',
-    ], 'Atkinson Hyperlegible\n$atkinson');
+    ], 'Atkinson Hyperlegible\n$atkinson\n\n$_atkinsonModifiedNotice');
   });
 }
+
+const _atkinsonModifiedNotice =
+    'Modified version notice: this app bundles a modified version of '
+    'Atkinson Hyperlegible. The digit zero glyph was redrawn as a '
+    'plain oval without its slash in the Regular and Bold fonts; '
+    'advance widths are unchanged and all other glyphs match the '
+    'original font.';
