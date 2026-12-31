@@ -1395,9 +1395,14 @@ void main() {
       );
 
       // The fox seal (the official fox asset)
-      // rides the locked solved tile; the open
-      // solved tile carries none (X8(iii) as the
-      // contract currently stands).
+      // rides EVERY solved tile — the locked
+      // solved tile and the open solved tile
+      // (T3) alike: the 1b answer set, item 5,
+      // gives every solved painting the seal
+      // and closes X8(iii), which had held T3
+      // seal-less (earlier rounds asserted the
+      // open tile false; the assert now stands
+      // true on the merged contract's words).
       bool hasFoxSeal(Finder scope) {
         for (final image in tester.widgetList<Image>(
           find.descendant(of: scope, matching: find.byType(Image)),
@@ -1412,7 +1417,7 @@ void main() {
       }
 
       expect(hasFoxSeal(tile('animals_1_05')), isTrue);
-      expect(hasFoxSeal(tile('animals_1_03')), isFalse);
+      expect(hasFoxSeal(tile('animals_1_03')), isTrue);
 
       // The masterpiece frame is gold.
       var goldFrame = false;
@@ -1472,6 +1477,25 @@ void main() {
         find.bySemanticsLabel('Puzzle 2, Done But Saved, solved'),
         findsOneWidget,
       );
+      // The tile follows its solved row (T3)
+      // whole, not only the marker half: the fox
+      // seal stands at its corner too — the
+      // contract's solved-with-save fixture puts
+      // a solved ordinary open painting with a
+      // standing save on the T3 row ("có dấu
+      // cáo"), and the 1b answer set, item 5,
+      // gives every solved painting the seal.
+      var foxSeal = false;
+      for (final image in tester.widgetList<Image>(
+        find.descendant(of: tile('animals_1_02'), matching: find.byType(Image)),
+      )) {
+        final provider = image.image;
+        if (provider is AssetImage &&
+            provider.assetName == 'assets/splash/card_fox.png') {
+          foxSeal = true;
+        }
+      }
+      expect(foxSeal, isTrue);
     });
 
     testWidgets('ALB-T1-06 an in-progress Masterpiece (T6) carries '

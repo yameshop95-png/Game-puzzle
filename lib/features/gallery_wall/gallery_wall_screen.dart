@@ -1295,13 +1295,14 @@ class _WallTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                // The fox seal (§2.4): a solved
-                // print the player can no longer
-                // open, and a solved Masterpiece —
-                // never an ordinary open solved
-                // print (T3 carries no mark; the
-                // T3 question is open point X8(iii)).
-                if (card.solved && (card.locked || _masterpiece))
+                // The fox seal (§2.4): EVERY solved
+                // print carries it — locked or open,
+                // ordinary or Masterpiece (the 1b
+                // answer set, item 5: all solved
+                // paintings carry the seal, T3
+                // included; that closes X8(iii),
+                // which had held T3 seal-less).
+                if (card.solved)
                   Positioned(
                     top: 4,
                     right: 4,
