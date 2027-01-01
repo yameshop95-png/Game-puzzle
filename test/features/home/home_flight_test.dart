@@ -735,6 +735,23 @@ void main() {
     expect(find.byKey(const ValueKey('fox-flight-wood')), findsNothing);
     expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
   });
+
+  testWidgets('ALB-T1-22 Play with Reduce Motion: the painting opens '
+      'at once, with no flight', (tester) async {
+    // The Play road under Reduce Motion (contract
+    // ALB-T1-22, 1b item 17): no piece flies — the
+    // tap opens the painting straight away (in the
+    // shell, the mode select). The Continue road's
+    // Reduce Motion case stands above; this is its
+    // Play-road pair, named by verdict 8275534629
+    // blocker 3 as still missing.
+    final calls = await _pump(tester, reduceMotion: true);
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    expect(calls.opens, ['a1p1']);
+    expect(find.byKey(const ValueKey('fox-flight-wood')), findsNothing);
+    expect(find.byKey(const ValueKey('fox-flight-face')), findsNothing);
+  });
 }
 
 /// An offset matcher with a tolerance on both

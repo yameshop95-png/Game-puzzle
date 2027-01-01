@@ -93,6 +93,16 @@ Future<void> _pumpWall(
   tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
+  // A fresh mount for every call: the wall
+  // loads its data once, in initState, and has
+  // no didUpdateWidget reload, so a new data
+  // set pumped onto the standing tree is never
+  // read — the four item-8 runs below would
+  // all measure the FIRST run's data (verdict
+  // 8275534629, blocker 1). The unmount-first
+  // pattern stands in
+  // gallery_wall_pixel_test.dart.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     MaterialApp(
       theme: buildPaperFoxTheme(
@@ -289,6 +299,30 @@ void main() {
       );
     }
 
+    // The lock banner is the state's witness:
+    // it stands over the grid exactly when the
+    // theme on screen holds locked tiles
+    // (_lockBanner keys on theme.hasLocked).
+    // Asserting it present in the unpurchased
+    // runs and ABSENT in the purchased runs is
+    // what makes the four runs four different
+    // states at all — without the unmount in
+    // _pumpWall every run after the first would
+    // still carry the first run's data and the
+    // purchased runs would still show the
+    // banner (verdict 8275534629, blocker 1).
+    void expectBanner(bool stands, String state) {
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        stands ? findsOneWidget : findsNothing,
+        reason: stands
+            ? 'the lock banner stands in the unpurchased state ($state)'
+            : 'the lock banner is gone in the purchased state ($state)',
+      );
+    }
+
     // Unpurchased, light: the pack is not owned —
     // the tiles past the free pair stand locked
     // and the next level stands locked, the very
@@ -301,10 +335,12 @@ void main() {
       lockedTiles: true,
     );
     expectBarBare('unpurchased, light');
+    expectBanner(true, 'unpurchased, light');
     // Purchased, light: every tile open, the
     // next level unlocked.
     await _pumpWall(tester, const Size(390, 844));
     expectBarBare('purchased, light');
+    expectBanner(false, 'purchased, light');
     // The same two states on the dark ground
     // (contract ALB-T1-28 (b): the absence is
     // asserted in both modes).
@@ -316,8 +352,10 @@ void main() {
       dark: true,
     );
     expectBarBare('unpurchased, dark');
+    expectBanner(true, 'unpurchased, dark');
     await _pumpWall(tester, const Size(390, 844), dark: true);
     expectBarBare('purchased, dark');
+    expectBanner(false, 'purchased, dark');
   });
 
   testWidgets('ALB-T1-28 the name cap measured at 375: at the 375 width '

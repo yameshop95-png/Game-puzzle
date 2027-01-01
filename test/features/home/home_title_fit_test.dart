@@ -165,6 +165,40 @@ void main() {
     expect(facts.rect.left, greaterThan(821 * 0.5));
   });
 
+  testWidgets('ALB-T1-25 side panel: the theme line reads '
+      '"LANDMARKS · NO. 23" whole, in the side column', (tester) async {
+    // The side panel's own theme line (contract
+    // ALB-T1-25): at a low landscape surface the
+    // panel stands BESIDE the hero, and its theme
+    // line carries the theme name in capitals and
+    // the painting's number inside its theme —
+    // "<THEME> · NO. <n>". The portrait cases
+    // above never assert this line; verdict
+    // 8275534629 blocker 3 names the side-panel
+    // assert as still missing.
+    final card = ContinueCardViewModel(
+      imageId: 'landmarks_1_23',
+      title: _longTitle,
+      themeId: 'landmarks',
+      themeName: 'Landmarks',
+      gridSize: 6,
+      percent: 40,
+      placedCount: 14,
+      thumbPath: 'packs/landmarks_1_23/thumb.webp',
+      creatorName: 'Currier and Ives',
+      creationYearText: '1883',
+      number: 23,
+    );
+    await _pump(tester, const Size(821, 440), 1.0, card);
+    final line = find.text('LANDMARKS · NO. 23');
+    expect(line, findsOneWidget);
+    // The line stands in the side column (the
+    // painting on the left, the words on the
+    // right — item 3 of 8166379728): its left
+    // edge is past the screen's middle.
+    expect(tester.getRect(line).left, greaterThan(821 * 0.5));
+  });
+
   testWidgets('a title too long for two lines at the floor makes the panel '
       'grow: the hero gives up height and nothing is cut', (tester) async {
     const veryLong =

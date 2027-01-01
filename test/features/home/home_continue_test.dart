@@ -566,16 +566,24 @@ void main() {
       expect(find.text('ANIMALS · NO. 24'), findsOneWidget);
       expect(find.text('3 of 36 pieces'), findsOneWidget);
       expect(find.text('Edward Hicks, 1830'), findsOneWidget);
-      // The pill is NOT pinned by this case: the
-      // contract carries the pill on Home's Continue
-      // card as a point awaiting the owner's ruling
-      // (ALBUM-1 §5.1, case ALB-T1-18: the pill half is
-      // measured by the outcome settled at step 1b;
-      // correction on verdict 8228899771, blocker 7 —
-      // an earlier version of this case asserted the
-      // word 'Masterpiece' stood nowhere on Home,
-      // which pinned the pill's absence while the
-      // ruling is open).
+      // No pill stands on the card: the ruling
+      // is settled — item 1 of the 1b answer set
+      // keeps the build as it stands, with NO
+      // Masterpiece pill on Home's Continue card
+      // (contract ALBUM-1, case ALB-T1-18). The
+      // absence is asserted outright (an earlier
+      // version of this case asserted it, then
+      // verdict 8228899771 blocker 7 had it
+      // removed while the ruling stood open; the
+      // ruling has since closed, and verdict
+      // 8275534629 blocker 2 restores the assert).
+      expect(
+        find.text('Masterpiece'),
+        findsNothing,
+        reason:
+            'no Masterpiece pill stands on the '
+            'Continue card (1b item 1)',
+      );
       // The thumb itself stands as the board's
       // picture.
       final thumb = tester.widget<AdaptiveThumbImage>(

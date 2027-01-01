@@ -13,6 +13,7 @@ import 'dart:math';
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
@@ -696,16 +697,15 @@ void main() {
           // binding theme and pointed at a round-3
           // summary; struck on verdict 8222260268,
           // blocker 6 — round 3's table was
-          // superseded by round 4's.) The floor is
-          // still to settle at step 1b — and NOT on
-          // this table: contract ALBUM-1 ALB-T1-14
-          // keeps the round-4 table as a pre-task-7
-          // magnitude reference only and states the
-          // floor settled at step 1b must rest on a
-          // fresh measurement at this PR's
-          // then-current head. The case records the
-          // layout fact instead of asserting the
-          // unsettled floor. (Wording history:
+          // superseded by round 4's.) The floor
+          // question is SETTLED: item 11 of the 1b
+          // answer set sets NO numeric floor —
+          // contract ALBUM-1 ALB-T1-14 keeps the
+          // round-4 table as a pre-task-7
+          // magnitude reference only, and the case
+          // measures and records at the current
+          // head instead of asserting any floor.
+          // (Wording history:
           // corrected on verdict 8228899771, nit 4
           // to say the settlement reads the standing
           // round-4 table — the opposite of the
@@ -1436,6 +1436,199 @@ void main() {
         }
       }
       expect(goldFrame, isTrue);
+    });
+
+    testWidgets('ALB-T1-13 the wall speaks per state: tile labels, the '
+        'header lines, the theme bar and the banner read exactly as '
+        'contract §1/§3 write them', (tester) async {
+      // The independent ALB-T1-13 case (contract
+      // §8 step 2): the combined ALB-T1-06/13 case
+      // above pins the tile MARKS with the labels;
+      // this case pins the SPEECH on its own —
+      // every state's label, the header lines, the
+      // I–V bar, the banner, and the lock disc
+      // making no semantics or gesture node of its
+      // own (verdict 8275534629 blocker 3 named the
+      // independent case as still missing).
+      final animals = <PuzzleCardViewModel>[
+        _card('animals', 1, title: 'Shut One', locked: true), // T4 shape
+        _card('animals', 2, title: 'Busy Two', inProgressPercent: 40),
+        _card('animals', 3, title: 'Done Three', solved: true),
+        _card('animals', 4, title: 'Shut Four', locked: true),
+        _card(
+          'animals',
+          5,
+          title: 'Shut Five',
+          solved: true,
+          locked: true,
+        ), // T5
+        _card(
+          'animals',
+          10,
+          title: 'Shut Ten',
+          locked: true,
+          inProgressPercent: 30,
+        ), // T10
+        _card(
+          'animals',
+          24,
+          title: 'Named Gem',
+          masterpiece: true,
+          solved: true,
+        ), // T7: a SOLVED Masterpiece keeps its name
+        for (var pos = 6; pos <= 23; pos++)
+          if (pos != 10) _card('animals', pos, solved: true),
+        _card('animals', 25, solved: true),
+      ];
+      final data = _fullWall(animals: animals);
+      await _pumpWall(tester, _wall(data));
+
+      Finder tile(String id) => find.byKey(ValueKey('wall-tile-$id'));
+
+      // One label per state (§3): the real name
+      // plus the state word; locked is spoken
+      // first where states combine (T5, T10); a
+      // solved Masterpiece (T7) keeps its real
+      // name with the masterpiece word.
+      expect(find.bySemanticsLabel('Puzzle 1, Shut One, locked'),
+          findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Puzzle 2, Busy Two, in progress'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Puzzle 3, Done Three, solved'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Puzzle 4, Shut Four, locked'),
+          findsOneWidget);
+      expect(find.bySemanticsLabel('Puzzle 5, Shut Five, locked'),
+          findsOneWidget);
+      expect(find.bySemanticsLabel('Puzzle 10, Shut Ten, locked'),
+          findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Puzzle 24, Named Gem, masterpiece, solved'),
+        findsOneWidget,
+      );
+
+      // The header lines, exactly as §1 writes
+      // them: the restored line over the wall,
+      // the room's solved line under its name.
+      expect(find.text('21 of 125 Prints Restored'), findsOneWidget);
+      expect(
+        find.text('21 of 25 solved · Includes 1 Masterpiece'),
+        findsOneWidget,
+      );
+
+      // The theme bar (§1): the five rooms under
+      // their roman numerals I–V, each cell
+      // speaking its room's name. The header
+      // repeats the standing room's name and
+      // numeral, so 'Animals' and 'I' stand
+      // twice (header and bar) and the rest once.
+      expect(
+        find.bySemanticsLabel('Animals'),
+        findsNWidgets(2),
+        reason: 'Animals: the header name and the bar cell',
+      );
+      for (final name in ['Landmarks', 'Landscapes', 'Maps', 'Space']) {
+        expect(find.bySemanticsLabel(name), findsOneWidget, reason: name);
+      }
+      expect(find.text('I'), findsNWidgets(2));
+      for (final numeral in ['II', 'III', 'IV', 'V']) {
+        expect(find.text(numeral), findsOneWidget, reason: numeral);
+      }
+
+      // The banner (§1) stands because the room
+      // holds locked tiles, speaking its one line.
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsOneWidget,
+      );
+
+      // The lock disc makes no node of its own:
+      // while a locked tile's light turn stands,
+      // the disc rides inside that tile — the
+      // tile still speaks as ONE node carrying
+      // only its own label, and the tile subtree
+      // still holds exactly one GestureDetector
+      // (the tile's). The only glow candidates
+      // in this fixture are the two locked,
+      // unplayed tiles (positions 1 and 4).
+      var discTileId = '';
+      var discLabel = '';
+      for (var i = 0; i < 100 && discTileId.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        for (final (id, label) in [
+          ('animals_1_01', 'Puzzle 1, Shut One, locked'),
+          ('animals_1_04', 'Puzzle 4, Shut Four, locked'),
+        ]) {
+          if (find
+              .descendant(
+                of: tile(id),
+                matching: find.byType(ShelfLockDisc),
+              )
+              .evaluate()
+              .isNotEmpty) {
+            discTileId = id;
+            discLabel = label;
+            break;
+          }
+        }
+      }
+      expect(
+        discTileId,
+        isNotEmpty,
+        reason: 'a locked tile takes its light turn and shows the disc',
+      );
+      final labels = <String>[];
+      void collect(SemanticsNode node) {
+        if (node.label.isNotEmpty) labels.add(node.label);
+        node.visitChildren((child) {
+          collect(child);
+          return true;
+        });
+      }
+
+      collect(
+        tester.getSemantics(
+          find.descendant(
+            of: tile(discTileId),
+            matching: find.bySemanticsLabel(discLabel),
+          ),
+        ),
+      );
+      expect(
+        labels,
+        [discLabel],
+        reason: 'the disc adds no semantics node inside its tile',
+      );
+      expect(
+        find.descendant(
+          of: tile(discTileId),
+          matching: find.byType(GestureDetector),
+        ),
+        findsOneWidget,
+        reason: 'the disc adds no gesture of its own inside its tile',
+      );
+
+      // The unsolved Masterpiece (T6) hides its
+      // real name: across in the Landmarks room
+      // the default card at 24 stands unsolved,
+      // and its label is the masterpiece word
+      // alone — its painted name is spoken
+      // nowhere.
+      await tester.tap(find.bySemanticsLabel('Landmarks'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.bySemanticsLabel('Puzzle 24, masterpiece'),
+          findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Painting 24 of landmarks')),
+        findsNothing,
+      );
     });
 
     testWidgets('ALB-T1-06 a solved painting whose save remains '
@@ -2831,20 +3024,23 @@ void main() {
     testWidgets('ALB-T1-14 the wall achieves the layout optimum at '
         'every §4 surface', (tester) async {
       // The proposed 48dp floor (ALB-T1-14) is
-      // Still to settle at step 1b: at several §4
-      // surfaces the geometry cannot reach it
-      // (at 375x667 the chrome leaves the grid
-      // 343x420 measured on the real wall — the
-      // round-3 summary's "343x324" was a stale
-      // figure, corrected at review round 3,
-      // item 17; the full measured table stands
-      // in gallery_wall_real_render_test.dart).
+      // SETTLED as no floor: item 11 of the 1b
+      // answer set sets no numeric floor, so the
+      // case asserts no floor — at several §4
+      // surfaces the geometry cannot reach 48dp
+      // anyway (at 375x667 the chrome leaves the
+      // grid 343x420 measured on the real wall —
+      // the round-3 summary's "343x324" was a
+      // stale figure, corrected at review round
+      // 3, item 17; the full measured table
+      // stands in
+      // gallery_wall_real_render_test.dart).
       // What the layout MUST do everywhere is
       // achieve the optimum: the measured
       // smallest tile equals the independent
       // Pareto search's best for the wall's own
-      // area. The measured values go up with
-      // the step-1b list.
+      // area. The measured values are recorded
+      // with the round's report.
       for (final size in const [
         Size(360, 740),
         Size(375, 667),

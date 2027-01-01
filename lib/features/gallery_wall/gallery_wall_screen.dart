@@ -1139,8 +1139,10 @@ Widget _barCell({
 /// paintings the player may open, the per-state
 /// resting dim of the §3 matrix, the lock disc
 /// inside the light turn only, the wooden piece
-/// for a game in progress, the fox seal for a
-/// restored-but-locked print, and the
+/// for a game in progress, the fox seal for
+/// EVERY solved print (the tile draws it on
+/// `card.solved` — locked or open, ordinary or
+/// Masterpiece; 1b item 5), and the
 /// Masterpiece's black "?" cell with its gold
 /// frame. No name, date, percent or the word
 /// "Masterpiece" is ever written on a cell.
