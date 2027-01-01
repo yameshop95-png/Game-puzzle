@@ -696,7 +696,9 @@ void main() {
       'Masterpiece (T6, T7) — painted pixels, differenced '
       'against the states that do glow (verdict 8282560287, '
       'finding 2: the first ALB-T1-07 case measures the open '
-      'and locked unplayed states only)', (tester) async {
+      'and locked states — its locked fixture tile is a '
+      'solved one — but names neither T9, T10 nor the '
+      'unsolved Masterpiece)', (tester) async {
     // Shadows ON, as in the sibling cases: the
     // glow is a blurred shadow and the test
     // binding turns shadows off.

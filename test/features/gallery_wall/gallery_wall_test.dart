@@ -921,6 +921,15 @@ void main() {
         }
 
         int discCount() => find.byType(ShelfLockDisc).evaluate().length;
+        // Every tile seen lit, gathered over all
+        // the samples (verdict 8289648751,
+        // finding 1): the per-sample check inside
+        // the loop only speaks when a sample HAS
+        // a lit tile, so a wall whose tiles never
+        // lit would pass it vacuously — the
+        // gathered set, asserted after the loop,
+        // is what pins the lit readings.
+        final seenLit = <int>{};
         // 120 seconds of turns sampled every 250ms:
         // a pick every 5.7s, so about twenty-one
         // deals — enough that a cycle dealing at
@@ -932,6 +941,7 @@ void main() {
             for (var i = 0; i < 25; i++)
               if (litAt(i)) i,
           ];
+          seenLit.addAll(lit);
           expect(
             lit.length,
             lessThanOrEqualTo(1),
@@ -964,6 +974,16 @@ void main() {
                 '(sample ${(t + 1) * 250}ms)',
           );
         }
+        expect(
+          seenLit,
+          {0, 3},
+          reason:
+              'the tiles seen lit across all 480 samples are '
+              'exactly the two unplayed paintings — and the '
+              'set is not empty, so at least one light turn '
+              'stood on the wall (a wall that never lights a '
+              'tile fails here, verdict 8289648751 finding 1)',
+        );
         final picks = reports.whereType<int>().toList();
         expect(
           picks.length,
@@ -991,10 +1011,12 @@ void main() {
       }
 
       // (2) The T10 half, at the wall: position 1
-      // is locked AND in progress (T10);
+      // is locked AND in progress (T10 — in
+      // progress is NOT of the unplayed set,
+      // contract section 4, case ALB-T1-02);
       // position 24 is the unsolved Masterpiece;
       // every other tile is solved. Neither
-      // unplayed painting is a candidate, so over
+      // painting is a candidate, so over
       // thirty seconds no light turn starts: the
       // lock disc — which stands on any locked
       // painting in its turn — never stands.

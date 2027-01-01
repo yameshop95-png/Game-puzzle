@@ -364,6 +364,13 @@ void main() {
     double? gapX;
     double? gapY;
     double? prevBottom;
+    // Set when a row takes the centred (scaled
+    // fallback) branch below; asserted false
+    // after the loop — no section-4 surface
+    // reaches the fallback (verdict 8289648751:
+    // the claim stood in a comment with no
+    // assert; it is an assert now).
+    var centredRowSeen = false;
     for (final row in rows) {
       row.sort((a, b) => a.left.compareTo(b.left));
       if (prevBottom == null) {
@@ -435,6 +442,7 @@ void main() {
                 'design gap at $surface, text x$textScale',
           );
         } else {
+          centredRowSeen = true;
           // A centred row is the layout's scaled
           // fallback for a too-short area
           // (layoutWallTiles): ONE row whose
@@ -482,6 +490,16 @@ void main() {
         }
       }
     }
+    expect(
+      centredRowSeen,
+      isFalse,
+      reason:
+          'ALB-T1-14: no section-4 surface reaches the '
+          'layout scaled fallback — a centred row stood '
+          'at $surface, text x$textScale (the fallback '
+          'relations themselves are proven on '
+          'layoutWallTiles by the evidence case below)',
+    );
     if (gapX != null && gapY != null) {
       expect(
         (gapY - gapX * 1.2).abs(),
@@ -533,10 +551,12 @@ void main() {
 
   // Evidence for the centred-row branch of
   // checkWall above (verdict 8282560287, nit
-  // a): no section-4 surface reaches the
-  // layout's scaled fallback — with 25
-  // paintings it takes an area wider against
-  // its height than the sum of the paintings'
+  // a): checkWall asserts that no section-4
+  // surface reaches the layout's scaled
+  // fallback (a centred row fails every wall
+  // case in this file) — with 25 paintings it
+  // would take an area wider against its
+  // height than the sum of the paintings'
   // aspects — so the branch's three relations
   // are proven here on the layout function
   // itself, whose placed rects are what
