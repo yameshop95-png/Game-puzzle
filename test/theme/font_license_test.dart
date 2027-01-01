@@ -1,6 +1,8 @@
 // Contract UI-1 §2 D3 / §5 — the shared font
-// license registration must put BOTH OFL texts
-// (Fraunces and Atkinson Hyperlegible) into the
+// license registration must put the OFL texts
+// (Fraunces, Atkinson Hyperlegible — and, since
+// the ruling of 29/12/2026 brought the logo
+// face into the game, Berkshire Swash) into the
 // license registry; both entrypoints
 // (lib/main.dart and lib/main_fake_store.dart)
 // call the one shared function. Written and
@@ -37,6 +39,11 @@ void main() {
         joined,
         contains('Atkinson Hyperlegible'),
         reason: 'the Atkinson Hyperlegible OFL must be in the registry',
+      );
+      expect(
+        joined,
+        contains('Berkshire Swash'),
+        reason: 'the Berkshire Swash OFL must be in the registry',
       );
       expect(
         joined.toUpperCase(),

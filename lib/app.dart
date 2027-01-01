@@ -8,6 +8,8 @@ import 'package:flutter/services.dart'
 import 'data/app_database.dart';
 import 'data/progress_dao.dart';
 import 'features/completion/completion_screen.dart';
+import 'features/gallery_wall/gallery_wall_screen.dart';
+import 'features/home/home_screen.dart';
 import 'features/jigsaw_play/jigsaw_play_screen.dart';
 import 'features/menu/menu_screen.dart';
 import 'features/menu/menu_store_screen.dart';
@@ -20,7 +22,6 @@ import 'features/puzzle_select/puzzle_progress.dart';
 import 'features/store/store_screen.dart';
 import 'features/word_play/word_play_screen.dart';
 import 'features/theme_select/theme_progress.dart';
-import 'features/theme_select/theme_select_screen.dart';
 import 'features/vintage_play/vintage_colour_order.dart';
 import 'features/vintage_play/vintage_flag.dart';
 import 'features/vintage_play/vintage_hint_count.dart';
@@ -55,14 +56,15 @@ final int? _gameSeed = _seedEnv.isEmpty ? null : int.tryParse(_seedEnv);
 
 Random? _seededRng() => _gameSeed == null ? null : Random(_gameSeed);
 
-/// One Shelf lifetime, as seen by the navigation
+/// One root lifetime, as seen by the navigation
 /// guard (contract S3-09/S3-09b, carried to the
-/// folio drawers by UI-5 §2.7): the shell creates
-/// one session per Shelf screen and flips [alive]
-/// to false the moment that screen is replaced
-/// (a reload) or the open drawer changes.
-/// _openPuzzleFromShelf checks the session after
-/// every await — the theme screen's context stays
+/// folio drawers by UI-5 §2.7 and to the Gallery
+/// wall by ALBUM-1): the shell creates one
+/// session per root screen and flips [alive] to
+/// false the moment that screen is replaced (a
+/// reload) or the wall's room changes.
+/// _openPuzzleFromWall checks the session after
+/// every await — the root's context stays
 /// mounted across those changes, so
 /// context.mounted alone cannot stand a late
 /// guard down.
@@ -70,43 +72,15 @@ class _PuzzleSelectSession {
   bool alive = true;
 }
 
-/// The drawer's tile source as the shell wires
-/// it (UI-5 §2.4): the production provider,
-/// behind the empty-theme short-circuit the old
-/// _openTheme guard carried (main, S1-04): a
-/// theme with no level-1 record in the manifest
-/// has no cards, whatever the store or the
-/// database would say, so its drawer opens
-/// empty without consulting either. WID-JP-12's
-/// bare-shell pump depends on that order — it
-/// wires neither a store nor a database fake,
-/// and the production database never answers
-/// there.
-class _DrawerPuzzleProvider implements PuzzleProgressProvider {
-  _DrawerPuzzleProvider({required this.loader, required this.inner});
-
-  final AssetLoader loader;
-  final PuzzleProgressProvider inner;
-
-  @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async {
-    final assets = await loader.load();
-    final hasLevel1 = assets.any(
-      (asset) => asset.theme == themeId && asset.level == 1,
-    );
-    if (!hasLevel1) return const [];
-    return inner.loadPuzzles(themeId);
-  }
-}
-
 /// The app shell (contract S1-04 §5): a [MaterialApp]
-/// whose home is the Shelf (the theme select
-/// screen), wired so tapping a folio opens its
-/// puzzle drawer in place and tapping a tile runs
-/// the shell's guard (contract UI-5 §2.7; the
-/// drawer replaced the old puzzle select route of
-/// S3-04). Wiring lives here, not in the screens
-/// (contract S1-03 SA-UI-4).
+/// whose root is Home (contract ALBUM-1 §1: the
+/// Continue card and the Collection Archive line),
+/// with the Gallery wall one tap past it; a tap on
+/// a wall painting runs the shell's guard. The
+/// Shelf (theme select screen) it replaces is
+/// gone — Home took the root role, the wall took
+/// browsing and picking. Wiring lives here, not
+/// in the screens (contract S1-03 SA-UI-4).
 ///
 /// S1-05 (SA-S5-5): the shell owns ONE [ProgressDao]
 /// for the app's whole life — the theme provider reads
@@ -226,6 +200,23 @@ class MyApp extends StatefulWidget {
   /// provider.
   final ContinueProgressProvider? continueProvider;
 
+  /// Home totals provider override (contract
+  /// ALBUM-1 §1), following the [continueProvider]
+  /// precedent: tests inject a fake; when null the
+  /// shell builds the production provider from the
+  /// same loader + DAO.
+  final HomeProgressProvider? homeProvider;
+
+  /// Gallery wall provider override (contract
+  /// ALBUM-1 §1), following the same precedent:
+  /// tests inject a fake; when null the shell
+  /// builds the production provider from the same
+  /// loader + DAO + entitlement/config inputs as
+  /// the providers above. ([themeProvider] stays
+  /// as a field for its existing callers; ALBUM-1
+  /// retired the screen it fed.)
+  final GalleryWallProvider? wallProvider;
+
   /// The vintage play screen switch (design draft
   /// "Ban chot v 22/12 e"): when true, a jigsaw game
   /// opens the vintage play screen, which also shows
@@ -239,6 +230,8 @@ class MyApp extends StatefulWidget {
     super.key,
     this.themeProvider,
     this.continueProvider,
+    this.homeProvider,
+    this.wallProvider,
     this.assetLoader,
     this.dao,
     this.entitlementService,
@@ -587,33 +580,92 @@ class _MyAppState extends State<MyApp> {
   /// defaults that mirror the shipped file.
   late final GameConfig _gameConfig = widget.gameConfig ?? const GameConfig();
 
-  /// Bumped to rebuild the theme select screen so
-  /// it reloads its data (contract S3-04,
-  /// SA-PS-5): the screen keeps its future in its
-  /// own state, so a fresh key is how the shell
-  /// asks for a reload without the screen file
+  /// Bumped to rebuild the root screen so it
+  /// reloads its data (contract S3-04, SA-PS-5):
+  /// the screens keep their futures in their own
+  /// state, so a fresh key is how the shell asks
+  /// for a reload without the screen files
   /// changing at all.
-  int _themeListVersion = 0;
+  int _rootVersion = 0;
 
-  /// The theme whose folio drawer the Shelf shows
-  /// open (contract UI-5 §2.7): null on a cold
-  /// start (every drawer closed, Q3.1); the deep
-  /// returns (E3/E5/E6/E7) set it to the returned
-  /// puzzle's theme before the reload below, and
-  /// the screen keeps it in sync through
-  /// onOpenThemeChanged as the player opens and
-  /// closes drawers by hand.
-  String? _openThemeId;
+  /// The Gallery wall's light-turn pick per room,
+  /// remembered across root reloads (review round
+  /// 4, item 7): a reload builds a fresh wall
+  /// State, and without this memory its fresh
+  /// controller dealt a new pick — under Reduce
+  /// Motion the turn is supposed never to change,
+  /// so the painting lit when the player stepped
+  /// into the Menu, the Store or a game is the
+  /// painting still lit when they come back. The
+  /// wall reports its standing pick through
+  /// onGlowPickChanged; the shell hands it back
+  /// as the next wall's initialGlowPick.
+  final Map<String, int> _wallGlowPicks = {};
 
-  /// The live Shelf session (see [_PuzzleSelectSession]):
+  /// Which root surface stands (contract ALBUM-1
+  /// §1): Home is the root; the Gallery wall is
+  /// one tap past it and Back from the wall
+  /// returns here. The deep returns (E5/E7) set
+  /// the wall standing with the returned puzzle's
+  /// theme before the reload below.
+  bool _showingWall = false;
+
+  /// The opening theatre's one arming (item 4 of
+  /// 8166379728): the first Home that stands
+  /// behind the splash plays it; every later
+  /// Home of the session — each return from the
+  /// wall or a game rebuilds Home by key — stands
+  /// unarmed.
+  bool _homeIntroConsumed = false;
+
+  /// The room the wall stands in. On a cold start
+  /// it is only a placeholder — entering the wall
+  /// from Home resolves the real first room by
+  /// the rule (the in-progress painting's theme
+  /// wins, then the last room seen, then I
+  /// Animals); the wall keeps it in sync through
+  /// onThemeChanged as the player moves rooms.
+  String _wallThemeId = 'animals';
+
+  /// Whether the game now standing named its own
+  /// exit (contract ALBUM-1 §1, review fix): "Back
+  /// to themes" and "Back to Home" are different
+  /// destinations, and which one applies depends
+  /// on the button, not on the road that opened
+  /// the game — a game opened from Continue still
+  /// owes "Back to themes" the wall of its theme,
+  /// and a game opened from the wall still owes
+  /// "Back to Home" Home. The play and completion
+  /// screens report the named exit through
+  /// [_noteExitIntent] before their routes fold;
+  /// the entry's own post-route code then stands
+  /// down. An exit nobody named (a system back)
+  /// keeps the entry's default.
+  bool _exitHandled = false;
+
+  /// Applies a named exit at once (the root
+  /// surface swaps under the folding routes) and
+  /// marks it handled, so the awaiting entry does
+  /// not overwrite it with its own default.
+  void _noteExitIntent({required bool toWall, String? themeId}) {
+    _exitHandled = true;
+    if (!mounted) return;
+    setState(() {
+      _showingWall = toWall;
+      if (toWall && themeId != null) _wallThemeId = themeId;
+    });
+    _reloadRoot();
+  }
+
+  /// The live root session (see [_PuzzleSelectSession]):
   /// rotated at every reload and every
-  /// player-driven drawer change, so a guard that
+  /// player-driven room change, so a guard that
   /// outlives either stands down.
-  _PuzzleSelectSession _shelfSession = _PuzzleSelectSession();
+  _PuzzleSelectSession _wallSession = _PuzzleSelectSession();
 
-  void _rotateShelfSession() {
-    _shelfSession.alive = false;
-    _shelfSession = _PuzzleSelectSession();
+  void _rotateWallSession() {
+    _wallSession.alive = false;
+    _wallSession = _PuzzleSelectSession();
   }
 
   /// The shell navigation guard (contract S3-09,
@@ -627,11 +679,94 @@ class _MyAppState extends State<MyApp> {
   /// is awaited.
   bool _navInFlight = false;
 
-  void _reloadThemes() {
+  void _reloadRoot() {
     if (mounted) {
-      _rotateShelfSession();
-      setState(() => _themeListVersion++);
+      _rotateWallSession();
+      setState(() => _rootVersion++);
     }
+  }
+
+  /// F8 (verdict 8175943450): the Home rotation
+  /// may advance only until the first rotation
+  /// painting of THIS app open has stood. The
+  /// root rebuilds on every return to Home, and
+  /// each rebuild loads Home again — without
+  /// this flag every return dealt the next
+  /// painting, though the contract deals one per
+  /// open. The flag is spent by the wrapped
+  /// onRotationPaintingShown below, the moment a
+  /// rotation painting actually stands.
+  bool _rotationAdvancePending = true;
+
+  /// The settings-table key for the last room the
+  /// wall stood in (contract ALBUM-1 §1: the
+  /// first-room rule reads it when no game is in
+  /// progress).
+  static const String _lastWallThemeSettingKey = 'gallery_last_theme';
+
+  void _persistLastWallTheme(String themeId) {
+    () async {
+      try {
+        await _dao.setSetting(_lastWallThemeSettingKey, themeId);
+      } catch (_) {
+        // The next entry just falls back a step.
+      }
+    }();
+  }
+
+  /// The Continue provider the shell wires, built
+  /// once per call site from the same inputs (a
+  /// test override wins, by the themeProvider
+  /// precedent).
+  ContinueProgressProvider _buildContinueProvider(AssetLoader loader) {
+    return widget.continueProvider ??
+        AssetContinueProgressProvider(
+          assetLoader: loader,
+          progressDao: _dao,
+          entitlementService: _entitlementService,
+          entitlementId: _storeConfig.basePackEntitlementId,
+          freeCount: _gameConfig.freePuzzlesPerTheme,
+        );
+  }
+
+  /// Enters the Gallery wall from Home (contract
+  /// ALBUM-1 §1): the first room is the theme of
+  /// the game in progress when there is one (the
+  /// Continue card's own pick — the accessible
+  /// set's newest save, so a locked T10 save never
+  /// names the room); else the room last seen;
+  /// else the first room of the bar, I Animals.
+  Future<void> _openWall(BuildContext context, AssetLoader loader) async {
+    var themeId = 'animals';
+    try {
+      final card = await _buildContinueProvider(loader).loadContinueCard();
+      if (card != null) {
+        themeId = card.themeId;
+      } else {
+        final last = await _dao.getSetting(_lastWallThemeSettingKey);
+        if (last != null && themeCatalog.any((info) => info.id == last)) {
+          themeId = last;
+        }
+      }
+    } catch (_) {
+      // A failed read falls back to the default
+      // room; the wall itself still opens.
+    }
+    if (!mounted) return;
+    setState(() {
+      _showingWall = true;
+      _wallThemeId = themeId;
+    });
+    _rotateWallSession();
+  }
+
+  /// Back from the wall lands on Home (contract
+  /// ALBUM-1 §1), reloaded so its counts and card
+  /// are fresh.
+  void _backToHome() {
+    if (!mounted) return;
+    setState(() => _showingWall = false);
+    _reloadRoot();
   }
 
   /// The theme mode currently in effect
@@ -689,6 +824,10 @@ class _MyAppState extends State<MyApp> {
       theme: buildPaperFoxTheme(PaperFoxTokens.light),
       darkTheme: buildPaperFoxTheme(PaperFoxTokens.dark),
       themeMode: _themeMode,
+      // The Gallery wall's RouteAware observer
+      // (contract ALBUM-1 §2.2: the light turn
+      // waits while a route covers the wall).
+      navigatorObservers: [galleryWallRouteObserver],
       // Contract UI-2 §2 D4: ONE AnnotatedRegion
       // around the whole app (an ancestor of the
       // Navigator), carrying the effective
@@ -709,90 +848,160 @@ class _MyAppState extends State<MyApp> {
         Builder(
           builder: (context) {
             final loader = widget.assetLoader ?? AssetLoader();
-            final provider =
-                widget.themeProvider ??
-                AssetThemeProgressProvider(
+            // Contract ALBUM-1 §1: Home is the root;
+            // the Gallery wall stands one tap past
+            // it. Both surfaces reload by key (the
+            // SA-PS-5 mechanism), exactly as the
+            // Shelf did.
+            if (_showingWall) {
+              return GalleryWallScreen(
+                key: ValueKey('wall-$_wallThemeId-$_rootVersion'),
+                provider:
+                    widget.wallProvider ??
+                    AssetGalleryWallProvider(
+                      assetLoader: loader,
+                      progressDao: _dao,
+                      entitlementService: _entitlementService,
+                      entitlementId: _storeConfig.basePackEntitlementId,
+                      freeCount: _gameConfig.freePuzzlesPerTheme,
+                      threshold: _gameConfig.gateThreshold,
+                    ),
+                initialThemeId: _wallThemeId,
+                // The light turn's pick survives
+                // this reload (review round 4,
+                // item 7): the remembered pick for
+                // the room seeds the new wall, and
+                // the wall keeps the memory current.
+                initialGlowPick: _wallGlowPicks[_wallThemeId],
+                onGlowPickChanged: (themeId, pick) {
+                  if (pick == null) {
+                    _wallGlowPicks.remove(themeId);
+                  } else {
+                    _wallGlowPicks[themeId] = pick;
+                  }
+                },
+                // A tap on a painting runs the one
+                // guard (SA-PS-2), as the tiles did.
+                onPuzzleSelected: (asset) =>
+                    _openPuzzleFromWall(context, loader, asset, _wallSession),
+                // Back from the wall lands on Home.
+                onBack: _backToHome,
+                // MENU-1 (§2.2): the wall's header
+                // carries the same Menu entry as
+                // Home's masthead.
+                onMenuSelected: () => _openMenu(context),
+                // The wall keeps the shell's room in
+                // sync as the player moves rooms; a
+                // room change also retires the live
+                // session (the INT-NG-03 pattern) and
+                // is remembered for the first-room
+                // rule.
+                onThemeChanged: (themeId) {
+                  // The room is remembered on EVERY
+                  // report — written when the room is
+                  // SEEN, not only on a tab tap (the
+                  // in-progress-rule case: the wall
+                  // can open already standing in the
+                  // room _openWall resolved, and that
+                  // sighting is what the first-room
+                  // rule reads back). But the session
+                  // rotates only on a REAL room change
+                  // (verdict 8222260268, blocker 1):
+                  // a remount's report of the SAME
+                  // room — the wall rebuilt behind a
+                  // returning game, on the "Next
+                  // painting" road — used to kill the
+                  // session a slow entitlement answer
+                  // was still out for, so the guard
+                  // stood down and the painting never
+                  // opened. Reloads keep their own
+                  // rotation in _reloadRoot.
+                  final changed = themeId != _wallThemeId;
+                  _wallThemeId = themeId;
+                  _persistLastWallTheme(themeId);
+                  if (changed) _rotateWallSession();
+                },
+                // The lock banner opens the Store;
+                // the wall reloads on return, still
+                // in the same room (the E7 pattern).
+                onLockedBannerSelected: () async {
+                  await _openStore(context);
+                  _reloadRoot();
+                },
+              );
+            }
+            final homeProvider =
+                widget.homeProvider ??
+                AssetHomeProgressProvider(
                   assetLoader: loader,
                   progressDao: _dao,
                   entitlementService: _entitlementService,
                   entitlementId: _storeConfig.basePackEntitlementId,
-                  threshold: _gameConfig.gateThreshold,
                   freeCount: _gameConfig.freePuzzlesPerTheme,
+                  rotationAdvance: () => _rotationAdvancePending,
                 );
-            return ThemeSelectScreen(
-              key: ValueKey(_themeListVersion),
-              provider: provider,
-              // Contract UI-5 §2.7: a folio tap opens
-              // the drawer in place; the screen owns
-              // the drawer state and reports it
-              // through onOpenThemeChanged, so the
-              // shell has no side effect here
-              // (NA1 §2.1).
-              onThemeSelected: (_) {},
-              // MENU-1 (§2.2): the shell always
-              // wires the one home entry — the
-              // hamburger at position A opens the
-              // Menu page; the Store, Privacy and
-              // Settings entries home used to carry
-              // live behind it now (§2.2.1).
-              onMenuSelected: () => _openMenu(context),
+            // The theatre arms only for the first
+            // Home behind the splash (item 4 of
+            // 8166379728); the arming is spent as
+            // soon as that Home has stood a frame.
+            final armIntro = widget.showSplash && !_homeIntroConsumed;
+            if (armIntro) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _homeIntroConsumed = true;
+              });
+            }
+            return HomeScreen(
+              key: ValueKey('home-$_rootVersion'),
+              playIntro: armIntro,
               // UI-4 (§2.1): the Continue card's data
               // source, built from the same inputs as
-              // the theme provider (a test override
-              // wins, by the themeProvider precedent).
-              continueProvider:
-                  widget.continueProvider ??
-                  AssetContinueProgressProvider(
-                    assetLoader: loader,
-                    progressDao: _dao,
-                    entitlementService: _entitlementService,
-                    entitlementId: _storeConfig.basePackEntitlementId,
-                    freeCount: _gameConfig.freePuzzlesPerTheme,
-                  ),
+              // ever (a test override wins, by the
+              // themeProvider precedent).
+              continueProvider: _buildContinueProvider(loader),
+              homeProvider: homeProvider,
+              // ALBUM-1 (review round 3, item 5):
+              // Home reports the painting it stands
+              // on — Swaps included — to the asset
+              // provider's rotation memory.
+              onRotationPaintingShown: homeProvider is AssetHomeProgressProvider
+                  ? (id) {
+                      // A rotation painting has stood:
+                      // this open's advance is spent
+                      // (F8) — and the standing
+                      // painting is the one the
+                      // rotation memory keeps.
+                      _rotationAdvancePending = false;
+                      homeProvider.noteRotationPaintingShown(id);
+                    }
+                  : null,
+              // MENU-1 (§2.2, as errata'd for Home by
+              // the ruling of 28/12/2026): the shell
+              // always wires the one home entry — the
+              // hamburger at the hero's top-right
+              // opens the Menu page.
+              onMenuSelected: () => _openMenu(context),
               // UI-4 (§2.1): one tap on the card goes
               // straight into the restored board.
               onContinueSelected: (card) =>
                   _openContinue(context, loader, card),
-              // UI-5 (§2.2): the Desk's suggested
-              // state, built from the same inputs as
-              // the theme provider — there is no test
-              // override for it (UI5-T1-09 pins the
-              // production wiring).
-              suggestedProvider: AssetSuggestedProgressProvider(
-                assetLoader: loader,
-                progressDao: _dao,
-                entitlementService: _entitlementService,
-                entitlementId: _storeConfig.basePackEntitlementId,
-                freeCount: _gameConfig.freePuzzlesPerTheme,
+              // ALBUM-1 (§1): the Collection Archive
+              // line opens the Gallery wall.
+              onOpenWall: () => _openWall(context, loader),
+              // The rotating painting opens through
+              // the one guard, like a wall tap, but
+              // its return lands back on Home.
+              onPaintingSelected: (asset) => _openPuzzleFromWall(
+                context,
+                loader,
+                asset,
+                _wallSession,
+                fromHomePainting: true,
               ),
-              onSuggestedSelected: (asset) =>
-                  _openPuzzleFromShelf(context, loader, asset, _shelfSession),
-              // UI-5 (§2.4): the folio drawers' tile
-              // source, one provider for the Shelf.
-              puzzleProvider: _DrawerPuzzleProvider(
-                loader: loader,
-                inner: AssetPuzzleProgressProvider(
-                  assetLoader: loader,
-                  progressDao: _dao,
-                  entitlementService: _entitlementService,
-                  entitlementId: _storeConfig.basePackEntitlementId,
-                  freeCount: _gameConfig.freePuzzlesPerTheme,
-                ),
-              ),
-              onPuzzleSelected: (asset) =>
-                  _openPuzzleFromShelf(context, loader, asset, _shelfSession),
-              // UI-5 (§2.7): the drawer the deep
-              // returns reopen, and the screen's sync
-              // of the player's own drawer changes. A
-              // player change also retires the live
-              // session, so a tile guard still in
-              // flight for the previous drawer stands
-              // down (the INT-NG-03 back case).
-              openThemeId: _openThemeId,
-              onOpenThemeChanged: (themeId) {
-                _openThemeId = themeId;
-                _rotateShelfSession();
-              },
+              // The rotation hero's board is dealt
+              // at the RAMP-1 grid of the standing
+              // painting, from the game's own grid
+              // list.
+              gridSizes: _gameConfig.gridSizes,
             );
           },
         ),
@@ -835,6 +1044,7 @@ class _MyAppState extends State<MyApp> {
     // route is awaited.
     if (_navInFlight) return;
     _navInFlight = true;
+    _exitHandled = false;
     PuzzleAsset? found;
     try {
       final assets = await loader.load();
@@ -904,15 +1114,25 @@ class _MyAppState extends State<MyApp> {
           wakelockService: _wakelockService,
           keepScreenOn: _keepScreenOn,
           vintage: _vintageShell(context, loader),
+          onExitIntent: _noteExitIntent,
         ),
       ),
     );
     _navInFlight = false;
     await route;
-    // Contract UI-5 §2.7 (E6): the Shelf comes back
-    // with the Desk puzzle's theme drawer open.
-    _openThemeId = card.themeId;
-    _reloadThemes();
+    // Contract ALBUM-1 §1: a game opened from
+    // Home's Continue card returns to Home (its
+    // "Back to Home"), reloaded so the card comes
+    // back with the fresh percent — UNLESS the
+    // game named its own exit ("Back to themes"
+    // on the completion surface owes the wall of
+    // the puzzle's theme), which _noteExitIntent
+    // has already applied. (The Shelf-era E6
+    // drawer return died with the Desk.)
+    if (!_exitHandled) {
+      _showingWall = false;
+      _reloadRoot();
+    }
   }
 
   /// Opens the Menu page (contract MENU-1 §2.2.3):
@@ -958,7 +1178,7 @@ class _MyAppState extends State<MyApp> {
         ),
       ),
     );
-    _reloadThemes();
+    _reloadRoot();
   }
 
   /// Opens the Sound page (contract MENU-1 §2.4):
@@ -1131,27 +1351,28 @@ class _MyAppState extends State<MyApp> {
   }
 
   /// The single guard (contract S3-04, SA-PS-2,
-  /// carried to the Shelf by UI-5 §2.7): every tile
-  /// tap and every Desk suggested tap comes through
-  /// here, and the entitlement is asked at tap
-  /// time — never trusted from what the drawer
-  /// happens to display. An accessible asset opens
-  /// the mode select screen; anything else opens
-  /// the store (through [_openStore], so the
-  /// paywall view fires exactly once). Whichever
-  /// route was pushed, when it pops the Shelf
-  /// reloads with the tapped puzzle's theme drawer
-  /// open (E5 for the mode select, E7 for the
-  /// store), so the player lands back on the very
-  /// drawer they left.
-  Future<void> _openPuzzleFromShelf(
+  /// carried to the Gallery wall by ALBUM-1 §1):
+  /// every wall painting tap comes through here,
+  /// and the entitlement is asked at tap time —
+  /// never trusted from what the wall happens to
+  /// display. An accessible asset opens the mode
+  /// select screen; anything else opens the store
+  /// (through [_openStore], so the paywall view
+  /// fires exactly once). Whichever route was
+  /// pushed, when it pops the wall reloads in the
+  /// tapped puzzle's room (E5 for the mode select,
+  /// E7 for the store), so the player lands back
+  /// on the very wall they left.
+  Future<void> _openPuzzleFromWall(
     BuildContext context,
     AssetLoader loader,
     PuzzleAsset asset,
-    _PuzzleSelectSession session,
-  ) async {
+    _PuzzleSelectSession session, {
+    bool fromHomePainting = false,
+  }) async {
     if (_navInFlight) return;
     _navInFlight = true;
+    _exitHandled = false;
     var accessible = false;
     var themeAssets = <PuzzleAsset>[];
     try {
@@ -1172,12 +1393,12 @@ class _MyAppState extends State<MyApp> {
       accessible = false;
     }
     // Contract S3-09 (S3-09b): context.mounted
-    // cannot see a Shelf whose drawer has closed
-    // or changed underneath the guard (the context
-    // belongs to the app root), so the session is
-    // checked alongside it. A dead session stands
-    // the guard down: no push — and the flag is
-    // still released.
+    // cannot see a wall whose room has changed
+    // underneath the guard (the context belongs
+    // to the app root), so the session is checked
+    // alongside it. A dead session stands the
+    // guard down: no push — and the flag is still
+    // released.
     if (!context.mounted || !session.alive) {
       _navInFlight = false;
       return;
@@ -1186,10 +1407,17 @@ class _MyAppState extends State<MyApp> {
       _navInFlight = false;
       await _openStore(context);
       if (!context.mounted) return;
-      // E7: back from the store, the locked tile's
-      // drawer is still open.
-      _openThemeId = asset.theme;
-      _reloadThemes();
+      // E7: back from the store, the wall still
+      // stands in the locked painting's room —
+      // unless the tap came from Home's rotating
+      // painting, whose return is Home itself.
+      if (fromHomePainting) {
+        _showingWall = false;
+      } else {
+        _showingWall = true;
+        _wallThemeId = asset.theme;
+      }
+      _reloadRoot();
       return;
     }
     final tolerance = await _snapToleranceRatio();
@@ -1218,6 +1446,11 @@ class _MyAppState extends State<MyApp> {
           gridSizes: _gameConfig.gridSizes,
           isMasterpiece: asset.masterpiece,
           defaultGridSize: resolved,
+          // Contract ALBUM-1 §2.5: opened from the
+          // wall, the mode select prints the
+          // painting's catalogue number and the
+          // full-name treatment.
+          catalogueNumber: position,
           onJigsawSelected: (gs) => _startJigsaw(
             context,
             _dao,
@@ -1229,6 +1462,7 @@ class _MyAppState extends State<MyApp> {
             wakelockService: _wakelockService,
             keepScreenOn: _keepScreenOn,
             vintage: _vintageShell(context, loader),
+            onExitIntent: _noteExitIntent,
           ),
           onWordsSelected: () {
             Navigator.of(context).push(
@@ -1241,6 +1475,7 @@ class _MyAppState extends State<MyApp> {
                   soundOverlayBuilder: _soundOverlaySurface,
                   wakelockService: _wakelockService,
                   keepScreenOn: _keepScreenOn,
+                  onExitIntent: _noteExitIntent,
                 ),
               ),
             );
@@ -1251,10 +1486,24 @@ class _MyAppState extends State<MyApp> {
     _navInFlight = false;
     await route;
     if (!context.mounted) return;
-    // E5: back on the Shelf with this tile's theme
-    // drawer open and its counts fresh.
-    _openThemeId = asset.theme;
-    _reloadThemes();
+    // A named exit ("Back to Home" in the game's
+    // menu, "Back to themes" on its completion
+    // surface) has already landed where it named;
+    // the entry's default below must not
+    // overwrite it (review fix).
+    if (_exitHandled) return;
+    if (fromHomePainting) {
+      // Opened from Home's rotating painting: the
+      // unnamed return is Home.
+      _showingWall = false;
+      _reloadRoot();
+      return;
+    }
+    // E5: back on the wall, in this painting's
+    // room, with its counts fresh.
+    _showingWall = true;
+    _wallThemeId = asset.theme;
+    _reloadRoot();
   }
 
   /// What the shell hands a vintage play screen, or
@@ -1265,6 +1514,15 @@ class _MyAppState extends State<MyApp> {
     if (!widget.vintagePlay) return null;
     return _VintageShell(
       onNextPainting: (current) => _openNextPainting(context, loader, current),
+      // The vintage screen's two named exits
+      // (contract ALBUM-1 §1, review fix): each
+      // reports its destination, then the game's
+      // routes fold to the root, which already
+      // stands where the exit named.
+      onExit: (current, {required toWall}) {
+        _noteExitIntent(toWall: toWall, themeId: current.theme);
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      },
       // The Restart box's Settings show and change the
       // shell's own values, read when the screen is
       // built (each change rebuilds the routes).
@@ -1275,13 +1533,14 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  /// Vintage play, "Next painting": back to the Shelf,
+  /// Vintage play, "Next painting": back to the wall,
   /// then the next painting of the same theme (in
-  /// manifest order) opens the way a tap on its tile
-  /// would — through [_openPuzzleFromShelf], so the
-  /// entitlement guard and the mode select screen are
-  /// the usual ones. After the last painting of a
-  /// theme it is simply "back to the Shelf".
+  /// manifest order) opens the way a tap on its
+  /// painting would — through [_openPuzzleFromWall],
+  /// so the entitlement guard and the mode select
+  /// screen are the usual ones. After the last
+  /// painting of a theme it is simply "back to the
+  /// wall".
   Future<void> _openNextPainting(
     BuildContext context,
     AssetLoader loader,
@@ -1308,12 +1567,12 @@ class _MyAppState extends State<MyApp> {
     if (target == null) return;
     // The entry that opened this game is still waiting
     // on its route. The pop above completes it, and it
-    // reloads the Shelf with a new session. Let that
+    // reloads the wall with a new session. Let that
     // happen first, then open the next painting on the
-    // fresh Shelf.
+    // fresh wall.
     await Future<void>.delayed(Duration.zero);
     if (!context.mounted) return;
-    await _openPuzzleFromShelf(context, loader, target, _shelfSession);
+    await _openPuzzleFromWall(context, loader, target, _wallSession);
   }
 
   /// Opens the settings screen (contract UI-2 §2
@@ -1402,6 +1661,7 @@ Future<void> _startJigsaw(
   WakelockService? wakelockService,
   bool keepScreenOn = false,
   _VintageShell? vintage,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   if (_jigsawStartInFlight) return;
   _jigsawStartInFlight = true;
@@ -1477,6 +1737,7 @@ Future<void> _startJigsaw(
           wakelockService: wakelockService,
           keepScreenOn: keepScreenOn,
           vintage: vintage,
+          onExitIntent: onExitIntent,
         ),
       ),
     );
@@ -1524,6 +1785,7 @@ Widget _playScreen(
   WakelockService? wakelockService,
   bool keepScreenOn = false,
   _VintageShell? vintage,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) {
   if (vintage != null) {
     return _vintagePlayScreen(
@@ -1568,6 +1830,7 @@ Widget _playScreen(
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
       keepScreenOn: keepScreenOn,
+      onExitIntent: onExitIntent,
     ),
   );
   Widget result = soundOverlayBuilder == null
@@ -1592,6 +1855,7 @@ Widget _playScreen(
 class _VintageShell {
   const _VintageShell({
     required this.onNextPainting,
+    required this.onExit,
     required this.themeMode,
     required this.onThemeModeChanged,
     required this.keepScreenOn,
@@ -1600,6 +1864,13 @@ class _VintageShell {
 
   /// "Next painting", with the painting just solved.
   final void Function(PuzzleAsset current) onNextPainting;
+
+  /// A named exit from the game, with the painting
+  /// being left: [toWall] is "Back to themes" (the
+  /// wall of the painting's theme), false is "Back
+  /// to Home". The shell applies the destination
+  /// and folds the routes.
+  final void Function(PuzzleAsset current, {required bool toWall}) onExit;
 
   /// The shell's theme choice and Keep screen on, as
   /// they stand now, and how to change them: the
@@ -1681,6 +1952,8 @@ Widget _vintagePlayScreen(
             playing && vintage.keepScreenOn(),
           ),
     onNextPainting: () => vintage.onNextPainting(asset),
+    onBackToThemes: () => vintage.onExit(asset, toWall: true),
+    onBackToHome: () => vintage.onExit(asset, toWall: false),
     themeMode: vintage.themeMode(),
     onThemeModeChanged: vintage.onThemeModeChanged,
     keepScreenOn: vintage.keepScreenOn(),
@@ -1863,6 +2136,7 @@ Future<void> _onPuzzleCompleted(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   try {
     await dao.markSolved(
@@ -1907,6 +2181,17 @@ Future<void> _onPuzzleCompleted(
         // sound service rides down so the chime
         // sounds at the ritual's first frame.
         soundService: soundService,
+        // Contract ALBUM-1 §1: "Back to themes"
+        // names the wall of this puzzle's theme —
+        // report it, then fold the routes (review
+        // fix: the entry's default no longer
+        // decides this exit).
+        onBackToThemes: onExitIntent == null
+            ? null
+            : () {
+                onExitIntent(toWall: true, themeId: asset.theme);
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
         onPlayAgain: () {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
@@ -1920,6 +2205,7 @@ Future<void> _onPuzzleCompleted(
                 soundOverlayBuilder: soundOverlayBuilder,
                 wakelockService: wakelockService,
                 keepScreenOn: keepScreenOn,
+                onExitIntent: onExitIntent,
               ),
             ),
           );
@@ -1942,6 +2228,7 @@ Widget _wordScreen(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) {
   WordPlayScreen screen(ValueNotifier<bool>? overlayOpen) => WordPlayScreen(
     asset: asset,
@@ -1962,6 +2249,7 @@ Widget _wordScreen(
       soundOverlayBuilder: soundOverlayBuilder,
       wakelockService: wakelockService,
       keepScreenOn: keepScreenOn,
+      onExitIntent: onExitIntent,
     ),
   );
   Widget result = soundOverlayBuilder == null
@@ -1994,6 +2282,7 @@ Future<void> _onWordCompleted(
   Widget Function(VoidCallback onClose)? soundOverlayBuilder,
   WakelockService? wakelockService,
   bool keepScreenOn = false,
+  void Function({required bool toWall, String? themeId})? onExitIntent,
 }) async {
   try {
     await dao.markSolved(
@@ -2026,6 +2315,12 @@ Future<void> _onWordCompleted(
         // sounds on the word path too, through
         // this same completion screen.
         soundService: soundService,
+        onBackToThemes: onExitIntent == null
+            ? null
+            : () {
+                onExitIntent(toWall: true, themeId: asset.theme);
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
         onPlayAgain: () {
           Navigator.of(context).pushReplacement(
             MaterialPageRoute<void>(
@@ -2037,6 +2332,7 @@ Future<void> _onWordCompleted(
                 soundOverlayBuilder: soundOverlayBuilder,
                 wakelockService: wakelockService,
                 keepScreenOn: keepScreenOn,
+                onExitIntent: onExitIntent,
               ),
             ),
           );

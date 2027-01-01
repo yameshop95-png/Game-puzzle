@@ -26,6 +26,9 @@ import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
+import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
+import 'package:game_puzzle/features/jigsaw_play/jigsaw_layout.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/menu/sound_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
@@ -48,9 +51,10 @@ Map<String, Object?> _record(
   String id,
   String title, {
   List<double>? focal,
+  String theme = 'animals',
 }) => {
   'image_id': id,
-  'theme': 'animals',
+  'theme': theme,
   'level': 1,
   'title': title,
   'creator': {'name': 'Rosa Bonheur', 'anonymous': false, 'death_year': 1899},
@@ -83,12 +87,19 @@ Map<String, Object?> _record(
   'reviewed_on': '2026-11-28',
 };
 
-/// Two paintings of one theme. a1p1 carries the focal
-/// point the real manifest gives it.
+/// Two paintings of one theme and one of another:
+/// a1p1 carries the focal point the real manifest
+/// gives it; space_1_01 stands outside Animals so
+/// the ALB-T1-18 exit cases can tell the wall OF A
+/// THEME from the wall's first room (review round
+/// 3, item 8 — with an Animals painting the two
+/// are the same room and the cases could not
+/// fail).
 AssetLoader _loader() => AssetLoader(
   loadString: (_) async => jsonEncode([
     _record('a1p1', 'Weaning the Calves', focal: const [-0.15, -0.1]),
     _record('a1p2', 'Second Painting'),
+    _record('space_1_01', 'First Space Painting', theme: 'space'),
   ]),
 );
 
@@ -260,11 +271,16 @@ void main() {
     await _settle(tester);
   }
 
-  /// Shelf, Animals, the painting, its mode select.
+  /// Home, the Collection Archive line, the
+  /// Gallery wall (Animals first), the painting,
+  /// its mode select. (ALBUM-1 port.)
   Future<void> openModeSelect(WidgetTester tester, String id) async {
-    await tester.tap(find.text('Animals'));
+    // Home is one unscrolling screen (the approved
+    // layout): the Archive line stands at its foot.
     await _settle(tester);
-    await tester.tap(find.byKey(ValueKey('puzzle-card-$id')));
+    await tester.tap(find.textContaining('Collection Archive'));
+    await _settle(tester);
+    await tester.tap(find.byKey(ValueKey('wall-tile-$id')));
     await _settle(tester);
     expect(find.byType(ModeSelectScreen), findsOneWidget);
   }
@@ -282,6 +298,22 @@ void main() {
 
   InProgressSave save8(int elapsedMs) => InProgressSave(
     imageId: 'a1p1',
+    gridSize: 3,
+    placed: {
+      'gridSize': 3,
+      'placed': {
+        for (final id in [0, 1, 2, 3, 4, 5, 6, 7]) '$id': [id ~/ 3, id % 3],
+      },
+    },
+    trayOrder: const [8, 0, 1, 2, 3, 4, 5, 6, 7],
+    elapsedMs: elapsedMs,
+    updatedAt: DateTime(2026, 12, 22),
+  );
+
+  /// The same one-piece-left save for the Space
+  /// painting (ALB-T1-18, review round 3 item 8).
+  InProgressSave saveSpace8(int elapsedMs) => InProgressSave(
+    imageId: 'space_1_01',
     gridSize: 3,
     placed: {
       'gridSize': 3,
@@ -477,7 +509,10 @@ void main() {
       await tester.runAsync(() => dao.saveInProgress(save8(0)));
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       await solveByTaps(tester);
       await _run(tester);
       await tester.tap(find.text('Skip \u203A'));
@@ -498,6 +533,153 @@ void main() {
       expect(find.byType(ModeSelectScreen), findsNothing);
     });
 
+    testWidgets('ALB-T1-18 a game opened from Continue, finished: '
+        '"Back to themes" lands on the WALL of its theme, not Home '
+        '(review round 2 item 5; rebuilt round 3 item 8)', (
+      tester,
+    ) async {
+      // The painting is a SPACE painting: Animals
+      // is the wall's first room, so an Animals
+      // game could land on the right room by the
+      // wrong road and this case could not tell
+      // (round 3, item 8). The tile key is the
+      // assert: tiles stand only for the room on
+      // screen, while the theme names all stand
+      // on the I–V bar whatever room is up.
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
+      await startApp(tester, dao, vintagePlay: true);
+      await tester.tap(find.text('Continue'));
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
+      expect(_vintage(tester).asset.id, 'space_1_01');
+      await solveByTaps(tester);
+      await _run(tester);
+      // The vintage screen runs its own ritual —
+      // no CompletionScreen (WF-02 pins that);
+      // Skip brings the story panel with its
+      // buttons, "Back to themes" among them.
+      await skipToButtons(tester);
+      expect(find.byType(VintagePlayScreen), findsOneWidget);
+      await tester.tap(find.text('Back to themes'));
+      await _settle(tester);
+      // The button names the wall: the wall
+      // stands, in the solved painting's theme —
+      // Home does not. (Before the fix the
+      // entry's default decided, and a Continue
+      // entry landed Home.)
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+        reason: 'the wall stands in the Space room',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
+        reason: 'the Animals room does not stand',
+      );
+    });
+
+    testWidgets('ALB-T1-18 a game opened from the wall: "Back to '
+        'Home" in its menu lands on HOME, not back on the wall '
+        '(review round 2 item 5; rebuilt round 3 item 8)', (
+      tester,
+    ) async {
+      final dao = _ShellDao(openDb());
+      await startApp(tester, dao, vintagePlay: true);
+      // Into the wall, across to the Space room,
+      // and into the Space painting's game — the
+      // exit must name Home although the game was
+      // opened from the wall (round 3, item 8:
+      // the same non-Animals stage as its pair).
+      await _settle(tester);
+      await tester.tap(find.textContaining('Collection Archive'));
+      await _settle(tester);
+      await tester.tap(find.bySemanticsLabel('Space'));
+      await _settle(tester);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('wall-tile-space_1_01')));
+      await _settle(tester);
+      expect(find.byType(ModeSelectScreen), findsOneWidget);
+      await startJigsaw(tester);
+      await _untilDealt(tester);
+      expect(_vintage(tester).asset.id, 'space_1_01');
+      await openMenu(tester);
+      await tester.tap(find.byKey(const ValueKey('vintage-menu-home')));
+      await _settle(tester);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(GalleryWallScreen), findsNothing);
+    });
+
+    testWidgets('ALB-T1-18 the newest save belongs to a SOLVED painting '
+        'that still holds a save: the Continue card names that painting, '
+        'and the wall opens in ITS theme', (tester) async {
+      // Fixture (iii) of ALB-T1-18 (contract §1):
+      // the picker does not pass over a painting
+      // for being solved — the newest save rules
+      // the card, solved or not, and the wall's
+      // first room follows the card. The DAO-half
+      // pins stand at UI4-T1-01/02; this is the
+      // shell half (verdict 8275534629 blocker 3).
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() async {
+        await dao.markSolved(
+          'space_1_01',
+          ProgressModes.jigsaw,
+          solvedAt: DateTime(2026, 12, 22),
+          timeSeconds: 90,
+        );
+        // The solved painting's own save, NEWER
+        // than the Animals save below.
+        await dao.saveInProgress(
+          InProgressSave(
+            imageId: 'space_1_01',
+            gridSize: 3,
+            placed: {
+              'gridSize': 3,
+              'placed': {
+                for (final id in [0, 1, 2, 3, 4, 5, 6, 7])
+                  '$id': [id ~/ 3, id % 3],
+              },
+            },
+            trayOrder: const [8, 0, 1, 2, 3, 4, 5, 6, 7],
+            elapsedMs: 0,
+            updatedAt: DateTime(2026, 12, 23),
+          ),
+        );
+        await dao.saveInProgress(save8(0));
+      });
+      await startApp(tester, dao, vintagePlay: true);
+      // The card names the solved Space painting,
+      // not the older Animals save.
+      expect(find.text('First Space Painting'), findsOneWidget);
+      expect(find.text('SPACE · NO. 1'), findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      // And the wall opens in that painting's
+      // theme — Space first, not Animals.
+      await tester.tap(find.textContaining('Collection Archive'));
+      await _settle(tester);
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+        reason: 'the wall opens in the Space room',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
+        reason: 'the Animals room does not stand',
+      );
+    });
+
     testWidgets('VBUG-02 the display is kept awake for the game, let go at '
         'the last piece, held again by Play again, and let go on leaving', (
       tester,
@@ -511,7 +693,10 @@ void main() {
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       expect(wakelock.calls.where((on) => on), isEmpty);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(wakelock.calls, <bool>[true]);
       await solveByTaps(tester);
       await _run(tester, 500);
@@ -537,7 +722,10 @@ void main() {
       final wakelock = _Wakelock();
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       await solveByTaps(tester);
       await _run(tester);
       await tester.tap(find.text('Skip \u203A'));
@@ -545,6 +733,88 @@ void main() {
       await tester.tap(find.text('Play again'));
       await _run(tester, 600);
       expect(wakelock.calls.where((on) => on), isEmpty);
+    });
+  });
+
+  group('ALB-T1-18 switch off: the classic road home', () {
+    // This case stood inside the 'WF-02 switch on' group
+    // until verdict 8278284704 caught the contradiction:
+    // a switch-OFF case under a switch-on name. It lives
+    // in its own group now; the case itself is unchanged.
+    testWidgets('ALB-T1-18 switch OFF: a classic game opened from '
+        'Continue, finished: "Back to themes" on the shared completion '
+        'screen lands on the WALL of its theme, not Home', (tester) async {
+      // The flag-off half of ALB-T1-18 (contract
+      // §1, §8 step 2): with PAPERFOX_VINTAGE_PLAY
+      // off, the game opened from Home's Continue
+      // card is the CLASSIC screen, and its
+      // completion screen is the shared one — its
+      // "Back to themes" button is not behind the
+      // flag, so it must name the wall of the
+      // painting's theme exactly as the vintage
+      // road does. The game is opened FROM HOME:
+      // opened from the wall, the entry's default
+      // would land on the wall anyway and a
+      // behind-the-flag wiring could not be told
+      // (verdict 8275534629 blocker 3). The
+      // painting is the Space one, so the wall's
+      // standing room itself is the assert.
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
+      await startApp(tester, dao, vintagePlay: false);
+      await tester.tap(find.text('Continue'));
+      // The last piece flies home first (item 5
+      // of 8166379728) — the run carries the
+      // flight, then the classic screen stands.
+      await _run(tester, 1600);
+      await _settle(tester);
+      expect(find.byType(JigsawPlayScreen), findsOneWidget);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+      // One piece stands in the tray (the save
+      // holds eight placed): drag it home. The
+      // points are read off the rendered board —
+      // piece 8's slot is tray index 0, its home
+      // cell is (2, 2) — the completion_flow
+      // drag protocol (a held lift, then the
+      // move) on this shell's own surface.
+      final boardFinder = find.byKey(
+        const ValueKey('jigsaw-board-painter'),
+      );
+      final boardOrigin = tester.getTopLeft(boardFinder);
+      final layout = jigsawLayoutFor(tester.getSize(boardFinder), 3);
+      final slotCenter =
+          boardOrigin + layout.slotRect(0, 0).center;
+      final homeCenter =
+          boardOrigin +
+          Offset(
+            layout.boardRect.left + layout.cell * 2.5,
+            layout.boardRect.top + layout.cell * 2.5,
+          );
+      final gesture = await tester.startGesture(slotCenter);
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveTo(homeCenter);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      await _run(tester, 1000);
+      await _settle(tester);
+      // The classic road ends on the shared
+      // completion screen.
+      expect(find.byType(CompletionScreen), findsOneWidget);
+      await tester.tap(find.text('Back to themes'));
+      await _settle(tester);
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+        reason: 'the wall stands in the Space room',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
+        reason: 'the Animals room does not stand',
+      );
     });
   });
 
@@ -556,7 +826,10 @@ void main() {
       dao.log.clear();
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(find.byType(JigsawPlayScreen), findsNothing);
       final screen = _vintage(tester);
@@ -606,7 +879,10 @@ void main() {
       );
       expect(find.text('New game'), findsOneWidget);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(boardOf(tester).correctlyPlacedCount, 8);
       expect(trayOf(tester), <int>[8]);
@@ -672,7 +948,10 @@ void main() {
       await _real(tester);
       await startApp(tester, dao, vintagePlay: true);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       final board = boardOf(tester);
       expect(board.placedCount, 1);
@@ -705,6 +984,9 @@ void main() {
       for (var i = 0; i < 200; i++) {
         if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
         await _real(tester, 25);
+        // The flight runs on the fake clock: the
+        // wait must advance it, not only pump.
+        await tester.pump(const Duration(milliseconds: 25));
       }
       await _run(tester, 600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
@@ -723,9 +1005,13 @@ void main() {
       await tester.tap(find.text('Back to Home'));
       await _settle(tester);
       expect(find.byType(VintagePlayScreen), findsNothing);
-      // Home again, with the theme's drawer open: the
-      // painting, its mode select, and the usual question.
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      // Home again: the wall, the painting, its mode
+      // select, and the usual question. (ALBUM-1: a
+      // game left by Back to Home ends on Home.)
+      await _settle(tester);
+      await tester.tap(find.textContaining('Collection Archive'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startJigsaw(tester);
@@ -858,15 +1144,15 @@ void main() {
       expect(find.byType(VintagePlayScreen), findsNothing);
     }
 
-    // From Home: the painting (its theme's drawer opened
-    // first if it is shut), its mode select, Jigsaw.
+    // From Home: the wall, the painting, its mode
+    // select, Jigsaw. (ALBUM-1 port: Back to Home
+    // always lands on Home, so the wall is entered
+    // afresh each time.)
     Future<void> openAgain(WidgetTester tester) async {
-      final card = find.byKey(const ValueKey('puzzle-card-a1p1'));
-      if (card.evaluate().isEmpty) {
-        await tester.tap(find.text('Animals'));
-        await _settle(tester);
-      }
-      await tester.tap(card);
+      await _settle(tester);
+      await tester.tap(find.textContaining('Collection Archive'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _settle(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await startJigsaw(tester);
@@ -1068,6 +1354,9 @@ void main() {
       for (var i = 0; i < 200; i++) {
         if (find.byType(VintagePlayScreen).evaluate().isNotEmpty) break;
         await _real(tester, 25);
+        // The flight runs on the fake clock: the
+        // wait must advance it, not only pump.
+        await tester.pump(const Duration(milliseconds: 25));
       }
       await intoGame(tester);
       expect(boardOf(tester).placedCount, 0);
@@ -1109,7 +1398,10 @@ void main() {
       final wakelock = _Wakelock();
       await startApp(tester, dao, vintagePlay: true, wakelock: wakelock);
       await tester.tap(find.text('Continue'));
-      await _run(tester, 600);
+      // Item 5 of 8166379728: the last piece flies home
+      // first (0.94s of travel, the game opens 0.3s after
+      // the fit) — the run must carry the flight's 1.24s.
+      await _run(tester, 1600);
       expect(find.byType(VintagePlayScreen), findsOneWidget);
       expect(wakelock.calls.where((on) => on), isEmpty, reason: 'off');
       final board = boardOf(tester);

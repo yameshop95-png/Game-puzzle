@@ -100,6 +100,35 @@ int inProgressPercent(Map<String, Object?> placed) {
   return percent.clamp(0, 100);
 }
 
+/// Pieces home on a saved board — the numerator of
+/// [inProgressPercent], exposed for the surfaces
+/// that print a count instead of a percent (the
+/// Home Continue card of contract ALBUM-1 §1:
+/// "N of M pieces"). Same totality rule as
+/// [inProgressPercent]: a malformed map yields 0.
+/// One counting rule for both surfaces: this and
+/// [inProgressPercent] walk the same home test.
+int inProgressPlacedCount(Map<String, Object?> placed) {
+  final gridSize = placed['gridSize'];
+  if (gridSize is! int || gridSize <= 0) return 0;
+  final cells = placed['placed'];
+  if (cells is! Map) return 0;
+  var home = 0;
+  for (final entry in cells.entries) {
+    final key = entry.key;
+    if (key is! String) return 0;
+    final id = int.tryParse(key);
+    if (id == null) return 0;
+    final cell = entry.value;
+    if (cell is! List || cell.length != 2) continue;
+    final row = cell[0];
+    final col = cell[1];
+    if (row is! int || col is! int) continue;
+    if (row == id ~/ gridSize && col == id % gridSize) home++;
+  }
+  return home;
+}
+
 /// Decodes a save back into engine state, applying
 /// every cross-check of contract SAVE-1 §2.5: any
 /// decode step throwing (a JSON/shape error in the

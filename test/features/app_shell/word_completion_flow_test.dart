@@ -151,11 +151,12 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
 /// the theme tap lands on the puzzle select screen
 /// first — one extra mechanical tap on the puzzle card.
 Future<void> _openWordMode(WidgetTester tester) async {
-  await tester.tap(find.text('Animals'));
+  // ALBUM-1 port: Home → the Collection Archive
+  // line → the Gallery wall → the painting's tile.
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
-  // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-  expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+  expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
   await tester.tap(find.text('Words'));
@@ -266,13 +267,15 @@ void main() {
     await _pumpApp(tester, dao2);
 
     expect(await dao2.isSolved('a1p1', ProgressModes.word), isTrue);
-    // UI-4 §1.4 (mở rộng, PR #131): D4 thay chữ
-    // "N solved" bằng "N of M"; nhãn semantics của
-    // thẻ theme giữ "N solved" — assert cả hai.
+    // ALBUM-1 port: the folio card's solved count
+    // is now the wall heading's solved line, and
+    // the solved state reads on the tile itself.
+    await tester.tap(find.textContaining('Collection Archive'));
+    await _pumpReal(tester);
+    expect(find.text('1 of 1 solved'), findsOneWidget);
     expect(
-      find.bySemanticsLabel(RegExp(r' theme, 1 solved(, locked)?$')),
+      find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
       findsOneWidget,
     );
-    expect(find.textContaining(RegExp(r'^1 of \d+$')), findsOneWidget);
   });
 }

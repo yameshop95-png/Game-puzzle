@@ -14,7 +14,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
@@ -176,10 +175,13 @@ void main() {
     ]),
   );
 
+  // ALBUM-1 port: the road in is Home → the
+  // Collection Archive line → the Gallery wall
+  // (first room: Animals — no game in progress in
+  // these fixtures, no room remembered).
   Future<void> openAnimals(WidgetTester tester) async {
-    await tester.tap(find.text('Animals'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
-    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
     expect(
       find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
       findsOneWidget,
@@ -231,18 +233,19 @@ void main() {
       final gate = animalsGate();
       await pumpApp(tester, gate);
 
+      // ALBUM-1 port: the double-tapped entry is
+      // Home's Collection Archive line; the gated
+      // load is the first-room resolution behind it.
+      // Two taps land on ONE wall — no duplicate
+      // navigation, no exception.
       gate.closed = true;
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
       gate.release();
       await _pumpReal(tester);
 
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn.
-      // Giữ skipOffstage: false như assert gốc: bề mặt
-      // ngăn có thể nằm dưới route đã đẩy (offstage);
-      // thiếu cờ này thì findsNothing xanh rỗng.
       expect(
         find.bySemanticsLabel(
           'Puzzle 1, Title animals_1_01',
@@ -277,7 +280,8 @@ void main() {
       await _pumpReal(tester);
 
       expect(find.byType(ModeSelectScreen), findsNothing);
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn (back đóng ngăn: tile vắng mặt)
+      // ALBUM-1: back from the wall lands on Home —
+      // the tile is gone with the wall.
       expect(
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
         findsNothing,
@@ -285,16 +289,14 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // The dead-session branch still released the
-      // flag: tapping the theme again opens its list.
+      // flag: entering the wall again opens its list.
       await openAnimals(tester);
 
       // Branch 2 — a locked puzzle (past the free
       // band, not owned): the dead guard must not
-      // push the store or any paywall view. The
-      // third card sits below the fold of the grid,
-      // so scroll it into the tree first.
-      await tester.drag(find.byType(GridView), const Offset(0, -300));
-      await _pumpReal(tester);
+      // push the store or any paywall view. (The
+      // wall fits its room on one screen — no
+      // scrolling to the third tile any more.)
       entGate.closed = true;
       await tester.tap(
         find.bySemanticsLabel('Puzzle 3, Title animals_1_03, locked'),
@@ -347,17 +349,22 @@ void main() {
       );
       await pumpApp(tester, gate);
 
+      // ALBUM-1 port: the gated entry is the
+      // Collection Archive line (its first-room
+      // resolution reads the gated manifest). A
+      // second tap during the gate is dropped, not
+      // queued: the wall opens once, in the room
+      // the rule names (Animals — no game in
+      // progress, no room remembered), and the
+      // Landscapes painting never appears.
       gate.closed = true;
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
-      await tester.tap(find.text('Landscapes'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await tester.pump();
       gate.release();
       await _pumpReal(tester);
 
-      // Only the Animals drawer opened; the
-      // Landscapes tap was dropped, not queued.
-      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
       expect(
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01', skipOffstage: false),
         findsOneWidget,
@@ -366,13 +373,19 @@ void main() {
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01'),
         findsOneWidget,
       );
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Title landscapes_1_01'),
+        findsNothing,
+      );
       await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
-      // And the flag is free again afterwards.
-      await tester.tap(find.text('Landscapes'));
+      // And the flag is free again afterwards:
+      // entering the wall and switching rooms works.
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
-      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
+      await tester.tap(find.bySemanticsLabel('Landscapes'));
+      await _pumpReal(tester);
       expect(
         find.bySemanticsLabel('Puzzle 1, Title landscapes_1_01', skipOffstage: false),
         findsOneWidget,
@@ -391,18 +404,23 @@ void main() {
       final gate = animalsGate();
       await pumpApp(tester, gate);
 
+      // ALBUM-1 port: a failed load opens the wall
+      // on its error state (the wall's form of the
+      // old empty drawer), and Back still lands on
+      // Home.
       gate.throwing = true;
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
-      // The existing error path treats a failed load as
-      // "no content" and opens the empty drawer.
+      expect(
+        find.text('Something went wrong loading the wall.'),
+        findsOneWidget,
+      );
       await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       gate.throwing = false;
-      await tester.tap(find.text('Animals'));
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
-      // SỬA-KHÓA UI-5 E1 (§4.3): tap theme mở ngăn tại chỗ, không đẩy route.
       expect(
         find.bySemanticsLabel('Puzzle 1, Title animals_1_01', skipOffstage: false),
         findsOneWidget,

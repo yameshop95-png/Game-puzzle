@@ -1,17 +1,29 @@
-// Contract UI-2 §4 tests (T5) — the 13 new
-// goldens (mechanism (b): new goldens in a NEW
-// test file; the 8 locked light goldens are not
-// touched). 12 dark counterparts + settings in
-// light. Real fonts are loaded by FontLoader in
-// setUpAll (flutter_test_config.dart is locked);
-// a font that fails to load fails every case.
-// Written and hash-locked BEFORE the
-// implementation exists (stacked-PR process): on
-// the test branch these tests are RED because
-// PaperFoxTokens.dark, the Settings screen and
-// the PNG files do not exist yet — the accepted
-// red form for this step. The Generator must not
-// edit, skip, or loosen these tests.
+// Contract UI-2 section 4 tests (T5), restored
+// after ALBUM-1 (review round 1, item 11 of the
+// verdict): the feat deleted this file with the
+// Shelf; most of its surfaces still live.
+//
+//   UI2-T5-01  ADAPTED: theme_select_dark is a
+//               dead surface; the front surface is
+//               Home → home_dark (new golden).
+//   UI2-T5-02  ADAPTED: the puzzle-select grid is
+//               the gallery wall now →
+//               gallery_wall_owned_dark (new
+//               golden, owned states).
+//   UI2-T5-03  ADAPTED: gallery_wall_unowned_dark
+//               (new golden, locked states).
+//   UI2-T5-04  ADAPTED: gallery_wall_masterpiece_
+//               dark (new golden).
+//   UI2-T5-05..13  as before (store, word play,
+//               privacy, settings, mode select,
+//               completion, jigsaw) — their goldens
+//               never left test/goldens/.
+//
+// Real fonts are loaded by FontLoader in setUpAll;
+// a font that fails to load fails every case. The
+// new goldens are generated on the Linux VM
+// (Flutter 3.50.1, the CI toolchain) per the
+// house golden rule.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -20,14 +32,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
+import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
+import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/store_service.dart';
@@ -73,78 +86,77 @@ PuzzleAsset _realAsset(String imageId) {
   throw StateError('$imageId not found in the manifest');
 }
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => [
-    for (final info in themeCatalog)
-      ThemeViewModel(
-        themeId: info.id,
-        displayName: info.displayName,
-        puzzleCount: 10,
-        solvedCount: info.id == 'animals' ? 1 : 0,
-        nextLevelLocked: info.id == 'landscapes',
-      ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 1, totalCount: 125, paintings: []);
 }
 
-class _SolvedPuzzleProvider implements PuzzleProgressProvider {
+class _FakeContinueProvider implements ContinueProgressProvider {
   @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => [
-    PuzzleCardViewModel(
-      asset: _realAsset('a1p1'),
-      position: 1,
-      solved: true,
-      locked: false,
-    ),
-    PuzzleCardViewModel(
-      asset: _realAsset('a1p2'),
-      position: 2,
-      solved: false,
-      locked: false,
-    ),
-  ];
+  Future<ContinueCardViewModel?> loadContinueCard() async => null;
 }
 
-class _LockedPuzzleProvider implements PuzzleProgressProvider {
+PuzzleAsset _wallAsset(String id, int position, {bool masterpiece = false}) =>
+    PuzzleAsset(
+      id: id,
+      theme: 'animals',
+      level: 1,
+      title: 'Painting $position',
+      textEn: 'A story.',
+      playPath: 'packs/x/play.webp',
+      thumbPath: 'packs/x/thumb.webp',
+      creator: 'A Painter',
+      institution: 'the_met',
+      masterpiece: masterpiece,
+    );
+
+PuzzleCardViewModel _wallCard(
+  int position, {
+  bool locked = false,
+  bool solved = false,
+  bool masterpiece = false,
+}) => PuzzleCardViewModel(
+  asset: _wallAsset(
+    masterpiece ? 'a1p24' : 'a1p$position',
+    position,
+    masterpiece: masterpiece,
+  ),
+  position: position,
+  solved: solved,
+  locked: locked,
+);
+
+GalleryWallData _wallData(List<PuzzleCardViewModel> animalsCards) =>
+    GalleryWallData(
+      themes: [
+        for (final info in themeCatalog)
+          GalleryThemeData(
+            info: info,
+            cards: info.id == 'animals' ? animalsCards : const [],
+            nextLevelLocked: false,
+          ),
+      ],
+      restoredCount: animalsCards.where((c) => c.solved).length,
+      totalCount: 125,
+    );
+
+class _FakeWallProvider implements GalleryWallProvider {
+  _FakeWallProvider(this.data);
+
+  final GalleryWallData data;
+
   @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => [
-    PuzzleCardViewModel(
-      asset: _realAsset('a1p1'),
-      position: 1,
-      solved: false,
-      locked: true,
-    ),
-    PuzzleCardViewModel(
-      asset: _realAsset('a1p2'),
-      position: 2,
-      solved: false,
-      locked: true,
-    ),
-  ];
+  Future<GalleryWallData> loadWall() async => data;
 }
 
-class _MasterpiecePuzzleProvider implements PuzzleProgressProvider {
-  @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => [
-    PuzzleCardViewModel(
-      asset: PuzzleAsset(
-        id: 'a1p24',
-        theme: 'animals',
-        level: 1,
-        title: 'The Peaceable Kingdom',
-        textEn: 'A story.',
-        playPath: 'packs/x/play.webp',
-        thumbPath: 'packs/x/thumb.webp',
-        creator: 'Edward Hicks',
-        institution: 'the_met',
-        masterpiece: true,
-      ),
-      position: 24,
-      solved: false,
-      locked: false,
-    ),
-  ];
-}
+Widget _wallShot(List<PuzzleCardViewModel> cards) => GalleryWallScreen(
+  provider: _FakeWallProvider(_wallData(cards)),
+  initialThemeId: 'animals',
+  onPuzzleSelected: (_) {},
+  onBack: () {},
+  onMenuSelected: () {},
+);
 
 void main() {
   setUpAll(() async {
@@ -177,81 +189,102 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 30)),
-    );
+    // The fox mark (assets/splash/card_fox.png) decodes
+    // asynchronously; without precaching, whether it has
+    // rendered by capture time is a race and the Home /
+    // gallery-wall goldens flip between the fox and the
+    // empty disc (measured on the Linux VM: UI2-T5-04
+    // failed 2/2 verify runs against a golden captured
+    // with the fox missing, diff confined to the fox
+    // disc at (20,20)-(56,56)). Precache inside runAsync
+    // so every capture shows the real, decoded mark.
+    await tester.runAsync(() async {
+      await precacheImage(
+        const AssetImage('assets/splash/card_fox.png'),
+        tester.element(find.byType(MaterialApp)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+    });
     await tester.pump();
   }
 
-  testWidgets('UI2-T5-01 theme_select_dark', (tester) async {
+  testWidgets('UI2-T5-01 (adapted) home_dark', (tester) async {
     await shot(
       tester,
-      ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
-        // MENU-1 §4.3 item 5: only the Menu
-        // callback is passed now.
-        onMenuSelected: () {},
+      HomeScreen(
+        continueProvider: _FakeContinueProvider(),
+        homeProvider: _FakeHomeProvider(),
+        onContinueSelected: (_) {},
+        onOpenWall: () {},
       ),
       dark: true,
     );
     await expectLater(
-      find.byType(ThemeSelectScreen),
-      matchesGoldenFile('../goldens/theme_select_dark.png'),
+      find.byType(HomeScreen),
+      matchesGoldenFile('../goldens/home_dark.png'),
     );
   });
 
-  testWidgets('UI2-T5-02 puzzle_select_owned_dark', (tester) async {
+  testWidgets('UI2-T5-02 (adapted) gallery_wall_owned_dark', (
+    tester,
+  ) async {
     await shot(
       tester,
-      ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
-        puzzleProvider: _SolvedPuzzleProvider(),
-        onPuzzleSelected: (_) {},
-        openThemeId: 'animals',
-      ),
+      _wallShot([
+        for (var position = 1; position <= 25; position++)
+          _wallCard(
+            position,
+            solved: position.isOdd,
+            masterpiece: position == 24,
+          ),
+      ]),
       dark: true,
     );
     await expectLater(
-      find.byType(ThemeSelectScreen),
-      matchesGoldenFile('../goldens/puzzle_select_owned_dark.png'),
+      find.byType(GalleryWallScreen),
+      matchesGoldenFile('../goldens/gallery_wall_owned_dark.png'),
     );
   });
 
-  testWidgets('UI2-T5-03 puzzle_select_unowned_dark', (tester) async {
+  testWidgets('UI2-T5-03 (adapted) gallery_wall_unowned_dark', (
+    tester,
+  ) async {
     await shot(
       tester,
-      ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
-        puzzleProvider: _LockedPuzzleProvider(),
-        onPuzzleSelected: (_) {},
-        openThemeId: 'animals',
-      ),
+      _wallShot([
+        for (var position = 1; position <= 25; position++)
+          _wallCard(
+            position,
+            locked: position > 2,
+            masterpiece: position == 24,
+          ),
+      ]),
       dark: true,
     );
     await expectLater(
-      find.byType(ThemeSelectScreen),
-      matchesGoldenFile('../goldens/puzzle_select_unowned_dark.png'),
+      find.byType(GalleryWallScreen),
+      matchesGoldenFile('../goldens/gallery_wall_unowned_dark.png'),
     );
   });
 
-  testWidgets('UI2-T5-04 puzzle_select_masterpiece_dark', (tester) async {
+  testWidgets('UI2-T5-04 (adapted) gallery_wall_masterpiece_dark', (
+    tester,
+  ) async {
     await shot(
       tester,
-      ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
-        puzzleProvider: _MasterpiecePuzzleProvider(),
-        onPuzzleSelected: (_) {},
-        openThemeId: 'animals',
-      ),
+      _wallShot([
+        for (var position = 1; position <= 25; position++)
+          _wallCard(
+            position,
+            locked: position == 24,
+            masterpiece: position == 24,
+          ),
+      ]),
       dark: true,
     );
     await expectLater(
-      find.byType(ThemeSelectScreen),
-      matchesGoldenFile('../goldens/puzzle_select_masterpiece_dark.png'),
+      find.byType(GalleryWallScreen),
+      matchesGoldenFile('../goldens/gallery_wall_masterpiece_dark.png'),
     );
   });
 

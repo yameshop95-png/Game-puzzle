@@ -571,11 +571,12 @@ void main() {
         ),
       );
       await pumpReal();
-      await tester.tap(find.text('Animals'));
+      // ALBUM-1 port: Home -> the Collection Archive
+      // line -> the Gallery wall -> the tile.
+      await tester.tap(find.textContaining('Collection Archive'));
       await pumpReal();
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await pumpReal();
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.tap(find.text('Words'));

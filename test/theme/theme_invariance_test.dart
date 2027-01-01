@@ -25,8 +25,9 @@ import 'package:game_puzzle/features/privacy/privacy_policy_screen.dart';
 import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
+import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/store_service.dart';
@@ -72,23 +73,37 @@ PuzzleAsset _realAsset(String imageId) {
   throw StateError('$imageId not found in the manifest');
 }
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+// ALBUM-1 port: the home surface is Home now and
+// the browsing surface is the Gallery wall; the
+// invariance cases stand on those two.
+class _FakeHomeProvider implements HomeProgressProvider {
+  final HomeData data;
+
+  const _FakeHomeProvider([
+    this.data = const HomeData(restoredCount: 1, totalCount: 125),
+  ]);
+
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => [
-    for (final info in themeCatalog)
-      ThemeViewModel(
-        themeId: info.id,
-        displayName: info.displayName,
-        puzzleCount: 10,
-        solvedCount: info.id == 'animals' ? 1 : 0,
-        nextLevelLocked: info.id == 'landscapes',
-      ),
-  ];
+  Future<HomeData> loadHome() async => data;
 }
 
-class _EmptyThemeProvider implements ThemeProgressProvider {
+class _FakeWallProvider implements GalleryWallProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => const [];
+  Future<GalleryWallData> loadWall() async {
+    final cards = await _FakePuzzleProvider().loadPuzzles('animals');
+    return GalleryWallData(
+      themes: [
+        for (final info in themeCatalog)
+          GalleryThemeData(
+            info: info,
+            cards: info.id == 'animals' ? cards : const [],
+            nextLevelLocked: info.id == 'landscapes',
+          ),
+      ],
+      restoredCount: 1,
+      totalCount: 125,
+    );
+  }
 }
 
 class _FakePuzzleProvider implements PuzzleProgressProvider {
@@ -239,33 +254,35 @@ void main() {
     expect(light.$1, isNotEmpty, reason: '$id produced no semantics labels');
   }
 
-  testWidgets('UI2-T2-01 theme select is theme-invariant', (tester) async {
+  testWidgets('UI2-T2-01 home is theme-invariant', (tester) async {
     await checkInvariant(
       tester,
       'UI2-T2-01',
-      () => ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
+      () => HomeScreen(
+        continueProvider: null,
+        homeProvider: const _FakeHomeProvider(),
         // MENU-1 §4.3 item 5: only the Menu
         // callback is passed now.
         onMenuSelected: () {},
+        onContinueSelected: (_) {},
+        onOpenWall: () {},
       ),
     );
   });
 
-  testWidgets('UI2-T2-02 puzzle select is theme-invariant', (tester) async {
+  testWidgets('UI2-T2-02 gallery wall is theme-invariant', (tester) async {
     await checkInvariant(
       tester,
       'UI2-T2-02',
-      // UI-5 §1.5 group B: the compared surface is
-      // now the Shelf with the Animals drawer open
-      // over the same tile grid.
-      () => ThemeSelectScreen(
-        provider: _FakeThemeProvider(),
-        onThemeSelected: (_) {},
-        puzzleProvider: _FakePuzzleProvider(),
+      // ALBUM-1: the compared browsing surface is
+      // now the Gallery wall standing in the
+      // Animals room over the same card fixtures.
+      () => GalleryWallScreen(
+        provider: _FakeWallProvider(),
+        initialThemeId: 'animals',
         onPuzzleSelected: (_) {},
-        openThemeId: 'animals',
+        onBack: () {},
+        onMenuSelected: () {},
       ),
     );
   });
@@ -379,12 +396,16 @@ void main() {
     await checkInvariant(
       tester,
       'UI2-T2-11',
-      () => ThemeSelectScreen(
-        provider: _EmptyThemeProvider(),
-        onThemeSelected: (_) {},
+      () => HomeScreen(
+        continueProvider: null,
+        homeProvider: const _FakeHomeProvider(
+          HomeData(restoredCount: 0, totalCount: 0),
+        ),
         // MENU-1 §4.3 item 5: only the Menu
         // callback is passed now.
         onMenuSelected: () {},
+        onContinueSelected: (_) {},
+        onOpenWall: () {},
       ),
     );
   });

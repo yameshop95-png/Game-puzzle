@@ -13,9 +13,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/settings/settings_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
@@ -27,18 +26,23 @@ Future<void> _loadFamily(String family, List<String> files) async {
   await loader.load();
 }
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+// ALBUM-1 port: the home surface under these
+// cases is Home now, not the removed Shelf — the
+// hamburger lives on Home's masthead unchanged.
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => [
-    for (final info in themeCatalog)
-      ThemeViewModel(
-        themeId: info.id,
-        displayName: info.displayName,
-        puzzleCount: 10,
-        solvedCount: 0,
-        nextLevelLocked: false,
-      ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
+}
+
+Widget _fakeHome({VoidCallback? onMenuSelected}) {
+  return HomeScreen(
+    continueProvider: null,
+    homeProvider: _FakeHomeProvider(),
+    onMenuSelected: onMenuSelected,
+    onContinueSelected: (_) {},
+    onOpenWall: () {},
+  );
 }
 
 Widget _themed(Widget home, {bool dark = false}) {
@@ -200,11 +204,7 @@ void main() {
     var opened = false;
     await tester.pumpWidget(
       _themed(
-        ThemeSelectScreen(
-          provider: _FakeThemeProvider(),
-          onThemeSelected: (_) {},
-          onMenuSelected: () => opened = true,
-        ),
+        _fakeHome(onMenuSelected: () => opened = true),
       ),
     );
     await tester.pumpAndSettle();
@@ -219,10 +219,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-          ),
+          _fakeHome(),
         ),
       );
       await tester.pumpAndSettle();
@@ -245,11 +242,7 @@ void main() {
               data: MediaQuery.of(
                 context,
               ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: ThemeSelectScreen(
-                provider: _FakeThemeProvider(),
-                onThemeSelected: (_) {},
-                onMenuSelected: () {},
-              ),
+              child: _fakeHome(onMenuSelected: () {}),
             ),
           ),
         ),

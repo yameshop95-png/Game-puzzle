@@ -15,8 +15,8 @@ import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/menu/menu_screen.dart';
 import 'package:game_puzzle/features/menu/menu_store_screen.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/entitlement_service.dart';
 import 'package:game_puzzle/services/store_service.dart';
 
@@ -38,6 +38,25 @@ class _FakeThemeProvider implements ThemeProgressProvider {
       nextLevelLocked: true,
     ),
   ];
+}
+
+// ALBUM-1 port: the home surface under the entry
+// cases is Home now, not the removed Shelf — the
+// hamburger lives on Home's masthead unchanged.
+class _FakeHomeProvider implements HomeProgressProvider {
+  @override
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
+}
+
+Widget _fakeHome({VoidCallback? onMenuSelected}) {
+  return HomeScreen(
+    continueProvider: null,
+    homeProvider: _FakeHomeProvider(),
+    onMenuSelected: onMenuSelected,
+    onContinueSelected: (_) {},
+    onOpenWall: () {},
+  );
 }
 
 /// drift answers from a background isolate; give
@@ -72,16 +91,13 @@ void main() {
   // MENU-1 §4.3 item 6: the IDs stay; the bodies
   // pin the hamburger that replaces the Store
   // button (contract §2.6.1).
-  group('store entry point (ThemeSelectScreen)', () {
+  group('store entry point (HomeScreen)', () {
     testWidgets(
       'WID-ST-01 without onMenuSelected there is no hamburger',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
-            home: ThemeSelectScreen(
-              provider: _FakeThemeProvider(),
-              onThemeSelected: (_) {},
-            ),
+            home: _fakeHome(),
           ),
         );
         await tester.pumpAndSettle();
@@ -99,11 +115,7 @@ void main() {
       var taps = 0;
       await tester.pumpWidget(
         MaterialApp(
-          home: ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () => taps++,
-          ),
+          home: _fakeHome(onMenuSelected: () => taps++),
         ),
       );
       await tester.pumpAndSettle();
@@ -336,19 +348,13 @@ void main() {
 
     Future<void> pumpThemeSelectWithStore(WidgetTester tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          home: ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
-        ),
+        MaterialApp(home: _fakeHome(onMenuSelected: () {})),
       );
       await tester.pumpAndSettle();
     }
 
     testWidgets(
-      'WID-ST-13 StoreScreen in all three states and ThemeSelectScreen with the Menu entry meet the accessibility guidelines',
+      'WID-ST-13 StoreScreen in all three states and HomeScreen with the Menu entry meet the accessibility guidelines',
       (tester) async {
         final handle = tester.ensureSemantics();
         await _pumpStore(
@@ -423,13 +429,7 @@ void main() {
         expect(tester.takeException(), isNull);
 
         await tester.pumpWidget(
-          scaledApp(
-            ThemeSelectScreen(
-              provider: _FakeThemeProvider(),
-              onThemeSelected: (_) {},
-              onMenuSelected: () {},
-            ),
-          ),
+          scaledApp(_fakeHome(onMenuSelected: () {})),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

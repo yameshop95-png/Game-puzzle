@@ -352,11 +352,16 @@ Future<void> _pumpApp(WidgetTester tester, ProgressDao dao) async {
   );
 }
 
-/// Theme screen → puzzle card → mode select.
+/// Home → the Collection Archive line → the
+/// Gallery wall → the painting's tile → mode
+/// select (ALBUM-1 port).
 Future<void> _openModeSelect(WidgetTester tester, String imageId) async {
-  await tester.tap(find.text('Animals'));
+  // Home is one unscrolling screen (the approved
+  // layout): the Archive line stands at its foot.
   await _pumpReal(tester);
-  await tester.tap(find.byKey(ValueKey('puzzle-card-$imageId')));
+  await tester.tap(find.textContaining('Collection Archive'));
+  await _pumpReal(tester);
+  await tester.tap(find.byKey(ValueKey('wall-tile-$imageId')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
 }

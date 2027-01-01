@@ -153,10 +153,12 @@ void main() {
     return (dao: dao, fake: fake);
   }
 
+  // ALBUM-1 port: the road in is Home → the
+  // Collection Archive line → the Gallery wall
+  // (first room: Animals).
   Future<void> openAnimals(WidgetTester tester) async {
-    await tester.tap(find.text('Animals'));
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
-    // UI-5 §4.3: assert điều hướng → bề mặt ngăn
     expect(find.bySemanticsLabel(RegExp(r'^Puzzle 1, ')), findsOneWidget);
   }
 
@@ -219,14 +221,24 @@ void main() {
         find.bySemanticsLabel('Puzzle 3, Title animals_1_03, locked'),
         findsOneWidget,
       );
-      expect(find.byIcon(Icons.lock), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsOneWidget,
+      );
       await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await buyViaThemeStore(tester);
 
       await openAnimals(tester);
-      expect(find.byIcon(Icons.lock), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsNothing,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 3, Title animals_1_03'),
         findsOneWidget,
@@ -244,14 +256,24 @@ void main() {
       );
 
       await openAnimals(tester);
-      expect(find.byIcon(Icons.lock), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsOneWidget,
+      );
       await tester.binding.handlePopRoute();
       await _pumpReal(tester);
 
       await restoreViaThemeStore(tester);
 
       await openAnimals(tester);
-      expect(find.byIcon(Icons.lock), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsNothing,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 3, Title animals_1_03'),
         findsOneWidget,
@@ -262,6 +284,15 @@ void main() {
   testWidgets(
     'INT-UL-03 the theme card label loses locked after a purchase (S3-03 section 12)',
     (tester) async {
+      // ALBUM-1 port: the folio theme card and its
+      // label are gone; the S3-03 §12 obligation —
+      // a purchase makes the theme read open on
+      // return — is asserted on the wall: before
+      // the purchase the room past the free band
+      // reads locked (tile + pack banner); after
+      // it, neither stands. The fixture gains a
+      // third, unsolved painting past the free
+      // band so the wall has a lock to lose.
       final dao = ProgressDao(openDb());
       final solvedAt = DateTime.utc(2026, 1, 1);
       await dao.markSolved(
@@ -282,27 +313,51 @@ void main() {
       await tester.pumpWidget(
         MyApp(
           dao: dao,
-          assetLoader: _loaderFor(['animals_1_01', 'animals_1_02']),
+          assetLoader: _loaderFor([
+            'animals_1_01',
+            'animals_1_02',
+            'animals_1_03',
+          ]),
           entitlementService: fake,
           storeService: fake,
         ),
       );
       await _pumpReal(tester);
 
+      await openAnimals(tester);
       expect(
-        find.bySemanticsLabel('Animals theme, 2 solved, locked'),
+        find.bySemanticsLabel('Puzzle 3, Title animals_1_03, locked'),
         findsOneWidget,
       );
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await _pumpReal(tester);
 
       await buyViaThemeStore(tester);
 
-      expect(find.bySemanticsLabel('Animals theme, 2 solved'), findsOneWidget);
+      await openAnimals(tester);
+      expect(
+        find.bySemanticsLabel('Puzzle 3, Title animals_1_03'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsNothing,
+      );
     },
   );
 
   testWidgets('INT-UL-04 the theme card label loses locked after a restore', (
     tester,
   ) async {
+    // ALBUM-1 port: as INT-UL-03, through Restore.
     final dao = ProgressDao(openDb());
     final solvedAt = DateTime.utc(2026, 1, 1);
     await dao.markSolved(
@@ -324,21 +379,40 @@ void main() {
     await tester.pumpWidget(
       MyApp(
         dao: dao,
-        assetLoader: _loaderFor(['animals_1_01', 'animals_1_02']),
+        assetLoader: _loaderFor([
+          'animals_1_01',
+          'animals_1_02',
+          'animals_1_03',
+        ]),
         entitlementService: fake,
         storeService: fake,
       ),
     );
     await _pumpReal(tester);
 
+    await openAnimals(tester);
     expect(
-      find.bySemanticsLabel('Animals theme, 2 solved, locked'),
+      find.bySemanticsLabel('Puzzle 3, Title animals_1_03, locked'),
       findsOneWidget,
     );
+    expect(
+      find.bySemanticsLabel('The Level 1 Pack unlocks all remaining prints'),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await _pumpReal(tester);
 
     await restoreViaThemeStore(tester);
 
-    expect(find.bySemanticsLabel('Animals theme, 2 solved'), findsOneWidget);
+    await openAnimals(tester);
+    expect(
+      find.bySemanticsLabel('Puzzle 3, Title animals_1_03'),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel('The Level 1 Pack unlocks all remaining prints'),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -351,17 +425,18 @@ void main() {
       await app.dao.setSetting(DebugFakeStore.ownedKey, 'true');
 
       await openAnimals(tester);
-      expect(find.byIcon(Icons.lock), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsNothing,
+      );
 
       // The store revokes the entitlement while the list
       // is on screen; the displayed cards do not change,
       // but the guard re-asks at tap time.
       await app.dao.setSetting(DebugFakeStore.ownedKey, 'false');
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('puzzle-card-animals_1_03')),
-      );
-      await _pumpReal(tester);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-animals_1_03')));
       await _pumpReal(tester);
 
       expect(find.byType(StoreScreen), findsOneWidget);
@@ -387,7 +462,7 @@ void main() {
       );
 
       await openAnimals(tester);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _pumpReal(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.tap(find.text('Jigsaw'));
@@ -452,8 +527,9 @@ void main() {
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       await tester.pageBack();
       await _pumpReal(tester);
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
+      // Back on the wall, the tile itself carries
+      // the solve and the heading counts it.
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
       expect(
         find.bySemanticsLabel('Puzzle 1, Weaning the Calves, solved'),
         findsOneWidget,
@@ -462,8 +538,11 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await _pumpReal(tester);
+      // ALBUM-1: the return surface on Home is the
+      // Collection Archive line, and it counts the
+      // solve.
       expect(
-        find.bySemanticsLabel('Animals theme, 1 solved, locked'),
+        find.text('Collection Archive · 1 of 1 Prints Restored'),
         findsOneWidget,
       );
     },
@@ -478,17 +557,13 @@ void main() {
       );
 
       await openAnimals(tester);
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('puzzle-card-animals_1_03')),
-      );
-      await _pumpReal(tester);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_03')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-animals_1_03')));
       await _pumpReal(tester);
       expect(find.byType(StoreScreen), findsOneWidget);
 
       await tester.pageBack();
       await _pumpReal(tester);
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_01')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-animals_1_01')));
       await _pumpReal(tester);
       // NO-ANALYTICS-1 §4.2: the visible surface
       // replaces the removed event count — an
@@ -533,16 +608,16 @@ void main() {
       );
       await _pumpReal(tester);
 
-      // The gate runs on (0, 0) while unowned, whatever the
-      // threshold: the card is locked.
+      await openAnimals(tester);
+      // freePuzzlesPerTheme 3: three open cards, one
+      // locked tile — read on its semantics and on
+      // the pack banner standing over the room.
       expect(
-        find.bySemanticsLabel('Animals theme, 3 solved, locked'),
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
         findsOneWidget,
       );
-
-      await openAnimals(tester);
-      // freePuzzlesPerTheme 3: three open cards, one locked.
-      expect(find.byIcon(Icons.lock), findsOneWidget);
       expect(
         find.bySemanticsLabel('Puzzle 4, Title animals_1_04, locked'),
         findsOneWidget,
@@ -550,7 +625,7 @@ void main() {
 
       // ModeSelect offers exactly the configured grids,
       // first one selected.
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-animals_1_01')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-animals_1_01')));
       await _pumpReal(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       expect(find.text('3×3'), findsOneWidget);
@@ -571,8 +646,21 @@ void main() {
 
       // At threshold 0.5, 3 of 4 owned solves open the
       // gate (the default 0.75 would need all 4).
+      // ALBUM-1: the folio label's "loses locked" is
+      // read on the wall — the fourth tile stands
+      // open after the purchase.
       await buyViaThemeStore(tester);
-      expect(find.bySemanticsLabel('Animals theme, 3 solved'), findsOneWidget);
+      await openAnimals(tester);
+      expect(
+        find.bySemanticsLabel('Puzzle 4, Title animals_1_04'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'The Level 1 Pack unlocks all remaining prints',
+        ),
+        findsNothing,
+      );
     },
   );
 }

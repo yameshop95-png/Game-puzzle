@@ -17,9 +17,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 /// Sets the 320x568 dp surface (contract §6).
@@ -48,22 +47,12 @@ Widget _scaledApp(Widget home) {
   );
 }
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+// ALBUM-1 port: the home surface under WID-FS-01
+// is Home now, not the removed Shelf.
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => [
-    for (final info in themeCatalog)
-      ThemeViewModel(
-        themeId: info.id,
-        displayName: info.displayName,
-        puzzleCount: 10,
-        // Animals carries a solve so the "<n>
-        // solved" line renders (the card's second
-        // text line — its tightest fit), Landscapes
-        // is locked so the badge renders.
-        solvedCount: info.id == 'animals' ? 1 : 0,
-        nextLevelLocked: info.id == 'landscapes',
-      ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 1, totalCount: 125);
 }
 
 const PuzzleAsset _asset = PuzzleAsset(
@@ -110,20 +99,22 @@ Future<MemoryImage> _testImage() async {
 
 void main() {
   testWidgets(
-    'WID-FS-01 theme select has no layout exception at 200% text on 320x568',
+    'WID-FS-01 home has no layout exception at 200% text on 320x568',
     (tester) async {
       _useSmallSurface(tester);
       await tester.pumpWidget(
         _scaledApp(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
+          HomeScreen(
+            continueProvider: null,
+            homeProvider: _FakeHomeProvider(),
+            onContinueSelected: (_) {},
+            onOpenWall: () {},
           ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(ThemeSelectScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

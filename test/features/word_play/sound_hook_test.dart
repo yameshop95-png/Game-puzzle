@@ -101,13 +101,15 @@ Future<void> _pumpApp(
   await _pumpReal(tester);
 }
 
-/// Theme card -> puzzle card -> mode select ->
-/// Words (the INT-WP navigation, UI-5 form).
+/// Home -> the Collection Archive line -> the
+/// Gallery wall -> the painting's tile -> mode
+/// select -> Words (ALBUM-1 port of the INT-WP
+/// navigation).
 Future<void> _openWordMode(WidgetTester tester) async {
-  await tester.tap(find.text('Animals'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
-  expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+  expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
+  await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);
   await tester.tap(find.text('Words'));

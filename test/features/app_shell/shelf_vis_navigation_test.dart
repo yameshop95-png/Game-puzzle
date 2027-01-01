@@ -1,9 +1,15 @@
 // SHELF-VIS-1 §4.8 — SHV-T1-08: navigation through the
-// REAL shell guard (_openPuzzleFromShelf, unlock_flow
-// precedent), never tile callbacks. Locked rows go to
-// the Store, open rows to ModeSelect; tapping the third
-// triptych cell of a closed folio opens the drawer (no
-// Store), tapping the head again closes it.
+// REAL shell guard (unlock_flow precedent), never tile
+// callbacks. Locked rows go to the Store, open rows to
+// ModeSelect.
+//
+// ALBUM-1 port (§3 classification: the tile half of
+// SHV-T1-08 moves to the wall — ALB-T1-10/18; the
+// triptych half is removed with the folio): the road
+// in is Home → the Collection Archive line → the
+// Gallery wall, and the guard is _openPuzzleFromWall.
+// Returning from the Store or the mode select lands
+// back on the wall in the same room (E5/E7).
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,7 +20,6 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_tile.dart';
 import 'package:game_puzzle/features/store/store_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/services/debug_fake_store.dart';
@@ -97,14 +102,12 @@ void main() {
   }
 
   Future<void> openDrawer(WidgetTester tester) async {
-    await tester.tap(find.text('Animals').first);
+    await tester.tap(find.textContaining('Collection Archive'));
     await _pumpReal(tester);
   }
 
   Future<void> tapTile(WidgetTester tester, String id) async {
-    final tile = find.byKey(ValueKey('puzzle-card-$id'));
-    await tester.ensureVisible(tile);
-    await tester.pumpAndSettle();
+    final tile = find.byKey(ValueKey('wall-tile-$id'));
     await tester.tap(tile);
     await _pumpReal(tester);
   }
@@ -115,7 +118,9 @@ void main() {
   }
 
   testWidgets('SHV-T1-08 guard: T4/T5/T7/T9 -> Store, T1/T2/T3/T6/T8 -> '
-      'play road, triptych cell 3 opens drawer not Store', (tester) async {
+      'play road (wall port; the triptych clause died with the folio)', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = const Size(900, 1400);
     addTearDown(tester.view.reset);
@@ -155,36 +160,15 @@ void main() {
       },
     );
 
-    // Triptych: tap inside cell 3 (rightmost cover thumb)
-    // of the CLOSED folio -> drawer opens, no Store.
-    final covers = find.byType(AdaptiveThumbImage);
-    expect(covers, findsWidgets);
-    final rects = [
-      for (final e in covers.evaluate())
-        tester.getTopLeft(find.byWidget(e.widget)) &
-            tester.getSize(find.byWidget(e.widget)),
-    ]..sort((a, b) => a.left.compareTo(b.left));
-    await tester.tapAt(rects.last.center);
-    await _pumpReal(tester);
-    expect(
-      find.byType(StoreScreen),
-      findsNothing,
-      reason: 'cell 3 is not a Store button',
-    );
-    expect(
-      find.byKey(const ValueKey('puzzle-card-p1')),
-      findsOneWidget,
-      reason: 'drawer opened from cell 3',
-    );
-    // Tap the head again -> closes; reopen for the rows.
-    await tester.tap(find.text('Animals').first);
-    await _pumpReal(tester);
-    expect(
-      find.byKey(const ValueKey('puzzle-card-p1')),
-      findsNothing,
-      reason: 'head tap closes the drawer',
-    );
+    // ALBUM-1: entering the wall from Home shows the
+    // room's tiles and opens no Store on the way.
     await openDrawer(tester);
+    expect(find.byType(StoreScreen), findsNothing);
+    expect(
+      find.byKey(const ValueKey('wall-tile-p1')),
+      findsOneWidget,
+      reason: 'wall opened from Home',
+    );
 
     for (final id in ['p3', 'p4', 'p5']) {
       await tapTile(tester, id);
@@ -195,9 +179,9 @@ void main() {
       );
       await back(tester);
       expect(
-        find.byKey(ValueKey('puzzle-card-$id')),
+        find.byKey(ValueKey('wall-tile-$id')),
         findsOneWidget,
-        reason: 'drawer still open after Store (E7)',
+        reason: 'wall still standing after Store (E7)',
       );
     }
     for (final id in ['p1', 'p2']) {

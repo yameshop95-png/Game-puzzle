@@ -159,6 +159,16 @@ class CompletionScreen extends StatefulWidget {
   /// tests; without it, Play again pops this screen.
   final VoidCallback? onPlayAgain;
 
+  /// Supplied by the app shell: "Back to themes"
+  /// reports its destination (the Gallery wall of
+  /// the puzzle's theme, contract ALBUM-1 §1)
+  /// before the routes fold — the shell cannot
+  /// tell this exit from a system back by the pop
+  /// alone. Optional so the widget stands alone in
+  /// tests; without it, Back to themes pops back
+  /// to the first route, as before.
+  final VoidCallback? onBackToThemes;
+
   /// The finished artwork (contract S4-05 §2): the
   /// play image on both paths — the jigsaw path per
   /// S4-05 §6, the word path since WORDS-1 §0.5(a)
@@ -187,6 +197,7 @@ class CompletionScreen extends StatefulWidget {
     this.bestSeconds,
     this.isMasterpiece = false,
     this.onPlayAgain,
+    this.onBackToThemes,
     this.image,
     this.story,
     this.soundService,
@@ -712,8 +723,14 @@ class _CompletionScreenState extends State<CompletionScreen>
         ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: () =>
-              Navigator.of(context).popUntil((route) => route.isFirst),
+          onPressed: () {
+            final callback = widget.onBackToThemes;
+            if (callback != null) {
+              callback();
+            } else {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+            }
+          },
           child: const Text('Back to themes'),
         ),
       ],

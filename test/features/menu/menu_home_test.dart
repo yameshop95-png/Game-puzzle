@@ -1,17 +1,29 @@
 // Contract MENU-1 §4.2 — Home + hamburger
 // (MENU-T1-01..06). The standalone cases pump the
-// Shelf with the new onMenuSelected surface; the
-// shell cases drive the real MyApp. Written and
-// hash-locked BEFORE the feat exists (stacked-PR
-// process): on the test branch the stub Shelf
-// draws the hamburger beside the three old
-// buttons and the shell wires nothing, so the
-// cases pinning the old buttons' absence, the
-// missing back button and the shell navigation
-// are RED by design; the surface cases (T1-01,
-// T1-06) already hold and guard the feat. The
-// Generator must not edit, skip, or loosen these
-// tests.
+// home surface with the Menu entry; the shell
+// cases drive the real MyApp.
+//
+// ALBUM-1 port (sửa-khoá kê khai): the home
+// surface is Home now, not the removed Shelf —
+// the masthead, the wordmark and the hamburger
+// disc moved over unchanged, so T1-01/02/03/05/06
+// keep their assertions on the new surface.
+// T1-04's drawer-kept clause died with the
+// drawer: the case now pins the Menu round trip
+// back to Home itself. The wall-side return
+// (Menu over the wall keeps the room) is covered
+// by the ALBUM-1 cases.
+//
+// ERRATUM (the ruling, chat 28/12/2026 —
+// "the menu disc to the top right"): the disc no
+// longer stands at MENU-1 §2.2's position A
+// (beside the wordmark, at the masthead's end).
+// On Home it stands at the hero's top RIGHT
+// corner, mirroring the plaque at the top-left,
+// as the draft draws it. T1-01 and T1-05
+// are re-pinned to the new place under that
+// ruling; every other surface keeps its disc
+// where its own contract puts it.
 import 'dart:convert';
 import 'dart:io';
 
@@ -22,26 +34,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/menu/menu_screen.dart';
-import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
 
 import '../../helpers/fake_entitlement.dart';
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => const [
-    ThemeViewModel(
-      themeId: 'animals',
-      displayName: 'Animals',
-      puzzleCount: 1,
-      solvedCount: 0,
-      nextLevelLocked: true,
-    ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 0, totalCount: 125);
+}
+
+Widget _fakeHome({VoidCallback? onMenuSelected}) {
+  return HomeScreen(
+    continueProvider: null,
+    homeProvider: _FakeHomeProvider(),
+    onMenuSelected: onMenuSelected,
+    onContinueSelected: (_) {},
+    onOpenWall: () {},
+  );
 }
 
 String _manifestA1p1() => jsonEncode([
@@ -157,28 +171,39 @@ void main() {
   }
 
   testWidgets(
-    'MENU-T1-01 portrait home carries exactly one hamburger disc at position A',
+    'MENU-T1-01 portrait home carries exactly one hamburger disc at the hero top right',
     (tester) async {
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
 
       expect(find.bySemanticsLabel('Menu'), findsOneWidget);
       expect(find.byIcon(Icons.menu), findsOneWidget);
-      // Position A: the disc stands right of the
-      // "PaperFox" wordmark, in the masthead band.
+      // the ruling of 28/12/2026 (erratum to
+      // MENU-1 §2.2 for Home): the disc stands at
+      // the hero's top RIGHT corner — right of the
+      // "PaperFox" wordmark, in its band, with its
+      // touch target's right inset mirroring the
+      // plaque's left inset (both 32 from the
+      // screen edge: 12 of page padding + 20 of
+      // hero inset, on the default 800dp surface;
+      // the painted disc itself sits centred in
+      // its 48dp target, 4dp in from its edge).
       final disc = tester.getRect(
         find.byKey(const ValueKey('menu-hamburger-disc')),
       );
+      final target = tester.getRect(find.bySemanticsLabel('Menu'));
       final wordmark = tester.getRect(find.text('PaperFox'));
+      // The plaque's own box (its key since item 6
+      // of 8166379728 centred the wordmark on its
+      // ink — the wordmark's left edge no longer
+      // marks the sign's edge; the invariant is
+      // the SIGN's inset, measured on the sign).
+      final plaque = tester.getRect(
+        find.byKey(const ValueKey('home-plaque')),
+      );
       expect(disc.center.dx, greaterThan(wordmark.center.dx));
+      expect(disc.center.dx, greaterThan(800 / 2));
+      expect(800 - target.right, closeTo(plaque.left, 1.0));
       // Same masthead row as the wordmark (§2.2.2).
       expect(disc.top, lessThan(wordmark.bottom));
       expect(disc.bottom, greaterThan(wordmark.top));
@@ -191,25 +216,10 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome()));
       await tester.pumpAndSettle();
       final alone = tester.getSize(find.text('PaperFox')).height;
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
       expect(tester.getSize(find.text('PaperFox')).height, alone);
     },
@@ -235,18 +245,9 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-03 home has no back button in any form, even with a drawer open',
+    'MENU-T1-03 home has no back button in any form',
     (tester) async {
-      await tester.pumpWidget(
-        _themed(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            onMenuSelected: () {},
-            openThemeId: 'animals',
-          ),
-        ),
-      );
+      await tester.pumpWidget(_themed(_fakeHome(onMenuSelected: () {})));
       await tester.pumpAndSettle();
 
       expect(find.byType(BackButton), findsNothing);
@@ -256,15 +257,10 @@ void main() {
   );
 
   testWidgets(
-    'MENU-T1-04 the hamburger opens the Menu page once; its back disc returns home with the drawer kept',
+    'MENU-T1-04 the hamburger opens the Menu page once; its back disc returns home',
     (tester) async {
       await pumpShell(tester);
-      await tester.tap(find.text('Animals'));
-      await _pumpReal(tester);
-      expect(
-        find.byKey(const ValueKey('puzzle-card-a1p1')),
-        findsOneWidget,
-      );
+      expect(find.byType(HomeScreen), findsOneWidget);
 
       await tester.tap(find.bySemanticsLabel('Menu'));
       await _pumpReal(tester);
@@ -273,18 +269,12 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Back'));
       await _pumpReal(tester);
       expect(find.byType(MenuScreen), findsNothing);
-      expect(find.byType(ThemeSelectScreen), findsOneWidget);
-      // The drawer the player left open is still
-      // open (§2.2.4).
-      expect(
-        find.byKey(const ValueKey('puzzle-card-a1p1')),
-        findsOneWidget,
-      );
+      expect(find.byType(HomeScreen), findsOneWidget);
     },
   );
 
   testWidgets(
-    'MENU-T1-05 landscape two-column: the hamburger ends the left masthead column and opens the Menu',
+    'MENU-T1-05 landscape: the hamburger stands at the hero top right and opens the Menu',
     (tester) async {
       tester.view.physicalSize = const Size(856, 384);
       tester.view.devicePixelRatio = 1.0;
@@ -294,10 +284,36 @@ void main() {
 
       final hamburger = find.bySemanticsLabel('Menu');
       expect(hamburger, findsOneWidget);
-      // The masthead lives in the left column
-      // (~38% of 856 dp): the disc's centre stays
-      // in the left half of the screen.
-      expect(tester.getCenter(hamburger).dx, lessThan(856 * 0.5));
+      // the ruling of 28/12/2026: at landscape
+      // the disc stands at the hero's top right.
+      // RE-PINNED by item 3 of 8166379728 (chat
+      // 29/12/2026): the side layout turned
+      // around — the painting stands on the LEFT
+      // and the panel on the right — so the hero
+      // no longer reaches the screen's right
+      // edge, and the disc's place is measured
+      // against the HERO: its centre in the
+      // hero's right half, its touch target 20dp
+      // inside the hero's right edge, as it
+      // stands in portrait.
+      // The hero's frame (its key): the board
+      // painter only stands when a painting does,
+      // and the shell may stand the empty mat.
+      final hero = tester.getRect(
+        find.byKey(const ValueKey('home-hero-frame')),
+      );
+      final disc = tester.getRect(
+        find.byKey(const ValueKey('menu-hamburger-disc')),
+      );
+      final target = tester.getRect(find.bySemanticsLabel('Menu'));
+      expect(disc.center.dx, greaterThan(hero.center.dx));
+      expect(hero.right - target.right, closeTo(20, 1.0));
+      // And the painting really stands on the
+      // left: the hero's left edge is the page's
+      // left inset, the panel's column right of
+      // it (the button's right edge past the
+      // hero's right edge).
+      expect(hero.left, closeTo(12, 1.0));
 
       await tester.tap(hamburger);
       await _pumpReal(tester);
@@ -320,11 +336,7 @@ void main() {
               data: MediaQuery.of(
                 context,
               ).copyWith(textScaler: const TextScaler.linear(2.0)),
-              child: ThemeSelectScreen(
-                provider: _FakeThemeProvider(),
-                onThemeSelected: (_) {},
-                onMenuSelected: () {},
-              ),
+              child: _fakeHome(onMenuSelected: () {}),
             ),
           ),
         ),

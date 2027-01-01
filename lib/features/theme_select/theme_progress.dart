@@ -3,6 +3,7 @@ import '../../engine/progress/gate.dart';
 import '../../services/accessible_puzzles.dart';
 import '../../services/asset_loader.dart';
 import '../../services/entitlement_service.dart';
+import '../puzzle_select/puzzle_progress.dart';
 
 /// One theme in the fixed catalog (contract S1-03,
 /// SA-UI-2).
@@ -309,12 +310,25 @@ class ContinueCardViewModel {
     required this.gridSize,
     required this.percent,
     required this.thumbPath,
+    this.placedCount = 0,
     this.creatorName = '',
     this.creationYearText = '',
     this.masterpiece = false,
     this.focalX = 0,
     this.focalY = 0,
+    this.number = 0,
   });
+
+  /// The target record's number INSIDE its theme
+  /// and level (the Home panel's "No. N", the
+  /// ruling of 27/12/2026 — counted within the
+  /// theme, never collection-wide), computed by
+  /// [computeContinueCard] through the one
+  /// position definition (RAMP-1 §2.3). Optional
+  /// with a 0 default (§0.5.9) so locked fixtures
+  /// keep compiling; 0 stands for "not computed"
+  /// and Home then prints the theme alone.
+  final int number;
 
   /// The Desk's plate line data (contract UI-5 §2.2):
   /// the target record's creator name and creation
@@ -357,6 +371,14 @@ class ContinueCardViewModel {
 
   /// The manifest thumbnail path of the puzzle.
   final String thumbPath;
+
+  /// Pieces home on the winning save (contract
+  /// ALBUM-1 §1: the Home Continue card prints
+  /// "N of M pieces"). Optional with a 0 default
+  /// (UI-5 §0.5.9) so locked fixtures keep
+  /// compiling; [computeContinueCard] always
+  /// fills it from the save itself.
+  final int placedCount;
 }
 
 /// Data source for the Shelf's Continue card
@@ -422,6 +444,7 @@ ContinueCardViewModel? computeContinueCard({
     themeName: themeName,
     gridSize: winner.gridSize,
     percent: inProgressPercent(winner.placed),
+    placedCount: inProgressPlacedCount(winner.placed),
     thumbPath: asset.thumbPath,
     // Contract UI-5 §2.2: the plate line and the
     // masterpiece dress read the target record
@@ -431,6 +454,19 @@ ContinueCardViewModel? computeContinueCard({
     masterpiece: asset.masterpiece,
     focalX: asset.focalX,
     focalY: asset.focalY,
+    // The Home panel's "No. N": the record's
+    // position inside its theme and level, by
+    // the one position definition (RAMP-1 §2.3).
+    number:
+        positionInLevel(
+          [
+            for (final candidate in assets)
+              if (candidate.theme == asset.theme) candidate,
+          ],
+          asset.id,
+          asset.level,
+        ) ??
+        0,
   );
 }
 

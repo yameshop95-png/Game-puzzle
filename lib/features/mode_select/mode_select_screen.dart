@@ -69,6 +69,17 @@ class ModeSelectScreen extends StatefulWidget {
   /// behaviour. The masterpiece lock ignores
   /// this value (SA-MP-4 wins, §2.2).
   final int? defaultGridSize;
+
+  /// The painting's catalogue number (contract
+  /// ALBUM-1 §2.5): when the shell opens this
+  /// screen from the Gallery wall it passes the
+  /// painting's position in its theme, and the
+  /// screen prints "No. N" under the title and
+  /// shrinks the title to fit in full (never
+  /// cut, never "…", floor 17 visible). Null —
+  /// every caller that does not come from the
+  /// wall — keeps the screen exactly as before.
+  final int? catalogueNumber;
   final void Function(int gridSize) onJigsawSelected;
   final VoidCallback onWordsSelected;
 
@@ -79,6 +90,7 @@ class ModeSelectScreen extends StatefulWidget {
     required this.gridSizes,
     this.isMasterpiece = false,
     this.defaultGridSize,
+    this.catalogueNumber,
     required this.onJigsawSelected,
     required this.onWordsSelected,
   });
@@ -147,11 +159,21 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
                   errorBuilder: (_, _, _) => const SizedBox(height: 160),
                 ),
                 const SizedBox(height: 16),
-                Text(
-                  widget.asset.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
-                ),
+                if (widget.catalogueNumber == null)
+                  Text(
+                    widget.asset.title,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  )
+                else ...[
+                  _CatalogueTitle(title: widget.asset.title),
+                  const SizedBox(height: 4),
+                  Text(
+                    'No. ${widget.catalogueNumber}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 // The story hook (contract S4-05 §4): the
                 // first sentence of the asset's story,
                 // under the title. A null hook (the first
@@ -222,5 +244,64 @@ class _ModeSelectScreenState extends State<ModeSelectScreen> {
         ),
       ),
     );
+  }
+}
+
+/// The wall-opened title (contract ALBUM-1 §2.5):
+/// the full title, always — the font size shrinks
+/// until the title fits at most three lines, and
+/// never below a VISIBLE 17 (the floor is on the
+/// scaled size, the PLAY-1/VINTAGE-PLAY rule of
+/// #205). Past the floor the title simply wraps
+/// further; it is never ellipsised.
+class _CatalogueTitle extends StatelessWidget {
+  final String title;
+
+  const _CatalogueTitle({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.textTheme.headlineSmall ?? const TextStyle();
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final size = _fitSize(base, constraints.maxWidth, scaler);
+        return Text(
+          title,
+          style: base.copyWith(fontSize: size),
+          textAlign: TextAlign.center,
+        );
+      },
+    );
+  }
+
+  double _fitSize(TextStyle base, double maxWidth, TextScaler scaler) {
+    final baseSize = base.fontSize ?? 24;
+    // The logical size whose SCALED size is 17:
+    // walk up from 17 until the scaler reaches it
+    // (a linear scaler resolves this in one step;
+    // the loop covers the platform curves).
+    var floor = 17.0;
+    while (scaler.scale(floor) < 17 && floor < baseSize) {
+      floor += 0.5;
+    }
+    if (floor > baseSize) floor = baseSize;
+    var size = baseSize;
+    while (size > floor) {
+      final painter = TextPainter(
+        text: TextSpan(text: title, style: base.copyWith(fontSize: size)),
+        textScaler: scaler,
+        maxLines: 3,
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: maxWidth);
+      if (!painter.didExceedMaxLines) {
+        painter.dispose();
+        break;
+      }
+      painter.dispose();
+      size -= 1;
+    }
+    return size < floor ? floor : size;
   }
 }

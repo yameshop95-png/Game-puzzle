@@ -94,7 +94,7 @@ void main() {
   });
 
   testWidgets(
-    'INT-MP-01 masterpiece card: pill, locked grid at ModeSelect, Jigsaw opens at the largest size',
+    'INT-MP-01 masterpiece card: no pill on the wall, locked grid at ModeSelect, Jigsaw opens at the largest size',
     (tester) async {
       final db = AppDatabase(NativeDatabase(dbFile));
       opened.add(db);
@@ -116,17 +116,28 @@ void main() {
       );
       await _pumpReal(tester);
 
-      await tester.tap(find.text('Animals'));
+      // ALBUM-1 port: the road in is Home → the
+      // Collection Archive line → the Gallery wall.
+      await tester.tap(find.textContaining('Collection Archive'));
       await _pumpReal(tester);
-      // UI-5 §4.3: assert điều hướng → bề mặt ngăn
-      expect(find.byKey(const ValueKey('puzzle-card-a1p1')), findsOneWidget);
-      expect(find.text('Masterpiece'), findsOneWidget);
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
+      // ALBUM-1 §3 E5: the wall tile carries NO
+      // "Masterpiece" pill — the black "?" cell and
+      // the gold frame are its only dress.
+      expect(find.text('Masterpiece'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('wall-tile-a1p1')),
+          matching: find.text('?'),
+        ),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 1, masterpiece' /* SHELF-VIS-1 §4.12 re-lock: title hidden */),
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey('puzzle-card-a1p1')));
+      await tester.tap(find.byKey(const ValueKey('wall-tile-a1p1')));
       await _pumpReal(tester);
       expect(find.byType(ModeSelectScreen), findsOneWidget);
       final chip6 = tester.widget<ChoiceChip>(

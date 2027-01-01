@@ -207,6 +207,40 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   static const Color masterpieceQuestionColor = Color(0xFFFAF5EA);
   static const double masterpieceQuestionScale = 0.52;
 
+  // Contract ALBUM-1 §2.1 (erratum of SHELF-VIS-1,
+  // wall only): the unplayed paintings' resting
+  // dim on the Gallery wall. Mode-invariant by
+  // construction, like the SHELF-VIS-1 constants
+  // above: an open unplayed painting rests under
+  // this colour at [wallUnsolvedDimAlpha]; a
+  // locked unplayed painting adds it at
+  // [wallLockedExtraDimAlpha] over the locked
+  // layer (~53% in total).
+  static const Color wallUnsolvedDimColor = Color(0xFF0C0804);
+  static const double wallUnsolvedDimAlpha = 0.40;
+  static const double wallLockedExtraDimAlpha = 0.22;
+
+  // The Home opening performance (8166379728
+  // item 4): the theatre dark that covers the
+  // hero board in the first phase, the warm tint
+  // of the two stage beams (a deeper tint on the
+  // dark set), and the black of the beams'
+  // vignette, its alpha applied at the painter.
+  static const Color stageDark = Color(0xFF0A0603);
+  static const Color beamTintLight = Color(0xFFFFF3D0);
+  static const Color beamTintDark = Color(0xFFFFE9B8);
+  static const Color beamShade = Color(0xFF000000);
+
+  // The beams' geometry, same ruling: the sweep
+  // lands at ±25 degrees; a beam runs 1.25 times
+  // the frame's height. (A sway-centre constant
+  // for the left beam stood here until verdict
+  // 8207694370: nothing read it — the sway is
+  // computed from the sweep's end in
+  // home_screen.dart — so it is gone.)
+  static const double beamSweepEndDeg = 25;
+  static const double beamLengthFactor = 1.25;
+
   /// The tokens for [context]. Falls back to
   /// [light] when the tree carries no extension
   /// (contract D1b) — bare `MaterialApp(home:)`
@@ -298,11 +332,7 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
         other.selectInnerThemed,
         t,
       )!,
-      masterpieceGold: Color.lerp(
-        masterpieceGold,
-        other.masterpieceGold,
-        t,
-      )!,
+      masterpieceGold: Color.lerp(masterpieceGold, other.masterpieceGold, t)!,
     );
   }
 }

@@ -89,19 +89,19 @@ Future<void> _pumpApp(
   await _pumpReal(tester);
 }
 
-/// Theme card -> the puzzle's folio card -> mode
-/// select -> the mode named [modeLabel].
+/// Home -> the Collection Archive line -> the
+/// Gallery wall -> the painting's tile -> mode
+/// select -> the mode named [modeLabel]
+/// (ALBUM-1 port).
 Future<void> _openPuzzle(
   WidgetTester tester,
   String imageId,
   String modeLabel,
 ) async {
-  await tester.tap(find.text('Animals'));
+  await tester.tap(find.textContaining('Collection Archive'));
   await _pumpReal(tester);
-  final card = find.byKey(ValueKey('puzzle-card-$imageId'));
+  final card = find.byKey(ValueKey('wall-tile-$imageId'));
   expect(card, findsOneWidget);
-  await tester.ensureVisible(card);
-  await tester.pump();
   await tester.tap(card);
   await _pumpReal(tester);
   expect(find.byType(ModeSelectScreen), findsOneWidget);

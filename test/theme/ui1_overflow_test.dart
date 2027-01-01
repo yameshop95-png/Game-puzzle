@@ -1,28 +1,32 @@
-// Contract UI-1 §5 tests (T3) — the main
-// screens under the app's REAL ThemeData
-// (buildPaperFoxTheme) with the REAL fonts
-// (Fraunces + Atkinson Hyperlegible, loaded by
-// FontLoader in setUpAll — flutter_test_config
-// .dart is locked and must not be edited), at
-// 320dp with TextScaler.linear(2.0): no layout
-// exception is allowed. If the fonts cannot be
-// loaded, setUpAll fails and every case in this
-// file fails — the contract forbids silently
-// falling back to a substitute font.
+// Contract UI-1 section 5 tests (T3), restored
+// after ALBUM-1 (review round 1, item 11 of the
+// verdict): the feat deleted this file with the
+// Shelf; five of its six cases pin surfaces that
+// still live, so they return here.
 //
-// The pubspec family names are pinned by this
-// test: 'Fraunces' and 'Atkinson Hyperlegible',
-// and UI1-OVF-05 asserts the theme actually
-// assigns them — a theme that silently fell
-// back to Roboto must fail here, not pass.
+//   UI1-OVF-01  ADAPTED: the theme-select surface
+//               is gone; the app's front surface is
+//               Home, pumped here with a Continue
+//               card carrying the longest real
+//               title (the tightest Home fit).
+//   UI1-OVF-02  mode select, as before.
+//   UI1-OVF-03  completion, as before.
+//   UI1-OVF-04  tokens resolution, as before.
+//   UI1-OVF-05  the font families, as before.
+//   UI1-OVF-06  MOVED: the puzzle-select surface
+//               is the gallery wall now; its
+//               large-text surface case is
+//               ALB-T1-19 in
+//               test/features/gallery_wall/
+//               gallery_wall_test.dart.
 //
-// Written and hash-locked BEFORE the
-// implementation exists (stacked-PR process):
-// on the test branch these tests are RED because
-// lib/theme/ does not exist yet and the font
-// files are not in the tree — the accepted red
-// form for this step. The Generator must not
-// edit, skip, or loosen these tests.
+// The main screens run under the app's REAL
+// ThemeData (buildPaperFoxTheme) with the REAL
+// fonts (Fraunces + Atkinson Hyperlegible, loaded
+// by FontLoader in setUpAll), at 320dp with
+// TextScaler.linear(2.0): no layout exception is
+// allowed. If the fonts cannot be loaded, setUpAll
+// fails and every case in this file fails.
 import 'dart:convert';
 import 'dart:io';
 
@@ -30,10 +34,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
+import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/features/mode_select/mode_select_screen.dart';
-import 'package:game_puzzle/features/puzzle_select/puzzle_progress.dart';
 import 'package:game_puzzle/features/theme_select/theme_progress.dart';
-import 'package:game_puzzle/features/theme_select/theme_select_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:game_puzzle/theme/paper_fox_theme.dart';
 import 'package:game_puzzle/theme/paper_fox_tokens.dart';
@@ -46,14 +49,12 @@ Future<void> _loadFamily(String family, List<String> files) async {
   await loader.load();
 }
 
-/// A 1x1 transparent PNG (same fixture the
-/// mode-select tests use).
+/// A 1x1 transparent PNG.
 final _onePixelPng = Uri.parse(
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 ).data!.contentAsBytes();
 
-/// A real asset rebuilt from the shipped
-/// manifest (same pattern as the S4-05 tests).
+/// A real asset rebuilt from the shipped manifest.
 PuzzleAsset _realAsset(String imageId) {
   final body = File('content/manifest.json').readAsStringSync();
   final records = jsonDecode(body) as List<dynamic>;
@@ -78,69 +79,24 @@ PuzzleAsset _realAsset(String imageId) {
   throw StateError('$imageId not found in the manifest');
 }
 
-PuzzleAsset _namedAsset(String id, String title) => PuzzleAsset(
-  id: id,
-  theme: 'landscapes',
-  level: 1,
-  title: title,
-  textEn: 'A sentence for $id.',
-  playPath: 'packs/landscapes/1/$id/play.webp',
-  thumbPath: 'packs/landscapes/1/$id/thumb.webp',
-  creator: 'A Creator',
-  institution: 'A Museum',
-);
-
-/// Puzzle-select cards carrying the longest
-/// real artwork titles in the catalog — the
-/// narrowest cells with the widest Fraunces
-/// text (verdict 7541306576 point (b)).
-class _FakePuzzleProvider implements PuzzleProgressProvider {
+class _FakeHomeProvider implements HomeProgressProvider {
   @override
-  Future<List<PuzzleCardViewModel>> loadPuzzles(String themeId) async => [
-    PuzzleCardViewModel(
-      asset: _namedAsset(
-        'landscapes_1_06',
-        "The Rocky Mountains, Lander's Peak",
-      ),
-      position: 1,
-      solved: true,
-      locked: false,
-    ),
-    PuzzleCardViewModel(
-      asset: _namedAsset(
-        'space_1_24',
-        'Haemisphaerium Stellatum Boreale Antiquum',
-      ),
-      position: 2,
-      solved: false,
-      locked: false,
-    ),
-    PuzzleCardViewModel(
-      asset: _namedAsset('landscapes_1_24', 'Niagara'),
-      position: 3,
-      solved: false,
-      locked: true,
-    ),
-  ];
+  Future<HomeData> loadHome() async =>
+      const HomeData(restoredCount: 1, totalCount: 125, paintings: []);
 }
 
-class _FakeThemeProvider implements ThemeProgressProvider {
+class _FakeContinueProvider implements ContinueProgressProvider {
+  _FakeContinueProvider(this.card);
+
+  final ContinueCardViewModel? card;
+
   @override
-  Future<List<ThemeViewModel>> loadThemes() async => [
-    for (final info in themeCatalog)
-      ThemeViewModel(
-        themeId: info.id,
-        displayName: info.displayName,
-        puzzleCount: 10,
-        solvedCount: info.id == 'animals' ? 1 : 0,
-        nextLevelLocked: info.id == 'landscapes',
-      ),
-  ];
+  Future<ContinueCardViewModel?> loadContinueCard() async => card;
 }
 
 /// The longest story in the shipped manifest
-/// (landmarks_1_24, 667 chars) — the completion
-/// screen's tightest fit.
+/// (landmarks_1_24) — the completion screen's
+/// tightest fit.
 const _longestStory =
     'Stand at the very lip of the Horseshoe Falls, where the whole river '
     'bends and pours itself into the mist. Frederic Edwin Church painted '
@@ -162,7 +118,7 @@ void _useSmallSurface(WidgetTester tester) {
 }
 
 /// The real app theme + the settled 200% text
-/// scale override (the S1-06 form).
+/// scale override.
 Widget _themedApp(Widget home) {
   return MaterialApp(
     theme: buildPaperFoxTheme(PaperFoxTokens.light),
@@ -191,14 +147,39 @@ void main() {
   });
 
   testWidgets(
-    'UI1-OVF-01 theme select at 320dp, 200% text, real theme and fonts',
+    'UI1-OVF-01 (adapted) Home with a Continue card carrying the '
+    'longest real title at 320dp, 200% text, real theme and fonts',
     (tester) async {
       _useSmallSurface(tester);
+      // The longest title in the shipped manifest
+      // (read, not guessed).
+      final body = File('content/manifest.json').readAsStringSync();
+      final records = (jsonDecode(body) as List).cast<Map<String, dynamic>>();
+      var longest = records.first;
+      for (final r in records) {
+        if ((r['title'] as String).length >
+            (longest['title'] as String).length) {
+          longest = r;
+        }
+      }
       await tester.pumpWidget(
         _themedApp(
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
+          HomeScreen(
+            continueProvider: _FakeContinueProvider(
+              ContinueCardViewModel(
+                imageId: longest['image_id'] as String,
+                title: longest['title'] as String,
+                themeId: longest['theme'] as String,
+                themeName: 'Landscapes',
+                gridSize: 6,
+                percent: 40,
+                placedCount: 14,
+                thumbPath: 'packs/x/thumb.webp',
+              ),
+            ),
+            homeProvider: _FakeHomeProvider(),
+            onContinueSelected: (_) {},
+            onOpenWall: () {},
           ),
         ),
       );
@@ -208,8 +189,8 @@ void main() {
   );
 
   testWidgets(
-    'UI1-OVF-02 mode select with the longest hook (space_1_07) at 320dp, '
-    '200% text, real theme and fonts',
+    'UI1-OVF-02 mode select with the longest hook (space_1_07) at '
+    '320dp, 200% text, real theme and fonts',
     (tester) async {
       _useSmallSurface(tester);
       await tester.pumpWidget(
@@ -229,8 +210,8 @@ void main() {
   );
 
   testWidgets(
-    'UI1-OVF-03 completion with the longest story at 320dp, 200% text, '
-    'real theme and fonts',
+    'UI1-OVF-03 completion with the longest story at 320dp, 200% '
+    'text, real theme and fonts',
     (tester) async {
       _useSmallSurface(tester);
       await tester.pumpWidget(
@@ -255,44 +236,19 @@ void main() {
       expect(
         theme.textTheme.bodyMedium?.fontFamily,
         'Atkinson Hyperlegible',
-        reason: 'body text must run in Atkinson Hyperlegible (contract D3)',
+        reason: 'body text must run in Atkinson Hyperlegible',
       );
       expect(
         theme.textTheme.titleLarge?.fontFamily,
         'Fraunces',
-        reason: 'titles must run in Fraunces (contract D3)',
+        reason: 'titles must run in Fraunces',
       );
     },
   );
 
   testWidgets(
-    'UI1-OVF-06 puzzle select with the longest artwork titles at 320dp, '
-    '200% text, real theme and fonts',
-    (tester) async {
-      _useSmallSurface(tester);
-      await tester.pumpWidget(
-        _themedApp(
-          // UI-5 §1.5 group B: the surface is now
-          // the Shelf with the Landscapes drawer
-          // open over the same tile grid (the
-          // Shelf has no imageFor: tile images
-          // arrive through the production path).
-          ThemeSelectScreen(
-            provider: _FakeThemeProvider(),
-            onThemeSelected: (_) {},
-            puzzleProvider: _FakePuzzleProvider(),
-            onPuzzleSelected: (_) {},
-            openThemeId: 'landscapes',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-    },
-  );
-
-  testWidgets(
-    'UI1-OVF-04 the themed app resolves PaperFoxTokens.of to the light set',
+    'UI1-OVF-04 the themed app resolves PaperFoxTokens.of to the '
+    'light set',
     (tester) async {
       late PaperFoxTokens resolved;
       await tester.pumpWidget(
