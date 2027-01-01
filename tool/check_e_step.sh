@@ -3817,14 +3817,16 @@ fi
 # Home + the gallery wall replace ThemeSelect and
 # PuzzleSelect. Checks:
 #   - the step's lib files exist;
-#   - every ALB-T1-01..26 ID is declared in one of
+#   - every ALB-T1-01..28 ID is declared in one of
 #     the pinned test files (the wall/shell three
 #     the step began with, plus the Home files the
-#     contract's ALB-T1-20..26 cases live in —
+#     contract's ALB-T1-20..26 cases live in, plus
+#     home_hero_test.dart for ALB-T1-27 and
+#     gallery_theme_bar_test.dart for ALB-T1-28 —
 #     declarations joined across wrapped lines,
 #     as elsewhere);
 #   - no skipped tests in those files;
-#   - harness/tests.lock carries all ten pinned
+#   - harness/tests.lock carries all twelve pinned
 #     test files;
 #   - no filter/shader under home/ or
 #     gallery_wall/ (the UI-3 C4 rule);
@@ -3841,7 +3843,7 @@ if [ "$STEP" = "ALBUM-1" ]; then
       exit 1
     fi
   done
-  alb_tests="test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart test/features/vintage_play/vintage_shell_test.dart test/features/gallery_wall/gallery_wall_real_render_test.dart test/features/home/home_featured_test.dart test/features/home/home_intro_test.dart test/features/home/home_flight_test.dart test/features/home/home_landscape_geometry_test.dart test/features/home/home_plaque_test.dart test/features/home/home_title_fit_test.dart"
+  alb_tests="test/features/gallery_wall/gallery_wall_test.dart test/features/gallery_wall/gallery_wall_pixel_test.dart test/features/vintage_play/vintage_shell_test.dart test/features/gallery_wall/gallery_wall_real_render_test.dart test/features/home/home_featured_test.dart test/features/home/home_intro_test.dart test/features/home/home_flight_test.dart test/features/home/home_landscape_geometry_test.dart test/features/home/home_plaque_test.dart test/features/home/home_title_fit_test.dart test/features/home/home_hero_test.dart test/features/gallery_wall/gallery_theme_bar_test.dart"
   skip_hits=$( { grep -nE "skip[[:space:]]*:" $alb_tests | grep -vE "skip[[:space:]]*:[[:space:]]*false([^A-Za-z0-9_]|$)" || true
                  grep -nE "@Skip\(|markTestSkipped\(" $alb_tests || true; } )
   if [ -n "$skip_hits" ]; then
@@ -3863,7 +3865,7 @@ if [ "$STEP" = "ALBUM-1" ]; then
   # ('ALB-T1-01/05/07 ...'): the cluster counts
   # for each of its IDs.
   alb_declared=$(grep -oE "(test|testWidgets)\([[:space:]]*['\"]ALB-T1-[0-9/]+" "$alb_joined" | sed -E "s/.*['\"]//" | awk -F/ '{ print $1; for (i = 2; i <= NF; i++) print "ALB-T1-" $i }' | sort -u)
-  for alb_n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26; do
+  for alb_n in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28; do
     if ! printf '%s\n' "$alb_declared" | grep -qx "ALB-T1-$alb_n"; then
       echo "FAIL: ALB-T1-$alb_n has no test() declaration in the ALBUM-1 test files"
       rm -f "$alb_joined"

@@ -12,6 +12,14 @@
 // settled); and the paintings' glow hugging the
 // frame's rounding at 7 (item 9). Measured with
 // the real faces loaded, on the rendered bar.
+// The item 7/8/9 cases carry ALB-T1-28
+// (contract ALBUM-1 §4): the name cap measured
+// at the 375 width and the tablet-landscape
+// numeral at 1280x800 — both computed-only
+// numbers before — the bar measured on the
+// dark ground as well as the light, and item
+// 8's absence asserted in the unpurchased and
+// purchased states separately, in both modes.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,7 +42,10 @@ PuzzleAsset _asset(String id, String theme, int position) => PuzzleAsset(
   institution: 'A Museum',
 );
 
-GalleryWallData _wallData({bool nextLevelLocked = false}) {
+GalleryWallData _wallData({
+  bool nextLevelLocked = false,
+  bool lockedTiles = false,
+}) {
   final themes = <GalleryThemeData>[];
   for (final info in themeCatalog) {
     themes.add(
@@ -50,7 +61,10 @@ GalleryWallData _wallData({bool nextLevelLocked = false}) {
               ),
               position: pos,
               solved: false,
-              locked: false,
+              // The unpurchased state: the pack is
+              // not owned, so every tile past the
+              // free pair stands locked.
+              locked: lockedTiles && pos > 2,
             ),
         ],
         nextLevelLocked: nextLevelLocked,
@@ -73,16 +87,20 @@ Future<void> _pumpWall(
   WidgetTester tester,
   Size surface, {
   bool nextLevelLocked = false,
+  bool lockedTiles = false,
+  bool dark = false,
 }) async {
   tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MaterialApp(
-      theme: buildPaperFoxTheme(PaperFoxTokens.light),
+      theme: buildPaperFoxTheme(
+        dark ? PaperFoxTokens.dark : PaperFoxTokens.light,
+      ),
       home: GalleryWallScreen(
         provider: _FakeWallProvider(
-          _wallData(nextLevelLocked: nextLevelLocked),
+          _wallData(nextLevelLocked: nextLevelLocked, lockedTiles: lockedTiles),
         ),
         initialThemeId: 'animals',
         onPuzzleSelected: (_) {},
@@ -98,15 +116,22 @@ Future<void> _pumpWall(
 }
 
 /// The bar's bordered box (the Container whose
-/// top border is the bar's rule).
+/// top-only border is the bar's rule — top-ONLY,
+/// so the lock banner's all-round border never
+/// matches when the banner stands).
 Rect _barRect(WidgetTester tester) {
-  final finder = find.byWidgetPredicate(
-    (w) =>
-        w is Container &&
-        w.decoration is BoxDecoration &&
-        (w.decoration as BoxDecoration).border?.top.width == 1 &&
-        w.child is Row,
-  );
+  final finder = find.byWidgetPredicate((w) {
+    if (w is! Container || w.decoration is! BoxDecoration) {
+      return false;
+    }
+    final border = (w.decoration as BoxDecoration).border;
+    return border is Border &&
+        border.top.width == 1 &&
+        border.bottom.width == 0 &&
+        border.left.width == 0 &&
+        border.right.width == 0 &&
+        w.child is Row;
+  });
   expect(finder, findsOneWidget);
   return tester.getRect(finder);
 }
@@ -157,8 +182,10 @@ void main() {
     ]);
   });
 
-  testWidgets('portrait phone: the bar stands 87 with its rule, the numeral '
-      'Fraunces 600 at 31, the name Atkinson Bold at 12.5', (tester) async {
+  testWidgets('ALB-T1-28 portrait phone: the bar stands 87 with its rule, '
+      'the numeral Fraunces 600 at 31, the name Atkinson Bold at 12.5', (
+    tester,
+  ) async {
     await _pumpWall(tester, const Size(390, 844));
     expect(_barRect(tester).height, closeTo(87, 0.6));
     final numeral = _styleOf(tester, 'I');
@@ -171,14 +198,16 @@ void main() {
     expect(name.fontSize, closeTo(12.5, 0.1));
   });
 
-  testWidgets('the name is capped at 3.3% of the width: at 360 the name '
-      'stands at 11.9, not 12.5', (tester) async {
+  testWidgets('ALB-T1-28 the name is capped at 3.3% of the width: at 360 '
+      'the name stands at 11.9, not 12.5', (tester) async {
     await _pumpWall(tester, const Size(360, 740));
     expect(_styleOf(tester, 'Animals').fontSize, closeTo(11.88, 0.1));
   });
 
-  testWidgets('a cell is as wide as its name: Landscapes stands wider '
-      'than Maps, and the five cells are not equal shares', (tester) async {
+  testWidgets('ALB-T1-28 a cell is as wide as its name: Landscapes stands '
+      'wider than Maps, and the five cells are not equal shares', (
+    tester,
+  ) async {
     await _pumpWall(tester, const Size(390, 844));
     final landscapes = _cellRect(tester, 'Landscapes');
     final maps = _cellRect(tester, 'Maps');
@@ -187,8 +216,9 @@ void main() {
     expect(animals.width, isNot(closeTo(maps.width, 1)));
   });
 
-  testWidgets('the cells fill the bar end to end (the draft stretches them '
-      'across the whole bar; they do not huddle at the left)', (tester) async {
+  testWidgets('ALB-T1-28 the cells fill the bar end to end (the draft '
+      'stretches them across the whole bar; they do not huddle at the '
+      'left)', (tester) async {
     for (final size in const [Size(390, 844), Size(800, 1280)]) {
       await _pumpWall(tester, size);
       final bar = _barRect(tester);
@@ -210,8 +240,8 @@ void main() {
     }
   });
 
-  testWidgets('the selected rule is 3 thick and spans the middle 80% of '
-      'its cell', (tester) async {
+  testWidgets('ALB-T1-28 the selected rule is 3 thick and spans the '
+      'middle 80% of its cell', (tester) async {
     await _pumpWall(tester, const Size(390, 844));
     final tokens = PaperFoxTokens.light;
     final cell = _cellRect(tester, 'Animals');
@@ -225,40 +255,137 @@ void main() {
     expect(rule.center.dx, closeTo(cell.center.dx, 1.5));
   });
 
-  testWidgets('item 8: no lock stands on the bar in any state — even with '
-      'the next level locked, the bar carries none', (tester) async {
-    await _pumpWall(tester, const Size(390, 844), nextLevelLocked: true);
-    final bar = _barRect(tester);
-    final locksInBar = find.byWidgetPredicate((w) {
-      if (w is! Icon || w.icon != Icons.lock) return false;
-      return true;
-    });
-    for (final element in locksInBar.evaluate()) {
-      final rect = tester.getRect(find.byWidget(element.widget));
+  testWidgets('ALB-T1-28 item 8: no lock and no 19/25 badge stands on '
+      'the bar — the unpurchased and purchased states measured '
+      'separately, in both modes', (tester) async {
+    // The bar's own band: everything standing at
+    // or below the bar's top edge. (The lock
+    // banner above the bar carries its own lock
+    // icon; the room heading above the bar
+    // carries its own counts — neither is the
+    // bar's furniture.)
+    void expectBarBare(String state) {
+      final bar = _barRect(tester);
+      final barLocks = find.byIcon(Icons.lock).evaluate().where((element) {
+        final rect = tester.getRect(find.byWidget(element.widget));
+        return rect.center.dy > bar.top;
+      });
       expect(
-        rect.top >= bar.top && rect.bottom <= bar.bottom + 100,
-        isFalse,
-        reason: 'no lock icon stands in the theme bar',
+        barLocks,
+        isEmpty,
+        reason: 'no lock icon stands in the theme bar ($state)',
+      );
+      final badges = find
+          .byWidgetPredicate((w) => w is Text && (w.data ?? '').contains('/25'))
+          .evaluate()
+          .where((element) {
+            final rect = tester.getRect(find.byWidget(element.widget));
+            return rect.center.dy > bar.top;
+          });
+      expect(
+        badges,
+        isEmpty,
+        reason: 'no gate badge (19/25) stands in the theme bar ($state)',
       );
     }
-    // Directly: the bar's own band holds no
-    // lock at all.
-    final barLocks = find.byIcon(Icons.lock).evaluate().where((element) {
-      final rect = tester.getRect(find.byWidget(element.widget));
-      return rect.center.dy > bar.top;
-    });
-    expect(barLocks, isEmpty);
+
+    // Unpurchased, light: the pack is not owned —
+    // the tiles past the free pair stand locked
+    // and the next level stands locked, the very
+    // state the little lock and the badge were
+    // drawn for. The selected room stands.
+    await _pumpWall(
+      tester,
+      const Size(390, 844),
+      nextLevelLocked: true,
+      lockedTiles: true,
+    );
+    expectBarBare('unpurchased, light');
+    // Purchased, light: every tile open, the
+    // next level unlocked.
+    await _pumpWall(tester, const Size(390, 844));
+    expectBarBare('purchased, light');
+    // The same two states on the dark ground
+    // (contract ALB-T1-28 (b): the absence is
+    // asserted in both modes).
+    await _pumpWall(
+      tester,
+      const Size(390, 844),
+      nextLevelLocked: true,
+      lockedTiles: true,
+      dark: true,
+    );
+    expectBarBare('unpurchased, dark');
+    await _pumpWall(tester, const Size(390, 844), dark: true);
+    expectBarBare('purchased, dark');
   });
 
-  testWidgets('landscape phone: the bar keeps its 62', (tester) async {
+  testWidgets('ALB-T1-28 the name cap measured at 375: at the 375 width '
+      'the name stands at 12.38, not 12.5', (tester) async {
+    // Before this case the 375 figure stood in
+    // the contract as computed by the min
+    // formula only (min(12.5, 375 x 0.033) =
+    // 12.375); here it is read off the rendered
+    // bar at the 375x667 section 4 surface.
+    await _pumpWall(tester, const Size(375, 667));
+    expect(_styleOf(tester, 'Animals').fontSize, closeTo(12.38, 0.1));
+    expect(_styleOf(tester, 'I').fontSize, closeTo(31, 0.1));
+    expect(_barRect(tester).height, closeTo(87, 0.6));
+  });
+
+  testWidgets('ALB-T1-28 tablet landscape measured: at 1280x800 the '
+      'numeral stands at 40.0', (tester) async {
+    // k = min(1.6, max(1, 800/620)) = 1.29 on
+    // the tablet base set (numeral 31, name
+    // 12.5, no 3.3% cap): the numeral reads
+    // 31 x 1.29 = 40.0 — computed from the code
+    // before this case, measured here off the
+    // rendered bar.
+    await _pumpWall(tester, const Size(1280, 800));
+    expect(_styleOf(tester, 'I').fontSize, closeTo(40.0, 0.6));
+    expect(_styleOf(tester, 'Animals').fontSize, closeTo(16.1, 0.4));
+  });
+
+  testWidgets('ALB-T1-28 the bar on the dark ground: the same sizes '
+      'stand, on the dark rule', (tester) async {
+    await _pumpWall(tester, const Size(390, 844), dark: true);
+    expect(_barRect(tester).height, closeTo(87, 0.6));
+    expect(_styleOf(tester, 'I').fontSize, closeTo(31, 0.1));
+    expect(_styleOf(tester, 'Animals').fontSize, closeTo(12.5, 0.1));
+    // The ground really is the dark one: the
+    // bar's rule carries the dark theme's edge
+    // colour, not the light one's.
+    final barBox = find.byWidgetPredicate((w) {
+      if (w is! Container || w.decoration is! BoxDecoration) {
+        return false;
+      }
+      final border = (w.decoration as BoxDecoration).border;
+      return border is Border &&
+          border.top.width == 1 &&
+          border.bottom.width == 0 &&
+          border.left.width == 0 &&
+          border.right.width == 0 &&
+          w.child is Row;
+    });
+    final decoration =
+        tester.widget<Container>(barBox).decoration! as BoxDecoration;
+    expect(decoration.border!.top.color, PaperFoxTokens.dark.edge);
+    expect(decoration.border!.top.color, isNot(PaperFoxTokens.light.edge));
+  });
+
+  testWidgets('ALB-T1-28 landscape phone: the bar keeps its 62', (
+    tester,
+  ) async {
     await _pumpWall(tester, const Size(740, 360));
     expect(_barRect(tester).height, closeTo(62, 0.6));
     expect(_styleOf(tester, 'I').fontSize, closeTo(27, 0.1));
     expect(_styleOf(tester, 'Animals').fontSize, closeTo(12.5, 0.1));
   });
 
-  testWidgets('tablet portrait scales by k: at 800x1280 the numeral stands '
-      'at 50.6 and the name at 20.4, the cap lifted', (tester) async {
+  testWidgets('ALB-T1-28 tablet portrait scales by k: at 800x1280 the '
+      'numeral stands at 50.6 and the name at 20.4, the cap lifted', (
+    tester,
+  ) async {
     await _pumpWall(tester, const Size(800, 1280));
     // k = min(1.7, max(1, min(800/384, 1280/783))) = 1.635
     expect(_styleOf(tester, 'I').fontSize, closeTo(50.7, 0.6));
@@ -266,8 +393,8 @@ void main() {
     expect(_barRect(tester).height, closeTo(1 + 86 * 1.635, 2));
   });
 
-  testWidgets('item 9: the glow behind an open painting hugs the frame '
-      'with a 7 rounding', (tester) async {
+  testWidgets('ALB-T1-28 item 9: the glow behind an open painting hugs '
+      'the frame with a 7 rounding', (tester) async {
     await _pumpWall(tester, const Size(390, 844));
     final glows = find.byWidgetPredicate((w) {
       if (w is! DecoratedBox) return false;
