@@ -619,82 +619,6 @@ void main() {
       expect(find.byType(GalleryWallScreen), findsNothing);
     });
 
-    testWidgets('ALB-T1-18 switch OFF: a classic game opened from '
-        'Continue, finished: "Back to themes" on the shared completion '
-        'screen lands on the WALL of its theme, not Home', (tester) async {
-      // The flag-off half of ALB-T1-18 (contract
-      // §1, §8 step 2): with PAPERFOX_VINTAGE_PLAY
-      // off, the game opened from Home's Continue
-      // card is the CLASSIC screen, and its
-      // completion screen is the shared one — its
-      // "Back to themes" button is not behind the
-      // flag, so it must name the wall of the
-      // painting's theme exactly as the vintage
-      // road does. The game is opened FROM HOME:
-      // opened from the wall, the entry's default
-      // would land on the wall anyway and a
-      // behind-the-flag wiring could not be told
-      // (verdict 8275534629 blocker 3). The
-      // painting is the Space one, so the wall's
-      // standing room itself is the assert.
-      final dao = _ShellDao(openDb());
-      await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
-      await startApp(tester, dao, vintagePlay: false);
-      await tester.tap(find.text('Continue'));
-      // The last piece flies home first (item 5
-      // of 8166379728) — the run carries the
-      // flight, then the classic screen stands.
-      await _run(tester, 1600);
-      await _settle(tester);
-      expect(find.byType(JigsawPlayScreen), findsOneWidget);
-      expect(find.byType(VintagePlayScreen), findsNothing);
-      // One piece stands in the tray (the save
-      // holds eight placed): drag it home. The
-      // points are read off the rendered board —
-      // piece 8's slot is tray index 0, its home
-      // cell is (2, 2) — the completion_flow
-      // drag protocol (a held lift, then the
-      // move) on this shell's own surface.
-      final boardFinder = find.byKey(
-        const ValueKey('jigsaw-board-painter'),
-      );
-      final boardOrigin = tester.getTopLeft(boardFinder);
-      final layout = jigsawLayoutFor(tester.getSize(boardFinder), 3);
-      final slotCenter =
-          boardOrigin + layout.slotRect(0, 0).center;
-      final homeCenter =
-          boardOrigin +
-          Offset(
-            layout.boardRect.left + layout.cell * 2.5,
-            layout.boardRect.top + layout.cell * 2.5,
-          );
-      final gesture = await tester.startGesture(slotCenter);
-      await tester.pump(const Duration(milliseconds: 600));
-      await gesture.moveTo(homeCenter);
-      await tester.pump();
-      await gesture.up();
-      await tester.pump();
-      await _run(tester, 1000);
-      await _settle(tester);
-      // The classic road ends on the shared
-      // completion screen.
-      expect(find.byType(CompletionScreen), findsOneWidget);
-      await tester.tap(find.text('Back to themes'));
-      await _settle(tester);
-      expect(find.byType(GalleryWallScreen), findsOneWidget);
-      expect(find.byType(HomeScreen), findsNothing);
-      expect(
-        find.byKey(const ValueKey('wall-tile-space_1_01')),
-        findsOneWidget,
-        reason: 'the wall stands in the Space room',
-      );
-      expect(
-        find.byKey(const ValueKey('wall-tile-a1p1')),
-        findsNothing,
-        reason: 'the Animals room does not stand',
-      );
-    });
-
     testWidgets('ALB-T1-18 the newest save belongs to a SOLVED painting '
         'that still holds a save: the Continue card names that painting, '
         'and the wall opens in ITS theme', (tester) async {
@@ -809,6 +733,88 @@ void main() {
       await tester.tap(find.text('Play again'));
       await _run(tester, 600);
       expect(wakelock.calls.where((on) => on), isEmpty);
+    });
+  });
+
+  group('ALB-T1-18 switch off: the classic road home', () {
+    // This case stood inside the 'WF-02 switch on' group
+    // until verdict 8278284704 caught the contradiction:
+    // a switch-OFF case under a switch-on name. It lives
+    // in its own group now; the case itself is unchanged.
+    testWidgets('ALB-T1-18 switch OFF: a classic game opened from '
+        'Continue, finished: "Back to themes" on the shared completion '
+        'screen lands on the WALL of its theme, not Home', (tester) async {
+      // The flag-off half of ALB-T1-18 (contract
+      // §1, §8 step 2): with PAPERFOX_VINTAGE_PLAY
+      // off, the game opened from Home's Continue
+      // card is the CLASSIC screen, and its
+      // completion screen is the shared one — its
+      // "Back to themes" button is not behind the
+      // flag, so it must name the wall of the
+      // painting's theme exactly as the vintage
+      // road does. The game is opened FROM HOME:
+      // opened from the wall, the entry's default
+      // would land on the wall anyway and a
+      // behind-the-flag wiring could not be told
+      // (verdict 8275534629 blocker 3). The
+      // painting is the Space one, so the wall's
+      // standing room itself is the assert.
+      final dao = _ShellDao(openDb());
+      await tester.runAsync(() => dao.saveInProgress(saveSpace8(0)));
+      await startApp(tester, dao, vintagePlay: false);
+      await tester.tap(find.text('Continue'));
+      // The last piece flies home first (item 5
+      // of 8166379728) — the run carries the
+      // flight, then the classic screen stands.
+      await _run(tester, 1600);
+      await _settle(tester);
+      expect(find.byType(JigsawPlayScreen), findsOneWidget);
+      expect(find.byType(VintagePlayScreen), findsNothing);
+      // One piece stands in the tray (the save
+      // holds eight placed): drag it home. The
+      // points are read off the rendered board —
+      // piece 8's slot is tray index 0, its home
+      // cell is (2, 2) — the completion_flow
+      // drag protocol (a held lift, then the
+      // move) on this shell's own surface.
+      final boardFinder = find.byKey(
+        const ValueKey('jigsaw-board-painter'),
+      );
+      final boardOrigin = tester.getTopLeft(boardFinder);
+      final layout = jigsawLayoutFor(tester.getSize(boardFinder), 3);
+      final slotCenter =
+          boardOrigin + layout.slotRect(0, 0).center;
+      final homeCenter =
+          boardOrigin +
+          Offset(
+            layout.boardRect.left + layout.cell * 2.5,
+            layout.boardRect.top + layout.cell * 2.5,
+          );
+      final gesture = await tester.startGesture(slotCenter);
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.moveTo(homeCenter);
+      await tester.pump();
+      await gesture.up();
+      await tester.pump();
+      await _run(tester, 1000);
+      await _settle(tester);
+      // The classic road ends on the shared
+      // completion screen.
+      expect(find.byType(CompletionScreen), findsOneWidget);
+      await tester.tap(find.text('Back to themes'));
+      await _settle(tester);
+      expect(find.byType(GalleryWallScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsNothing);
+      expect(
+        find.byKey(const ValueKey('wall-tile-space_1_01')),
+        findsOneWidget,
+        reason: 'the wall stands in the Space room',
+      );
+      expect(
+        find.byKey(const ValueKey('wall-tile-a1p1')),
+        findsNothing,
+        reason: 'the Animals room does not stand',
+      );
     });
   });
 

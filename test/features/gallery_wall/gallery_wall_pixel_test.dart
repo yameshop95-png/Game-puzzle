@@ -416,10 +416,10 @@ void main() {
   const veil = (5, 5, 5);
 
   testWidgets(
-    'ALB-T1-01/05/07 the section 2.4 values as PAINTED pixels, '
+    'ALB-T1-01 the section 2.4 values as PAINTED pixels, '
     'light and dark, differing by at most 2 across modes; the '
-    'borders outermost; the glow NEVER on a neighbour painting '
-    '(review round 2, items 3, 4, 10)',
+    'borders outermost (review round 2, items 3 and 10; the '
+    'glow differential stands separately as ALB-T1-07)',
     (tester) async {
       // The glow is a blurred shadow, and the test
       // binding turns shadows OFF (no blur, spread
@@ -529,6 +529,61 @@ void main() {
           reason: '$mode an ordinary top edge is the slot border',
         );
 
+        // Cross-mode: the dim values are the same
+        // in light and dark (the constants are
+        // mode-independent), within the contract's
+        // 2 across modes.
+        if (!dark) {
+          crossMode['t1'] = t1White;
+          crossMode['t4'] = t4White;
+          crossMode['t5'] = t5White;
+        } else {
+          expectSamePixel(t1White, crossMode['t1']!,
+              reason: 'T1 white differs across modes');
+          expectSamePixel(t4White, crossMode['t4']!,
+              reason: 'T4 white differs across modes');
+          expectSamePixel(t5White, crossMode['t5']!,
+              reason: 'T5 white differs across modes');
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'ALB-T1-07 the warm glow as PAINTED pixels: it stands in '
+    'the gutter beside an open painting, never on the '
+    'neighbour painting, and no glow stands beside a locked '
+    'one (review round 2, item 4; the differential was part '
+    'of the combined ALB-T1-01/05/07 case until verdict '
+    '8278284704 required the ID on its own case)',
+    (tester) async {
+      // The glow is a blurred shadow, and the test
+      // binding turns shadows OFF (no blur, spread
+      // only): with them off the round-1 per-tile
+      // glow never reached the neighbour either,
+      // and this case was green on the broken code
+      // (review round 3, item 6). Shadows ON for
+      // this case — the renderer as the phone
+      // runs it — and restored when it ends.
+      final shadowsWereDisabled = debugDisableShadows;
+      debugDisableShadows = false;
+      addTearDown(() => debugDisableShadows = shadowsWereDisabled);
+      for (final dark in [false, true]) {
+        final mode = dark ? 'dark' : 'light';
+        // T2 (the neighbour) hangs a flat WHITE
+        // painting in both fixtures: any warm tint
+        // on it is the glow's, measurable to the
+        // channel (item 6 — the stripes' red third
+        // sat too close to the glow's own colour).
+        await pumpWall(
+          tester,
+          _statesData(),
+          dark: dark,
+          overrides: {'a1p2': white},
+        );
+        await capture(tester);
+        final t2 = tileRect(tester, 'a1p2');
+        final t3 = tileRect(tester, 'a1p3');
         // Item 4 / ALB-T1-07, the DIFFERENTIAL
         // (rebuilt at review round 3, item 6):
         // T2 stands immediately before T3. With
@@ -595,23 +650,6 @@ void main() {
           lessThanOrEqualTo(18),
           reason: '$mode no glow stands in the gap beside the locked tile',
         );
-
-        // Cross-mode: the dim values are the same
-        // in light and dark (the constants are
-        // mode-independent), within the contract's
-        // 2 across modes.
-        if (!dark) {
-          crossMode['t1'] = t1White;
-          crossMode['t4'] = t4White;
-          crossMode['t5'] = t5White;
-        } else {
-          expectSamePixel(t1White, crossMode['t1']!,
-              reason: 'T1 white differs across modes');
-          expectSamePixel(t4White, crossMode['t4']!,
-              reason: 'T4 white differs across modes');
-          expectSamePixel(t5White, crossMode['t5']!,
-              reason: 'T5 white differs across modes');
-        }
       }
     },
   );

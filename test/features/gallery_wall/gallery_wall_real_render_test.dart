@@ -295,6 +295,7 @@ void main() {
     ];
     expect(themeAssets, hasLength(25));
     var minShort = double.infinity;
+    final tileRects = <Rect>[];
     for (final asset in themeAssets) {
       final tileFinder = find.byKey(ValueKey('wall-tile-${asset.id}'));
       expect(
@@ -303,6 +304,7 @@ void main() {
         reason: '${asset.id} stands at $surface, text x$textScale',
       );
       final rect = tester.getRect(tileFinder);
+      tileRects.add(rect);
       expect(
         rect.left >= grid.left - 0.6 &&
             rect.right <= grid.right + 0.6 &&
@@ -323,6 +325,115 @@ void main() {
       );
       final short = rect.width < rect.height ? rect.width : rect.height;
       if (short < minShort) minShort = short;
+    }
+    // ALB-T1-14, the no-dead-gap half (contract
+    // §4, case ALB-T1-14 and the settled
+    // definition at its end): the design gaps —
+    // 10dp across, 12dp down at scale 1 — are
+    // layout, not dead space. A dead gap is
+    // grid area no tile takes beyond those
+    // gaps: an end-of-row leftover, an
+    // unclaimed strip, a rounding gap. The
+    // space BELOW the last row is not a dead
+    // gap (settled point (b)), and an unsolved
+    // Masterpiece cell is a tile, not a gap
+    // (point (c)). Until verdict 8278284704
+    // this half lived only in numbers written
+    // to a file when an environment variable
+    // was set; it is an assert now, running on
+    // every wall this file renders — rows are
+    // read off the painted tiles themselves,
+    // grouped by their tops.
+    final rows = <List<Rect>>[];
+    final byTop = [...tileRects]..sort((a, b) {
+      final byTop = a.top.compareTo(b.top);
+      return byTop != 0 ? byTop : a.left.compareTo(b.left);
+    });
+    for (final rect in byTop) {
+      if (rows.isNotEmpty &&
+          (rect.top - rows.last.first.top).abs() <= 1.0) {
+        rows.last.add(rect);
+      } else {
+        rows.add([rect]);
+      }
+    }
+    double? gapX;
+    double? gapY;
+    double? prevBottom;
+    for (final row in rows) {
+      row.sort((a, b) => a.left.compareTo(b.left));
+      if (prevBottom == null) {
+        expect(
+          (row.first.top - grid.top).abs(),
+          lessThanOrEqualTo(0.75),
+          reason: 'ALB-T1-14: the first row stands at the grid '
+              'top at $surface, text x$textScale — no unclaimed '
+              'strip above it',
+        );
+      } else {
+        final vGap = row.first.top - prevBottom;
+        if (gapY == null) {
+          gapY = vGap;
+        } else {
+          expect(
+            (vGap - gapY).abs(),
+            lessThanOrEqualTo(0.75),
+            reason: 'ALB-T1-14: the vertical gap above every '
+                'row is the one design gap at $surface, text '
+                'x$textScale — a wider one is an unclaimed '
+                'strip, a narrower one an overlap',
+          );
+        }
+      }
+      prevBottom = row
+          .map((rect) => rect.bottom)
+          .reduce((a, b) => a > b ? a : b);
+      // No end-of-row leftover: the row spans
+      // the grid's full width, or — under the
+      // scaled fallback for a too-short area —
+      // is centred, leaving the same margin on
+      // both sides.
+      final leftMargin = row.first.left - grid.left;
+      final rightMargin = grid.right - row.last.right;
+      expect(
+        (leftMargin - rightMargin).abs(),
+        lessThanOrEqualTo(0.75),
+        reason: 'ALB-T1-14: no end-of-row leftover at $surface, '
+            'text x$textScale — margins $leftMargin / '
+            '$rightMargin',
+      );
+      for (var i = 1; i < row.length; i++) {
+        final g = row[i].left - row[i - 1].right;
+        if (gapX == null) {
+          gapX = g;
+        } else {
+          expect(
+            (g - gapX).abs(),
+            lessThanOrEqualTo(0.75),
+            reason: 'ALB-T1-14: every horizontal gap is the '
+                'one design gap at $surface, text x$textScale '
+                '— a wider one is an unclaimed strip, a '
+                'narrower one an overlap or a rounding gap',
+          );
+        }
+      }
+      if (leftMargin <= 0.75 && gapX != null) {
+        expect(
+          (gapX - 10).abs(),
+          lessThanOrEqualTo(0.75),
+          reason: 'ALB-T1-14: an unscaled row keeps the 10dp '
+              'design gap at $surface, text x$textScale',
+        );
+      }
+    }
+    if (gapX != null && gapY != null) {
+      expect(
+        (gapY - gapX * 1.2).abs(),
+        lessThanOrEqualTo(0.9),
+        reason: 'ALB-T1-14: the vertical design gap is the '
+            'horizontal one at the same scale (12 over 10) at '
+            '$surface, text x$textScale',
+      );
     }
     // With locked paintings standing, the pack
     // banner stands between the grid and the
@@ -383,8 +494,10 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
 
-  testWidgets('touch-area table: every theme on every section-4 surface, '
-      'with the lock banner standing (round 3, item 17)', (tester) async {
+  testWidgets('ALB-T1-14 touch-area table: every theme on every section-4 '
+      'surface, with the lock banner standing (round 3, item 17)', (
+    tester,
+  ) async {
     for (final themeId in _themes) {
       for (final surface in _surfaces) {
         await checkWall(
