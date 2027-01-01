@@ -847,100 +847,147 @@ void main() {
       },
     );
 
-    testWidgets('ALB-T1-02 the deal is counted where it is made: a '
-        'controlled source deals BOTH the open and the locked '
-        'unplayed painting, never repeats, one painting lit at a '
-        'time — and a locked in-progress painting (T10) is never '
-        'dealt', (tester) async {
+    testWidgets('ALB-T1-02 the light turn at the REAL wall: of '
+        'an open unplayed painting (T1), a locked unplayed one '
+        '(T4), a locked in-progress one (T10) and an unsolved '
+        'Masterpiece, the turn deals only the two unplayed '
+        'paintings — both of them, alternating, never a repeat, '
+        'one lit at a time — and a T10 is never dealt', (tester) async {
       // The independent ALB-T1-02 case (contract
       // §4; until verdict 8278284704 the ID stood
       // only in the combined ALB-T1-02/11 name).
-      // Two halves. (1) The dealing discipline,
-      // counted AT the deal: the chooser is the
-      // production cycle's own counting point, so
-      // the picks are read off its calls, never
-      // inferred from the settled state. The
-      // controlled source forces the deal onto
-      // BOTH candidate kinds — the locked unplayed
-      // painting first, the kind a lazy cycle
-      // could starve — in a fixed sequence the
-      // asserts then check exactly. (2) The named
-      // T10 rule at the wall itself: a fixture
-      // whose only unplayed paintings are a T10
-      // and an unsolved Masterpiece has an EMPTY
-      // candidate set by the screen's own rule
-      // (unplayed, not a Masterpiece), so no turn
-      // ever starts and no disc ever stands.
-      final dealt = <int>[];
-      final offered = <List<int>>[];
-      final lastSeen = <int?>[];
-      final sequence = [1, 0, 1, 0, 1];
-      var dealCalls = 0;
-      final controller = WallGlowController(
-        candidates: const [0, 1],
-        chooser: (candidates, last) {
-          // The deal is only ever offered the
-          // unplayed set: index 0 the open
-          // unplayed painting, index 1 the locked
-          // unplayed one. The in-progress painting
-          // and the Masterpiece are never in the
-          // list the cycle deals from. (Recorded
-          // here, asserted after the run: the
-          // chooser fires inside pump, where
-          // expect may not run.)
-          offered.add(List.of(candidates));
-          lastSeen.add(last);
-          final next = sequence[dealCalls++ % sequence.length];
-          dealt.add(next);
-          return next;
-        },
-      );
-      addTearDown(controller.dispose);
-      controller.start();
-      // Sample the whole run: whenever a painting
-      // stands lit it is the LATEST deal and the
-      // only one (the controller holds a single
-      // current index by construction — the
-      // assert pins that the lit painting is
-      // always that one, never a stale one).
-      for (var t = 0; t < 270; t++) {
-        await tester.pump(const Duration(milliseconds: 100));
-        final current = controller.currentIndex;
-        if (current != null) {
+      // Two halves. (1) The dealing discipline at
+      // the wall itself (verdict 8282560287,
+      // finding 1): the case as it stood fed
+      // WallGlowController a chooser of its own,
+      // so it pinned the test's own choosing
+      // function — the screen builds its
+      // controller with NO chooser, and removing
+      // the production anti-repeat rule in
+      // wall_glow.dart left that case green. This
+      // half builds the REAL wall, whose only
+      // candidates by the screen's own rule
+      // (unplayed, not in progress, not a
+      // Masterpiece) are the T1 at index 0 and
+      // the T4 at index 3, and reads the lit
+      // painting off the wall across many turns:
+      // the picks are counted from the screen's
+      // own pick reports (onGlowPickChanged),
+      // never inferred from the settled state,
+      // and the standing tiles are sampled as
+      // the turns run. With two candidates the
+      // anti-repeat rule forces strict
+      // alternation, so a dealt repeat — the
+      // signature of the rule removed — cannot
+      // hide. (2) The named T10 rule at the wall
+      // itself, below.
+      {
+        final reports = <int?>[];
+        final animals = <PuzzleCardViewModel>[
+          for (var pos = 1; pos <= 25; pos++)
+            if (pos == 1)
+              _card('animals', 1, title: 'Open One') // T1
+            else if (pos == 2)
+              _card(
+                'animals',
+                2,
+                title: 'Shut Busy',
+                locked: true,
+                inProgressPercent: 30,
+              ) // T10
+            else if (pos == 4)
+              _card('animals', 4, title: 'Shut Four', locked: true) // T4
+            else if (pos == 24)
+              _card('animals', 24, title: 'Hidden Gem', masterpiece: true)
+            else
+              _card('animals', pos, solved: true),
+        ];
+        final data = _fullWall(animals: animals);
+        await _pumpWall(
+          tester,
+          GalleryWallScreen(
+            provider: _FakeWallProvider(data),
+            initialThemeId: 'animals',
+            onPuzzleSelected: (_) {},
+            onBack: () {},
+            onMenuSelected: () {},
+            onGlowPickChanged: (_, pick) => reports.add(pick),
+          ),
+        );
+        bool litAt(int cardIndex) {
+          final id = 'animals_1_${(cardIndex + 1).toString().padLeft(2, '0')}';
+          final widget = tester.widget(find.byKey(ValueKey('wall-tile-$id')));
+          return (widget as dynamic).lit as bool;
+        }
+
+        int discCount() => find.byType(ShelfLockDisc).evaluate().length;
+        // 120 seconds of turns sampled every 250ms:
+        // a pick every 5.7s, so about twenty-one
+        // deals — enough that a cycle dealing at
+        // random over two candidates could not
+        // alternate throughout by luck.
+        for (var t = 0; t < 480; t++) {
+          await tester.pump(const Duration(milliseconds: 250));
+          final lit = [
+            for (var i = 0; i < 25; i++)
+              if (litAt(i)) i,
+          ];
           expect(
-            current,
-            dealt.last,
-            reason: 'at ${(t + 1) * 100}ms the lit painting is '
-                'the latest deal',
+            lit.length,
+            lessThanOrEqualTo(1),
+            reason:
+                'at most one painting lit at a time '
+                '(sample ${(t + 1) * 250}ms)',
+          );
+          if (lit.isNotEmpty) {
+            expect(
+              lit.single,
+              isIn([0, 3]),
+              reason:
+                  'only an unplayed painting lights — never '
+                  'the T10 (index 1) or the Masterpiece '
+                  '(index 23) (sample ${(t + 1) * 250}ms)',
+            );
+          }
+          // The lock disc stands exactly while the
+          // locked candidate (index 3) is the
+          // standing pick: the screen reports each
+          // pick as it is dealt and clears the
+          // report as its fade-out ends, and the
+          // disc lives on the same span.
+          expect(
+            discCount(),
+            reports.isNotEmpty && reports.last == 3 ? 1 : 0,
+            reason:
+                'the disc stands on the locked painting '
+                'exactly during its turn '
+                '(sample ${(t + 1) * 250}ms)',
           );
         }
-      }
-      // Five deals by 25.3s (2.5s first wait, then
-      // a 5.7s cycle): the count comes from the
-      // chooser's own calls.
-      expect(dealt.length, greaterThanOrEqualTo(4));
-      // Every deal was offered the unplayed set
-      // alone, and the cycle handed the source
-      // the previous deal as `last` each time.
-      for (final list in offered) {
-        expect(list, [0, 1]);
-      }
-      for (var i = 0; i < lastSeen.length; i++) {
-        expect(lastSeen[i], i == 0 ? null : dealt[i - 1]);
-      }
-      expect(
-        dealt.sublist(0, 4),
-        [1, 0, 1, 0],
-        reason: 'the controlled source dealt the locked painting '
-            'first and both kinds were dealt',
-      );
-      expect(dealt.toSet(), {0, 1});
-      for (var i = 1; i < dealt.length; i++) {
+        final picks = reports.whereType<int>().toList();
         expect(
-          dealt[i],
-          isNot(dealt[i - 1]),
-          reason: 'a deal never repeats the painting before it',
+          picks.length,
+          greaterThanOrEqualTo(16),
+          reason:
+              'the turn dealt many times over 120s (a 5.7s '
+              'cycle deals about twenty-one)',
         );
+        expect(
+          picks.toSet(),
+          {0, 3},
+          reason:
+              'both unplayed paintings were dealt — the open '
+              'one and the locked one — and nothing else',
+        );
+        for (var i = 1; i < picks.length; i++) {
+          expect(
+            picks[i],
+            isNot(picks[i - 1]),
+            reason:
+                'a deal never repeats the painting before '
+                'it (deal ${i + 1} of ${picks.length})',
+          );
+        }
       }
 
       // (2) The T10 half, at the wall: position 1
@@ -964,6 +1011,13 @@ void main() {
           if (pos != 24) _card('animals', pos, solved: true),
       ];
       final data = _fullWall(animals: animals);
+      // Unmount first: half (1) left a wall
+      // standing, and a second pumpWidget of the
+      // same tree shape would keep its State —
+      // this half would go on reading the FIRST
+      // wall's turn (the trap the pixel file's
+      // pumpWall names).
+      await tester.pumpWidget(const SizedBox());
       await _pumpWall(tester, _wall(data));
       int discs() => find.byType(ShelfLockDisc).evaluate().length;
       expect(discs(), 0);
@@ -972,7 +1026,8 @@ void main() {
         expect(
           discs(),
           0,
-          reason: 'no turn ever starts over a T10 or a '
+          reason:
+              'no turn ever starts over a T10 or a '
               'Masterpiece (sample ${(t + 1) * 500}ms)',
         );
       }
@@ -1628,8 +1683,10 @@ void main() {
       // first where states combine (T5, T10); a
       // solved Masterpiece (T8) keeps its real
       // name with the masterpiece word.
-      expect(find.bySemanticsLabel('Puzzle 1, Shut One, locked'),
-          findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Puzzle 1, Shut One, locked'),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 2, Busy Two, in progress'),
         findsOneWidget,
@@ -1638,12 +1695,18 @@ void main() {
         find.bySemanticsLabel('Puzzle 3, Done Three, solved'),
         findsOneWidget,
       );
-      expect(find.bySemanticsLabel('Puzzle 4, Shut Four, locked'),
-          findsOneWidget);
-      expect(find.bySemanticsLabel('Puzzle 5, Shut Five, locked'),
-          findsOneWidget);
-      expect(find.bySemanticsLabel('Puzzle 10, Shut Ten, locked'),
-          findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Puzzle 4, Shut Four, locked'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Puzzle 5, Shut Five, locked'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Puzzle 10, Shut Ten, locked'),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Puzzle 24, Named Gem, masterpiece, solved'),
         findsOneWidget,
@@ -1680,9 +1743,7 @@ void main() {
       // The banner (§1) stands because the room
       // holds locked tiles, speaking its one line.
       expect(
-        find.bySemanticsLabel(
-          'The Level 1 Pack unlocks all remaining prints',
-        ),
+        find.bySemanticsLabel('The Level 1 Pack unlocks all remaining prints'),
         findsOneWidget,
       );
 
@@ -1704,10 +1765,7 @@ void main() {
           ('animals_1_04', 'Puzzle 4, Shut Four, locked'),
         ]) {
           if (find
-              .descendant(
-                of: tile(id),
-                matching: find.byType(ShelfLockDisc),
-              )
+              .descendant(of: tile(id), matching: find.byType(ShelfLockDisc))
               .evaluate()
               .isNotEmpty) {
             discTileId = id;
@@ -1738,11 +1796,9 @@ void main() {
           ),
         ),
       );
-      expect(
-        labels,
-        [discLabel],
-        reason: 'the disc adds no semantics node inside its tile',
-      );
+      expect(labels, [
+        discLabel,
+      ], reason: 'the disc adds no semantics node inside its tile');
       expect(
         find.descendant(
           of: tile(discTileId),
@@ -1761,8 +1817,7 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Landmarks'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(find.bySemanticsLabel('Puzzle 24, masterpiece'),
-          findsOneWidget);
+      expect(find.bySemanticsLabel('Puzzle 24, masterpiece'), findsOneWidget);
       expect(
         find.bySemanticsLabel(RegExp('Painting 24 of landmarks')),
         findsNothing,
@@ -1803,10 +1858,7 @@ void main() {
       );
       // T1 speaks its real name and nothing
       // else — no state word at all.
-      expect(
-        find.bySemanticsLabel('Puzzle 1, Open One'),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel('Puzzle 1, Open One'), findsOneWidget);
       // T7 speaks the masterpiece word and
       // locked; its real name is spoken
       // nowhere and printed nowhere.
@@ -1815,10 +1867,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Hidden Gem'), findsNothing);
-      expect(
-        find.bySemanticsLabel(RegExp('Hidden Gem')),
-        findsNothing,
-      );
+      expect(find.bySemanticsLabel(RegExp('Hidden Gem')), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       await _pumpWall(
@@ -1846,9 +1895,7 @@ void main() {
       // spoken first where states combine, as
       // on T5 above).
       expect(
-        find.bySemanticsLabel(
-          'Puzzle 24, Named Gem, masterpiece, locked',
-        ),
+        find.bySemanticsLabel('Puzzle 24, Named Gem, masterpiece, locked'),
         findsOneWidget,
       );
     });
@@ -3084,10 +3131,7 @@ void main() {
       // the rooms' own tiles, as in the case
       // above: the theme bar carries every
       // room's name in every room.
-      expect(
-        find.byKey(const ValueKey('wall-tile-a1p1')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const ValueKey('wall-tile-a1p1')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('wall-tile-landscapes_1_03')),
         findsNothing,

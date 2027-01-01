@@ -41,17 +41,20 @@
 // rows, by exactly those areas. The CSV says so
 // on its first line.
 //
-// The wall cases in this file carry no ALB-T1
+// Most wall cases in this file carry no ALB-T1
 // IDs: they are evidence, not contract
-// declarations. The one exception stands below:
-// the Home real-render case carries ALB-T1-26 and
-// IS a contract declaration — an earlier wording
-// of this header denied any ID stood in the file
-// while that case's name carried one (struck on
-// verdict 8222260268, blocker 10). The remaining
-// ALB-T1 IDs stand across the wall, pixel, shell
-// and Home test files, as the classification
-// records.
+// declarations. The exceptions stand below: the
+// touch-area table case carries ALB-T1-14 and
+// the Home real-render case carries ALB-T1-26 —
+// both ARE contract declarations. (This header
+// once said the Home case was the one exception
+// and before that denied any ID stood in the
+// file at all; the ALB-T1-14 exception was
+// struck in on verdict 8282560287, nit d, the
+// earlier denial on verdict 8222260268, blocker
+// 10.) The remaining ALB-T1 IDs stand across the
+// wall, pixel, shell and Home test files, as the
+// classification records.
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
@@ -65,6 +68,7 @@ import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
 import 'package:game_puzzle/features/gallery_wall/gallery_wall_screen.dart';
+import 'package:game_puzzle/features/gallery_wall/wall_layout.dart';
 import 'package:game_puzzle/features/home/hero_board_painter.dart';
 import 'package:game_puzzle/features/home/home_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
@@ -345,13 +349,13 @@ void main() {
     // read off the painted tiles themselves,
     // grouped by their tops.
     final rows = <List<Rect>>[];
-    final byTop = [...tileRects]..sort((a, b) {
-      final byTop = a.top.compareTo(b.top);
-      return byTop != 0 ? byTop : a.left.compareTo(b.left);
-    });
+    final byTop = [...tileRects]
+      ..sort((a, b) {
+        final byTop = a.top.compareTo(b.top);
+        return byTop != 0 ? byTop : a.left.compareTo(b.left);
+      });
     for (final rect in byTop) {
-      if (rows.isNotEmpty &&
-          (rect.top - rows.last.first.top).abs() <= 1.0) {
+      if (rows.isNotEmpty && (rect.top - rows.last.first.top).abs() <= 1.0) {
         rows.last.add(rect);
       } else {
         rows.add([rect]);
@@ -366,7 +370,8 @@ void main() {
         expect(
           (row.first.top - grid.top).abs(),
           lessThanOrEqualTo(0.75),
-          reason: 'ALB-T1-14: the first row stands at the grid '
+          reason:
+              'ALB-T1-14: the first row stands at the grid '
               'top at $surface, text x$textScale — no unclaimed '
               'strip above it',
         );
@@ -378,7 +383,8 @@ void main() {
           expect(
             (vGap - gapY).abs(),
             lessThanOrEqualTo(0.75),
-            reason: 'ALB-T1-14: the vertical gap above every '
+            reason:
+                'ALB-T1-14: the vertical gap above every '
                 'row is the one design gap at $surface, text '
                 'x$textScale — a wider one is an unclaimed '
                 'strip, a narrower one an overlap',
@@ -398,7 +404,8 @@ void main() {
       expect(
         (leftMargin - rightMargin).abs(),
         lessThanOrEqualTo(0.75),
-        reason: 'ALB-T1-14: no end-of-row leftover at $surface, '
+        reason:
+            'ALB-T1-14: no end-of-row leftover at $surface, '
             'text x$textScale — margins $leftMargin / '
             '$rightMargin',
       );
@@ -410,27 +417,77 @@ void main() {
           expect(
             (g - gapX).abs(),
             lessThanOrEqualTo(0.75),
-            reason: 'ALB-T1-14: every horizontal gap is the '
+            reason:
+                'ALB-T1-14: every horizontal gap is the '
                 'one design gap at $surface, text x$textScale '
                 '— a wider one is an unclaimed strip, a '
                 'narrower one an overlap or a rounding gap',
           );
         }
       }
-      if (leftMargin <= 0.75 && gapX != null) {
-        expect(
-          (gapX - 10).abs(),
-          lessThanOrEqualTo(0.75),
-          reason: 'ALB-T1-14: an unscaled row keeps the 10dp '
-              'design gap at $surface, text x$textScale',
-        );
+      if (gapX != null) {
+        if (leftMargin <= 0.75) {
+          expect(
+            (gapX - 10).abs(),
+            lessThanOrEqualTo(0.75),
+            reason:
+                'ALB-T1-14: an unscaled row keeps the 10dp '
+                'design gap at $surface, text x$textScale',
+          );
+        } else {
+          // A centred row is the layout's scaled
+          // fallback for a too-short area
+          // (layoutWallTiles): ONE row whose
+          // scale is set by the area height, so
+          // the row fills the grid's height
+          // exactly, and its gap is the 10dp
+          // design gap at that scale — the scale
+          // read off the margins themselves (each
+          // margin is half the unplaced width).
+          // Until verdict 8282560287 this branch
+          // skipped the gap check outright (the
+          // margin condition above), so a row
+          // shrunk into even empty bands on both
+          // sides — narrower than the fallback
+          // allows — passed every assert here.
+          expect(
+            rows.length,
+            1,
+            reason:
+                'ALB-T1-14: a centred row is the scaled '
+                'fallback, which stands in a single row at '
+                '$surface, text x$textScale',
+          );
+          final rowHeight =
+              row.map((rect) => rect.bottom).reduce(math.max) - row.first.top;
+          expect(
+            (rowHeight - grid.height).abs(),
+            lessThanOrEqualTo(0.75),
+            reason:
+                'ALB-T1-14: the scaled fallback row fills '
+                'the grid height exactly at $surface, text '
+                'x$textScale — a shorter row leaves dead '
+                'bands above and below it',
+          );
+          final rowScale = 1 - 2 * leftMargin / grid.width;
+          expect(
+            (gapX - 10 * rowScale).abs(),
+            lessThanOrEqualTo(0.75),
+            reason:
+                'ALB-T1-14: a centred row keeps the 10dp '
+                'design gap at its own scale at $surface, '
+                'text x$textScale — a narrower gap traded '
+                'for wider margins is an unclaimed strip',
+          );
+        }
       }
     }
     if (gapX != null && gapY != null) {
       expect(
         (gapY - gapX * 1.2).abs(),
         lessThanOrEqualTo(0.9),
-        reason: 'ALB-T1-14: the vertical design gap is the '
+        reason:
+            'ALB-T1-14: the vertical design gap is the '
             'horizontal one at the same scale (12 over 10) at '
             '$surface, text x$textScale',
       );
@@ -473,6 +530,56 @@ void main() {
     );
     if (captureName != null) await saveCapture(tester, captureName);
   }
+
+  // Evidence for the centred-row branch of
+  // checkWall above (verdict 8282560287, nit
+  // a): no section-4 surface reaches the
+  // layout's scaled fallback — with 25
+  // paintings it takes an area wider against
+  // its height than the sum of the paintings'
+  // aspects — so the branch's three relations
+  // are proven here on the layout function
+  // itself, whose placed rects are what
+  // checkWall reads off the widget tree.
+  test('wall layout fallback: a too-short area centres ONE row at '
+      'the scale its margins report', () {
+    final aspects = List<double>.filled(25, 1.0);
+    const area = Size(2000, 40);
+    final placed = layoutWallTiles(aspects: aspects, area: area);
+    expect(placed, hasLength(25));
+    final tiles = [for (final tile in placed) tile.rect];
+    final top = tiles.first.top;
+    expect(
+      tiles.every((rect) => rect.top == top),
+      isTrue,
+      reason: 'the fallback stands in a single row',
+    );
+    expect(
+      (tiles.first.height - area.height).abs(),
+      lessThanOrEqualTo(0.75),
+      reason:
+          'the fallback row fills the area height exactly — '
+          'a shorter row leaves dead bands above and below it',
+    );
+    final leftMargin = tiles.first.left;
+    final rightMargin = area.width - tiles.last.right;
+    expect((leftMargin - rightMargin).abs(), lessThanOrEqualTo(0.75));
+    expect(
+      leftMargin,
+      greaterThan(0.75),
+      reason: 'the row is centred, not full-width',
+    );
+    final gap = tiles[1].left - tiles[0].right;
+    final scale = 1 - 2 * leftMargin / area.width;
+    expect(
+      (gap - 10 * scale).abs(),
+      lessThanOrEqualTo(0.75),
+      reason:
+          'the centred row keeps the 10dp design gap at its '
+          'own scale — a narrower gap traded for wider margins '
+          'is an unclaimed strip',
+    );
+  });
 
   testWidgets('real render: Space and Landmarks on every section-4 surface, '
       'light and dark, real thumbs', (tester) async {
