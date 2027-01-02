@@ -1,11 +1,12 @@
 // PLAY-T1-W01..W06 — contract PLAY-1 sections
 // 2.6/2.9/2.11/2.12/2.13(C), step 3 (SAV1/SNAP) of the
-// review order. New widget cases only; the locked
-// SAV1-T1-02/03/04/08/09/10/12/13 file and the service
+// review order. New widget cases only; this file
+// does not edit the locked
+// SAV1-T1-02/03/04/08/09/10/12/13 file or the service
 // SNAP-T1-01..07 file (test/services/
-// snap1_feedback_test.dart, no geometry) are NOT edited
-// in this slice -- their helper migration is listed in
-// the PR report, not silently claimed here.
+// snap1_feedback_test.dart, no geometry) -- their
+// section 2.13(C) rewrites stand in their own files
+// of this PR.
 //
 // RED by design on the pre-PLAY-1 screen: no "Hint, x
 // left", no M buttons, finger-centre drag with

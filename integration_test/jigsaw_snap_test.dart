@@ -7,6 +7,12 @@
 // the live painter. Snap follows the current law
 // (PLAY-1 sections 2.6/2.8): the piece snaps to the
 // cell containing its centre, the target cell lights.
+// IT-J-04/IT-J-09/IT-J-10 carry the S3-07 section 7/8
+// intents: a drop on an occupied cell swaps (the
+// displaced piece returns to the tray), a board piece
+// dragged to the strip unplaces, and a stuck board
+// with two swapped pieces is finished by one swap
+// drag, completion exactly once.
 // RED by design on the pre-PLAY-1 screen wherever a
 // case needs the M buttons or the new grab.
 // Contract S2-02 integration tests — harness/contracts/S2-02.md
@@ -115,6 +121,20 @@ Future<void> _dragHome(WidgetTester tester, int piece) async {
   await dragTrayPieceToCentre(tester, piece, _centre(home.row, home.col));
 }
 
+/// A real point inside the tray strip: the centre of
+/// a currently visible tray node (the WID-JP-37
+/// pattern). Unplace is the displayed centre landing
+/// inside the strip, never a recomputed coordinate.
+Offset _stripPoint(WidgetTester tester) {
+  final painter = _painter(tester);
+  for (final id in painter.trayOrder.order) {
+    if (painter.board.isPlaced(id)) continue;
+    final r = visibleTrayPieceRect(tester, id);
+    if (r != null) return r.center;
+  }
+  fail('no visible strip piece');
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -168,62 +188,94 @@ void main() {
       },
     );
 
-    testWidgets('IT-J-04 drag a placed piece from a wrong cell to its home', (
-      tester,
-    ) async {
-      await _pumpPlay(tester);
-      final piece = _order(tester).first;
-      final board = _painter(tester).board;
-      final home = board.homeOf(piece);
-      final wrongRow = (home.row + 1) % 3;
-      final wrongRect = _cells[(wrongRow, home.col)]!;
+    testWidgets(
+      'IT-J-04 dropping a tray piece on an occupied cell swaps, '
+      'the displaced piece returns to the tray',
+      (tester) async {
+        await _pumpPlay(tester);
+        final board = _painter(tester).board;
+        final order = List.of(_order(tester));
+        final occupant = order[0];
+        final dragged = order[1];
+        final home = board.homeOf(occupant);
 
-      await dragTrayPieceToCentre(tester, piece, wrongRect.center);
-      expect(board.positionOf(piece), CellPos(wrongRow, home.col));
+        await _dragHome(tester, occupant);
+        expect(board.positionOf(occupant), home);
 
-      await dragBoardPieceToCentre(
-        tester,
-        piece,
-        wrongRect,
-        _centre(home.row, home.col),
-      );
-      expect(board.isHome(piece), isTrue);
-      _endSemantics();
-    });
+        await dragTrayPieceToCentre(
+          tester,
+          dragged,
+          _centre(home.row, home.col),
+        );
+        expect(board.positionOf(dragged), home);
+        expect(board.isPlaced(occupant), isFalse);
+        expect(board.placedCount, 1);
+        _endSemantics();
+      },
+    );
 
-    testWidgets('IT-J-09 solving the whole 3x3 by drags completes it', (
-      tester,
-    ) async {
-      var completions = 0;
-      await _pumpPlay(tester, onCompleted: (_) => completions++);
+    testWidgets(
+      'IT-J-09 dragging a placed piece back to the tray unplaces it',
+      (tester) async {
+        await _pumpPlay(tester);
+        final board = _painter(tester).board;
+        final piece = _order(tester).first;
 
-      for (final piece in List.of(_order(tester))) {
         await _dragHome(tester, piece);
-      }
+        expect(board.isPlaced(piece), isTrue);
 
-      expect(_painter(tester).board.isComplete, isTrue);
-      expect(completions, 1);
-      _endSemantics();
-    });
+        final home = board.homeOf(piece);
+        await dragBoardPieceToCentre(
+          tester,
+          piece,
+          _cells[(home.row, home.col)]!,
+          _stripPoint(tester),
+        );
+        expect(board.isPlaced(piece), isFalse);
+        expect(board.placedCount, 0);
+        _endSemantics();
+      },
+    );
 
-    testWidgets('IT-J-10 completion callback fires exactly once', (
-      tester,
-    ) async {
-      var completions = 0;
-      await _pumpPlay(tester, onCompleted: (_) => completions++);
-      final order = List.of(_order(tester));
+    testWidgets(
+      'IT-J-10 a stuck board with two swapped pieces is finished '
+      'by a swap drag, completion fires exactly once',
+      (tester) async {
+        var completions = 0;
+        await _pumpPlay(tester, onCompleted: (_) => completions++);
+        final board = _painter(tester).board;
+        final order = List.of(_order(tester));
+        final x = order[0];
+        final y = order[1];
+        final xHome = board.homeOf(x);
+        final yHome = board.homeOf(y);
 
-      for (final piece in order.take(8)) {
-        await _dragHome(tester, piece);
-      }
-      expect(completions, 0);
+        for (final piece in order.skip(2)) {
+          await _dragHome(tester, piece);
+        }
+        // The stuck board: x and y stand on each other's
+        // home cells, every other piece home.
+        await dragTrayPieceToCentre(tester, x, _centre(yHome.row, yHome.col));
+        await dragTrayPieceToCentre(tester, y, _centre(xHome.row, xHome.col));
+        expect(board.placedCount, 9);
+        expect(board.isComplete, isFalse);
+        expect(completions, 0);
 
-      await _dragHome(tester, order.last);
-      expect(completions, 1);
+        await dragBoardPieceToCentre(
+          tester,
+          x,
+          _cells[(yHome.row, yHome.col)]!,
+          _centre(xHome.row, xHome.col),
+        );
+        expect(board.isHome(x), isTrue);
+        expect(board.isHome(y), isTrue);
+        expect(board.isComplete, isTrue);
+        expect(completions, 1);
 
-      await tester.pump(const Duration(seconds: 1));
-      expect(completions, 1);
-      _endSemantics();
-    });
+        await tester.pump(const Duration(seconds: 1));
+        expect(completions, 1);
+        _endSemantics();
+      },
+    );
   });
 }

@@ -3,12 +3,13 @@
 //
 // SCOPE, stated plainly: this file pins the pure
 // functions only. Widget rect/hit/pixel light+dark,
-// golden, Maestro, integration and the locked-test
-// rewrites of §2.13(C) are NOT in this file and are
-// listed in the PR description as the remaining
-// PLAY-1 test work. analytics_flow is untouched
-// (§2.13(C), PR #181). Bodies other than the measured
-// A23 bodies are numeric audits, not renders.
+// golden, integration and the locked-test rewrites
+// of §2.13(C) live in their own files of this same
+// PR (the rect/pixel slice, play1_golden49, the
+// integration_test rewrites). analytics_flow is
+// untouched (§2.13(C), PR #181). Bodies other than
+// the measured A23 bodies are numeric audits, not
+// renders.
 //
 // The review verdict of 19/12 (CHINH) applied: C01/C02
 // non-vacuous colour, G01 explicit null set, H02 holes,

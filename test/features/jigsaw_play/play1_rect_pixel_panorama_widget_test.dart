@@ -7,7 +7,7 @@
 // widget cases of the December branch are classified
 // by contract erratum section 2.11 (26/12/2026) and
 // the replacement-table erratum (ERR211V6-19 / V8
-// item 7.3 point 9): PW01..PW05, PW07..PW13, PW18,
+// item 7.3 point 9): PW01..PW05, PW07..PW14, PW18,
 // PW19, TS06, UP01, UP02, OR01 and OR02 are dropped
 // (the panorama lock, paging and the Start sheet
 // were abolished after that branch was written);
@@ -16,7 +16,7 @@
 // orientation for any game, so no lock call may ever
 // appear); PW20 is ADDED (a phone painting at ar
 // 1.70 must not bring the landscape lock back).
-// PW14 and TS02 survive with their premises renamed
+// TS02 survives with its premise renamed
 // (a wide original in portrait plays M like any
 // other painting).
 //
@@ -314,8 +314,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  bool isLockCall(Object? c) =>
-      c is List && c.isNotEmpty && c.every((o) => '$o'.contains('landscape'));
+  // A lock call RESTRICTS the orientations: any
+  // setPreferredOrientations call whose list is not
+  // the full set of four is a lock, portrait locks
+  // included (ERR211V7-01: the assert is that no
+  // orientation lock is ever called; a call naming
+  // all four is an unlock/restore, an empty list
+  // clears the preference). The December predicate
+  // only recognised landscape lists, so a portrait
+  // lock slipped past every use below.
+  bool isLockCall(Object? c) {
+    if (c is! List || c.isEmpty) return false;
+    bool has(String name) => c.any((o) => '$o'.endsWith(name));
+    final unlocksAll =
+        has('portraitUp') &&
+        has('portraitDown') &&
+        has('landscapeLeft') &&
+        has('landscapeRight');
+    return !unlocksAll;
+  }
 
   Rect boardOf(WidgetTester tester, int g) {
     final a = emptyCellRect(tester, 0, 0);
@@ -435,12 +452,7 @@ void main() {
     expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
     expect(board.height, moreOrLessEquals(232.3, epsilon: 0.6));
     expect(
-      orientationCalls.where(
-        (c) =>
-            c is List &&
-            c.isNotEmpty &&
-            c.every((o) => '$o'.contains('landscape')),
-      ),
+      orientationCalls.where(isLockCall),
       isEmpty,
       reason: 'ar 1.584 is under 1.70: never locked',
     );
@@ -1217,8 +1229,7 @@ void main() {
     // strip and still touches the slot owner, and the
     // -24 dp travel below stays on screen. [1] later is
     // a full slot. No case in this file may index an M
-    // strip past [2] at A23 square; the [3] in UP01 is a
-    // panorama B page (8 slots) and is unaffected.
+    // strip past [2] at A23 square.
     expect(trayRects(tester).length, 3);
     var g = await tester.startGesture(trayRects(tester)[2].center);
     // Pointer timeStamps follow the pump clock, so a feat
@@ -1553,7 +1564,7 @@ void main() {
       await assertAppBar215(
         tester,
         const Size(384, 785),
-        where: 'stuck pano ${mode.name}',
+        where: 'wide original 384 ${mode.name}',
       );
       // Normal M on the same 384x785 view, pushed so the
       // real Back stands: TS01's home route has no Back,
@@ -1659,72 +1670,17 @@ void main() {
     h.dispose();
   });
 
-  // Section 2.11 Start sheet at text scale 2.0 on the
-  // locked phone landscape bodies (A23, 640x360): no
-  // exception, the words and the >=56 dp Start stand
-  // whole inside the body -- never pushed past it into
-  // a scroll (LAND-1 I2) and never clipped.
-  InProgressSave save215(String id, {int hints = 1}) => InProgressSave(
-    imageId: id,
-    gridSize: 6,
-    placed: const {
-      'gridSize': 6,
-      'placed': {
-        '0': [0, 0],
-      },
-    },
-    trayOrder: [for (var i = 35; i >= 0; i--) i],
-    elapsedMs: 61000,
-    updatedAt: DateTime.fromMillisecondsSinceEpoch(1764316800000),
-    hintsUsed: hints,
-  );
-
-  // FIT rename: the December name said "stuck M ...
-  // never flips a page"; paging no longer exists
-  // (erratum section 2.11, 26/12/2026). The case is a
-  // portrait M hint case; asserts unchanged.
-  testWidgets('PLAY-T1-PW14 hint in portrait M scrolls the strip, '
-      'never leaves the hinted piece off-frame', (tester) async {
-    final h = tester.ensureSemantics();
-    await pump215(
-      tester,
-      view: const Size(384, 785),
-      imgW: 1212,
-      imgH: 500,
-      framing: JigsawFraming.originalRatio,
-      id: 'pw14',
-      initialSave: save215('pw14', hints: 0),
-      waitDealt: false,
-    );
-    await tester.pump(const Duration(milliseconds: 900));
-    await waitPlay1Dealt(tester, pieceCount: 36);
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.bySemanticsLabel('Scroll pieces right'));
-    await tester.pump(const Duration(milliseconds: 400));
-    final first = play1Painter(tester).trayOrder.order.firstWhere(
-      (p) => !play1Painter(tester).board.isPlaced(p),
-    );
-    expect(
-      visibleTrayPieceRect(tester, first),
-      isNull,
-      reason: 'precondition: scrolled away from the hint piece',
-    );
-    await tester.tap(find.bySemanticsLabel('Hint, 3 left'));
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(
-      visibleTrayPieceRect(tester, first),
-      isNotNull,
-      reason: 'hint scrolls M to the piece (2.15(B))',
-    );
-    expect(
-      find.bySemanticsLabel('Next page'),
-      findsNothing,
-      reason: 'no page surface to flip in stuck M',
-    );
-    expect(find.bySemanticsLabel('Hint, 2 left'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1700));
-    h.dispose();
-  });
+  // PW14 dropped (verdict round on head 91cdea9):
+  // the replacement-table erratum (line 346, item
+  // 7.3 point 9) classifies PW08..PW14 as dropped,
+  // and the fit round's premise rename does not
+  // override the table. The hint-scrolls-the-strip
+  // behaviour stays covered by WID-JP-09 in
+  // jigsaw_play_test.dart. The save215 fixture and
+  // the Start-sheet note that stood here went with
+  // it: PW14 was save215's only caller, and the
+  // Start sheet itself was abolished by erratum
+  // section 2.11.
   testWidgets('PLAY-T1-PW06 tablet never locked, no page bar', (tester) async {
     final h = tester.ensureSemantics();
     // Split window 500 wide on an 834x1112 tablet. Kept
@@ -1922,6 +1878,44 @@ void main() {
       expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
     }
     h.dispose();
+  });
+
+  // Predicate pin for isLockCall (verdict round on
+  // head 91cdea9): the December predicate recognised
+  // only landscape lists, so a portrait lock passed
+  // all five orientation asserts. These synthetic
+  // channel arguments pin the corrected reading:
+  // any restriction is a lock, the full set of four
+  // (an unlock/restore) and the empty list are not.
+  test('PLAY-T1 lock predicate: portrait and landscape '
+      'locks are caught, unlock calls are not', () {
+    expect(isLockCall(['DeviceOrientation.portraitUp']), isTrue);
+    expect(
+      isLockCall([
+        'DeviceOrientation.portraitUp',
+        'DeviceOrientation.portraitDown',
+      ]),
+      isTrue,
+    );
+    expect(isLockCall(['DeviceOrientation.landscapeLeft']), isTrue);
+    expect(
+      isLockCall([
+        'DeviceOrientation.portraitUp',
+        'DeviceOrientation.landscapeRight',
+      ]),
+      isTrue,
+    );
+    expect(
+      isLockCall([
+        'DeviceOrientation.portraitUp',
+        'DeviceOrientation.portraitDown',
+        'DeviceOrientation.landscapeLeft',
+        'DeviceOrientation.landscapeRight',
+      ]),
+      isFalse,
+    );
+    expect(isLockCall(const <String>[]), isFalse);
+    expect(isLockCall(null), isFalse);
   });
 
   // Added by the review round on head 643a57d (erratum
