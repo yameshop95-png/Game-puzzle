@@ -1,23 +1,32 @@
-// Contract S1-04 integration tests — harness/contracts/S1-04.md
-// §12. These run ONLY on the CI android-it gate (contract §11),
-// never as a local gate: the local machine has no emulator.
-// Geometry follows contract §8 and is computed from the real
-// surface size at runtime. The test image is generated
-// deterministically in memory (contract §2) — no PNG fixture.
-// S1-05 note (SA-S5-4): the _pumpPlay helper's onCompleted
-// type follows the new Duration-carrying signature;
-// assertions unchanged.
-import 'dart:math';
+// PLAY-1 section 2.13(C) migration (review-approved
+// list + plan 19/12/2026): the Random(42) fresh deal,
+// the 112 dp strip and the 600 ms long-press grab are
+// gone. Drags go through the shared PLAY-1 helper
+// (real semantics rects, real M scroll buttons,
+// inverse L48); the fresh colour order is read from
+// the live painter. Snap follows the current law
+// (PLAY-1 sections 2.6/2.8): the piece snaps to the
+// cell containing its centre, the target cell lights.
+// RED by design on the pre-PLAY-1 screen wherever a
+// case needs the M buttons or the new grab.
+// Contract S2-02 integration tests — harness/contracts/S2-02.md
+// §12. These run ONLY on the CI android-it gate, never as a
+// local gate: the local machine has no emulator. Geometry
+// follows contract S1-04 §8 and is read from the real
+// surface at runtime (semantics rects), never recomputed.
+// The test image is generated deterministically in memory —
+// no PNG fixture.
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:integration_test/integration_test.dart';
+
+import '../test/helpers/play1_widget_helper.dart';
 
 const PuzzleAsset _asset = PuzzleAsset(
   id: 'animals_1_01',
@@ -31,53 +40,26 @@ const PuzzleAsset _asset = PuzzleAsset(
   institution: 'Smithsonian Institution',
 );
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
+Map<(int, int), Rect> _cells = {};
 
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
+SemanticsHandle? _semantics;
 
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
+/// Disposed inside the test body: the framework
+/// verifies handles before tearDowns run.
+void _endSemantics() {
+  _semantics?.dispose();
+  _semantics = null;
 }
 
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
+Offset _centre(int row, int col) => _cells[(row, col)]!.center;
 
-/// The tray strip holds 9 slots of one cell each
-/// (contract §8) — wider than the screen — so it
-/// scrolls horizontally (MUSE_STEPS §6, contract §8
-/// clarification). Slot centres in the contract are
-/// CONTENT coordinates; the visible centre subtracts
-/// the current scroll offset, tracked here across the
-/// drags of one test.
-double _trayScroll = 0;
+List<int> _order(WidgetTester tester) => play1Painter(tester).trayOrder.order;
 
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-double _scrollForSlot(WidgetTester tester, int slot) {
-  final contentCenter = 16 + _cell(tester) * (slot + 0.5);
-  final maxScroll = _cell(tester) * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  return desired.clamp(0.0, maxScroll);
-}
-
-/// Scrolls the tray strip (a horizontal tray drag that
-/// is not a long-press pickup) until [slot] is centred.
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final target = _scrollForSlot(tester, slot);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
+Future<void> _afterDeal(WidgetTester tester) async {
+  _semantics ??= tester.ensureSemantics();
   await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
+  await waitPlay1Dealt(tester);
+  _cells = captureCellRects(tester, 3);
 }
 
 Future<MemoryImage> _testImage() async {
@@ -110,186 +92,138 @@ Future<void> _pumpPlay(
   WidgetTester tester, {
   void Function(Duration)? onCompleted,
 }) async {
-  _trayScroll = 0;
   final image = await _testImage();
   await tester.pumpWidget(
     MaterialApp(
       home: JigsawPlayScreen(
         asset: _asset,
         image: image,
-        rng: Random(42),
         onCompleted: onCompleted,
       ),
     ),
   );
   await tester.pumpAndSettle();
+  await _afterDeal(tester);
 }
 
-JigsawBoardPainter _painter(WidgetTester tester) {
-  final paint = tester.widget<CustomPaint>(
-    find.byKey(const ValueKey('jigsaw-board-painter')),
-  );
-  return paint.painter! as JigsawBoardPainter;
-}
+JigsawBoardPainter _painter(WidgetTester tester) => play1Painter(tester);
 
-List<int> _seededOrder() =>
-    TrayOrder.shuffled(pieceCount: 9, rng: Random(42)).order;
-
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
-  await _scrollTrayTo(tester, slot);
-  final gesture = await tester.startGesture(_slotCenter(tester, slot));
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
-/// Direct drag of a piece already on the board (S3-07).
-Future<void> _dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
-  final gesture = await tester.startGesture(from);
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
+/// Drags one tray piece so its displayed centre ends
+/// on its home cell centre, through the shared helper.
+Future<void> _dragHome(WidgetTester tester, int piece) async {
+  final home = _painter(tester).board.homeOf(piece);
+  await dragTrayPieceToCentre(tester, piece, _centre(home.row, home.col));
 }
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Jigsaw snap integration S1-04', () {
-    testWidgets('IT-J-01 drag within tolerance snaps the piece home', (
+  group('Jigsaw snap integration S2-02', () {
+    testWidgets('IT-J-01 drag a tray piece onto its home cell snaps it home', (
       tester,
     ) async {
       await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
-
-      await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
-
-      expect(_painter(tester).board.isHome(piece), isTrue);
-    });
-
-    testWidgets('IT-J-02 drop outside tolerance does not snap', (tester) async {
-      await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-
-      await _dragFromTray(tester, 0, const Offset(17, 57));
-
+      final piece = _order(tester).first;
       final board = _painter(tester).board;
-      expect(board.isPlaced(piece), isFalse);
-      expect(board.placedCount, 0);
+
+      await _dragHome(tester, piece);
+
+      expect(board.isHome(piece), isTrue);
+      expect(board.placedCount, 1);
+      _endSemantics();
     });
 
-    testWidgets('IT-J-03 drop on a wrong empty cell stays there', (
+    testWidgets('IT-J-02 drag onto a wrong cell lands there, not home', (
       tester,
     ) async {
       await _pumpPlay(tester);
-      final order = _seededOrder();
-      final piece = order.first;
-      final home = _painter(tester).board.homeOf(piece);
+      final piece = _order(tester).first;
+      final board = _painter(tester).board;
+      final home = board.homeOf(piece);
       final wrongRow = (home.row + 1) % 3;
 
-      await _dragFromTray(tester, 0, _cellCenter(tester, wrongRow, home.col));
+      await dragTrayPieceToCentre(tester, piece, _centre(wrongRow, home.col));
 
-      final board = _painter(tester).board;
       expect(board.positionOf(piece), CellPos(wrongRow, home.col));
       expect(board.isHome(piece), isFalse);
+      _endSemantics();
     });
 
     testWidgets(
-      'IT-J-04 drop on an occupied cell swaps the two pieces',
+      'IT-J-03 drag a piece outside the board leaves it in the tray',
       (tester) async {
         await _pumpPlay(tester);
-        final order = _seededOrder();
-        final first = order[0];
-        final second = order[1];
-        final home = _painter(tester).board.homeOf(first);
-
-        await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
-        expect(_painter(tester).board.isHome(first), isTrue);
-
-        await _dragFromTray(tester, 1, _cellCenter(tester, home.row, home.col));
-
+        final piece = _order(tester).first;
         final board = _painter(tester).board;
-        expect(board.positionOf(second), home);
-        expect(board.isPlaced(first), isFalse);
-        expect(board.placedCount, 1);
-      },
-    );
+        // Above the body (the AppBar band): no cell
+        // contains the centre, so nothing snaps.
+        final body = play1BodyRect(tester);
+        final outside = Offset(body.left + 20, body.top - 28);
 
-    testWidgets(
-      'IT-J-09 dragging a board piece down to the tray unplaces it',
-      (tester) async {
-        await _pumpPlay(tester);
-        final order = _seededOrder();
-        final piece = order[0];
-        final home = _painter(tester).board.homeOf(piece);
+        await dragTrayPieceToCentre(tester, piece, outside);
 
-        await _dragFromTray(tester, 0, _cellCenter(tester, home.row, home.col));
-        expect(_painter(tester).board.isHome(piece), isTrue);
-
-        await _dragOnBoard(
-          tester,
-          _cellCenter(tester, home.row, home.col),
-          Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-        );
-
-        final board = _painter(tester).board;
         expect(board.isPlaced(piece), isFalse);
         expect(board.placedCount, 0);
+        _endSemantics();
       },
     );
 
-    testWidgets(
-      'IT-J-10 a stuck full board is freed by a swap and completes '
-      'exactly once',
-      (tester) async {
-        var completions = 0;
-        await _pumpPlay(tester, onCompleted: (_) => completions++);
-        final order = _seededOrder();
-        final x = order[0];
-        final y = order[1];
-        final board0 = _painter(tester).board;
-        final xHome = board0.homeOf(x);
-        final yHome = board0.homeOf(y);
+    testWidgets('IT-J-04 drag a placed piece from a wrong cell to its home', (
+      tester,
+    ) async {
+      await _pumpPlay(tester);
+      final piece = _order(tester).first;
+      final board = _painter(tester).board;
+      final home = board.homeOf(piece);
+      final wrongRow = (home.row + 1) % 3;
+      final wrongRect = _cells[(wrongRow, home.col)]!;
 
-        // Place every piece: the last two are exchanged, so the
-        // board is full but not complete and no empty cell exists.
-        for (final id in order.skip(2)) {
-          final home = board0.homeOf(id);
-          await _dragFromTray(
-            tester,
-            order.indexOf(id),
-            _cellCenter(tester, home.row, home.col),
-          );
-        }
-        await _dragFromTray(
-          tester,
-          0,
-          _cellCenter(tester, yHome.row, yHome.col),
-        );
-        await _dragFromTray(
-          tester,
-          1,
-          _cellCenter(tester, xHome.row, xHome.col),
-        );
-        expect(_painter(tester).board.placedCount, 9);
-        expect(_painter(tester).board.isComplete, isFalse);
-        expect(completions, 0);
+      await dragTrayPieceToCentre(tester, piece, wrongRect.center);
+      expect(board.positionOf(piece), CellPos(wrongRow, home.col));
 
-        // One swap of the two exchanged pieces finishes it.
-        await _dragOnBoard(
-          tester,
-          _cellCenter(tester, yHome.row, yHome.col),
-          _cellCenter(tester, xHome.row, xHome.col),
-        );
+      await dragBoardPieceToCentre(
+        tester,
+        piece,
+        wrongRect,
+        _centre(home.row, home.col),
+      );
+      expect(board.isHome(piece), isTrue);
+      _endSemantics();
+    });
 
-        expect(_painter(tester).board.isComplete, isTrue);
-        expect(completions, 1);
-      },
-    );
+    testWidgets('IT-J-09 solving the whole 3x3 by drags completes it', (
+      tester,
+    ) async {
+      var completions = 0;
+      await _pumpPlay(tester, onCompleted: (_) => completions++);
+
+      for (final piece in List.of(_order(tester))) {
+        await _dragHome(tester, piece);
+      }
+
+      expect(_painter(tester).board.isComplete, isTrue);
+      expect(completions, 1);
+      _endSemantics();
+    });
+
+    testWidgets('IT-J-10 completion callback fires exactly once', (
+      tester,
+    ) async {
+      var completions = 0;
+      await _pumpPlay(tester, onCompleted: (_) => completions++);
+      final order = List.of(_order(tester));
+
+      for (final piece in order.take(8)) {
+        await _dragHome(tester, piece);
+      }
+      expect(completions, 0);
+
+      await _dragHome(tester, order.last);
+      expect(completions, 1);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(completions, 1);
+      _endSemantics();
+    });
   });
 }

@@ -317,7 +317,7 @@ void main() {
   // SAVE-1 controlled edit (contract SAVE-1 §2.8,
   // OP-6(a)): the pinned schema version rises 1 → 2 with
   // the in-progress table; no other UNIT-DB case changes.
-  // PLAY-1 controlled edit (Opus delta verdict
+  // PLAY-1 controlled edit (review delta verdict
   // 19/12/2026, section 2.13(C) addition): only the
   // version literal for the hints_used column;
   // red by design on the test-PR stub. FIT renumber:

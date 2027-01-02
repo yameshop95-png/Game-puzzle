@@ -32,7 +32,8 @@
 //    a fresh colour deal (no seed). The overlay is
 //    Opacity 0.7 over the opaque board bed (tokens.card),
 //    so the expected pixel is 0.7*source + 0.3*card.
-//  * eps, pinned by number (CROP-1 Opus note 3): board
+//  * eps, pinned by number (CROP-1 review note 3):
+//    board
 //    [_boardEps] = 4/255, preview [_previewEps] = 5/255
 //    per channel, far below the distance between any
 //    two fixture colours. The square marker allows
@@ -59,7 +60,7 @@
 //    M and landscape grid, light and dark, plus a dark
 //    original-ratio phone, all in the widget tester.
 //    No width here is a code audit only; real-device
-//    acceptance stays Paul's A23 hand.
+//    acceptance stays the project owner's A23 hand.
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
@@ -385,9 +386,12 @@ Rect _boardFromEmptyCells(WidgetTester tester) {
 /// the input changed, the exact-rect assert did not).
 Rect _expectedStripBoard(WidgetTester tester, double ar) {
   final body = play1BodyRect(tester);
-  return stripLayoutFor(body.size, ar, 3, rowH: 60)
-      .boardRect
-      .shift(body.topLeft);
+  return stripLayoutFor(
+    body.size,
+    ar,
+    3,
+    rowH: 60,
+  ).boardRect.shift(body.topLeft);
 }
 
 Future<_Shot> _capture(WidgetTester tester) async {

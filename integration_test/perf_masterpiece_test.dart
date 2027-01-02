@@ -52,7 +52,8 @@
 // PLAY-1 section 2.14(F) (PR test #192): this traced
 // integration scenario is a RELATIVE regression record
 // on CI/emulator only. It is NOT threshold X and never
-// replaces Paul's hand session on the A23: X is
+// replaces the project owner's hand session on
+// the A23: X is
 // SurfaceFlinger --timestats of the Flutter SurfaceView
 // layer + meminfo + am start -W under the fixed
 // section 2.14(C) protocol (90 Hz, release, Niagara
@@ -149,7 +150,10 @@ JigsawBoardPainter _painter(WidgetTester tester) {
 /// if the bound is hit.
 Future<void> _waitForImage(WidgetTester tester) async {
   bool ready() =>
-      find.byKey(const ValueKey('jigsaw-board-painter')).evaluate().isNotEmpty &&
+      find
+          .byKey(const ValueKey('jigsaw-board-painter'))
+          .evaluate()
+          .isNotEmpty &&
       _painter(tester).image != null &&
       _painter(tester).trayOrder.order.length == _gridSize * _gridSize;
   for (var i = 0; i < 200 && !ready(); i++) {

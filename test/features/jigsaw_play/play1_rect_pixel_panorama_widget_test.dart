@@ -1,16 +1,24 @@
 // PLAY-T1 widget rect/hit/pixel slice — contract
-// PLAY-1 sections 2.6/2.8/2.12 (light AND dark,
-// Paul 15/12).
+// PLAY-1 sections 2.6/2.8/2.12 (light AND dark, the
+// project owner's rule of 15/12).
 //
-// FIT ONTO MAIN 9f92b81 (PR #192 fit): the panorama B
-// widget cases of the December branch (PLAY-T1-PW01..
-// PW13, PW15..PW19, TS06, UP01, UP02) are dropped:
-// contract erratum section 2.11 (26/12/2026) abolished
-// the panorama lock, paging and the Start sheet after
-// that branch was written. PW14 and TS02 survive with
-// their premises renamed (a wide original in portrait
-// plays M like any other painting); their asserts are
-// unchanged.
+// FIT ONTO MAIN 9f92b81 (PR #192 fit, corrected by
+// the review round on head 643a57d): the panorama B
+// widget cases of the December branch are classified
+// by contract erratum section 2.11 (26/12/2026) and
+// the replacement-table erratum (ERR211V6-19 / V8
+// item 7.3 point 9): PW01..PW05, PW07..PW13, PW18,
+// PW19, TS06, UP01, UP02, OR01 and OR02 are dropped
+// (the panorama lock, paging and the Start sheet
+// were abolished after that branch was written);
+// PW06 and PW15..PW17 are KEPT on the
+// no-forced-orientation basis (the app never forces
+// orientation for any game, so no lock call may ever
+// appear); PW20 is ADDED (a phone painting at ar
+// 1.70 must not bring the landscape lock back).
+// PW14 and TS02 survive with their premises renamed
+// (a wide original in portrait plays M like any
+// other painting).
 //
 // RED by design on the pre-PLAY-1 screen (112 dp strip,
 // long-press, no M buttons).
@@ -40,20 +48,15 @@
 // GR01/TS01/PV01 (20/12): grid-landscape rect/pixel,
 // text scale 2.0, preview pixel. Still not in this
 // slice (declared, not claimed): inertia timing on
-// screen, orientation restore on every exit route,
-// unplace to another page / page-not-in-save, golden,
-// PERF 2.14, golden. Paul 20/12/2026 06:10 AEDT
-// decided the stopped portrait-body surface: a locked
-// panorama still portrait after the 1 s deadline uses
-// M exactly like a normal portrait game (PW07 below).
-// That chat decision still needs Paul's own GitHub
-// section-0 comment and a small contract erratum:
-// section 2.11/2.12 wording excludes locked games
-// from M and names a fixed non-scrolling tray, so the
-// words and the decision conflict until errata.
-// OR01/OR02/UP01/UP02/IN01 (20/12): orientation
-// restore on every exit, unplace to another page,
-// page never in save, M inertia on screen.
+// screen, golden, PERF 2.14. The orientation-lock
+// material that once stood in this header (a locked
+// panorama, a stopped portrait-body surface, restore
+// on every exit route, unplace to another page,
+// page-not-in-save) is gone with the lock itself:
+// erratum 2.11 settled that the app never forces
+// orientation for any game, so there is nothing to
+// restore and no page to unplace to. IN01 (20/12):
+// M inertia on screen.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -203,7 +206,8 @@ Set<RenderObject> _tapTargets(Finder control) => {
 /// jigsaw_landscape_test). Without them flutter_test
 /// paints every glyph as one solid box, so a glyph-
 /// pixel assert (TS01-TS05 hint count) can neither pass
-/// nor fail on meaning (Opus, issue #2, 20/12).
+/// nor fail on meaning (the reviewing side,
+/// issue #2, 20/12).
 Future<void> _loadFamily(String family, List<String> files) async {
   final loader = FontLoader(family);
   for (final path in files) {
@@ -312,57 +316,6 @@ void main() {
 
   bool isLockCall(Object? c) =>
       c is List && c.isNotEmpty && c.every((o) => '$o'.contains('landscape'));
-  bool isRestoreCall(Object? c) => c is List && c.isEmpty;
-
-  /// Panorama pushed as a real route over a home page,
-  /// so AppBar back, system back and pushReplacement
-  /// are the real navigation paths (section 2.11).
-  /// Completion in the real shell (lib/app.dart
-  /// _onPuzzleCompleted) is pushReplacement to a
-  /// separate CompletionScreen route, so the plain
-  /// replacement in OR02 is the completion shape.
-  Future<MemoryImage> pumpRoutedPano(
-    WidgetTester tester, {
-    String id = 'routed_pano',
-  }) async {
-    useView(tester, const Size(784.7, 359.8));
-    final image = await tester.runAsync(() => _solid(1212, 500));
-    lastAssetId = id;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildPaperFoxTheme(PaperFoxTokens.light),
-        home: Builder(
-          builder: (ctx) => Scaffold(
-            body: Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(ctx).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => JigsawPlayScreen(
-                      asset: _asset(id, JigsawFraming.originalRatio),
-                      image: image!,
-                      gridSize: 6,
-                      progressDao: dao,
-                    ),
-                  ),
-                ),
-                child: const Text('Open game'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.runAsync(() async {
-      await precacheImage(image!, tester.element(find.byType(MaterialApp)));
-    });
-    await tester.tap(find.text('Open game'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await pumpRealDb(tester);
-    await waitPlay1Dealt(tester, pieceCount: 36);
-    await tester.pump(const Duration(milliseconds: 400));
-    return image!;
-  }
 
   Rect boardOf(WidgetTester tester, int g) {
     final a = emptyCellRect(tester, 0, 0);
@@ -753,8 +706,9 @@ void main() {
     tester,
   ) async {
     final h = tester.ensureSemantics();
-    // Paul 21/12/2026, correcting any gradual reading:
-    // "co ngay luc nhac nhu contract" -- the piece
+    // The project owner, 21/12/2026, correcting any
+    // gradual reading: "co ngay luc nhac nhu contract"
+    // -- the piece
     // shrinks the moment it is lifted, exactly as the
     // contract says. Section 2.17 makes this visible:
     // 6x6 square strip body 120, cell 368/6 = 61.33.
@@ -968,8 +922,9 @@ void main() {
   });
 
   // TS01 tightened 20/12 (erratum PR #194 section
-  // 2.15(E)/(F), still awaiting Opus max + Paul's own
-  // section-0: this case pins the result that text
+  // 2.15(E)/(F), still awaiting the reviewing side and
+  // the project owner's section-0 at the time it was
+  // written: this case pins the result that text
   // names, it does not approve the erratum). The first
   // draft asserted only no exception, the M buttons and
   // AppBar centres in frame. Now, light AND dark:
@@ -993,8 +948,8 @@ void main() {
   // window, with real glyph pixels in both modes.
   // Still NOT covered, declared: a landscape or
   // narrower-than-A23 phone body at scale 2.0 --
-  // section 2.15(F) leaves that breadth to Opus when
-  // reviewing the erratum.
+  // section 2.15(F) leaves that breadth to the
+  // reviewing side when reviewing the erratum.
   testWidgets('PLAY-T1-TS01 text scale 2.0 portrait M: no exception, '
       'Preview/Hint/Sound real hit >=48 both ways, hint count '
       'unclipped, light+dark', (tester) async {
@@ -1243,115 +1198,6 @@ void main() {
   });
   // ---- Orientation restore / unplace / inertia (20/12) ----
 
-  testWidgets('PLAY-T1-OR01 restore on AppBar back and system back, '
-      'lifecycle never touches the lock', (tester) async {
-    final h = tester.ensureSemantics();
-    await pumpRoutedPano(tester);
-    expect(orientationCalls.where(isLockCall), isNotEmpty);
-    // Lifecycle: no unlock, no re-lock (section 2.11).
-    final before = orientationCalls.length;
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    await tester.pump();
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump();
-    expect(
-      orientationCalls.length,
-      before,
-      reason: 'lock is never driven by AppLifecycleState',
-    );
-    // AppBar back.
-    await tester.tap(find.byType(BackButton));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Open game'), findsOneWidget);
-    expect(
-      isRestoreCall(orientationCalls.last),
-      isTrue,
-      reason: 'AppBar back restores [] in dispose: $orientationCalls',
-    );
-    // Re-enter and leave by system back.
-    orientationCalls.clear();
-    await tester.tap(find.text('Open game'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    await pumpRealDb(tester);
-    await waitPlay1Dealt(tester, pieceCount: 36);
-    expect(orientationCalls.where(isLockCall), isNotEmpty);
-    await tester.binding.handlePopRoute();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Open game'), findsOneWidget);
-    expect(
-      isRestoreCall(orientationCalls.last),
-      isTrue,
-      reason: 'system back restores [] too: $orientationCalls',
-    );
-    h.dispose();
-  });
-
-  testWidgets('PLAY-T1-OR02 pushReplacement token: old dispose never '
-      'unlocks the new game; completion shape restores', (tester) async {
-    final h = tester.ensureSemantics();
-    final image = await pumpRoutedPano(tester);
-    expect(orientationCalls.where(isLockCall), isNotEmpty);
-    final mark = orientationCalls.length;
-    // Replace the panorama with another panorama. The new
-    // route writes its token and locks; the old route's
-    // dispose must not restore [] over it.
-    Navigator.of(tester.element(find.byType(JigsawPlayScreen))).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => JigsawPlayScreen(
-          asset: _asset('routed_pano_2', JigsawFraming.originalRatio),
-          image: image,
-          gridSize: 6,
-          progressDao: dao,
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await pumpRealDb(tester);
-    await waitPlay1Dealt(tester, pieceCount: 36);
-    await tester.pump(const Duration(milliseconds: 400));
-    final lastLock = orientationCalls.lastIndexWhere(isLockCall);
-    expect(lastLock, greaterThanOrEqualTo(0));
-    // Token is written on entry (section 2.11), so the old
-    // route's dispose sees a foreign token and never calls
-    // [] whatever the new route's lock timing.
-    expect(
-      orientationCalls.skip(mark).where(isLockCall),
-      isNotEmpty,
-      reason: 'the new panorama route locks: $orientationCalls',
-    );
-    expect(
-      orientationCalls.skip(mark).where(isRestoreCall),
-      isEmpty,
-      reason: 'no [] at all in a pano-to-pano swap: $orientationCalls',
-    );
-    expect(
-      orientationCalls.skip(lastLock + 1).where(isRestoreCall),
-      isEmpty,
-      reason: 'old dispose never unlocks the new game: $orientationCalls',
-    );
-    // Completion shape in the real shell: pushReplacement
-    // to a separate non-play route. Leaving the play
-    // route restores [] before/with that route standing.
-    Navigator.of(tester.element(find.byType(JigsawPlayScreen))).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => const Scaffold(body: Center(child: Text('Completed'))),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Completed'), findsOneWidget);
-    expect(
-      isRestoreCall(orientationCalls.last),
-      isTrue,
-      reason: 'route replacement restores []: $orientationCalls',
-    );
-    h.dispose();
-  });
-
   testWidgets('PLAY-T1-IN01 M inertia on screen: flick travels then '
       'stops, held finger has none', (tester) async {
     final h = tester.ensureSemantics();
@@ -1440,14 +1286,13 @@ void main() {
   // ---- Section 2.15(F) completion (20/12, erratum
   // #194 merged main 41cf2373) ----
   // TS02..TS05: the text-scale 2.0 views/games TS01 did
-  // not cover. PW08..PW14: mid-game body change, Start
-  // sheet kept, page/offset, clock/hints, 1 s boundary
-  // both sides, no [] / no repeating timer, 7 dp slop
-  // not leaking into stuck M, hint scrolling stuck M.
-  // Mutants each case is built to redden are named in
-  // the case; feat does not exist yet, so the evidence
-  // level here is RED-by-design on the old screen plus
-  // analyze -- mutant runs belong to the feat slice.
+  // not cover. (The PW08..PW14 cases this paragraph
+  // once listed are dropped with the panorama lock,
+  // erratum 2.11.) Mutants each case is built to
+  // redden are named in the case; feat does not exist
+  // yet, so the evidence level here is RED-by-design
+  // on the old screen plus analyze -- mutant runs
+  // belong to the feat slice.
   // Games are PUSHED routes so a real Back stands in
   // the AppBar (TS01's home route had none).
 
@@ -1684,6 +1529,7 @@ void main() {
   // panorama"; since erratum section 2.11 (26/12/2026)
   // a wide original in portrait is simply an M game.
   // Asserts unchanged.
+
   testWidgets('PLAY-T1-TS02 scale 2.0 wide original in portrait '
       '384x785: AppBar result, M surface, light+dark', (tester) async {
     final h = tester.ensureSemantics();
@@ -1729,29 +1575,14 @@ void main() {
     h.dispose();
   });
 
+  // FIT (erratum 2.11 + the replacement-table
+  // erratum): TS03's panorama page-bar half is dropped
+  // (the page bar was abolished); the square-landscape
+  // half is kept whole.
   testWidgets('PLAY-T1-TS03 scale 2.0 A23 landscape 784.7x359.8: '
-      'panorama page bar and square landscape, light+dark', (tester) async {
+      'square landscape, light+dark', (tester) async {
     final h = tester.ensureSemantics();
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-      await pump215(
-        tester,
-        view: const Size(784.7, 359.8),
-        imgW: 1212,
-        imgH: 500,
-        framing: JigsawFraming.originalRatio,
-        textScale: 2,
-        mode: mode,
-      );
-      expect(
-        find.bySemanticsLabel('Next page'),
-        findsOneWidget,
-        reason: 'section 2.11 page bar survives scale 2.0',
-      );
-      await assertAppBar215(
-        tester,
-        const Size(784.7, 359.8),
-        where: 'A23 pano landscape ${mode.name}',
-      );
       // Square landscape: the grid surface of section
       // 2.15(F). Surface identity beyond "no page bar"
       // is GR01's at scale 1.0; at 2.0 the AppBar may
@@ -1894,19 +1725,258 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1700));
     h.dispose();
   });
+  testWidgets('PLAY-T1-PW06 tablet never locked, no page bar', (tester) async {
+    final h = tester.ensureSemantics();
+    // Split window 500 wide on an 834x1112 tablet. Kept
+    // on the erratum basis (ERR211V6-19): the app never
+    // forces orientation for any game, so no display or
+    // window size can produce a lock call here.
+    useView(tester, const Size(500, 1112));
+    tester.view.display.size = const Size(834, 1112) * 2.75;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason:
+          'no lock call on a split tablet window: '
+          '$orientationCalls',
+    );
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    final board = boardOf(tester, 6);
+    final strip = trayRects(tester);
+    expect(strip, isNotEmpty);
+    for (final t in strip) {
+      expect(
+        t.top,
+        greaterThanOrEqualTo(board.bottom),
+        reason: 'unlocked tablet portrait is M: strip below the board',
+      );
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    expect(find.text('Start'), findsNothing);
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW15 display unreadable, portrait '
+      'wide original: unlocked M, no stop screen, no wait', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason:
+          'display unreadable changes nothing: the app '
+          'never forces orientation (erratum basis): '
+          '$orientationCalls',
+    );
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+      reason: 'no stop screen exists under the current law',
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    final strip = trayRects(tester);
+    expect(strip, isNotEmpty);
+    for (final t in strip) {
+      expect(
+        t.top,
+        greaterThanOrEqualTo(board.bottom),
+        reason: 'portrait body is M: strip below the board',
+      );
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    // Playable at once: no lock means no deadline.
+    final g = await tester.startGesture(trayRects(tester).first.center);
+    await g.moveBy(const Offset(0, -30));
+    await tester.pump();
+    expect(
+      play1Painter(tester).dragPieceId,
+      isNotNull,
+      reason: 'playable immediately, no deadline',
+    );
+    await g.cancel();
+    await tester.pump(const Duration(milliseconds: 400));
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW16 display unreadable, landscape '
+      'wide original: unlocked fixed grid, 36 nodes >=48', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(784.7, 359.8));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason:
+          'display unreadable: no landscape lock: '
+          '$orientationCalls',
+    );
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+    final board = boardOf(tester, 6);
+    final tray = trayRects(tester);
+    expect(
+      tray,
+      hasLength(36),
+      reason:
+          'landscape body is the fixed grid 2.13(B), '
+          'every piece standing',
+    );
+    for (final t in tray) {
+      expect(
+        t.left,
+        greaterThanOrEqualTo(board.right + 11.5),
+        reason: 'grid right of the board + 12 (eps 0.5)',
+      );
+      expect(t.width, greaterThanOrEqualTo(48));
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    h.dispose();
+  });
+
+  testWidgets('PLAY-T1-PW17 display unreadable, rotate '
+      'mid-game: grid, late readable display never locks', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    tester.view.display.size = Size.zero;
+    await pump(
+      tester,
+      imgW: 1212,
+      imgH: 500,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    // Player rotates by hand; the display is still
+    // unreadable, so the surface follows the body.
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Start'), findsNothing);
+    expect(
+      find.text('This painting cannot be shown on this display.'),
+      findsNothing,
+    );
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsNothing);
+    var board = boardOf(tester, 6);
+    var tray = trayRects(tester);
+    expect(tray, hasLength(36), reason: 'mid-game rotation: grid');
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+      expect(t.width, greaterThanOrEqualTo(48));
+      expect(t.height, greaterThanOrEqualTo(48));
+    }
+    // The display becomes readable late, phone-sized:
+    // there is no lock decision to re-take, so rotating
+    // back and forth past 1 s never locks mid-game.
+    tester.view.display.size = const Size(784.7, 359.8) * 2.75;
+    tester.view.physicalSize = const Size(384, 785) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    tester.view.physicalSize = const Size(784.7, 359.8) * 2.75;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason:
+          'no lock call ever, readable late or not: '
+          '$orientationCalls',
+    );
+    expect(find.text('Start'), findsNothing);
+    board = boardOf(tester, 6);
+    tray = trayRects(tester);
+    expect(tray, hasLength(36), reason: 'still the grid');
+    for (final t in tray) {
+      expect(t.left, greaterThanOrEqualTo(board.right + 11.5));
+    }
+    h.dispose();
+  });
+
+  // Added by the review round on head 643a57d (erratum
+  // V8 item 7.3 point 9 / ERR211V7-01): PW06/PW15..PW17
+  // alone cannot catch a landscape lock returning on a
+  // phone (their surfaces are a tablet window or an
+  // unreadable display), so this case reads the REAL
+  // display size on a phone surface with a painting at
+  // ar 1.70 -- the old lock threshold. The orientation
+  // assert stands first: the mutant "landscape lock
+  // returns on a phone" must turn THIS case red.
+  testWidgets('PLAY-T1-PW20 phone ar 1.70 real display: '
+      'no landscape lock returns, wide original plays M', (tester) async {
+    final h = tester.ensureSemantics();
+    useView(tester, const Size(384, 785));
+    await pump(
+      tester,
+      imgW: 2040,
+      imgH: 1200,
+      grid: 6,
+      framing: JigsawFraming.originalRatio,
+    );
+    expect(
+      orientationCalls.where(isLockCall),
+      isEmpty,
+      reason:
+          'ar 1.70 on a phone with a readable display: '
+          'no landscape lock may be applied: '
+          '$orientationCalls',
+    );
+    expect(find.text('Start'), findsNothing);
+    expect(find.bySemanticsLabel('Next page'), findsNothing);
+    expect(find.bySemanticsLabel('Scroll pieces right'), findsOneWidget);
+    final board = boardOf(tester, 6);
+    expect(board.width, moreOrLessEquals(368, epsilon: 0.5));
+    h.dispose();
+  });
+
   // ---- Section 2.18: physical display unreadable ----
-  // Erratum 21/12/2026 (Opus 7899391582, section 3(b)
-  // step 1). Display unreadable is set on the real test
-  // view (display.size = Size.zero); orientation calls
-  // are read off the platform channel as in PW01-PW14.
-  // RED by design before the feat section 2.18(G) slice:
-  // PW15-PW18 hit the stop screen; PW19 pins CHINH 2.
-  // Mutants (each red on its own case, run separately on
-  // the feat): keep the stop screen (PW15-PW18); treat
-  // unknown Sd as < 600 (PW15-PW18); substitute the
-  // window short side for Sd (PW15-PW18); decide unlocked
-  // without calling [] (PW15, PW16, PW18); re-read Sd or
-  // re-evaluate the lock mid-route (PW17); stop screen
-  // for every game (PW19). No new pixel or text-scale
-  // case: M and the landscape grid already carry them.
+  // Erratum 21/12/2026 (review ruling 7899391582,
+  // section 3(b) step 1) wrote these cases against
+  // the lock; the replacement-table erratum
+  // (ERR211V6-19 / V8 item 7.3 point 9) re-based them:
+  // PW15..PW17 are KEPT below with the lock premise
+  // removed -- display unreadable (display.size =
+  // Size.zero) must change nothing, because the app
+  // never forces orientation for any game: no lock
+  // call may appear on any of these routes. PW18 and
+  // PW19 stay dropped (their premises were the lock
+  // itself). The four kept/new no-lock cases (PW06,
+  // PW15, PW16, PW17) cannot by themselves catch a
+  // landscape lock returning on a phone, so PW20
+  // below reads the REAL display size on a phone
+  // surface with a painting at ar 1.70; the mutant
+  // "landscape lock returns on a phone" must turn
+  // PW20 red. Orientation calls are read off the
+  // platform channel as in the R cases.
 }

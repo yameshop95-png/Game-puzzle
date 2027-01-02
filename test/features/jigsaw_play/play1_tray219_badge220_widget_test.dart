@@ -31,8 +31,9 @@
 // tray and the row exist; the waitPlay1Dealt harness
 // those goldens need is already in the shared helper.
 // The 36 dp pill is measured as the contract's
-// proposal (2.20(D)(1), still awaiting Paul's A23
-// measurement); touch >= 48 is hard in every case.
+// proposal (2.20(D)(1), still awaiting the project
+// owner's A23 measurement); touch >= 48 is hard in
+// every case.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -725,7 +726,7 @@ void main() {
         reason:
             '${mode.name} locked 0x66000000 outline still there; '
             'this catches a lost line or a veil, it does not claim '
-            'the piece is easy to see (Paul hand gate 2.19(H))',
+            'the piece is easy to see (owner hand gate 2.19(H))',
       );
     }
     h.dispose();
@@ -1271,7 +1272,7 @@ void main() {
         closeTo(36, 1.6),
         reason:
             '$what $name visible pill 36 proposed '
-            '(touch stays 48; Paul A23 gate still open)',
+            '(touch stays 48; owner A23 gate still open)',
       );
     }
   }
@@ -1437,13 +1438,10 @@ void main() {
           closeTo(board.width, 0.6),
           reason: '$what real board is the geometry board',
         );
-        if (pano) {
-          expect(
-            find.bySemanticsLabel('Page 1 of 5'),
-            findsOneWidget,
-            reason: 'Niagara 8 a page, 5 pages, way B red',
-          );
-        }
+        // FIT (erratum 2.11): the pano variant's
+        // 'Page 1 of 5' expectation is dropped with the
+        // paged tray itself; every variant now asserts
+        // the same board law below.
         _expectNoClockNoLeft(tester, what);
       }
     }
@@ -1526,7 +1524,8 @@ void main() {
         reason: '${mode.name} badge border vs screen',
       );
       // "pieces" upright: its paragraph carries no italic
-      // and no skew (Paul settled straight, 7906778422).
+      // and no skew (the project owner settled straight,
+      // ruling 7906778422).
       final pieces = tester.widget<Text>(find.text('pieces'));
       expect(pieces.style?.fontStyle, isNot(FontStyle.italic));
       for (final t in ['pieces', '6/36']) {

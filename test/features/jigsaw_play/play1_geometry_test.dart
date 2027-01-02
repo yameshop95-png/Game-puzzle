@@ -10,15 +10,16 @@
 // (§2.13(C), PR #181). Bodies other than the measured
 // A23 bodies are numeric audits, not renders.
 //
-// Opus verdict 19/12 (SUA) applied: C01/C02 non-vacuous
-// colour, G01 explicit null set, H02/P01 holes, M12
-// exact 120 ms boundary, G03 eps + nominal mutant,
-// panorama/grid rect API pinned, M06/M08/M09/M10/S01
-// boundaries. Item 6 NOT applied blind (section 12.4):
-// contract 2.11 has TWO distinct 52 constants
-// (kPanoramaRowMinH = 52 and the fixed 52 dp page
-// bar); P02/P03 below carry the derivation showing
-// the 287.5/288 wall is correct. The planned mutant
+// The review verdict of 19/12 (CHINH) applied: C01/C02
+// non-vacuous colour, G01 explicit null set, H02 holes,
+// M12 exact 120 ms boundary, G03 eps + nominal mutant,
+// grid rect API pinned, M06/M08/M09/M10/S01
+// boundaries. The panorama half of that round is
+// superseded: erratum 2.11 abolished the panorama
+// surface, so the P01..P05 cases and the panorama rect
+// API pins (including the two-52-constants derivation
+// the old header carried) are dropped from this file;
+// the grid API pins stand. The planned mutant
 // table (12.2), one mutant per test ID, is in the PR
 // description; mutants are NOT run on this stub and
 // are not claimed passed. tray_order_test (ENG-J-44..
@@ -673,8 +674,10 @@ void main() {
       expect(snapCellForCenter(sq, 4, const Offset(388.01, 9)), isNull);
       expect(snapCellForCenter(sq, 4, const Offset(9, 388)), 12);
       // Retired snap case 29 (erratum PR #194, E2
-      // section 3, still awaiting Opus max + Paul's own
-      // section-0): a non-finite centre -- NaN or either
+      // section 3, still awaiting the reviewing side
+      // and the project owner's section-0 at the time
+      // it was written): a non-finite centre -- NaN or
+      // either
       // infinity, on either axis or both -- has NO
       // target and never crashes. Returning null is the
       // whole assertion: an implementation that floors

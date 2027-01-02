@@ -1,6 +1,6 @@
 // PLAY-T1-W01..W06 — contract PLAY-1 sections
 // 2.6/2.9/2.11/2.12/2.13(C), step 3 (SAV1/SNAP) of the
-// Opus order. New widget cases only; the locked
+// review order. New widget cases only; the locked
 // SAV1-T1-02/03/04/08/09/10/12/13 file and the service
 // SNAP-T1-01..07 file (test/services/
 // snap1_feedback_test.dart, no geometry) are NOT edited
@@ -12,7 +12,8 @@
 // long-press, hints_used never written. State and rects
 // come from the live painter + semantics overlay via
 // test/helpers/play1_widget_helper.dart; databases are
-// real files. Light and dark both run (Paul 15/12);
+// real files. Light and dark both run (the project
+// owner's rule of 15/12);
 // pixel assertions belong to the widget rect/hit/pixel
 // slice, these cases pin behaviour and real rects.
 import 'dart:io';

@@ -1,4 +1,4 @@
-// PLAY-1 step 2 (Opus delta verdict on PR #192,
+// PLAY-1 step 2 (review delta verdict on PR #192,
 // 19/12/2026): the hints_used migration on the REAL
 // DAO. Contract PLAY-1 section 2.12, hint paragraph,
 // one reading: exactly one additive column
@@ -21,8 +21,9 @@
 // so every old fixture still means an old save) but
 // NOT the schema bump, the migration, or the DAO
 // read/write wiring -- those are feat work. Two
-// locked asserts move with the schema bump: Opus
-// delta verdict 19/12/2026 approved adding exactly
+// locked asserts move with the schema bump: the
+// review delta verdict of 19/12/2026 approved adding
+// exactly
 // UNIT-DB-15 and SAV1-T1-07 to section 2.13(C), only
 // the version literal (plus names carrying the
 // number), edited in THIS test PR so the feat never
@@ -267,7 +268,7 @@ void main() {
     expect(progress, hasLength(1));
     expect(progress.single.bestTime, 95);
     expect(await db.progressDao.getSetting('theme_mode'), 'dark');
-    // Exactly one additive column, file stamped 3.
+    // Exactly one additive column, file stamped 4.
     final cols = await inProgressColumns(db);
     expect(cols.where((c) => c == 'hints_used'), hasLength(1));
     expect(cols, hasLength(7));
@@ -302,7 +303,7 @@ void main() {
   test('PLAY-T1-H07 schema-1 file upgrades straight to current', () async {
     // Trap this pins: from < 2 creates in_progress
     // (already carrying hints_used in the new table
-    // definition), so an unguarded from < 3 addColumn
+    // definition), so an unguarded from < 4 addColumn
     // would add the column twice and throw.
     final secs = _t1.millisecondsSinceEpoch ~/ 1000;
     final raw = NativeDatabase(dbFile);
@@ -371,12 +372,13 @@ void main() {
 
   test('PLAY-T1-H09 a failed migration leaves the file at 2 '
       'with its rows, and a 0-piece save never decodes', () async {
-    // Rollback half (Opus step-2 condition): a
+    // Rollback half (review step-2 condition): a
     // schema-2 file whose in_progress table is missing
     // cannot take the additive column. Opening must
     // fail loudly and leave the file stamped 2 with
     // progress/settings intact -- never a half-stamped
-    // 3, never a wiped file. Declared for Opus: if the
+    // 4, never a wiped file. Declared for the reviewing
+    // side: if the
     // feat guards this corrupt shape instead of
     // throwing, this case is re-pinned by verdict, not
     // loosened here.
@@ -422,5 +424,112 @@ void main() {
       hintsUsed: 1,
     );
     expect(tryDecodeInProgressSave(empty, gridSize: 3), isNull);
+  });
+
+  /// A genuine schema-3 file (the stamp PR #218's
+  /// Words work leaves behind): progress, settings and
+  /// an in_progress table WITHOUT the hints_used
+  /// column, at user_version 3. What schema 3 itself
+  /// changed elsewhere is PR #218's own record; this
+  /// fixture pins only what PR #196's step to 4 must do
+  /// FROM a stamped-3 file.
+  Future<void> buildV3File({bool withVintageRows = false}) async {
+    final secs = _t1.millisecondsSinceEpoch ~/ 1000;
+    final raw = NativeDatabase(dbFile);
+    await raw.ensureOpen(_SchemaUser(3));
+    await raw.runCustom(_ddlProgress);
+    await raw.runCustom(_ddlSettings);
+    await raw.runCustom(_ddlInProgressV2);
+    await raw.runCustom(
+      'INSERT INTO progress (image_id, mode, solved_at, best_time) '
+      'VALUES (?, ?, ?, ?)',
+      ['animals_1_01', 'jigsaw', secs, 95],
+    );
+    await raw.runCustom('INSERT INTO settings (key, value) VALUES (?, ?)', [
+      'theme_mode',
+      'dark',
+    ]);
+    final s = save();
+    await raw.runCustom(
+      'INSERT INTO in_progress (image_id, grid_size, placed, '
+      'tray_order, elapsed_ms, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+      [
+        s.imageId,
+        s.gridSize,
+        jsonEncode(s.placed),
+        jsonEncode(s.trayOrder),
+        s.elapsedMs,
+        secs,
+      ],
+    );
+    if (withVintageRows) {
+      // The vintage screen's per-game hint rows
+      // (lib/features/vintage_play/vintage_hint_count
+      // .dart): one for the saved game above, one for
+      // a game with no save at all.
+      await raw.runCustom('INSERT INTO settings (key, value) VALUES (?, ?)', [
+        'vintage_hints_used/animals_1_01/3',
+        '2',
+      ]);
+      await raw.runCustom('INSERT INTO settings (key, value) VALUES (?, ?)', [
+        'vintage_hints_used/animals_1_02/3',
+        '1',
+      ]);
+    }
+    final v = await raw.runSelect('PRAGMA user_version', []);
+    expect(v.single['user_version'], 3);
+    await raw.close();
+  }
+
+  test('PLAY-T1-H10 schema-3 file upgrades to current: '
+      'column added once, rows intact', () async {
+    await buildV3File();
+    final db = openDb();
+    expect(await userVersion(db), 4);
+    final cols = await inProgressColumns(db);
+    expect(cols.where((c) => c == 'hints_used'), hasLength(1));
+    expect(cols, hasLength(7));
+    final read = await db.progressDao.inProgressFor('animals_1_01', 3);
+    expect(read, isNotNull);
+    expect(read!.hintsUsed, 0);
+    expect(read.placed, save().placed);
+    expect(read.trayOrder, save().trayOrder);
+    expect(read.elapsedMs, 437000);
+    final progress = await db.select(db.progress).get();
+    expect(progress, hasLength(1));
+    expect(progress.single.bestTime, 95);
+    expect(await db.progressDao.getSetting('theme_mode'), 'dark');
+  });
+
+  test('PLAY-T1-H11 migration moves vintage hint rows '
+      'into the column; a row with no save is kept', () async {
+    // Contract PLAY-1 section 2.12 (erratum 2.12,
+    // renumbered): when PR #196 lands, the migration
+    // reads each vintage_hints_used/<id>/<grid>
+    // settings row into the hints_used column of the
+    // save with the same (image_id, grid_size) and
+    // deletes the row; a game with no save keeps its
+    // row, never deleted.
+    await buildV3File(withVintageRows: true);
+    final db = openDb();
+    expect(await userVersion(db), 4);
+    final read = await db.progressDao.inProgressFor('animals_1_01', 3);
+    expect(read, isNotNull);
+    expect(
+      read!.hintsUsed,
+      2,
+      reason: 'the settings count moved into the column',
+    );
+    expect(
+      await db.progressDao.getSetting('vintage_hints_used/animals_1_01/3'),
+      isNull,
+      reason: 'the moved row is deleted',
+    );
+    expect(
+      await db.progressDao.getSetting('vintage_hints_used/animals_1_02/3'),
+      '1',
+      reason: 'no save for this game: the row is kept',
+    );
+    expect(await db.progressDao.getSetting('theme_mode'), 'dark');
   });
 }

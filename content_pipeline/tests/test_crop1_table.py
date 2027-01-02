@@ -1,6 +1,7 @@
 """CROP-T1-06, table half — contract CROP-1 §4.6/§7 item 2.
 
-Written after Paul's sentence (2) on PR #174 (comment 7836316136)
+Written after the project owner's sentence (2) on PR #174
+(comment 7836316136)
 approved ``content_pipeline/crop1_framing_table.json`` by path +
 sha256 eef62e7175866b3c188e88537fc660dd1a9afc111a1b8b7f07bd00b6fea11c2a;
 the table is hash-locked in ``harness/tests.lock`` together with
@@ -12,10 +13,18 @@ What is pinned (§4.6, erratum 71/54):
   (class + focal);
 * the set carrying ``focal_crop`` in the manifest is exactly the
   table's 71 ``focal_crop`` paintings — none missing, none extra;
-* the set carrying ``original_ratio`` in the manifest is exactly
-  the table's 54 ``original_ratio`` paintings (PLAY-1 §2.9, §4
-  item 8; Opus ruling 7902708122 section 7) — none missing, none
-  extra, none left ``"full"``;
+* none of the 54 original-ratio paintings carries ``focal_crop``
+  or ``original_ratio`` at this stage: each is absent or ``"full"``
+  (§2.6). That their board, preview, g x g grid and piece counts
+  stay as on main 11876160 is runtime behaviour of the ``full``
+  class, locked in the Dart half (CROP-T1-02/03 in
+  ``test/features/jigsaw_play/jigsaw_crop_test.dart``); this file
+  pins the data that puts them in that class. The 54-picture PR
+  opens ``original_ratio`` later, together with the runtime
+  (PLAY-1 §2.9, §4 item 8; review ruling 7902708122 section 7),
+  and re-pins this case in that PR — the review round on PR
+  #192 head 643a57d required the two CROP-1 halves to agree at
+  THIS stage, so the earlier B2-stage wording is reverted;
 * every ``focal_crop`` square contains 100% of the table's subject
   bbox under the §2.2.1 formula, computed from the focal actually
   written in the manifest (not an unrounded table value), with
@@ -30,10 +39,11 @@ What is pinned (§4.6, erratum 71/54):
   d6852df0 (pinned below — the only way "untouched" is testable),
   and the shipped focal set is 71 + 8 = 79.
 
-Red by design on the test branch at the PLAY-1 B2 stage: the
-manifest carries the 71 ``focal_crop`` but no ``original_ratio``
-yet, so only the exactly-the-54 case is RED until the feat data
-commit writes the 54. No manifest data ships in the test PR.
+Red by design on the test branch: the table is merged (#174) but
+``content/manifest.json`` carries no ``jigsaw_framing`` yet, so the
+table-integrity and the-54-stay-full cases are GREEN and the other
+four manifest cases are RED until the data PR writes the 71. No
+manifest or golden data ships in the PR that adds this file.
 
 Mutants (§4.8, run before submission on a locally stubbed green
 manifest, never committed): ``focal_crop`` assigned to one of the
@@ -155,10 +165,13 @@ class Crop1TableTests(unittest.TestCase):
                    if r.get("jigsaw_framing") == "focal_crop"}
         self.assertEqual(shipped, {r["id"] for r in self.crop})
 
-    def test_crop_t1_06_manifest_original_ratio_set_is_exactly_the_54(self):
-        shipped = {r["image_id"] for r in self.manifest
-                   if r.get("jigsaw_framing") == "original_ratio"}
-        self.assertEqual(shipped, {r["id"] for r in self.original})
+    def test_crop_t1_06_the_54_stay_full_at_this_stage(self):
+        problems = []
+        for row in self.original:
+            value = self.by_id[row["id"]].get("jigsaw_framing")
+            if value is not None and value != "full":
+                problems.append(f"{row['id']}: jigsaw_framing {value!r}, want absent or 'full'")
+        self.assertEqual(problems, [])
 
     def test_crop_t1_06_manifest_focal_matches_table_for_the_71(self):
         problems = []

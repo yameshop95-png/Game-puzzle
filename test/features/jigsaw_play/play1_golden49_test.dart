@@ -1,6 +1,7 @@
 // Contract PLAY-1 section 4 item 9 goldens, added
-// under the erratum lat F section 2.13(C) and Paul's
-// section 0 on PR #203 (comment 7935195634, choice
+// under the erratum lat F section 2.13(C) and the
+// project owner's section 0 on PR #203 (comment
+// 7935195634, choice
 // (A)): REAL paintings from content/packs/.../play.webp
 // in the repo, dealt by the section 2.13(A) colour
 // order -- decode succeeds, so there is no Random
@@ -44,8 +45,9 @@
 // the VM at the feat slice (section 0 item 7); on
 // this test branch they do not exist yet, so every
 // case is RED by missing golden file -- the accepted
-// red form for this step. Paul's eyes judge the PNGs;
-// a golden is not hand evidence (section 6.2).
+// red form for this step. The project owner's eyes
+// judge the PNGs; a golden is not hand evidence
+// (section 6.2).
 import 'dart:convert';
 import 'dart:io';
 
@@ -76,16 +78,24 @@ PuzzleAsset _realAsset(String imageId) {
       final text = record['text'] as Map<String, dynamic>;
       // Framing and focal MUST come from the record, exactly
       // as AssetLoader._parseRecord reads them (fix per
-      // Claude 7942884182): absent jigsaw_framing means
+      // review 7942884182): absent jigsaw_framing means
       // full; focal_crop maps to JigsawFraming.focalCrop;
-      // focal is the record's [x, y] clamped to [-1, 1],
-      // absent means the centre (0, 0). Defaulting these
-      // rendered the focal_crop paintings (a1p1,
-      // maps_1_06) in the wrong frame.
+      // original_ratio maps to JigsawFraming.originalRatio
+      // (the review round on head 643a57d: this parser and
+      // the CROP-1 table suite must agree -- the 54 wide
+      // originals, landmarks_1_08 and landmarks_1_24 among
+      // them, carry original_ratio once the data step
+      // lands, and throwing here would break GD01..GD04
+      // on that day); focal is the record's [x, y] clamped
+      // to [-1, 1], absent means the centre (0, 0).
+      // Defaulting these rendered the focal_crop paintings
+      // (a1p1, maps_1_06) in the wrong frame.
       var framing = JigsawFraming.full;
       final framingRaw = record['jigsaw_framing'];
       if (framingRaw == 'focal_crop') {
         framing = JigsawFraming.focalCrop;
+      } else if (framingRaw == 'original_ratio') {
+        framing = JigsawFraming.originalRatio;
       } else if (framingRaw != null && framingRaw != 'full') {
         throw StateError('unknown jigsaw_framing $framingRaw for $imageId');
       }

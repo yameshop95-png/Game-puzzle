@@ -321,7 +321,7 @@ void main() {
     // the app's own connection, never via the
     // schemaVersion getter (a constant).
     final v2 = await db.customSelect('PRAGMA user_version').getSingle();
-    // PLAY-1 controlled edit (Opus delta verdict
+    // PLAY-1 controlled edit (review delta verdict
     // 19/12/2026): stamp 2 -> 4, hints_used column
     // (FIT renumber: schema 4 for PR #196 per
     // adjudication 8216543297 / 8218880896);

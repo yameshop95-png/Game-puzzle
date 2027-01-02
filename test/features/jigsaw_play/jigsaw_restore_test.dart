@@ -20,7 +20,7 @@
 //
 // Two contract readings pinned by this file, for the
 // feat to honour (both flagged in the PR report):
-//  * SAV1-T1-10 follows §2.3 (the API-Opus ruling on
+//  * SAV1-T1-10 follows §2.3 (the review ruling on
 //    PR #128: §2.3 beats §4's first draft, and §4 was
 //    rewritten to match): the popup is queried for the
 //    CONFIRMED grid only — a save at another grid shows
@@ -32,7 +32,7 @@
 //    point at which the screen's own stopwatch starts —
 //    and read immediately before the triggering move.
 //
-// PLAY-1 section 2.13(C) migration (Opus-approved
+// PLAY-1 section 2.13(C) migration (review-approved
 // 19/12/2026, this file + these 8 IDs): the per-file
 // 112 dp strip / long-press / Random(42) helpers are
 // gone; placements and drags go through

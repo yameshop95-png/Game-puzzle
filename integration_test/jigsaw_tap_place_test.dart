@@ -1,4 +1,4 @@
-// PLAY-1 section 2.13(C) migration (Opus-approved
+// PLAY-1 section 2.13(C) migration (review-approved
 // list + plan 19/12/2026): per-file strip geometry,
 // long-press grab and the seeded fresh deal are gone.
 // Real semantics rects, the real M scroll buttons and

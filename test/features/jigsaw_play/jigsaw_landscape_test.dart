@@ -63,8 +63,8 @@
 // 2.13(C); the erratum lat F harness rewrite (display
 // .size per surface + waitPlay1Dealt in place of the
 // fixed 30 ms wait) is applied to it in this slice,
-// per Fable 7926066212 and Paul's section 0 on PR
-// #203 (7935195634).
+// per review 7926066212 and the project owner's
+// section 0 on PR #203 (7935195634).
 //
 // Behaviour-pure cases are not duplicated per mode:
 // geometry/order/gesture do not read the theme, and

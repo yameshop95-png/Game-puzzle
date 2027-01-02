@@ -1,4 +1,4 @@
-// PLAY-1 section 2.13(C) migration (Opus-approved
+// PLAY-1 section 2.13(C) migration (review-approved
 // list + plan 19/12/2026): per-file strip geometry,
 // long-press grab and the seeded fresh deal are gone.
 // Real semantics rects, the real M scroll buttons and
@@ -160,7 +160,8 @@ void main() {
         expect(completions, 1);
 
         final home = board.homeOf(0);
-        // Raw gesture (Opus Q1): a completed board may
+        // Raw gesture (review question 1): a completed
+        // board may
         // refuse the grab itself, so no dragPieceId is
         // asserted -- only that nothing changes.
         final gesture = await tester.startGesture(_centre(home.row, home.col));
