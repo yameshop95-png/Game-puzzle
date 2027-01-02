@@ -13,6 +13,8 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/piece_shape.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
+import '../../helpers/play1_widget_helper.dart';
+
 const PuzzleAsset _asset = PuzzleAsset(
   id: 'animals_1_01',
   theme: 'animals',
@@ -56,6 +58,21 @@ Future<MemoryImage> _testImage() async {
   }
   final picture = recorder.endRecording();
   final image = await picture.toImage(300, 300);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return MemoryImage(data!.buffer.asUint8List());
+}
+
+/// A valid 1x1 PNG (PLAY-1 section 2.13(A)(2)): it
+/// decodes, but no 3x3 body rect holds a pixel centre,
+/// so a fresh deal takes the seeded shuffled fallback
+/// (sections 2.7, 2.13(A)(5)).
+Future<MemoryImage> _onePixelImage() async {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawRect(
+    const Rect.fromLTWH(0, 0, 1, 1),
+    Paint()..color = Colors.teal,
+  );
+  final image = await recorder.endRecording().toImage(1, 1);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   return MemoryImage(data!.buffer.asUint8List());
 }
@@ -129,8 +146,30 @@ void main() {
         'WID-JP-44 shape derivation leaves the tray order '
         'exactly as the seeded rng alone produces it',
         (tester) async {
+      // PLAY-1 sections 2.7 and 2.13(A)(4)-(5): a
+      // decoded painting is dealt by colour and reads
+      // no rng, so the S3-08 section 3.1 proof runs on
+      // the one path that still reads widget.rng -- the
+      // seeded shuffled fallback. A valid 1x1 image
+      // decodes, but no 3x3 body holds a pixel centre,
+      // so the fresh deal takes that fallback.
       _useEmulatorSurface(tester);
-      await _pumpPlayGrid(tester);
+      final image = await tester.runAsync(_onePixelImage);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JigsawPlayScreen(
+            asset: _asset,
+            image: image!,
+            rng: Random(42),
+          ),
+        ),
+      );
+      await tester.runAsync(() async {
+        await precacheImage(
+            image, tester.element(find.byType(JigsawPlayScreen)));
+      });
+      await tester.pump();
+      await waitPlay1Dealt(tester, pieceCount: 9);
       final painter = _painter(tester);
       final expectedOrder =
           TrayOrder.shuffled(pieceCount: 9, rng: Random(42)).order;

@@ -1,3 +1,16 @@
+// PLAY-1 section 2.13(C) migration (Opus-approved
+// list + plan 19/12/2026): per-file strip geometry,
+// long-press grab and the seeded fresh deal are gone.
+// Real semantics rects, the real M scroll buttons and
+// inverse L48 come from the shared PLAY-1 helper; the
+// fresh colour order is read from the live painter.
+// Every sound/haptic/position/completion assertion is
+// unchanged. Scroll buttons are silent by contract
+// (SOUND-1: exactly one playPlace call site, at the
+// placement hook; section 2.12 gives the buttons no
+// sound or haptic), so button reveals cannot pollute
+// the counts. RED by design on the pre-PLAY-1 screen
+// where a case needs the M buttons or the new grab.
 // Contract S2-02 integration tests — harness/contracts/S2-02.md
 // §12. These run ONLY on the CI android-it gate, never as a
 // local gate: the local machine has no emulator. Geometry
@@ -12,17 +25,17 @@
 // scrolling it keeps using the tray-bed drag, exactly like
 // the older IT-J tests: tray scrolling and piece dragging
 // are different gestures in the §6 design.
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:integration_test/integration_test.dart';
+
+import '../test/helpers/play1_widget_helper.dart';
 
 const PuzzleAsset _asset = PuzzleAsset(
   id: 'animals_1_01',
@@ -36,52 +49,30 @@ const PuzzleAsset _asset = PuzzleAsset(
   institution: 'Smithsonian Institution',
 );
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
+Map<(int, int), Rect> _cells = {};
 
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
+SemanticsHandle? _semantics;
 
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
+/// Disposed inside the test body: the framework
+/// verifies handles before tearDowns run.
+void _endSemantics() {
+  _semantics?.dispose();
+  _semantics = null;
 }
 
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
+Rect _cellRect(int row, int col) => _cells[(row, col)]!;
 
-/// The tray strip holds 9 slots of one cell each
-/// (contract S1-04 §8) — wider than the screen — so it
-/// scrolls horizontally. Slot centres in the contract are
-/// CONTENT coordinates; the visible centre subtracts the
-/// current scroll offset, tracked here across the taps of
-/// one test.
-double _trayScroll = 0;
+Offset _centre(int row, int col) => _cellRect(row, col).center;
 
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
+List<int> _order(WidgetTester tester) => _painter(tester).trayOrder.order;
 
-double _scrollForSlot(WidgetTester tester, int slot) {
-  final contentCenter = 16 + _cell(tester) * (slot + 0.5);
-  final maxScroll = _cell(tester) * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  return desired.clamp(0.0, maxScroll);
-}
-
-/// Scrolls the tray strip (a horizontal tray-bed drag,
-/// never a piece drag) until [slot] is centred.
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final target = _scrollForSlot(tester, slot);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
+/// Semantics on, fresh deal waited out, real cell rects
+/// captured on the empty board (it does not move).
+Future<void> _afterDeal(WidgetTester tester) async {
+  _semantics ??= tester.ensureSemantics();
   await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
+  await waitPlay1Dealt(tester);
+  _cells = captureCellRects(tester, 3);
 }
 
 Future<MemoryImage> _testImage() async {
@@ -114,19 +105,18 @@ Future<void> _pumpPlay(
   WidgetTester tester, {
   void Function(Duration)? onCompleted,
 }) async {
-  _trayScroll = 0;
   final image = await _testImage();
   await tester.pumpWidget(
     MaterialApp(
       home: JigsawPlayScreen(
         asset: _asset,
         image: image,
-        rng: Random(42),
         onCompleted: onCompleted,
       ),
     ),
   );
   await tester.pumpAndSettle();
+  await _afterDeal(tester);
 }
 
 JigsawBoardPainter _painter(WidgetTester tester) {
@@ -135,9 +125,6 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   );
   return paint.painter! as JigsawBoardPainter;
 }
-
-List<int> _seededOrder() =>
-    TrayOrder.shuffled(pieceCount: 9, rng: Random(42)).order;
 
 /// A pure tap: down + up at the same point, no movement —
 /// the only gesture ever applied to a piece or a cell in
@@ -149,22 +136,17 @@ Future<void> _tapAt(WidgetTester tester, Offset pos) async {
 
 /// Selects a tray piece by tapping it: scroll its slot
 /// into view (tray-bed drag), then tap its centre.
-Future<void> _tapTraySlot(WidgetTester tester, int slot) async {
-  await _scrollTrayTo(tester, slot);
-  await _tapAt(tester, _slotCenter(tester, slot));
+Future<void> _tapTraySlot(WidgetTester tester, int pieceId) async {
+  await _tapAt(tester, (await revealTrayPiece(tester, pieceId)).center);
 }
 
 /// Places one piece home using taps only: tap the tray
 /// piece to select it, tap its home cell to place it.
-Future<void> _tapPlaceHome(
-  WidgetTester tester,
-  int piece,
-  List<int> order,
-) async {
+Future<void> _tapPlaceHome(WidgetTester tester, int piece) async {
   final home = _painter(tester).board.homeOf(piece);
-  await _tapTraySlot(tester, order.indexOf(piece));
+  await _tapTraySlot(tester, piece);
   expect(_painter(tester).selectedPieceId, piece);
-  await _tapAt(tester, _cellCenter(tester, home.row, home.col));
+  await _tapAt(tester, _centre(home.row, home.col));
   expect(_painter(tester).board.isHome(piece), isTrue);
   expect(_painter(tester).selectedPieceId, isNull);
 }
@@ -178,21 +160,21 @@ void main() {
     ) async {
       var completions = 0;
       await _pumpPlay(tester, onCompleted: (_) => completions++);
-      final order = _seededOrder();
 
       for (var piece = 0; piece < 9; piece++) {
-        await _tapPlaceHome(tester, piece, order);
+        await _tapPlaceHome(tester, piece);
       }
 
       expect(_painter(tester).board.isComplete, isTrue);
       expect(completions, 1);
+      _endSemantics();
     });
 
     testWidgets(
       'IT-J-08 select, place wrong by tap, re-select and move home by tap',
       (tester) async {
         await _pumpPlay(tester);
-        final order = _seededOrder();
+        final order = _order(tester);
         final piece = order.first;
         final board = _painter(tester).board;
         final home = board.homeOf(piece);
@@ -202,20 +184,21 @@ void main() {
         // the piece lands there (the core fix-up path
         // of SA-J2-2 — a non-dragging user must be
         // able to correct a misplaced piece).
-        await _tapTraySlot(tester, 0);
+        await _tapTraySlot(tester, piece);
         expect(_painter(tester).selectedPieceId, piece);
-        await _tapAt(tester, _cellCenter(tester, wrongRow, home.col));
+        await _tapAt(tester, _centre(wrongRow, home.col));
         expect(board.positionOf(piece), CellPos(wrongRow, home.col));
         expect(board.isHome(piece), isFalse);
         expect(_painter(tester).selectedPieceId, isNull);
 
         // Tap the placed piece to select it again,
         // then tap its home cell: it moves home.
-        await _tapAt(tester, _cellCenter(tester, wrongRow, home.col));
+        await _tapAt(tester, _centre(wrongRow, home.col));
         expect(_painter(tester).selectedPieceId, piece);
-        await _tapAt(tester, _cellCenter(tester, home.row, home.col));
+        await _tapAt(tester, _centre(home.row, home.col));
         expect(board.isHome(piece), isTrue);
         expect(_painter(tester).selectedPieceId, isNull);
+        _endSemantics();
       },
     );
   });

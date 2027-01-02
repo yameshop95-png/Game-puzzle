@@ -1,3 +1,16 @@
+// PLAY-1 section 2.13(C) migration (Opus-approved
+// list + plan 19/12/2026): per-file strip geometry,
+// long-press grab and the seeded fresh deal are gone.
+// Real semantics rects, the real M scroll buttons and
+// inverse L48 come from the shared PLAY-1 helper; the
+// fresh colour order is read from the live painter.
+// Every sound/haptic/position/completion assertion is
+// unchanged. Scroll buttons are silent by contract
+// (SOUND-1: exactly one playPlace call site, at the
+// placement hook; section 2.12 gives the buttons no
+// sound or haptic), so button reveals cannot pollute
+// the counts. RED by design on the pre-PLAY-1 screen
+// where a case needs the M buttons or the new grab.
 // Contract MENU-1 §4.2 — Piece Snap Feedback at
 // the placement hook (MENU-T1-41..45). Written
 // and hash-locked BEFORE the feat exists
@@ -12,7 +25,6 @@
 // loosen these tests.
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:drift/native.dart';
@@ -21,7 +33,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/app.dart';
 import 'package:game_puzzle/data/app_database.dart';
 import 'package:game_puzzle/data/progress_dao.dart';
-import 'package:game_puzzle/engine/jigsaw/tray_order.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
@@ -33,6 +44,7 @@ import 'package:game_puzzle/services/sound_backend.dart';
 
 import '../../helpers/fake_entitlement.dart';
 import '../../helpers/fake_menu_services.dart';
+import '../../helpers/play1_widget_helper.dart';
 import '../../services/fake_sound_service.dart';
 
 const _asset = PuzzleAsset(
@@ -54,61 +66,41 @@ void _useEmulatorSurface(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
+Map<(int, int), Rect> _cells = {};
 
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
+SemanticsHandle? _semantics;
 
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
+/// Disposed inside the test body: the framework
+/// verifies handles before tearDowns run.
+void _endSemantics() {
+  _semantics?.dispose();
+  _semantics = null;
 }
 
-double _trayScroll = 0;
+Rect _cellRect(int row, int col) => _cells[(row, col)]!;
 
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
+Offset _centre(int row, int col) => _cellRect(row, col).center;
 
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
+List<int> _order(WidgetTester tester) => _painter(tester).trayOrder.order;
+
+/// Semantics on, fresh deal waited out, real cell rects
+/// captured on the empty board (it does not move).
+Future<void> _afterDeal(WidgetTester tester) async {
+  _semantics ??= tester.ensureSemantics();
+  await tester.pump();
+  await waitPlay1Dealt(tester);
+  _cells = captureCellRects(tester, 3);
 }
 
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final cell = _cell(tester);
-  final contentCenter = 16 + cell * (slot + 0.5);
-  final maxScroll = cell * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  final target = desired.clamp(0.0, maxScroll);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
+Future<void> _dragFromTray(WidgetTester tester, int pieceId, Offset to) =>
+    dragTrayPieceToCentre(tester, pieceId, to);
 
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
-  await _scrollTrayTo(tester, slot);
-  final gesture = await tester.startGesture(_slotCenter(tester, slot));
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
-/// Direct drag of a piece already on the board.
-Future<void> _dragOnBoard(WidgetTester tester, Offset from, Offset to) async {
-  final gesture = await tester.startGesture(from);
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
+Future<void> _dragOnBoard(
+  WidgetTester tester,
+  int pieceId,
+  Rect cellRect,
+  Offset to,
+) => dragBoardPieceToCentre(tester, pieceId, cellRect, to);
 
 Future<MemoryImage> _testImage() async {
   final recorder = ui.PictureRecorder();
@@ -143,20 +135,9 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   return paint.painter! as JigsawBoardPainter;
 }
 
-List<int> _seededOrder() =>
-    TrayOrder.shuffled(pieceCount: 9, rng: Random(42)).order;
-
-Future<void> _placeHome(
-  WidgetTester tester,
-  int pieceId,
-  List<int> order,
-) async {
+Future<void> _placeHome(WidgetTester tester, int pieceId) async {
   final home = _painter(tester).board.homeOf(pieceId);
-  await _dragFromTray(
-    tester,
-    order.indexOf(pieceId),
-    _cellCenter(tester, home.row, home.col),
-  );
+  await _dragFromTray(tester, pieceId, _centre(home.row, home.col));
 }
 
 /// One rig per case: a real AudioplayersSoundService
@@ -180,26 +161,22 @@ class _Rig {
       backend.playSfxCalls.where((e) => e == SoundEffect.place).length;
 
   Future<void> pump(WidgetTester tester) async {
-    _trayScroll = 0;
     final image = await tester.runAsync(_testImage);
     await tester.pumpWidget(
       MaterialApp(
         home: JigsawPlayScreen(
           asset: _asset,
           image: image!,
-          rng: Random(42),
           gridSize: 3,
           soundService: service,
         ),
       ),
     );
     await tester.runAsync(() async {
-      await precacheImage(
-        image,
-        tester.element(find.byType(JigsawPlayScreen)),
-      );
+      await precacheImage(image, tester.element(find.byType(JigsawPlayScreen)));
     });
     await tester.pump();
+    await _afterDeal(tester);
   }
 }
 
@@ -224,9 +201,9 @@ void main() {
       addTearDown(rig.source.dispose);
       rig.service.setSoundEnabled(true);
       await rig.pump(tester);
-      final order = _seededOrder();
+      final order = _order(tester);
 
-      await _placeHome(tester, order.first, order);
+      await _placeHome(tester, order.first);
       expect(rig.placeSounds, 1);
       expect(rig.haptics.lightImpactCount, 0);
 
@@ -239,24 +216,21 @@ void main() {
       final b = rest[1];
       final homeA = board.homeOf(a);
       final homeB = board.homeOf(b);
-      await _dragFromTray(
-        tester,
-        order.indexOf(a),
-        _cellCenter(tester, homeB.row, homeB.col),
-      );
+      await _dragFromTray(tester, a, _centre(homeB.row, homeB.col));
       expect(rig.placeSounds, 1);
-      await _dragFromTray(
-        tester,
-        order.indexOf(b),
-        _cellCenter(tester, homeA.row, homeA.col),
-      );
+      await _dragFromTray(tester, b, _centre(homeA.row, homeA.col));
       expect(rig.placeSounds, 1);
-      final centreB = _cellCenter(tester, homeB.row, homeB.col);
-      await _dragOnBoard(tester, centreB, _cellCenter(tester, homeA.row, homeA.col));
+      await _dragOnBoard(
+        tester,
+        a,
+        _cellRect(homeB.row, homeB.col),
+        _centre(homeA.row, homeA.col),
+      );
       expect(_painter(tester).board.isHome(a), isTrue);
       expect(_painter(tester).board.isHome(b), isTrue);
       expect(rig.placeSounds, 2);
       expect(rig.haptics.lightImpactCount, 0);
+      _endSemantics();
     },
   );
 
@@ -268,12 +242,13 @@ void main() {
       addTearDown(rig.source.dispose);
       rig.service.setSoundEnabled(false);
       await rig.pump(tester);
-      final order = _seededOrder();
+      final order = _order(tester);
 
-      await _placeHome(tester, order.first, order);
+      await _placeHome(tester, order.first);
       expect(_painter(tester).board.isHome(order.first), isTrue);
       expect(rig.placeSounds, 0);
       expect(rig.haptics.lightImpactCount, 0);
+      _endSemantics();
     },
   );
 
@@ -285,9 +260,9 @@ void main() {
       addTearDown(rig.source.dispose);
       rig.service.setSoundEnabled(true);
       await rig.pump(tester);
-      final order = _seededOrder();
+      final order = _order(tester);
 
-      await _placeHome(tester, order.first, order);
+      await _placeHome(tester, order.first);
       expect(rig.haptics.lightImpactCount, 1);
       expect(rig.placeSounds, 0);
 
@@ -296,9 +271,10 @@ void main() {
       rig.service.setSoundEnabled(false);
       final board = _painter(tester).board;
       final next = order.firstWhere((id) => !board.isHome(id));
-      await _placeHome(tester, next, order);
+      await _placeHome(tester, next);
       expect(rig.haptics.lightImpactCount, 2);
       expect(rig.placeSounds, 0);
+      _endSemantics();
     },
   );
 
@@ -310,15 +286,11 @@ void main() {
         final rig = _Rig(mode);
         rig.service.setSoundEnabled(true);
         await rig.pump(tester);
-        final order = _seededOrder();
+        final order = _order(tester);
         final piece = order.first;
         final home = _painter(tester).board.homeOf(piece);
         final wrongRow = (home.row + 1) % 3;
-        await _dragFromTray(
-          tester,
-          order.indexOf(piece),
-          _cellCenter(tester, wrongRow, home.col),
-        );
+        await _dragFromTray(tester, piece, _centre(wrongRow, home.col));
         expect(
           rig.placeSounds,
           0,
@@ -336,8 +308,9 @@ void main() {
         // drag on the board, not from the tray.
         await _dragOnBoard(
           tester,
-          _cellCenter(tester, wrongRow, home.col),
-          _cellCenter(tester, home.row, home.col),
+          piece,
+          _cellRect(wrongRow, home.col),
+          _centre(home.row, home.col),
         );
         expect(_painter(tester).board.isHome(piece), isTrue);
         if (mode == SnapFeedback.off) {
@@ -348,6 +321,7 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pump();
       }
+      _endSemantics();
     },
   );
 
@@ -425,9 +399,7 @@ void main() {
           reason: 'Words tapped in mode $mode',
         );
         expect(
-          backend.playSfxCalls
-              .where((e) => e == SoundEffect.complete)
-              .length,
+          backend.playSfxCalls.where((e) => e == SoundEffect.complete).length,
           1,
         );
         source.dispose();

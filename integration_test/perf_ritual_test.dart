@@ -34,8 +34,27 @@
 // still janks, so neither number alone passes
 // PERF-04. Geometry and drag helpers follow the
 // locked PERF-01/02/03 scenario exactly.
-import 'dart:math';
-
+// PLAY-1 section 2.14(F) (PR test #192): this traced
+// integration scenario is a RELATIVE regression record
+// on CI/emulator only. It is NOT threshold X and never
+// replaces Paul's hand session on the A23: X is
+// SurfaceFlinger --timestats of the Flutter SurfaceView
+// layer + meminfo + am start -W under the fixed
+// section 2.14(C) protocol (90 Hz, release, Niagara
+// 6x6 + a1p23 M 6x6, old build re-measured before the
+// feat is installed); open-screen and rotation stay
+// TBD with no invented number (section 2.14(E)).
+// gfxinfo/framestats and timestats jankyFrames are not
+// used anywhere here (section 2.14(A)); no ms threshold
+// is asserted in this file, and the historical p90
+// budgets in harness/thresholds.yaml belong to their
+// own contracts, not to X. Scenario mechanics follow
+// section 2.13(C): fresh colour deal (no seed), real
+// controls reveal pieces, real-pointer drag with the
+// section 2.6 lift inverted, real semantics cell
+// rects, 260 ms M compaction waited out -- so the trace
+// includes M button scrolling and compaction, not the
+// retired 112 dp long-press strip.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/features/completion/completion_screen.dart';
@@ -43,6 +62,8 @@ import 'package:game_puzzle/features/jigsaw_play/jigsaw_board_painter.dart';
 import 'package:game_puzzle/features/jigsaw_play/jigsaw_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 import 'package:integration_test/integration_test.dart';
+
+import '../test/helpers/play1_widget_helper.dart';
 
 /// The real a1p1 record, as in perf_test.dart.
 const PuzzleAsset _asset = PuzzleAsset(
@@ -57,72 +78,14 @@ const PuzzleAsset _asset = PuzzleAsset(
   institution: 'the_met',
 );
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-/// Helpers are generalised by gridSize (contract
-/// S2-03 §5, SA-J3-4): the defaults keep PERF-01/02
-/// on the original 3x3 geometry, PERF-03 passes 6.
-double _cell(WidgetTester tester, {int gridSize = 3}) =>
-    _boardSide(tester) / gridSize;
-
-Offset _cellCenter(WidgetTester tester, int row, int col, {int gridSize = 3}) {
-  final cell = _cell(tester, gridSize: gridSize);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-}
-
-Offset _slotCenter(WidgetTester tester, int slot, {int gridSize = 3}) {
-  final cell = _cell(tester, gridSize: gridSize);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
-
-/// The tray strip holds 9 slots of one cell each
-/// (contract S1-04 §8) — wider than the screen — so
-/// it scrolls horizontally (MUSE_STEPS §6). Slot
-/// centres in the contract are CONTENT coordinates;
-/// the visible centre subtracts the current scroll
-/// offset, tracked here across the drags of one
-/// test and reset by _pumpPlay.
-double _trayScroll = 0;
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-double _scrollForSlot(WidgetTester tester, int slot, {int gridSize = 3}) {
-  final cell = _cell(tester, gridSize: gridSize);
-  final contentCenter = 16 + cell * (slot + 0.5);
-  final maxScroll = cell * gridSize * gridSize - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  return desired.clamp(0.0, maxScroll);
-}
-
-/// Scrolls the tray strip (a horizontal tray drag
-/// that is not a long-press pickup) until [slot] is
-/// centred — part of the measured scenario
-/// (SA-S6-2: the trace includes the tray scrolls).
-Future<void> _scrollTrayTo(
-  WidgetTester tester,
-  int slot, {
-  int gridSize = 3,
-}) async {
-  final target = _scrollForSlot(tester, slot, gridSize: gridSize);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
+int _gridSize = 3;
 
 Future<void> _pumpPlay(
   WidgetTester tester, {
   void Function(Duration)? onCompleted,
   int gridSize = 3,
 }) async {
-  _trayScroll = 0;
+  _gridSize = gridSize;
   await tester.pumpWidget(
     MaterialApp(
       home: JigsawPlayScreen(
@@ -131,13 +94,14 @@ Future<void> _pumpPlay(
           AssetImage('content/packs/animals/1/a1p1/play.webp'),
           width: 1080,
         ),
-        rng: Random(42),
         gridSize: gridSize,
         onCompleted: onCompleted,
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  // Not pumpAndSettle: the section 2.2 waiting
+  // state may animate until the image/deal lands.
+  await tester.pump();
 }
 
 JigsawBoardPainter _painter(WidgetTester tester) {
@@ -147,51 +111,46 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   return paint.painter! as JigsawBoardPainter;
 }
 
-/// Waits until the painter holds the decoded real
-/// image (asset decode is real async work on
-/// device; pumpAndSettle alone does not guarantee
-/// it). Bounded: 200 rounds of pump + 50 ms.
+/// Waits, bounded, until the real image is decoded
+/// AND the fresh PLAY-1 colour deal exists (sections
+/// 2.2/2.7: before that there may be no painter at
+/// all, so absence is a waiting state, not a crash).
+/// Colour computation is inside this window on purpose
+/// (section 2.10). Fails through the caller's expects
+/// if the bound is hit.
 Future<void> _waitForImage(WidgetTester tester) async {
-  for (var i = 0; i < 200 && _painter(tester).image == null; i++) {
+  bool ready() =>
+      find.byKey(const ValueKey('jigsaw-board-painter')).evaluate().isNotEmpty &&
+      _painter(tester).image != null &&
+      _painter(tester).trayOrder.order.length == _gridSize * _gridSize;
+  for (var i = 0; i < 200 && !ready(); i++) {
     await tester.pump();
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 }
 
-/// Long-press drag out of the tray (contract
-/// S1-04 §9): scroll the slot into view, hold past
-/// the long-press timeout, then move and release.
-Future<void> _dragFromTray(
-  WidgetTester tester,
-  int slot,
-  Offset to, {
-  int gridSize = 3,
-}) async {
-  await _scrollTrayTo(tester, slot, gridSize: gridSize);
-  final gesture = await tester.startGesture(
-    _slotCenter(tester, slot, gridSize: gridSize),
-  );
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-}
-
+/// Real-pointer PLAY-1 drag home (see the file header).
+/// [order] stays in the signature so the locked
+/// scenario call sites read unchanged; the live painter
+/// order, not a copy, drives the helper.
 Future<void> _placeHome(
   WidgetTester tester,
   int pieceId,
-  List<int> order, {
-  int gridSize = 3,
-}) async {
-  final board = _painter(tester).board;
-  final home = board.homeOf(pieceId);
-  await _dragFromTray(
-    tester,
-    order.indexOf(pieceId),
-    _cellCenter(tester, home.row, home.col, gridSize: gridSize),
-    gridSize: gridSize,
-  );
+  List<int> order,
+) async {
+  expect(order, contains(pieceId));
+  final handle = tester.ensureSemantics();
+  try {
+    final home = _painter(tester).board.homeOf(pieceId);
+    await dragTrayPieceToCentre(
+      tester,
+      pieceId,
+      emptyCellRect(tester, home.row, home.col).center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+  } finally {
+    handle.dispose();
+  }
 }
 
 void main() {

@@ -26,7 +26,11 @@ const List<String> _requiredKeys = [
 /// the 34-picture PR and must be rejected until the
 /// runtime can draw it; the loader rejects it (and any
 /// other value or type) with a [FormatException].
-enum JigsawFraming { full, focalCrop }
+/// PLAY-1 TEST-PR STUB: [originalRatio] exists only so
+/// the locked PLAY-1 widget tests compile; the loader
+/// still rejects the manifest string until the feat
+/// opens it with the runtime (contract section 2.9).
+enum JigsawFraming { full, focalCrop, originalRatio }
 
 /// Một hình đã nạp từ manifest. Bất biến (contract S1-01, SA-4).
 class PuzzleAsset {

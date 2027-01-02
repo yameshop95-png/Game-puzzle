@@ -317,10 +317,17 @@ void main() {
   // SAVE-1 controlled edit (contract SAVE-1 §2.8,
   // OP-6(a)): the pinned schema version rises 1 → 2 with
   // the in-progress table; no other UNIT-DB case changes.
-  test('UNIT-DB-15 schemaVersion is 2', () async {
+  // PLAY-1 controlled edit (Opus delta verdict
+  // 19/12/2026, section 2.13(C) addition): only the
+  // version literal for the hints_used column;
+  // red by design on the test-PR stub. FIT renumber:
+  // schema 4, not 3 -- adjudication 8216543297 /
+  // 8218880896 gives schema 3 to PR #218 and schema
+  // 4 to PR #196.
+  test('UNIT-DB-15 schemaVersion is 4', () async {
     final db = openDb();
     addTearDown(db.close);
-    expect(db.schemaVersion, 2);
+    expect(db.schemaVersion, 4);
   });
 
   test('UNIT-DB-16 the dumped v1 schema matches both tables', () {

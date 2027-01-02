@@ -41,6 +41,7 @@ import 'package:game_puzzle/theme/theme_mode_store.dart';
 import '../services/fake_sound_service.dart';
 import '../helpers/fake_entitlement.dart';
 import '../helpers/fake_menu_services.dart';
+import '../helpers/play1_widget_helper.dart';
 
 String _manifestTwo() => _manifestOf(const ['a1p1', 'a1p2']);
 
@@ -116,62 +117,14 @@ Future<void> _startJigsaw(WidgetTester tester) async {
   expect(find.byType(JigsawPlayScreen), findsOneWidget);
 }
 
-// --- Board geometry (the locked sound_hook_test
-// recipe: emulator surface 1080x2340 @ 2.75, a
-// 3x3 board whose side is the width minus 32). ---
+// --- Emulator surface 1080x2340 @ 2.75; PLAY-1
+// geometry is read from real semantics rects. ---
 
 void _useEmulatorSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
-}
-
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-double _cell(WidgetTester tester) => _boardSide(tester) / 3;
-
-Offset _cellCenter(WidgetTester tester, int row, int col) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (col + 0.5), 56 + cell * (row + 0.5));
-}
-
-double _trayScroll = 0;
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-Offset _slotCenter(WidgetTester tester, int slot) {
-  final cell = _cell(tester);
-  return Offset(16 + cell * (slot + 0.5) - _trayScroll, _trayCenterY(tester));
-}
-
-Future<void> _scrollTrayTo(WidgetTester tester, int slot) async {
-  final cell = _cell(tester);
-  final contentCenter = 16 + cell * (slot + 0.5);
-  final maxScroll = cell * 9 - _boardSide(tester);
-  final desired = contentCenter - (16 + _boardSide(tester) / 2);
-  final target = desired.clamp(0.0, maxScroll);
-  final delta = target - _trayScroll;
-  if (delta == 0) return;
-  final gesture = await tester.startGesture(
-    Offset(16 + _boardSide(tester) / 2, _trayCenterY(tester)),
-  );
-  await gesture.moveBy(Offset(-delta, 0));
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
-  _trayScroll = target;
-}
-
-Future<void> _dragFromTray(WidgetTester tester, int slot, Offset to) async {
-  await _scrollTrayTo(tester, slot);
-  final gesture = await tester.startGesture(_slotCenter(tester, slot));
-  await tester.pump(const Duration(milliseconds: 600));
-  await gesture.moveTo(to);
-  await tester.pump();
-  await gesture.up();
-  await tester.pump();
 }
 
 JigsawBoardPainter _painter(WidgetTester tester) {
@@ -181,25 +134,44 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   return paint.painter! as JigsawBoardPainter;
 }
 
-/// Drags the next not-yet-home tray piece onto
-/// its home cell. Tray slots are stable: every
-/// piece keeps its deal-order slot and a placed
-/// piece leaves a gap (S3-08 §5.3; the painter and
-/// the hit-test both use trayOrder.indexOf), so the
-/// slot is the piece's index in the full deal order.
+
+/// PLAY-1 section 2.13(C), helper/toạ độ only: no 112 dp
+/// strip, long-press, recomputed geometry or assumed
+/// order. The fresh colour deal is waited out, the piece
+/// is revealed through the real controls and dragged by
+/// real pointer (lift inverted) to the real semantics
+/// rect of its still-empty home cell; the 260 ms M
+/// compaction slide is waited out before later rects.
+/// Flow intent and every assertion are unchanged.
+Future<void> _dragHomePlay1(WidgetTester tester, int pieceId) async {
+  final handle = tester.ensureSemantics();
+  try {
+    await waitPlay1Dealt(tester);
+    final home = _painter(tester).board.homeOf(pieceId);
+    await dragTrayPieceToCentre(
+      tester,
+      pieceId,
+      emptyCellRect(tester, home.row, home.col).center,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+  } finally {
+    handle.dispose();
+  }
+}
+
+/// Drags the next not-yet-home tray piece onto its
+/// home cell. PLAY-1: the piece is the first unplaced
+/// id in the live colour tray order (M compacts, so no
+/// stable slot or gap is assumed); its home cell is
+/// still empty because this helper only ever places
+/// pieces home.
 Future<void> _placeNextHome(WidgetTester tester) async {
+  await waitPlay1Dealt(tester);
   final painter = _painter(tester);
-  final board = painter.board;
-  final visible = painter.trayOrder.order
-      .where((id) => !board.isHome(id))
-      .toList();
-  final piece = visible.first;
-  final home = board.homeOf(piece);
-  await _dragFromTray(
-    tester,
-    painter.trayOrder.order.indexOf(piece),
-    _cellCenter(tester, home.row, home.col),
+  final piece = painter.trayOrder.order.firstWhere(
+    (id) => !painter.board.isHome(id),
   );
+  await _dragHomePlay1(tester, piece);
 }
 
 void main() {
@@ -401,7 +373,6 @@ void main() {
     'MENU-T1-36 the in-game Sound action opens the Sound surface over the live game; a change lands on the service at once and closing returns to the same game',
     (tester) async {
       _useEmulatorSurface(tester);
-      _trayScroll = 0;
       final sound = FakeSoundService();
       await tester.pumpWidget(
         MyApp(
@@ -483,7 +454,6 @@ void main() {
     'MENU-T1-38 the feedback switch is live mid-game: Chime sounds the first placement, Haptic taps the second, with no restart',
     (tester) async {
       _useEmulatorSurface(tester);
-      _trayScroll = 0;
       final backend = FakeSoundBackend();
       final haptics = FakeHapticsService();
       final snap = ValueNotifier<SnapFeedback>(SnapFeedback.chime);
