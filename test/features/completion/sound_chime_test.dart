@@ -33,6 +33,7 @@ import 'package:game_puzzle/features/word_play/word_play_screen.dart';
 import 'package:game_puzzle/services/asset_loader.dart';
 
 import '../../helpers/fake_entitlement.dart';
+import '../../helpers/play1_widget_helper.dart';
 import '../../services/fake_sound_service.dart';
 
 /// The first puzzle and the Animals masterpiece,
@@ -129,65 +130,31 @@ JigsawBoardPainter _painter(WidgetTester tester) {
   return paint.painter! as JigsawBoardPainter;
 }
 
-double _boardSide(WidgetTester tester) =>
-    tester.view.physicalSize.width / tester.view.devicePixelRatio - 32;
-
-double _trayCenterY(WidgetTester tester) => 56 + _boardSide(tester) + 8 + 56;
-
-bool _fullyInFrame(Rect frame, Rect rect) =>
-    rect.left >= frame.left &&
-    rect.top >= frame.top &&
-    rect.right <= frame.right &&
-    rect.bottom <= frame.bottom;
-
-/// Solves the jigsaw on screen through the
-/// semantics overlay (SA-J4-5): pieces are taken
-/// in tray order, so the tray only ever scrolls
-/// forward; each piece is selected by its tray
-/// node and placed by its home cell's node.
+/// Solves the jigsaw on screen through the semantics
+/// overlay (SA-J4-5). PLAY-1 section 2.13(C),
+/// helper/toạ độ only: the fresh colour deal is waited
+/// out, each piece is revealed through the real M
+/// controls (off-frame pieces have no ghost node) and
+/// placed home by semantics, and the 260 ms compaction
+/// slide is waited out before the next rect read. No
+/// 112 dp strip, recomputed geometry or assumed order;
+/// flow intent and assertions unchanged.
 Future<void> _solveJigsawViaSemantics(
   WidgetTester tester,
   int gridSize,
 ) async {
   expect(find.byType(JigsawPlayScreen), findsOneWidget);
+  await waitPlay1Dealt(tester, pieceCount: gridSize * gridSize);
   final order = List<int>.of(_painter(tester).trayOrder.order);
-  final total = gridSize * gridSize;
-  expect(order, hasLength(total));
-  final screen =
-      Offset.zero & (tester.view.physicalSize / tester.view.devicePixelRatio);
-  for (var slot = 0; slot < total; slot++) {
-    final pieceId = order[slot];
-    final label = 'Piece ${slot + 1}, in tray, not placed';
-    final home = _painter(tester).board.homeOf(pieceId);
-    var rect = tester.getRect(find.bySemanticsLabel(label));
-    var drags = 0;
-    while (drags < 60 && !_fullyInFrame(screen, rect)) {
-      await tester.dragFrom(
-        Offset(screen.width / 2, _trayCenterY(tester)),
-        const Offset(-120, 0),
-      );
-      await tester.pump();
-      drags++;
-      rect = tester.getRect(find.bySemanticsLabel(label));
-    }
-    expect(
-      _fullyInFrame(screen, rect),
-      isTrue,
-      reason: 'tray node "$label" fully in frame before activation',
-    );
-    tester.semantics.tap(find.semantics.byLabel(label));
-    await tester.pump();
-    tester.semantics.tap(
-      find.semantics.byLabel(
-        'Empty cell, row ${home.row + 1} column ${home.col + 1}',
-      ),
-    );
-    await tester.pump();
+  expect(order, hasLength(gridSize * gridSize));
+  for (final pieceId in order) {
+    await placeHomeViaSemantics(tester, pieceId);
     expect(
       _painter(tester).board.isPlaced(pieceId),
       isTrue,
       reason: 'piece $pieceId placed via semantics',
     );
+    await tester.pump(const Duration(milliseconds: 300));
   }
   await _pumpReal(tester);
 }

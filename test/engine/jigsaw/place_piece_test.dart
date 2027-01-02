@@ -3,9 +3,12 @@
 // process). The Generator must not edit, skip, or loosen these tests.
 // Test names carry the gate ID (ENG-J-xx) followed by the Opus ID
 // (E3-Pxx / E3-Cxx) — see the mapping table in E3.md section 5.
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_puzzle/engine/jigsaw/board.dart';
 import 'package:game_puzzle/engine/jigsaw/commands.dart';
+import 'package:game_puzzle/features/jigsaw_play/play1_geometry.dart';
 
 /// A 3x3 board completed by placing pieces directly (E1 API).
 Board completedBoard() {
@@ -110,16 +113,53 @@ void main() {
     });
 
     test('ENG-J-36 E3-P07 drag and tap paths produce the same result', () {
-      // Drag path: E2 snapTarget decides the cell, then the command.
-      final dragBoard = Board.square(3);
-      final snapped = dragBoard.snapTarget(1.5, 1.5, 0.2);
-      expect(snapped, const CellPos(1, 1));
-      final dragResult = PlacePiece(4, snapped!).apply(dragBoard);
-      // Tap path: the command is built directly with the tapped cell.
-      final tapBoard = Board.square(3);
-      final tapResult = const PlacePiece(4, CellPos(1, 1)).apply(tapBoard);
-      expect(dragResult, tapResult);
-      expect(dragBoard.toMap(), tapBoard.toMap());
+      // PLAY-1 section 2.13(C): the drag path is no longer
+      // the old engine snap with a 0.2-cell tolerance (ENG-J-18..29
+      // are deleted with that API). A drop lands on the cell
+      // containing the piece's VISUAL CENTRE, the board expanded
+      // by 12 dp (snapCellForCenter, locked in detail by the
+      // PLAY-1 geometry tests); the tap path keeps its old law
+      // (the empty cell containing the touch point) and builds
+      // the command directly. Board 300x180 at (16, 0), grid 3:
+      // cells are 100x60, so a centre 5 dp inside a cell corner
+      // is far outside any 0.2-cell tolerance around the cell
+      // centre — the old snap mutant returns null here.
+      const boardRect = Rect.fromLTWH(16, 0, 300, 180);
+      CellPos cellOf(int i) => CellPos(i ~/ 3, i % 3);
+      final cases = <(Offset, int, int)>[
+        // 5 dp inside the top-left corner of cell 4.
+        (const Offset(121, 65), 4, 4),
+        // 11 dp left of the board, row 0: inside the 12 dp
+        // expansion, so cell 0.
+        (const Offset(5, 30), 0, 0),
+        // 11 dp below the board, column 2: cell 8.
+        (const Offset(266, 191), 8, 8),
+      ];
+      for (final (centre, cell, piece) in cases) {
+        final dragBoard = Board.square(3);
+        final snapped = snapCellForCenter(boardRect, 3, centre);
+        expect(snapped, cell, reason: 'centre $centre');
+        final dragResult = PlacePiece(piece, cellOf(snapped!)).apply(dragBoard);
+        final tapBoard = Board.square(3);
+        final tapResult = PlacePiece(piece, cellOf(cell)).apply(tapBoard);
+        expect(dragResult, tapResult, reason: 'centre $centre');
+        expect(dragBoard.toMap(), tapBoard.toMap(), reason: 'centre $centre');
+      }
+      // 13 dp outside the expansion: no target, nothing placed.
+      expect(snapCellForCenter(boardRect, 3, const Offset(3, 30)), isNull);
+      expect(snapCellForCenter(boardRect, 3, const Offset(266, 193)), isNull);
+      // A drag whose centre lands in an OCCUPIED cell swaps
+      // (tap never places on an occupied cell, so this leg is
+      // drag-only by contract).
+      final busy = Board.square(3);
+      busy.place(4, const CellPos(1, 1));
+      final target = snapCellForCenter(boardRect, 3, const Offset(121, 65));
+      expect(target, 4);
+      final swapped = PlacePiece(0, cellOf(target!)).apply(busy);
+      expect(swapped.outcome, PlaceOutcome.swapped);
+      expect(swapped.displacedId, 4);
+      expect(busy.positionOf(0), const CellPos(1, 1));
+      expect(busy.positionOf(4), isNull);
     });
   });
 

@@ -44,6 +44,15 @@ class InProgressSave {
   /// UI-4 picks the newest save by this field).
   final DateTime updatedAt;
 
+  /// PLAY-1 section 2.12: hints already spent in this
+  /// game, 0..3. Default 0 = an old save / old fixture.
+  /// Test-PR stub: the DAO does not read or write it
+  /// yet (feat work, pinned red by
+  /// test/data/play1_hints_used_test.dart); decode must
+  /// clamp a stored value outside 0..3, never discard
+  /// the game.
+  final int hintsUsed;
+
   const InProgressSave({
     required this.imageId,
     required this.gridSize,
@@ -51,6 +60,7 @@ class InProgressSave {
     required this.trayOrder,
     required this.elapsedMs,
     required this.updatedAt,
+    this.hintsUsed = 0,
   });
 }
 
@@ -346,3 +356,11 @@ class ProgressDao extends DatabaseAccessor<AppDatabase>
         .go();
   }
 }
+
+/// PLAY-1 section 2.12: exactly 3 hints per game,
+/// one source for DAO decode and the play screen.
+const int kHintsPerGame = 3;
+
+/// Clamps a stored hints_used into 0..kHintsPerGame;
+/// decode never discards a game for it. Test-PR stub.
+int clampHintsUsed(int raw) => throw UnimplementedError('PLAY-1 test stub');

@@ -32,6 +32,9 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
     required this.onSnackbar,
     required this.selectInnerThemed,
     required this.masterpieceGold,
+    this.trayWell = const Color(0x00000000),
+    this.trayRim = const Color(0x00000000),
+    this.trayCream = const Color(0x00000000),
   });
 
   /// Page background (warm paper).
@@ -121,6 +124,19 @@ class PaperFoxTokens extends ThemeExtension<PaperFoxTokens> {
   /// text (the UI-1 §4 colour-class rule, as for
   /// [tertiaryFox]).
   final Color masterpieceGold;
+
+  /// PLAY-1 section 2.19(A) tray fields. TEST-PR STUB
+  /// ONLY (contract section 12.3): the fields exist so
+  /// the locked PLAY-T1-KG cases compile, with a
+  /// transparent default that no pixel or value case can
+  /// pass. The feat fills the light/dark pairs of
+  /// section 2.19(A) in the constructor sets, copyWith
+  /// and lerp, reads them only in the board painter and
+  /// the play screen, and never maps them into the
+  /// ColorScheme. [tray] keeps its locked value.
+  final Color trayWell;
+  final Color trayRim;
+  final Color trayCream;
 
   /// The approved tier-1 LIGHT set (contract
   /// UI-1 §4; palette verdicts 7516429042,

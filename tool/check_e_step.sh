@@ -2405,7 +2405,9 @@ fi
 #     file and golden;
 #   - the branch diff touches none of lib/engine/,
 #     content/, config/, .maestro/, CODEOWNERS,
-#     harness/ux_rubric.md, harness/thresholds.yaml;
+#     harness/ux_rubric.md, harness/thresholds.yaml
+#     (beyond the erratum exceptions recorded at the
+#     check itself);
 #   - no raw colour literals under lib/features/
 #     (the UI-1 grep gate);
 #   - no filter/shader under the new surface
@@ -2472,7 +2474,24 @@ if [ "$STEP" = "SAVE-1" ]; then
       exit 1
     fi
   done
-  sv_diff=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)
+  # The branch diff must actually run. A CI checkout
+  # (actions/checkout without fetch-depth) is shallow
+  # and carries no usable origin/main history, so the
+  # three-dot diff errored and the old || true
+  # swallowed it: this check passed in CI without
+  # ever looking at the diff. Fetch the base history
+  # first; if the diff still cannot be computed, fail
+  # loudly — a forbidden-path check that cannot run
+  # must never pass silently.
+  if ! git merge-base origin/main HEAD >/dev/null 2>&1; then
+    git fetch --no-tags --unshallow origin >/dev/null 2>&1 || true
+    git fetch --no-tags origin \
+      +refs/heads/main:refs/remotes/origin/main >/dev/null 2>&1 || true
+  fi
+  if ! sv_diff=$(git diff --name-only origin/main...HEAD 2>/dev/null); then
+    echo "FAIL: cannot compute the branch diff against origin/main (contract SAVE-1 §8: the forbidden-path check must run, never skip silently)"
+    exit 1
+  fi
   if [ -n "$sv_diff" ]; then
     # Erratum (MENU-1 §4.3 item 9, Opus ruling P1):
     # .maestro/store_fake_purchase.yaml alone is
@@ -2484,7 +2503,16 @@ if [ "$STEP" = "SAVE-1" ]; then
     # writes jigsaw_framing/focal for the 71
     # focal_crop paintings from the locked table;
     # every other content/ path stays forbidden.
-    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|content/manifest\.json)$" || true)
+    # Erratum (PLAY-1 §2.13(C); the project owner's
+    # decision of 02/01/2027, recorded on issue #2 in
+    # the PR #192 fix round for verdict 8302412772):
+    # .maestro/persistence_restart.yaml alone is also
+    # allowed through — §2.13(C) orders that file
+    # rewritten in the PLAY-1 test PR. The exception
+    # covers exactly that file in its §2.13(C)
+    # rewritten form; every other .maestro/ path
+    # stays forbidden.
+    sv_bad=$(printf '%s\n' "$sv_diff" | grep -E "^(lib/engine/|content/|config/|\.maestro/|\.github/CODEOWNERS|harness/ux_rubric\.md|harness/thresholds\.yaml)" | grep -vE "^(\.maestro/store_fake_purchase\.yaml|\.maestro/persistence_restart\.yaml|content/manifest\.json)$" || true)
     if [ -n "$sv_bad" ]; then
       echo "FAIL: branch diff touches a path contract SAVE-1 §8 forbids:"
       echo "$sv_bad"

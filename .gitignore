@@ -15,7 +15,7 @@ build/
 # Secrets, signing and local tooling (PR #7 review)
 coverage/
 .fvm/
-test/goldens/failures/
+**/failures/
 google-services.json
 GoogleService-Info.plist
 *.env
